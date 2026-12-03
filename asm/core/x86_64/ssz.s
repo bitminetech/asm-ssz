@@ -990,12 +990,29 @@ FUNCTION ssz_deserialize
     DE_TOP
     test    %rax, %rax
     jnz     90f
+    mov     %r14, %rdi                     /* first byte to zero */
     cmpq    $0, SSZ_NODE_SSZ_SIZE(%r12)
     jne     70f
     mov     SSZ_VALUE_SIZE(%r14), %rax
     cmp     48(%rsp), %rax
     jb      80f
-70: /* write */
+    add     $8, %rdi                       /* keep the size field */
+70: /* zero the value, so that every padding byte is 0 */
+    mov     48(%rsp), %rdx
+    add     %r14, %rdx
+71: mov     %rdx, %rax
+    sub     %rdi, %rax
+    cmp     $8, %rax
+    jb      72f
+    movq    $0, (%rdi)
+    add     $8, %rdi
+    jmp     71b
+72: cmp     %rdx, %rdi
+    jae     73f
+    movb    $0, (%rdi)
+    inc     %rdi
+    jmp     72b
+73: /* write */
     movq    $1, SSZ_CTX_WRITE(%rbx)
     mov     %r14, %r15
     DE_TOP
@@ -1029,10 +1046,9 @@ LOCAL_FUNCTION ssz_value_level
     mov     SSZ_SLOT_FORM(%rdx), %r10
     mov     SSZ_NODE_KIND(%rsi), %r11
     mov     SSZ_NODE_CHUNKS(%rsi), %rax
-    dec     %rax
     xor     %edx, %edx
-    test    %rax, %rax
-    jz      1f
+    sub     $1, %rax
+    jbe     1f                             /* no chunks or one chunk: depth 0 */
     bsr     %rax, %rdx
     inc     %rdx
 1:  mov     %rdx, SSZ_LEVEL_DEPTH(%rcx)
@@ -1294,7 +1310,7 @@ LOCAL_FUNCTION ssz_subtree_root
     jmp     90f
 10: sub     %rcx, %rax                     /* leaves with data, m */
     mov     8(%rsp), %rcx
-    cmp     $63, %rcx
+    cmp     $64, %rcx                      /* a subtree of depth 64 holds every leaf */
     jae     11f
     mov     $1, %edx
     shl     %cl, %rdx
@@ -1478,10 +1494,9 @@ FUNCTION ssz_get_generalized_index
     lea     1(%r8,%r8), %r8
     jmp     90f
 10: mov     SSZ_NODE_CHUNKS(%r14), %rax
-    dec     %rax
     xor     %ecx, %ecx
-    test    %rax, %rax
-    jz      11f
+    sub     $1, %rax
+    jbe     11f                            /* no chunks or one chunk: depth 0 */
     bsr     %rax, %rcx
     inc     %rcx
 11: mov     %rcx, 8(%rsp)                  /* tree depth */

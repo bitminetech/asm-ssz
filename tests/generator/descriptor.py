@@ -15,6 +15,7 @@ from ssz.uint import BaseUint
 
 KIND_UINT, KIND_BOOLEAN, KIND_BYTE_VECTOR, KIND_BYTE_LIST = 1, 2, 3, 4
 KIND_BIT_VECTOR, KIND_BIT_LIST, KIND_VECTOR, KIND_LIST, KIND_CONTAINER = 5, 6, 7, 8, 9
+BIT_LENGTH_MAX = 2**64 - 8    # so that the byte count (bits + 7) / 8 fits in 64 bits
 DESC_FIXED = 48
 NODE_STRIDE = 72
 FIELD_STRIDE = 32
@@ -91,6 +92,8 @@ def build_nodes(order):
             n.chunks = ceil_div(limit, CHUNK)
         elif issubclass(t, BitVector):
             length = t.declared_length()
+            if length > BIT_LENGTH_MAX:
+                raise ValueError(f"{t.__name__}: {length} bits, the limit is {BIT_LENGTH_MAX}")
             width = ceil_div(length, 8)
             n.kind, n.length, n.ssz, n.mem, n.align = KIND_BIT_VECTOR, length, width, width, 1
             n.chunks = ceil_div(length, 256)
@@ -98,6 +101,8 @@ def build_nodes(order):
             # ProgressiveBitList, ProgressiveList and ProgressiveContainer are not subclasses
             # of BitList, List and Container, so they fall through to the refusal below.
             limit = t.declared_limit()
+            if limit > BIT_LENGTH_MAX:
+                raise ValueError(f"{t.__name__}: {limit} bits, the limit is {BIT_LENGTH_MAX}")
             n.kind, n.length, n.ssz, n.mem, n.align = KIND_BIT_LIST, limit, 0, PART_REF, 8
             n.chunks = ceil_div(limit, 256)
         elif issubclass(t, (Vector, List)):

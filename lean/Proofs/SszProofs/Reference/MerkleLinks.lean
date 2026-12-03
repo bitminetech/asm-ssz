@@ -1,0 +1,308 @@
+import SszProofs.Reference.MerkleComposes
+
+/-!
+Composition links for the ISA proofs of the merkleization functions.
+
+- `hashTreeRoot_composes`: `ssz_hash_tree_root`'s adapter result is `ssz_level_root`
+  on the level `ssz_value_level` writes.
+- `slotValid_root`: the caller's value is a valid slot of the root node, as the
+  entry of `ssz_value_level` and `ssz_level_root` asks.
+- `levelRoot_contract`: on every level the L0 entries accept, `ssz_level_root`'s
+  reference with the contract fuel is `ssz_subtree_root`'s reference with the same
+  fuel, with the length mixed in by `ssz_hash_pair`. Every L0 contract states its
+  result with the one fuel `valueFuel`; this theorem removes the step of fuel that
+  `levelRoot_succ` shows.
+-/
+namespace Ssz.Proofs.Reference.MerkleLinks
+
+open Crypto.Baseline Ssz.Layout Ssz.Reference EthLib.Serialization.Ssz
+  Ssz.Proofs.Reference.MerkleBase Ssz.Proofs.Reference.MerkleNodes Ssz.Proofs.Reference.MerkleLevels
+  Ssz.Proofs.Reference.MerkleReaders Ssz.Proofs.Reference.MerkleSeq
+
+theorem subtreeWith_congr (leaf leaf' : Nat → ByteArray) (count : Nat)
+    (h : ∀ k, k < count → leaf k = leaf' k) : ∀ d lo, subtreeWith leaf count lo d = subtreeWith leaf' count lo d
+  | 0, lo => by
+    unfold subtreeWith
+    by_cases hc : count ≤ lo
+    · simp [hc]
+    · simp [hc, h lo (by omega)]
+  | d + 1, lo => by
+    unfold subtreeWith
+    rw [subtreeWith_congr leaf leaf' count h d lo, subtreeWith_congr leaf leaf' count h d (lo + 2 ^ d)]
+
+/-- On a level that corresponds to a value, the leaves do not depend on the fuel. -/
+theorem corr_leaf_stable (D : Descriptor) (m : Memory) :
+    ∀ (L : Level) (d : Desc) (v : Value), Corr D m L d v →
+      ∀ f f', d.nesting ≤ f + 1 → d.nesting ≤ f' + 1 →
+        ∀ k, k < L.count → leafRoot D m f L k = leafRoot D m f' L k := by
+  intro L d v h
+  induction h with
+  | packed d v depth a len mixin length cap mix hl room hdepth hmix =>
+    intro f f' _ _ k _
+    rw [leafRoot_eq, leafRoot_eq]
+    simp [packedLevel]
+  | nested L d v pairs cap mix hl hmode hcount hdepth room hmix hnest hchild ih =>
+    intro f f' hf hf' k hk
+    have hk' : k < pairs.length := by omega
+    have hn := hnest k hk'
+    have hp := nesting_pos pairs[k].1
+    obtain ⟨g, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega⟩
+    obtain ⟨g', rfl⟩ : ∃ g', f' = g' + 1 := ⟨f' - 1, by omega⟩
+    rw [leafRoot_eq, leafRoot_eq, if_neg hmode, if_neg hmode, levelRoot_succ, levelRoot_succ]
+    have hs : ∀ lo dd, subtreeRoot D m g (childLevel D m L k).1 lo dd =
+        subtreeRoot D m g' (childLevel D m L k).1 lo dd := by
+      intro lo dd
+      exact subtreeWith_congr _ _ _ (ih k hk' g g' (by omega) (by omega)) dd lo
+    rw [hs]
+
+/-- On a level that corresponds to a value, `ssz_subtree_root` does not depend on the fuel. -/
+theorem corr_subtree_stable (D : Descriptor) (m : Memory) (L : Level) (d : Desc) (v : Value)
+    (h : Corr D m L d v) (f f' : Nat) (hf : d.nesting ≤ f + 1) (hf' : d.nesting ≤ f' + 1) (lo dd : Nat) :
+    subtreeRoot D m f L lo dd = subtreeRoot D m f' L lo dd :=
+  subtreeWith_congr _ _ _ (corr_leaf_stable D m L d v h f f' hf hf') dd lo
+
+/-! ## Every node of a valid descriptor has an EthLib type -/
+
+theorem option_mapM_some {α β : Type} (f : α → Option β) :
+    ∀ (l : List α), (∀ x ∈ l, ∃ y, f x = some y) → ∃ ys, l.mapM f = some ys
+  | [], _ => ⟨[], rfl⟩
+  | x :: l, h => by
+    obtain ⟨y, hy⟩ := h x (by simp)
+    obtain ⟨ys, hys⟩ := option_mapM_some f l (fun x' hx' => h x' (by simp [hx']))
+    exact ⟨y :: ys, by simp [List.mapM_cons, hy, hys, bind, pure]⟩
+
+theorem node_some (D : Descriptor) (i : Nat) (hi : i < D.nodesCount) : ∃ n, D.node? i = some n := by
+  unfold Descriptor.node?; simp [hi]
+
+theorem desc_exists (D : Descriptor) (hN : AllValid D) :
+    ∀ N i, D.nodesCount ≤ N + i → i < D.nodesCount → ∃ d, D.desc (N + 1) i = some d := by
+  intro N
+  induction N with
+  | zero => intro i h hi; omega
+  | succ N ih =>
+    intro i h hi
+    obtain ⟨n, hn⟩ := node_some D i hi
+    have hv := hN i hi
+    obtain ⟨n', info, hn', hinfo, _, _, _, _, _, _, hord, hcont⟩ := hv
+    rw [hn] at hn'; cases hn'
+    rw [desc_succ D (N + 1) i n hn]
+    split; · exact ⟨_, rfl⟩
+    split; · exact ⟨_, rfl⟩
+    split; · exact ⟨_, rfl⟩
+    split; · exact ⟨_, rfl⟩
+    split; · exact ⟨_, rfl⟩
+    split; · exact ⟨_, rfl⟩
+    split
+    · rename_i hk
+      obtain ⟨h1, h2⟩ := hord (Or.inl hk)
+      obtain ⟨ed, hed⟩ := ih n.element (by omega) h2
+      exact ⟨_, by rw [hed]; rfl⟩
+    split
+    · rename_i hk
+      obtain ⟨h1, h2⟩ := hord (Or.inr hk)
+      obtain ⟨ed, hed⟩ := ih n.element (by omega) h2
+      exact ⟨_, by rw [hed]; rfl⟩
+    split
+    · rename_i hk
+      obtain ⟨_, fs, hfs, hfo, _⟩ := hcont hk
+      obtain ⟨ds, hds⟩ := option_mapM_some (fun f => D.desc (N + 1) f.node) fs (fun f hf => by
+        obtain ⟨h1, h2⟩ := hfo f hf
+        exact ih f.node (by omega) h2)
+      exact ⟨_, by rw [hfs, Option.bind_some, hds]; rfl⟩
+    · rename_i h1 h2 h3 h4 h5 h6 h7 h8 h9
+      rw [Descriptor.fuel, info_succ D _ i n hn, if_neg h2, if_neg h1, if_neg h3, if_neg h4, if_neg h5,
+        if_neg h6, if_neg (by omega), if_neg h9] at hinfo
+      cases hinfo
+
+/-! ## Walk fields -/
+
+/-- The walk fields of a level as `ssz_value_level` writes it. -/
+def WalkZero (L : Level) : Prop := L.walkI = 0 ∧ (L.mode = modeVariable → L.walkV = L.b)
+
+theorem packed_wz (depth a len mixin length : Nat) : WalkZero (packedLevel depth a len mixin length) :=
+  ⟨rfl, fun h => by simp [packedLevel, modePacked, modeVariable] at h⟩
+
+theorem elements_wz (D : Descriptor) (depth e start count mixin length : Nat) :
+    WalkZero (elementsLevel D depth e start count mixin length) := by
+  unfold elementsLevel
+  dsimp only
+  split
+  · exact packed_wz _ _ _ _ _
+  split
+  · exact ⟨rfl, fun h => by simp [modeFixed, modeVariable] at h⟩
+  · exact ⟨rfl, fun _ => rfl⟩
+
+theorem fields_wz (D : Descriptor) (depth i start : Nat) : WalkZero (fieldsLevel D depth i start) :=
+  ⟨rfl, fun h => by simp [fieldsLevel, modeFields, modeVariable] at h⟩
+
+theorem part_wz (D : Descriptor) (depth i part count : Nat) : WalkZero (partLevel D depth i part count) := by
+  unfold partLevel
+  dsimp only
+  split; · exact fields_wz _ _ _ _
+  split; · exact packed_wz _ _ _ _ _
+  split; · exact packed_wz _ _ _ _ _
+  split
+  · exact elements_wz _ _ _ _ _ _ _
+  · exact elements_wz _ _ _ _ _ _ _
+
+theorem value_wz (D : Descriptor) (m : Memory) (i : Nat) (s : SlotRef) : WalkZero (valueLevel D m i s) := by
+  unfold valueLevel
+  dsimp only
+  split
+  · split
+    · exact fields_wz _ _ _ _
+    · exact part_wz _ _ _ _ _
+  split
+  · split; · exact fields_wz _ _ _ _
+    split
+    · exact elements_wz _ _ _ _ _ _ _
+    · exact packed_wz _ _ _ _ _
+  · exact part_wz _ _ _ _ _
+
+theorem childLevel_var (D : Descriptor) (m : Memory) (L : Level) (k : Nat) (hm : L.mode = modeVariable)
+    (hw : L.walkI ≤ k → L.walkV = walkFrom m L.walkI L.b) :
+    (childLevel D m L k).1 =
+      valueLevel D m (D.nodeIndex L.a) ⟨walkFrom m k L.b, walkFrom m k L.b, formNested⟩ := by
+  unfold childLevel
+  rw [if_neg (by rw [hm]; decide), if_pos hm]
+  by_cases h : L.walkI ≤ k
+  · simp only [h, if_true]
+    rw [hw h, ← walkFrom_add, Nat.add_sub_cancel' h]
+  · simp only [h, if_false, Nat.sub_zero]
+
+/-- A level whose walk fields `ssz_child_level` moved describes the same value. -/
+theorem corr_walk (D : Descriptor) (m : Memory) (i : Nat) (s : SlotRef) (L : Level) (d : Desc) (v : Value)
+    (hw : Contract.L0.WalkOf m (valueLevel D m i s) L) (h : Corr D m (valueLevel D m i s) d v) :
+    Corr D m L d v := by
+  rcases hw with rfl | ⟨hm, k, hk, rfl⟩
+  · exact h
+  · obtain ⟨hw0, hwv⟩ := value_wz D m i s
+    generalize hW : valueLevel D m i s = W at h hm hk hw0 hwv
+    cases h with
+    | packed d v depth a len mixin length cap mix hl room hdepth hmix =>
+      exact absurd hm (by simp [packedLevel, modePacked, modeVariable])
+    | nested _ d v pairs cap mix hl hmode hcount hdepth room hmix hnest hchild =>
+      refine Corr.nested ({ W with walkI := k, walkV := walkFrom m k W.b }) d v pairs cap mix hl hmode hcount
+        hdepth room (by exact hmix) hnest ?_
+      intro k' hk'
+      have := hchild k' hk'
+      rw [childLevel_var D m _ k' hm (fun _ => by rw [hwv hm, hw0]; rfl)] at this
+      rw [childLevel_var D m ({ W with walkI := k, walkV := walkFrom m k W.b }) k' hm (fun _ => rfl)]
+      exact this
+
+/-! ## Levels the L0 entries accept -/
+
+/-- Every level that the L0 merkleization entries accept (`LevelOf`) describes an
+EthLib value of the node's type, of nesting at most `nodesCount + 1`. -/
+theorem corr_of_levelOf (m : Memory) (d i : Nat) (s : SlotRef) (L : Level) (hv : DescriptorValid m d)
+    (hL : Contract.L0.LevelOf (descriptorAt m d) m i s L) :
+    ∃ dd v, Corr (descriptorAt m d) m L dd v ∧ dd.nesting ≤ (descriptorAt m d).nodesCount + 1 := by
+  obtain ⟨_, _, _, _, _, _, _, _, hN, _⟩ := hv
+  obtain ⟨⟨hi, hsome, _, _⟩, hw⟩ := hL
+  generalize hD : descriptorAt m d = D at hN hi hsome hw ⊢
+  obtain ⟨dd, hdd⟩ := desc_exists D hN (D.nodesCount - i) i (by omega) hi
+  have hnest := MerkleComposes.desc_nesting D _ i dd hdd
+  refine ⟨dd, ?_⟩
+  have hall := MerkleVar.all_ok D m hN (valueFuel D)
+  obtain ⟨v, hval⟩ := Option.isSome_iff_exists.mp hsome
+  refine ⟨v, ?_, by omega⟩
+  apply corr_walk D m i s L dd v hw
+  obtain ⟨n, hn⟩ := node_some D i hi
+  unfold Contract.L0.slotValue at hval
+  rw [hn] at hval
+  dsimp only at hval
+  obtain ⟨p, b, form⟩ := s
+  dsimp only at hval ⊢
+  split at hval
+  · rename_i hform
+    subst hform
+    split at hval
+    · exact hall.1 _ _ _ _ _ _ hval hdd
+    · rename_i hs
+      have := hall.2.1 _ _ _ _ _ _ _ hval hdd
+      have hvl : valueLevel D m i ⟨p, b, formPlace⟩ =
+          partLevel D (depthOf D i) i (b + partOffset m p) (partCount m p) := by
+        unfold depthOf
+        simp [valueLevel, hn, show n.sszSize = 0 by omega]
+      rw [hvl]; exact this
+  · rename_i hform
+    split at hval
+    · split at hval
+      · exact hall.2.2.1 _ _ _ _ _ _ _ _ hform hval hdd
+      · cases hval
+    · cases hval
+
+/-- `ssz_level_root` with the contract fuel is `ssz_subtree_root` with the same fuel over
+the whole tree of the level, with the length mixed in by `ssz_hash_pair`, on every
+level the L0 entries accept. -/
+theorem levelRoot_contract (m : Memory) (d i : Nat) (s : SlotRef) (L : Level) (hv : DescriptorValid m d)
+    (hL : Contract.L0.LevelOf (descriptorAt m d) m i s L) :
+    levelRoot (descriptorAt m d) m (valueFuel (descriptorAt m d)) L =
+      if L.mixin = 1 then
+        hashPair (subtreeRoot (descriptorAt m d) m (valueFuel (descriptorAt m d)) L 0 L.depth) (lengthWord L.length)
+      else subtreeRoot (descriptorAt m d) m (valueFuel (descriptorAt m d)) L 0 L.depth := by
+  obtain ⟨dd, v, hc, hn⟩ := corr_of_levelOf m d i s L hv hL
+  generalize hD : descriptorAt m d = D at hc hn ⊢
+  have hvf : valueFuel D = (4 * D.nodesCount + 7) + 1 := by unfold valueFuel; omega
+  have hst := corr_subtree_stable D m L dd v hc (4 * D.nodesCount + 7) (valueFuel D) (by omega) (by omega) 0 L.depth
+  rw [hvf, levelRoot_succ, ← hvf, hst]
+
+/-! ## The caller's value -/
+
+/-- The slot of the caller's value: in-place storage for a fixed-size type, else a
+value with its size header (`SSZ_FORM_TOP`). -/
+def topSlot (m : Memory) (d v : Nat) : SlotRef :=
+  let D := descriptorAt m d
+  ⟨v, v, if ((D.node? D.root).getD default).sszSize ≠ 0 then formPlace else formTop⟩
+
+/-- The caller's valid value is a valid slot of the root node. -/
+theorem slotValid_root (m : Memory) (d v : Nat) (value : Value) (hv : DescriptorValid m d)
+    (hval : ValueValid m d v value) :
+    Contract.L0.SlotValid (descriptorAt m d) m (descriptorAt m d).root (topSlot m d v) := by
+  obtain ⟨_, _, _, _, _, _, _, hroot, _, _⟩ := hv
+  obtain ⟨h8, hfits, hread⟩ := hval
+  unfold topSlot
+  generalize hD : descriptorAt m d = D at hroot hfits hread ⊢
+  obtain ⟨n, hn⟩ := node_some D D.root hroot
+  unfold readTop at hread
+  unfold topExtent at hfits
+  rw [hn] at hread hfits
+  dsimp only at hread hfits
+  refine ⟨hroot, ?_, ?_, ?_⟩
+  · unfold Contract.L0.slotValue
+    rw [hn]
+    dsimp only
+    by_cases hs : n.sszSize ≠ 0
+    · rw [if_pos hs] at hread; simp [hs, hread, formPlace, hn]
+    · rw [if_neg hs] at hread
+      split at hread
+      · rename_i hle
+        simp [show n.sszSize = 0 by omega, hle, hread, formTop, formPlace, formNested, hn]
+      · cases hread
+  · unfold Contract.L0.SlotAligned
+    simp only [hn, Option.getD_some]
+    by_cases hs : n.sszSize ≠ 0
+    · simp [hs]
+    · simp only [hs, if_false, show formTop ≠ formPlace by decide, false_and]
+      exact ⟨h8, h8, fun h => absurd h (by decide)⟩
+  · unfold Contract.L0.SlotFits
+    simp only [hn, Option.getD_some]
+    by_cases hs : n.sszSize ≠ 0
+    · rw [if_pos hs] at hfits
+      simpa [hs] using (And.intro (Nat.le_of_lt hfits) hfits : Fits v n.memSize ∧ v + n.memSize < 2 ^ 64)
+    · rw [if_neg hs] at hfits
+      simpa [hs, formTop, formPlace] using
+        (And.intro (Nat.le_of_lt hfits) hfits : Fits v (u64At m v) ∧ v + u64At m v < 2 ^ 64)
+
+/-- `ssz_hash_tree_root`'s adapter result is `ssz_level_root` with the contract fuel on
+the level `ssz_value_level` writes for the caller's value. -/
+theorem hashTreeRoot_composes (m : Memory) (d v : Nat) (desc : Desc) (value : Value) (hv : DescriptorValid m d)
+    (hval : ValueValid m d v value) (hdesc : (descriptorAt m d).rootDesc = some desc) :
+    Ssz.Reference.hashTreeRoot desc value =
+      .ok (levelRoot (descriptorAt m d) m (valueFuel (descriptorAt m d))
+        (valueLevel (descriptorAt m d) m (descriptorAt m d).root (topSlot m d v))) := by
+  unfold Ssz.Reference.hashTreeRoot
+  rw [MerkleComposes.merkleComposes m d v desc value hv hval hdesc]
+  rfl
+
+end Ssz.Proofs.Reference.MerkleLinks

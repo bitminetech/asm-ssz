@@ -1,0 +1,384 @@
+{
+  "isa": "ARM64",
+  "profile": "AAPCS64 2026Q3, Armv8.0-A, no X18, X29 frame chain",
+  "model": {
+    "repository": "https://github.com/google-deepmind/code-verification",
+    "commit": "b0f729accbc21a0413e7ca4e1da43fa45b5f2e1b",
+    "path": "arm64-semantics/Arm64/Trusted/ISA",
+    "imported_through": "asm-crypto c277755ea9445bffc28aa2494736050e716c651a, library ImportedARM64"
+  },
+  "build": {
+    "image": "lean/Models/SszModels/ARM64/Image.lean",
+    "object": "build/linux-arm64/ssz.o",
+    "text_sha256": "42be70115652429f102550cf769feec59a7f10b72028ac8e4c3e527fcb59b11f",
+    "check": "tests/runner/check_arm64_ssz_artifacts.py",
+    "targets": [
+      "linux-arm64",
+      "windows-arm64",
+      "macos-arm64"
+    ]
+  },
+  "callee": {
+    "function": "crypto_sha256",
+    "theorem": "Crypto.ARM64.sha256.equal",
+    "used_result": "Crypto.ARM64.Imported.sha256_callable",
+    "image_check": "sha256.o text equals Crypto.ARM64.imageWords"
+  },
+  "shared": {
+    "image_decodes": "Ssz.ARM64.all_functions_checked",
+    "calls_allowed": "Ssz.ARM64.calls_allowed",
+    "frame_discipline": "Ssz.ARM64.all_disciplined",
+    "relocated_call_decodes": "Ssz.ARM64.decode_call"
+  },
+  "functions": [
+    {
+      "function": "ssz_hash_pair",
+      "proof": "equal",
+      "theorem": "Ssz.ARM64.ssz_hash_pair.equal",
+      "statement": "SszReference.Contract.ssz_hash_pair instantiated for ARM64",
+      "status": "proved",
+      "partial": [
+        "Ssz.ARM64.ssz_hash_pair.hash_pair_walk",
+        "Ssz.ARM64.ssz_hash_pair.entry_of",
+        "Ssz.ARM64.ssz_hash_pair.result_bridge",
+        "Ssz.ARM64.ssz_hash_pair.ownTrace_ok",
+        "Ssz.ARM64.sha_seg",
+        "Ssz.ARM64.ssz_hash_pair.hash_pair_run",
+        "Ssz.ARM64.ssz_hash_pair.body_run",
+        "Ssz.ARM64.ssz_hash_pair.call_entry",
+        "Ssz.ARM64.sha_call",
+        "Ssz.ARM64.disciplined_hash_pair",
+        "Ssz.ARM64.hash_pair_stack",
+        "Ssz.ARM64.checked_hash_pair"
+      ],
+      "public_trace": "Ssz.ARM64.ssz_hash_pair.public_trace",
+      "step_bound": "Ssz.ARM64.ssz_hash_pair.stepBound = 6293 (29 asm-ssz + 6264 crypto_sha256 instructions)",
+      "machine": "Ssz.ARM64.ssz_hash_pair.machine"
+    },
+    {
+      "function": "ssz_verify_merkle_proof",
+      "proof": "equal",
+      "theorem": "Ssz.ARM64.ssz_verify_merkle_proof.equal",
+      "statement": "SszReference.Contract.ssz_verify_merkle_proof instantiated for ARM64",
+      "status": "proved",
+      "partial": [
+        "Ssz.ARM64.disciplined_verify_merkle_proof",
+        "Ssz.ARM64.verify_merkle_proof_stack",
+        "Ssz.ARM64.checked_verify_merkle_proof",
+        "Ssz.ARM64.ssz_verify_merkle_proof.run_all",
+        "Ssz.ARM64.ssz_verify_merkle_proof.loop_run",
+        "Ssz.ARM64.ssz_verify_merkle_proof.iteration",
+        "Ssz.ARM64.ssz_verify_merkle_proof.entry_of",
+        "Ssz.ARM64.ssz_verify_merkle_proof.result_of",
+        "Ssz.ARM64.ssz_verify_merkle_proof.ev_own",
+        "Ssz.ARM64.ssz_verify_merkle_proof.sha_seg_keep"
+      ],
+      "public_trace": "Ssz.ARM64.ssz_verify_merkle_proof.public_trace",
+      "step_bound": "Ssz.ARM64.ssz_verify_merkle_proof.stepBound = 58 + 6286 * branch count (at most 58 asm-ssz outside the loop, 22 asm-ssz and 6264 crypto_sha256 per level)",
+      "machine": "Ssz.ARM64.ssz_verify_merkle_proof.machine"
+    },
+    {
+      "function": "ssz_get_generalized_index",
+      "proof": "equal",
+      "theorem": "Ssz.ARM64.ssz_get_generalized_index.equal",
+      "statement": "SszReference.Contract.ssz_get_generalized_index instantiated for ARM64",
+      "status": "proved",
+      "partial": [
+        "Ssz.ARM64.ssz_get_generalized_index.iter_lands",
+        "Ssz.ARM64.ssz_get_generalized_index.loop_lands",
+        "Ssz.ARM64.ssz_get_generalized_index.iter_sim",
+        "Ssz.ARM64.ssz_get_generalized_index.loop_sim",
+        "Ssz.ARM64.ssz_get_generalized_index.call",
+        "Ssz.ARM64.ssz_get_generalized_index.trace_ok",
+        "Ssz.Proofs.Reference.GindexWalk.result_iff_walk"
+      ],
+      "public_trace": "Ssz.ARM64.ssz_get_generalized_index.public_trace",
+      "step_bound": "Ssz.ARM64.ssz_get_generalized_index.stepBound = 64 * path count + 80 (14 prologue, at most 60 per loop pass, at most 4 after the loop)",
+      "machine": "Ssz.ARM64.ssz_get_generalized_index.machine"
+    },
+    {
+      "function": "ssz_value_level",
+      "proof": "equal",
+      "theorem": "Ssz.ARM64.ssz_value_level.equal",
+      "statement": "SszReference.Contract.ssz_value_level instantiated for ARM64",
+      "status": "proved",
+      "partial": [
+        "Ssz.ARM64.disciplined_value_level",
+        "Ssz.ARM64.checked_value_level",
+        "Ssz.ARM64.ssz_value_level.vrun",
+        "Ssz.ARM64.ssz_value_level.agreeV",
+        "Ssz.ARM64.ssz_value_level.equal_of",
+        "Ssz.ARM64.ssz_value_level.level_fits",
+        "Ssz.Proofs.Reference.LevelBounds.value_level_walk_below",
+        "Ssz.Proofs.Reference.ValueLevelWalk.ValueLevel.result_iff_walk"
+      ],
+      "public_trace": "Ssz.ARM64.ssz_value_level.public_trace",
+      "step_bound": "Ssz.ARM64.ssz_value_level.stepBound = 60 (longest path 58 instructions)",
+      "machine": "Ssz.ARM64.ssz_value_level.machine"
+    },
+    {
+      "function": "ssz_child_level",
+      "proof": "equal",
+      "theorem": "Ssz.ARM64.ssz_child_level.equal",
+      "statement": "SszReference.Contract.ssz_child_level instantiated for ARM64",
+      "status": "proved",
+      "partial": [
+        "Ssz.ARM64.disciplined_child_level",
+        "Ssz.ARM64.child_level_stack",
+        "Ssz.ARM64.checked_child_level",
+        "Ssz.ARM64.ssz_child_level.to_bl",
+        "Ssz.ARM64.ssz_child_level.from_bl",
+        "Ssz.ARM64.ssz_child_level.loop",
+        "Ssz.ARM64.ssz_child_level.var",
+        "Ssz.ARM64.ssz_child_level.cont",
+        "Ssz.ARM64.ssz_child_level.fields",
+        "Ssz.ARM64.ssz_child_level.bl_run",
+        "Ssz.ARM64.ssz_child_level.mentry",
+        "Ssz.ARM64.ssz_child_level.slot_vals",
+        "Ssz.ARM64.ssz_child_level.callee_frame",
+        "Ssz.ARM64.ssz_child_level.callee_adm",
+        "Ssz.ARM64.ssz_child_level.run_of",
+        "Ssz.ARM64.ssz_child_level.trC_good",
+        "Ssz.ARM64.ssz_child_level.walk_result",
+        "Ssz.Proofs.Reference.Frame.calleeFrame",
+        "Ssz.Proofs.Reference.MerkleWalkBounds.ChildLevel.child_nowrap"
+      ],
+      "public_trace": "Ssz.ARM64.ssz_child_level.public_trace",
+      "step_bound": "Ssz.ARM64.ssz_child_level.stepBound = 110 + 6 * index (at most 104 + 6 * index, with ssz_value_level's 60)",
+      "machine": "Ssz.ARM64.ssz_child_level.machine"
+    },
+    {
+      "function": "ssz_level_leaf",
+      "proof": "equal",
+      "theorem": "Ssz.ARM64.ssz_level_leaf.equal",
+      "statement": "SszReference.Contract.ssz_level_leaf instantiated for ARM64",
+      "status": "not proved",
+      "partial": [
+        "Ssz.ARM64.disciplined_level_leaf",
+        "Ssz.ARM64.merkle_turn_stack",
+        "Ssz.ARM64.checked_level_leaf",
+        "Ssz.ARM64.ssz_level_leaf.packed_path",
+        "Ssz.ARM64.ssz_level_leaf.child_call",
+        "Ssz.ARM64.ssz_level_leaf.child_mid",
+        "Ssz.ARM64.ssz_level_leaf.child_root",
+        "Ssz.ARM64.ssz_level_leaf.leaf_step",
+        "Ssz.ARM64.ssz_level_leaf.leafStep"
+      ]
+    },
+    {
+      "function": "ssz_subtree_root",
+      "proof": "equal",
+      "theorem": "Ssz.ARM64.ssz_subtree_root.equal",
+      "statement": "SszReference.Contract.ssz_subtree_root instantiated for ARM64",
+      "status": "not proved",
+      "partial": [
+        "Ssz.ARM64.disciplined_subtree_root",
+        "Ssz.ARM64.merkle_turn_stack",
+        "Ssz.ARM64.checked_subtree_root"
+      ]
+    },
+    {
+      "function": "ssz_level_root",
+      "proof": "equal",
+      "theorem": "Ssz.ARM64.ssz_level_root.equal",
+      "statement": "SszReference.Contract.ssz_level_root instantiated for ARM64",
+      "status": "not proved",
+      "partial": [
+        "Ssz.ARM64.disciplined_level_root",
+        "Ssz.ARM64.merkle_turn_stack",
+        "Ssz.ARM64.checked_level_root",
+        "Ssz.ARM64.permInv_exec",
+        "Ssz.ARM64.Contract.equalAt_lift",
+        "Ssz.ARM64.MerkleRec.step_lcall",
+        "Ssz.ARM64.MerkleRec.callee_adm",
+        "Ssz.ARM64.ssz_level_root.call_sub",
+        "Ssz.ARM64.ssz_level_root.call_hash",
+        "Ssz.ARM64.ssz_level_root.after_sub",
+        "Ssz.ARM64.ssz_level_root.root_step",
+        "Ssz.ARM64.MerkleRec.joint",
+        "Ssz.ARM64.MerkleRec.equal_root_of",
+        "Ssz.ARM64.MerkleRec.equal_root_of_sub"
+      ]
+    },
+    {
+      "function": "ssz_hash_tree_root",
+      "proof": "equal",
+      "theorem": "Ssz.ARM64.ssz_hash_tree_root.equal",
+      "statement": "SszReference.Contract.ssz_hash_tree_root instantiated for ARM64",
+      "status": "not proved",
+      "partial": [
+        "Ssz.ARM64.disciplined_hash_tree_root",
+        "Ssz.ARM64.checked_hash_tree_root"
+      ]
+    },
+    {
+      "function": "ssz_build_proof",
+      "proof": "equal",
+      "theorem": "Ssz.ARM64.ssz_build_proof.equal",
+      "statement": "SszReference.Contract.ssz_build_proof instantiated for ARM64",
+      "status": "not proved",
+      "partial": [
+        "Ssz.ARM64.disciplined_build_proof",
+        "Ssz.ARM64.checked_build_proof"
+      ]
+    },
+    {
+      "function": "ssz_encode_value",
+      "proof": "equal",
+      "theorem": "Ssz.ARM64.ssz_encode_value.equal",
+      "statement": "SszReference.Contract.ssz_encode_value instantiated for ARM64",
+      "status": "not proved",
+      "partial": [
+        "Ssz.ARM64.disciplined_encode_value",
+        "Ssz.ARM64.checked_encode_value"
+      ]
+    },
+    {
+      "function": "ssz_serialize",
+      "proof": "equal",
+      "theorem": "Ssz.ARM64.ssz_serialize.equal",
+      "statement": "SszReference.Contract.ssz_serialize instantiated for ARM64",
+      "status": "not proved",
+      "partial": [
+        "Ssz.ARM64.disciplined_serialize",
+        "Ssz.ARM64.checked_serialize"
+      ]
+    },
+    {
+      "function": "ssz_serialize_size",
+      "proof": "equal",
+      "theorem": "Ssz.ARM64.ssz_serialize_size.equal",
+      "statement": "SszReference.Contract.ssz_serialize_size instantiated for ARM64",
+      "status": "not proved",
+      "partial": [
+        "Ssz.ARM64.disciplined_serialize_size",
+        "Ssz.ARM64.checked_serialize_size"
+      ]
+    },
+    {
+      "function": "ssz_decode_value",
+      "proof": "equal",
+      "theorem": "Ssz.ARM64.ssz_decode_value.equal",
+      "statement": "SszReference.Contract.ssz_decode_value instantiated for ARM64",
+      "status": "not proved",
+      "partial": [
+        "Ssz.ARM64.disciplined_decode_value",
+        "Ssz.ARM64.checked_decode_value"
+      ]
+    },
+    {
+      "function": "ssz_deserialize",
+      "proof": "equal",
+      "theorem": "Ssz.ARM64.ssz_deserialize.equal",
+      "statement": "SszReference.Contract.ssz_deserialize instantiated for ARM64",
+      "status": "not proved",
+      "partial": [
+        "Ssz.ARM64.disciplined_deserialize",
+        "Ssz.ARM64.checked_deserialize"
+      ]
+    },
+    {
+      "function": "ssz_deserialize_size",
+      "proof": "equal",
+      "theorem": "Ssz.ARM64.ssz_deserialize_size.equal",
+      "statement": "SszReference.Contract.ssz_deserialize_size instantiated for ARM64",
+      "status": "not proved",
+      "partial": [
+        "Ssz.ARM64.disciplined_deserialize_size",
+        "Ssz.ARM64.checked_deserialize_size"
+      ]
+    }
+  ],
+  "assumptions": [
+    {
+      "assumption": "Imported ISA model matches Armv8.0-A hardware",
+      "established_by": "trusted model"
+    },
+    {
+      "assumption": "Built objects equal the Lean image on Linux, Windows and macOS",
+      "established_by": "tests/runner/check_arm64_ssz_artifacts.py"
+    },
+    {
+      "assumption": "Each relocated BL reaches crypto_sha256 (CallReach)",
+      "established_by": "linker; checked in each linked runner by the artifact check"
+    },
+    {
+      "assumption": "Both images loaded read and execute at their linked addresses (Linked)",
+      "established_by": "loader and caller"
+    },
+    {
+      "assumption": "crypto_sha256 guarantees",
+      "established_by": "checked theorem Crypto.ARM64.sha256.equal (asm-crypto c277755)"
+    }
+  ],
+  "contract_machine": {
+    "file": "lean/Proofs/SszProofs/ARM64/Contract.lean",
+    "machine": "Ssz.ARM64.Contract.machine",
+    "exec": "DWalk at call depth 0: imported steps where each BL or BLR adds one level and each RET removes one, ending at the RET that takes the depth below the entry level; projected by Ssz.ARM64.Contract.project. The return address plays no part, so local and recursive calls are admitted",
+    "local_call": "Ssz.ARM64.Contract.local_call (lean/Proofs/SszProofs/ARM64/LocalCall.lean): from EqualAt at the callee entry after a BL (from the callee's equal via equal_at, or from an induction hypothesis), a flat Seg of the caller from the BL to the callee's final state with the callee's Guarantees and Returned",
+    "access_trace": "one Event per executed instruction (Ssz.ARM64.mkEvent): asm-crypto dataAccesses for asm-ssz code; a BL to crypto_sha256 records asm-crypto's checked footprint; callee instructions are counted as steps and their accesses are dropped by the projection",
+    "non_vacuity": "Ssz.ARM64.ssz_hash_pair.Example.nonvacuous",
+    "admissible": [
+      {
+        "conjunct": "linked",
+        "meaning": "both images loaded read-execute at base and sha; every relocated BL reaches crypto_sha256",
+        "established_by": "loader and linker; artifact check confirms CallReach in each linked runner"
+      },
+      {
+        "conjunct": "placed",
+        "meaning": "both images below 2^64 and apart",
+        "established_by": "loader"
+      },
+      {
+        "conjunct": "running",
+        "meaning": "the machine runs",
+        "established_by": "caller"
+      },
+      {
+        "conjunct": "pc",
+        "meaning": "PC at the function's text offset",
+        "established_by": "caller (BL to the symbol)"
+      },
+      {
+        "conjunct": "memory",
+        "meaning": "the machine bytes are the contract memory",
+        "established_by": "definition of the contract view"
+      },
+      {
+        "conjunct": "argRegs, argFit",
+        "meaning": "arguments in X0 to X7, below 2^64",
+        "established_by": "caller (AAPCS64)"
+      },
+      {
+        "conjunct": "spAligned",
+        "meaning": "SP 16-byte aligned",
+        "established_by": "caller (AAPCS64)"
+      },
+      {
+        "conjunct": "stackBytes, stackRoom",
+        "meaning": "the caller grants stackBound bytes below SP without wrap",
+        "established_by": "caller and platform stack"
+      },
+      {
+        "conjunct": "return address",
+        "meaning": "none required; the call ends by call depth and Returned states that the PC is the entry X30",
+        "established_by": "not assumed"
+      },
+      {
+        "conjunct": "stackApart, dataApart",
+        "meaning": "the stack apart from the images and the contract bytes; the writable contract bytes apart from the images (readable bytes may lie in the text, such as the zero hash table; loads from image bytes drop out of Run.reads)",
+        "established_by": "caller"
+      },
+      {
+        "conjunct": "stackPerm, readPerm, writePerm",
+        "meaning": "read and write permissions on the stack grant and the contract's readable and writable bytes",
+        "established_by": "caller and platform mapping"
+      },
+      {
+        "conjunct": "X29 chain",
+        "meaning": "none required; ENTER saves X29 and LEAVE restores it",
+        "established_by": "not assumed"
+      }
+    ]
+  }
+}

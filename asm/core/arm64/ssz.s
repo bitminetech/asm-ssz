@@ -934,11 +934,24 @@ FUNCTION ssz_deserialize
     DE_TOP
     cbnz    x0, 90f
     ldr     x9, [x20, #SSZ_NODE_SSZ_SIZE]
+    mov     x11, x22                       /* first byte to zero */
     cbnz    x9, 70f
     ldr     x9, [x22, #SSZ_VALUE_SIZE]
     cmp     x9, x26
     b.lo    80f
-70: /* write */
+    add     x11, x22, #8                   /* keep the size field */
+70: /* zero the value, so that every padding byte is 0 */
+    add     x12, x22, x26
+71: sub     x13, x12, x11
+    cmp     x13, #8
+    b.lo    72f
+    str     xzr, [x11], #8
+    b       71b
+72: cmp     x11, x12
+    b.hs    73f
+    strb    wzr, [x11], #1
+    b       72b
+73: /* write */
     mov     x10, #1
     str     x10, [x19, #SSZ_CTX_WRITE]
     mov     x25, x22
@@ -973,7 +986,8 @@ LOCAL_FUNCTION ssz_value_level
     ldr     x11, [x2, #SSZ_SLOT_FORM]
     ldr     x12, [x1, #SSZ_NODE_KIND]
     ldr     x13, [x1, #SSZ_NODE_CHUNKS]
-    sub     x13, x13, #1
+    subs    x13, x13, #1
+    csel    x13, xzr, x13, lo              /* no chunks: depth 0 */
     clz     x13, x13
     mov     x14, #64
     sub     x13, x14, x13
@@ -1236,7 +1250,7 @@ LOCAL_FUNCTION ssz_subtree_root
     COPY32  x24, x10
     b       90f
 10: sub     x25, x9, x21                   /* leaves with data, m */
-    cmp     x22, #63
+    cmp     x22, #64                       /* a subtree of depth 64 holds every leaf */
     b.hs    11f
     mov     x10, #1
     lsl     x10, x10, x22
@@ -1406,7 +1420,8 @@ FUNCTION ssz_get_generalized_index
     add     x15, x15, #1
     b       90f
 10: ldr     x6, [x11, #SSZ_NODE_CHUNKS]
-    sub     x6, x6, #1
+    subs    x6, x6, #1
+    csel    x6, xzr, x6, lo                /* no chunks: depth 0 */
     clz     x6, x6
     mov     x7, #64
     sub     x6, x7, x6                     /* tree depth */

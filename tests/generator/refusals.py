@@ -144,9 +144,36 @@ class DeepList(List[Uint64List40]):
     ELEMENT_TYPE = Uint64List40
 
 
+class ByteList0(ByteList):
+    LIMIT = 0
+
+
+class BitList0(BitList):
+    LIMIT: ClassVar[int] = 0
+
+
+class Uint32List0(List[Uint32]):
+    LIMIT: ClassVar[int] = 0
+    ELEMENT_TYPE = Uint32
+
+
+class ByteList8List0(List[ByteList8]):
+    LIMIT: ClassVar[int] = 0
+    ELEMENT_TYPE = ByteList8
+
+
+class ZeroLimits(Container):
+    a: Uint64
+    b: Uint32List0
+    c: BitList0
+    d: ByteList0
+    e: ByteList8List0
+
+
 SMALL_TYPES = (Uint8, Uint32, Uint64, Boolean, Bytes4, ByteList8, Bits1, Bits7, Bits9, BitList8,
                BitList16, Uint32List4, Bytes4List3, Uint64Vector2, BooleanVector3, FixedFields,
-               VariableFields, ByteList8List3, ByteList8Vector2, Nested, VariableFieldsList2)
+               VariableFields, ByteList8List3, ByteList8Vector2, Nested, VariableFieldsList2,
+               ByteList0, BitList0, Uint32List0, ByteList8List0, ZeroLimits)
 PATH_ONLY_TYPES = (DeepList,)
 
 
@@ -217,6 +244,12 @@ def decode_cases(seeds):
     static, reject, seen = [], [], set()
     for label, t, encodings in seeds:
         kept, accepted, done = {}, 0, set(encodings)
+        if label.startswith("small/"):
+            for i, e in enumerate(encodings, 1):
+                fault, value = decode(t, e)
+                if fault is not None:
+                    raise ValueError(f"{label}: the spec rejects its own encoding with {fault}")
+                static.append((f"{label}/valid-{i}", t, e, bytes(value.hash_tree_root())))
         for e in encodings:
             for m in changed_copies(e, rng):
                 if m in done:
@@ -266,6 +299,8 @@ def path_step(t, rng):
             return limit, limit
         if r < 0.24:
             return LENGTH_KEY, STEP_LENGTH
+        if limit == 0:
+            return 0, 0    # a list with limit 0 has no position
         p = rng.choice((0, limit - 1, rng.randrange(limit)))
         return p, p
     return (LENGTH_KEY, STEP_LENGTH) if r < 0.3 else (0, 0)

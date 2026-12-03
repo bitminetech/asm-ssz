@@ -182,7 +182,17 @@ static uint8_t *decode(const type_t *t, const uint8_t *enc, uint64_t len, uint64
         if (st != 0) *why = "deserialize status";
         else if (!guard_ok(value, size) || !guard_ok(scr, t->scratch_size) || !guard_ok(ser, ssize))
             *why = "deserialize wrote out of bounds";
-        else *value_size = size;
+        else {
+            /* A second decode over other old bytes must give the same value bytes:
+               every byte of the value is written, padding included (as 0). */
+            uint8_t *again = buffer(size);
+            memset(again, 0, (size_t)size);
+            if (t->ssz_size == 0) wr64(again, size);
+            if (CALL(F_DE, ssz_deserialize, t->desc, ser, scr, again) != 0) *why = "deserialize status";
+            else if (memcmp(value, again, (size_t)size)) *why = "deserialize left old bytes in the value";
+            else *value_size = size;
+            free(again);
+        }
         if (*why) {
             free(value);
             value = NULL;

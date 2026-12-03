@@ -73,6 +73,35 @@
     ret
 .endm
 
+/*
+ * dst = the u32 at off(addr), little endian, read byte by byte.
+ * An SSZ offset can sit at any address, and RV64GC does not promise misaligned loads.
+ * dst and tmp must differ from addr.
+ */
+.macro LOAD32 dst, off, addr, tmp=a6
+    lbu     \dst, \off(\addr)
+    lbu     \tmp, (\off + 1)(\addr)
+    slli    \tmp, \tmp, 8
+    or      \dst, \dst, \tmp
+    lbu     \tmp, (\off + 2)(\addr)
+    slli    \tmp, \tmp, 16
+    or      \dst, \dst, \tmp
+    lbu     \tmp, (\off + 3)(\addr)
+    slli    \tmp, \tmp, 24
+    or      \dst, \dst, \tmp
+.endm
+
+/* The u32 val goes to 0(addr), little endian, written byte by byte. */
+.macro STORE32 val, addr, tmp=a6
+    sb      \val, 0(\addr)
+    srli    \tmp, \val, 8
+    sb      \tmp, 1(\addr)
+    srli    \tmp, \val, 16
+    sb      \tmp, 2(\addr)
+    srli    \tmp, \val, 24
+    sb      \tmp, 3(\addr)
+.endm
+
 /* dst = address of TypeNode number idx. Uses a6, a7. */
 .macro NODE dst, idx, ctx
     ld      a6, SSZ_CTX_NODES(\ctx)
@@ -189,7 +218,7 @@
 94: ld      t3, SSZ_FIELD_SSZ_OFFSET(t0)
     ld      t4, 72(sp)
     add     t4, t4, t3
-    lwu     t1, 0(t4)
+    LOAD32  t1, 0, t4
     j       96f
 95: li      t0, 0
     mv      t1, s7
@@ -359,7 +388,7 @@ LOCAL_FUNCTION ssz_encode_value
     sub     t3, t3, s9
     ld      t4, SSZ_FIELD_SSZ_OFFSET(s6)
     add     t4, s9, t4
-    sw      t3, 0(t4)
+    STORE32 t3, t4
 47: ld      t1, SSZ_FIELD_MEM_OFFSET(s6)
     add     t1, s4, t1
     ld      t2, SSZ_FIELD_NODE(s6)
@@ -398,7 +427,7 @@ LOCAL_FUNCTION ssz_encode_value
     sub     t3, t3, s10
     slli    t4, s6, 2
     add     t4, s10, t4
-    sw      t3, 0(t4)
+    STORE32 t3, t4
 72: SER_CHILD s7, s9, s9, SSZ_FORM_NESTED
     ld      t1, SSZ_VALUE_SIZE(s9)
     add     s9, s9, t1
@@ -678,7 +707,7 @@ LOCAL_FUNCTION ssz_decode_value
     j       288f
 46: ld      t5, SSZ_FIELD_SSZ_OFFSET(t4)
     add     t5, t2, t5
-    lwu     t6, 0(t5)
+    LOAD32  t6, 0, t5
     bne     t6, t3, 211f
     /* the spans of the variable fields */
     mv      s10, t4
@@ -686,7 +715,7 @@ LOCAL_FUNCTION ssz_decode_value
     ld      t5, SSZ_FIELD_SSZ_OFFSET(s10)
     ld      t2, 72(sp)
     add     t5, t2, t5
-    lwu     t6, 0(t5)                      # start
+    LOAD32  t6, 0, t5                      # start
     bgeu    t1, t6, 48f
     beqz    t0, 214f
     j       215f
@@ -701,7 +730,7 @@ LOCAL_FUNCTION ssz_decode_value
     ld      t5, SSZ_FIELD_SSZ_OFFSET(s10)
     ld      t2, 72(sp)
     add     t5, t2, t5
-    lwu     t6, 0(t5)
+    LOAD32  t6, 0, t5
     sub     s9, t1, t6                     # span
     ld      t1, SSZ_FIELD_MEM_OFFSET(s10)
     add     t1, s4, t1
@@ -752,7 +781,7 @@ LOCAL_FUNCTION ssz_decode_value
     add     t3, t2, t1
     ld      t4, SSZ_CTX_END(s1)
     bgtu    t3, t4, 202f
-    lwu     t5, 0(t2)
+    LOAD32  t5, 0, t2
     bne     t5, t1, 211f
     j       64f
 62: beqz    s7, 55b
@@ -762,7 +791,7 @@ LOCAL_FUNCTION ssz_decode_value
     addi    t3, t2, SSZ_BYTES_PER_LENGTH_OFFSET
     ld      t4, SSZ_CTX_END(s1)
     bgtu    t3, t4, 202f
-    lwu     t5, 0(t2)
+    LOAD32  t5, 0, t2
     li      t6, SSZ_BYTES_PER_LENGTH_OFFSET
     bltu    t5, t6, 212f
     andi    t6, t5, 3
@@ -778,12 +807,14 @@ LOCAL_FUNCTION ssz_decode_value
 65: bgeu    t1, s9, 67f
     slli    t3, t1, 2
     add     t3, t2, t3
-    lwu     t3, 0(t3)                      # start
+    mv      a7, t3
+    LOAD32  t3, 0, a7                      # start
     addi    t4, t1, 1
     bgeu    t4, s9, 66f
     slli    t5, t4, 2
     add     t5, t2, t5
-    lwu     t5, 0(t5)
+    mv      a7, t5
+    LOAD32  t5, 0, a7
     bltu    t5, t3, 215f
     mv      t1, t4
     j       65b
@@ -800,11 +831,11 @@ LOCAL_FUNCTION ssz_decode_value
     ld      t2, 72(sp)
     slli    t3, s6, 2
     add     t3, t2, t3
-    lwu     t4, 0(t3)                      # start
+    LOAD32  t4, 0, t3                      # start
     addi    t5, s6, 1
     mv      t6, s7
     bgeu    t5, s9, 69f
-    lwu     t6, 4(t3)
+    LOAD32  t6, 4, t3
 69: sub     a5, t6, t4                     # span
     ld      s10, SSZ_CUR_NEXT(s3)
     DE_CHILD s8, s10, s10, SSZ_FORM_NESTED, a5
@@ -962,10 +993,24 @@ FUNCTION ssz_deserialize
     DE_TOP
     bnez    a0, 90f
     ld      t0, SSZ_NODE_SSZ_SIZE(s2)
+    mv      t2, s4                         # first byte to zero
     bnez    t0, 70f
     ld      t0, SSZ_VALUE_SIZE(s4)
     bltu    t0, s7, 80f
-70: /* write */
+    addi    t2, s4, 8                      # keep the size field
+70: /* zero the value, so that every padding byte is 0 */
+    add     t3, s4, s7
+    li      t5, 8
+71: sub     t4, t3, t2
+    bltu    t4, t5, 72f
+    sd      zero, 0(t2)
+    addi    t2, t2, 8
+    j       71b
+72: bgeu    t2, t3, 73f
+    sb      zero, 0(t2)
+    addi    t2, t2, 1
+    j       72b
+73: /* write */
     li      t0, 1
     sd      t0, SSZ_CTX_WRITE(s1)
     mv      s6, s4
@@ -1001,8 +1046,9 @@ LOCAL_FUNCTION ssz_value_level
     ld      t3, SSZ_NODE_KIND(a1)
     /* tree depth: the bit length of chunks - 1 */
     ld      t4, SSZ_NODE_CHUNKS(a1)
-    addi    t4, t4, -1
     li      t5, 0
+    beqz    t4, 2f                         # no chunks: depth 0
+    addi    t4, t4, -1
 1:  beqz    t4, 2f
     srli    t4, t4, 1
     addi    t5, t5, 1
@@ -1271,7 +1317,7 @@ LOCAL_FUNCTION ssz_subtree_root
     COPY32  s6, t1
     j       90f
 10: sub     s7, t0, s3                     # leaves with data, m
-    li      t1, 63
+    li      t1, 64                         # a subtree of depth 64 holds every leaf
     bgeu    s4, t1, 11f
     li      t1, 1
     sll     t1, t1, s4
@@ -1446,8 +1492,9 @@ FUNCTION ssz_get_generalized_index
     addi    a0, a0, 1
     j       90f
 10: ld      a6, SSZ_NODE_CHUNKS(t2)
-    addi    a6, a6, -1
     li      s1, 0
+    beqz    a6, 12f                        # no chunks: depth 0
+    addi    a6, a6, -1
 11: beqz    a6, 12f
     srli    a6, a6, 1
     addi    s1, s1, 1

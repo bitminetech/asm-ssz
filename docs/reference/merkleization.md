@@ -25,6 +25,7 @@ Hash tree roots of SSZ values.
 
 - Document: [ssz-specs v0.1.0](https://github.com/ethereum/ssz-specs/tree/7bce07ff7d51b1a3c66ff4e2bd3233ac248ede70/src/ssz), the version that consensus-specs v1.7.0-beta.4 pins.
 - Section: `hash_tree_root` in `roots.py`, with `layout.py`, `merkleize` in `trees.py`, `mix_in_length` in `mixins.py`, and `chunks.py`.
+- Data: every byte the functions read or write is public. No function handles secret data.
 
 ## Function `ssz_hash_tree_root`
 
@@ -58,6 +59,7 @@ ssz_hash_tree_root(type, value, scratch, root) -> status
 - Pass a valid `Value` of that type in `value`. It is not checked.
 - Set the `size` field of `scratch` to its buffer size.
 - Keep `root` and `scratch` apart from each other and from the inputs.
+- Give a `scratch` that ends below address 2^64.
 
 ### Function does
 
@@ -86,6 +88,11 @@ ssz_hash_tree_root(type, value, scratch, root) -> status
 - Symbol: `ssz_hash_tree_root` (`_ssz_hash_tree_root` on macOS).
 - Convention: the core ABI for each ISA (ARCHITECTURE.md section 6).
 - Argument order: `type`, `value`, `scratch`, `root`.
+
+### Reference
+
+- Adapter: [`Ssz.Reference.hashTreeRoot`](../../lean/Reference/SszReference/Reference/Codec.lean#L26).
+- EthLib: [`EthLib.Serialization.Ssz.hashTreeRoot`](https://github.com/ethereum/EthLib/blob/784bccaf1632af158cbe8fd7c056137cfd6c47b8/EthLib/Serialization/Ssz/Codec/Root.lean#L104).
 
 ## Function `ssz_hash_pair`
 
@@ -116,6 +123,7 @@ ssz_hash_pair(ctx, left, right, out) -> status
 
 - Pass a `Ctx` that an L2 function filled from a valid `TypeDescriptor`.
 - Keep `out` apart from `ctx` and the `sha` `ByteList`.
+- Keep `left` and `right` apart from the `sha` `ByteList`.
 
 ### Function does
 
@@ -139,6 +147,16 @@ ssz_hash_pair(ctx, left, right, out) -> status
 - Symbol: `ssz_hash_pair`, local to the library.
 - Convention: the core ABI for each ISA (ARCHITECTURE.md section 6).
 - Argument order: `ctx`, `left`, `right`, `out`.
+
+### Reference
+
+- [`Ssz.Reference.hashPair`](../../lean/Reference/SszReference/Reference/HashPair.lean#L12).
+
+### Proofs
+
+- `equal` on x86-64: the x86-64 code meets [`Ssz.Contract.HashPair.spec`](../../lean/Reference/SszReference/Contract/ssz_hash_pair.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/X86_64/ssz_hash_pair/Statement.lean](../../tests/runner/lean/Registered/X86_64/ssz_hash_pair/Statement.lean).
+- `equal` on ARM64: the ARM64 code meets [`Ssz.Contract.HashPair.spec`](../../lean/Reference/SszReference/Contract/ssz_hash_pair.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/ARM64/ssz_hash_pair/Statement.lean](../../tests/runner/lean/Registered/ARM64/ssz_hash_pair/Statement.lean).
+- `equal` on RISC-V: the RISC-V code meets [`Ssz.Contract.HashPair.spec`](../../lean/Reference/SszReference/Contract/ssz_hash_pair.lean) and keeps its trace public, on Linux. Statement: [Registered/RISCV64/ssz_hash_pair/Statement.lean](../../tests/runner/lean/Registered/RISCV64/ssz_hash_pair/Statement.lean).
 
 ## Function `ssz_value_level`
 
@@ -194,6 +212,16 @@ ssz_value_level(ctx, node, slot, level) -> status
 - Convention: the core ABI for each ISA (ARCHITECTURE.md section 6).
 - Argument order: `ctx`, `node`, `slot`, `level`.
 
+### Reference
+
+- [`Ssz.Reference.valueLevel`](../../lean/Reference/SszReference/Reference/Merkle.lean#L50).
+
+### Proofs
+
+- `equal` on x86-64: the x86-64 code meets [`Ssz.Contract.ValueLevel.spec`](../../lean/Reference/SszReference/Contract/ssz_value_level.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/X86_64/ssz_value_level/Statement.lean](../../tests/runner/lean/Registered/X86_64/ssz_value_level/Statement.lean).
+- `equal` on ARM64: the ARM64 code meets [`Ssz.Contract.ValueLevel.spec`](../../lean/Reference/SszReference/Contract/ssz_value_level.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/ARM64/ssz_value_level/Statement.lean](../../tests/runner/lean/Registered/ARM64/ssz_value_level/Statement.lean).
+- `equal` on RISC-V: the RISC-V code meets [`Ssz.Contract.ValueLevel.spec`](../../lean/Reference/SszReference/Contract/ssz_value_level.lean) and keeps its trace public, on Linux. Statement: [Registered/RISCV64/ssz_value_level/Statement.lean](../../tests/runner/lean/Registered/RISCV64/ssz_value_level/Statement.lean).
+
 ## Function `ssz_child_level`
 
 Describes the leaves of the value under one leaf of a level.
@@ -247,6 +275,16 @@ ssz_child_level(ctx, level, index, child) -> status
 - Convention: the core ABI for each ISA (ARCHITECTURE.md section 6).
 - Argument order: `ctx`, `level`, `index`, `child`.
 
+### Reference
+
+- [`Ssz.Reference.childLevel`](../../lean/Reference/SszReference/Reference/Merkle.lean#L73).
+
+### Proofs
+
+- `equal` on x86-64: the x86-64 code meets [`Ssz.Contract.ChildLevel.spec`](../../lean/Reference/SszReference/Contract/ssz_child_level.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/X86_64/ssz_child_level/Statement.lean](../../tests/runner/lean/Registered/X86_64/ssz_child_level/Statement.lean).
+- `equal` on ARM64: the ARM64 code meets [`Ssz.Contract.ChildLevel.spec`](../../lean/Reference/SszReference/Contract/ssz_child_level.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/ARM64/ssz_child_level/Statement.lean](../../tests/runner/lean/Registered/ARM64/ssz_child_level/Statement.lean).
+- `equal` on RISC-V: the RISC-V code meets [`Ssz.Contract.ChildLevel.spec`](../../lean/Reference/SszReference/Contract/ssz_child_level.lean) and keeps its trace public, on Linux. Statement: [Registered/RISCV64/ssz_child_level/Statement.lean](../../tests/runner/lean/Registered/RISCV64/ssz_child_level/Statement.lean).
+
 ## Function `ssz_level_leaf`
 
 Gives one leaf of a level.
@@ -274,8 +312,9 @@ ssz_level_leaf(ctx, level, index, work, out) -> status
 ### Caller must
 
 - Pass a `Ctx` that an L2 function filled from a valid `TypeDescriptor`.
+- Keep the value and the descriptor apart from the `sha` `ByteList`.
 - Pass an `index` below `level.count`.
-- Give `work` the bytes that a leaf of this level needs (`Work` rules).
+- When the leaves are child values, give `work` the bytes that a leaf of this level needs (`Work` rules).
 - Keep `work` and `out` apart from each other and from `level`.
 
 ### Function does
@@ -283,6 +322,7 @@ ssz_level_leaf(ctx, level, index, work, out) -> status
 - `SSZ_MODE_PACKED`: writes the 32 data bytes at 32 × `index`, padded with zeros past the data.
 - Other modes: writes the hash tree root of the value at `index`.
 - Puts the child `Level` at byte 8 of `work`, then the child's `Work`.
+- Keeps the `size` field of `work` when the leaves are child values.
 
 ### Function never
 
@@ -300,6 +340,10 @@ ssz_level_leaf(ctx, level, index, work, out) -> status
 - Symbol: `ssz_level_leaf`, local to the library.
 - Convention: the core ABI for each ISA (ARCHITECTURE.md section 6).
 - Argument order: `ctx`, `level`, `index`, `work`, `out`.
+
+### Reference
+
+- [`Ssz.Reference.leafRoot`](../../lean/Reference/SszReference/Reference/Merkle.lean#L112).
 
 ## Function `ssz_level_root`
 
@@ -327,6 +371,7 @@ ssz_level_root(ctx, level, work, out) -> status
 ### Caller must
 
 - Pass a `Ctx` that an L2 function filled from a valid `TypeDescriptor`.
+- Keep the value and the descriptor apart from the `sha` `ByteList`.
 - Pass a `level` that `ssz_value_level` or `ssz_child_level` wrote.
 - Give `work` the bytes that this level needs (`Work` rules).
 - Keep `work` and `out` apart from each other and from `level`.
@@ -353,6 +398,10 @@ ssz_level_root(ctx, level, work, out) -> status
 - Symbol: `ssz_level_root`, local to the library.
 - Convention: the core ABI for each ISA (ARCHITECTURE.md section 6).
 - Argument order: `ctx`, `level`, `work`, `out`.
+
+### Reference
+
+- [`Ssz.Reference.levelRoot`](../../lean/Reference/SszReference/Reference/Merkle.lean#L103).
 
 ## Function `ssz_subtree_root`
 
@@ -381,6 +430,7 @@ ssz_subtree_root(ctx, level, range, work, out) -> status
 ### Caller must
 
 - Pass a `Ctx` that an L2 function filled from a valid `TypeDescriptor`.
+- Keep the value and the descriptor apart from the `sha` `ByteList`.
 - Pass a `level` that `ssz_value_level` or `ssz_child_level` wrote.
 - Pass a `range` within the tree of `level`.
 - Give `work` the bytes that this level needs (`Work` rules).
@@ -392,6 +442,7 @@ ssz_subtree_root(ctx, level, range, work, out) -> status
 - Treats leaves at and after `level.count` as zero.
 - Uses the zero root of each depth for subtrees with no data.
 - Keeps one node for each depth, so the work does not grow with the leaf count.
+- Keeps the `size` field of `work`.
 
 ### Function never
 
@@ -409,6 +460,10 @@ ssz_subtree_root(ctx, level, range, work, out) -> status
 - Symbol: `ssz_subtree_root`, local to the library.
 - Convention: the core ABI for each ISA (ARCHITECTURE.md section 6).
 - Argument order: `ctx`, `level`, `range`, `work`, `out`.
+
+### Reference
+
+- [`Ssz.Reference.subtreeRoot`](../../lean/Reference/SszReference/Reference/Merkle.lean#L116).
 
 ## Type `Root`
 
@@ -482,6 +537,7 @@ Work area for one level.
 ### Rules
 
 - Starts at a multiple of 8.
+- Ends below address 2^64.
 - `ssz_subtree_root` puts one node for each depth from 0 to `depth` at byte 8, then one more node.
 - When the leaves are child values, the `Work` of a leaf follows.
 - Needs 8 + 32 × (`depth` + 2) bytes.

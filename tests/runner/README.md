@@ -25,6 +25,11 @@ tests/runner/macos.sh ~/.cache/asm-ssz/vectors
 | `macos.sh` | Links the runner on a Mac against the library that `docker.sh` built, then runs every file |
 | `tick_tables.py` | Writes the tick table of each function into its document, from the results of every target |
 | `heatmap.py` | Writes the verification heatmap into the README, from the tick tables |
+| `check_proofs.sh`, `check_proofs.py` | Fetch the Lean dependencies at their pins and check the registered `equal` proofs of each ISA ([docs/verification.md](../../docs/verification.md)) |
+| `proof_registration.py` | Reads and checks the `equal` registration in `lean/verification-scope.json` |
+| `generate_proof_files.py` | Writes the statement checks, axiom audits, library roots and `### Proofs` bullets from the registration; `--check` compares |
+| `check_lean_sources.py` | Rejects `sorry`, `admit`, `native_decide`, `bv_decide`, `axiom` and `debug.skipKernelTC` in the Lean sources |
+| `test_tick_tables.py`, `test_proof_checks.py` | Show that the `equal` cell and the proof checks reject what they must |
 
 - Linux ISAs other than the host's run under QEMU user mode.
 - [.github/workflows/ci.yml](../../.github/workflows/ci.yml) runs every file on all 7 targets.
@@ -35,6 +40,7 @@ tests/runner/macos.sh ~/.cache/asm-ssz/vectors
 |---|---|
 | Results | A status, encoding, size, root, branch or `valid` result differs from the case |
 | Buffers | A function writes into the 64 guard bytes after any buffer |
+| Old bytes | `ssz_deserialize` leaves a byte of the value as it was before the call |
 | Stack | A call uses more than the README stack cap |
 | ABI | A call changes state that the ABI says it must keep |
 
