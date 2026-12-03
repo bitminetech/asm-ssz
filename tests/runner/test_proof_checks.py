@@ -6,7 +6,9 @@ Usage: python3 -I tests/runner/test_proof_checks.py [--lean ISA]
 
 Always: the source scan rejects sorry, admit, native_decide, decide +native,
 bv_decide, axiom declarations and debug.skipKernelTC, and ignores them in
-comments and strings; the registration check rejects a placeholder statement.
+comments and strings; the registration check rejects a placeholder statement;
+with build/, the text alignment check rejects an ELF, COFF and Mach-O ssz.o whose
+text alignment is 4, and a zero root table offset that is not a multiple of 8.
 
 With --lean ISA, after `check_proofs.sh check ISA`: deliberately wrong copies
 of the first registered entry's generated files, written only under
@@ -14,6 +16,7 @@ build/verification/negative/, must fail to elaborate: one adds an assumption to
 the expected statement, one changes the machine, and one adds an axiom to the audit.
 """
 import copy
+import struct
 import subprocess
 import sys
 import tempfile
@@ -21,6 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_lean_sources as scan  # noqa: E402
+import text_alignment  # noqa: E402
 import proof_registration as reg_mod  # noqa: E402
 
 ROOT = reg_mod.ROOT
@@ -71,6 +75,49 @@ def check_registration():
     print("registration: placeholder and wrong theorem name rejected")
 
 
+def with_alignment_4(data):
+    """A copy of an object whose text section asks for alignment 4."""
+    data = bytearray(data)
+    if data[:4] == b"\x7fELF":
+        shoff, = struct.unpack_from("<Q", data, 40)
+        shentsize, shnum, shstrndx = struct.unpack_from("<HHH", data, 58)
+        names = struct.unpack_from("<Q", data, shoff + shstrndx * shentsize + 24)[0]
+        for i in range(shnum):
+            base = shoff + i * shentsize
+            name, = struct.unpack_from("<I", data, base)
+            if data[names + name:names + name + 6] == b".text\0":
+                struct.pack_into("<Q", data, base + 48, 4)
+    elif data[:4] == b"\xcf\xfa\xed\xfe":
+        at = data.index(b"__text\0")
+        struct.pack_into("<I", data, at + 52, 2)
+    else:
+        optional, = struct.unpack_from("<H", data, 16)
+        for i in range(struct.unpack_from("<H", data, 2)[0]):
+            base = 20 + optional + 40 * i
+            if data[base:base + 6] == b".text\0":
+                flags, = struct.unpack_from("<I", data, base + 36)
+                struct.pack_into("<I", data, base + 36, (flags & ~0xf00000) | 0x300000)
+    return bytes(data)
+
+
+def check_alignment():
+    objects = [ROOT / f"build/{target}/ssz.o" for target in ("linux-x86_64", "windows-x86_64", "macos-x86_64")]
+    if not all(p.is_file() for p in objects):
+        print("text alignment: no build/, skipped")
+        return
+    for path in objects:
+        data = path.read_bytes()
+        if text_alignment.check(data, 0x40, path.parent.name) < 8:
+            raise SystemExit(f"text alignment: {path} was not accepted")
+        for bad, offset in ((with_alignment_4(data), 0x40), (data, 0x44)):
+            try:
+                text_alignment.check(bad, offset, path.parent.name)
+            except ValueError:
+                continue
+            raise SystemExit(f"text alignment: a bad copy of {path} was accepted")
+    print("text alignment: ELF, COFF and Mach-O alignment 4 and an unaligned zero table rejected")
+
+
 def check_lean(isa):
     import check_proofs
     reg = reg_mod.load()
@@ -113,5 +160,6 @@ def check_lean(isa):
 if __name__ == "__main__":
     check_scan()
     check_registration()
+    check_alignment()
     if sys.argv[1:2] == ["--lean"]:
         check_lean(sys.argv[2])

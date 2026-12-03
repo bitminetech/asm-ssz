@@ -54,7 +54,9 @@ import SszProofs.Reference.AxiomsCallSiteEncode
 import SszProofs.Reference.AxiomsCodecWalk
 import SszProofs.Reference.AxiomsDecodeComposes
 import SszProofs.Reference.AxiomsDecodeEntry
+import SszProofs.Reference.AxiomsDecodeRequests
 import SszProofs.Reference.AxiomsDecodeStores
+import SszProofs.Reference.AxiomsDescriptorEnd
 import SszProofs.Reference.AxiomsEncodeComposes
 import SszProofs.Reference.AxiomsFrame
 import SszProofs.Reference.AxiomsMerkleWalk
@@ -68,6 +70,7 @@ import SszProofs.Reference.CallSiteBuildProof
 import SszProofs.Reference.CallSiteBuildProof2
 import SszProofs.Reference.CallSiteBuildProof3
 import SszProofs.Reference.CallSiteBuildProof4
+import SszProofs.Reference.CallSiteDecodeAlign
 import SszProofs.Reference.CallSiteDecodeBounds
 import SszProofs.Reference.CallSiteDecodeChild
 import SszProofs.Reference.CallSiteDecodeFacts
@@ -146,6 +149,7 @@ import SszProofs.Reference.DecodeEntry2Write
 import SszProofs.Reference.DecodeEntry3
 import SszProofs.Reference.DecodeHelpers
 import SszProofs.Reference.DecodeList
+import SszProofs.Reference.DecodeRequests
 import SszProofs.Reference.DecodeScope
 import SszProofs.Reference.DecodeSeq
 import SszProofs.Reference.DecodeSlices
@@ -174,6 +178,7 @@ import SszProofs.Reference.DecodeStoresWrap
 import SszProofs.Reference.DecodeStruct
 import SszProofs.Reference.DecodeVector
 import SszProofs.Reference.DecodeWalkLink
+import SszProofs.Reference.DescriptorEnd
 import SszProofs.Reference.EncodeComposes
 import SszProofs.Reference.EncodeComposesBits
 import SszProofs.Reference.EncodeComposesBytes

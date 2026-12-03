@@ -94,7 +94,7 @@ theorem body (he : entry m a) (A : Adm e m a) (j40 : J40 e m a) (jb : JBits e m 
           rw [vD, vE, el, naddr] at x25
           rw [vL, ln] at x26
           refine j60 (nd m a).element (nd m a).length (slotRef m a).p u3 _ h3 pc3 x25 x26
-            (by rw [x27, t2.regs, r1 _ (by decide), x22]) ?_ (by rw [mm3, t2.mem, m1, mem0]) (by simp [hl0])
+            (by rw [x27, t2.regs, r1 _ (by decide), x22]) ?_ n_lt_l (by rw [mm3, t2.mem, m1, mem0]) (by simp [hl0])
           unfold encBody
           rw [if_neg (by rw [hf]; exact fun h => h rfl), if_neg hs, if_neg hc, if_pos hv]
         · exact leaf_done he A hf hs hc hv

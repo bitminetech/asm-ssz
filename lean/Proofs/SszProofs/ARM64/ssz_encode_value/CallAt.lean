@@ -141,6 +141,7 @@ theorem call_at (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {u : State} {o 
       Ctx e.base e.sha (T0 e) F18 (WS e m a) f ∧ CallRes e.base o u f ∧
       GoodE e m a (mkEvent e.sha (.bl off) u :: evs) ∧
       evs.length ≤ 128 * (2 * (encMeasure m a - 1) * cb.size + 1) ∧
+      Ssz.Reference.encodeValue (descriptorAt m a.desc) m j t = .ok cb ∧
       cw m a j t pre = pre ++ cb ∧ pre.size + cb.size ≤ encodedLength m a ∧
       HoldsU64 (fun p => f.mem.read8 p) a.cursor (out m a + pre.size + cb.size) ∧
       (writes m a = true → HoldsBytes (fun p => f.mem.read8 p) (out m a + pre.size) cb) ∧
@@ -251,7 +252,7 @@ theorem call_at (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {u : State} {o 
         · exact Or.inr (Cwr p h))
       (fun p h _ => Cwr p h) (fun c h => h) (by omega) (by rw [hcsp, usp, tsp])
       (by rw [hcsp, usp, tspN]; omega) hBc
-  refine ⟨f, evs, cb, sg, cf, cr, gbl.append gev, ?_, hwalk, hroom, cur', bytes', ?_⟩
+  refine ⟨f, evs, cb, sg, cf, cr, gbl.append gev, ?_, hcb, hwalk, hroom, cur', bytes', ?_⟩
   · have st := g.steps
     have hle : encMeasure (fun p => u.mem.read8 p) (childArgs m a j (slA e).toNat) ≤ encMeasure m a - 1 := by omega
     show evs.length ≤ _

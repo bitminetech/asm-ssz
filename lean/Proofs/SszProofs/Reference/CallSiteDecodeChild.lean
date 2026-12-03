@@ -80,9 +80,10 @@ theorem child_entry_core (he : DecodeValue.entry m a) (hs : ChildSetup m m' a sl
     (hlev : levelsOf (DecodeValue.D m a) j ≤ levelsOf (DecodeValue.D m a) (DecodeValue.nodeIndex m a))
     (hWR : DecodeValue.WriteRegion m' (childArgs m a j sl room))
     (hWO : DecodeValue.WriteOk m' (childArgs m a j sl room))
-    (hMO : DecodeValue.MeasureOk m' (childArgs m a j sl room)) :
+    (hMO : DecodeValue.MeasureOk m' (childArgs m a j sl room))
+    (hWA : DecodeValue.WriteAligned m' (childArgs m a j sl room)) :
     DecodeValue.entry m' (childArgs m a j sl room) := by
-  obtain ⟨hx, _, _, _, c8, cF, _, hpf, _, hASc, _, hap2, _, _, _, _, _, hnb, _, _, _, hlv⟩ := id he
+  obtain ⟨hx, _, _, _, c8, cF, _, hpf, _, hASc, _, hap2, _, _, _, _, _, hnb, _, _, _, hlv, _⟩ := id he
   obtain ⟨hS, hi, hr, hsc, hp, hn, hend, _⟩ := child_nums (j := j) (room := room) hx hs
   obtain ⟨⟨hj, hform, hwf, hpe, hpart⟩, hp0, hb1, hb2, hsc'⟩ := hW
   have hsh := hs.shared
@@ -95,7 +96,7 @@ theorem child_entry_core (he : DecodeValue.entry m a) (hs : ChildSetup m m' a sl
   have hS' : DescSame (descriptorAt m a.desc) (descriptorAt m' a.desc) := hS
   unfold DecodeValue.entry
   refine ⟨context_frame hx hsh, ?_, hs.sl8, hs.slFits, c8, cF, ?_, ?_, ?_, (hAS _ _).mpr hASc, hs.cSl, ?_, ?_,
-    hWR, ?_, ?_, ?_, ?_, ?_, hWO, hMO, ?_⟩
+    hWR, ?_, ?_, ?_, ?_, ?_, hWO, hMO, ?_, hWA⟩
   · show (descriptorAt m' a.desc).IsNodeAddr ((descriptorAt m a.desc).nodeAddr j)
     rw [isNodeAddr_same hS']; exact ⟨j, hj, rfl⟩
   · rw [hp, hend]; exact hpe

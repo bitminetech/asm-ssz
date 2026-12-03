@@ -345,6 +345,10 @@ ssz_level_leaf(ctx, level, index, work, out) -> status
 
 - [`Ssz.Reference.leafRoot`](../../lean/Reference/SszReference/Reference/Merkle.lean#L112).
 
+### Proofs
+
+- `equal` on x86-64: the x86-64 code meets [`Ssz.Contract.LevelLeaf.spec`](../../lean/Reference/SszReference/Contract/ssz_level_leaf.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/X86_64/ssz_level_leaf/Statement.lean](../../tests/runner/lean/Registered/X86_64/ssz_level_leaf/Statement.lean).
+
 ## Function `ssz_level_root`
 
 Gives the hash tree root of the value that a level describes.
@@ -402,6 +406,10 @@ ssz_level_root(ctx, level, work, out) -> status
 ### Reference
 
 - [`Ssz.Reference.levelRoot`](../../lean/Reference/SszReference/Reference/Merkle.lean#L103).
+
+### Proofs
+
+- `equal` on x86-64: the x86-64 code meets [`Ssz.Contract.LevelRoot.spec`](../../lean/Reference/SszReference/Contract/ssz_level_root.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/X86_64/ssz_level_root/Statement.lean](../../tests/runner/lean/Registered/X86_64/ssz_level_root/Statement.lean).
 
 ## Function `ssz_subtree_root`
 
@@ -464,6 +472,10 @@ ssz_subtree_root(ctx, level, range, work, out) -> status
 ### Reference
 
 - [`Ssz.Reference.subtreeRoot`](../../lean/Reference/SszReference/Reference/Merkle.lean#L116).
+
+### Proofs
+
+- `equal` on x86-64: the x86-64 code meets [`Ssz.Contract.SubtreeRoot.spec`](../../lean/Reference/SszReference/Contract/ssz_subtree_root.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/X86_64/ssz_subtree_root/Statement.lean](../../tests/runner/lean/Registered/X86_64/ssz_subtree_root/Statement.lean).
 
 ## Type `Root`
 

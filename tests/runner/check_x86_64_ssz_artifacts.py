@@ -10,7 +10,11 @@ For Linux, Windows and macOS (ARCHITECTURE.md section 8, Built code):
   crypto_sha256, at the offsets in `shaFields`;
 - the linked sha256.o is the object that asm-crypto c277755 checks against the
   image of its theorem Crypto.X86_64.sha256.equal, and its .text starts with
-  that image, with crypto_sha256 at offset zero.
+  that image, with crypto_sha256 at offset zero;
+- the .text section of ssz.o has alignment at least 8 and the zero root table
+  offset in the image is a multiple of 8, so a linked image puts the table at
+  a multiple of 8, as the proofs of ssz_hash_tree_root and ssz_build_proof
+  assume.
 The load mapping is: .text at a base address, crypto_sha256 at its own base
 address, and each field in `shaFields` holds crypto_sha256 - (field + 4).
 """
@@ -24,6 +28,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import generate_x86_64_ssz_image as gen  # noqa: E402
+import text_alignment  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 CRYPTO = ROOT / ".lake/packages/asm-crypto"
@@ -73,11 +78,12 @@ def lean_layout():
     text = gen.IMAGE.read_text()
     routines = {m[0]: int(m[1], 16) for m in re.findall(r'⟨"(ssz_\w+)", 0x([0-9a-f]+), #\[', text)}
     fields = [int(v, 16) for v in re.findall(r"0x([0-9a-f]+)", re.search(r"def shaFields : List Nat := \[(.*)\]", text)[1])]
-    return text, routines, fields
+    zero = int(re.search(r"^def zeroHashesOffset : Nat := 0x([0-9a-f]+)$", text, re.M)[1], 16)
+    return text, routines, fields, zero
 
 
 def check(build):
-    lean, routines, fields = lean_layout()
+    lean, routines, fields, zero = lean_layout()
     linux_obj, sizes = gen.read_elf((build / "linux-x86_64/ssz.o").read_bytes())
     require(gen.lean_source(*gen.layout(linux_obj, sizes)) == lean, "Image.lean is not generated from the Linux object")
     linux_text, linux_extern = gen.resolve(linux_obj)
@@ -91,6 +97,10 @@ def check(build):
         members = archive_members((folder / "libasm-ssz.a").read_bytes())
         require(members.get("ssz.o") == standalone, target + ": archive ssz.o differs from ssz.o")
         obj = gen.read_object(standalone)
+        try:
+            alignment = text_alignment.check(standalone, zero, target)
+        except ValueError as error:
+            require(False, str(error))
         text, extern = gen.resolve(obj)
         require(text == linux_text, target + ": resolved .text differs from the Lean image")
         require(extern == fields == linux_extern, target + ": crypto_sha256 call sites differ")
@@ -106,6 +116,8 @@ def check(build):
             "text_bytes": len(text),
             "text_sha256": hashlib.sha256(text).hexdigest(),
             "relocations": len(obj.relocations),
+            "text_alignment": alignment,
+            "zero_table_offset": "0x%x" % zero,
             "sha_fields": ["0x%x" % f for f in extern],
             "sha256_object_sha256": identities[target],
         })

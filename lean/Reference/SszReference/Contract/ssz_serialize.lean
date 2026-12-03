@@ -25,13 +25,15 @@ def outSize (m : Memory) (a : Args) : Nat := byteListSize m a.serialized
 - `value`'s encoding is shorter than 2^32 bytes (serialization.md): EthLib's
   `serialize` gives it, since EthLib refuses only longer encodings of a valid value.
 - `serialized` and `scratch` are apart from each other and from the inputs.
-- `serialized` ends below 2^64: `ssz_encode_value` asks its cursor end to be a u64. -/
+- `serialized` ends below 2^64: `ssz_encode_value` asks its cursor end to be a u64.
+- `type` ends below address 2^64. -/
 def entry (m : Memory) (a : Args) : Prop :=
   TypedValue m a.type a.value ∧ EncodingFits m a.type a.value ∧ ScratchBuffer m a.scratch ∧
   a.serialized % 8 = 0 ∧ 8 ≤ outSize m a ∧ a.serialized + outSize m a < 2 ^ 64 ∧
   Apart a.serialized (outSize m a) a.scratch (scratchSize m a.scratch) ∧
   ApartFromInputs m a.type a.value a.serialized (outSize m a) ∧
-  ApartFromInputs m a.type a.value a.scratch (scratchSize m a.scratch)
+  ApartFromInputs m a.type a.value a.scratch (scratchSize m a.scratch) ∧
+  a.type + (descriptorAt m a.type).size < 2 ^ 64
 
 def readable (m : Memory) (a : Args) (p : Address) : Prop :=
   descriptorBytes m a.type p ∨ valueBytes m a.type a.value p ∨ Within a.scratch 8 p ∨

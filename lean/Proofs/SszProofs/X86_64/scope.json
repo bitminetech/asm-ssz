@@ -133,8 +133,8 @@
       "theorem": "Ssz.X86_64.ssz_level_leaf.equal",
       "expected_statement": "Ssz.Contract.LevelLeaf.spec.Equal .x86_64 Ssz.X86_64.MerkleRec.sbL (Ssz.X86_64.MerkleRec.Leaf.machineAt (Ssz.Contract.LevelLeaf.spec.stackBound .x86_64))",
       "status": "proved",
-      "public_trace": "missing",
-      "non_vacuity": "missing",
+      "public_trace": "Ssz.X86_64.ssz_level_leaf.publicTrace : Ssz.Contract.LevelLeaf.spec.PublicTrace (Ssz.X86_64.MerkleRec.Leaf.machineAt (Ssz.Contract.LevelLeaf.spec.stackBound .x86_64))",
+      "non_vacuity": "Ssz.X86_64.ssz_level_leaf.Witness.nonvacuous",
       "callee_calls": "ssz_child_level through Ssz.X86_64.ssz_child_level.equal; ssz_level_root through the joint induction Ssz.X86_64.MerkleRec.joint",
       "step_bound": "leafS, subS, rootS of the node nesting levelsOf (lean/Proofs/SszProofs/X86_64/MerkleRecSteps.lean), leaf counts and indices bounded by 2^64",
       "axioms": [
@@ -150,7 +150,7 @@
       "theorem": "Ssz.X86_64.ssz_level_root.equal",
       "expected_statement": "Ssz.Contract.LevelRoot.spec.Equal .x86_64 Ssz.X86_64.MerkleRec.sbR (Ssz.X86_64.MerkleRec.Root.machineAt (Ssz.Contract.LevelRoot.spec.stackBound .x86_64))",
       "status": "proved",
-      "public_trace": "missing",
+      "public_trace": "Ssz.X86_64.ssz_level_root.publicTrace : Ssz.Contract.LevelRoot.spec.PublicTrace (Ssz.X86_64.MerkleRec.Root.machineAt (Ssz.Contract.LevelRoot.spec.stackBound .x86_64))",
       "non_vacuity": "Ssz.X86_64.ssz_level_root.Witness.nonvacuous",
       "callee_calls": "ssz_subtree_root through the joint induction Ssz.X86_64.MerkleRec.joint; ssz_hash_pair through Ssz.X86_64.ssz_hash_pair.equal",
       "step_bound": "leafS, subS, rootS of the node nesting levelsOf (lean/Proofs/SszProofs/X86_64/MerkleRecSteps.lean), leaf counts and indices bounded by 2^64",
@@ -167,8 +167,8 @@
       "theorem": "Ssz.X86_64.ssz_subtree_root.equal",
       "expected_statement": "Ssz.Contract.SubtreeRoot.spec.Equal .x86_64 Ssz.X86_64.MerkleRec.sbS (Ssz.X86_64.MerkleRec.Sub.machineAt (Ssz.Contract.SubtreeRoot.spec.stackBound .x86_64))",
       "status": "proved",
-      "public_trace": "missing",
-      "non_vacuity": "missing",
+      "public_trace": "Ssz.X86_64.ssz_subtree_root.publicTrace : Ssz.Contract.SubtreeRoot.spec.PublicTrace (Ssz.X86_64.MerkleRec.Sub.machineAt (Ssz.Contract.SubtreeRoot.spec.stackBound .x86_64))",
+      "non_vacuity": "Ssz.X86_64.ssz_subtree_root.Witness.nonvacuous",
       "callee_calls": "ssz_level_leaf through the joint induction Ssz.X86_64.MerkleRec.joint; ssz_hash_pair through Ssz.X86_64.ssz_hash_pair.equal",
       "step_bound": "leafS, subS, rootS of the node nesting levelsOf (lean/Proofs/SszProofs/X86_64/MerkleRecSteps.lean), leaf counts and indices bounded by 2^64",
       "axioms": [
@@ -182,15 +182,30 @@
       "function": "ssz_hash_tree_root",
       "proof_id": "equal",
       "theorem": "Ssz.X86_64.ssz_hash_tree_root.equal",
-      "expected_statement": "Ssz.Contract.<Function>.spec.Equal .x86_64 stepBound machine",
-      "status": "missing"
+      "expected_statement": "Ssz.Contract.HashTreeRoot.spec.Equal .x86_64 Ssz.X86_64.ssz_hash_tree_root.stepBound Ssz.X86_64.ssz_hash_tree_root.alignedMachine",
+      "status": "proved",
+      "machine": "aligned machine: Ssz.X86_64.ssz_hash_tree_root.alignedMachine = Ssz.X86_64.Aligned.alignedMachine (ssz_hash_tree_root/Aligned.lean), the shared machine with e.link.base.toNat % 8 = 0 added to admissible (.p2align 3 before the zero hash table; the artifact check checks the section alignment); every other field is the shared machine's",
+      "descriptor_end": "type + fieldsOffset < 2^64 from the contract entry through Ssz.Proofs.Reference.DescriptorEnd.HashTreeRoot.fields_nowrap",
+      "public_trace": "missing",
+      "non_vacuity": "Ssz.X86_64.ssz_hash_tree_root.Witness.nonvacuous",
+      "callee_calls": "ssz_value_level through Ssz.X86_64.ssz_value_level.equal; ssz_level_root through Ssz.X86_64.MerkleTight.root (joint induction at tight bounds root l*304+512, sub l*304+400, leaf l*304+272; the MerkleRec bound l*304+576 exceeds 4256 - 96)",
+      "step_bound": "128 + MerkleRec.rootS (levels of the root type)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "files": "lean/Proofs/SszProofs/X86_64/ssz_hash_tree_root/"
     },
     {
       "function": "ssz_build_proof",
       "proof_id": "equal",
       "theorem": "Ssz.X86_64.ssz_build_proof.equal",
-      "expected_statement": "Ssz.Contract.<Function>.spec.Equal .x86_64 stepBound machine",
-      "status": "missing"
+      "expected_statement": "Ssz.Contract.BuildProof.spec.Equal .x86_64 Ssz.X86_64.ssz_build_proof.stepBound Ssz.X86_64.ssz_build_proof.machine",
+      "status": "missing",
+      "machine": "Ssz.X86_64.ssz_build_proof.machine = Aligned.alignedMachine (the machine of ssz_hash_tree_root): the shared Machine.machine with admissible extended by link.base % 8 = 0 (SETUP_CTX points ctx.zero at link.base + 0x20f8; the ssz_subtree_root entry asks ctxZero % 8 = 0; the shared Admissible has no alignment of link.base; the assembly puts .p2align 3 before the zero table)",
+      "progress": "proved: head (ENTER, index 0 -> NOT_A_GINDEX, index 1 -> ROOT_HAS_NO_BRANCH, scratch size check), ctx_part (SETUP_CTX, bsr, pass 0 to label 30), slot_part (label 30 to the ssz_value_level call), call_value (the ssz_value_level call; the callee writes only its Level and return slot), work_part (work block to label 31, LevelState via initState), seg31 (label 31 head: t = 0, no mixin, mixin), seg38 (label 38: end of pass, PATH_INTO_PACKED, PATH_INTO_GAP, child call arguments), call_child (the ssz_child_level call), seg_next (to label 31 of the child via nextState), seg70_one / seg70_zero (label 70: OK exit; branch size refusal; header writes and pass 1), bp_setup, zero_aligned, refusal exits, LEAVE + ret; type + fieldsOffset < 2^64 discharged (fields_fit); open: the mixin turn (299 to 443/713/793), the tree loop (label 35/36 with the ssz_subtree_root calls in pass 1), the left mixin node bytes = lengthWord, the loop invariants against proofLevels/checkLevels/treeLoop, stepBound, Guarantees and equal",
+      "files": "lean/Proofs/SszProofs/X86_64/ssz_build_proof/"
     },
     {
       "function": "ssz_encode_value",
@@ -220,7 +235,9 @@
       "proof_id": "equal",
       "theorem": "Ssz.X86_64.ssz_decode_value.equal",
       "expected_statement": "Ssz.Contract.<Function>.spec.Equal .x86_64 stepBound machine",
-      "status": "missing"
+      "status": "missing",
+      "progress": "equal_of_body : StoresIn -> BodyOK SB -> spec.Equal .x86_64 SB machine proved (strong induction on decRank with contract specW: writable = cursor and the walk's stores, result through the walk, cumulative stack bound frames x 176; lift to 4224 via dv_stack_spec and decodeValue_link_entry); ENTER, LEAVE + ret, refusal exit (label 280), store composition proved; open: BodyOK paths (head, leaf, vector, part, ByteList, BitList, elements, offset table, container), step bound, reference requests R1 (StoresIn) and R2 (child walk with stores)",
+      "files": "lean/Proofs/SszProofs/X86_64/ssz_decode_value/"
     },
     {
       "function": "ssz_deserialize",

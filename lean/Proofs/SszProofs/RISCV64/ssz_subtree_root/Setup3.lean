@@ -61,7 +61,7 @@ theorem memOk0 (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hlt : lo 
     exact writes_read8_keep (fun w hw i hi he => hp (he ▸ (w2W w hw i hi).2.1))
   have keepS : ∀ p, Machine.stack b e p → M.read8 p = (writes e.cpu.mem (W1 e m a)).read8 p :=
     fun p hs => keep2 p (fun hw => wr_notStack adm hw hs)
-  refine ⟨au, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨au, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [hM]
     apply Chg.writesW (Chg.entry adm)
     intro w hw i hi
@@ -107,6 +107,15 @@ theorem memOk0 (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hlt : lo 
         rw [hL, sub_ofN (by omega) (by omega), sub_ofN (by omega) (by omega)]; rfl
       rw [eL0, hv1] at hv0
       rw [Ssz.RISCV64.ContractBridge.u64At_read64 _ M (fun _ => rfl), hM, h, hv0, toNat_of (by omega)]
+  · apply Ssz.Proofs.Reference.Frame.u64At_same (m := m)
+    intro i hi
+    obtain ⟨hw, ht⟩ := ws_byte ent hi
+    show M.read8 _ = m _
+    rw [hM, Ssz.RISCV64.Mem.writes_append]
+    rw [writes_read8_keep (fun w hw' j hj he => by
+      have h1 := (w2W w hw' j hj).2.2
+      rw [← he, ht] at h1
+      omega), writes_keep_stack (w1_stack adm hb) (wr_notStack adm hw), adm.memory]
 
 theorem atL0 (ent : entry m a) {W : List (Addr × Addr)} {u : CPU}
     (stu : St Tr e.base e.cpu 0x14b0 W (viewL e m a) u) (M : MemOk b e m a u.mem) :

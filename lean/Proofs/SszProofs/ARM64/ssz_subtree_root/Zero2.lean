@@ -50,7 +50,10 @@ theorem zero_path (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : cnt m a ≤
       ∀ p, ¬SubtreeRoot.writable m a p → ¬stack e p → fin.mem.read8 p = m p := by
   have r := room he A
   have hd := dp_le he
-  obtain ⟨_, hW, _, _, hlws, _, _⟩ := nums he
+  obtain ⟨_, hW, hhN, hlw, hlws, _, _⟩ := nums he
+  have hsz : sz m a = workSize m a.work := rfl
+  have sz72 : 72 ≤ workSize m a.work ∧ a.work + workSize m a.work < 2 ^ 64 := by
+    rw [← hsz]; rw [hlw, hhN] at hlws; omega
   have zF := zero_fits he
   have cF := ctx_fits he
   have ft := fit A
@@ -134,8 +137,11 @@ theorem zero_path (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : cnt m a ≤
       rw [rootAt_copy _ (by omega) oF ap]
       apply rootAt_congr
       intro i hi
-      exact m0_byte he A (notStack A (Or.inl (srcR _ (by unfold Ssz.Layout.Within addr; rw [BitVec.toNat_ofNat,
-        Nat.mod_eq_of_lt (by omega)]; omega))))
+      have hw : Ssz.Layout.Within (ctxZero m a.ctx + 32 * dp m a) 32 (addr (ctxZero m a.ctx + 32 * dp m a + i)) := by
+        unfold Ssz.Layout.Within addr
+        rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+        omega
+      exact m0_byte he A (notStack A (Or.inl (srcR _ hw)))
     · have hl : levelAt (fun p => fin.mem.read8 p) a.level = levelAt m a.level := by
         apply levelAt_same
         intro i hi

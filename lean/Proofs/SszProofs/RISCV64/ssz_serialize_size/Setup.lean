@@ -165,7 +165,7 @@ theorem setup (hp : P.nScr ≤ P.scr) :
   have sF := C.sF
   have sbig := C.big
   unfold scr at sF sbig
-  obtain ⟨-, -, ⟨sA, s8, sFit⟩, zA, zF, apSz, apIn, apScr⟩ := ent
+  obtain ⟨-, -, ⟨sA, s8, sFit⟩, zA, zF, apSz, apIn, apScr, -⟩ := ent
   have hval : a.value < 2 ^ 64 := g.adm.argFit _ (by simp [args])
   -- agreement on the descriptor and the value
   have dAg : AgreeOn (descriptorBytes m a.type) m (mcOf base e a P) := by

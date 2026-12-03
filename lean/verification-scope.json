@@ -555,13 +555,49 @@
         }
       },
       "ssz_level_leaf": {
-        "contract": "Ssz.Contract.LevelLeaf"
+        "contract": "Ssz.Contract.LevelLeaf",
+        "x86_64": {
+          "theorem": "Ssz.X86_64.ssz_level_leaf.equal",
+          "step_bound": "Ssz.X86_64.MerkleRec.sbL",
+          "machine": "Ssz.X86_64.MerkleRec.Leaf.machineAt (Ssz.Contract.LevelLeaf.spec.stackBound .x86_64)",
+          "public_trace": "Ssz.X86_64.ssz_level_leaf.publicTrace",
+          "modules": [
+            "SszProofs.X86_64.MerkleRec",
+            "SszProofs.X86_64.MerkleRecPubMain",
+            "SszProofs.X86_64.ssz_level_leaf.Witness"
+          ],
+          "non_vacuity": "Ssz.X86_64.ssz_level_leaf.Witness.nonvacuous"
+        }
       },
       "ssz_level_root": {
-        "contract": "Ssz.Contract.LevelRoot"
+        "contract": "Ssz.Contract.LevelRoot",
+        "x86_64": {
+          "theorem": "Ssz.X86_64.ssz_level_root.equal",
+          "step_bound": "Ssz.X86_64.MerkleRec.sbR",
+          "machine": "Ssz.X86_64.MerkleRec.Root.machineAt (Ssz.Contract.LevelRoot.spec.stackBound .x86_64)",
+          "public_trace": "Ssz.X86_64.ssz_level_root.publicTrace",
+          "modules": [
+            "SszProofs.X86_64.MerkleRec",
+            "SszProofs.X86_64.MerkleRecPubMain",
+            "SszProofs.X86_64.ssz_level_root.Witness"
+          ],
+          "non_vacuity": "Ssz.X86_64.ssz_level_root.Witness.nonvacuous"
+        }
       },
       "ssz_subtree_root": {
-        "contract": "Ssz.Contract.SubtreeRoot"
+        "contract": "Ssz.Contract.SubtreeRoot",
+        "x86_64": {
+          "theorem": "Ssz.X86_64.ssz_subtree_root.equal",
+          "step_bound": "Ssz.X86_64.MerkleRec.sbS",
+          "machine": "Ssz.X86_64.MerkleRec.Sub.machineAt (Ssz.Contract.SubtreeRoot.spec.stackBound .x86_64)",
+          "public_trace": "Ssz.X86_64.ssz_subtree_root.publicTrace",
+          "modules": [
+            "SszProofs.X86_64.MerkleRec",
+            "SszProofs.X86_64.MerkleRecPubMain",
+            "SszProofs.X86_64.ssz_subtree_root.Witness"
+          ],
+          "non_vacuity": "Ssz.X86_64.ssz_subtree_root.Witness.nonvacuous"
+        }
       },
       "ssz_hash_tree_root": {
         "contract": "Ssz.Contract.HashTreeRoot"

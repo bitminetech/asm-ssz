@@ -25,7 +25,8 @@ def index (m : Memory) (a : Args) : Nat := gindexAt m a.gindex
 - `gindex` is a `GeneralizedIndex` buffer; its index may be anything.
 - `branch` and `scratch` have their `size` fields set to their buffer sizes.
 - `branch` and `scratch` are apart from each other and from the inputs.
-- `scratch` ends below address 2^64. -/
+- `scratch` ends below address 2^64.
+- `type` ends below address 2^64. -/
 def entry (m : Memory) (a : Args) : Prop :=
   TypedValue m a.type a.value ∧ GindexBuffer a.gindex ∧ ScratchBuffer m a.scratch ∧
   BranchOutput m a.branch ∧
@@ -33,7 +34,8 @@ def entry (m : Memory) (a : Args) : Prop :=
   ApartFromInputs m a.type a.value a.branch (branchSize m a.branch) ∧
   ApartFromInputs m a.type a.value a.scratch (scratchSize m a.scratch) ∧
   Apart a.branch (branchSize m a.branch) a.gindex 8 ∧ Apart a.scratch (scratchSize m a.scratch) a.gindex 8 ∧
-  a.scratch + scratchSize m a.scratch < 2 ^ 64
+  a.scratch + scratchSize m a.scratch < 2 ^ 64 ∧
+  a.type + (descriptorAt m a.type).size < 2 ^ 64
 
 def readable (m : Memory) (a : Args) (p : Address) : Prop :=
   descriptorBytes m a.type p ∨ valueBytes m a.type a.value p ∨ Within a.gindex 8 p ∨

@@ -321,11 +321,11 @@
       "function": "ssz_level_leaf",
       "proof": "equal",
       "theorem": "Ssz.RISCV64.ssz_level_leaf.equal",
-      "expected_statement": "Ssz.Contract.<ssz_level_leaf>.spec.Equal .riscv64 stepBound exec, with exec the Sail run of the linked image (lean/Reference/SszReference/Contract/ssz_level_leaf.lean)",
+      "expected_statement": "Ssz.Contract.LevelLeaf.spec.Equal .riscv64 Ssz.RISCV64.MerkleRec.sbLeaf (Ssz.RISCV64.MerkleRec.Leaf.machine (Ssz.Contract.L0.recursiveStack .riscv64))",
       "targets": [
         "linux-riscv64"
       ],
-      "status": "not proved",
+      "status": "proved",
       "partial": [
         "Ssz.RISCV64.ssz_level_leaf.decodes",
         "Ssz.RISCV64.ssz_level_leaf.closed",
@@ -338,17 +338,34 @@
         "frame": "Calls and concurrency (register preservation, static), Memory safety (stack accesses in frame, static)",
         "callees_declared": "Calls and concurrency",
         "stack_budget": "Termination and bounds (stack, static budget)"
-      }
+      },
+      "file": "lean/Proofs/SszProofs/RISCV64/ssz_subtree_root/Main.lean",
+      "also": [
+        "Ssz.RISCV64.MerkleRec.subStep (the ssz_subtree_root step of the joint induction)",
+        "Ssz.RISCV64.MerkleRec.joint_all (joint induction of the three helpers on the measure)",
+        "Ssz.RISCV64.MerkleRec.publicTrace_leaf_of (Spec.PublicTrace from the three two-run steps RootPubStep, SubPubStep, LeafPubStep)"
+      ],
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "machine": "Ssz.RISCV64.MachineL.machine (general: any return address, call ends by call depth), stack bound recursiveStack",
+      "callee": "the three helpers by the joint induction (MerkleRec.joint_all); ssz_hash_pair and ssz_child_level through MerkleRec.callStep and their equal",
+      "not_proved": [
+        "public_trace (Spec.PublicTrace) not proved for this function: SubPubStep and LeafPubStep (two-run steps of ssz_subtree_root and ssz_level_leaf) are not proved; RootPubStep is"
+      ],
+      "non_vacuity": "Ssz.RISCV64.ssz_level_leaf.Witness.nonvacuous"
     },
     {
       "function": "ssz_level_root",
       "proof": "equal",
       "theorem": "Ssz.RISCV64.ssz_level_root.equal",
-      "expected_statement": "Ssz.Contract.<ssz_level_root>.spec.Equal .riscv64 stepBound exec, with exec the Sail run of the linked image (lean/Reference/SszReference/Contract/ssz_level_root.lean)",
+      "expected_statement": "Ssz.Contract.LevelRoot.spec.Equal .riscv64 Ssz.RISCV64.MerkleRec.sbRoot (Ssz.RISCV64.MerkleRec.Root.machine (Ssz.Contract.L0.recursiveStack .riscv64))",
       "targets": [
         "linux-riscv64"
       ],
-      "status": "not proved",
+      "status": "proved",
       "partial": [
         "Ssz.RISCV64.ssz_level_root.decodes",
         "Ssz.RISCV64.ssz_level_root.closed",
@@ -361,17 +378,35 @@
         "frame": "Calls and concurrency (register preservation, static), Memory safety (stack accesses in frame, static)",
         "callees_declared": "Calls and concurrency",
         "stack_budget": "Termination and bounds (stack, static budget)"
-      }
+      },
+      "file": "lean/Proofs/SszProofs/RISCV64/ssz_subtree_root/Main.lean",
+      "also": [
+        "Ssz.RISCV64.MerkleRec.subStep (the ssz_subtree_root step of the joint induction)",
+        "Ssz.RISCV64.MerkleRec.joint_all (joint induction of the three helpers on the measure)",
+        "Ssz.RISCV64.MerkleRec.publicTrace_root_of (Spec.PublicTrace from the three two-run steps RootPubStep, SubPubStep, LeafPubStep)",
+        "Ssz.RISCV64.MerkleRec.root_pub (RootPubStep, proved)"
+      ],
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "machine": "Ssz.RISCV64.MachineL.machine (general: any return address, call ends by call depth), stack bound recursiveStack",
+      "callee": "the three helpers by the joint induction (MerkleRec.joint_all); ssz_hash_pair and ssz_child_level through MerkleRec.callStep and their equal",
+      "not_proved": [
+        "public_trace (Spec.PublicTrace) not proved for this function: SubPubStep and LeafPubStep (two-run steps of ssz_subtree_root and ssz_level_leaf) are not proved; RootPubStep is"
+      ],
+      "non_vacuity": "Ssz.RISCV64.ssz_level_root.Witness.nonvacuous"
     },
     {
       "function": "ssz_subtree_root",
       "proof": "equal",
       "theorem": "Ssz.RISCV64.ssz_subtree_root.equal",
-      "expected_statement": "Ssz.Contract.<ssz_subtree_root>.spec.Equal .riscv64 stepBound exec, with exec the Sail run of the linked image (lean/Reference/SszReference/Contract/ssz_subtree_root.lean)",
+      "expected_statement": "Ssz.Contract.SubtreeRoot.spec.Equal .riscv64 Ssz.RISCV64.MerkleRec.sbSub (Ssz.RISCV64.MerkleRec.Sub.machine (Ssz.Contract.L0.recursiveStack .riscv64))",
       "targets": [
         "linux-riscv64"
       ],
-      "status": "not proved",
+      "status": "proved",
       "partial": [
         "Ssz.RISCV64.ssz_subtree_root.decodes",
         "Ssz.RISCV64.ssz_subtree_root.closed",
@@ -384,17 +419,34 @@
         "frame": "Calls and concurrency (register preservation, static), Memory safety (stack accesses in frame, static)",
         "callees_declared": "Calls and concurrency",
         "stack_budget": "Termination and bounds (stack, static budget)"
-      }
+      },
+      "file": "lean/Proofs/SszProofs/RISCV64/ssz_subtree_root/Main.lean",
+      "also": [
+        "Ssz.RISCV64.MerkleRec.subStep (the ssz_subtree_root step of the joint induction)",
+        "Ssz.RISCV64.MerkleRec.joint_all (joint induction of the three helpers on the measure)",
+        "Ssz.RISCV64.MerkleRec.publicTrace_sub_of (Spec.PublicTrace from the three two-run steps RootPubStep, SubPubStep, LeafPubStep)"
+      ],
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "machine": "Ssz.RISCV64.MachineL.machine (general: any return address, call ends by call depth), stack bound recursiveStack",
+      "callee": "the three helpers by the joint induction (MerkleRec.joint_all); ssz_hash_pair and ssz_child_level through MerkleRec.callStep and their equal",
+      "not_proved": [
+        "public_trace (Spec.PublicTrace) not proved for this function: SubPubStep and LeafPubStep (two-run steps of ssz_subtree_root and ssz_level_leaf) are not proved; RootPubStep is"
+      ],
+      "non_vacuity": "Ssz.RISCV64.ssz_subtree_root.Witness.nonvacuous"
     },
     {
       "function": "ssz_hash_tree_root",
       "proof": "equal",
       "theorem": "Ssz.RISCV64.ssz_hash_tree_root.equal",
-      "expected_statement": "Ssz.Contract.<ssz_hash_tree_root>.spec.Equal .riscv64 stepBound exec, with exec the Sail run of the linked image (lean/Reference/SszReference/Contract/ssz_hash_tree_root.lean)",
+      "expected_statement": "Ssz.Contract.HashTreeRoot.spec.Equal .riscv64 Ssz.RISCV64.ssz_hash_tree_root.stepBound Ssz.RISCV64.ssz_hash_tree_root.machine",
       "targets": [
         "linux-riscv64"
       ],
-      "status": "not proved",
+      "status": "proved",
       "partial": [
         "Ssz.RISCV64.ssz_hash_tree_root.decodes",
         "Ssz.RISCV64.ssz_hash_tree_root.closed",
@@ -407,7 +459,24 @@
         "frame": "Calls and concurrency (register preservation, static), Memory safety (stack accesses in frame, static)",
         "callees_declared": "Calls and concurrency",
         "stack_budget": "Termination and bounds (stack, static budget)"
-      }
+      },
+      "file": "lean/Proofs/SszProofs/RISCV64/ssz_hash_tree_root/Main.lean",
+      "also": [
+        "Ssz.RISCV64.ssz_hash_tree_root.Tight.subStepT (the ssz_subtree_root step at the tight stack bound subT l = 368 l + 336)",
+        "Ssz.RISCV64.ssz_hash_tree_root.Tight.rootT_equal (ssz_level_root at every stack bound from rootT l = 368 l + 480; the callee bound 5024 - 128 = 4896 = rootT 12 is below MerkleRec's rootStack 12 = 4992)",
+        "Ssz.RISCV64.MerkleRec.callStepI (callStep where the callee also reads image bytes: the zero table)"
+      ],
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "machine": "Ssz.RISCV64.MachineL.machine (general: any return address, call ends by call depth), stack bound 5024 = hashTreeRootStack .riscv64; zero table alignment from Placed.aligned (base % 16 = 0), no extra hypothesis",
+      "callee": "ssz_value_level through MerkleRec.callStepI and ssz_value_level.equal; ssz_level_root through callStepI and the tight joint induction (Tight.rootT_equal) at stack bound 4896",
+      "not_proved": [
+        "public_trace (Spec.PublicTrace) not proved for this function (the Merkle helpers' two-run steps SubPubStep and LeafPubStep are not proved)"
+      ],
+      "non_vacuity": "Ssz.RISCV64.ssz_hash_tree_root.Witness.nonvacuous"
     },
     {
       "function": "ssz_get_generalized_index",

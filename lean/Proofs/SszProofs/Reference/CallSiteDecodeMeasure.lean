@@ -1,4 +1,5 @@
 import SszProofs.Reference.CallSiteDecodeResult
+import SszProofs.Reference.CallSiteDecodeAlign
 
 /-!
 Call-site lemmas, decode part 6: `ssz_decode_value` → `ssz_decode_value` in measure mode
@@ -59,6 +60,26 @@ theorem top_mok (he : DecodeValue.entry m a) (hw0 : DecodeValue.writes m a = fal
   rw [valueFuel_eq] at hmok
   exact call_mok hN hE hV hmok h
 
+/-- Both modes: the child's `WriteAligned` (finding A1): the caller's (write mode) makes its
+top step `Aligned`, so every child call is (`DecodeAlign.call_aligned`). -/
+theorem child_writeAligned (he : DecodeValue.entry m a) (hs : ChildSetup m m' a sl t sc st')
+    (h : TopCall m a j t sc st') (room : Nat) : DecodeValue.WriteAligned m' (childArgs m a j sl room) := by
+  obtain ⟨hco, _⟩ := top_callOk he h
+  obtain ⟨hx, _⟩ := id he
+  obtain ⟨_, _, hr, _, _, hn, _, hwr⟩ := child_nums (j := j) (room := room) hx hs
+  have hnode := child_nodeOf (room := room) hx hs hco.1.1.1
+  rw [DecodeValue.writeAligned_iff, hwr, hr, hn, hnode]
+  intro hw1
+  have hwa := (DecodeValue.writeAligned_iff m a).mp (DecodeEntry3.writeAligned_of_entry m a he) hw1
+  have hi := DecodeEntry3.nodeIndex_lt_of_entry m a he
+  rw [DecodeEntry3.nodeOf_eq m a hi] at hwa
+  obtain ⟨hco0, hN, hE, _⟩ := callOk_of_entry m a he []
+  have hco0' : CallOk (DecodeValue.D m a) (DecodeValue.endAddr m a) (DecodeValue.pos m a)
+      (childFuel (DecodeValue.D m a) + 1) (DecodeValue.nodeIndex m a) (DecodeValue.slotRef m a)
+      (DecodeValue.scope m a) ⟨DecodeValue.pos m a, DecodeValue.next m a, []⟩ := by
+    rw [← valueFuel_eq]; exact hco0
+  exact DecodeAlign.call_aligned hN hE hco0' hwa h
+
 set_option maxHeartbeats 1000000 in
 /-- `ssz_decode_value` → `ssz_decode_value`, measure mode: (a) the child's entry at `m'`;
 (b) the child's result as the caller's walk verdict; (c) reads and writes inside the caller's. -/
@@ -78,7 +99,7 @@ theorem measure_call (he : DecodeValue.entry m a) (hw0 : DecodeValue.writes m a 
   have hnode := child_nodeOf (room := room) hx hs hco.1.1.1
   have hp0 := hco.1.2.1
   have hpe := hco.1.1.2.2.2.1
-  refine ⟨child_entry_core he hs hco.1 hlev ?_ ?_ ?_, fun status m'' hres => ?_,
+  refine ⟨child_entry_core he hs hco.1 hlev ?_ ?_ ?_ (child_writeAligned he hs h room), fun status m'' hres => ?_,
     fun p hp' => child_readable he hs hp0 hpe p hp', fun p hp' => ?_⟩
   · rw [DecodeValue.writeRegion_iff, hwr, hw0]; intro h'; cases h'
   · rw [DecodeValue.writeOk_iff, hwr, hw0]; intro h'; cases h'

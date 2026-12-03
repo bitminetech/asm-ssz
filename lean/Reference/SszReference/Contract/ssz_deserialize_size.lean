@@ -32,7 +32,8 @@ def encoding (m : Memory) (a : Args) : ByteArray := byteListBytes m a.serialized
 - The encoding lies below address 2^63 (its end address is at most 2^63).
 - Every node of the descriptor has `ssz_size` below 2^62.
 - Every `Vector` node of the descriptor has `length` below 2^62.
-- Every node of the descriptor has `value_fixed` below 2^62. -/
+- Every node of the descriptor has `value_fixed` below 2^62.
+- `type` ends below address 2^64. -/
 def entry (m : Memory) (a : Args) : Prop :=
   DescriptorValid m a.type ∧ ByteListHeader m a.serialized ∧ ScratchBuffer m a.scratch ∧
   a.size % 8 = 0 ∧ Fits a.size 8 ∧
@@ -45,7 +46,8 @@ def entry (m : Memory) (a : Args) : Prop :=
   a.serialized + byteListOffset m a.serialized + byteListCount m a.serialized ≤ 2 ^ 63 ∧
   (∀ j k, (D m a).node? j = some k → k.sszSize < 2 ^ 62) ∧
   (∀ j k, (D m a).node? j = some k → k.kind = kindVector → k.length < 2 ^ 62) ∧
-  (∀ j k, (D m a).node? j = some k → k.valueFixed < 2 ^ 62)
+  (∀ j k, (D m a).node? j = some k → k.valueFixed < 2 ^ 62) ∧
+  a.type + (D m a).size < 2 ^ 64
 
 def readable (m : Memory) (a : Args) (p : Address) : Prop :=
   descriptorBytes m a.type p ∨ Within a.serialized 24 p ∨

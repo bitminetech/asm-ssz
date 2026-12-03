@@ -132,6 +132,7 @@ set_option maxHeartbeats 4000000 in
 walk inside `deTopWalk`; (c) reads as `top_readable`, writes `cursor` and `[v, v + size)`. -/
 theorem top_write (hs : TopSetup m m' d ctx sl c start count v nx) (hw1 : ctxWrite m' ctx = 1) (st0 : DState)
     (size : Nat) (htop : deTopWalk (descriptorAt m d) m v start count = .ok (st0, size)) (hvs : v + size < 2 ^ 64)
+    (hv8 : v % 8 = 0)
     (hval : ∀ p : Address, v ≤ p.toNat → p.toNat < v + size →
       ¬Within c 16 p ∧ ¬Within sl 32 p ∧ ¬Within start count p ∧ ¬sharedReads m' ctx d p) :
     DecodeValue.entry m' (topArgs m d ctx sl c (topRoom (descriptorAt m d) size)) ∧
@@ -198,7 +199,14 @@ theorem top_write (hs : TopSetup m m' d ctx sl c start count v nx) (hw1 : ctxWri
   have hform := (top_callOk' hs).1.1.2.1
   have hwf := (top_callOk' hs).1.1.2.2.1
   have hj := (top_callOk' hs).1.1.1
-  refine ⟨top_entry_core hs ?_ ?_ ?_, fun status m'' hres => top_result hs status m'' hres,
+  have hWA : DecodeValue.WriteAligned m' (topArgs m d ctx sl c R) := by
+    rw [DecodeValue.writeAligned_iff, hr, hn, hnode]
+    intro _
+    unfold deSlot
+    by_cases h0 : (nodeRec (descriptorAt m d) (descriptorAt m d).root).sszSize ≠ 0
+    · rw [if_pos h0]; exact ⟨fun h => absurd rfl h, fun _ h => absurd h h0⟩
+    · rw [if_neg h0]; exact ⟨fun _ => hv8, fun h => absurd h (by decide)⟩
+  refine ⟨top_entry_core hs ?_ ?_ ?_ hWA, fun status m'' hres => top_result hs status m'' hres,
     fun p hp' => top_readable hs p hp', fun p hp' => ?_⟩
   · -- WriteRegion
     rw [DecodeValue.writeRegion_iff]

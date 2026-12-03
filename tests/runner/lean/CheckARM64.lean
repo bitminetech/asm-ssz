@@ -16,6 +16,15 @@ import SszProofs.ARM64.ssz_value_level.Example
 import SszProofs.ARM64.ssz_child_level.Example
 import SszProofs.ARM64.MerkleRec
 import SszProofs.ARM64.MerkleRecLeaf
+import SszProofs.ARM64.MerkleRecMain
+import SszProofs.ARM64.ssz_level_root.Pub
+import SszProofs.ARM64.ssz_subtree_root.PubMain
+import SszProofs.ARM64.ssz_level_root.Witness
+import SszProofs.ARM64.ssz_subtree_root.Witness
+import SszProofs.ARM64.ssz_level_leaf.Witness
+import SszProofs.ARM64.ssz_hash_tree_root.TMain
+import SszProofs.ARM64.ssz_hash_tree_root.Run
+import SszProofs.ARM64.ssz_hash_tree_root.Witness
 
 /-!
 Axiom audit of the ARM64 asm-ssz proofs. Each `Ssz.ARM64.<function>.equal`
@@ -151,3 +160,37 @@ Run: lake env lean tests/runner/lean/CheckARM64.lean
 #print axioms Ssz.ARM64.ssz_level_leaf.leaf_step
 #print axioms Ssz.ARM64.ssz_level_leaf.leafStep
 #print axioms Ssz.ARM64.MerkleRec.equal_root_of_sub
+#print axioms Ssz.ARM64.ssz_subtree_root.zero_path
+#print axioms Ssz.ARM64.ssz_subtree_root.leaf_call
+#print axioms Ssz.ARM64.ssz_subtree_root.hash_call
+#print axioms Ssz.ARM64.ssz_subtree_root.merge_loop
+#print axioms Ssz.ARM64.ssz_subtree_root.leaf_loop
+#print axioms Ssz.ARM64.ssz_subtree_root.close_loop
+#print axioms Ssz.ARM64.ssz_subtree_root.fin_part
+#print axioms Ssz.ARM64.ssz_subtree_root.sub_step
+#print axioms Ssz.ARM64.ssz_subtree_root.subStep
+#print axioms Ssz.ARM64.ssz_level_root.equal
+#print axioms Ssz.ARM64.ssz_subtree_root.equal
+#print axioms Ssz.ARM64.ssz_level_leaf.equal
+
+-- MerkleRec two-run publicTrace frame, ssz_level_root step, witnesses of the three.
+#print axioms Ssz.ARM64.MerkleRec.jointPub
+#print axioms Ssz.ARM64.MerkleRec.publicTrace_root_of
+#print axioms Ssz.ARM64.MerkleRec.publicTrace_sub_of
+#print axioms Ssz.ARM64.MerkleRec.publicTrace_leaf_of
+#print axioms Ssz.ARM64.MerkleRec.hash_same
+#print axioms Ssz.ARM64.ssz_level_root.rdS_call
+#print axioms Ssz.ARM64.ssz_level_root.root_pub
+#print axioms Ssz.ARM64.MerkleRec.sub_pub
+#print axioms Ssz.ARM64.ssz_level_root.Witness.nonvacuous
+#print axioms Ssz.ARM64.ssz_subtree_root.Witness.nonvacuous
+#print axioms Ssz.ARM64.ssz_level_leaf.Witness.nonvacuous
+
+-- ssz_hash_tree_root on machineA (shared machine with base % 8 = 0): ssz_level_root under the tight
+-- stack bound (joint induction at rootT/subT/leafT), the run, equal and its witness.
+#print axioms Ssz.ARM64.ssz_hash_tree_root.rootTight
+#print axioms Ssz.ARM64.ssz_hash_tree_root.call_r
+#print axioms Ssz.ARM64.ssz_hash_tree_root.head_all
+#print axioms Ssz.ARM64.ssz_hash_tree_root.run_all
+#print axioms Ssz.ARM64.ssz_hash_tree_root.equal
+#print axioms Ssz.ARM64.ssz_hash_tree_root.Witness.nonvacuous

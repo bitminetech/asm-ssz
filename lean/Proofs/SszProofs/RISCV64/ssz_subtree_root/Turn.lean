@@ -71,7 +71,7 @@ theorem memOk_loc (ent : entry m a) (hlt : lo m a < cnt m a) (adm : Adm b e m a)
     exact loc_stack hb big o (by omega) hi
   have keepNS : ∀ p, ¬Machine.stack b e p → (writes M [(sp1 e + o, v)]).read8 p = M.read8 p :=
     fun p hp => writes_keep_stack hst hp
-  refine ⟨au, Chg.writes h.chg hst, ?_, ?_, ?_, ?_⟩
+  refine ⟨au, Chg.writes h.chg hst, ?_, ?_, ?_, ?_, ?_⟩
   · intro k hk
     rw [← h.slots k hk]
     exact Ssz.RISCV64.Bytes.read64_eq _ _ _ (fun i hi => writes_read8_keep (fun w hw j hj => by
@@ -94,6 +94,8 @@ theorem memOk_loc (ent : entry m a) (hlt : lo m a < cnt m a) (adm : Adm b e m a)
     have : addr (lw m a + i) = ofN (lw m a) + ofN i := BitVec.ofNat_add _ _
     rw [this]
     exact keepNS _ (wr_notStack adm wW)
+  · exact Eq.trans (Ssz.Proofs.Reference.Frame.u64At_same (m := fun p => M.read8 p)
+      (fun i hi => keepNS _ (wr_notStack adm (ws_byte ent hi).1))) h.wsize
 
 end
 

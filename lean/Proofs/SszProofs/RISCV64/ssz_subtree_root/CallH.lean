@@ -46,6 +46,14 @@ theorem lws_big (ent : entry m a) (hlt : lo m a < cnt m a) (hm : (L m a).mode �
   have : leafWorkNeed (descriptorAt m a.desc) a.node = leafWorkNeed (D m a) a.node := rfl
   omega
 
+/-- A byte of the work area's size word. -/
+theorem ws_byte (ent : entry m a) {i : Nat} (hi : i < 8) :
+    writable m a (addr (a.work + i)) ∧ (addr (a.work + i)).toNat = a.work + i := by
+  have LY := lay ent
+  have eS : sz m a = workSize m a.work := rfl
+  have ht : (addr (a.work + i)).toNat = a.work + i := toNat_of (by omega)
+  exact ⟨Or.inr (Or.inl (by unfold Within; rw [ht]; omega)), ht⟩
+
 /-- The bytes a hash call of the loops writes. -/
 def Hw (m : Bytes) (a : Args) (p : Address) : Prop := Within (hN m a) 32 p ∨ shaInput m a.ctx p
 
@@ -149,7 +157,7 @@ theorem hashCall (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (h
       have h'' : Within (Ssz.Contract.HashPair.sha (fun p => s.mem.read8 p) (hashArgs m a left right) + 24) 64 p := h'
       rw [hsha] at h''; exact h''
   have fk : ∀ p, Frame e 128 p → out.mem.read8 p = s.mem.read8 p := fun p hp => P.fkeep p hp
-  refine ⟨out, A, n, cs, seg, ok, hn, ?_, ⟨P.pc, P.saved, R9.post P.sp P.saved, ⟨P.auth, P.chg, ?_, ?_, ?_, ?_⟩,
+  refine ⟨out, A, n, cs, seg, ok, hn, ?_, ⟨P.pc, P.saved, R9.post P.sp P.saved, ⟨P.auth, P.chg, ?_, ?_, ?_, ?_, ?_⟩,
     fk, ?_⟩, ?_⟩
   · intro c hcs
     rcases hc c hcs with h' | h'
@@ -171,6 +179,14 @@ theorem hashCall (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (h
     refine ⟨v1, Eq.trans (Ssz.Proofs.Reference.Frame.u64At_same (m := fun p => s.mem.read8 p) (fun i hi => ?_)) v2⟩
     have hw : Within (lw m a) 8 (addr (lw m a + i)) := within_addr _ _ _ hi (by omega)
     exact keep _ (hw_lw ent (by omega) hw) (wr_notStack adm (inWork ent (by omega) (by omega) hw))
+  · refine Eq.trans (Ssz.Proofs.Reference.Frame.u64At_same (m := fun p => s.mem.read8 p) (fun i hi => ?_)) M.wsize
+    obtain ⟨hw, ht⟩ := ws_byte ent hi
+    obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, h16, -⟩ := id ent
+    have s1 := h16.2.2.1
+    refine keep _ (fun hh => ?_) (wr_notStack adm hw)
+    unfold Hw shaInput Within at hh; rw [ht] at hh
+    unfold Apart at s1
+    rcases hh with hh | hh <;> omega
   · intro i hi
     apply Ssz.Proofs.Reference.Frame.rootAt_same (m := fun p => s.mem.read8 p)
     intro j hj

@@ -199,6 +199,7 @@ structure MemOk (b : Nat) (e : Env) (m : Bytes) (a : Args) (M : Memory) : Prop w
   lwSlot : M.read64 (sp1 e + 0x10) = ofN (lw m a)
   walk : WalkOf m (valueLevel (D m a) m a.node a.slot) (levelAt (fun p => M.read8 p) a.level)
   lwSize : (L m a).mode ≠ modePacked → HoldsU64 (fun p => M.read8 p) (lw m a) (lws m a)
+  wsize : u64At (fun p => M.read8 p) a.work = u64At m a.work
 
 /-- The registers the loops keep. -/
 structure Regs9 (e : Env) (m : Bytes) (a : Args) (u : CPU) : Prop where

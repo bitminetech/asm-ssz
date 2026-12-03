@@ -46,7 +46,7 @@ theorem memOk_fr (ent : entry m a) (hlt : lo m a < cnt m a) (adm : Adm b e m a) 
   have e1 : fr a j = a.work + 8 + 32 * j := rfl
   have nS : ∀ p, Machine.stack b e p → ¬Within (fr a j) 32 p := fun p hs hw =>
     wr_notStack adm (inWork ent (fr_in ent hj).1 (fr_in ent hj).2 hw) hs
-  refine ⟨au, chg, ?_, ?_, ?_, ?_⟩
+  refine ⟨au, chg, ?_, ?_, ?_, ?_, ?_⟩
   · intro k hk
     rw [← h.slots k hk]
     exact Ssz.RISCV64.Bytes.read64_eq _ _ _ (fun i hi => keep _ (nS _ (frame_stack hb (slot_frame big hk hi))))
@@ -67,6 +67,9 @@ theorem memOk_fr (ent : entry m a) (hlt : lo m a < cnt m a) (adm : Adm b e m a) 
     have : addr (lw m a + i) = ofN (lw m a) + ofN i := BitVec.ofNat_add _ _
     rw [this]
     intro hw; unfold Within at hw; rw [wT] at hw; omega
+  · refine Eq.trans (Ssz.Proofs.Reference.Frame.u64At_same (m := fun p => M.read8 p) (fun i hi => keep _ ?_)) h.wsize
+    obtain ⟨-, ht⟩ := ws_byte ent hi
+    intro hw; unfold Within at hw; rw [ht] at hw; omega
 
 /-- The view at the copy. -/
 def viewS (e : Env) (m : Bytes) (a : Args) (k : Nat) (j : Nat) : Regs :=

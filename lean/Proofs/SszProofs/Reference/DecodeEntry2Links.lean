@@ -36,7 +36,7 @@ theorem measure_top_deserialize (m : Memory) (a : Contract.Deserialize.Args) (he
       ⟨a.serialized + byteListOffset m a.serialized,
         if (nodeRec (descriptorAt m a.type) (descriptorAt m a.type).root).sszSize ≠ 0 then
           0 + (nodeRec (descriptorAt m a.type) (descriptorAt m a.type).root).memSize else 0, []⟩ := by
-  obtain ⟨hdv, _, _, _, _, _, _, _, _, _, _, _, hc, hend, _, _, hvf⟩ := he
+  obtain ⟨hdv, _, _, _, _, _, _, _, _, _, _, _, hc, hend, _, _, hvf, _⟩ := he
   exact measure_top m a.type _ _ hdv hc hend hvf
 
 theorem measure_top_deserializeSize (m : Memory) (a : Contract.DeserializeSize.Args)
@@ -48,7 +48,7 @@ theorem measure_top_deserializeSize (m : Memory) (a : Contract.DeserializeSize.A
       ⟨a.serialized + byteListOffset m a.serialized,
         if (nodeRec (descriptorAt m a.type) (descriptorAt m a.type).root).sszSize ≠ 0 then
           0 + (nodeRec (descriptorAt m a.type) (descriptorAt m a.type).root).memSize else 0, []⟩ := by
-  obtain ⟨hdv, _, _, _, _, _, _, _, _, _, _, hc, hend, _, _, hvf⟩ := he
+  obtain ⟨hdv, _, _, _, _, _, _, _, _, _, _, hc, hend, _, _, hvf, _⟩ := he
   exact measure_top m a.type _ _ hdv hc hend hvf
 
 end Ssz.Proofs.Reference.DecodeEntry2

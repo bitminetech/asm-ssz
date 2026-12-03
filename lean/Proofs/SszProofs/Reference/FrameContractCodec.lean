@@ -126,7 +126,7 @@ theorem entry_frame {m m' : Memory} {a : Args} (he : entry m a) (ha : AgreeOn (r
   have hvr : ∀ p, valueRegion m' a p = valueRegion m a p := by
     intro p; unfold valueRegion; rw [hr, hin, hn]
   have hctx := context_frame hx hsh
-  -- The four named parts move to `m` one by one; the entry never unfolds them.
+  -- The five named parts move to `m` one by one; the entry never unfolds them.
   have hWR : WriteRegion m' a ↔ WriteRegion m a := by
     rw [writeRegion_iff, writeRegion_iff]
     simp only [hr, hp, hn, he', hw, hshp, hin, hvr, href]
@@ -140,15 +140,19 @@ theorem entry_frame {m m' : Memory} {a : Args} (he : entry m a) (ha : AgreeOn (r
     rw [measureOk_iff, measureOk_iff]
     unfold nodeOf
     simp only [hi, hr, hp, hn, he', hw, hS.node]
+  have hWA : WriteAligned m' a ↔ WriteAligned m a := by
+    rw [writeAligned_iff, writeAligned_iff]
+    unfold nodeOf
+    simp only [hi, hr, hn, hw, hS.node]
   -- Conjunct by conjunct: a `simp` over the whole entry leaves the two sides different
   -- enough that matching them puts `if`s on memory values in `whnf`.
   have hnr : ((D m' a).node? (nodeIndex m' a)).getD default = ((D m a).node? (nodeIndex m a)).getD default := by
     rw [hS.node, hi]
   obtain ⟨_, hnode, h1, h2, h3, h4, hpe, hpf, hform, hASc, hap1, hap2, hpart, hwr, hwf, hlen, hend, hnb, hsc', hwo,
-    hmo, hlv⟩ := he
+    hmo, hlv, hwa⟩ := he
   unfold entry
   refine ⟨hctx, (isNodeAddr_same hS _).mpr hnode, h1, h2, h3, h4, ?_, ?_, ?_, (hAS _ _).mpr hASc, hap1, ?_, ?_,
-    hWR.mpr hwr, ?_, ?_, ?_, hNB.mpr hnb, ?_, hWO.mpr hwo, hMO.mpr hmo, ?_⟩
+    hWR.mpr hwr, ?_, ?_, ?_, hNB.mpr hnb, ?_, hWO.mpr hwo, hMO.mpr hmo, ?_, hWA.mpr hwa⟩
   · rw [hp, he']; exact hpe
   · rw [hp, he']; exact hpf
   · rw [hr, hnr]; exact hform

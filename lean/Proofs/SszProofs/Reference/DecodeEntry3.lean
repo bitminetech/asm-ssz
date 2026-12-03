@@ -83,6 +83,11 @@ theorem measureOk_of_entry (m : Memory) (a : Contract.DecodeValue.Args) (he : Co
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he
   exact h
 
+theorem writeAligned_of_entry (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.DecodeValue.entry m a) :
+    Contract.DecodeValue.WriteAligned m a := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h⟩ := he
+  exact h
+
 theorem vfB_of_entry (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.DecodeValue.entry m a) :
     VfB (Contract.DecodeValue.D m a) := by
   obtain ⟨_, _, h⟩ := (Contract.DecodeValue.nodeBounds_iff m a).mp (nodeBounds_of_entry m a he)
@@ -347,7 +352,7 @@ theorem decodeValue_entry_projects (m : Memory) (a : Contract.DecodeValue.Args)
   have _h22 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
   trivial
 
-/-- Each of the 15 conjuncts of the `ssz_deserialize` entry projects. -/
+/-- Each of the 18 conjuncts of the `ssz_deserialize` entry projects. -/
 theorem deserialize_entry_projects (m : Memory) (a : Contract.Deserialize.Args)
     (he : Contract.Deserialize.entry m a) : True := by
   have _h1 := he.1
@@ -364,10 +369,13 @@ theorem deserialize_entry_projects (m : Memory) (a : Contract.Deserialize.Args)
   have _h12 := he.2.2.2.2.2.2.2.2.2.2.2.1
   have _h13 := he.2.2.2.2.2.2.2.2.2.2.2.2.1
   have _h14 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have _h15 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+  have _h15 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have _h16 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have _h17 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have _h18 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
   trivial
 
-/-- Each of the 14 conjuncts of the `ssz_deserialize_size` entry projects. -/
+/-- Each of the 17 conjuncts of the `ssz_deserialize_size` entry projects. -/
 theorem deserializeSize_entry_projects (m : Memory) (a : Contract.DeserializeSize.Args)
     (he : Contract.DeserializeSize.entry m a) : True := by
   have _h1 := he.1
@@ -383,7 +391,10 @@ theorem deserializeSize_entry_projects (m : Memory) (a : Contract.DeserializeSiz
   have _h11 := he.2.2.2.2.2.2.2.2.2.2.1
   have _h12 := he.2.2.2.2.2.2.2.2.2.2.2.1
   have _h13 := he.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have _h14 := he.2.2.2.2.2.2.2.2.2.2.2.2.2
+  have _h14 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have _h15 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have _h16 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have _h17 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
   trivial
 
 end Ssz.Proofs.Reference.DecodeEntry3

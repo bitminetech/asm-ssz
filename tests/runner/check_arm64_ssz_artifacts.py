@@ -12,6 +12,12 @@ and macOS:
   image Crypto.ARM64.imageWords that the crypto_sha256 proof uses.
 - The linked runner holds the recorded ssz text once, the crypto_sha256 image once,
   and every recorded relocation resolves to a BL whose target is that image.
+- The text section of ssz.o has alignment at least 8 and the zero root table offset
+  is a multiple of 8, so a linked image puts the table at a multiple of 8, as the
+  proofs of ssz_hash_tree_root and ssz_build_proof assume.
+
+The macOS runner is linked by the macos CI job (tests/runner/macos.sh), which
+uploads it for this check.
 """
 import argparse
 import hashlib
@@ -19,6 +25,10 @@ import json
 from pathlib import Path
 import re
 import struct
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import text_alignment  # noqa: E402
 
 
 IMAGE = "lean/Models/SszModels/ARM64/Image.lean"
@@ -400,6 +410,10 @@ def model(root):
     return text, table, relocations
 
 
+def zero_offset(root):
+    return int(re.search(r"^def zeroHashesOffset : Nat := (\d+)$", (root / IMAGE).read_text(), re.M)[1])
+
+
 def sha_model(root):
     source = (root / SHA_IMAGE).read_text()
     words = re.findall(r"0x([0-9a-f]{8})#32", source)
@@ -435,6 +449,7 @@ def digest(data):
 def check(root):
     text, table, relocations = model(root)
     sha_image = sha_model(root)
+    zero = zero_offset(root)
     build = root / "build"
     recorded = {name: (offset, exported) for name, offset, _, exported in table}
     require({name for name, (_, e) in recorded.items() if e} == EXPORTS, "unexpected exported set")
@@ -447,6 +462,7 @@ def check(root):
         members = archive_members((directory / "libasm-ssz.a").read_bytes())
         require(set(members) == {"ssz.o"} and members["ssz.o"] == obj, target + ": archive differs from ssz.o")
         actual, symbols, relocs = object_parts(obj)
+        alignment = text_alignment.check(obj, zero, target)
         actual, relocs = resolve_local(actual, symbols, relocs)
         require(actual == text, target + ": ssz.o text differs from the Lean image")
         require({name: (offset, exported) for name, (offset, _, exported) in symbols.items()} == recorded,
@@ -457,10 +473,13 @@ def check(root):
         require(relocs == relocations, target + ": ssz.o relocations differ from the Lean image")
         sha_text, _, sha_relocs = object_parts((directory / "sha256.o").read_bytes())
         require(sha_text == sha_image and sha_relocs == [], target + ": sha256.o differs from asm-crypto's Lean image")
+        require((directory / RUNNERS[target]).is_file(), target + ": no linked runner " + RUNNERS[target]
+                + (" (the macos CI job links and uploads it)" if target.startswith("macos") else ""))
         runner = (directory / RUNNERS[target]).read_bytes()
         ssz_address, sha_address = check_linked(runner, text, relocations, sha_image)
         reports.append({"target": target, "object_sha256": digest(obj), "text_sha256": digest(actual),
                         "text_bytes": len(actual), "functions": len(table), "external_relocations": len(relocs),
+                        "text_alignment": alignment, "zero_table_offset": zero,
                         "sha256_object_text_sha256": digest(sha_text),
                         "runner_sha256": digest(runner), "runner_ssz_address": hex(ssz_address),
                         "runner_crypto_sha256_address": hex(sha_address)})

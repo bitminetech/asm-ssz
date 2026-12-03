@@ -39,7 +39,7 @@ theorem nscr_ge {m : Bytes} {a : Args} (ent : entry m a) : 256 ≤ nScr m a := b
 /-- The scratch is apart from the descriptor. -/
 theorem scr_apart {m : Bytes} {a : Args} (ent : entry m a) :
     a.scratch + scr m a ≤ a.type ∨ a.type + u64At m a.type ≤ a.scratch := by
-  obtain ⟨-, -, -, -, -, -, -, ⟨h, -⟩⟩ := ent
+  obtain ⟨-, -, -, -, -, -, -, ⟨h, -⟩, -⟩ := ent
   exact h
 
 /-- On the path: the scratch holds at least 256 bytes. -/

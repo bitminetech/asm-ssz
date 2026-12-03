@@ -95,7 +95,7 @@ theorem write_call (he : DecodeValue.entry m a) (hw1 : DecodeValue.writes m a = 
     have hrg := child_vr hx hs rfl hj hle1 hle2 q hq
     obtain ⟨h1, h2⟩ := hreg _ hrg
     exact parent_region m a hi' hmap q h1 h2
-  refine ⟨child_entry_core he hs hco.1 hlev ?_ ?_ ?_, fun status m'' hres => child_result he hs hco status m'' hres,
+  refine ⟨child_entry_core he hs hco.1 hlev ?_ ?_ ?_ (child_writeAligned he hs h R), fun status m'' hres => child_result he hs hco status m'' hres,
     fun p hp' => child_readable he hs hp0 hpe p hp', fun p hp' => ?_⟩
   · -- WriteRegion
     rw [DecodeValue.writeRegion_iff, hwr, hr, hn, hinp, hroom, href]

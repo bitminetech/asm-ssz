@@ -27,6 +27,16 @@ import SszProofs.X86_64.ssz_level_leaf.Step
 import SszProofs.X86_64.ssz_subtree_root.CallL2
 import SszProofs.X86_64.MerkleRec
 import SszProofs.X86_64.ssz_level_root.Witness
+import SszProofs.X86_64.ssz_level_leaf.Witness
+import SszProofs.X86_64.ssz_subtree_root.Witness
+import SszProofs.X86_64.ssz_level_root.PubMix
+import SszProofs.X86_64.ssz_level_root.Pub
+import SszProofs.X86_64.ssz_child_level.PublicNarrow
+import SszProofs.X86_64.ssz_level_leaf.Pub
+import SszProofs.X86_64.MerkleRecPubMain
+import SszProofs.X86_64.ssz_hash_tree_root.Witness
+import SszProofs.X86_64.ssz_decode_value.Axioms
+import SszProofs.X86_64.ssz_build_proof.Next
 
 #print axioms Ssz.X86_64.image_decodes_fully
 #print axioms Ssz.X86_64.routines_cert
@@ -100,6 +110,32 @@ import SszProofs.X86_64.ssz_level_root.Witness
 #print axioms Ssz.X86_64.ssz_subtree_root.equal
 #print axioms Ssz.X86_64.ssz_level_root.equal
 #print axioms Ssz.X86_64.ssz_level_root.Witness.nonvacuous
+#print axioms Ssz.X86_64.ssz_level_leaf.Witness.nonvacuous
+#print axioms Ssz.X86_64.ssz_subtree_root.Witness.nonvacuous
+-- Merkle helpers publicTrace, building blocks (not yet the three publicTrace): the two-run joint statement QP and its
+-- induction from three step Props, the lift to the contracts (publicTrace_of, conditional on ∀ n, QP n), the call-site
+-- lemma, ssz_hash_pair's trace from ctx.sha only, and ssz_level_root's local parts with exact access lists.
+#print axioms Ssz.X86_64.MerkleRec.pub_lift
+#print axioms Ssz.X86_64.MerkleRec.jointPub
+#print axioms Ssz.X86_64.ssz_level_leaf.publicTrace_of
+#print axioms Ssz.X86_64.ssz_subtree_root.publicTrace_of
+#print axioms Ssz.X86_64.ssz_level_root.publicTrace_of
+#print axioms Ssz.X86_64.MerkleRec.call_same
+#print axioms Ssz.X86_64.ssz_hash_pair.publicTrace_ctx
+#print axioms Ssz.X86_64.ssz_level_root.head_same
+#print axioms Ssz.X86_64.ssz_level_root.Setup.mid_acc
+#print axioms Ssz.X86_64.ssz_level_root.Setup.mix_acc
+#print axioms Ssz.X86_64.ssz_level_root.Setup.post_acc
+-- RootPubStep (the two-run induction step of ssz_level_root) and the narrow trace of ssz_child_level.
+#print axioms Ssz.X86_64.MerkleRec.root_pub
+#print axioms Ssz.X86_64.ssz_child_level.publicTraceN
+-- LeafPubStep (the two-run induction step of ssz_level_leaf).
+#print axioms Ssz.X86_64.MerkleRec.leaf_pub
+-- SubPubStep (the two-run induction step of ssz_subtree_root) and the three publicTrace from jointPub.
+#print axioms Ssz.X86_64.MerkleRec.sub_pub
+#print axioms Ssz.X86_64.ssz_level_leaf.publicTrace
+#print axioms Ssz.X86_64.ssz_subtree_root.publicTrace
+#print axioms Ssz.X86_64.ssz_level_root.publicTrace
 -- ssz_encode_value, building blocks (no `equal` yet): `equal_of_body` reduces `equal` to `BodyOK` (the body of one
 -- call to label 90); the induction on levels (`equalL_of_body`), the shrink to 12 x 144 bytes, the recursive call
 -- (`call_run`), COPY_OUT, the leaf path, the composite element loop and the tail are proved.
@@ -120,3 +156,47 @@ import SszProofs.X86_64.ssz_level_root.Witness
 #print axioms Ssz.X86_64.ssz_encode_value.Setup.run60
 #print axioms Ssz.X86_64.ssz_encode_value.Setup.outH_patch
 #print axioms Ssz.X86_64.ssz_encode_value.Setup.var_entry
+-- ssz_hash_tree_root: `equal` proves `spec.Equal .x86_64 stepBound alignedMachine`, where `alignedMachine` is the
+-- shared machine with `link.base % 8 = 0` added to `admissible` (`.p2align 3` before the zero hash table; the
+-- artifact check checks the section alignment). The descriptor end of the contract entry gives
+-- type + fieldsOffset < 2^64. `equal_of_edge` is the same proof on the shared machine with both facts as a hypothesis.
+-- The level_root call uses the tight-bound joint induction `MerkleTight` (root l*304+512).
+#print axioms Ssz.X86_64.ssz_hash_tree_root.equal
+#print axioms Ssz.X86_64.ssz_hash_tree_root.Witness.nonvacuous
+#print axioms Ssz.X86_64.ssz_hash_tree_root.equal_of_edge
+#print axioms Ssz.X86_64.MerkleTight.joint
+#print axioms Ssz.X86_64.MerkleTight.root
+-- ssz_decode_value, building blocks (no `equal` yet): `equal_of_body` gives the contract's `Spec.Equal` from
+-- `StoresIn` (reference request R1: the walk's stores lie in the value region) and `BodyOK` (the body of one call
+-- to label 299, the step of the induction on `decRank` at the cumulative stack bound frames x 176, contract
+-- `specW`: writable = cursor + the walk's stores, result through the walk); ENTER, LEAVE + ret, the refusal exit
+-- (label 280) and the store composition (`holds_append`) are proved.
+#print axioms Ssz.X86_64.ssz_decode_value.equal_of_body
+#print axioms Ssz.X86_64.ssz_decode_value.equal_lift
+#print axioms Ssz.X86_64.ssz_decode_value.Setup.enter
+#print axioms Ssz.X86_64.ssz_decode_value.Setup.post
+#print axioms Ssz.X86_64.ssz_decode_value.Setup.refuse
+#print axioms Ssz.X86_64.ssz_decode_value.holds_append
+-- ssz_build_proof, building blocks (no `equal` yet): the machine adds `link.base % 8 = 0` to the shared
+-- `Admissible` (`zero_aligned` gives the `ssz_subtree_root` entry's `ctxZero % 8 = 0`); `fields_fit` takes
+-- `type + fieldsOffset < 2^64` from the entry's last conjunct. Proved: the head (ENTER, index 0 / 1 and scratch
+-- size checks), SETUP_CTX to label 30 of pass 0, label 30 to the `ssz_value_level` call, the call-site `Setup` at
+-- every memory that keeps `Inv`, the refusal exits and LEAVE + ret; the `ssz_value_level` call and the work
+-- block to label 31, label 31's head, label 38 to the `ssz_child_level` call, the call and the step back to
+-- label 31 of the child, label 70 (pass 1 to the OK exit; pass 0 to the branch size refusal or pass 1).
+#print axioms Ssz.X86_64.ssz_build_proof.Setup.head
+#print axioms Ssz.X86_64.ssz_build_proof.Setup.ctx_part
+#print axioms Ssz.X86_64.ssz_build_proof.Setup.slot_part
+#print axioms Ssz.X86_64.ssz_build_proof.Setup.bp_setup
+#print axioms Ssz.X86_64.ssz_build_proof.Setup.zero_aligned
+#print axioms Ssz.X86_64.ssz_build_proof.Setup.refuse
+#print axioms Ssz.X86_64.ssz_build_proof.Setup.post
+#print axioms Ssz.X86_64.ssz_build_proof.Setup.inv_frame
+#print axioms Ssz.X86_64.ssz_build_proof.Setup.call_value
+#print axioms Ssz.X86_64.ssz_build_proof.Setup.work_part
+#print axioms Ssz.X86_64.ssz_build_proof.Setup.seg31
+#print axioms Ssz.X86_64.ssz_build_proof.Setup.seg38
+#print axioms Ssz.X86_64.ssz_build_proof.Setup.call_child
+#print axioms Ssz.X86_64.ssz_build_proof.Setup.seg_next
+#print axioms Ssz.X86_64.ssz_build_proof.Setup.seg70_one
+#print axioms Ssz.X86_64.ssz_build_proof.Setup.seg70_zero

@@ -248,6 +248,7 @@ theorem bits_done (he : entry m a) (A : Adm e m a) : JBits e m a := by
         have := d0o hwr' (r8.mpr h8)
         rw [a0] at this
         simp only [Oc, ofNat_add] at this
+        show (⟨u1.mem.read8 (BitVec.ofNat 64 (out m a + nb))⟩ : UInt8) = 1
         rw [this]; rfl
     · unfold markDelimiter; rw [if_neg h8]
       apply holds_set

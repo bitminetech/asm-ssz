@@ -21,13 +21,15 @@ structure Args where
 - `type` is a valid `TypeDescriptor` and `value` a valid `Value` of its type (not checked).
 - `scratch` has its `size` field set to its buffer size.
 - `root` and `scratch` are apart from each other and from the inputs.
-- `scratch` ends below address 2^64. -/
+- `scratch` ends below address 2^64.
+- `type` ends below address 2^64. -/
 def entry (m : Memory) (a : Args) : Prop :=
   TypedValue m a.type a.value ∧ ScratchBuffer m a.scratch ∧ RootBuffer a.root ∧
   Apart a.root 32 a.scratch (scratchSize m a.scratch) ∧
   ApartFromInputs m a.type a.value a.root 32 ∧
   ApartFromInputs m a.type a.value a.scratch (scratchSize m a.scratch) ∧
-  a.scratch + scratchSize m a.scratch < 2 ^ 64
+  a.scratch + scratchSize m a.scratch < 2 ^ 64 ∧
+  a.type + (descriptorAt m a.type).size < 2 ^ 64
 
 def readable (m : Memory) (a : Args) (p : Address) : Prop :=
   descriptorBytes m a.type p ∨ valueBytes m a.type a.value p ∨ Within a.scratch 8 p

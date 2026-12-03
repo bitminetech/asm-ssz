@@ -328,7 +328,12 @@ def instruction_starts(build, pieces):
     import subprocess
     out = subprocess.run(["objdump", "-d", str(build / "linux-x86_64/ssz.o")],
                          check=True, capture_output=True, text=True).stdout
-    addresses = [int(m.group(1), 16) for m in re.finditer(r"^\s*([0-9a-f]+):\s", out, re.M)]
+    # An instruction line has a tab between its bytes and its mnemonic, in GNU
+    # objdump (Linux) and LLVM objdump (macOS). GNU objdump puts the bytes of an
+    # instruction longer than 7 bytes on extra lines with no mnemonic; they are
+    # not instruction starts.
+    addresses = [int(m.group(1), 16) for m in
+                 re.finditer(r"^[ \t]*([0-9a-f]+):[ \t]*(?:[0-9a-f]{2} ?)+ *\t\S", out, re.M)]
     starts = {}
     for kind, start, data in pieces:
         if kind.startswith("ssz_"):

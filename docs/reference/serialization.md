@@ -395,6 +395,7 @@ ssz_decode_value(ctx, node, slot, cursor) -> status
 - When `ctx.write` is 1, pass an encoding that a call with `ctx.write` 0 accepted.
 - When `ctx.write` is 1, give the value room at `cursor.next` for every part it adds, ending below address 2^64.
 - For a value in place of a variable size type, keep its `PartRef` apart from the room at `cursor.next`.
+- When `ctx.write` is 1, start a variable size value, its `PartRef` and the room at `cursor.next` at multiples of 8.
 
 ### Function does
 
@@ -505,6 +506,7 @@ Describes one SSZ type and every type inside it.
 - The descriptor builder, [tests/generator/descriptor.py](../../tests/generator/descriptor.py), writes it.
 - The `TypeNode` records come first, then the `TypeField` records.
 - Both start at multiples of 8.
+- Ends below address 2^64.
 - Every index is in range.
 - A type has a lower node index than every type inside it.
 - A type has at most 12 levels of nested types, itself included. A basic type has 1.

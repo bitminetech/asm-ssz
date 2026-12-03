@@ -47,7 +47,8 @@ def valueExtent (m : Memory) (a : Args) : Nat :=
 - The encoding lies below address 2^63 (its end address is at most 2^63).
 - Every node of the descriptor has `ssz_size` below 2^62.
 - Every `Vector` node of the descriptor has `length` below 2^62.
-- Every node of the descriptor has `value_fixed` below 2^62. -/
+- Every node of the descriptor has `value_fixed` below 2^62.
+- `type` ends below address 2^64. -/
 def entry (m : Memory) (a : Args) : Prop :=
   DescriptorValid m a.type ∧ ByteListHeader m a.serialized ∧ ScratchBuffer m a.scratch ∧
   a.value % 8 = 0 ∧ ((root m a).sszSize = 0 → 8 ≤ u64At m a.value) ∧ a.value + valueExtent m a < 2 ^ 64 ∧
@@ -61,7 +62,8 @@ def entry (m : Memory) (a : Args) : Prop :=
   a.serialized + byteListOffset m a.serialized + byteListCount m a.serialized ≤ 2 ^ 63 ∧
   (∀ j k, (D m a).node? j = some k → k.sszSize < 2 ^ 62) ∧
   (∀ j k, (D m a).node? j = some k → k.kind = kindVector → k.length < 2 ^ 62) ∧
-  (∀ j k, (D m a).node? j = some k → k.valueFixed < 2 ^ 62)
+  (∀ j k, (D m a).node? j = some k → k.valueFixed < 2 ^ 62) ∧
+  a.type + (D m a).size < 2 ^ 64
 
 /-- Reads: the descriptor, the `ByteList` header and its `count` bytes, the `size`
 fields of `scratch` and `value`. -/

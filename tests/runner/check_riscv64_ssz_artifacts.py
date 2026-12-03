@@ -20,6 +20,10 @@ This script checks:
 - The call sites recorded in Lean are the calls of calls.txt.
 - The zero table holds the 65 SHA-256 zero subtree roots.
 - With --lld, a fresh link of libasm-ssz.a and sha256.o gives the same image.
+- The .text section of ssz.o has alignment at least 8, the image starts at its
+  offset 0, and the zero root table offset in the image is a multiple of 8, so a
+  linked image puts the table at a multiple of 8, as the proofs of
+  ssz_hash_tree_root and ssz_build_proof assume.
 """
 import argparse
 import hashlib
@@ -32,6 +36,7 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import generate_riscv64_ssz_image as gen  # noqa: E402
+import text_alignment  # noqa: E402
 from generate_riscv64_ssz_image import (  # noqa: E402
     EXTERN, FUNCTIONS, SHA_IMAGE_BYTES, ZERO_TABLE_BYTES, Elf, bits, linked_layout, listing, require,
     signed)
@@ -138,6 +143,17 @@ def check_sha_object(build, sha_image, code_end):
     require(len(text) >= code_end, "sha256.o .text is shorter than the asm-crypto code")
     require(any(s["name"] == EXTERN and s["type"] == 2 and s["value"] == 0 for s in elf.symbols()),
             "sha256.o does not define crypto_sha256 at its start")
+
+
+def check_alignment(obj, model):
+    """The image starts at .text offset 0, and the text alignment and zero table offset."""
+    require(model["routines"][0][1] == 0 and model["symbols"][0][1] == 0, "the image does not start at .text offset 0")
+    zero = [offset for name, offset, _ in model["routines"] if name == "zeroTable"]
+    require(len(zero) == 1, "missing zero table")
+    try:
+        return text_alignment.check(obj, zero[0], "linux-riscv64"), zero[0]
+    except ValueError as error:
+        require(False, str(error))
 
 
 def check_zero_table(model):
@@ -317,6 +333,7 @@ def main():
     resolved = check_relocations(args.build, layout, model)
     check_calls(args.build, model)
     check_zero_table(model)
+    alignment, zero = check_alignment(obj, model)
     if args.lld:
         check_lld(args.build, args.lld, image, sha_image, model)
     print(json.dumps({
@@ -330,6 +347,8 @@ def main():
         "runner_base": hex(bases["runner"]),
         "bench_base": hex(bases["bench"]),
         "fresh_link": bool(args.lld),
+        "text_alignment": alignment,
+        "zero_table_offset": zero,
         "object_sha256": hashlib.sha256(obj).hexdigest(),
         "image_sha256": hashlib.sha256(image).hexdigest(),
     }, indent=2))

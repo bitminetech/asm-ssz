@@ -31,7 +31,9 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: vectors
-          path: ${{ runner.temp }}/vectors/*.bin
+          path: |
+            ${{ runner.temp }}/vectors/*.bin
+            ${{ runner.temp }}/vectors/manifest.txt
 
   linux:
     needs: build
@@ -129,6 +131,13 @@ jobs:
         with:
           name: results-macos-${{ matrix.isa }}
           path: results-macos-${{ matrix.isa }}.txt
+      # The proofs job checks the code in this runner (check_arm64_ssz_artifacts.py).
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: runner-macos-${{ matrix.isa }}
+          path: build/macos-${{ matrix.isa }}/runner
+          if-no-files-found: error
       - name: Bench
         run: |
           set -o pipefail
@@ -144,8 +153,10 @@ jobs:
   # the results job ticks an `equal` cell only from a check that passed in it.
   # Mathlib comes from its build cache; the other Lean build folders are cached
   # per group, and Lake rebuilds every module whose source or imports changed.
+  # The ARM64 group also checks the macOS runner, which only the macos job links.
   proofs:
-    needs: build
+    needs: [build, macos]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:
@@ -167,6 +178,9 @@ jobs:
           df -h / /mnt
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: build, path: build }
+      - if: matrix.group == 'arm64'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with: { name: runner-macos-arm64, path: build/macos-arm64 }
       - if: matrix.group == 'reference'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: vectors, path: vectors }

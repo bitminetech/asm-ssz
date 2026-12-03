@@ -146,7 +146,7 @@ theorem leafCall (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (eqL : L
       a.node) = leafSteps consts KK (Ssz.Proofs.Reference.CallSite.Measure.levelsOf (descriptorAt m a.desc) a.node)
     rw [levelsOf_agree ent.1.1 hD]
   refine ⟨out, A, n, cs, seg, ok, by rw [← hsteps]; exact hn, ?_, ⟨P.pc, P.saved, R9.post P.sp P.saved,
-    ⟨P.auth, P.chg, ?_, ?_, ?_, ?_⟩, fk, ?_⟩, rroot⟩
+    ⟨P.auth, P.chg, ?_, ?_, ?_, ?_, ?_⟩, fk, ?_⟩, rroot⟩
   · intro c hcs
     rcases hc c hcs with h' | h'
     · rw [h', name_leaf]; exact (by decide : "ssz_level_leaf" ∈ spec.callees)
@@ -165,6 +165,14 @@ theorem leafCall (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (eqL : L
     have hlw := M.lwSize hm
     refine ⟨hlw.1, ?_⟩
     exact (r5 hm).trans hlw.2
+  · refine Eq.trans (Ssz.Proofs.Reference.Frame.u64At_same (m := fun p => s.mem.read8 p) (fun i hi => ?_)) M.wsize
+    obtain ⟨hw, ht⟩ := ws_byte ent hi
+    obtain ⟨-, -, -, -, -, -, -, -, -, -, -, h12, -, -, -, h16, -⟩ := id ent
+    have s1 := h16.2.2.1
+    refine keep _ (fun hh => ?_) (wr_notStack adm hw)
+    unfold Lw shaInput walkBytes Within at hh; rw [ht] at hh
+    unfold Apart at s1 h12; unfold levelSize at h12
+    rcases hh with hh | hh | hh | hh <;> omega
   · intro i hi
     apply Ssz.Proofs.Reference.Frame.rootAt_same (m := fun p => s.mem.read8 p)
     intro j hj

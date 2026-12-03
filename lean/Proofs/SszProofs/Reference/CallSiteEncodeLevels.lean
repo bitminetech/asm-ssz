@@ -111,7 +111,7 @@ def decMeasure (m : Memory) (a : DecodeValue.Args) : Nat := levelsOf (DecodeValu
 the contract's `stackBound` (`DecodeValue.decodeStack`; `CallSite.DecodeBounds.dv_stack`). -/
 theorem dec_levels {m : Memory} {a : DecodeValue.Args} (he : DecodeValue.entry m a) :
     1 ≤ decMeasure m a ∧ decMeasure m a ≤ Builder.maxLevels := by
-  obtain ⟨hx, hnode, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hlv⟩ := he
+  obtain ⟨hx, hnode, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hlv, _⟩ := he
   refine ⟨?_, hlv⟩
   obtain ⟨_, _, _, _, _, _, _, _, hN, _⟩ := hx.1
   obtain ⟨k, hk, hka⟩ := hnode

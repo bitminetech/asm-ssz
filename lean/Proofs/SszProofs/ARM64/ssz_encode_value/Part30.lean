@@ -37,7 +37,7 @@ def J60 (e : Env) (m : Bytes) (a : Args) : Prop :=
   ∀ (E c v : Nat) (u : State) (evs : List Event), At e m a u evs → u.pc = e.base + BitVec.ofNat 64 664 →
     u.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr E) → u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c →
     u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 v →
-    encBody (D m a) m (nodeIndex m a) (slotRef m a) = .elems E c v →
+    encBody (D m a) m (nodeIndex m a) (slotRef m a) = .elems E c v → c < 2 ^ 64 →
     u.mem = (T0 e).mem → evs.length ≤ 40 → ∃ u' evs', Done e m a u' evs'
 
 /-- 280 onwards, for a `BitList` part. -/
@@ -233,7 +233,7 @@ theorem part_done (he : entry m a) (A : Adm e m a) (j40 : J40 e m a) (jb : JBits
       rw [vD, vE, el, naddr] at x25
       refine j60 (nd m a).element (partCount m r) (b + partOffset m r) u4 _ h4' pc4 x25
         (by rw [r4 _ (by decide) (by decide) (by decide) (by decide), x26'])
-        (by rw [r4 _ (by decide) (by decide) (by decide) (by decide), x27']) ?_
+        (by rw [r4 _ (by decide) (by decide) (by decide) (by decide), x27']) ?_ cnt_lt
         (by rw [mm4, t3.mem, t2.mem, m1, hm]) (by simp; omega)
       rw [hB]; unfold partBody; rw [if_neg hc, if_neg h4, if_neg h6]
 

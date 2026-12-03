@@ -138,7 +138,8 @@ set_option maxHeartbeats 1000000 in
 theorem top_entry_core (hs : TopSetup m m' d ctx sl c start count v nx)
     (hWR : DecodeValue.WriteRegion m' (topArgs m d ctx sl c room))
     (hWO : DecodeValue.WriteOk m' (topArgs m d ctx sl c room))
-    (hMO : DecodeValue.MeasureOk m' (topArgs m d ctx sl c room)) :
+    (hMO : DecodeValue.MeasureOk m' (topArgs m d ctx sl c room))
+    (hWA : DecodeValue.WriteAligned m' (topArgs m d ctx sl c room)) :
     DecodeValue.entry m' (topArgs m d ctx sl c room) := by
   obtain ⟨hS, hi, hr, hsc, hp, hn, hend⟩ := top_nums (room := room) hs
   have hco := top_callOk' hs
@@ -152,7 +153,7 @@ theorem top_entry_core (hs : TopSetup m m' d ctx sl c start count v nx)
     rw [hS.node, DecodeEntry2.node_of_lt hj]; rfl
   unfold DecodeValue.entry
   refine ⟨⟨descriptorValid_frame hs.valid hs.desc, hs.ctxOk⟩, ?_, hs.sl8, hs.slFits, hs.c8, hs.cFits, ?_, ?_, ?_,
-    hs.cShared, hs.cSl, ?_, ?_, hWR, ?_, ?_, ?_, ?_, ?_, hWO, hMO, ?_⟩
+    hs.cShared, hs.cSl, ?_, ?_, hWR, ?_, ?_, ?_, ?_, ?_, hWO, hMO, ?_, hWA⟩
   · show (descriptorAt m' d).IsNodeAddr ((descriptorAt m d).nodeAddr (descriptorAt m d).root)
     rw [isNodeAddr_same hS]; exact ⟨_, hroot, rfl⟩
   · rw [hp, hend]; omega
@@ -285,7 +286,8 @@ theorem top_measure (hs : TopSetup m m' d ctx sl c start count 0 nx) (hw0 : ctxW
     rw [hi]
     show ((descriptorAt m' d).node? _).getD default = _
     rw [hS.node, DecodeEntry2.node_of_lt hj]; rfl
-  refine ⟨top_entry_core hs ?_ ?_ ?_, fun status m'' hres => ?_, fun p hp' => top_readable hs p hp', fun p hp' => ?_⟩
+  refine ⟨top_entry_core hs ?_ ?_ ?_ (by rw [DecodeValue.writeAligned_iff, hwr]; intro h'; cases h'),
+    fun status m'' hres => ?_, fun p hp' => top_readable hs p hp', fun p hp' => ?_⟩
   · rw [DecodeValue.writeRegion_iff, hwr]; intro h'; cases h'
   · rw [DecodeValue.writeOk_iff, hwr]; intro h'; cases h'
   · rw [DecodeValue.measureOk_iff, hnode, hr, hn, hp, hend]
