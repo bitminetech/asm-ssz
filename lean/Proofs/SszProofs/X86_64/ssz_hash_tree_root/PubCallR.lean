@@ -17,7 +17,8 @@ theorem call_root_x (hb : Big m a) (fl : a.type + (descriptorAt m a.type).fields
       HPiece e m a x f ((x.rip, callR) :: trace) (1 + trace.length) ∧ AfterR e m a f ∧
       Exec (cenvR e x (MerkleTight.bR (mcR x) (la m a))) f (project (cenvR e x (MerkleTight.bR (mcR x) (la m a))) f trace) ∧
       (Root.machineAt MerkleTight.bR).admissible (cenvR e x (MerkleTight.bR (mcR x) (la m a))) (mcR x) (la m a) ∧
-      Ssz.Contract.LevelRoot.entry (mcR x) (la m a) := by
+      Ssz.Contract.LevelRoot.entry (mcR x) (la m a) ∧ CallSite.HashTreeRootCall.Facts m (mcR x) a ∧
+      ctxZero (mcR x) (CallSite.HashTreeRootCall.ctxOf a) = e.link.base.toNat + zeroHashesOffset := by
   obtain ⟨s256, sfit, s8⟩ := h.scr_big hb
   have r := h.room
   have st := h.callR_step_eq x c
@@ -179,7 +180,7 @@ theorem call_root_x (hb : Big m a) (fl : a.type + (descriptorAt m a.type).fields
   rw [hr] at gres
   obtain ⟨_, _, hres⟩ := res _ _ gres
   refine ⟨trace, f, stepsle, P, ⟨fl', ft, R.2.2.2, by rw [R.1, ra], ?_, ?_, ?_, ?_⟩,
-    hr ▸ ex, ⟨adm, hB.symm⟩, ent⟩
+    hr ▸ ex, ⟨adm, hB.symm⟩, ent, F, hzero⟩
   · rw [R.2.1, h.cenvR_rsp x c]; unfold SP; rw [nv_add]
     exact congrArg nv (by show (e.cpu.regs.get .rsp).toNat - 96 + 8 = _; omega)
   · intro p lo hi

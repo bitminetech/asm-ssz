@@ -14,7 +14,7 @@ theorem leafOk_ofT (n : Nat) (m : Bytes) (a : SubtreeRoot.Args) (ent : SubtreeRo
     ssz_subtree_root.LeafOk m a (MerkleTight.bS m a) (leafS (lvS m a)) MerkleTight.bL sbL ∧
     ∀ mc x k, LeafSetup m mc a x k →
       measure (LevelLeaf.D mc (leafArgs m a x)) (leafArgs m a x).node .leaf < n ∧
-      MerkleTight.bL mc (leafArgs m a x) = leafStack .x86_64 (lvS m a) := by
+      MerkleTight.bL mc (leafArgs m a x) = lvS m a * 304 + 272 := by
   obtain ⟨hl1, _⟩ := sub_stack .x86_64 ent
   have hl : 1 ≤ lvS m a := hl1
   have hv : DescriptorValid m a.desc := ent.1.1
@@ -35,10 +35,7 @@ theorem leafOk_ofT (n : Nat) (m : Bytes) (a : SubtreeRoot.Args) (ent : SubtreeRo
   · obtain ⟨entL, mu, lvc⟩ := key mc x k hs
     have stk : MerkleTight.bL mc (leafArgs m a x) + 128 ≤ MerkleTight.bS m a := by
       unfold MerkleTight.bL MerkleTight.bS
-      rw [lvc]
-      have := stack_sub_leaf .x86_64 hl
-      simp only [frameSub] at this
-      omega
+      rw [lvc]; try omega
     have stp : sbL mc (leafArgs m a x) ≤ leafS (lvS m a) := by
       unfold sbL; rw [lvc]
     exact ⟨(MerkleTight.joint n).1 mc _ entL mu, stk, stp⟩
@@ -112,8 +109,8 @@ theorem leaf_twoT (n : Nat) (ih : MerkleTight.QPT n) {e₁ e₂ : Env} {m₁ m�
   -- the callee stack bounds
   have hD := desc_agree h₁.entry.1.1 (fun p hp => ag p (Or.inl (Or.inl hp)))
   have hlv : lvS m₂ a = lvS m₁ a := by unfold lvS D; exact levelsOf_same hD _
-  have eb₁ : b₁ = Ssz.Proofs.Reference.CallSite.Bounds.leafStack .x86_64 (lvS m₁ a) := hb₁.symm.trans (M₁ _ _ _ hs₁).2
-  have eb₂ : b₂ = Ssz.Proofs.Reference.CallSite.Bounds.leafStack .x86_64 (lvS m₂ a) := hb₂.symm.trans (M₂ _ _ _ hs₂).2
+  have eb₁ : b₁ = lvS m₁ a * 304 + 272 := hb₁.symm.trans (M₁ _ _ _ hs₁).2
+  have eb₂ : b₂ = lvS m₂ a * 304 + 272 := hb₂.symm.trans (M₂ _ _ _ hs₂).2
   have bb₁ : b₁ + 128 ≤ MerkleTight.bS m₁ a := by rw [← hb₁]; exact (K₁ _ _ _ hs₁).2.1
   have bb₂ : b₂ + 128 ≤ MerkleTight.bS m₂ a := by rw [← hb₂]; exact (K₂ _ _ _ hs₂).2.1
   have spC : SameEnv (cenvC e₁ (call 0xfffffffffffffdba) u₁ b₁) (cenvC e₂ (call 0xfffffffffffffdba) u₂ b₂) :=

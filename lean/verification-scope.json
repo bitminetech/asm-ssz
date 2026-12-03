@@ -567,6 +567,33 @@
             "SszProofs.X86_64.ssz_level_leaf.Witness"
           ],
           "non_vacuity": "Ssz.X86_64.ssz_level_leaf.Witness.nonvacuous"
+        },
+        "arm64": {
+          "theorem": "Ssz.ARM64.ssz_level_leaf.equal",
+          "step_bound": "Ssz.ARM64.MerkleRec.stLeaf",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.LevelLeaf.spec 5536 Ssz.ARM64.MerkleRec.leafArgs",
+          "public_trace": "Ssz.ARM64.ssz_level_leaf.publicTrace",
+          "modules": [
+            "SszProofs.ARM64.MerkleRecMain",
+            "SszProofs.ARM64.MerkleRecPubMain",
+            "SszProofs.ARM64.ssz_level_leaf.Witness"
+          ],
+          "facts": [
+            "(Ssz.ARM64.findFunction? \"ssz_level_leaf\").map (·.offset) = some 5536"
+          ],
+          "non_vacuity": "Ssz.ARM64.ssz_level_leaf.Witness.nonvacuous"
+        },
+        "riscv64": {
+          "theorem": "Ssz.RISCV64.ssz_level_leaf.equal",
+          "step_bound": "Ssz.RISCV64.MerkleRec.sbLeaf",
+          "machine": "Ssz.RISCV64.MerkleRec.Leaf.machine (Ssz.Contract.L0.recursiveStack .riscv64)",
+          "public_trace": "Ssz.RISCV64.ssz_level_leaf.publicTrace",
+          "modules": [
+            "SszProofs.RISCV64.ssz_subtree_root.Main",
+            "SszProofs.RISCV64.MerkleRecPubMain",
+            "SszProofs.RISCV64.ssz_level_leaf.Witness"
+          ],
+          "non_vacuity": "Ssz.RISCV64.ssz_level_leaf.Witness.nonvacuous"
         }
       },
       "ssz_level_root": {
@@ -582,6 +609,33 @@
             "SszProofs.X86_64.ssz_level_root.Witness"
           ],
           "non_vacuity": "Ssz.X86_64.ssz_level_root.Witness.nonvacuous"
+        },
+        "arm64": {
+          "theorem": "Ssz.ARM64.ssz_level_root.equal",
+          "step_bound": "Ssz.ARM64.MerkleRec.stRoot",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.LevelRoot.spec 5760 Ssz.ARM64.MerkleRec.rootArgs",
+          "public_trace": "Ssz.ARM64.ssz_level_root.publicTrace",
+          "modules": [
+            "SszProofs.ARM64.MerkleRecMain",
+            "SszProofs.ARM64.MerkleRecPubMain",
+            "SszProofs.ARM64.ssz_level_root.Witness"
+          ],
+          "facts": [
+            "(Ssz.ARM64.findFunction? \"ssz_level_root\").map (·.offset) = some 5760"
+          ],
+          "non_vacuity": "Ssz.ARM64.ssz_level_root.Witness.nonvacuous"
+        },
+        "riscv64": {
+          "theorem": "Ssz.RISCV64.ssz_level_root.equal",
+          "step_bound": "Ssz.RISCV64.MerkleRec.sbRoot",
+          "machine": "Ssz.RISCV64.MerkleRec.Root.machine (Ssz.Contract.L0.recursiveStack .riscv64)",
+          "public_trace": "Ssz.RISCV64.ssz_level_root.publicTrace",
+          "modules": [
+            "SszProofs.RISCV64.ssz_subtree_root.Main",
+            "SszProofs.RISCV64.MerkleRecPubMain",
+            "SszProofs.RISCV64.ssz_level_root.Witness"
+          ],
+          "non_vacuity": "Ssz.RISCV64.ssz_level_root.Witness.nonvacuous"
         }
       },
       "ssz_subtree_root": {
@@ -597,6 +651,33 @@
             "SszProofs.X86_64.ssz_subtree_root.Witness"
           ],
           "non_vacuity": "Ssz.X86_64.ssz_subtree_root.Witness.nonvacuous"
+        },
+        "arm64": {
+          "theorem": "Ssz.ARM64.ssz_subtree_root.equal",
+          "step_bound": "Ssz.ARM64.MerkleRec.stSub",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.SubtreeRoot.spec 5920 Ssz.ARM64.MerkleRec.subArgs",
+          "public_trace": "Ssz.ARM64.ssz_subtree_root.publicTrace",
+          "modules": [
+            "SszProofs.ARM64.MerkleRecMain",
+            "SszProofs.ARM64.MerkleRecPubMain",
+            "SszProofs.ARM64.ssz_subtree_root.Witness"
+          ],
+          "facts": [
+            "(Ssz.ARM64.findFunction? \"ssz_subtree_root\").map (·.offset) = some 5920"
+          ],
+          "non_vacuity": "Ssz.ARM64.ssz_subtree_root.Witness.nonvacuous"
+        },
+        "riscv64": {
+          "theorem": "Ssz.RISCV64.ssz_subtree_root.equal",
+          "step_bound": "Ssz.RISCV64.MerkleRec.sbSub",
+          "machine": "Ssz.RISCV64.MerkleRec.Sub.machine (Ssz.Contract.L0.recursiveStack .riscv64)",
+          "public_trace": "Ssz.RISCV64.ssz_subtree_root.publicTrace",
+          "modules": [
+            "SszProofs.RISCV64.ssz_subtree_root.Main",
+            "SszProofs.RISCV64.MerkleRecPubMain",
+            "SszProofs.RISCV64.ssz_subtree_root.Witness"
+          ],
+          "non_vacuity": "Ssz.RISCV64.ssz_subtree_root.Witness.nonvacuous"
         }
       },
       "ssz_hash_tree_root": {

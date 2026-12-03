@@ -58,8 +58,11 @@ theorem Two.call {s₁ out₁ s₂ out₂ : CPU} {tr₁ tr₂ : List Event} {r :
       (Machine.calleeName e₂.base (routineBase e₂.base r) :: Machine.calls e₂.base tr₂))
     (T : SameT e₁.base tr₁ tr₂) : Two e₁ e₂ s₁ out₁ s₂ out₂ := by
   obtain ⟨Ta, Tc, Tl⟩ := T
-  rw [← hpc, ← Ta, ← Tl, ← hB, ← Tc] at g₂
-  exact ⟨_, _, _, g₁, g₂⟩
+  refine ⟨_, _, _, g₁, g₂.cast ?_ ?_ ?_⟩
+  · show [Access.fetch s₂.pc 4] ++ Machine.accesses tr₂ = [Access.fetch s₁.pc 4] ++ Machine.accesses tr₁
+    rw [hpc, Ta]
+  · rw [Tl]
+  · rw [← hB, Tc]
 
 end
 
@@ -83,7 +86,7 @@ theorem sp1_eq : sp1 e₂ = sp1 e₁ := by unfold sp1; rw [P.hSP]
 theorem L_eq : L m₂ a = L m₁ a := by
   have lF := (facts P.ent₁ P.adm₁).lF
   exact levelAt_same (sameBytes_of_agree (fun p hp => (P.ag p (Or.inr (Or.inr (Or.inr (Or.inl hp))))).symm)
-    (by unfold levelSize; omega))
+    (by omega))
 
 theorem range_eq (o : Nat) (ho : o + 8 ≤ 16) : u64At m₂ (a.range + o) = u64At m₁ (a.range + o) := by
   have rF := (facts P.ent₁ P.adm₁).rF
@@ -110,7 +113,7 @@ theorem hN_eq : hN m₂ a = hN m₁ a := by unfold hN; rw [P.dp_eq]
 
 theorem lw_eq : lw m₂ a = lw m₁ a := by unfold lw; rw [P.dp_eq]
 
-theorem ctx_same : Ssz.Proofs.Reference.Frame.SameBytes m₂ m₁ a.ctx 64 :=
+theorem ctx_same : SameBytes m₂ m₁ a.ctx 64 :=
   sameBytes_of_agree (fun p hp => P.ag p (Or.inr (Or.inl hp))) (facts P.ent₁ P.adm₁).cF
 
 theorem zero_eq : ctxZero m₂ a.ctx = ctxZero m₁ a.ctx := (ctx_fields_frame P.ctx_same).2.2.2.2.2.symm

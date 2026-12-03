@@ -35,7 +35,7 @@ theorem closeStepTwo (P : PC b e₁ e₂ m₁ m₂ a) (hlt : lo m₁ a < cnt m�
       simp only [P.hargs_eq, P.zero_eq, P.hN_eq] at ad₂ en₂ sh₂
       exact ⟨v₁, v₂, true, three P g₁ cg₁ f₁ g₂ cg₂ f₂
         (by simp only [closeCT_x_A1, sp1, ← P.hB, ← P.hSP, P.zero_eq, P.hN_eq, P.dp_eq])
-        (by simp only [closeCT_x_A2, sp1, ← P.hB, ← P.hSP, P.zero_eq, P.hN_eq, P.dp_eq])
+        (by simp only [closeCT_x_A2, closeTail_x_A, closeJump_x_A, sp1, ← P.hB, ← P.hSP, P.zero_eq, P.hN_eq, P.dp_eq])
         (by rw [pc₁, pc₂, P.hB]) cb₁ cb₂ csp₁ csp₂ ad₁ ad₂ en₁ en₂ sh₁ sh₂ ru₁ ru₂, H₁, H₂⟩
     · obtain ⟨s₁, o₁, v₁, c₁, t₁, cb₁, csp₁, ad₁, en₁, sh₁, ru₁, pc₁, g₁, cg₁, f₁, H₁⟩ :=
         closeBT_x P.ent₁ P.adm₁ P.hb hlt h₁ hj h2
@@ -44,13 +44,13 @@ theorem closeStepTwo (P : PC b e₁ e₂ m₁ m₂ a) (hlt : lo m₁ a < cnt m�
       simp only [P.hargs_eq, P.zero_eq, P.hN_eq] at ad₂ en₂ sh₂
       exact ⟨v₁, v₂, true, three P g₁ cg₁ f₁ g₂ cg₂ f₂
         (by simp only [closeBT_x_A1, sp1, ← P.hB, ← P.hSP, P.zero_eq, P.hN_eq, P.dp_eq])
-        (by simp only [closeBT_x_A2, sp1, ← P.hB, ← P.hSP, P.zero_eq, P.hN_eq, P.dp_eq])
+        (by simp only [closeBT_x_A2, closeTail_x_A, closeJump_x_A, sp1, ← P.hB, ← P.hSP, P.zero_eq, P.hN_eq, P.dp_eq])
         (by rw [pc₁, pc₂, P.hB]) cb₁ cb₂ csp₁ csp₂ ad₁ ad₂ en₁ en₂ sh₁ sh₂ ru₁ ru₂, H₁, H₂⟩
   | false =>
     rcases h2 with h2 | h2
     · obtain ⟨v₁, g₁, -, H₁⟩ := closeD_x P.ent₁ P.adm₁ (by have := P.hb; omega) h₁ hj h2
       obtain ⟨v₂, g₂, -, H₂⟩ := closeD_x P.ent₂ P.adm₂ (by have := P.hb; omega) h₂ hj₂ (by rw [em]; exact h2)
-      exact ⟨v₁, v₂, false, Two.of g₁ g₂ (by simp only [closeD_x_A, sp1, ← P.hB, ← P.hSP]) rfl, H₁, H₂⟩
+      exact ⟨v₁, v₂, false, Two.of g₁ g₂ (by simp only [closeD_x_A, closeTail_x_A, sp1, ← P.hB, ← P.hSP]) rfl, H₁, H₂⟩
     · obtain ⟨s₁, o₁, v₁, c₁, t₁, cb₁, csp₁, ad₁, en₁, sh₁, ru₁, pc₁, g₁, cg₁, f₁, H₁⟩ :=
         closeAT_x P.ent₁ P.adm₁ P.hb hlt h₁ hj h2
       obtain ⟨s₂, o₂, v₂, c₂, t₂, cb₂, csp₂, ad₂, en₂, sh₂, ru₂, pc₂, g₂, cg₂, f₂, H₂⟩ :=
@@ -58,7 +58,7 @@ theorem closeStepTwo (P : PC b e₁ e₂ m₁ m₂ a) (hlt : lo m₁ a < cnt m�
       simp only [P.hargs_eq, P.zero_eq, P.hN_eq] at ad₂ en₂ sh₂
       exact ⟨v₁, v₂, true, three P g₁ cg₁ f₁ g₂ cg₂ f₂
         (by simp only [closeAT_x_A1, sp1, ← P.hB, ← P.hSP, P.zero_eq, P.hN_eq, P.dp_eq])
-        (by simp only [closeAT_x_A2, sp1, ← P.hB, ← P.hSP, P.zero_eq, P.hN_eq, P.dp_eq])
+        (by simp only [closeAT_x_A2, closeTail_x_A, closeJump_x_A, sp1, ← P.hB, ← P.hSP, P.zero_eq, P.hN_eq, P.dp_eq])
         (by rw [pc₁, pc₂, P.hB]) cb₁ cb₂ csp₁ csp₂ ad₁ ad₂ en₁ en₂ sh₁ sh₂ ru₁ ru₂, H₁, H₂⟩
 
 /-- **The closing loop in the two runs.** -/

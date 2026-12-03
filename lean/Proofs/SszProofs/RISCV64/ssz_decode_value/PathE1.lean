@@ -29,7 +29,7 @@ theorem tk_geu {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
     Branch.taken .geu (ofN a) (ofN b) = decide (b ≤ a) := by
   simp only [Branch.taken, BitVec.ult, toNat_ofN_small ha, toNat_ofN_small hb]
   by_cases h : a < b
-  · simp [h]; omega
+  · simp [h]
   · simp [h]; omega
 
 theorem tk_eq {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) :
@@ -52,7 +52,7 @@ theorem ofN_zero : (0 : Addr) = ofN 0 := rfl
 
 theorem or_shl (x y : Addr) (k : Nat) (hx : x.toNat < 2 ^ k) (hy : y.toNat * 2 ^ k < 2 ^ 64) :
     (x ||| y <<< k).toNat = x.toNat + y.toNat * 2 ^ k := by
-  rw [BitVec.toNat_or, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, Nat.mod_eq_of_lt hy, Nat.lor_comm,
+  rw [BitVec.toNat_or, BitVec.toNat_shiftLeft, Nat.shiftLeft_eq, Nat.mod_eq_of_lt hy, Nat.or_comm,
     ← Nat.shiftLeft_eq, ← Nat.shiftLeft_add_eq_or_of_lt hx, Nat.shiftLeft_eq]
   omega
 
@@ -65,7 +65,7 @@ theorem zx_byte (b : UInt8) : b.toBitVec.zeroExtend 64 = ofN b.toNat := by
 theorem u32_eq (m : Crypto.Baseline.Memory) (q : Nat) :
     readLE m q 4 = (byteAt m q).toNat + (byteAt m (q + 1)).toNat * 2 ^ 8 +
       (byteAt m (q + 2)).toNat * 2 ^ 16 + (byteAt m (q + 3)).toNat * 2 ^ 24 := by
-  simp only [readLE, Nat.add_assoc]
+  simp only [readLE, Nat.add_assoc, Nat.reduceAdd]
   omega
 
 /-- The u32 of `LOAD32` from its four bytes. -/
@@ -87,14 +87,14 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-theorem Good.encFit : pos C.m C.a ≤ endAddr C.m C.a ∧ endAddr C.m C.a ≤ 2 ^ 63 ∧
+theorem Good.encFitE : pos C.m C.a ≤ endAddr C.m C.a ∧ endAddr C.m C.a ≤ 2 ^ 63 ∧
     endAddr C.m C.a - pos C.m C.a < 2 ^ 32 := by
   obtain ⟨-, -, -, -, -, -, hpe, -, -, -, -, -, -, -, -, hlt, he63, -⟩ := g.ent
   exact ⟨hpe, he63, hlt⟩
 
 /-- An encoding byte is read only. -/
-theorem Good.encRO {x : Nat} (h1 : pos C.m C.a ≤ x) (h2 : x < endAddr C.m C.a) : RO C (ofN x) := by
-  obtain ⟨hpe, he63, -⟩ := g.encFit
+theorem Good.encROE {x : Nat} (h1 : pos C.m C.a ≤ x) (h2 : x < endAddr C.m C.a) : RO C (ofN x) := by
+  obtain ⟨hpe, he63, -⟩ := (Good.encFitE g)
   have hx : (ofN x).toNat = x := toNat_ofN_small (by omega)
   have hw : Within (pos C.m C.a) (endAddr C.m C.a - pos C.m C.a) (ofN x) := by
     unfold Within; rw [hx]; omega
@@ -113,7 +113,7 @@ theorem lbuEnc {N : Nat} {R : Regs} {M : Memory → Prop} {dst b : Reg} {imm vb 
     (even : N % 2 = 0) (hd0 : dst ≠ 0) (hb : R b = some vb) (hx : vb + imm = ofN x)
     (h1 : pos C.m C.a ≤ x) (h2 : x < endAddr C.m C.a) (hM : ∀ mem, M mem → Frm C mem) :
     RunC C N R M (N + 4) (Function.update R dst (some (ofN (byteAt C.m x).toNat))) M 1 := by
-  have ro := g.encRO h1 h2
+  have ro := (Good.encROE g) h1 h2
   refine RunC.f2 (ssz_encode_value.E.lbu listed hN even hd0 hb ?_ fun mem h => ?_) ?_
   · rw [hx]; exact g.adm.readPerm _ ro.1
   · rw [hx, g.roKeep (hM mem h) ro, ← ContractBridge.byteAt_read8 C.m C.e.cpu.mem g.adm.memory x]
@@ -121,7 +121,7 @@ theorem lbuEnc {N : Nat} {R : Regs} {M : Memory → Prop} {dst b : Reg} {imm vb 
   · rw [hx]
     exact Footprint.ok_read _ _ fun i hi _ _ => by
       have : i = 0 := by simp [Width.bytes] at hi; omega
-      subst this; rw [BitVec.add_zero]; exact ro.1
+      subst this; rw [BitVec.add_zero]; exact Or.inl ro.1
 
 /-- `LOAD32 dst, off, ar` (tmp a6) of the encoding bytes `q .. q+3`: ten instructions. -/
 theorem load32 {N : Nat} {R : Regs} {M : Memory → Prop} {dst ar : Reg} {va i0 i1 i2 i3 : Addr} {q : Nat}
@@ -141,31 +141,34 @@ theorem load32 {N : Nat} {R : Regs} {M : Memory → Prop} {dst ar : Reg} {va i0 
     (h1 : pos C.m C.a ≤ q) (h2 : q + 4 ≤ endAddr C.m C.a) (hM : ∀ mem, M mem → Frm C mem) :
     RunC C N R M (N + 34) (Function.update (Function.update R 16 (some (ofN (byteAt C.m (q + 3)).toNat <<< 24)))
       dst (some (ofN (readLE C.m q 4)))) M 10 := by
-  have hb1 : ∀ v, Function.update R dst (some v) ar = some va := fun v => by
-    rw [Function.update_of_ne hard]; exact hb
+  have hA : ∀ {R' : Regs}, R' ar = some va → ∀ v, Function.update R' dst (some v) ar = some va := fun h v => by
+    rw [Function.update_of_ne hard]; exact h
+  have hB : ∀ {R' : Regs}, R' ar = some va → ∀ v, Function.update R' 16 (some v) ar = some va := fun h v => by
+    rw [Function.update_of_ne har]; exact h
+  have hD : ∀ {R' : Regs} {w : Addr}, R' dst = some w → ∀ v, Function.update R' 16 (some v) dst = some w := fun h v => by
+    rw [Function.update_of_ne hd16]; exact h
+  let b0 := ofN (byteAt C.m q).toNat
+  let b1 := ofN (byteAt C.m (q + 1)).toNat
+  let b2 := ofN (byteAt C.m (q + 2)).toNat
+  let b3 := ofN (byteAt C.m (q + 3)).toNat
   have S0 := lbuEnc g (R := R) (M := M) l0 (by omega) ev hd0 hb e0 h1 (by omega) hM
-  have S1 := RunC.snoc S0 (lbuEnc g l1 (by omega) (by omega) (by decide) (by rw [Function.update_of_ne har]; exact hb1 _)
-    e1 (by omega) (by omega) hM)
-  have S2 := RunC.snoc S1 (RunC.f1 (ssz_encode_value.E.slli (val := ofN (byteAt C.m (q + 1)).toNat <<< 8) l2 (by omega)
-    (by omega) (by decide) (by simp) rfl))
-  have S3 := RunC.snoc S2 (RunC.f1 (ssz_encode_value.E.orR l3 (by omega) (by omega) hd0
-    (by rw [Function.update_of_ne hd16, Function.update_of_ne hd16]; simp) (by simp) rfl))
-  have S4 := RunC.snoc S3 (lbuEnc g l4 (by omega) (by omega) (by decide)
-    (by rw [Function.update_of_ne har, Function.update_of_ne hard, Function.update_of_ne har,
-      Function.update_of_ne har, Function.update_of_ne hard]; exact hb) e2 (by omega) (by omega) hM)
-  have S5 := RunC.snoc S4 (RunC.f1 (ssz_encode_value.E.slli (val := ofN (byteAt C.m (q + 2)).toNat <<< 16) l5 (by omega)
-    (by omega) (by decide) (by simp) rfl))
-  have S6 := RunC.snoc S5 (RunC.f1 (ssz_encode_value.E.orR l6 (by omega) (by omega) hd0
-    (by rw [Function.update_of_ne hd16, Function.update_of_ne hd16]; simp) (by simp) rfl))
+  have S1 := RunC.snoc S0 (lbuEnc g l1 (by omega) (by omega) (by decide) (hA hb _) e1 (by omega) (by omega) hM)
+  have S2 := RunC.snoc S1 (RunC.f1 (ssz_encode_value.E.slli (vx := b1) (val := b1 <<< 8) l2 (by omega)
+    (by omega) (by decide) rfl rfl))
+  have S3 := RunC.snoc S2 (RunC.f1 (ssz_encode_value.E.orR (vx := b0) (vy := b1 <<< 8) l3 (by omega) (by omega) hd0
+    (hD (hD (by rw [Function.update_self]) _) _) rfl rfl))
+  have S4 := RunC.snoc S3 (lbuEnc g l4 (by omega) (by omega) (by decide) (hA (hB (hB (hA hb _) _) _) _) e2
+    (by omega) (by omega) hM)
+  have S5 := RunC.snoc S4 (RunC.f1 (ssz_encode_value.E.slli (vx := b2) (val := b2 <<< 16) l5 (by omega)
+    (by omega) (by decide) rfl rfl))
+  have S6 := RunC.snoc S5 (RunC.f1 (ssz_encode_value.E.orR (vx := b0 ||| b1 <<< 8) (vy := b2 <<< 16) l6 (by omega)
+    (by omega) hd0 (hD (hD (by rw [Function.update_self]) _) _) rfl rfl))
   have S7 := RunC.snoc S6 (lbuEnc g l7 (by omega) (by omega) (by decide)
-    (by rw [Function.update_of_ne har, Function.update_of_ne hard, Function.update_of_ne har,
-      Function.update_of_ne har, Function.update_of_ne hard, Function.update_of_ne har, Function.update_of_ne hard,
-      Function.update_of_ne har, Function.update_of_ne har, Function.update_of_ne hard]; exact hb) e3 (by omega)
-      (by omega) hM)
-  have S8 := RunC.snoc S7 (RunC.f1 (ssz_encode_value.E.slli (val := ofN (byteAt C.m (q + 3)).toNat <<< 24) l8 (by omega)
-    (by omega) (by decide) (by simp) rfl))
-  have S9 := RunC.snoc S8 (RunC.f1 (ssz_encode_value.E.orR l9 (by omega) (by omega) hd0
-    (by rw [Function.update_of_ne hd16, Function.update_of_ne hd16]; simp) (by simp) rfl))
+    (hA (hB (hB (hA (hB (hB (hA hb _) _) _) _) _) _) _) e3 (by omega) (by omega) hM)
+  have S8 := RunC.snoc S7 (RunC.f1 (ssz_encode_value.E.slli (vx := b3) (val := b3 <<< 24) l8 (by omega)
+    (by omega) (by decide) rfl rfl))
+  have S9 := RunC.snoc S8 (RunC.f1 (ssz_encode_value.E.orR (vx := b0 ||| b1 <<< 8 ||| b2 <<< 16) (vy := b3 <<< 24) l9
+    (by omega) (by omega) hd0 (hD (hD (by rw [Function.update_self]) _) _) rfl rfl))
   refine S9.mono (fun _ _ h => h) (fun _ h => h) ?_ (fun _ h => h)
   intro x v hx
   rw [u32_eq, ← load32_val]

@@ -66,7 +66,7 @@ theorem ctx_agreeT {e₁ e₂ : Env} {m₁ m₂ : Bytes} {N₁ N₂ : Nat} (h₁
   have pe : p = addr (a.ctx + (p.toNat - a.ctx)) := by
     apply BitVec.eq_of_toNat_eq; simp only [addr]; rw [toNat_ofNat_lt (by omega)]; omega
   rw [pe, s₁ _ (by omega), s₂ _ (by omega), ← pe]
-  exact ag p (Or.inl (Or.inr (Or.inl ⟨by omega, by omega⟩)))
+  exact ag p (Or.inl (Or.inr (Or.inl ⟨⟨by omega, by omega⟩, fun q => by unfold Within at q; omega⟩)))
 
 /-- The callee facts of the `ssz_subtree_root` call at measure `n` (as in `root_case`). -/
 theorem sub_okT (n : Nat) (m : Bytes) (a : Args) (ent : entry m a)

@@ -15,6 +15,8 @@ open Ssz.Proofs.Reference.CallSite.DecodeChild (ChildSetup childArgs TopCall)
 
 local notation "ofN" => BitVec.ofNat 64
 
+set_option maxRecDepth 100000
+
 section
 variable {C : Call} (g : Good C)
 include g
@@ -93,7 +95,9 @@ theorem Good.childSetup {mem : Memory} {t : SlotRef} {sc : Nat} {st' : DState} {
   have h1 := g.sp1_toNat; have h2 := g.spBig; have h3 := g.spAl
   have u (k : Nat) : u64At (fun p => mem.read8 p) ((sp1 C).toNat + k) = (mem.read64 (sp1 C + ofN k)).toNat := by
     rw [ContractBridge.u64At_read64 _ mem (fun _ => rfl), BitVec.ofNat_add, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  have u0 : u64At (fun p => mem.read8 p) (sp1 C).toNat = (mem.read64 (sp1 C + ofN 0)).toNat := u 0
+  have u0 : u64At (fun p => mem.read8 p) (sp1 C).toNat = (mem.read64 (sp1 C + ofN 0)).toNat := by
+    rw [ContractBridge.u64At_read64 _ mem (fun _ => rfl), BitVec.ofNat_toNat, BitVec.setWidth_eq,
+      show sp1 C + ofN 0 = sp1 C from BitVec.add_zero _]
   refine ⟨fun p hp => ?_, fun p hp => ?_, ?_, ?_, ?_, ?_, g.curSl, fun hw p hv hs => ?_, ?_, ?_⟩
   · show mem.read8 p = C.m p
     rw [g.roKeep F (g.sharedRO hp), g.memEq]

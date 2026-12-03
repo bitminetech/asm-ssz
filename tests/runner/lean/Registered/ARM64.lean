@@ -5,6 +5,12 @@ import Registered.ARM64.ssz_value_level.Statement
 import Registered.ARM64.ssz_value_level.Axioms
 import Registered.ARM64.ssz_child_level.Statement
 import Registered.ARM64.ssz_child_level.Axioms
+import Registered.ARM64.ssz_level_leaf.Statement
+import Registered.ARM64.ssz_level_leaf.Axioms
+import Registered.ARM64.ssz_level_root.Statement
+import Registered.ARM64.ssz_level_root.Axioms
+import Registered.ARM64.ssz_subtree_root.Statement
+import Registered.ARM64.ssz_subtree_root.Axioms
 import Registered.ARM64.ssz_get_generalized_index.Statement
 import Registered.ARM64.ssz_get_generalized_index.Axioms
 import Registered.ARM64.ssz_verify_merkle_proof.Statement

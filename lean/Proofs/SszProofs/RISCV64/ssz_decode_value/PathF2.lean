@@ -20,6 +20,7 @@ open Ssz.Layout
 open Ssz.Reference
 open Ssz.RISCV64.Machine (Env Bytes)
 open Ssz.Proofs.Reference.DecodeWalk (HoldsStores lastStore)
+open Ssz.RISCV64.FrameMacros (InTop)
 
 local notation "ofN" => BitVec.ofNat 64
 
@@ -78,7 +79,9 @@ theorem CurF.locStore {mem : Memory} {st : DState} (cu : CurF C st mem) {j : Nat
   obtain ⟨⟨hp, hn, hh, hf⟩, hs⟩ := cu
   have hS : ∀ i < 8, Machine.stack C.B C.e (sp1 C + ofN j + ofN i) := fun i hi => g.slotStack hj hi
   have c0 : ∀ i < 8, ¬Machine.stack C.B C.e (cur C + ofN i) := by
-    intro i hi; have := g.curNS (k := 0) (by decide) i hi; rwa [BitVec.ofNat_eq_ofNat, BitVec.add_zero] at this
+    intro i hi; have := g.curNS (k := 0) (by decide) i hi
+    have e0 : cur C + ofN 0 = cur C := BitVec.add_zero _
+    rwa [e0] at this
   refine ⟨⟨?_, ?_, ?_, hf⟩, hs⟩
   · rw [read64_away mem hS c0]; exact hp
   · rw [read64_away mem hS (g.curNS (k := 8) (by decide))]; exact hn
@@ -89,13 +92,11 @@ theorem CurF.locStore {mem : Memory} {st : DState} (cu : CurF C st mem) {j : Nat
 
 theorem Good.curNear {p : Addr} (h : (p - cur C).toNat < 16) : Within C.a.cursor 16 p := by
   have hf := g.curFit
-  have e : p = cur C + ofN (p - cur C).toNat := near_eq' h
+  have hc : (cur C).toNat = C.a.cursor := toNat_ofN_small (by omega)
   unfold Within
-  rw [e, toNat_add_small _ (by unfold cur; rw [toNat_ofN_small (by omega)]; omega)]
-  unfold cur; rw [toNat_ofN_small (by omega)]; omega
-where
-  near_eq' {p q : Addr} (h : (p - q).toNat < 16) : p = q + ofN (p - q).toNat := by
-    rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]; bv_omega
+  rw [BitVec.toNat_sub, hc] at h
+  have := p.isLt
+  omega
 
 /-- The store of `cursor.pos` gives `CurF` of the state with that `pos`. -/
 theorem CurF.posStore {mem : Memory} {st : DState} (cu : CurF C st mem) (q : Nat) :
@@ -105,7 +106,7 @@ theorem CurF.posStore {mem : Memory} {st : DState} (cu : CurF C st mem) (q : Nat
   have hX : ∀ i < 8, (fun a : Addr => (a - cur C).toNat < 8) (cur C + ofN i) := by
     intro i hi; beta_reduce; rw [sub_add_cancel', toNat_ofN_small (by omega)]; omega
   refine ⟨⟨Ssz.RISCV64.Bytes.read64_write64 _ _ _, ?_, ?_, hf⟩, hs⟩
-  · rw [read64_away mem hX]
+  · rw [read64_away (X := fun a : Addr => (a - cur C).toNat < 8) mem hX]
     · exact hn
     · intro i hi
       beta_reduce
@@ -115,13 +116,15 @@ theorem CurF.posStore {mem : Memory} {st : DState} (cu : CurF C st mem) (q : Nat
     show (⟨(mem.write64 (cur C) (ofN q)).read8 (addr p)⟩ : UInt8) = x
     have hnw : ¬(fun a : Addr => (a - cur C).toNat < 8) (addr p) := by
       intro h8
-      exact g.regionCursor hw (hs hw p x hx) (g.curNear (by beta_reduce at h8; omega))
-    rw [read8_away mem hX hnw]; exact this
+      have h8' : (ofN p - cur C).toNat < 8 := h8
+      exact g.regionCursor hw (hs hw p x hx) (g.curNear (p := ofN p) (by omega))
+    rw [read8_away (X := fun a : Addr => (a - cur C).toNat < 8) mem hX hnw]; exact this
 
 /-- The store of `cursor.pos` keeps `Frm`. -/
 theorem Frm.posStore {mem : Memory} (F : Frm C mem) (v : Addr) : Frm C (mem.write64 (cur C) v) := by
   have := Frm.curStore g F (k := 0) (by decide) v
-  rwa [BitVec.ofNat_eq_ofNat, BitVec.add_zero] at this
+  have e0 : cur C + ofN 0 = cur C := BitVec.add_zero _
+  rwa [e0] at this
 
 end
 
@@ -150,7 +153,9 @@ theorem LocW.curStore {mem : Memory} {l : List (Nat × Addr)} (h : LocW C l mem)
     (v : Addr) : LocW C l (mem.write64 (cur C) v) := by
   intro jv hjv
   have c0 : ∀ i < 8, ¬Machine.stack C.B C.e (cur C + ofN i) := by
-    intro i hi; have := g.curNS (k := 0) (by decide) i hi; rwa [BitVec.ofNat_eq_ofNat, BitVec.add_zero] at this
+    intro i hi; have := g.curNS (k := 0) (by decide) i hi
+    have e0 : cur C + ofN 0 = cur C := BitVec.add_zero _
+    rwa [e0] at this
   rw [read64_away (X := fun q => ¬Machine.stack C.B C.e q) mem c0 (fun i hi hn => hn (g.slotStack (hl jv hjv) hi))]
   exact h jv hjv
 
@@ -162,11 +167,13 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-theorem Good.ctxFieldsEq : ctxFields C.m C.a.ctx = C.a.desc + (D C.m C.a).fieldsOffset :=
-  g.ent.1.2.2.2.2.1
+theorem Good.ctxFieldsEq : ctxFields C.m C.a.ctx = C.a.desc + (D C.m C.a).fieldsOffset := by
+  obtain ⟨⟨-, -, -, -, hf, -⟩, -⟩ := g.ent
+  exact hf
 
-theorem Good.ctxNodesEq : ctxNodes C.m C.a.ctx = C.a.desc + (D C.m C.a).nodesOffset :=
-  g.ent.1.2.2.2.1
+theorem Good.ctxNodesEq : ctxNodes C.m C.a.ctx = C.a.desc + (D C.m C.a).nodesOffset := by
+  obtain ⟨⟨-, -, -, hn, -, -⟩, -⟩ := g.ent
+  exact hn
 
 theorem Good.fAddr_eq (k : Nat) : fAddr C k = C.a.desc + (D C.m C.a).fieldsOffset + 32 * ((nd C).element + k) := rfl
 
@@ -185,9 +192,9 @@ theorem Good.fieldW (hk : (nd C).kind = kindContainer) {k : Nat} (hkl : k < (nd 
 
 /-- The value of field record `k`'s words. -/
 theorem fRecs_words {k : Nat} (hk : k < (fRecs C).length) :
-    (fRecs C)[k].node = u64At C.m (fAddr C k + 0) ∧ (fRecs C)[k].memOffset = u64At C.m (fAddr C k + 8) ∧
+    (fRecs C)[k].node = u64At C.m (fAddr C k) ∧ (fRecs C)[k].memOffset = u64At C.m (fAddr C k + 8) ∧
       (fRecs C)[k].sszOffset = u64At C.m (fAddr C k + 16) ∧ (fRecs C)[k].flags = u64At C.m (fAddr C k + 24) := by
-  rw [fRecs_get C hk]; exact ⟨rfl, rfl, rfl, rfl⟩
+  rw [fRecs_get C hk]; unfold fieldAt; exact ⟨rfl, rfl, rfl, rfl⟩
 
 end
 

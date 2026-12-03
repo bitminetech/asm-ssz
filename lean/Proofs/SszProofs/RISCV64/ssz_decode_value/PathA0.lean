@@ -1,5 +1,4 @@
 import SszProofs.RISCV64.ssz_decode_value.Paths
-import SszProofs.Reference.DecodeRequests
 
 /-! Helpers of path groups A and B: numbers and branch tests, the entry words the paths
 read (node record, slot, `Ctx`), the encoding bytes (read only), and byte stores (`Frm`
@@ -170,11 +169,12 @@ theorem Good.encQ {x : Nat} (h1 : pos C.m C.a ≤ x) (h2 : x < endAddr C.m C.a) 
   Footprint.ok_read _ _ fun i hi _ _ => by
     have : i = 0 := by simp [Width.bytes] at hi; omega
     subst this
-    rw [← o0, BitVec.add_zero]
+    rw [BitVec.add_zero]
     exact Or.inl (g.encRO h1 h2).1
 
 /-! ## Byte stores -/
 
+omit g in
 theorem read64_w8 (mem : Memory) {q a : Addr} {v : BitVec 8} (h : ∀ i < 8, a + ofN i ≠ q) :
     (mem.write8 q v).read64 a = mem.read64 a :=
   Ssz.RISCV64.Bytes.read64_eq _ _ _ fun i hi => by
@@ -207,7 +207,7 @@ theorem curKeep8 {mem : Memory} {q : Addr} (hq : ¬Within C.a.cursor 16 q) (v : 
 theorem curKeep8' {mem : Memory} {q : Addr} (hq : ¬Within C.a.cursor 16 q) (v : BitVec 8) :
     (mem.write8 q v).read64 (cur C) = mem.read64 (cur C) := by
   have := curKeep8 g hq v (mem := mem) (k := 0) (by decide)
-  rwa [← o0, BitVec.add_zero] at this
+  rwa [BitVec.add_zero] at this
 
 end
 

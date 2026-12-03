@@ -107,7 +107,7 @@ theorem sub_pubT : MerkleTight.SubPubStepT := by
   have big : ∀ m, SubtreeRoot.entry m a → 704 ≤ MerkleTight.bS m a := fun m ent => by
     have := (CallSite.Bounds.sub_stack .x86_64 ent).1
     have hl : 1 ≤ lvS m a := this
-    unfold MerkleTight.bS; rw [subStack_eq]; omega
+    unfold MerkleTight.bS; omega
   have h₁ : ssz_subtree_root.Setup e₁ m₁ a (MerkleTight.bS m₁ a) := ⟨ent₁, adm₁.1, adm₁.2, big m₁ ent₁⟩
   have h₂ : ssz_subtree_root.Setup e₂ m₂ a (MerkleTight.bS m₂ a) := ⟨ent₂, adm₂.1, adm₂.2, big m₂ ent₂⟩
   obtain ⟨T₁, F₁, T₂, F₂, R₁, C₁, R₂, C₂, S, L⟩ :=

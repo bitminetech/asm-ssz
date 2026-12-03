@@ -154,7 +154,8 @@
       "statement": "SszReference.Contract.ssz_level_leaf instantiated for ARM64",
       "status": "proved",
       "step_bound": "Ssz.ARM64.MerkleRec.stLeaf = leafSteps cst 2^64 (levelsOf of the node)",
-      "public_trace_status": "not proved; frame: MerkleRec.jointPub, MerkleRec.publicTrace_leaf_of (contract PublicTrace from the three steps); missing: LeafPubStep, SubPubStep",
+      "public_trace": "Ssz.ARM64.ssz_level_leaf.publicTrace",
+      "public_trace_status": "proved: MerkleRec.publicTrace_leaf_of (jointPub root_pub sub_pub leaf_pub); step Ssz.ARM64.ssz_level_leaf.leaf_pub (MerkleRec.LeafPubStep), child call by Ssz.ARM64.ssz_child_level.public_narrow",
       "partial": [
         "Ssz.ARM64.disciplined_level_leaf",
         "Ssz.ARM64.merkle_turn_stack",
@@ -178,7 +179,8 @@
       "statement": "SszReference.Contract.ssz_subtree_root instantiated for ARM64",
       "status": "proved",
       "step_bound": "Ssz.ARM64.MerkleRec.stSub = subSteps cst 2^64 (levelsOf of the node)",
-      "public_trace_status": "not proved; frame: MerkleRec.jointPub, MerkleRec.publicTrace_sub_of (contract PublicTrace from the three steps); missing: SubPubStep, LeafPubStep",
+      "public_trace": "Ssz.ARM64.ssz_subtree_root.publicTrace",
+      "public_trace_status": "proved: MerkleRec.publicTrace_sub_of (jointPub root_pub sub_pub leaf_pub); step Ssz.ARM64.ssz_subtree_root.sub_pub (MerkleRec.SubPubStep)",
       "partial": [
         "Ssz.ARM64.disciplined_subtree_root",
         "Ssz.ARM64.merkle_turn_stack",
@@ -205,7 +207,8 @@
       "statement": "SszReference.Contract.ssz_level_root instantiated for ARM64",
       "status": "proved",
       "step_bound": "Ssz.ARM64.MerkleRec.stRoot = rootSteps cst 2^64 (levelsOf of the node)",
-      "public_trace_status": "not proved; step proved: Ssz.ARM64.ssz_level_root.root_pub (MerkleRec.RootPubStep); frame: MerkleRec.jointPub, MerkleRec.publicTrace_root_of (contract PublicTrace from the three steps); missing: LeafPubStep, SubPubStep",
+      "public_trace": "Ssz.ARM64.ssz_level_root.publicTrace",
+      "public_trace_status": "proved: MerkleRec.publicTrace_root_of (jointPub root_pub sub_pub leaf_pub); step Ssz.ARM64.ssz_level_root.root_pub (MerkleRec.RootPubStep)",
       "partial": [
         "Ssz.ARM64.disciplined_level_root",
         "Ssz.ARM64.merkle_turn_stack",

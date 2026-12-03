@@ -352,9 +352,7 @@
       ],
       "machine": "Ssz.RISCV64.MachineL.machine (general: any return address, call ends by call depth), stack bound recursiveStack",
       "callee": "the three helpers by the joint induction (MerkleRec.joint_all); ssz_hash_pair and ssz_child_level through MerkleRec.callStep and their equal",
-      "not_proved": [
-        "public_trace (Spec.PublicTrace) not proved for this function: SubPubStep and LeafPubStep (two-run steps of ssz_subtree_root and ssz_level_leaf) are not proved; RootPubStep is"
-      ],
+      "public_trace": "Ssz.RISCV64.ssz_level_leaf.publicTrace",
       "non_vacuity": "Ssz.RISCV64.ssz_level_leaf.Witness.nonvacuous"
     },
     {
@@ -393,9 +391,7 @@
       ],
       "machine": "Ssz.RISCV64.MachineL.machine (general: any return address, call ends by call depth), stack bound recursiveStack",
       "callee": "the three helpers by the joint induction (MerkleRec.joint_all); ssz_hash_pair and ssz_child_level through MerkleRec.callStep and their equal",
-      "not_proved": [
-        "public_trace (Spec.PublicTrace) not proved for this function: SubPubStep and LeafPubStep (two-run steps of ssz_subtree_root and ssz_level_leaf) are not proved; RootPubStep is"
-      ],
+      "public_trace": "Ssz.RISCV64.ssz_level_root.publicTrace",
       "non_vacuity": "Ssz.RISCV64.ssz_level_root.Witness.nonvacuous"
     },
     {
@@ -433,9 +429,7 @@
       ],
       "machine": "Ssz.RISCV64.MachineL.machine (general: any return address, call ends by call depth), stack bound recursiveStack",
       "callee": "the three helpers by the joint induction (MerkleRec.joint_all); ssz_hash_pair and ssz_child_level through MerkleRec.callStep and their equal",
-      "not_proved": [
-        "public_trace (Spec.PublicTrace) not proved for this function: SubPubStep and LeafPubStep (two-run steps of ssz_subtree_root and ssz_level_leaf) are not proved; RootPubStep is"
-      ],
+      "public_trace": "Ssz.RISCV64.ssz_subtree_root.publicTrace",
       "non_vacuity": "Ssz.RISCV64.ssz_subtree_root.Witness.nonvacuous"
     },
     {

@@ -19,6 +19,7 @@ import SszProofs.ARM64.MerkleRecLeaf
 import SszProofs.ARM64.MerkleRecMain
 import SszProofs.ARM64.ssz_level_root.Pub
 import SszProofs.ARM64.ssz_subtree_root.PubMain
+import SszProofs.ARM64.MerkleRecPubMain
 import SszProofs.ARM64.ssz_level_root.Witness
 import SszProofs.ARM64.ssz_subtree_root.Witness
 import SszProofs.ARM64.ssz_level_leaf.Witness
@@ -182,6 +183,11 @@ Run: lake env lean tests/runner/lean/CheckARM64.lean
 #print axioms Ssz.ARM64.ssz_level_root.rdS_call
 #print axioms Ssz.ARM64.ssz_level_root.root_pub
 #print axioms Ssz.ARM64.MerkleRec.sub_pub
+#print axioms Ssz.ARM64.ssz_child_level.public_narrow
+#print axioms Ssz.ARM64.MerkleRec.leaf_pub
+#print axioms Ssz.ARM64.ssz_level_root.publicTrace
+#print axioms Ssz.ARM64.ssz_subtree_root.publicTrace
+#print axioms Ssz.ARM64.ssz_level_leaf.publicTrace
 #print axioms Ssz.ARM64.ssz_level_root.Witness.nonvacuous
 #print axioms Ssz.ARM64.ssz_subtree_root.Witness.nonvacuous
 #print axioms Ssz.ARM64.ssz_level_leaf.Witness.nonvacuous

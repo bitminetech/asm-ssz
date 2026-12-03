@@ -42,6 +42,7 @@ import SszProofs.RISCV64.ssz_subtree_root.Witness
 import SszProofs.RISCV64.ssz_level_leaf.Witness
 import SszProofs.RISCV64.ssz_level_root.Pub
 import SszProofs.RISCV64.ssz_level_leaf.Pub
+import SszProofs.RISCV64.MerkleRecPubMain
 import SszProofs.RISCV64.ssz_hash_tree_root.Main
 import SszProofs.RISCV64.ssz_hash_tree_root.Witness
 
@@ -179,6 +180,10 @@ import SszProofs.RISCV64.ssz_hash_tree_root.Witness
 #print axioms Ssz.RISCV64.MerkleRec.publicTrace_root_of
 #print axioms Ssz.RISCV64.MerkleRec.publicTrace_sub_of
 #print axioms Ssz.RISCV64.MerkleRec.publicTrace_leaf_of
+#print axioms Ssz.RISCV64.MerkleRec.sub_pub
+#print axioms Ssz.RISCV64.ssz_level_root.publicTrace
+#print axioms Ssz.RISCV64.ssz_subtree_root.publicTrace
+#print axioms Ssz.RISCV64.ssz_level_leaf.publicTrace
 #print axioms Ssz.RISCV64.ssz_hash_tree_root.equal
 #print axioms Ssz.RISCV64.ssz_hash_tree_root.Tight.subStepT
 #print axioms Ssz.RISCV64.ssz_hash_tree_root.Tight.rootT_equal

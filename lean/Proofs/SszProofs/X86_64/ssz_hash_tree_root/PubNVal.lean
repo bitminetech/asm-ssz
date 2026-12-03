@@ -17,8 +17,9 @@ theorem shared_nodeNT (j : Nat) (hj : j < (D m a).nodesCount) (k : Nat) (hk : k 
   have e : (D m a).size = (descriptorAt m a.desc).size := rfl
   exact Or.inl (within_of (by rw [← e]; exact l) (by omega) (by omega))
 
-theorem shared_ctxNT (k : Nat) (hk : k < 48) : MerkleRec.pubSh m a.ctx a.desc (BitVec.ofNat 64 (a.ctx + k)) :=
-  Or.inr (Or.inl (within_of (by have := h.ctxFits; omega) (by omega) (by omega)))
+theorem shared_ctxNT (k : Nat) (hk : k < 8) : MerkleRec.pubSh m a.ctx a.desc (BitVec.ofNat 64 (a.ctx + k)) :=
+  Or.inr (Or.inl ⟨within_of (by have := h.ctxFits; omega) (by omega) (by omega), fun q => by
+    have := h.ctxFits; unfold Within at q; rw [toNat_ofNat_lt (by omega)] at q; omega⟩)
 
 /-- `trTop_agreeS` with agreement only on the descriptor, the `Ctx` and the zero roots. -/
 theorem trTop_agreeNT {m' : Bytes} (agree : ∀ p, MerkleRec.pubSh m a.ctx a.desc p → m p = m' p)

@@ -1,6 +1,5 @@
 import SszProofs.RISCV64.ssz_decode_value.Paths
 import SszProofs.Reference.CallSiteDecodeFacts
-import SszProofs.Reference.CallSiteDecodeMeasure
 import SszProofs.Reference.DecodeEntry2Top
 
 /-! Group E, tools: the facts of a call at label 50 (its node is a `Vector` or a `List`,
@@ -51,12 +50,16 @@ end
 theorem divu_ofN {x y : Nat} (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) (hy0 : y ≠ 0) :
     Ssz.RISCV64.divuValue (ofN x) (ofN y) = ofN (x / y) := by
   unfold Ssz.RISCV64.divuValue
-  rw [if_neg (ofN_ne_of hy (by decide) hy0), toNat_ofN_small hx, toNat_ofN_small hy]
+  split
+  · rename_i h; exact absurd h (ofN_ne_of hy (by decide) hy0)
+  · rw [toNat_ofN_small hx, toNat_ofN_small hy]
 
 theorem remu_ofN {x y : Nat} (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) (hy0 : y ≠ 0) :
     Ssz.RISCV64.remuValue (ofN x) (ofN y) = ofN (x % y) := by
   unfold Ssz.RISCV64.remuValue
-  rw [if_neg (ofN_ne_of hy (by decide) hy0), toNat_ofN_small hx, toNat_ofN_small hy]
+  split
+  · rename_i h; exact absurd h (ofN_ne_of hy (by decide) hy0)
+  · rw [toNat_ofN_small hx, toNat_ofN_small hy]
 
 /-! ## The call at label 50 -/
 
@@ -79,7 +82,7 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-theorem Good.partAt (h : Is30 C) :
+theorem Good.partAtE (h : Is30 C) :
     Ssz.Proofs.Reference.CallSite.DecodeRel.PartAt (D C.m C.a) (nodeIndex C.m C.a) (slotRef C.m C.a) (st0 C)
       (rA C) (bA C) (stA C) := by
   unfold rA bA stA
@@ -92,19 +95,20 @@ theorem Good.partAt (h : Is30 C) :
     rw [if_pos hp, if_pos hp, if_pos hp]
     exact ⟨hp, hk, rfl, rfl, rfl⟩
 
-theorem Good.allValid : Ssz.Proofs.Reference.MerkleSeq.AllValid (D C.m C.a) :=
+theorem Good.allValidE : Ssz.Proofs.Reference.MerkleSeq.AllValid (D C.m C.a) :=
   (Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry C.m C.a g.ent []).2.1
 
 /-- The node at label 50 is a `Vector` or a `List`. -/
-theorem Good.seqKind (h : Is30 C) (k1 : (nd C).kind ≠ kindContainer) (k2 : (nd C).kind ≠ kindByteList)
+theorem Good.seqKindE (h : Is30 C) (k1 : (nd C).kind ≠ kindContainer) (k2 : (nd C).kind ≠ kindByteList)
     (k3 : (nd C).kind ≠ kindBitList) : (nd C).kind = kindVector ∨ (nd C).kind = kindList := by
   obtain ⟨hco, hN, _, _⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry C.m C.a g.ent []
-  rw [Ssz.Proofs.Reference.CallSite.DecodeChild.valueFuel_eq] at hco
-  exact Ssz.Proofs.Reference.CallSite.DecodeRel.part_seq hN hco (g.partAt h) k1 k2 k3
+  have hco' : Ssz.Proofs.Reference.DecodeEntry2.CallOk (D C.m C.a) (endAddr C.m C.a) (pos C.m C.a)
+      (childFuel (D C.m C.a) + 1) (nodeIndex C.m C.a) (slotRef C.m C.a) (scope C.m C.a) (st0 C) := hco
+  exact Ssz.Proofs.Reference.CallSite.DecodeRel.part_seq hN hco' ((Good.partAtE g) h) k1 k2 k3
 
-theorem Good.elemLt (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList) :
+theorem Good.elemLtE (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList) :
     (nd C).element < (D C.m C.a).nodesCount :=
-  (Ssz.Proofs.Reference.DecodeEntry2.elem_order g.allValid
+  (Ssz.Proofs.Reference.DecodeEntry2.elem_order (Good.allValidE g)
     (Ssz.Proofs.Reference.DecodeEntry2.node_of_lt g.node_eq.2) hs).2
 
 /-- The walk at label 30 for a list or vector is `decElems`. -/
@@ -189,12 +193,11 @@ theorem ctxWrite_eq (C : Call) : u64At C.m (C.a.ctx + 16) = ctxWrite C.m C.a.ctx
 
 omit g in
 theorem nodeWords (C : Call) (j : Nat) :
-    u64At C.m ((D C.m C.a).nodeAddr j + 0) = (nodeRec (D C.m C.a) j).kind ∧
     u64At C.m ((D C.m C.a).nodeAddr j + 8) = (nodeRec (D C.m C.a) j).length ∧
     u64At C.m ((D C.m C.a).nodeAddr j + 16) = (nodeRec (D C.m C.a) j).element ∧
     u64At C.m ((D C.m C.a).nodeAddr j + 24) = (nodeRec (D C.m C.a) j).sszSize ∧
     u64At C.m ((D C.m C.a).nodeAddr j + 32) = (nodeRec (D C.m C.a) j).memSize :=
-  ⟨rfl, rfl, rfl, rfl, rfl⟩
+  ⟨rfl, rfl, rfl, rfl⟩
 
 end
 
@@ -214,10 +217,8 @@ theorem refuse {C : Call} {L : Nat} {R : Regs} {M : Memory → Prop} {c : Nat} {
   unfold viewErr at hx
   by_cases e : x = 10
   · subst e
-    have : v = ofN c := by
-      simp [MerkleRec.regsOf, keep] at hx
-      exact hx.symm
-    subst this; simp
+    have e10 : MerkleRec.regsOf (keep C ++ [(10, ofN c)]) 10 = some (ofN c) := rfl
+    rw [e10] at hx; cases hx; simp
   · rw [Function.update_of_ne e]
     apply hR x v
     unfold MerkleRec.regsOf at hx ⊢

@@ -117,11 +117,15 @@ theorem fix_setup (he : entry m a) (A : Adm e m a) (fend : fa m a (nd m a).lengt
       (S0 e.state + BitVec.ofNat 64 104) (BitVec.ofNat 64 v)).write64 (S0 e.state + BitVec.ofNat 64 112)
         (BitVec.ofNat 64 Ssz.Layout.formPlace)).write64 (S0 e.state + BitVec.ofNat 64 120)
           (BitVec.ofNat 64 (nodeRec (D m a) (fsl m a)[k].node).sszSize) := by
-    rw [r16.mem, r15.mem, r14.mem, r13.mem, m12, m11, m9, m8, m7, g11, r10.val, g9, g8, r7.other _ (by decide),
-      r6.other _ (by decide), v10, g12, g11, r10.other _ (by decide), g9, g8, r7.val, val7,
-      r7.other _ (by decide), r6.other _ (by decide), r5.other _ (by decide), r4.other _ (by decide),
-      r3.other _ (by decide), r2.other _ (by decide), r1.other _ (by decide), kw _ (by decide), p.x22]
-    rfl
+    have e10 : u7.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (v + (fsl m a)[k].memOffset) := by
+      rw [r7.other _ (by decide), r6.other _ (by decide), r5.other _ (by decide), r4.other _ (by decide),
+        r3.other _ (by decide)]; exact v10
+    have e22 : u8.readReg64 (.gpr 22#5) = BitVec.ofNat 64 v := by
+      rw [g8, k7 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact p.x22
+    have e17 : u10.readReg64 (.gpr 17#5) = BitVec.ofNat 64 Ssz.Layout.formPlace := by rw [r10.val]; rfl
+    have e27 : u11.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (nodeRec (D m a) (fsl m a)[k].node).sszSize := by
+      rw [g11, r10.other _ (by decide), g9, g8, r7.val, val7]
+    rw [r16.mem, r15.mem, r14.mem, r13.mem, m12, e27, m11, e17, r10.mem, m9, e22, m8, e10, m7]
   have mo : ∀ q, ¬Within (S0 e.state + 96#64) 32 q → u16.mem.read8 q = u.mem.read8 q := fun q hq => by
     have n : ∀ c, 96 ≤ c → c + 8 ≤ 128 → ¬Within (S0 e.state + BitVec.ofNat 64 c) 8 q := fun c h1 h2 hw =>
       hq (by unfold Within at hw ⊢; bv_omega)
@@ -158,7 +162,7 @@ theorem fix_setup (he : entry m a) (A : Adm e m a) (fend : fa m a (nd m a).lengt
   · exact PSx.keep he A p (fun j hj => kall j (by rcases hj with rfl | rfl | rfl <;> simp))
       (fun q hq => by rw [mo q (by unfold Within at hq ⊢; bv_omega)])
       (fun q hq => by rw [mo q (fun hw => hq (fr_stack A (c := 96) (by omega) (by omega)
-        (by rw [show (96#64 : BitVec 64) = BitVec.ofNat 64 96 from rfl] at hw; exact hw)))])
+        hw))])
 
 end
 

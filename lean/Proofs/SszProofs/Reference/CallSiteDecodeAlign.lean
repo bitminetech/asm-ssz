@@ -165,7 +165,7 @@ theorem call_aligned (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) {F i : N
     rw [EncodeComposes.nodeRec_of hen]; intro h0; rw [hsz, if_neg (by simpa using h0)] at hs; exact hs rfl
   | contPart hpl hs hk =>
     have := (hA.2 hpl hs).2
-    exact ⟨fun _ => this, fun h => absurd h (by decide)⟩
+    exact ⟨fun _ => this, fun h => absurd h (show ¬formNested = formPlace by decide)⟩
   | fixedField v st0 hF k hkl hfv _ hpre =>
     apply hplace _ _ _ rfl
     intro h0
@@ -176,8 +176,9 @@ theorem call_aligned (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) {F i : N
     -- the field of span `k` is a variable field of the container
     have hmemk : (varSpans m st0.pos scope (f0 :: rest))[k] ∈ varSpans m st0.pos scope (f0 :: rest) :=
       List.getElem_mem hkl
-    have hx := (varSpans_mem m st0.pos scope _ _ hmemk).1
-    rw [← hfl] at hx
+    have hx0 := (varSpans_mem m st0.pos scope _ _ hmemk).1
+    have hx : (varSpans m st0.pos scope (f0 :: rest))[k].1 ∈ (fieldRecs D (nodeRec D i)).filter fieldVariable := by
+      rw [hfl]; exact hx0
     have hx' := List.mem_filter.mp hx
     obtain ⟨hff1, hff2⟩ := field_facts hN hE i hi hk hwf _ hx'.1
     have hs0 := hff1.mp hx'.2
@@ -209,14 +210,15 @@ theorem call_aligned (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) {F i : N
       have hcall := DecCall.varField (m := m) v st0 st1 ⟨hk, hv, hcase⟩ hpass f0 rest hfl hfirst hchk k' hk' s hpre'
       have hco := call_ok hN hE hp hcall
       have hmem' := List.getElem_mem hk'
-      have hy := (varSpans_mem m st0.pos scope _ _ hmem').1
-      rw [← hfl] at hy
+      have hy0 := (varSpans_mem m st0.pos scope _ _ hmem').1
+      have hy : (varSpans m st0.pos scope (f0 :: rest))[k'].1 ∈ (fieldRecs D (nodeRec D i)).filter fieldVariable := by
+        rw [hfl]; exact hy0
       have hy' := List.mem_filter.mp hy
       obtain ⟨hg1, hg2⟩ := field_facts hN hE i hi hk hwf _ hy'.1
       have hs1 := hg1.mp hy'.2
       have hmo1 := (hg2 hs1).1
       exact end_aligned hN hE hco ⟨fun h => absurd rfl h, fun _ _ => ⟨by dsimp only; omega, hP⟩⟩ hs1 hg
-    have := hbod k (by omega) st2 hpre
+    have := hbod k (by omega) _ hpre
     exact ⟨fun h => absurd rfl h, fun _ _ => ⟨by dsimp only; rw [hv]; omega, this⟩⟩
   | elemFixed r b st0 hP hk1 hk2 hk3 hes hsc0 hdiv hlen k hkl _ hpre =>
     exact hplace _ _ _ rfl hes
@@ -250,8 +252,8 @@ theorem call_aligned (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) {F i : N
       have hcall := DecCall.elemNested (m := m) (scope := scope) r b st0 hP hk1 hk2 hk3 hes hne count htab hchk
         k' hk' s hpre'
       have hco := call_ok hN hE hp hcall
-      exact end_aligned hN hE hco ⟨fun _ => hP', fun h => absurd h (by decide)⟩ hes hg
-    have := hall k (by omega) st2 hpre
-    exact ⟨fun _ => this, fun h => absurd h (by decide)⟩
+      exact end_aligned hN hE hco ⟨fun _ => hP', fun h => absurd h (show ¬formNested = formPlace by decide)⟩ hes hg
+    have := hall k (by omega) _ hpre
+    exact ⟨fun _ => this, fun h => absurd h (show ¬formNested = formPlace by decide)⟩
 
 end Ssz.Proofs.Reference.CallSite.DecodeAlign

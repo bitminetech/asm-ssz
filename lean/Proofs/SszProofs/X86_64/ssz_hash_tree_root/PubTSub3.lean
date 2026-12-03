@@ -16,10 +16,11 @@ include X
 /-- The zero roots' address is the same in both runs (`ctx` bytes agree). -/
 theorem PairT.ctxZero_eqT : ctxZero m₂ a.ctx = ctxZero m₁ a.ctx := by
   have cf := X.h₁.ctxFits
-  have rg : SameBytes m₁ m₂ a.ctx 64 :=
-    Frame.sameBytes_of_agree (fun p hp => (X.ag p (Or.inl (Or.inr (Or.inl hp)))).symm) cf
+  have rg : SameBytes m₁ m₂ (a.ctx + 40) 8 :=
+    Frame.sameBytes_of_agree (fun p hp => (X.ag p (Or.inl (Or.inr (Or.inl
+      ⟨by unfold Within at *; omega, fun q => by unfold Within at *; omega⟩)))).symm) (by omega)
   unfold ctxZero
-  exact Frame.u64At_same (fun i hi => by rw [Nat.add_assoc]; exact rg (40 + i) (by omega))
+  exact Frame.u64At_same (fun i hi => rg i hi)
 
 theorem close_turn_twoT {u₁ u₂ : Cpu} {j : Nat} {F₁ F₂ : Frontier} {hc₁ hc₂ : ByteArray} {p : Bool}
     (s₁ : CSt e₁ m₁ a u₁ j F₁ hc₁ p) (s₂ : CSt e₂ m₂ a u₂ j F₂ hc₂ p)

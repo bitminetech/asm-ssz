@@ -24,6 +24,7 @@ open Ssz.Contract Ssz.Layout Ssz.Contract.L0 Ssz.Reference Ssz.Proofs.Reference.
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 1000000
+set_option linter.constructorNameAsVariable false
 
 /-- The `EqualAt` of `ssz_level_root` at every measure (the joint induction is proved). -/
 theorem ihRoot_all (m : Bytes) (a : LevelLeaf.Args) : IHRoot m a :=
@@ -34,6 +35,7 @@ theorem headTr_eq (base : BitVec 64) {s₁ s₂ : State} (h1 : S0 s₁ = S0 s₂
     headTr base s₁ = headTr base s₂ := by
   unfold headTr; rw [h1, h2]
 
+set_option maxHeartbeats 4000000 in
 theorem leaf_pub : LeafPubStep := by
   intro m₁ a he₁ ih e₁ e₂ m₂ f₁ f₂ evs₁ evs₂ he₂ adm₁ adm₂ hb hs hsp agree w₁ w₂
   have A₁ := adm_of adm₁
@@ -41,7 +43,9 @@ theorem leaf_pub : LeafPubStep := by
   obtain ⟨u₁, sgH₁, c0₁, ho₁⟩ := head he₁ A₁
   obtain ⟨u₂, sgH₂, c0₂, ho₂⟩ := head he₂ A₂
   have hS : S0 e₁.state = S0 e₂.state := by rw [S0_eq, S0_eq, hsp]
-  have hL : rL e₁.state = rL e₂.state := by rw [reg1 A₁, reg1 A₂]
+  have hL : rL e₁.state = rL e₂.state := by
+    show e₁.state.readReg64 (.gpr 1#5) = e₂.state.readReg64 (.gpr 1#5)
+    rw [reg1 A₁, reg1 A₂]
   have hLs := L_sameL he₁ agree
   have hIs := idx_sameL he₁ agree
   have hH : enterTrace e₁.base 5536 e₁.state.sp 96 ++ headTr e₁.base e₁.state =
@@ -88,14 +92,14 @@ theorem leaf_pub : LeafPubStep := by
         rw [h]; exact local_ne_sha (by decide) A₁.placed
       refine SameEv.cons2 (show mkEvent e₁.sha (.bl 0x000000000000002c#64) k₁ =
           mkEvent e₂.sha (.bl 0x000000000000002c#64) k₂ by
-        rw [← hs]; exact mkEvent_bl_congr (by rw [mo₁.pc, mo₂.pc, hb]) (by rw [mo₁.ctx.sp, mo₂.ctx.sp, hS]) ne) ?_
+        rw [← hs]; exact mkEvent_bl_congr (by rw [mo₁.pc, mo₂.pc, hb]) (by rw [mo₁.ctx.sp, mo₂.ctx.sp]; exact hS) ne) ?_
       exact ih _ _ entR₁ meas₁
         (calleeEnv e₁.base e₁.sha (.bl 0x000000000000002c#64) k₁ (rootStack .arm64 (rootLv (fun p => k₁.mem.read8 p)
           (LeafCall.lrArgs a (LeafCall.childOf m₁ a).1 (LeafCall.childOf m₁ a).2))))
         (calleeEnv e₂.base e₂.sha (.bl 0x000000000000002c#64) k₂ (rootStack .arm64 (rootLv (fun p => k₂.mem.read8 p)
           (LeafCall.lrArgs a (LeafCall.childOf m₁ a).1 (LeafCall.childOf m₁ a).2))))
         (fun p => k₂.mem.read8 p) g₁ g₂ evsR₁ evsR₂ entR₂ admR₁ admR₂ hb hs
-        (by rw [callee_sp, callee_sp, mo₁.ctx.sp, mo₂.ctx.sp, hS])
+        (by rw [callee_sp, callee_sp, mo₁.ctx.sp, mo₂.ctx.sp]; exact hS)
         (rdR_call he₁ he₂ A₁ A₂ hp agree mo₁ mo₂) rw₁ rw₂
 
 end Ssz.ARM64.ssz_level_leaf

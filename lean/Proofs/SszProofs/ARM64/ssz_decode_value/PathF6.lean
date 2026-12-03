@@ -1,4 +1,5 @@
 import SszProofs.ARM64.ssz_decode_value.PathF5
+import SszProofs.Reference.DecodeBounds2Grow
 
 /-!
 Group (f), pass 1, a fixed field (2420 to 2488, then 2492, 2496): `DE_CHILD` of the field's
@@ -47,7 +48,7 @@ theorem fix_child (he : entry m a) {v : Nat} {stf : DState}
     have := (ffacts he hF.1 hkl).2.1
     rw [hfv] at this
     intro h; rw [h] at this; simp at this
-  obtain ⟨_, h2⟩ := Ssz.Proofs.Reference.DecodeBounds2.fixed_acc hN hE _ _ _ _ _ _ cc hs hw
+  obtain ⟨_, h2⟩ := Ssz.Proofs.Reference.DecodeEntry2.fixed_acc hN hE _ _ _ _ _ _ cc hs hw
   have h3 := (Ssz.Proofs.Reference.DecodeEntry2.acc_pos hN hE _ _ _ _ _ _ cc hw).2
   refine ⟨by rw [h2, fw_eq, if_neg hs], h3⟩
 

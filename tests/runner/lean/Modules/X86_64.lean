@@ -216,6 +216,7 @@ import SszProofs.X86_64.ssz_hash_tree_root.Final
 import SszProofs.X86_64.ssz_hash_tree_root.Head
 import SszProofs.X86_64.ssz_hash_tree_root.Mem
 import SszProofs.X86_64.ssz_hash_tree_root.Pre2
+import SszProofs.X86_64.ssz_hash_tree_root.PubAgree
 import SszProofs.X86_64.ssz_hash_tree_root.PubCallR
 import SszProofs.X86_64.ssz_hash_tree_root.PubCallV
 import SszProofs.X86_64.ssz_hash_tree_root.PubLocal
@@ -230,6 +231,7 @@ import SszProofs.X86_64.ssz_hash_tree_root.PubTSub1
 import SszProofs.X86_64.ssz_hash_tree_root.PubTSub2
 import SszProofs.X86_64.ssz_hash_tree_root.PubTSub3
 import SszProofs.X86_64.ssz_hash_tree_root.PubTSub4
+import SszProofs.X86_64.ssz_hash_tree_root.PubVal
 import SszProofs.X86_64.ssz_hash_tree_root.Steps
 import SszProofs.X86_64.ssz_hash_tree_root.Tight
 import SszProofs.X86_64.ssz_hash_tree_root.Witness

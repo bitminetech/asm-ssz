@@ -178,6 +178,7 @@ theorem rdC_call (he₁ : LevelLeaf.entry m₁ a) (A₁ : Adm e₁ m₁ a) (A₂
   rw [tm₁ p ns₁, tm₂ p ns₂]
   exact agree p hR
 
+set_option maxHeartbeats 4000000 in
 /-- The two call memories of `ssz_level_root` agree on the callee's `RdR`. -/
 theorem rdR_call (he₁ : LevelLeaf.entry m₁ a) (he₂ : LevelLeaf.entry m₂ a) (A₁ : Adm e₁ m₁ a) (A₂ : Adm e₂ m₂ a)
     (hmode : (LevelLeaf.L m₁ a).mode ≠ modePacked) (agree : ∀ p, RdL m₁ a p → m₁ p = m₂ p) {k₁ k₂ : State}

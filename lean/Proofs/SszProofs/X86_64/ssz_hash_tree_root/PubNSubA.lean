@@ -65,7 +65,7 @@ theorem hash_twoT {e₁ e₂ : Env} {m₁ m₂ : Bytes} {N₁ N₂ : Nat} (h₁ 
     have e2 : (X86.step (call d) u₂).mem.read (addr (a.ctx + (p.toNat - a.ctx))) = m₂ (addr (a.ctx + (p.toNat - a.ctx))) :=
       la₂.ctx _ (by omega)
     rw [pe, e1, e2, ← pe]
-    exact ag p (Or.inl (Or.inr (Or.inl ⟨by omega, by omega⟩)))
+    exact ag p (Or.inl (Or.inr (Or.inl ⟨⟨by omega, by omega⟩, fun q => by unfold Within at q; omega⟩)))
   have SH := ssz_hash_pair.publicTrace_ctx en₁ en₂ ad₁ ad₂ spC agc X₁ X₂
   have sp : SP e₂ = SP e₁ := by unfold SP; rw [E.rsp]
   have S := call_same_run (s₁ := u₁) (s₂ := u₂) (i₁ := call d) (i₂ := call d) SH spC E rfl rfl
@@ -138,7 +138,7 @@ theorem l0_pubT {m mc : Bytes} {c d : Nat} (la : L0Agree m mc c d) (hc : c + 64 
   intro p hp
   rcases hp with hp | hp | hp
   · exact la.desc p hp
-  · unfold Within at hp
+  · obtain ⟨hp, -⟩ := hp; unfold Within at hp
     have pe : p = addr (c + (p.toNat - c)) := by
       apply BitVec.eq_of_toNat_eq; simp only [addr]; rw [toNat_ofNat_lt (by omega)]; omega
     rw [pe]; exact la.ctx _ (by omega)

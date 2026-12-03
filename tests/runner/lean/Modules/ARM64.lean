@@ -28,6 +28,7 @@ import SszProofs.ARM64.MerkleRecMain
 import SszProofs.ARM64.MerkleRecPub
 import SszProofs.ARM64.MerkleRecPubCall
 import SszProofs.ARM64.MerkleRecPubHash
+import SszProofs.ARM64.MerkleRecPubMain
 import SszProofs.ARM64.MerkleRecStep
 import SszProofs.ARM64.MerkleRecStep2
 import SszProofs.ARM64.MerkleRecStep3
@@ -38,10 +39,13 @@ import SszProofs.ARM64.ShaCall
 import SszProofs.ARM64.ShaTrace
 import SszProofs.ARM64.Trace
 import SszProofs.ARM64.TraceMacros
+import SszProofs.ARM64.ssz_build_proof.Check
 import SszProofs.ARM64.ssz_build_proof.Code1
 import SszProofs.ARM64.ssz_build_proof.Code2
 import SszProofs.ARM64.ssz_build_proof.Code3
 import SszProofs.ARM64.ssz_build_proof.Code4
+import SszProofs.ARM64.ssz_build_proof.Facts
+import SszProofs.ARM64.ssz_build_proof.Head
 import SszProofs.ARM64.ssz_child_level.Call
 import SszProofs.ARM64.ssz_child_level.CallValue
 import SszProofs.ARM64.ssz_child_level.Callee
@@ -96,6 +100,9 @@ import SszProofs.ARM64.ssz_decode_value.PathB3
 import SszProofs.ARM64.ssz_decode_value.PathB4
 import SszProofs.ARM64.ssz_decode_value.PathB5
 import SszProofs.ARM64.ssz_decode_value.PathB6
+import SszProofs.ARM64.ssz_decode_value.PathB7
+import SszProofs.ARM64.ssz_decode_value.PathC
+import SszProofs.ARM64.ssz_decode_value.PathD
 import SszProofs.ARM64.ssz_decode_value.PathE1
 import SszProofs.ARM64.ssz_decode_value.PathE2
 import SszProofs.ARM64.ssz_decode_value.PathE3
@@ -114,7 +121,9 @@ import SszProofs.ARM64.ssz_decode_value.PathF5
 import SszProofs.ARM64.ssz_decode_value.PathF6
 import SszProofs.ARM64.ssz_decode_value.PathF7
 import SszProofs.ARM64.ssz_decode_value.PathF8
+import SszProofs.ARM64.ssz_decode_value.PathF9
 import SszProofs.ARM64.ssz_decode_value.PathG
+import SszProofs.ARM64.ssz_decode_value.PathG2
 import SszProofs.ARM64.ssz_decode_value.Paths
 import SszProofs.ARM64.ssz_decode_value.Pro
 import SszProofs.ARM64.ssz_decode_value.ProAt

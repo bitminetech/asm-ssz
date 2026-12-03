@@ -205,7 +205,7 @@ theorem top_write (hs : TopSetup m m' d ctx sl c start count v nx) (hw1 : ctxWri
     unfold deSlot
     by_cases h0 : (nodeRec (descriptorAt m d) (descriptorAt m d).root).sszSize ≠ 0
     · rw [if_pos h0]; exact ⟨fun h => absurd rfl h, fun _ h => absurd h h0⟩
-    · rw [if_neg h0]; exact ⟨fun _ => hv8, fun h => absurd h (by decide)⟩
+    · rw [if_neg h0]; exact ⟨fun _ => hv8, fun h => absurd h (show ¬formTop = formPlace by decide)⟩
   refine ⟨top_entry_core hs ?_ ?_ ?_ hWA, fun status m'' hres => top_result hs status m'' hres,
     fun p hp' => top_readable hs p hp', fun p hp' => ?_⟩
   · -- WriteRegion

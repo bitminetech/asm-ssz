@@ -97,10 +97,9 @@ theorem r215 : RunC C 0xc6c R M 0xc6e (viewErr C Status.OFFSET_UNORDERED) (Frm C
   unfold viewErr at hx
   by_cases e : x = 10
   · subst e
-    have : v = ofN Status.OFFSET_UNORDERED := by
-      simp [MerkleRec.regsOf, keep] at hx
-      exact hx.symm
-    subst this; simp; rfl
+    have e10 : MerkleRec.regsOf (keep C ++ [(10, ofN Status.OFFSET_UNORDERED)]) 10 =
+        some (ofN Status.OFFSET_UNORDERED) := rfl
+    rw [e10] at hx; cases hx; simp; rfl
   · rw [Function.update_of_ne e]
     apply hR x v
     unfold MerkleRec.regsOf at hx ⊢
@@ -125,52 +124,52 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-theorem Good.kLge : 1000 ≤ kL C := by
+theorem Good.kLgeE : 1000 ≤ kL C := by
   unfold kL bodyBudget stepBound stepsFor
   have : 2 ^ 72 ≤ 2 ^ (72 * (rank C.m C.a + 1)) := Nat.pow_le_pow_right (by decide) (by omega)
   omega
 
-theorem Good.nodeOfEq : nodeOf C.m C.a = nd C := by
+theorem Good.nodeOfEqE : nodeOf C.m C.a = nd C := by
   unfold nodeOf nd
   rw [Ssz.Proofs.Reference.DecodeEntry2.node_of_lt g.node_eq.2]; rfl
 
 /-- A value at label 30 has variable size. -/
-theorem Good.size0 (h : Is30 C) : (nd C).sszSize = 0 := by
+theorem Good.size0E (h : Is30 C) : (nd C).sszSize = 0 := by
   rcases h with ⟨_, hs⟩ | ⟨hp, _⟩
   · exact hs
   · obtain ⟨-, -, -, -, -, -, -, -, hf, -⟩ := g.ent
-    have e : ((D C.m C.a).node? (nodeIndex C.m C.a)).getD default = nd C := g.nodeOfEq
+    have e : ((D C.m C.a).node? (nodeIndex C.m C.a)).getD default = nd C := (Good.nodeOfEqE g)
     rcases hf with h | ⟨hs, _⟩
     · exact absurd h hp
     · rw [← e]; exact hs
 
-theorem Good.scopeLt (h : Is30 C) : scope C.m C.a < 2 ^ 32 := by
+theorem Good.scopeLtE (h : Is30 C) : scope C.m C.a < 2 ^ 32 := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hs, -⟩ := g.ent
-  have e : ((D C.m C.a).node? (nodeIndex C.m C.a)).getD default = nd C := g.nodeOfEq
+  have e : ((D C.m C.a).node? (nodeIndex C.m C.a)).getD default = nd C := (Good.nodeOfEqE g)
   rcases hs with h1 | h1
   · exact h1
-  · rw [h1, e, g.size0 h]; decide
+  · rw [h1, e, (Good.size0E g) h]; decide
 
-theorem Good.bounds : (∀ j k, (D C.m C.a).node? j = some k → k.sszSize < 2 ^ 62) ∧
+theorem Good.boundsE : (∀ j k, (D C.m C.a).node? j = some k → k.sszSize < 2 ^ 62) ∧
     (∀ j k, (D C.m C.a).node? j = some k → k.kind = kindVector → k.length < 2 ^ 62) := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hb, -⟩ := g.ent
   obtain ⟨h1, h2, -⟩ := (nodeBounds_iff C.m C.a).mp hb
   exact ⟨h1, h2⟩
 
-theorem Good.noEmpty : (D C.m C.a).NoEmptyVector :=
+theorem Good.noEmptyE : (D C.m C.a).NoEmptyVector :=
   (Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry C.m C.a g.ent []).2.2.1
 
-theorem Good.vecLen (hv : (nd C).kind = kindVector) : 0 < (nd C).length ∧ (nd C).length < 2 ^ 62 := by
+theorem Good.vecLenE (hv : (nd C).kind = kindVector) : 0 < (nd C).length ∧ (nd C).length < 2 ^ 62 := by
   have hn := Ssz.Proofs.Reference.DecodeEntry2.node_of_lt g.node_eq.2
-  exact ⟨Nat.pos_of_ne_zero (g.noEmpty _ g.node_eq.2 _ hn hv), g.bounds.2 _ _ hn hv⟩
+  exact ⟨Nat.pos_of_ne_zero ((Good.noEmptyE g) _ g.node_eq.2 _ hn hv), (Good.boundsE g).2 _ _ hn hv⟩
 
-theorem Good.eszLt (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList) : (en C).sszSize < 2 ^ 62 :=
-  g.bounds.1 _ _ (Ssz.Proofs.Reference.DecodeEntry2.node_of_lt (g.elemLt hs))
+theorem Good.eszLtE (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList) : (en C).sszSize < 2 ^ 62 :=
+  (Good.boundsE g).1 _ _ (Ssz.Proofs.Reference.DecodeEntry2.node_of_lt ((Good.elemLtE g) hs))
 
-theorem Good.eAddrFit (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList) :
+theorem Good.eAddrFitE (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList) :
     (nd C).element * 72 < 2 ^ 64 ∧ eAddr C < 2 ^ 64 ∧
       (nd C).element * 72 + (C.a.desc + (D C.m C.a).nodesOffset) = eAddr C := by
-  have hl := g.elemLt hs
+  have hl := (Good.elemLtE g) hs
   obtain ⟨_, hf, _, _, hnf, _, hff⟩ := g.desc
   unfold eAddr; rw [nodeAddr_eq]
   omega
@@ -178,8 +177,8 @@ theorem Good.eAddrFit (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList)
 theorem stA_pos (C : Call) : (stA C).pos = pos C.m C.a := by
   unfold stA; split <;> rfl
 
-theorem Good.posLt : pos C.m C.a < 2 ^ 63 ∨ pos C.m C.a = 2 ^ 63 := by
-  have := g.encFit; omega
+theorem Good.posLtE : pos C.m C.a < 2 ^ 63 ∨ pos C.m C.a = 2 ^ 63 := by
+  have := (Good.encFitE g); omega
 
 end
 
@@ -218,16 +217,15 @@ theorem pre50 (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList) :
     (by decide) hM)
   have S9 := RunC.snoc S8 (RunC.f1 (ssz_encode_value.E.li (imm := ofN 0x48) at_4b8 (by omega) (by decide)
     (by decide)))
-  obtain ⟨f1, f2, f3⟩ := g.eAddrFit hs
-  have el : u64At C.m ((D C.m C.a).nodeAddr (nodeIndex C.m C.a) + 16) = (nd C).element := (nodeWords C _).2.2.1
+  obtain ⟨f1, f2, f3⟩ := (Good.eAddrFitE g) hs
+  have el : u64At C.m ((D C.m C.a).nodeAddr (nodeIndex C.m C.a) + 16) = (nd C).element := (nodeWords C _).2.1
   have S10 := RunC.snoc S9 (RunC.f1 (ssz_encode_value.E.mul (val := ofN ((nd C).element * 72)) at_4bc (by omega)
-    (by decide) (by decide) rfl rfl (by
-      rw [el, toNat_ofN_small (by have := MerkleRec.u64_lt C.m ((D C.m C.a).nodeAddr (nd C).element); omega),
-        toNat_ofN_small (by decide)])))
+    (by decide) (by decide) rfl rfl (by rw [el]; apply congrArg; rw [toNat_ofN_small (by omega)]; rfl)))
+  have cn : u64At C.m (C.a.ctx + 0) = C.a.desc + (D C.m C.a).nodesOffset := ctxNodes_eq g
   have S11 := RunC.snoc S10 (RunC.f1 (ssz_encode_value.E.add (val := ofN (eAddr C)) at_4c0 (by omega)
-    (by decide) (by decide) rfl rfl (by rw [ctxNodes_eq g, ← BitVec.ofNat_add, f3])))
+    (by decide) (by decide) rfl rfl (by rw [cn, ← BitVec.ofNat_add, f3])))
   have S12 := RunC.snoc S11 (ldNode g (j := (nd C).element) (k := 24) at_4c2 (by omega) (by decide) (by decide)
-    (g.elemLt hs) rfl rfl (by decide) (by decide) hM)
+    ((Good.elemLtE g) hs) rfl rfl (by decide) (by decide) hM)
   refine S12.mono (fun _ _ h => h) (fun _ h => h) ?_ (fun _ h => h)
   unfold V50 keep
   wkr

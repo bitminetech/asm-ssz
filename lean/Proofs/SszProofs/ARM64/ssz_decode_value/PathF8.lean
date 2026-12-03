@@ -39,10 +39,12 @@ theorem iter_fix (hB : ∀ m a, 2 ^ 72 * Cb m a ≤ stB m a) (he : entry m a) (A
   have hb := bud hB he hk
   have hkL : k * (Cb m a + 64) ≤ (nd m a).length * (Cb m a + 64) := Nat.mul_le_mul_right _ (by omega)
   have hsucc : (k + 1) * (Cb m a + 64) = k * (Cb m a + 64) + (Cb m a + 64) := Nat.succ_mul _ _
+  have hkL1 : (k + 1) * (Cb m a + 64) ≤ (nd m a).length * (Cb m a + 64) := Nat.mul_le_mul_right _ (by omega)
   have hC : 2 ^ (72 * rank m a) = Cb m a := rfl
   have hlt := fa_lt_end he hk hkl2
   obtain ⟨w, ev1, cw, hl1, pcw, x0, x1, x2, x3, wp, wb, wf, ws, pw⟩ := fix_setup he A fend core pc p hkl hfv
-  obtain ⟨f, ev2, R⟩ := callF w _ 2484 _ _ _ st cw pcw (Or.inl rfl) x0 x1 x2 x3 wp wb wf ws
+  obtain ⟨f, ev2, R⟩ := callF w _ 2484 (fsl m a)[k].node ⟨v + (fsl m a)[k].memOffset, v, Ssz.Layout.formPlace⟩
+    (nodeRec (D m a) (fsl m a)[k].node).sszSize st cw pcw (Or.inl rfl) x0 x1 x2 x3 wp wb wf ws
     (DecCall.fixedField v stf p.hF k hkl hfv st p.pass) pw.cur pw.so
   have cf := cw.ext R.seg R.ctx R.good
     (fun j hj => R.kept j (kept_of (by rcases hj with rfl | rfl | rfl <;> decide)))

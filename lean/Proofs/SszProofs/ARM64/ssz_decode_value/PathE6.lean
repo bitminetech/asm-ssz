@@ -14,11 +14,7 @@ imported together.
 - `pe_partref`: from `Core` at `c` to `Core` at `c + 20`; in write mode the 16 bytes at `r`
   are `partRefBytes (part − b) count`, every other byte is kept.
 - `pe_holds_snoc`: the stores of a walk state after one more store.
-- `PartBase`: Reference request (a place slot of a variable size node has `b ≤ next` in write
-  mode); `pe_base`: `b ≤ next` of the part.
-- `pe_final`: the walk's final state from an accepted part state; `pe_region`: in write mode the
-  16 bytes of the `PartRef` lie in the value region and every stored address is below 2^64.
-- `pe_cur_store`: `CurAt` after the macro.
+- `pe_pr_get`, `pe_pr_size`: the bytes and the size of a `PartRef`.
 -/
 
 namespace Ssz.ARM64.ssz_decode_value
