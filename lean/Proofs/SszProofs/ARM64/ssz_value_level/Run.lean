@@ -35,7 +35,7 @@ theorem vrun (linked : Linked base sha s.mem) (running : s.status = .Running)
         (by rw [r2.val]; exact hz)
       obtain ⟨f, w, out⟩ := b20 c3 j3.pc perm (j3.mem ▸ l2) (by rw [j3.regs, a9]) (by rw [j3.regs, a10])
         (by rw [j3.regs, a12])
-        ⟨(ok.partP hf hz).1, (ok.partP hf hz).2, fun h => ok.n8,
+        ⟨(ok.partP hf hz).1, (ok.partP hf hz).2, fun h => ok.c40 h,
           fun h9k h4 h6 => ok23 ok (ok.elem.2 (fun _ => hz) h9k h4 h6)⟩
       exact ⟨f, (pre.trans (s1.trans (s2.trans s3))).walk w, out⟩
     rw [if_neg hz, if_neg hz]
@@ -48,7 +48,7 @@ theorem vrun (linked : Linked base sha s.mem) (running : s.status = .Running)
     · rw [if_pos h9k, if_pos h9k]
       obtain ⟨u5, s5, c5, j5⟩ := step_bcond_taken (d := 468) c4 f4.pc (by decide) i228 (by decide)
         (by rw [cond_eq f4.pstate k3, h9k]; rfl)
-      obtain ⟨f, w, out⟩ := b40 c5 j5.pc perm (j5.mem ▸ l4) (by rw [j5.regs, b9]) ok.n8
+      obtain ⟨f, w, out⟩ := b40 c5 j5.pc perm (j5.mem ▸ l4) (by rw [j5.regs, b9]) (ok.c40 h9k)
       exact ⟨f, (pre.trans (s1.trans (s2.trans (s3.trans (s4.trans s5))))).walk w, out⟩
     rw [if_neg h9k, if_neg h9k]
     obtain ⟨u5, s5, c5, j5⟩ := step_bcond_next c4 f4.pc (by decide) i228
@@ -78,7 +78,7 @@ theorem vrun (linked : Linked base sha s.mem) (running : s.status = .Running)
       exact ⟨f, (pre6.trans (s7.trans (s8.trans (s9.trans (s10.trans (s11.trans (s12.trans s13))))))).walk w,
         out⟩
     rw [if_neg h7k, if_neg h7k]
-    obtain ⟨u7, s7, c7, j7⟩ := step_bcond_taken (d := 496) c6 f6.pc (by decide) i236 (by decide)
+    obtain ⟨u7, s7, c7, j7⟩ := step_bcond_taken (d := 576) c6 f6.pc (by decide) i236 (by decide)
       (by rw [cond_ne f6.pstate k5]; simp only [Bool.not_eq_true']; exact decide_eq_false h7k)
     obtain ⟨f, w, out⟩ := b50 c7 j7.pc perm (j7.mem ▸ l6) (by rw [j7.regs, f6.regs, j5.regs, b9])
       (by rw [j7.regs, f6.regs, j5.regs, f4.regs, j3.regs, r2.val])
@@ -93,7 +93,7 @@ theorem vrun (linked : Linked base sha s.mem) (running : s.status = .Running)
     · rw [if_pos h9k, if_pos h9k]
       obtain ⟨u3, s3, c3, j3⟩ := step_bcond_taken (d := 468) c2 f2.pc (by decide) i200 (by decide)
         (by rw [cond_eq f2.pstate k1, h9k]; rfl)
-      obtain ⟨f, w, out⟩ := b40 c3 j3.pc perm (j3.mem ▸ l2) (by rw [j3.regs, a9]) ok.n8
+      obtain ⟨f, w, out⟩ := b40 c3 j3.pc perm (j3.mem ▸ l2) (by rw [j3.regs, a9]) (ok.c40 h9k)
       exact ⟨f, (pre.trans (s1.trans (s2.trans s3))).walk w, out⟩
     rw [if_neg h9k, if_neg h9k]
     obtain ⟨u3, s3, c3, j3⟩ := step_bcond_next c2 f2.pc (by decide) i200

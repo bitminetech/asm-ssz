@@ -90,7 +90,7 @@ theorem b30 {t : State} {G : Nat → BitVec 64} {A Cn E : BitVec 64} (c : VC bas
       obtain ⟨u5, s5, c5, j5⟩ := step_bcond_next c4 f4.pc (by decide) i396
         (by rw [k4]; simp only [decide_eq_false_iff_not]; omega)
       obtain ⟨u6, s6, c6, r6⟩ := step_madd c5 j5.pc (by decide) i400 rfl (by decide)
-      obtain ⟨u7, s7, c7, j7⟩ := step_b (d := 496) c6 r6.pc (by decide) i404 (by decide)
+      obtain ⟨u7, s7, c7, j7⟩ := step_b (d := 576) c6 r6.pc (by decide) i404 (by decide)
       obtain ⟨f, w, out⟩ := b50 c7 j7.pc perm (j7.mem ▸ r6.mem ▸ j5.mem ▸ l4)
         (by rw [j7.regs, r6.other _ (by decide), j5.regs, b9])
         (by rw [j7.regs, r6.val, j5.regs, j5.regs, b14, b13, read_xzr, BitVec.zero_add])

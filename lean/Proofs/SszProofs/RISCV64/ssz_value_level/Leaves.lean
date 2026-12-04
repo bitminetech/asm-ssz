@@ -27,18 +27,24 @@ theorem resF (Wp0 : Bytes → List (Addr × Addr)) (Lp : Bytes → Level)
     (hpre : ∀ e m, Good base e m a P → PreW a.level (Wp0 m) (Lp m)) (hin : ∀ m, InLevel a.level (Wp0 m))
     (st : Bytes → Addr) {c0 : Nat}
     (h : RunB base a P 0x90 (fun _ => []) (fun _ => regsOf (fixL a)) 0x1a6 Wp0
-      (fun m => regsOf ((5, st m) :: fixL a)) c0) (hc : c0 + 9 ≤ 320)
-    (hA : ∀ e m, Good base e m a P → asmLevel m a P = fl (Lp m) a.node (u64At m (a.node + 8)) (st m).toNat) :
-    Res base a P :=
-  ⟨fun m => Wp0 m ++ [(lv a 0x0, 0x3), (lv a 0x8, ofN (u64At m (a.node + 8))), (lv a 0x10, ofN a.node),
-      (lv a 0x18, st m)], fun m => inLevel_app (hin m) (by inlv),
-    (close (h.trans (fields Wp0 hin st))).mono hc, fun e m g => by
-      rw [hA e m g]; exact back_f (lvF' g) (hpre e m g) (u64_lt _ _) (node_lt g) (st m)⟩
+      (fun m => regsOf ((5, st m) :: fixL a)) c0) (hc : c0 + 23 ≤ 320) (hk : P.kind = 9)
+    (hA : ∀ e m, Good base e m a P → asmLevel m a P = flx m a P (Lp m) (st m).toNat) :
+    Res base a P := by
+  by_cases hs : P.chunks = spineChunks
+  · refine ⟨fun m => Ws a m P (Wp0 m) (st m), fun m => by unfold Ws; exact inLevel_app (hin m) (by inlv),
+      (close (h.trans (spineBlk hs hk Wp0 hin st))).mono (by omega), fun e m g => ?_⟩
+    rw [hA e m g]; simp only [flx, hs, if_true]
+    exact back_s (lvF' g) (hpre e m g) m P (node_lt g) (st m)
+  · refine ⟨fun m => Wp0 m ++ [(lv a 0x0, 0x3), (lv a 0x8, ofN (u64At m (a.node + 8))), (lv a 0x10, ofN a.node),
+        (lv a 0x18, st m)], fun m => inLevel_app (hin m) (by inlv),
+      (close ((h.trans (test40_no hs Wp0 hin st)).trans (fields Wp0 hin st))).mono (by omega), fun e m g => ?_⟩
+    rw [hA e m g]; simp only [flx, hs, if_false]
+    exact back_f (lvF' g) (hpre e m g) (u64_lt _ _) (node_lt g) (st m)
 
 theorem resP (Wp0 : Bytes → List (Addr × Addr)) (Lp : Bytes → Level)
     (hpre : ∀ e m, Good base e m a P → PreW a.level (Wp0 m) (Lp m)) (hin : ∀ m, InLevel a.level (Wp0 m))
     (ad ln : Bytes → Addr) {c0 : Nat}
-    (h : RunB base a P 0x90 (fun _ => []) (fun _ => regsOf (fixL a)) 0x1bc Wp0
+    (h : RunB base a P 0x90 (fun _ => []) (fun _ => regsOf (fixL a)) 0x1fc Wp0
       (fun m => regsOf ((29, ln m) :: (5, ad m) :: fixL a)) c0) (hc : c0 + 9 ≤ 320)
     (hA : ∀ e m, Good base e m a P → asmLevel m a P = pk (Lp m) (ad m).toNat (ln m).toNat) :
     Res base a P :=
@@ -103,7 +109,7 @@ theorem resPart (r : Nat) (t0v : Addr) (ht : t0v = ofN r) (t1 : Bytes → Addr)
     fun m => toNat_addv _ _ (u64_lt _ _)
   by_cases k9 : P.kind = 9
   · refine resF (fun _ => Wpro a P) (fun _ => _) pre (fun _ => inlv_pro a P) _ (hp.trans (part9 r t1 k9))
-      (by omega) fun e m g => ?_
+      (by omega) k9 fun e m g => ?_
     rw [hA e m g, st_eq]; simp (config := { decide := true }) only [pt, k9, if_true]
   by_cases k4 : P.kind = 4
   · refine resP (Wlen a P r) _ preL (inlv_len a P r) _ _ (hp.trans (part4 r t1 k4)) (by omega)
@@ -142,7 +148,7 @@ theorem res (base : Addr) (a : Args) (P : Pub) : Res base a P := by
       simp (config := { decide := true }) only [asmLevel, hf, hs, ne_eq, not_true_eq_false, if_false, if_true]
     by_cases k9 : P.kind = 9
     · refine resF (fun _ => Wpro a P) _ pre (fun _ => inlv_pro a P) (fun _ => ofN P.p)
-        ((pro base a P).trans (place9 base a P hf hs k9)) (by omega) fun e m g => ?_
+        ((pro base a P).trans (place9 base a P hf hs k9)) (by omega) k9 fun e m g => ?_
       rw [hpp e m g]; simp (config := { decide := true }) only [asmLevel, hf, hs, k9, ne_eq, not_true_eq_false, if_false, if_true]
     by_cases k7 : P.kind = 7
     · refine res30 (fun _ => Wpro a P) _ pre (fun _ => inlv_pro a P) (fun m => u64At m (a.node + 8))
@@ -155,7 +161,7 @@ theorem res (base : Addr) (a : Args) (P : Pub) : Res base a P := by
       simp (config := { decide := true }) only [asmLevel, hf, hs, k9, k7, ne_eq, not_true_eq_false, if_false, if_true]
   · by_cases k9 : P.kind = 9
     · refine resF (fun _ => Wpro a P) _ pre (fun _ => inlv_pro a P) (fun _ => ofN P.p)
-        ((pro base a P).trans (nest9 base a P hf k9)) (by omega) fun e m g => ?_
+        ((pro base a P).trans (nest9 base a P hf k9)) (by omega) k9 fun e m g => ?_
       rw [hpp e m g]; simp (config := { decide := true }) only [asmLevel, hf, k9, ne_eq, not_false_eq_true, if_true]
     · refine resPart (P.p + 8) (ofN P.p + 0x8) (ofN_add _ _) (fun _ => ofN P.p)
         (fun e m g => ⟨(g.safe.partN hf k9).2.1, (g.safe.partN hf k9).2.2⟩)

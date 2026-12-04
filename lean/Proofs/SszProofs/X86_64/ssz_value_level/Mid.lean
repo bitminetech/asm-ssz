@@ -118,7 +118,7 @@ theorem To.flag (tt : To link t j R M) (i : Instr) (ok : listed vl j [i] = true)
   · rw [← a.step, st]
 
 theorem To.taken (tt : To link t j R M) (c : Cc) (d : Val) (len : Nat) (ok : listed vl j [jc c d len] = true)
-    (T : Nat) (hT : T < 386)
+    (T : Nat) (hT : T < 458)
     (target : BitVec.ofNat 64 (vl.offset + j) + BitVec.ofNat 64 len + d = BitVec.ofNat 64 (vl.offset + T))
     (holds : c.eval t.flags = true) :
     ∃ u, Seg link t u 1 [] ∧ To link u T R M :=
@@ -130,7 +130,7 @@ theorem To.fall (tt : To link t j R M) (c : Cc) (d : Val) (len : Nat) (ok : list
   ⟨_, Seg.fall j c d len ok tt.pc tt.ok.live tt.ok.text holds, tt.jump⟩
 
 theorem To.jmp (tt : To link t j R M) (d : Val) (len : Nat) (ok : listed vl j [jm d len] = true)
-    (T : Nat) (hT : T < 386)
+    (T : Nat) (hT : T < 458)
     (target : BitVec.ofNat 64 (vl.offset + j) + BitVec.ofNat 64 len + d = BitVec.ofNat 64 (vl.offset + T)) :
     ∃ u, Seg link t u 1 [] ∧ To link u T R M :=
   ⟨_, Seg.jmp tt.ok.valid j d len ok T hT target tt.pc tt.ok.live tt.ok.text, tt.jump⟩
@@ -174,10 +174,10 @@ theorem at30_head {link : Link} {s : Cpu} (ok : Ok link s) (pc : s.rip = pcAt li
 /-- Label 30, `ssz_size` 0: on tt label 35. -/
 theorem at30_var {link : Link} {s : Cpu} (ok : Ok link s) (pc : s.rip = pcAt link 256)
     (hz : s.mem.readSize .q (s.regs.get .rdx + 0x18) = 0) :
-    ∃ t, Seg link s t 3 [⟨false, s.regs.get .rdx + 0x18, 8⟩] ∧ To link t 306 (s.regs.set .rax 0) s.mem := by
+    ∃ t, Seg link s t 3 [⟨false, s.regs.get .rdx + 0x18, 8⟩] ∧ To link t 312 (s.regs.set .rax 0) s.mem := by
   obtain ⟨t, k, tt, zf⟩ := at30_head ok pc
   rw [hz] at tt zf
-  have j := Seg.taken tt.ok.valid 263 .e 0x29 2 l263 306 (by decide) (by decide) tt.pc tt.ok.live tt.ok.text
+  have j := Seg.taken tt.ok.valid 263 .e 0x2f 2 l263 312 (by decide) (by decide) tt.pc tt.ok.live tt.ok.text
     (by simp [Cc.eval, zf])
   exact ⟨_, (k.trans j).congr rfl (by simp), tt.jump⟩
 
@@ -186,10 +186,10 @@ theorem at30_fixed {link : Link} {s : Cpu} (ok : Ok link s) (pc : s.rip = pcAt l
     (hes : s.mem.readSize .q (s.regs.get .rdx + 0x18) = es) (hnz : es ≠ 0)
     (hk : 2 < (s.mem.readSize .q (s.regs.get .rdx + 0)).toNat) :
     ∃ t, Seg link s t 5 [⟨false, s.regs.get .rdx + 0x18, 8⟩, ⟨false, s.regs.get .rdx + 0, 8⟩] ∧
-      To link t 277 (s.regs.set .rax es) s.mem := by
+      To link t 280 (s.regs.set .rax es) s.mem := by
   obtain ⟨t, k, tt, zf⟩ := at30_head ok pc
   rw [hes] at tt zf
-  have j := Seg.fall 263 .e 0x29 2 l263 tt.pc tt.ok.live tt.ok.text (by show t.flags.zf = false; rw [zf]; exact decide_eq_false hnz)
+  have j := Seg.fall 263 .e 0x2f 2 l263 tt.pc tt.ok.live tt.ok.text (by show t.flags.zf = false; rw [zf]; exact decide_eq_false hnz)
   have to1 : To link {t with rip := pcAt link 265} 265 (s.regs.set .rax es) s.mem := tt.jump
   generalize u1e : ({t with rip := pcAt link (263 + 2)} : Cpu) = u1 at j
   have hu1 : u1 = {t with rip := pcAt link 265} := u1e.symm
@@ -202,7 +202,7 @@ theorem at30_fixed {link : Link} {s : Cpu} (ok : Ok link s) (pc : s.rip = pcAt l
   have fl : Cc.a.eval u2.flags = true := by
     rw [← a3.step, cmpMI, e3, a_sub, to1.mem, to1.regs, Regs.get_set_ne _ _ _ _ (by decide)]
     simpa using hk
-  have j4 := Seg.taken o3.valid 269 .a 6 2 l269 277 (by decide) (by decide) q3 o3.live o3.text fl
+  have j4 := Seg.taken o3.valid 269 .a 9 2 l269 280 (by decide) (by decide) q3 o3.live o3.text fl
   refine ⟨_, ((k.trans j).trans (k3.trans j4)).congr rfl ?_, ⟨o3.next o3.live rfl rfl, rfl, ?_, ?_⟩⟩
   · simp only [cmpMI, accessOf_cmpMI, to1.regs, List.nil_append, List.cons_append, List.append_nil]
     rw [Regs.get_set_ne _ _ _ _ (by decide)]
@@ -214,10 +214,10 @@ theorem at30_packed {link : Link} {s : Cpu} (ok : Ok link s) (pc : s.rip = pcAt 
     (hes : s.mem.readSize .q (s.regs.get .rdx + 0x18) = es) (hnz : es ≠ 0)
     (hk : (s.mem.readSize .q (s.regs.get .rdx + 0)).toNat ≤ 2) :
     ∃ t, Seg link s t 7 [⟨false, s.regs.get .rdx + 0x18, 8⟩, ⟨false, s.regs.get .rdx + 0, 8⟩] ∧
-      To link t 356 (s.regs.set .rax (es * s.regs.get .r10)) s.mem := by
+      To link t 428 (s.regs.set .rax (es * s.regs.get .r10)) s.mem := by
   obtain ⟨t, k, tt, zf⟩ := at30_head ok pc
   rw [hes] at tt zf
-  have j := Seg.fall 263 .e 0x29 2 l263 tt.pc tt.ok.live tt.ok.text (by show t.flags.zf = false; rw [zf]; exact decide_eq_false hnz)
+  have j := Seg.fall 263 .e 0x2f 2 l263 tt.pc tt.ok.live tt.ok.text (by show t.flags.zf = false; rw [zf]; exact decide_eq_false hnz)
   have to1 : To link {t with rip := pcAt link 265} 265 (s.regs.set .rax es) s.mem := tt.jump
   generalize u1e : ({t with rip := pcAt link (263 + 2)} : Cpu) = u1 at j
   have hu1 : u1 = {t with rip := pcAt link 265} := u1e.symm
@@ -230,7 +230,7 @@ theorem at30_packed {link : Link} {s : Cpu} (ok : Ok link s) (pc : s.rip = pcAt 
   have fl : Cc.a.eval u2.flags = false := by
     rw [← a3.step, cmpMI, e3, a_sub, to1.mem, to1.regs, Regs.get_set_ne _ _ _ _ (by decide)]
     simpa using hk
-  have j4 := Seg.fall 269 .a 6 2 l269 q3 o3.live o3.text fl
+  have j4 := Seg.fall 269 .a 9 2 l269 q3 o3.live o3.text fl
   generalize u3e : ({u2 with rip := pcAt link (269 + 2)} : Cpu) = u3 at j4
   have o4 : Ok link u3 := by rw [← u3e]; exact o3.next o3.live rfl rfl
   have q4 : u3.rip = pcAt link 271 := by rw [← u3e]
@@ -243,7 +243,7 @@ theorem at30_packed {link : Link} {s : Cpu} (ok : Ok link s) (pc : s.rip = pcAt 
   have k5 := Seg.abs 271 l271 q4 o4.live o4.text rfl rfl a5 v5.1 v5.2
   have o5 : Ok link u4 := o4.next a5.ms a5.mem (by rw [a5.regs]; simp [Regs.get_set_ne])
   have q5 : u4.rip = pcAt link 275 := by rw [a5.rip, q4, pc_next]; rfl
-  have j6 := Seg.jmp o5.valid 275 0x4f 2 l275 356 (by decide) (by decide) q5 o5.live o5.text
+  have j6 := Seg.jmp o5.valid 275 0x94 5 l275 428 (by decide) (by decide) q5 o5.live o5.text
   refine ⟨_, ((k.trans j).trans ((k3.trans j4).trans (k5.trans j6))).congr rfl ?_,
     ⟨o5.next o5.live rfl rfl, rfl, ?_, ?_⟩⟩
   · simp only [cmpMI, imul2, accessOf_cmpMI, accessOf_imulr, to1.regs, List.nil_append, List.cons_append, List.append_nil]

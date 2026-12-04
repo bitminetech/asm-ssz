@@ -81,8 +81,9 @@ def writable (m : Memory) (a : Args) (p : Address) : Prop :=
 
 def state (_ : Memory) (a : Args) (p : Address) : Prop := Within a.level levelSize p
 
-/-- Reference result: status 0, `out` as `Reference.leafRoot` gives it, the walk
-fields of `level` as `Reference.childLevel` moves them for a leaf that is a value, and,
+/-- Reference result: status 0, `out` as `Reference.leafRoot` gives it (32 zero bytes at a gap of a
+progressive container), the walk fields of `level` as `Reference.childLevel` moves them for a
+leaf that is a value (not at all at a gap), and,
 when the level is not packed, the size field of `work` unchanged (`ssz_subtree_root`
 calls every leaf with one work area). -/
 def result (m : Memory) (a : Args) (status : Nat) (m' : Memory) : Prop :=
@@ -103,7 +104,7 @@ def spec : Spec Args where
   sufficient := fun _ _ => True
   secret := fun _ _ _ => False
   callees := ["ssz_subtree_root", "ssz_hash_pair", "ssz_level_leaf", "ssz_child_level", "ssz_level_root",
-    "ssz_value_level", "crypto_sha256"]
+    "ssz_progressive_root", "ssz_active_fields_word", "ssz_value_level", "crypto_sha256"]
   stackBound isa _ _ := recursiveStack isa
 
 theorem capacity : spec.CapacityRulesOutTooSmall := by

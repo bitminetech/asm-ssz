@@ -95,14 +95,14 @@ theorem guarantees_but_result {e : Env} {m : Bytes} {a : Args} (entry : spec.ent
   obtain ⟨tr', run', cl', rfl⟩ := ex
   obtain ⟨rfl, rfl⟩ := finished_unique run' cl' run cl
   have ok (w : Bool) (p : Address) (hp : p ∈ dataBytes e w (observe e.cpu (tr'.map Prod.snd))) :
-      if w then writable m a p else readable m a p := by
+      if w then writable m a p else readable m a p ∨ writable m a p := by
     obtain ⟨⟨x, hx, hw, j, hj, rfl⟩, ns, nc'⟩ := mem_dataBytes hp
     rw [acc] at hx
     rcases h.ok_trTop x hx j hj with s | c | o
     · exact absurd s ns
     · exact absurd c nc'
     · rw [hw] at o; exact o
-  refine ⟨fun p hp => by simpa using ok true p hp, fun p hp => Or.inl (by simpa using ok false p hp), ?_,
+  refine ⟨fun p hp => by simpa using ok true p hp, fun p hp => by simpa using ok false p hp, ?_,
     fun _ p hp => absurd hp id, ?_, ?_, ?_, ret, ?_, ?_⟩
   · intro p nw ns
     show f'.mem.read p = m p

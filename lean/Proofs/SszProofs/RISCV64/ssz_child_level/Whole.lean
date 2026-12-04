@@ -124,12 +124,12 @@ theorem calleeQ {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Go
   · exact Or.inr (Or.inl h2)
 
 /-- The whole run. -/
-theorem whole (base : Addr) (a : Args) (P : Pub) :
-    ∃ A n, n ≤ preSteps P + 1 + 320 + 14 ∧ ∀ e m, Good base e m a P →
+theorem whole (base : Addr) (a : Args) (P : Pub) (hok : P.mode ≠ modePositions ∨ P.hit < P.len) :
+    ∃ A n, n ≤ preSteps P + 1 + 320 + 15 ∧ ∀ e m, Good base e m a P →
       (∀ x ∈ A, Q e m a x) ∧ ∃ t, Done base e.cpu t A n ["ssz_value_level"] ∧ Ends e m a P t := by
-  obtain ⟨A1, n1, hn1, H1⟩ := toCall base a P
+  obtain ⟨A1, n1, hn1, H1⟩ := toCall base a P hok
   obtain ⟨Wc, -, ⟨Ac, nc, hnc, Hc⟩, -⟩ := ssz_value_level.res base (calleeB a P) P.vp
-  refine ⟨A1 ++ (.fetch (base + ofN 0x29c) 4 :: Ac) ++ finAcc base P.sp, n1 + (1 + nc) + 14, by omega,
+  refine ⟨A1 ++ (.fetch (base + ofN 0x310) 4 :: Ac) ++ finAcc base P.sp, n1 + (1 + nc) + 15, by omega,
     fun e m g => ?_⟩
   have hb := g.base
   have F := facts g.ent g.adm
@@ -137,14 +137,14 @@ theorem whole (base : Addr) (a : Args) (P : Pub) :
   have adm := g.adm
   have placed : Placed base e.cpu.mem := hb ▸ adm.placed
   obtain ⟨R1, Q1⟩ := H1 e m g
-  have st0 : St Tr base e.cpu 0x1e0 [] (view0 a e.cpu) e.cpu :=
+  have st0 : St Tr base e.cpu 0x220 [] (view0 a e.cpu) e.cpu :=
     ⟨by rw [adm.pc, hb]; rfl, rfl, Ssz.RISCV64.Bytes.Auth.refl _, fun _ _ => rfl, known0 F⟩
   obtain ⟨s, segA, stJ⟩ := R1 placed e.cpu st0
-  have listed : localAt (s.pc - base).toNat = some jalOp := stJ.listed (by decide) Listed.at_bc
+  have listed : localAt (s.pc - base).toNat = some jalOp := stJ.listed (by decide) Listed.at_f0
   have perms : (jalOp.accesses s).all (Access.permitted e.cpu.mem) = true := by
     show [Access.fetch s.pc 4].all _ = true
     rw [stJ.pc]
-    simp [Ssz.RISCV64.Ops.fetch_ok placed (N := 0x29c) (w := 4) (by have := span_ge; omega) (by decide)]
+    simp [Ssz.RISCV64.Ops.fetch_ok placed (N := 0x310) (w := 4) (by have := span_ge; omega) (by decide)]
   have CF := callee_frame g
   have eqC : MachineL.EqualAt Ssz.Contract.ValueLevel.spec .riscv64 ssz_value_level.stepBound
       (MachineL.machine Image.ssz_value_level ssz_value_level.args ssz_value_level.bound
@@ -153,21 +153,21 @@ theorem whole (base : Addr) (a : Args) (P : Pub) :
   obtain ⟨e', out, trace, he'c, he'b, adm', hrun, segC, G, opc, osp, osaved, -⟩ :=
     LocalCallL.call eqC adm.view.ram 0 stJ.auth listed perms rfl (fun sail bd vw => callee_adm g stJ sail bd vw)
   have gC : ssz_value_level.Good base e' (mcOf e a P m) (calleeB a P) P.vp :=
-    ⟨he'b, CF.1, adm', vp_eq g, by rw [← vp_eq g]; exact ssz_value_level.safe CF.1⟩
+    ⟨he'b, CF.1, adm', vp_eq g (not_gap g hok), by rw [← vp_eq g (not_gap g hok)]; exact ssz_value_level.safe CF.1⟩
   obtain ⟨qc, outc, ⟨evs, rc, accc, lenc, callc⟩, -⟩ := Hc e' (mcOf e a P m) gC
   rw [he'c] at rc
   have hu := Ssz.RISCV64.runWith_unique hrun rc
   simp only [Prod.mk.injEq] at hu
   obtain ⟨rfl, rfl⟩ := hu
   have hjpc : (jalOp.step s).pc = base + ofN 0x90 := by rw [jal_pc, stJ.pc, BitVec.add_assoc, pcv]
-  have segC' : Seg base e.cpu.mem s 0 out 0 (.fetch (base + ofN 0x29c) 4 :: Ac) (1 + nc) ["ssz_value_level"] := by
+  have segC' : Seg base e.cpu.mem s 0 out 0 (.fetch (base + ofN 0x310) 4 :: Ac) (1 + nc) ["ssz_value_level"] := by
     refine segC.cast ?_ (by rw [lenc]) ?_
     · show [Access.fetch s.pc 4] ++ trace.flatMap (·.1) = _
       rw [stJ.pc, accc]; rfl
     · rw [hjpc, callee_name]
       have : Machine.calls base trace = [] := callc
       rw [this]
-  have hpc30 : out.pc = base + ofN 0x2a0 := by
+  have hpc30 : out.pc = base + ofN 0x314 := by
     rw [opc, jal_reg, if_neg (by decide), if_pos rfl, stJ.pc, show (4#64 : Addr) = ofN 4 from rfl,
       Ssz.RISCV64.Ops.pc_add]
   have k2 : s.reg 2 = P.sp + -(ofN 128) := stJ.known 2 (P.sp + -(ofN 128)) rfl
@@ -234,5 +234,96 @@ theorem whole (base : Addr) (a : Args) (P : Pub) :
       rw [CF.2.1] at hr2
       rw [tm]; exact hr2
     · intro p hp; rw [tm]; exact mcEq p hp
+
+/-- The state at the gap return: only ENTER's stores changed memory. -/
+structure EndsGap (e : Env) (t : CPU) : Prop where
+  pc : t.pc = e.cpu.reg 1
+  sp : t.reg 2 = e.cpu.reg 2
+  saved : ∀ r ∈ Machine.calleeSaved, t.reg r = e.cpu.reg r
+  a0 : t.reg 10 = 0x1b
+  mem : t.mem = writes e.cpu.mem (enterWrites e.cpu)
+
+/-- The accesses after the gap exit are fetches and reads of the frame. -/
+theorem finGapQ {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P) :
+    ∀ x ∈ finGapAcc base P.sp, Q e m a x := by
+  have F := facts g.ent g.adm
+  have V := pubv g
+  have big := F.sp
+  intro x hx
+  simp only [finGapAcc, leaveAcc, List.mem_append, List.mem_cons, List.mem_flatMap, List.mem_range'_1,
+    List.not_mem_nil, or_false] at hx
+  rcases hx with rfl | ⟨k, hk, hx⟩ | hx | hx
+  · exact Footprint.ok_fetch _ _
+  · rcases hx with rfl | rfl
+    · exact Footprint.ok_fetch _ _
+    · apply Footprint.ok_read
+      intro i hi hs
+      have hi' : i < 8 := hi
+      exact absurd (by
+        unfold Machine.stack bound slot; rw [V.1]
+        generalize e.cpu.reg 2 = sp at big
+        bv_omega) hs
+  · subst hx; exact Footprint.ok_fetch _ _
+  · subst hx; exact Footprint.ok_fetch _ _
+
+/-- The whole run when the position has no field: the code runs to the gap exit and returns
+`SSZ_PATH_INTO_GAP`; nothing but ENTER's stack stores is written. -/
+theorem wholeGap (base : Addr) (a : Args) (P : Pub) (hm : P.mode = modePositions) (hg : P.hit = P.len) :
+    ∃ A n, n ≤ 18 + (13 + (6 * P.len + 1)) + 14 ∧ ∀ e m, Good base e m a P →
+      (∀ x ∈ A, Q e m a x) ∧ ∃ t, Done base e.cpu t A n [] ∧ EndsGap e t := by
+  obtain ⟨A1, n1, hn1, H1⟩ := toGap base a P hm hg
+  refine ⟨A1 ++ finGapAcc base P.sp, n1 + 14, by omega, fun e m g => ?_⟩
+  have hb := g.base
+  have F := facts g.ent g.adm
+  have V := pubv g
+  have adm := g.adm
+  have placed : Placed base e.cpu.mem := hb ▸ adm.placed
+  obtain ⟨R1, Q1⟩ := H1 e m g
+  have st0 : St Tr base e.cpu 0x220 [] (view0 a e.cpu) e.cpu :=
+    ⟨by rw [adm.pc, hb]; rfl, rfl, Ssz.RISCV64.Bytes.Auth.refl _, fun _ _ => rfl, known0 F⟩
+  obtain ⟨s, segA, stJ⟩ := R1 placed e.cpu st0
+  have k2 : s.reg 2 = P.sp + -(ofN 128) := stJ.known 2 (P.sp + -(ofN 128)) rfl
+  have big : 128 ≤ P.sp.toNat := by rw [V.1]; have := F.sp; omega
+  have spA : P.sp.toNat % 16 = 0 := by rw [V.1]; exact F.spA
+  have canR : ∀ j, 0 < j → j ≤ 96 → e.cpu.mem.canRead (P.sp - BitVec.ofNat 64 j) 1 = true := by
+    intro j h0 hj
+    refine (adm.stackPerm _ ?_).1
+    unfold Machine.stack bound; rw [← V.1]
+    generalize P.sp = sp at big
+    bv_omega
+  have hmem : s.mem = writes e.cpu.mem (enterWrites e.cpu) := stJ.mem
+  obtain ⟨t, dT, tpc, t2, tk, t10, tx, tm⟩ := finGap placed stJ.auth stJ.pc P.sp k2 big spA canR
+  have slotK : ∀ k, k < 11 → s.mem.read64 (slot P.sp k) = e.cpu.reg (savedReg k) := by
+    intro k hk
+    rw [hmem, V.1]
+    exact Ssz.RISCV64.FrameMacros.enter_read64 _ _ (by have := F.sp; omega) hk
+  refine ⟨?_, t, ((segA.done dT).cast rfl rfl rfl), ?_, ?_, ?_, t10, ?_⟩
+  · intro x hx
+    simp only [List.mem_append] at hx
+    rcases hx with hx | hx
+    · exact Q1 x hx
+    · exact finGapQ g x hx
+  · rw [tpc, slotK 0 (by omega)]
+    exact aligned_return _ adm.raEven
+  · rw [t2, V.1]
+  · intro r hr
+    simp only [Machine.calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hr
+    have via : ∀ x, x ≠ 2 → x ≠ 10 → (∀ k, k < 11 → x ≠ savedReg k) → Tr x = false → t.reg x = e.cpu.reg x := by
+      intro x h2 h10 hs htr
+      rw [tx x h2 h10 hs, stJ.frame x htr]
+    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact via 8 (by decide) (by decide) (by decide) rfl
+    · rw [show (9 : Reg) = savedReg 1 from rfl, tk 1 (by omega), slotK 1 (by omega)]
+    · rw [show (18 : Reg) = savedReg 2 from rfl, tk 2 (by omega), slotK 2 (by omega)]
+    · rw [show (19 : Reg) = savedReg 3 from rfl, tk 3 (by omega), slotK 3 (by omega)]
+    · rw [show (20 : Reg) = savedReg 4 from rfl, tk 4 (by omega), slotK 4 (by omega)]
+    · rw [show (21 : Reg) = savedReg 5 from rfl, tk 5 (by omega), slotK 5 (by omega)]
+    · rw [show (22 : Reg) = savedReg 6 from rfl, tk 6 (by omega), slotK 6 (by omega)]
+    · rw [show (23 : Reg) = savedReg 7 from rfl, tk 7 (by omega), slotK 7 (by omega)]
+    · rw [show (24 : Reg) = savedReg 8 from rfl, tk 8 (by omega), slotK 8 (by omega)]
+    · rw [show (25 : Reg) = savedReg 9 from rfl, tk 9 (by omega), slotK 9 (by omega)]
+    · rw [show (26 : Reg) = savedReg 10 from rfl, tk 10 (by omega), slotK 10 (by omega)]
+    · exact via 27 (by decide) (by decide) (by decide) rfl
+  · rw [tm, hmem]
 
 end Ssz.RISCV64.ssz_child_level

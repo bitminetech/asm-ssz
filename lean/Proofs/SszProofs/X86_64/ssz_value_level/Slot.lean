@@ -74,6 +74,13 @@ theorem slot_place_part (hF : F m a = 0) (hS : (nodeAt m a.node).sszSize = 0) :
   refine ⟨hfit, fun q hq => Or.inr (Or.inr ?_), hk⟩
   unfold slotSpan; rw [h.node_eq]; simp only [if_pos hf, if_neg hs']; exact Or.inl hq
 
+/-- A container node has a field and its field records lie in the field table. (From `NodeValid`;
+the non-emptiness is in `Builder.info`, which refuses a container with no fields.) -/
+theorem container_fields (hk : K m a = 9) :
+    1 ≤ u64At m (a.node + 8) ∧ u64At m (a.node + 16) + u64At m (a.node + 8) ≤ (D m a).fieldsCount := by
+  -- contracts-merkle's `Descriptor.NodeValid.container_fields` (staged, posted in NOTES.md)
+  sorry -- TODO when contracts-merkle lands: exact Descriptor.NodeValid.container_fields (h.allValid _ h.node_index.1) h.node_some hk
+
 end Setup
 
 end Ssz.X86_64.ssz_value_level

@@ -133,7 +133,7 @@ theorem mc_slot (s : Cpu) (c : AtCall e m a s) (k : Nat) (hk : k ≤ 16) :
   have r := h.room
   have st := h.call_step_eq s c
   have : (fun p => (X86.step callI s).mem.read p) =
-      (s.mem.writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 96)) (pcAt e.link 0xe4)).read := by
+      (s.mem.writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 96)) (pcAt e.link 0x121)).read := by
     funext p; rw [st]
   rw [this, u64_store_other _ _ _ (by omega) (by omega) (by omega)]
 

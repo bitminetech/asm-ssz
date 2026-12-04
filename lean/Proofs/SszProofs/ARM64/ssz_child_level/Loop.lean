@@ -3,11 +3,11 @@ import SszProofs.ARM64.ssz_get_generalized_index.Arith
 
 /-!
 The size-header scan loop of `SSZ_MODE_VARIABLE` in `ssz_child_level`
-(label 3, 664 to 684): while X10 < X21, X11 += [X11] and X10 += 1.
+(label 3, 744 to 764): while X10 < X21, X11 += [X11] and X10 += 1.
 
 `vAt m k v` is the value address after `k` steps from `v`, `loopTr` the events
 of `n` iterations and the exit. `loop` runs the loop from X10 = `i` with
-`i + n = I` (no wrap) to the exit at 688 with X10 = `I` and X11 = `vAt m n v`.
+`i + n = I` (no wrap) to the exit at 768 with X10 = `I` and X11 = `vAt m n v`.
 -/
 
 namespace Ssz.ARM64.ssz_child_level
@@ -25,9 +25,9 @@ def vAt (m : Memory) : Nat → BitVec 64 → BitVec 64
 
 /-- The events of `n` loop iterations from X11 = `v`, then the exit test. -/
 def loopTr (base S : BitVec 64) (m : Memory) : Nat → BitVec 64 → List Event
-  | 0, _ => [pev base 664 S, pev base 668 S]
-  | n + 1, v => [pev base 664 S, pev base 668 S, aev base 672 S false (v + 0#64), pev base 676 S,
-      pev base 680 S, pev base 684 S] ++ loopTr base S m n (v + m.read64 (v + 0#64))
+  | 0, _ => [pev base 744 S, pev base 748 S]
+  | n + 1, v => [pev base 744 S, pev base 748 S, aev base 752 S false (v + 0#64), pev base 756 S,
+      pev base 760 S, pev base 764 S] ++ loopTr base S m n (v + m.read64 (v + 0#64))
 
 theorem loopTr_length (base S : BitVec 64) (m : Memory) : ∀ n v, (loopTr base S m n v).length = 6 * n + 2
   | 0, _ => rfl
@@ -54,11 +54,11 @@ theorem _root_.Ssz.ARM64.ssz_value_level.Ctx.widen {base sha : BitVec 64} {s : S
 variable {base sha ret : BitVec 64} {s : State} {F : Nat → Bool} {W : BitVec 64 → Prop}
 
 theorem loop {I : BitVec 64} (f10 : F 10 = false) (f11 : F 11 = false) (f12 : F 12 = false) :
-    ∀ n (t : State) (i v : BitVec 64), Ctx base sha s F W t → t.pc = base + BitVec.ofNat 64 664 →
+    ∀ n (t : State) (i v : BitVec 64), Ctx base sha s F W t → t.pc = base + BitVec.ofNat 64 744 →
       t.readReg64 (.gpr 10#5) = i → t.readReg64 (.gpr 11#5) = v → t.readReg64 (.gpr 21#5) = I →
       i.toNat + n = I.toNat → (∀ k, k < n → RdOk s W (vAt s.mem k v + 0#64)) →
       ∃ u, Seg base sha ret t u (loopTr base s.sp s.mem n v) ∧ Ctx base sha s F W u ∧
-        u.pc = base + BitVec.ofNat 64 688 ∧ u.mem = t.mem ∧ u.readReg64 (.gpr 10#5) = I ∧
+        u.pc = base + BitVec.ofNat 64 768 ∧ u.mem = t.mem ∧ u.readReg64 (.gpr 10#5) = I ∧
         u.readReg64 (.gpr 11#5) = vAt s.mem n v ∧
         (∀ j : BitVec 5, j ≠ 10#5 → j ≠ 11#5 → j ≠ 12#5 → u.readReg64 (.gpr j) = t.readReg64 (.gpr j)) := by
   intro n
@@ -66,8 +66,8 @@ theorem loop {I : BitVec 64} (f10 : F 10 = false) (f11 : F 11 = false) (f12 : F 
   | zero =>
     intro t i v c pc h10 h11 h21 hn _
     have hi : i = I := BitVec.eq_of_toNat_eq (by omega)
-    obtain ⟨u1, s1, c1, f1⟩ := step_cmp (ret := ret) c pc (by decide) i664
-    obtain ⟨u2, s2, c2, j2⟩ := step_bcond_taken (d := 688) c1 f1.pc (by decide) i668 (by decide)
+    obtain ⟨u1, s1, c1, f1⟩ := step_cmp (ret := ret) c pc (by decide) i744
+    obtain ⟨u2, s2, c2, j2⟩ := step_bcond_taken (d := 768) c1 f1.pc (by decide) i748 (by decide)
       (by rw [f1.pstate, cs_sub, h10, h21, hi]; simp)
     refine ⟨u2, s1.trans s2, c2, j2.pc, by rw [j2.mem, f1.mem], ?_, ?_, ?_⟩
     · rw [j2.regs, f1.regs, h10, hi]
@@ -76,15 +76,15 @@ theorem loop {I : BitVec 64} (f10 : F 10 = false) (f11 : F 11 = false) (f12 : F 
   | succ n ih =>
     intro t i v c pc h10 h11 h21 hn ok
     have hI := I.isLt
-    obtain ⟨u1, s1, c1, f1⟩ := step_cmp (ret := ret) c pc (by decide) i664
-    obtain ⟨u2, s2, c2, j2⟩ := step_bcond_next (ret := ret) c1 f1.pc (by decide) i668
+    obtain ⟨u1, s1, c1, f1⟩ := step_cmp (ret := ret) c pc (by decide) i744
+    obtain ⟨u2, s2, c2, j2⟩ := step_bcond_next (ret := ret) c1 f1.pc (by decide) i748
       (by rw [f1.pstate, cs_sub, h10, h21]; simp; omega)
     have ok0 : RdOk s W (v + 0#64) := ok 0 (by omega)
-    obtain ⟨u3, s3, c3, r3⟩ := step_ld (ret := ret) c2 j2.pc (by decide) i672 f12 (by decide)
+    obtain ⟨u3, s3, c3, r3⟩ := step_ld (ret := ret) c2 j2.pc (by decide) i752 f12 (by decide)
       (by rw [j2.regs, f1.regs, h11]) ok0
-    obtain ⟨u4, s4, c4, r4⟩ := step_addr (ret := ret) c3 r3.pc (by decide) i676 f11 (by decide)
-    obtain ⟨u5, s5, c5, r5⟩ := step_addi (ret := ret) c4 r4.pc (by decide) i680 f10 (by decide)
-    obtain ⟨u6, s6, c6, j6⟩ := step_b (ret := ret) (d := 664) c5 r5.pc (by decide) i684 (by decide)
+    obtain ⟨u4, s4, c4, r4⟩ := step_addr (ret := ret) c3 r3.pc (by decide) i756 f11 (by decide)
+    obtain ⟨u5, s5, c5, r5⟩ := step_addi (ret := ret) c4 r4.pc (by decide) i760 f10 (by decide)
+    obtain ⟨u6, s6, c6, j6⟩ := step_b (ret := ret) (d := 744) c5 r5.pc (by decide) i764 (by decide)
     have v6 : u6.readReg64 (.gpr 11#5) = v + s.mem.read64 (v + 0#64) := by
       rw [j6.regs, r5.other _ (by decide), r4.val]
       show u3.readReg64 (.gpr 11#5) + u3.readReg64 (.gpr 12#5) = _

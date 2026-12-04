@@ -70,10 +70,70 @@ theorem el_eq {m : Bytes} {a : Args} {i : Nat} (F : DFacts m a i) (L : Level) (s
     · simp only [kindBoolean, h2, if_false]
       rfl
 
+theorem levelDepth_spine : levelDepth chunksSpine = depthSpine := by
+  unfold levelDepth bitLength chunksSpine depthSpine
+  decide +kernel
+
+theorem levelDepth_le (c : Nat) (h : c ≤ 2 ^ 63) : levelDepth c ≤ 63 := by
+  unfold levelDepth bitLength
+  split
+  · omega
+  · rename_i h0
+    have := (Nat.log2_lt h0).2 (by omega : c - 1 < 2 ^ 63)
+    omega
+
+/-- A valid node that is not progressive has at most `2 ^ 63` chunks (`NodeValid`, conjunct (b)). -/
+theorem node_chunks_le {D : Descriptor} {i : Nat} (hv : D.NodeValid i) {n : TypeNode}
+    (hn : D.node? i = some n) (hs : n.chunks ≠ chunksSpine) : n.chunks ≤ 2 ^ 63 := by
+  obtain ⟨n', info, hn', -, -, -, -, -, -, -, -, -, -, hb, -⟩ := hv
+  rw [hn] at hn'; cases hn'
+  exact hb hs
+
+/-- The node of a valid descriptor: a progressive node has `chunks = chunksSpine`, any other
+node has at most `2 ^ 63` chunks. -/
+theorem chunks_dichotomy {m : Bytes} {a : Args} {i : Nat} (F : DFacts m a i) :
+    (nodeAt m a.node).chunks = chunksSpine ∨ (nodeAt m a.node).chunks ≤ 2 ^ 63 := by
+  by_cases hs : (nodeAt m a.node).chunks = chunksSpine
+  · exact Or.inl hs
+  · exact Or.inr (node_chunks_le (F.all i F.hi) (node_eq F) hs)
+
+/-- Label 40 against `vlContainer`: a progressive container (`chunks = SSZ_CHUNKS_SPINE`, depth 64)
+goes to positions mode, any other to fields mode. -/
+theorem flx_eq {m : Bytes} {a : Args} {i : Nat} (F : DFacts m a i) (L : Level) (addr : Nat)
+    (hk : (nodeAt m a.node).kind = 9) (hd : L.depth = levelDepth (nodeAt m a.node).chunks) :
+    flx m a (pubOf m a) L addr = vlContainer (D m a) L i addr := by
+  obtain ⟨pk, ps, pc, pe, pp, pf, pn, pl, pfl⟩ := pub_node (m := m) (a := a)
+  unfold vlContainer flx
+  rw [node_eq F]
+  simp only [Option.getD_some]
+  rw [pc]
+  by_cases hs : (nodeAt m a.node).chunks = spineChunks
+  · have hd64 : L.depth = depthSpine := by rw [hd, hs]; exact levelDepth_spine
+    rw [if_pos hs, if_pos hd64]
+    obtain ⟨hlen, hend⟩ := (F.all i F.hi).container_fields (node_eq F) (by rw [hk]; rfl)
+    have hlast : (D m a).lastPosition (nodeAt m a.node) =
+        u64At m (lastFlag (pubOf m a)) / 256 := by
+      unfold Descriptor.lastPosition Descriptor.field? lastFlag
+      rw [if_pos (by omega), pl, pe, pfl, F.fields]
+      simp only [Option.getD_some, TypeField.position, fieldAt, fieldPositionShift, Descriptor.fieldAddr]
+      rfl
+    unfold sp vlPositions
+    rw [hlast, F.node]
+    rfl
+  · have hd63 : L.depth ≠ depthSpine := by
+      have := levelDepth_le _ (by
+        rcases chunks_dichotomy F with h | h
+        · exact absurd h hs
+        · exact h)
+      rw [hd]; unfold depthSpine; omega
+    rw [if_neg hs, if_neg hd63]
+    unfold fl vlFields; rw [← F.node]; rfl
+
 theorem pk_kinds {m : Bytes} {a : Args} : (pubOf m a).kind = (nodeAt m a.node).kind := (pub_node).1
 
 /-- Label 20 against `vlPart`. -/
 theorem pt_eq {m : Bytes} {a : Args} {i : Nat} (F : DFacts m a i) (L : Level) (r bb : Nat)
+    (hd : L.depth = levelDepth (nodeAt m a.node).chunks)
     (hlt : bb + u64At m r < 2 ^ 64)
     (hu : (nodeAt m a.node).kind ≠ 9 → (nodeAt m a.node).kind ≠ 4 → (nodeAt m a.node).kind ≠ 6 →
       usesElem (pubOf m a).form (pubOf m a).kind (pubOf m a).ssz)
@@ -89,7 +149,7 @@ theorem pt_eq {m : Bytes} {a : Args} {i : Nat} (F : DFacts m a i) (L : Level) (r
   rw [Nat.mod_eq_of_lt hlt, pk_kinds]
   simp only [kindContainer, kindByteList, kindBitList, kindList] at hb ⊢
   by_cases k9 : (nodeAt m a.node).kind = 9
-  · simp only [k9, if_true]; unfold fl vlFields; rw [← F.node]; rfl
+  · simp only [k9, if_true]; exact flx_eq F L _ k9 hd
   simp only [k9, if_false] at hb ⊢
   by_cases k4 : (nodeAt m a.node).kind = 4
   · simp only [k4, if_true] at hb ⊢

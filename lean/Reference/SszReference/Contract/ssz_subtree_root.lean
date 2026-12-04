@@ -31,7 +31,8 @@ def depth (m : Memory) (a : Args) : Nat := rangeDepth m a.range
 /-- Caller must.
 - `ctx` is a `Ctx` filled from the valid descriptor at `desc`.
 - `level` was written by `ssz_value_level` or `ssz_child_level` for a valid value.
-- `range` is within the tree of `level` (Type `Range`).
+- `range` is within the tree of `level` (Type `Range`): aligned and within `level.depth`, or, when
+  `level.depth` is `SSZ_DEPTH_SPINE`, inside one spine level.
 - `work` has the bytes that this level needs (Type `Work`).
 - `work` and `out` are apart from each other, from `level` and from every input.
 - `ctx` is apart from the `sha` ByteList; the zero roots start at a multiple of 8,
@@ -43,7 +44,7 @@ def depth (m : Memory) (a : Args) : Nat := rangeDepth m a.range
 def entry (m : Memory) (a : Args) : Prop :=
   Context m a.ctx a.desc ∧ LevelOf (D m a) m a.node a.slot (L m a) ∧
   a.level % 8 = 0 ∧ Fits a.level levelSize ∧ a.range % 8 = 0 ∧ Fits a.range 16 ∧
-  depth m a ≤ (L m a).depth ∧ lo m a % 2 ^ depth m a = 0 ∧
+  depth m a ≤ (L m a).depth ∧ RangeStart (L m a).depth (lo m a) (depth m a) ∧
   WorkFor m a.work (workNeed (D m a) a.node) ∧ RootBuffer a.out ∧
   Apart a.work (workSize m a.work) a.out 32 ∧
   Apart a.work (workSize m a.work) a.level levelSize ∧ Apart a.out 32 a.level levelSize ∧
@@ -89,7 +90,7 @@ def spec : Spec Args where
   sufficient := fun _ _ => True
   secret := fun _ _ _ => False
   callees := ["ssz_subtree_root", "ssz_hash_pair", "ssz_level_leaf", "ssz_child_level", "ssz_level_root",
-    "ssz_value_level", "crypto_sha256"]
+    "ssz_progressive_root", "ssz_active_fields_word", "ssz_value_level", "crypto_sha256"]
   stackBound isa _ _ := recursiveStack isa
 
 theorem capacity : spec.CapacityRulesOutTooSmall := by

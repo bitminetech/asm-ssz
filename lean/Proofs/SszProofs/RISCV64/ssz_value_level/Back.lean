@@ -62,6 +62,16 @@ theorem back_f (hL : a.level + 96 ≤ 2 ^ 64) (h : PreW a.level W Lp) {cnt : Nat
     (by lwp h.c) (by lwp h.d) (by lwp h.mx) (by lwp h.ln) (by lwp h.wi) (by lwp h.wv)
     ⟨by dsimp only [fl, pk]; omega, hc, hn, st.isLt, l1, l2, l3, l4, l5, l6⟩
 
+theorem shr8 (f : Nat) (hf : f < 2 ^ 64) : (ofN f >>> (8 : BitVec 6).toNat) + 0x1 = ofN (f / 256 + 1) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_add, BitVec.toNat_ushiftRight, toNat_of hf, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
+  rfl
+
+/-- Read the stored field of a progressive container's stores. -/
+macro "lws" : tactic => `(tactic| (simp only [Ws, lastW_append, lastW_cons, lastW_nil, lv, BitVec.add_right_inj, Option.or, List.cons_append, List.nil_append, vlPrologue, sp, fl, pk]; simp (config := { decide := true })))
+
+macro "lwps" h:term : tactic => `(tactic| ((try simp only [Ws]); rw [lastW_append]; simp only [lastW_cons, lastW_nil, lv, BitVec.add_right_inj, Option.or, vlPrologue, sp, fl, pk]; simp (config := { decide := true }) [$h:term]))
+
 theorem shr5 (ln : Addr) : (ln + 0x1f) >>> (5 : BitVec 6).toNat = ofN ((ln.toNat + 31) % 2 ^ 64 / 32) := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_ushiftRight, BitVec.toNat_add, Nat.shiftRight_eq_div_pow]
@@ -76,6 +86,16 @@ theorem back_p (hL : a.level + 96 ≤ 2 ^ 64) (h : PreW a.level W Lp) (ad ln : A
     (by simp only [pk, ofN_toNat]; lw) (by simp only [pk, ofN_toNat]; lw)
     (by lwp h.c) (by lwp h.d) (by lwp h.mx) (by lwp h.ln) (by lwp h.wi) (by lwp h.wv)
     ⟨by dsimp only [fl, pk]; omega, by simp only [pk]; omega, ad.isLt, ln.isLt, l1, l2, l3, l4, l5, l6⟩
+
+theorem back_s (hL : a.level + 96 ≤ 2 ^ 64) (h : PreW a.level W Lp) (m : Bytes) (P : Pub)
+    (hn : a.node < 2 ^ 64) (st : Addr) :
+    HoldsLevel (fun p => (writes M (Ws a m P W st)).read8 p) a.level (sp m a P Lp st.toNat) := by
+  obtain ⟨l1, l2, l3, l4, l5, l6⟩ := h.lt
+  have hc : u64At m (lastFlag P) / 256 + 1 < 2 ^ 64 := by have := u64_lt m (lastFlag P); omega
+  refine holds_of hL (inLevel_app h.inl (by inlv)) _ (by lws) (by simp only [sp]; rw [← shr8 _ (u64_lt _ _)]; lws)
+    (by simp only [sp, ofN_toNat]; lws) (by simp only [sp, ofN_toNat]; lws)
+    (by lwps h.c) (by lwps h.d) (by lws) (by lwps h.ln) (by lwps h.wi) (by lwps h.wv)
+    ⟨by dsimp only [sp]; omega, hc, hn, st.isLt, l1, l2, by dsimp only [sp]; omega, l4, l5, l6⟩
 
 theorem back_35 (hL : a.level + 96 ≤ 2 ^ 64) (h : PreW a.level W Lp) {cnt ea : Nat} (hc : cnt < 2 ^ 64)
     (he : ea < 2 ^ 64) (st : Addr) :

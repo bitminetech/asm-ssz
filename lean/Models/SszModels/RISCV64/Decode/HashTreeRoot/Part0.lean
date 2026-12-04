@@ -176,8 +176,8 @@ private theorem c_7c (s : RegisterMachine) (profile : DecodeProfile s) :
   ssz_decode32 (0x1297#32) in s under profile
 
 private theorem c_80 (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_hash_tree_root s 0x80 (.base (.scalar ⟨.addi 5 5 0x64c, 4⟩)) := by
-  ssz_decode32 (0x64c28293#32) in s under profile
+    SszDecodeAt Image.ssz_hash_tree_root s 0x80 (.base (.scalar ⟨.addi 5 5 0x7dc, 4⟩)) := by
+  ssz_decode32 (0x7dc28293#32) in s under profile
 
 private theorem c_84 (s : RegisterMachine) (profile : DecodeProfile s) :
     SszDecodeAt Image.ssz_hash_tree_root s 0x84 (.base (.scalar ⟨.store .double 5 9 0x28, 4⟩)) := by
@@ -228,8 +228,8 @@ private theorem c_a2 (s : RegisterMachine) (profile : DecodeProfile s) :
   ssz_decode16 (0x86da#16) in s under profile
 
 private theorem c_a4 (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_hash_tree_root s 0xa4 (.base (.jal 1 0xfffffffffffffa1c)) := by
-  ssz_decode32 (0xa1dff0ef#32) in s under profile
+    SszDecodeAt Image.ssz_hash_tree_root s 0xa4 (.base (.jal 1 0xfffffffffffff84c)) := by
+  ssz_decode32 (0x84dff0ef#32) in s under profile
 
 private theorem c_a8 (s : RegisterMachine) (profile : DecodeProfile s) :
     SszDecodeAt Image.ssz_hash_tree_root s 0xa8 (.base (.scalar ⟨.addi 23 21 0x100, 4⟩)) := by
@@ -290,7 +290,7 @@ def ssz_hash_tree_root_part0 : List (Nat × Op) := [
   (0x74, .base (.scalar ⟨.addi 6 0 0x40, 4⟩)),
   (0x78, .base (.scalar ⟨.store .double 6 5 0x10, 4⟩)),
   (0x7c, .base (.scalar ⟨.auipc 5 0x1000, 4⟩)),
-  (0x80, .base (.scalar ⟨.addi 5 5 0x64c, 4⟩)),
+  (0x80, .base (.scalar ⟨.addi 5 5 0x7dc, 4⟩)),
   (0x84, .base (.scalar ⟨.store .double 5 9 0x28, 4⟩)),
   (0x88, .base (.scalar ⟨.store .double 19 2 0x0, 2⟩)),
   (0x8a, .base (.scalar ⟨.store .double 19 2 0x8, 2⟩)),
@@ -303,7 +303,7 @@ def ssz_hash_tree_root_part0 : List (Nat × Op) := [
   (0x9e, .base (.scalar ⟨.add 11 0 18, 2⟩)),
   (0xa0, .base (.scalar ⟨.add 12 0 2, 2⟩)),
   (0xa2, .base (.scalar ⟨.add 13 0 22, 2⟩)),
-  (0xa4, .base (.jal 1 0xfffffffffffffa1c)),
+  (0xa4, .base (.jal 1 0xfffffffffffff84c)),
   (0xa8, .base (.scalar ⟨.addi 23 21 0x100, 4⟩)),
   (0xac, .base (.scalar ⟨.load .double 5 21 0x0, 4⟩)),
   (0xb0, .base (.scalar ⟨.addi 5 5 0xffffffffffffff00, 4⟩)),

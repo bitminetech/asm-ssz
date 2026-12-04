@@ -19,9 +19,9 @@ set_option maxRecDepth 100000
 set_option maxHeartbeats 8000000
 
 def base : BitVec 64 := 0x100000#64
-def shaAt : BitVec 64 := 0x1028F0#64
+def shaAt : BitVec 64 := 0x102D90#64
 
-def inLib (p : BitVec 64) : Bool := decide ((p - base).toNat < 10480)
+def inLib (p : BitVec 64) : Bool := decide ((p - base).toNat < 11664)
 def inSha (p : BitVec 64) : Bool := decide ((p - shaAt).toNat < 896)
 def inData (p : BitVec 64) : Bool := decide ((0x200000 : Nat) ≤ p.toNat ∧ p.toNat < 0x200160)
 def inStack (p : BitVec 64) : Bool := decide ((0x300000 : Nat) - 512 ≤ p.toNat ∧ p.toNat < (0x300000 : Nat))
@@ -67,7 +67,7 @@ theorem rw_perm {p : BitVec 64} (h : perms p = some Perm.rw) :
   simp [Memory.canRead, Memory.canWrite, Memory.allPerm, Memory.allNoLazyFree, perm_mem, lazy_mem, h,
     Perm.rw, Perm.rwx]
 
-theorem lib_length : (program base shaAt).code.length = 10480 := by
+theorem lib_length : (program base shaAt).code.length = 11664 := by
   simp only [program, Program.ofWords, List.length_flatMap, Program.wordToBytesLE, List.length_cons,
     List.length_nil]
   have sum4 : ∀ l : List (BitVec 32), (l.map fun _ => 4).sum = 4 * l.length := by

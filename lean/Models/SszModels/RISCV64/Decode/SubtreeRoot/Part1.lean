@@ -8,8 +8,8 @@ set_option maxRecDepth 1000000
 set_option maxHeartbeats 40000000
 
 private theorem c_b4 (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_subtree_root s 0xb4 (.base (.jal 1 0xfffffffffffffe0c)) := by
-  ssz_decode32 (0xe0dff0ef#32) in s under profile
+    SszDecodeAt Image.ssz_subtree_root s 0xb4 (.base (.jal 1 0xfffffffffffffddc)) := by
+  ssz_decode32 (0xdddff0ef#32) in s under profile
 
 private theorem c_b8 (s : RegisterMachine) (profile : DecodeProfile s) :
     SszDecodeAt Image.ssz_subtree_root s 0xb8 (.base (.scalar ⟨.store .double 0 2 0x18, 2⟩)) := by
@@ -52,8 +52,8 @@ private theorem c_d4 (s : RegisterMachine) (profile : DecodeProfile s) :
   ssz_decode16 (0x86ea#16) in s under profile
 
 private theorem c_d6 (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_subtree_root s 0xd6 (.base (.jal 1 0xfffffffffffffb2a)) := by
-  ssz_decode32 (0xb2bff0ef#32) in s under profile
+    SszDecodeAt Image.ssz_subtree_root s 0xd6 (.base (.jal 1 0xfffffffffffffa7a)) := by
+  ssz_decode32 (0xa7bff0ef#32) in s under profile
 
 private theorem c_da (s : RegisterMachine) (profile : DecodeProfile s) :
     SszDecodeAt Image.ssz_subtree_root s 0xda (.base (.scalar ⟨.load .double 6 2 0x18, 2⟩)) := by
@@ -196,8 +196,8 @@ private theorem c_13c (s : RegisterMachine) (profile : DecodeProfile s) :
   ssz_decode16 (0x86ea#16) in s under profile
 
 private theorem c_13e (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_subtree_root s 0x13e (.base (.jal 1 0xfffffffffffffac2)) := by
-  ssz_decode32 (0xac3ff0ef#32) in s under profile
+    SszDecodeAt Image.ssz_subtree_root s 0x13e (.base (.jal 1 0xfffffffffffffa12)) := by
+  ssz_decode32 (0xa13ff0ef#32) in s under profile
 
 private theorem c_142 (s : RegisterMachine) (profile : DecodeProfile s) :
     SszDecodeAt Image.ssz_subtree_root s 0x142 (.base (.scalar ⟨.jump 0x1a, 2⟩)) := by
@@ -236,8 +236,8 @@ private theorem c_156 (s : RegisterMachine) (profile : DecodeProfile s) :
   ssz_decode16 (0x86ea#16) in s under profile
 
 private theorem c_158 (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_subtree_root s 0x158 (.base (.jal 1 0xfffffffffffffaa8)) := by
-  ssz_decode32 (0xaa9ff0ef#32) in s under profile
+    SszDecodeAt Image.ssz_subtree_root s 0x158 (.base (.jal 1 0xfffffffffffff9f8)) := by
+  ssz_decode32 (0x9f9ff0ef#32) in s under profile
 
 private theorem c_15c (s : RegisterMachine) (profile : DecodeProfile s) :
     SszDecodeAt Image.ssz_subtree_root s 0x15c (.base (.scalar ⟨.addi 24 24 0x1, 2⟩)) := by
@@ -248,7 +248,7 @@ private theorem c_15e (s : RegisterMachine) (profile : DecodeProfile s) :
   ssz_decode16 (0xbf4d#16) in s under profile
 
 def ssz_subtree_root_part1 : List (Nat × Op) := [
-  (0xb4, .base (.jal 1 0xfffffffffffffe0c)),
+  (0xb4, .base (.jal 1 0xfffffffffffffddc)),
   (0xb8, .base (.scalar ⟨.store .double 0 2 0x18, 2⟩)),
   (0xba, .base (.scalar ⟨.load .double 6 2 0x18, 2⟩)),
   (0xbc, .alu .srl 7 24 6),
@@ -259,7 +259,7 @@ def ssz_subtree_root_part1 : List (Nat × Op) := [
   (0xce, .base (.scalar ⟨.add 11 25 28, 4⟩)),
   (0xd2, .base (.scalar ⟨.add 12 0 26, 2⟩)),
   (0xd4, .base (.scalar ⟨.add 13 0 26, 2⟩)),
-  (0xd6, .base (.jal 1 0xfffffffffffffb2a)),
+  (0xd6, .base (.jal 1 0xfffffffffffffa7a)),
   (0xda, .base (.scalar ⟨.load .double 6 2 0x18, 2⟩)),
   (0xdc, .base (.scalar ⟨.addi 6 6 0x1, 2⟩)),
   (0xde, .base (.scalar ⟨.store .double 6 2 0x18, 2⟩)),
@@ -295,7 +295,7 @@ def ssz_subtree_root_part1 : List (Nat × Op) := [
   (0x138, .base (.scalar ⟨.add 12 0 26, 2⟩)),
   (0x13a, .base (.scalar ⟨.add 10 0 9, 2⟩)),
   (0x13c, .base (.scalar ⟨.add 13 0 26, 2⟩)),
-  (0x13e, .base (.jal 1 0xfffffffffffffac2)),
+  (0x13e, .base (.jal 1 0xfffffffffffffa12)),
   (0x142, .base (.scalar ⟨.jump 0x1a, 2⟩)),
   (0x144, .base (.scalar ⟨.load .double 28 2 0x8, 2⟩)),
   (0x146, .base (.scalar ⟨.branch .eq 28 0 0x16, 4⟩)),
@@ -305,7 +305,7 @@ def ssz_subtree_root_part1 : List (Nat × Op) := [
   (0x150, .base (.scalar ⟨.slli 7 24 5, 4⟩)),
   (0x154, .base (.scalar ⟨.add 12 12 7, 2⟩)),
   (0x156, .base (.scalar ⟨.add 13 0 26, 2⟩)),
-  (0x158, .base (.jal 1 0xfffffffffffffaa8)),
+  (0x158, .base (.jal 1 0xfffffffffffff9f8)),
   (0x15c, .base (.scalar ⟨.addi 24 24 0x1, 2⟩)),
   (0x15e, .base (.scalar ⟨.jump 0xffffffffffffffb2, 2⟩))
 ]

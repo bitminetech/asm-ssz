@@ -21,10 +21,10 @@ variable {base sha : BitVec 64} {s : State}
 /-- `length` := `cnt` and `mixin` := 1, in the order of the stores. -/
 def Gl (G : Nat → BitVec 64) (cnt : BitVec 64) : Nat → BitVec 64 := upd (upd G 7 cnt) 6 1#64
 
-def tr20 (base S L N C R kind E esz ekd : BitVec 64) : List Event :=
+def tr20 (base S L N C R kind E esz ekd Ch FA : BitVec 64) : List Event :=
   [aev base 264 S false (R + 0#64), pev base 268 S, aev base 272 S false (R + 8#64), pev base 276 S,
     pev base 280 S, pev base 284 S, pev base 288 S] ++
-  (if kind = 9#64 then tr40 base S L N
+  (if kind = 9#64 then tr40 base S L N C Ch FA
    else pev base 292 S :: pev base 296 S :: pev base 300 S ::
     (if kind = 4#64 then
       [aev base 304 S true (L + 56#64), aev base 308 S true (L + 48#64), pev base 312 S, pev base 316 S] ++
@@ -38,8 +38,8 @@ def tr20 (base S L N C R kind E esz ekd : BitVec 64) : List Event :=
           [aev base 356 S true (L + 56#64), aev base 360 S true (L + 48#64)] ++ tr23 base S L N C E esz ekd
          else tr23 base S L N C E esz ekd))))
 
-def G20 (G : Nat → BitVec 64) (N len st cnt kind E esz ekd ems : BitVec 64) : Nat → BitVec 64 :=
-  if kind = 9#64 then G40 G st N len
+def G20 (G : Nat → BitVec 64) (N len st cnt kind E esz ekd ems Ch fl : BitVec 64) : Nat → BitVec 64 :=
+  if kind = 9#64 then G40 G st N len Ch fl
   else if kind = 4#64 then G50 (Gl G cnt) st cnt
   else if kind = 6#64 then G50 (Gl G cnt) st ((cnt + 7#64) >>> 3)
   else if kind = 8#64 then G30 (Gl G cnt) st cnt E esz ekd ems
@@ -49,7 +49,7 @@ def G20 (G : Nat → BitVec 64) (N len st cnt kind E esz ekd ems : BitVec 64) : 
 structure Ok20 (s : State) (R kind : BitVec 64) : Prop where
   off : RdOk s (WL (Lv s)) (R + 0#64)
   cnt : RdOk s (WL (Lv s)) (R + 8#64)
-  len : kind = 9#64 → RdOk s (WL (Lv s)) (s.readReg64 (.gpr 1#5) + 8#64)
+  len : kind = 9#64 → Ok40 s
   el : kind ≠ 9#64 → kind ≠ 4#64 → kind ≠ 6#64 → Ok23 s
 
 theorem cond_eq {u : State} {a v : BitVec 64} {imm : BitVec 12} (h : u.pstate = subFlags a (imm.zeroExtend 64))
@@ -66,10 +66,13 @@ theorem b20 {t : State} {G : Nat → BitVec 64} {R BB kind : BitVec 64} (c : VC 
     (ok : Ok20 s R kind) :
     ∃ f, Walk base sha (s.readReg64 (.gpr 30#5)) t f
         (tr20 base s.sp (Lv s) (s.readReg64 (.gpr 1#5)) (s.readReg64 (.gpr 0#5)) R kind (EA s)
-          (s.mem.read64 (EA s + 24#64)) (s.mem.read64 (EA s + 0#64))) ∧
+          (s.mem.read64 (EA s + 24#64)) (s.mem.read64 (EA s + 0#64)) (s.mem.read64 (s.readReg64 (.gpr 1#5) + 56#64))
+        (spineFA (s.mem.read64 (s.readReg64 (.gpr 0#5) + 8#64)) (s.mem.read64 (s.readReg64 (.gpr 1#5) + 16#64))
+          (s.mem.read64 (s.readReg64 (.gpr 1#5) + 8#64)))) ∧
       VOut base sha s f (G20 G (s.readReg64 (.gpr 1#5)) (s.mem.read64 (s.readReg64 (.gpr 1#5) + 8#64))
         (BB + s.mem.read64 (R + 0#64)) (s.mem.read64 (R + 8#64)) kind (EA s)
-        (s.mem.read64 (EA s + 24#64)) (s.mem.read64 (EA s + 0#64)) (s.mem.read64 (EA s + 32#64))) := by
+        (s.mem.read64 (EA s + 24#64)) (s.mem.read64 (EA s + 0#64)) (s.mem.read64 (EA s + 32#64))
+        (s.mem.read64 (s.readReg64 (.gpr 1#5) + 56#64)) (spineFl s)) := by
   obtain ⟨u1, s1, c1, r1⟩ := step_ld (ret := s.readReg64 (.gpr 30#5)) c pc (by decide) i264 rfl (by decide) h9 ok.off
   obtain ⟨u2, s2, c2, r2⟩ := step_addr c1 r1.pc (by decide) i268 rfl (by decide)
   obtain ⟨u3, s3, c3, r3⟩ := step_ld c2 r2.pc (by decide) i272 rfl (by decide)
@@ -116,7 +119,7 @@ theorem b20 {t : State} {G : Nat → BitVec 64} {R BB kind : BitVec 64} (c : VC 
     obtain ⟨u12, s12, c12, p12, g12, -, l12⟩ := step_st (k := 6) c11 p11 (by decide) i308 (x3_of c11) rfl
       (by decide) perm l11
     obtain ⟨u13, s13, c13, r13⟩ := step_mov c12 p12 (by decide) i312 rfl (by decide)
-    obtain ⟨u14, s14, c14, j14⟩ := step_b (d := 496) c13 r13.pc (by decide) i316 (by decide)
+    obtain ⟨u14, s14, c14, j14⟩ := step_b (d := 576) c13 r13.pc (by decide) i316 (by decide)
     rw [j10.regs, p14, g11, j10.regs, p16] at l12
     obtain ⟨f, w, out⟩ := b50 c14 j14.pc perm (j14.mem ▸ r13.mem ▸ l12)
       (by rw [j14.regs, r13.other _ (by decide), g12, g11, j10.regs, p9])
@@ -142,7 +145,7 @@ theorem b20 {t : State} {G : Nat → BitVec 64} {R BB kind : BitVec 64} (c : VC 
       (by decide) perm l13
     obtain ⟨u15, s15, c15, r15⟩ := step_addi c14 p14' (by decide) i336 rfl (by decide)
     obtain ⟨u16, s16, c16, r16⟩ := step_lsr c15 r15.pc (by decide) i340 (by decide) rfl (by decide)
-    obtain ⟨u17, s17, c17, j17⟩ := step_b (d := 496) c16 r16.pc (by decide) i344 (by decide)
+    obtain ⟨u17, s17, c17, j17⟩ := step_b (d := 576) c16 r16.pc (by decide) i344 (by decide)
     rw [j12.regs, q14, g13, j12.regs, q16] at l14
     obtain ⟨f, w, out⟩ := b50 c17 j17.pc perm (j17.mem ▸ r16.mem ▸ r15.mem ▸ l14)
       (by rw [j17.regs, r16.other _ (by decide), r15.other _ (by decide), g14, g13, j12.regs, q9])

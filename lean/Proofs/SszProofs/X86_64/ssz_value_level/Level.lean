@@ -64,6 +64,8 @@ theorem pre_prologue (M : Mem) (lv d : Nat) (hd : d < 2 ^ 64) :
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     simp (config := {decide := true}) only [rs_off, rs_same, vlPrologue] <;> first | rfl | (simp; omega)
 
+theorem vlPrologue_depth (d : Nat) : (vlPrologue d).depth = d := rfl
+
 /-- The `length` and `mixin` stores of a list kind. -/
 theorem pre_length (M : Mem) (lv : Nat) (L : Level) (h : Pre M lv L) (c : Nat) (hc : c < 2 ^ 64) :
     Pre ((M.writeSize .q (BitVec.ofNat 64 lv + 0x38) (BitVec.ofNat 64 c)).writeSize .q (BitVec.ofNat 64 lv + 0x30) 1)
@@ -139,6 +141,30 @@ theorem level40 (M : Mem) (lv : Nat) (L : Level) (hfit : lv + 96 ≤ 2 ^ 64) (pr
   · simpa [vlFields] using hnode
   · simp (config := {decide := true}) only [rs_off, rs_same, vlFields]
   · simpa [vlFields] using hb
+
+/-- Label 41's stores give the positions level of a progressive container. -/
+theorem level41 (M : Mem) (lv : Nat) (L : Level) (hfit : lv + 96 ≤ 2 ^ 64) (pre : Pre M lv L) (node c b : Nat)
+    (hnode : node < 2 ^ 64) (hc : c < 2 ^ 64) (hb : b < 2 ^ 64) :
+    HoldsLevel (((((M.writeSize .q (BitVec.ofNat 64 lv + 0) 4).writeSize .q (BitVec.ofNat 64 lv + 8)
+      (BitVec.ofNat 64 c)).writeSize .q (BitVec.ofNat 64 lv + 0x10) (BitVec.ofNat 64 node)).writeSize .q
+      (BitVec.ofNat 64 lv + 0x18) (BitVec.ofNat 64 b)).writeSize .q (BitVec.ofNat 64 lv + 0x30) 2).read
+      lv { L with mode := modePositions, count := c, a := node, b := b, mixin := 2 } := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, ⟨l1, l2, l3, l4, l5, l6⟩⟩ := pre
+  have p : Pre (((((M.writeSize .q (BitVec.ofNat 64 lv + 0) 4).writeSize .q (BitVec.ofNat 64 lv + 8)
+      (BitVec.ofNat 64 c)).writeSize .q (BitVec.ofNat 64 lv + 0x10) (BitVec.ofNat 64 node)).writeSize .q
+      (BitVec.ofNat 64 lv + 0x18) (BitVec.ofNat 64 b)).writeSize .q (BitVec.ofNat 64 lv + 0x30) 2)
+      lv { L with mode := modePositions, count := c, a := node, b := b, mixin := 2 } := by
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ⟨l1, l2, show (2 : Nat) < 2 ^ 64 by decide, l4, l5, l6⟩⟩ <;>
+      simp (config := {decide := true}) only [rs_off, rs_same, h1, h2, h4, h5, h6]
+  apply holds_level _ lv _ hfit p
+  · simp (config := {decide := true}) only [rs_off, rs_same]; try rfl
+  · simp [modePositions]
+  · simp (config := {decide := true}) only [rs_off, rs_same]
+  · exact hc
+  · simp (config := {decide := true}) only [rs_off, rs_same]
+  · exact hnode
+  · simp (config := {decide := true}) only [rs_off, rs_same]
+  · exact hb
 
 /-- Label 32's stores give the fixed elements level. -/
 theorem level32 (M : Mem) (lv : Nat) (L : Level) (hfit : lv + 96 ≤ 2 ^ 64) (pre : Pre M lv L) (cnt en b c : Nat)

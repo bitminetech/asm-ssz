@@ -77,6 +77,7 @@ import SszModels.RISCV64.Program
 import SszModels.RISCV64.Sail
 import SszModels.RISCV64.SailDecode
 import SszModels.X86_64.Coverage
+import SszModels.X86_64.Coverage.ActiveFieldsWord
 import SszModels.X86_64.Coverage.BuildProof
 import SszModels.X86_64.Coverage.Check
 import SszModels.X86_64.Coverage.ChildLevel
@@ -89,6 +90,7 @@ import SszModels.X86_64.Coverage.HashPair
 import SszModels.X86_64.Coverage.HashTreeRoot
 import SszModels.X86_64.Coverage.LevelLeaf
 import SszModels.X86_64.Coverage.LevelRoot
+import SszModels.X86_64.Coverage.ProgressiveRoot
 import SszModels.X86_64.Coverage.Serialize
 import SszModels.X86_64.Coverage.SerializeSize
 import SszModels.X86_64.Coverage.SubtreeRoot

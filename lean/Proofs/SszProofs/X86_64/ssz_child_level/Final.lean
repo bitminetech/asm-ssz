@@ -15,7 +15,7 @@ theorem to_call {u : Cpu} (hr : Ready e m a u) : ∃ tr s, Piece e m a u s tr 3 
   have r := h.room
   have dsp : (e.cpu.regs.get .rsp + 8 - SP e).toNat ≤ 104 := by rw [h.depth_sp]; omega
   obtain ⟨l1, rip1, regs1, mem1, fl1⟩ := arg_facts u hr.live
-  obtain ⟨tr, p⟩ := block_piece e m a 0xd6 argB l_arg u hr.rip (arg_straight u hr.live e.link (h.keep_text hr.keep))
+  obtain ⟨tr, p⟩ := block_piece e m a 0x113 argB l_arg u hr.rip (arg_straight u hr.live e.link (h.keep_text hr.keep))
     (plain_of argB (by decide)) (by rw [arg_access u hr.live]; exact safeAcc_nil e m a)
     (fun x hx => by rw [arg_rsp u hr.live x hx, hr.rsp]; exact dsp)
   refine ⟨tr, _, p, ⟨l1, by rw [fl1]; exact hr.df, by rw [rip1, hr.rip, pc_next], ?_, ?_, ?_, ?_, ?_,
@@ -33,20 +33,20 @@ theorem slot_addr (c : Nat) (hc : c ≤ 48) :
 
 theorem rsp_ge : 48 ≤ (e.cpu.regs.get .rsp).toNat := by have := h.room; omega
 
-/-- The status, LEAVE: from `After` to the `ret` at 0xf4. -/
+/-- The status, LEAVE: from `After` to the `ret` at 0x131. -/
 theorem post {f : Cpu} (hf : After e m a f) :
-    ∃ tr W, Piece e m a f W tr 8 ∧ W.ms = none ∧ W.rip = pcAt e.link 0xf4 ∧
+    ∃ tr W, Piece e m a f W tr 8 ∧ W.ms = none ∧ W.rip = pcAt e.link 0x131 ∧
       W.regs.get .rsp = e.cpu.regs.get .rsp ∧ (∀ g ∈ calleeSaved, W.regs.get g = e.cpu.regs.get g) ∧
       W.regs.get .rax = 0 ∧ W.mem = f.mem := by
   have room := h.room
   have dsp : (e.cpu.regs.get .rsp + 8 - SP e).toNat ≤ 104 := by rw [h.depth_sp]; omega
   -- xor %eax, %eax
-  have p1 := one_piece e m a 0xe4 (zeroD .rax) l228 f hf.rip hf.live hf.text rfl rfl
+  have p1 := one_piece e m a 0x121 (zeroD .rax) l289 f hf.rip hf.live hf.text rfl rfl
     (by simp [zeroD, accessOf_binRegReg, safeAcc_nil]) (by rw [hf.rsp]; exact dsp)
   have st := zeroD_step f hf.live .rax 2
   set Z := X86.step (zeroD .rax) f with hZ
   have lZ : Z.ms = none := by rw [hZ, zeroD, st]; exact hf.live
-  have pZ : Z.rip = pcAt e.link 0xe6 := by rw [hZ, zeroD, st]; show f.rip + _ = _; rw [hf.rip, pc_next]
+  have pZ : Z.rip = pcAt e.link 0x123 := by rw [hZ, zeroD, st]; show f.rip + _ = _; rw [hf.rip, pc_next]
   have rZ : Z.regs.get .rsp = SP e := by rw [hZ, zeroD, st]; show (f.regs.set .rax 0).get .rsp = _; simp [hf.rsp]
   have aZ : Z.regs.get .rax = 0 := by rw [hZ, zeroD, st]; show (f.regs.set .rax 0).get .rax = _; simp
   have mZ : Z.mem = f.mem := by rw [hZ, zeroD, st]
@@ -92,7 +92,7 @@ theorem post {f : Cpu} (hf : After e m a f) :
     · exact d 24 (by omega)
     · exact d 32 (by omega)
     · exact d 40 (by omega)
-  obtain ⟨tr2, p2⟩ := block_piece e m a 0xe6 (leaveCode 0x28 4) l_leave Z pZ (leave_straight Z lZ _ _ _ (by rw [mZ]; exact hf.text)) (leave_plain _ _) safe dep
+  obtain ⟨tr2, p2⟩ := block_piece e m a 0x123 (leaveCode 0x28 4) l_leave Z pZ (leave_straight Z lZ _ _ _ (by rw [mZ]; exact hf.text)) (leave_plain _ _) safe dep
   refine ⟨_, _, p1.append p2, lw, by rw [pw, pZ, pc_next], ?_, ?_, by rw [gw .rax (by simp), aZ], by rw [mw, mZ]⟩
   · rw [rw', rZ]; unfold SP
     rw [show (0x28 : Val) = BitVec.ofNat 64 40 from rfl, ← BitVec.ofNat_add,

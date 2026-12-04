@@ -37,13 +37,16 @@ structure DFacts (m : Bytes) (a : Args) (i : Nat) : Prop where
   ctxA : a.ctx % 8 = 0
   ctxF : a.ctx + 64 ≤ 2 ^ 64
   nodes : ctxNodes m a.ctx = a.desc + (D m a).nodesOffset
+  foA : (D m a).fieldsOffset % 8 = 0
+  fieldsEnd : (D m a).fieldsOffset + 32 * (D m a).fieldsCount ≤ (D m a).size
+  fields : ctxFields m a.ctx = a.desc + (D m a).fieldsOffset
 
 theorem dfacts {m : Bytes} {a : Args} (ent : entry m a) : ∃ i, DFacts m a i := by
   obtain ⟨⟨hv, hc⟩, ⟨i, hi, hn⟩, -⟩ := ent
-  obtain ⟨dA, dF, -, noA, h1, -, h2, -, hN, -⟩ := hv
-  obtain ⟨cA, cF, cN, -⟩ := hc
+  obtain ⟨dA, dF, -, noA, h1, foA, h2, -, hN, -⟩ := hv
+  obtain ⟨cA, cF, cN, cFl, -⟩ := hc
   simp only [nodeStride, fieldStride] at h1 h2
-  exact ⟨i, dA, dF, noA, by unfold D; omega, hN, hi, hn, cA, cF, cN⟩
+  exact ⟨i, dA, dF, noA, by unfold D; omega, hN, hi, hn, cA, cF, cN, foA, by unfold D; omega, cFl⟩
 
 theorem nodeIndex_eq {m : Bytes} {a : Args} {i : Nat} (F : DFacts m a i) : nodeIndex m a = i := by
   unfold nodeIndex Descriptor.nodeIndex
@@ -71,10 +74,28 @@ theorem rs_slot {m : Bytes} {a : Args} (ent : entry m a) {k : Nat} (hk : k ≤ 2
     (fun p hp => Or.inr (Or.inl hp)) (fun p hp hw => ?_)
   unfold Apart at ap; unfold Within at hp hw; unfold levelSize at hw ap; omega
 
-theorem rs_ctx {m : Bytes} {a : Args} (ent : entry m a) {i : Nat} (F : DFacts m a i) : ReadSafe m a a.ctx := by
+theorem rs_ctx {m : Bytes} {a : Args} (ent : entry m a) {i : Nat} (F : DFacts m a i) {k : Nat} (hk : k ≤ 56)
+    (hk8 : k % 8 = 0) : ReadSafe m a (a.ctx + k) := by
   have ap := ent.2.2.2.2.2.2.2.1.2.1
-  refine rs_of (B := a.ctx) (n := 64) F.ctxA (by omega) (by omega) F.ctxF
+  have := F.ctxA
+  refine rs_of (B := a.ctx) (n := 64) (by omega) (by omega) (by omega) F.ctxF
     (fun p hp => Or.inl (Or.inr (Or.inl hp))) (fun p hp hw => ?_)
   unfold Apart at ap; unfold Within at hp hw; unfold levelSize at hw ap; omega
+
+/-- The `flags` word of the last field record of a valid container node is `ReadSafe`, and the
+record lies in the field table. -/
+theorem rs_lastFlag {m : Bytes} {a : Args} (ent : entry m a) {i : Nat} (F : DFacts m a i) {elem len : Nat}
+    (hlen : 1 ≤ len) (hend : elem + len ≤ (D m a).fieldsCount) :
+    a.desc + (D m a).fieldsOffset + 32 * (elem + len - 1) + 24 + 8 ≤ 2 ^ 64 ∧
+      ReadSafe m a (a.desc + (D m a).fieldsOffset + 32 * (elem + len - 1) + 24) := by
+  have ap := ent.2.2.2.2.2.2.2.1.1
+  have dF := F.dF
+  have fe := F.fieldsEnd
+  have fo := F.foA
+  have dA := F.dA
+  refine ⟨by omega, ?_⟩
+  refine rs_of (B := a.desc) (n := (D m a).size) (by omega) (by omega) (by omega) F.dF
+    (fun p hp => Or.inl (Or.inl hp)) (fun p hp hw => ?_)
+  simp only [D] at *; unfold Apart at ap; unfold Within at hp hw; unfold levelSize at hw ap; omega
 
 end Ssz.RISCV64.ssz_value_level

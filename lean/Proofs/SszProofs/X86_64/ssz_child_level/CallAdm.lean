@@ -1,6 +1,6 @@
 import SszProofs.X86_64.ssz_child_level.CallEntry
 
-/-! The admissible entry of `ssz_value_level` after the `call` at offset 0xdf: its 8-byte
+/-! The admissible entry of `ssz_value_level` after the `call` at offset 0x11c: its 8-byte
 stack region is the caller's `[R - 96, R - 88)`, inside the caller's stack region. -/
 namespace Ssz.X86_64.ssz_child_level
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.ChildLevel Ssz.Contract.L0 Ssz.Reference

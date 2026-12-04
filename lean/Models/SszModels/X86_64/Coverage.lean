@@ -10,6 +10,8 @@ import SszModels.X86_64.Coverage.ChildLevel
 import SszModels.X86_64.Coverage.LevelLeaf
 import SszModels.X86_64.Coverage.LevelRoot
 import SszModels.X86_64.Coverage.SubtreeRoot
+import SszModels.X86_64.Coverage.ProgressiveRoot
+import SszModels.X86_64.Coverage.ActiveFieldsWord
 import SszModels.X86_64.Coverage.HashTreeRoot
 import SszModels.X86_64.Coverage.GetGeneralizedIndex
 import SszModels.X86_64.Coverage.BuildProof
@@ -26,13 +28,15 @@ open X86
 theorem routines_cert : ∀ r ∈ routines, ∃ starts, Cert r starts := by
   intro r hr
   simp only [routines, List.mem_cons, List.not_mem_nil, or_false] at hr
-  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact ⟨_, Coverage.HashPair.cert⟩
   · exact ⟨_, Coverage.ValueLevel.cert⟩
   · exact ⟨_, Coverage.ChildLevel.cert⟩
   · exact ⟨_, Coverage.LevelLeaf.cert⟩
   · exact ⟨_, Coverage.LevelRoot.cert⟩
   · exact ⟨_, Coverage.SubtreeRoot.cert⟩
+  · exact ⟨_, Coverage.ProgressiveRoot.cert⟩
+  · exact ⟨_, Coverage.ActiveFieldsWord.cert⟩
   · exact ⟨_, Coverage.HashTreeRoot.cert⟩
   · exact ⟨_, Coverage.GetGeneralizedIndex.cert⟩
   · exact ⟨_, Coverage.BuildProof.cert⟩

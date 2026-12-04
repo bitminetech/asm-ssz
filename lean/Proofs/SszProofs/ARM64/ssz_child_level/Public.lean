@@ -65,6 +65,42 @@ theorem contTr_congr (base S L C I : BitVec 64) (m1 m2 : Memory) (h16 : m1.read6
   refine ⟨?_, eR⟩
   unfold contTr; rw [eN, eR]
 
+/-- The events of POSITIONS mode depend on the loads of the scan. -/
+theorem scan_congr (S : BitVec 64) (base : BitVec 64) (m1 m2 : Memory) (I : BitVec 64) :
+    ∀ n P, (∀ j, j < n → m1.read64 (P + BitVec.ofNat 64 (32 * j) + 24#64) = m2.read64 (P + BitVec.ofNat 64 (32 * j) + 24#64)) →
+      scanTr base S m1 I n P = scanTr base S m2 I n P ∧ scanK m1 I n P = scanK m2 I n P
+  | 0, _, _ => ⟨rfl, rfl⟩
+  | n + 1, P, h => by
+    have h0 : m1.read64 (P + 24#64) = m2.read64 (P + 24#64) := by
+      have := h 0 (by omega); simpa using this
+    obtain ⟨ih1, ih2⟩ := scan_congr S base m1 m2 I n (P + 32#64) (fun j hj => by
+      have := h (j + 1) (by omega)
+      have e : P + BitVec.ofNat 64 (32 * (j + 1)) = P + 32#64 + BitVec.ofNat 64 (32 * j) := by
+        rw [BitVec.add_assoc, ← BitVec.ofNat_add]; congr 2; omega
+      rw [e] at this; exact this)
+    refine ⟨?_, ?_⟩
+    · unfold scanTr; rw [ih1, h0]
+    · unfold scanK; rw [ih2, h0]
+
+theorem posTr_congr (base S L C I : BitVec 64) (m1 m2 : Memory) (h16 : m1.read64 (L + 16#64) = m2.read64 (L + 16#64))
+    (hE : m1.read64 (cN m1 L + 16#64) = m2.read64 (cN m1 L + 16#64))
+    (hF : m1.read64 (C + 8#64) = m2.read64 (C + 8#64))
+    (hn : m1.read64 (cN m1 L + 8#64) = m2.read64 (cN m1 L + 8#64))
+    (hs : ∀ j, j < (m1.read64 (cN m1 L + 8#64)).toNat → m1.read64 (r0Of m1 L C + BitVec.ofNat 64 (32 * j) + 24#64) =
+      m2.read64 (r0Of m1 L C + BitVec.ofNat 64 (32 * j) + 24#64)) :
+    posTr base S L C I m1 = posTr base S L C I m2 ∧ posIdxOf m1 L C I = posIdxOf m2 L C I := by
+  have eN : cN m1 L = cN m2 L := h16
+  have eR : r0Of m1 L C = r0Of m2 L C := by
+    show m1.read64 (C + 8#64) + (m1.read64 (cN m1 L + 16#64) <<< 5) =
+      m2.read64 (C + 8#64) + (m2.read64 (cN m2 L + 16#64) <<< 5)
+    rw [hF, hE, eN]
+  have en : m1.read64 (cN m1 L + 8#64) = m2.read64 (cN m2 L + 8#64) := by rw [← eN]; exact hn
+  obtain ⟨c1, c2⟩ := scan_congr S base m1 m2 I (m1.read64 (cN m1 L + 8#64)).toNat (r0Of m1 L C) hs
+  refine ⟨?_, ?_⟩
+  · unfold posTr posPre contHead
+    rw [c1, c2, eN, eR, en]
+  · unfold posIdxOf; rw [c2, eN, eR, en]
+
 /-- The callee's events depend on its argument registers, SP and the bytes it loads. -/
 theorem trOf_eq {base : BitVec 64} {s1 s2 : State} {P : BitVec 64 → Prop}
     (ok : Ssz.ARM64.ssz_value_level.OkR P s1) (hsp : s1.sp = s2.sp)
@@ -89,13 +125,21 @@ theorem trOf_eq {base : BitVec 64} {s1 s2 : State} {P : BitVec 64 → Prop}
     · unfold vEsz; rw [rs _ R.sz, ea]
     · unfold vEkd; rw [rs _ (R.kd hz), ea]
   open Ssz.ARM64.ssz_value_level in
+  have vch : vCh s1 = vCh s2 := by unfold vCh; rw [rs _ ok.n56, show aN s1 = aN s2 from r1]
+  open Ssz.ARM64.ssz_value_level in
+  have vfa : vKind s1 = 9#64 → vCh s1 = spineCh → vFA s1 = vFA s2 := by
+    intro k9 hs
+    obtain ⟨h16, h8, -⟩ := (ok.c40 k9).spine hs
+    unfold vFA
+    rw [rs _ h8, rs _ h16, rs _ ok.n8, show aC s1 = aC s2 from r0, show aN s1 = aN s2 from r1]
+  open Ssz.ARM64.ssz_value_level in
   unfold trOf
   open Ssz.ARM64.ssz_value_level in
   rw [trV_congr (fun hf k9 k4 k6 => q (ok.elem.2 (fun h => absurd h hf) k9 k4 k6))
-    (fun hf hz k9 k4 k6 => q (ok.elem.2 (fun _ => hz) k9 k4 k6)) (fun hf hz k7 => q (ok.elem.1 hf hz k7))]
+    (fun hf hz k9 k4 k6 => q (ok.elem.2 (fun _ => hz) k9 k4 k6)) (fun hf hz k7 => q (ok.elem.1 hf hz k7)) vfa]
   open Ssz.ARM64.ssz_value_level in
   rw [hsp, show Lv s1 = Lv s2 from r3, show aN s1 = aN s2 from r1, show aC s1 = aC s2 from r0,
-    show aS s1 = aS s2 from r2, vp, vf, vk, vs, ea]
+    show aS s1 = aS s2 from r2, vp, vf, vk, vs, ea, vch]
 
 /-! ## Two calls -/
 

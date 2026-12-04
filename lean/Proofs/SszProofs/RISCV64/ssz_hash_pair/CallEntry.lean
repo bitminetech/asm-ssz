@@ -26,7 +26,7 @@ theorem image_of {e : Env} {p : Addr} (lo : e.base.toNat ≤ p.toNat) (hi : p.to
   unfold Machine.image; bv_omega
 
 theorem sha_toNat {e : Env} (w : e.base.toNat + imageSpan ≤ 0x100000000) :
-    (shaBase e.base).toNat = e.base.toNat + 0x24c0 := by
+    (shaBase e.base).toNat = e.base.toNat + 0x2820 := by
   have := span
   unfold shaBase Image.shaOffset; bv_omega
 
@@ -68,7 +68,7 @@ theorem call_entry {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm
   have apOS := F.apOS
   unfold StackOut at stS stO
   unfold Apart at apOS
-  have imgSize : Crypto.RISCV64.image.size + 0x24c0 = imageSpan := by unfold imageSpan Image.shaOffset; omega
+  have imgSize : Crypto.RISCV64.image.size + 0x2820 = imageSpan := by unfold imageSpan Image.shaOffset; omega
   have inStack : ∀ p, (callerStack c).Contains p → Machine.stack bound e p := by
     intro p hp
     unfold Crypto.Baseline.Region.Contains callerStack at hp
@@ -184,7 +184,7 @@ theorem call_entry {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm
       apply (Crypto.ARM64.Imported.allPerm_true_iff _ _ _ _).mpr
       intro i hi
       have ce := codeEnd_le
-      have := (Crypto.ARM64.Imported.allPerm_true_iff _ (·.x) _ _).mp placed.exec (0x24c0 + i) (by omega)
+      have := (Crypto.ARM64.Imported.allPerm_true_iff _ (·.x) _ _).mp placed.exec (0x2820 + i) (by omega)
       rw [Ssz.RISCV64.SailRun.sha_address]
       exact this
     imageReadOnly := by

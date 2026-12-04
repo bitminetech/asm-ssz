@@ -58,7 +58,7 @@ theorem chainT : ∃ T fin s, Ssz.X86_64.Run e.link e.cpu T fin ∧ closes 0 T =
   obtain ⟨tr4, W, q4, lW, pW, rW, mW⟩ := h.postT lf tf pf rf
   have q := (((q0.append q1).append q2).append q3).append q4
   have tW : TextLoaded e.link W.mem := by rw [mW]; exact tf
-  have run := q.run.append (one_run e.link 0xf4 retI l244 W pW lW tW)
+  have run := q.run.append (one_run e.link 0x131 retI l305 W pW lW tW)
   have obs : observe e.cpu ((tr0 ++ tr1 ++ tr2 ++ (s.rip, callI) :: tr3 ++ tr4 ++ [(W.rip, retI)]).map Prod.snd) =
       observe e.cpu ((tr0 ++ tr1 ++ tr2 ++ (s.rip, callI) :: tr3 ++ tr4).map Prod.snd) ++ [(W, retI)] := by
     rw [List.map_append, observe_append, Run.final q.run]; rfl

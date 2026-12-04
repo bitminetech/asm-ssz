@@ -139,15 +139,15 @@ theorem return_zero : mem.readSize .q rsp = 0 := by
   · unfold mem linkedMem
     have v : (rsp + BitVec.ofNat 64 j).toNat = 0x7fff0008 + j := by
       rw [BitVec.toNat_add, toNat_ofNat_lt (by omega)]; show (0x7fff0008 + j) % 2 ^ 64 = _; omega
-    have ts : textSize = 0x2990 := rfl
+    have ts : textSize = 0x2dc0 := rfl
     rw [writeSeg_outside _ _ _ _ _ (le_sub_of_outside _ _ _ (by rw [image_size]; decide) (by
         rw [v, image_size]; right; show 0x404000 + 1200 ≤ _; omega)),
       writeSeg_outside _ _ _ _ _ (le_sub_of_outside _ _ _ (by rw [ts]; decide) (by
-        rw [v, ts]; right; show 0x400000 + 0x2990 ≤ _; omega))]
+        rw [v, ts]; right; show 0x400000 + 0x2dc0 ≤ _; omega))]
 
 theorem admissible : machine.admissible env m args := by
   have s := sha_eq
-  have ts : textSize = 0x2990 := rfl
+  have ts : textSize = 0x2dc0 := rfl
   refine ⟨{
     valid := valid
     loaded := linked_loaded link valid data

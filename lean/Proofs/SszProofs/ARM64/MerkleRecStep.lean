@@ -62,7 +62,7 @@ theorem Ctx.regsOnly {t u : State} (c : Ctx base sha s F W t) (mem : u.mem = t.m
 theorem plain_facts {o : Nat} (ho : Plain o) :
     o % 4 = 0 ∧ o < textBytes ∧ relocations.any (·.offset == o) = false := by
   obtain ⟨h1, h2, h3⟩ := ho
-  refine ⟨h3, by have : textBytes = 10480 := rfl; omega, ?_⟩
+  refine ⟨h3, by have : textBytes = 11664 := rfl; omega, ?_⟩
   simp only [relocations, List.any_cons, List.any_nil, Bool.or_false, Bool.or_eq_false_iff, beq_eq_false_iff_ne]
   constructor <;> (intro h; omega)
 

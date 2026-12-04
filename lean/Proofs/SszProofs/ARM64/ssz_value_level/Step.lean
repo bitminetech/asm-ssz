@@ -24,8 +24,9 @@ open Ssz.ARM64.ssz_verify_merkle_proof (Keep keep_write64 RegOut regOut_write Fl
 
 set_option maxRecDepth 100000
 
-/-- A word of `ssz_value_level` or `ssz_child_level`: none is a relocation. -/
-def Plain (o : Nat) : Prop := 128 ≤ o ∧ o < 828 ∧ o % 4 = 0
+/-- A word of `ssz_value_level`, `ssz_child_level` (128 to 967) or `ssz_active_fields_word`
+(2160 to 2243): none is a relocation. -/
+def Plain (o : Nat) : Prop := (128 ≤ o ∧ o < 968 ∨ 2160 ≤ o ∧ o < 2244) ∧ o % 4 = 0
 
 instance (o : Nat) : Decidable (Plain o) := by unfold Plain; infer_instance
 
@@ -60,8 +61,11 @@ theorem Ctx.regsOnly {t u : State} (c : Ctx base sha s F W t) (mem : u.mem = t.m
 
 theorem plain_facts {o : Nat} (ho : Plain o) :
     o % 4 = 0 ∧ o < textBytes ∧ relocations.any (·.offset == o) = false := by
-  obtain ⟨h1, h2, h3⟩ := ho
-  exact ⟨h3, by have : textBytes = 10480 := rfl; omega, plain_at o h1 (by omega) h3⟩
+  obtain ⟨h12, h3⟩ := ho
+  have : textBytes = 11664 := rfl
+  rcases h12 with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · exact ⟨h3, by omega, plain_at o h1 (by omega) h3⟩
+  · exact ⟨h3, by omega, plain_at2 o h1 (by omega) h3⟩
 
 theorem fetch_at {t : State} {o : Nat} {i : Instr} (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 o)
     (ho : Plain o) (code : instrAt o = some i) : (program base sha).fetchMem t.mem t.pc = some i := by
@@ -165,6 +169,14 @@ theorem step_subr {t : State} {o : Nat} {rd : BitVec 5} {rn rm : Reg}
       RegOut base o t u rd (t.readReg64 rn - t.readReg64 rm) :=
   step_plainReg c pc ho code rfl (exec_sub_reg _ _ _ _ _) rfl hF h31
 
+theorem step_subi {t : State} {o : Nat} {rd : BitVec 5} {rn : Reg} {imm : BitVec 12}
+    (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 o) (ho : Plain o)
+    (code : instrAt o = some (.addSubImm .W64 .SUB (.gpr rd) rn imm false)) (hF : F rd.toNat = false)
+    (h31 : rd ≠ 31#5) :
+    ∃ u, Seg base sha ret t u [pev base o s.sp] ∧ Ctx base sha s F W u ∧
+      RegOut base o t u rd (t.readReg64 rn - imm.zeroExtend 64) :=
+  step_plainReg c pc ho code rfl (exec_sub_imm _ _ _ _ _) rfl hF h31
+
 theorem step_clz {t : State} {o : Nat} {rd : BitVec 5} {rn : Reg}
     (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 o) (ho : Plain o)
     (code : instrAt o = some (.dataProc1 .W64 .CLZ (.gpr rd) rn)) (hF : F rd.toNat = false) (h31 : rd ≠ 31#5) :
@@ -263,6 +275,13 @@ theorem step_cmpi {t : State} {o : Nat} {rn : Reg} {imm : BitVec 12}
     ∃ u, Seg base sha ret t u [pev base o s.sp] ∧ Ctx base sha s F W u ∧
       FlagOut base o t u (subFlags (t.readReg64 rn) (imm.zeroExtend 64)) :=
   step_flags c pc ho code rfl (exec_subs_imm _ _ _ _ _) rfl
+
+theorem step_cmni {t : State} {o : Nat} {rn : Reg} {imm : BitVec 12}
+    (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 o) (ho : Plain o)
+    (code : instrAt o = some (.addSubImm .W64 .ADDS .xzr rn imm false)) :
+    ∃ u, Seg base sha ret t u [pev base o s.sp] ∧ Ctx base sha s F W u ∧
+      FlagOut base o t u (addFlags (t.readReg64 rn) (imm.zeroExtend 64)) :=
+  step_flags c pc ho code rfl (exec_cmn_imm _ _ _ _ _) rfl
 
 /-! ## Branch steps -/
 

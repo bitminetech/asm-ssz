@@ -124,8 +124,8 @@ private theorem c_5e (s : RegisterMachine) (profile : DecodeProfile s) :
   ssz_decode16 (0x4f9d#16) in s under profile
 
 private theorem c_60 (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_value_level s 0x60 (.base (.scalar ⟨.branch .ne 28 31 0xcc, 4⟩)) := by
-  ssz_decode32 (0xdfe1663#32) in s under profile
+    SszDecodeAt Image.ssz_value_level s 0x60 (.base (.scalar ⟨.branch .ne 28 31 0x10c, 4⟩)) := by
+  ssz_decode32 (0x11fe1663#32) in s under profile
 
 private theorem c_64 (s : RegisterMachine) (profile : DecodeProfile s) :
     SszDecodeAt Image.ssz_value_level s 0x64 (.base (.scalar ⟨.load .double 29 11 0x10, 4⟩)) := by
@@ -204,8 +204,8 @@ private theorem c_9a (s : RegisterMachine) (profile : DecodeProfile s) :
   ssz_decode16 (0x8eba#16) in s under profile
 
 private theorem c_9c (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_value_level s 0x9c (.base (.scalar ⟨.jump 0x90, 2⟩)) := by
-  ssz_decode16 (0xa841#16) in s under profile
+    SszDecodeAt Image.ssz_value_level s 0x9c (.base (.scalar ⟨.jump 0xd0, 2⟩)) := by
+  ssz_decode16 (0xa8c1#16) in s under profile
 
 private theorem c_9e (s : RegisterMachine) (profile : DecodeProfile s) :
     SszDecodeAt Image.ssz_value_level s 0x9e (.base (.scalar ⟨.addi 31 0 0x6, 2⟩)) := by
@@ -232,8 +232,8 @@ private theorem c_ae (s : RegisterMachine) (profile : DecodeProfile s) :
   ssz_decode32 (0x3ede93#32) in s under profile
 
 private theorem c_b2 (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_value_level s 0xb2 (.base (.scalar ⟨.jump 0x7a, 2⟩)) := by
-  ssz_decode16 (0xa8ad#16) in s under profile
+    SszDecodeAt Image.ssz_value_level s 0xb2 (.base (.scalar ⟨.jump 0xba, 2⟩)) := by
+  ssz_decode16 (0xa86d#16) in s under profile
 
 private theorem c_b4 (s : RegisterMachine) (profile : DecodeProfile s) :
     SszDecodeAt Image.ssz_value_level s 0xb4 (.base (.scalar ⟨.addi 31 0 0x8, 2⟩)) := by
@@ -277,7 +277,7 @@ def ssz_value_level_part0 : List (Nat × Op) := [
   (0x58, .base (.scalar ⟨.addi 31 0 0x9, 2⟩)),
   (0x5a, .base (.scalar ⟨.branch .eq 28 31 0xbc, 4⟩)),
   (0x5e, .base (.scalar ⟨.addi 31 0 0x7, 2⟩)),
-  (0x60, .base (.scalar ⟨.branch .ne 28 31 0xcc, 4⟩)),
+  (0x60, .base (.scalar ⟨.branch .ne 28 31 0x10c, 4⟩)),
   (0x64, .base (.scalar ⟨.load .double 29 11 0x10, 4⟩)),
   (0x68, .base (.scalar ⟨.load .double 16 10 0x0, 4⟩)),
   (0x6c, .base (.scalar ⟨.addi 17 0 0x48, 4⟩)),
@@ -297,14 +297,14 @@ def ssz_value_level_part0 : List (Nat × Op) := [
   (0x94, .base (.scalar ⟨.store .double 14 13 0x38, 2⟩)),
   (0x96, .base (.scalar ⟨.store .double 30 13 0x30, 4⟩)),
   (0x9a, .base (.scalar ⟨.add 29 0 14, 2⟩)),
-  (0x9c, .base (.scalar ⟨.jump 0x90, 2⟩)),
+  (0x9c, .base (.scalar ⟨.jump 0xd0, 2⟩)),
   (0x9e, .base (.scalar ⟨.addi 31 0 0x6, 2⟩)),
   (0xa0, .base (.scalar ⟨.branch .ne 28 31 0x14, 4⟩)),
   (0xa4, .base (.scalar ⟨.store .double 14 13 0x38, 2⟩)),
   (0xa6, .base (.scalar ⟨.store .double 30 13 0x30, 4⟩)),
   (0xaa, .base (.scalar ⟨.addi 29 14 0x7, 4⟩)),
   (0xae, .base (.scalar ⟨.srli 29 29 3, 4⟩)),
-  (0xb2, .base (.scalar ⟨.jump 0x7a, 2⟩)),
+  (0xb2, .base (.scalar ⟨.jump 0xba, 2⟩)),
   (0xb4, .base (.scalar ⟨.addi 31 0 0x8, 2⟩)),
   (0xb6, .base (.scalar ⟨.branch .ne 28 31 0xa, 4⟩)),
   (0xba, .base (.scalar ⟨.store .double 14 13 0x38, 2⟩))

@@ -38,17 +38,17 @@ theorem routines_inside : ∀ r ∈ Image.routines, r.offset % 2 = 0 ∧
 theorem linked_routines : ∀ rp ∈ linked, rp.1 ∈ Image.routines := by
   intro rp h
   simp only [linked, List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> subst h <;>
+  rcases h with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> subst h <;>
     simp [Image.routines]
 
 theorem linked_decodes : ∀ rp ∈ linked, Decode.Decodes rp.1 rp.2 := by
   intro rp h
   simp only [linked, List.mem_cons, List.not_mem_nil, or_false] at h
-  rcases h with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> subst h
+  rcases h with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> subst h
   exacts [Decode.ssz_encode_value_full, Decode.ssz_serialize_size_full, Decode.ssz_serialize_full,
     Decode.ssz_decode_value_full, Decode.ssz_deserialize_size_full, Decode.ssz_deserialize_full,
     Decode.ssz_hash_pair_full, Decode.ssz_value_level_full, Decode.ssz_child_level_full,
-    Decode.ssz_level_leaf_full, Decode.ssz_level_root_full, Decode.ssz_subtree_root_full,
+    Decode.ssz_level_leaf_full, Decode.ssz_level_root_full, Decode.ssz_subtree_root_full, Decode.ssz_progressive_root_full, Decode.ssz_active_fields_word_full,
     Decode.ssz_hash_tree_root_full, Decode.ssz_get_generalized_index_full,
     Decode.ssz_build_proof_full, Decode.ssz_verify_merkle_proof_full]
 

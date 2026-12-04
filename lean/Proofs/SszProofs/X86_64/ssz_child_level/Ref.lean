@@ -12,11 +12,11 @@ abbrev cs (m : Bytes) (a : Args) : Nat × SlotRef := ChildSlot.childSlot (D m a)
 /-- The walk fields after the call. -/
 abbrev cw (m : Bytes) (a : Args) : Nat × Nat := (childLevel (D m a) m (L m a) (idx m a)).2
 
-/-- The state at label 9 (offset 0xd6). -/
+/-- The state at label 9 (offset 0x113). -/
 structure Ready (e : Env) (m : Bytes) (a : Args) (u : Cpu) : Prop where
   live : u.ms = none
   df : u.flags.df = false
-  rip : u.rip = pcAt e.link 0xd6
+  rip : u.rip = pcAt e.link 0x113
   rsp : u.regs.get .rsp = SP e
   rbx : u.regs.get .rbx = nv a.ctx
   r14 : u.regs.get .r14 = nv a.child

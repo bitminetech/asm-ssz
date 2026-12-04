@@ -31,6 +31,20 @@ def walkEnd (m : Bytes) : Nat → Nat → Nat
   | 0, v => v
   | k + 1, v => walkEnd m k (v + u64At m v)
 
+/-- Positions mode: the index of the first of the records from `i` whose layout position
+(`flags` shifted right by 8) is `idx`; `len` when no record from `i` has it. The records start at
+`base`, 32 bytes each, and the code reads the `flags` word at offset 24 of each. -/
+def posScan (m : Bytes) (base len idx : Nat) (i : Nat) : Nat :=
+  if i < len then (if u64At m (base + 32 * i + 24) / 256 = idx then i else posScan m base len idx (i + 1)) else len
+termination_by len - i
+
+/-- The records that the scan from record `i` reads the `flags` word of (at offset 24). -/
+def posAddrs (m : Bytes) (base len idx : Nat) (i : Nat) : List Nat :=
+  if i < len then
+    (base + 32 * i) :: (if u64At m (base + 32 * i + 24) / 256 = idx then [] else posAddrs m base len idx (i + 1))
+  else []
+termination_by len - i
+
 /-- The public values of one call. -/
 structure Pub where
   sp : Addr
@@ -45,7 +59,15 @@ structure Pub where
   i0 : Nat
   v0 : Nat
   vs : List Nat
-  /-- Fields mode: the element of `level.a`, `ctx.fields`, `ctx.nodes`, the field record. -/
+  /-- Positions mode: the field count of `level.a`, the record the scan stops at (`len` when no
+  record has the position `idx`), and the records whose `flags` word it reads. -/
+  len : Nat
+  hit : Nat
+  ps : List Nat
+  /-- Fields and positions mode: the record is `elem + ridx` of the field table (`ridx` is `idx` in
+  fields mode and `hit` in positions mode); the element of `level.a`, `ctx.fields`, `ctx.nodes`, the
+  field record. -/
+  ridx : Nat
   elem : Nat
   flds : Nat
   nodes : Nat
@@ -69,7 +91,10 @@ def vpOf (m : Bytes) (ctx node p form : Nat) : ssz_value_level.Pub :=
   let ea := ssz_value_level.eAddr nodes elem
   ⟨p, form, kind, ssz, u64At m (node + 56), elem, nodes,
     if ssz_value_level.usesElem form kind ssz then u64At m (ea + 24) else 0,
-    if ssz_value_level.usesElem form kind ssz then u64At m ea else 0⟩
+    if ssz_value_level.usesElem form kind ssz then u64At m ea else 0, u64At m (node + 8), u64At m (ctx + 8)⟩
+
+/-- The callee's public values when there is no callee (the gap exit). -/
+def vpZero : ssz_value_level.Pub := ⟨0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0⟩
 
 section
 variable (m : Bytes) (a : Args)
@@ -88,10 +113,23 @@ def IsF : Prop := (lvOf m a).mode ≠ modeFixed ∧ (lvOf m a).mode ≠ modeVari
 instance : Decidable (IsF m a) := by unfold IsF; infer_instance
 @[irreducible] def elemOf : Nat := if IsF m a then u64At m ((lvOf m a).a + 16) else 0
 @[irreducible] def fldsOf : Nat := if IsF m a then ctxFields m a.ctx else 0
-@[irreducible] def nodesOf : Nat := if IsF m a then ctxNodes m a.ctx else 0
-@[irreducible] def frOf : Nat := fldsOf m a + 32 * (elemOf m a + idxOf m a)
-@[irreducible] def moOf : Nat := if IsF m a then u64At m (frOf m a + 8) else 0
-@[irreducible] def fnodeOf : Nat := if IsF m a then u64At m (frOf m a) else 0
+/-- Positions mode: the leaves are layout positions. -/
+@[irreducible] def lenOf : Nat := if (lvOf m a).mode = modePositions then u64At m ((lvOf m a).a + 8) else 0
+@[irreducible] def hitOf : Nat :=
+  if (lvOf m a).mode = modePositions then posScan m (fldsOf m a + 32 * elemOf m a) (lenOf m a) (idxOf m a) 0 else 0
+@[irreducible] def psOf : List Nat :=
+  if (lvOf m a).mode = modePositions then posAddrs m (fldsOf m a + 32 * elemOf m a) (lenOf m a) (idxOf m a) 0 else []
+@[irreducible] def ridxOf : Nat := if (lvOf m a).mode = modePositions then hitOf m a else idxOf m a
+/-- Positions mode and no record has the position: the code takes the gap exit. -/
+def IsGap : Prop := (lvOf m a).mode = modePositions ∧ hitOf m a = lenOf m a
+instance : Decidable (IsGap m a) := by unfold IsGap; infer_instance
+/-- A record is found (fields mode, or positions mode and the scan stops at a record). -/
+def HasRec : Prop := IsF m a ∧ ¬IsGap m a
+instance : Decidable (HasRec m a) := by unfold HasRec; infer_instance
+@[irreducible] def nodesOf : Nat := if HasRec m a then ctxNodes m a.ctx else 0
+@[irreducible] def frOf : Nat := fldsOf m a + 32 * (elemOf m a + ridxOf m a)
+@[irreducible] def moOf : Nat := if HasRec m a then u64At m (frOf m a + 8) else 0
+@[irreducible] def fnodeOf : Nat := if HasRec m a then u64At m (frOf m a) else 0
 @[irreducible] def nodeOf : Nat := if IsF m a then nodesOf m a + 72 * fnodeOf m a else (lvOf m a).a
 @[irreducible] def sp0Of : Nat :=
   if (lvOf m a).mode = modeFixed then (lvOf m a).b + idxOf m a * (lvOf m a).c
@@ -108,9 +146,10 @@ end
 
 def pubOf (e : Env) (m : Bytes) (a : Args) : Pub :=
   ⟨e.cpu.reg 2, idxOf m a, (lvOf m a).mode, (lvOf m a).a, (lvOf m a).b, (lvOf m a).c, (lvOf m a).walkI,
-    (lvOf m a).walkV, i0Of m a, v0Of m a, vsOf m a, elemOf m a, fldsOf m a, nodesOf m a, moOf m a, fnodeOf m a,
+    (lvOf m a).walkV, i0Of m a, v0Of m a, vsOf m a, lenOf m a, hitOf m a, psOf m a, ridxOf m a, elemOf m a,
+    fldsOf m a, nodesOf m a, moOf m a, fnodeOf m a,
     nodeOf m a, sp0Of m a, sbOf m a, sformOf m a,
-    vpOf m a.ctx (nodeOf m a) (sp0Of m a % 2 ^ 64) (sformOf m a)⟩
+    if IsGap m a then vpZero else vpOf m a.ctx (nodeOf m a) (sp0Of m a % 2 ^ 64) (sformOf m a)⟩
 
 /-! ## Load side conditions -/
 
@@ -126,10 +165,18 @@ structure Safe (m : Bytes) (a : Args) (P : Pub) : Prop where
   walk : P.mode = modeVariable → ∀ x ∈ P.vs, ReadOk m a x
   /-- Fields mode: `level.a`'s element word, the `Ctx` words, the field record. -/
   elem : P.mode ≠ modeFixed → P.mode ≠ modeVariable → ReadOk m a (P.la + 16)
-  ctx0 : P.mode ≠ modeFixed → P.mode ≠ modeVariable → ReadOk m a a.ctx
   ctx8 : P.mode ≠ modeFixed → P.mode ≠ modeVariable → ReadOk m a (a.ctx + 8)
-  fld0 : P.mode ≠ modeFixed → P.mode ≠ modeVariable → ReadOk m a (P.flds + 32 * (P.elem + P.idx))
-  fld8 : P.mode ≠ modeFixed → P.mode ≠ modeVariable → ReadOk m a (P.flds + 32 * (P.elem + P.idx) + 8)
+  /-- Positions mode: the field count word of `level.a`, the table end, and every `flags` word read. -/
+  len : P.mode = modePositions → ReadOk m a (P.la + 8)
+  posEnd : P.mode = modePositions → P.flds + 32 * (P.elem + P.len) < 2 ^ 64
+  scan : P.mode = modePositions → ∀ r ∈ P.ps, ReadOk m a (r + 24)
+  /-- The record's words and `ctx.nodes`: not read in the gap case. -/
+  ctx0 : P.mode ≠ modeFixed → P.mode ≠ modeVariable → ¬(P.mode = modePositions ∧ P.hit = P.len) →
+    ReadOk m a a.ctx
+  fld0 : P.mode ≠ modeFixed → P.mode ≠ modeVariable → ¬(P.mode = modePositions ∧ P.hit = P.len) →
+    ReadOk m a (P.flds + 32 * (P.elem + P.ridx))
+  fld8 : P.mode ≠ modeFixed → P.mode ≠ modeVariable → ¬(P.mode = modePositions ∧ P.hit = P.len) →
+    ReadOk m a (P.flds + 32 * (P.elem + P.ridx) + 8)
 
 /-- The entry assumptions of one run with public values `P`. -/
 structure Good (base : Addr) (e : Env) (m : Bytes) (a : Args) (P : Pub) : Prop where

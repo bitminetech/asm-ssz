@@ -35,6 +35,8 @@ def linked : List (Routine × List (Nat × Op)) := [
   (Image.ssz_level_leaf, Program.ssz_level_leaf),
   (Image.ssz_level_root, Program.ssz_level_root),
   (Image.ssz_subtree_root, Program.ssz_subtree_root),
+  (Image.ssz_progressive_root, Program.ssz_progressive_root),
+  (Image.ssz_active_fields_word, Program.ssz_active_fields_word),
   (Image.ssz_hash_tree_root, Program.ssz_hash_tree_root),
   (Image.ssz_get_generalized_index, Program.ssz_get_generalized_index),
   (Image.ssz_build_proof, Program.ssz_build_proof),

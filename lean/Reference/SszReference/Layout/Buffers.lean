@@ -174,8 +174,29 @@ def modePacked : Nat := 0
 def modeFixed : Nat := 1
 def modeVariable : Nat := 2
 def modeFields : Nat := 3
+/-- `SSZ_MODE_POSITIONS`: the leaves are the layout positions of a progressive container. -/
+def modePositions : Nat := 4
+
+/-- `SSZ_MIXIN_NONE`, `SSZ_MIXIN_LENGTH`, `SSZ_MIXIN_ACTIVE_FIELDS`. -/
+def mixinNone : Nat := 0
+def mixinLength : Nat := 1
+def mixinActiveFields : Nat := 2
+
+/-- `SSZ_DEPTH_SPINE`: the `Level.depth` of a progressive spine (`depthFor SSZ_CHUNKS_SPINE`). -/
+def depthSpine : Nat := 64
+
+/-- `SSZ_CHUNKS_SPINE`: the `TypeNode.chunks` of a progressive type, 2^64 − 1. -/
+def chunksSpine : Nat := 2 ^ 64 - 1
+
+/-- `SSZ_FIELD_POSITION_SHIFT`: the layout position of a progressive container field sits
+in bits 8 and up of `TypeField.flags`. -/
+def fieldPositionShift : Nat := 8
 
 def levelSize : Nat := 96
+
+/-- A `Level` of all zero fields. `ssz_child_level` writes no child at a gap; the reference
+`childLevel` gives this level there, and no caller reads it. -/
+def emptyLevel : Level := ⟨0, 0, 0, 0, 0, 0, 0, 0, 0, 0⟩
 
 def levelAt (m : Memory) (a : Nat) : Level :=
   ⟨u64At m a, u64At m (a + 8), u64At m (a + 16), u64At m (a + 24), u64At m (a + 32),

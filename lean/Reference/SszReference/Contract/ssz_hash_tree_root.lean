@@ -63,8 +63,8 @@ def spec : Spec Args where
   result := result
   sufficient := sufficient
   secret := fun _ _ _ => False
-  callees := ["ssz_value_level", "ssz_level_root", "ssz_subtree_root", "ssz_hash_pair",
-    "ssz_level_leaf", "ssz_child_level", "crypto_sha256"]
+  callees := ["ssz_value_level", "ssz_level_root", "ssz_subtree_root", "ssz_progressive_root",
+    "ssz_active_fields_word", "ssz_hash_pair", "ssz_level_leaf", "ssz_child_level", "crypto_sha256"]
   stackBound isa _ _ := hashTreeRootStack isa
 
 theorem reference_error_ne (m : Memory) (a : Args) (c : Nat) (h : reference m a = .error c) :

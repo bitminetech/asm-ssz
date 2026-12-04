@@ -57,9 +57,9 @@ theorem empty_subtree (leaf : Nat → ByteArray) (d : Nat) : subtreeWith leaf 0 
 theorem mixIn_eq_hashPair (r w : ByteArray) : mixIn r w = hashPair r w := rfl
 
 theorem empty_level_root (D : Descriptor) (m : Memory) (fuel : Nat) (L : Level)
-    (hc : L.count = 0) (hm : L.mixin = 1) (hl : L.length = 0) :
+    (hc : L.count = 0) (hm : L.mixin = 1) (hl : L.length = 0) (hd : L.depth ≠ depthSpine) :
     levelRoot D m (fuel + 1) L = mixIn (zeroSubtree L.depth) (lengthWord 0) := by
-  rw [levelRoot_succ, if_pos hm, hl, mixIn_eq_hashPair]
+  rw [levelRoot_succ_of_ne_spine D m fuel L hd (by omega), if_pos hm, hl, mixIn_eq_hashPair]
   unfold Ssz.Reference.subtreeRoot
   rw [hc, empty_subtree]
 

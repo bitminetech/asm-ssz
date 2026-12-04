@@ -54,7 +54,7 @@ theorem inlv_len (a : Args) (P : Pub) (r : Nat) (m : Bytes) : InLevel a.level (W
   inLevel_app (inlv_pro a P) (by inlv)
 
 theorem part4 (r : Nat) (t1 : Bytes → Addr) (hk : P.kind = 4) :
-    RunB base a P 0x116 (fun _ => Wpro a P) (view21 a P r t1) 0x1bc (Wlen a P r)
+    RunB base a P 0x116 (fun _ => Wpro a P) (view21 a P r t1) 0x1fc (Wlen a P r)
       (fun m => regsOf ((29, ofN (u64At m (r + 8))) :: (5, ofN (u64At m r) + t1 m) :: fixL a)) 9 := by
   refine RunB.congrW (RunB.ofQ (fun e m g => by
     have L := pub_lt g
@@ -70,11 +70,11 @@ theorem part4 (r : Nat) (t1 : Bytes → Addr) (hk : P.kind = 4) :
       (q2 (store at_94 (by img) (by decide) rfl rfl l1 c1) q1')).trans
       (q2 (store at_96 (by img) (by decide) rfl rfl l2 c2) q2')).trans
       ((q1 (mvR at_9a (by img) (by decide) rfl (by decide) rfl)).trans
-      (q1 (jumpR (T := 0x1bc) at_9c (by img) (by decide) (by decide))))) ?_
+      (q1 (jumpR (T := 0x1fc) at_9c (by img) (by decide) (by decide))))) ?_
     unfold view21 fixL; wk) (le_refl _)) (by funext m; simp [Wlen])
 
 theorem part6 (r : Nat) (t1 : Bytes → Addr) (hk : P.kind = 6) :
-    RunB base a P 0x116 (fun _ => Wpro a P) (view21 a P r t1) 0x1bc (Wlen a P r)
+    RunB base a P 0x116 (fun _ => Wpro a P) (view21 a P r t1) 0x1fc (Wlen a P r)
       (fun m => regsOf ((29, (ofN (u64At m (r + 8)) + 0x7) >>> (3 : BitVec 6).toNat) ::
         (5, ofN (u64At m r) + t1 m) :: fixL a)) 12 := by
   refine RunB.congrW (RunB.ofQ (fun e m g => by
@@ -95,7 +95,7 @@ theorem part6 (r : Nat) (t1 : Bytes → Addr) (hk : P.kind = 6) :
       ((q2 (store at_a6 (by img) (by decide) rfl rfl l2 c2) q2').trans
       ((q1 (addiR at_aa (by img) (by decide) rfl (by decide) rfl)).trans
       ((q1 (srliR at_ae (by img) (by decide) rfl (by decide) rfl)).trans
-      (q1 (jumpR (T := 0x1bc) at_b2 (by img) (by decide) (by decide)))))))) ?_
+      (q1 (jumpR (T := 0x1fc) at_b2 (by img) (by decide) (by decide)))))))) ?_
     unfold view21 fixL; wk) (le_refl _)) (by funext m; simp [Wlen])
 
 /-- The view at label 23: `a4` the count, `t0` the start. -/

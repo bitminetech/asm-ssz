@@ -106,11 +106,17 @@ theorem cat_assoc (A I R : Nat) (hI : 1 ≤ I) (hR : 1 ≤ R) : cat (cat A I) R 
 
 /-! ## The u64 index and its overflow flag -/
 
-/-- The register `x` and flag `o` track the exact index `A`. -/
-def Rel (x : Nat) (o : Bool) (A : Nat) : Prop := x = A % 2 ^ 64 ∧ o = decide (2 ^ 64 ≤ A)
+/-- The register `x` and flag `o` track the exact index `A`, with every wrap kept. -/
+def RelX (x : Nat) (o : Bool) (A : Nat) : Prop := x = A % 2 ^ 64 ∧ o = decide (2 ^ 64 ≤ A)
 
-theorem rel_shift (x : Nat) (o : Bool) (A c t : Nat) (h : Rel x o A) (hc : c < 2 ^ t) (ht : t ≤ 64) :
-    Rel (if t = 0 then x else (x <<< t) % 2 ^ 64 ||| c)
+/-- The register `x` and flag `o` stand for the exact index `A`: either the register holds
+`A` mod 2^64 and the flag says whether `A` needs 64 bits, or the flag is set and `A` needs
+more than 64 bits. In the second case the register holds anything: a spine turn leaves it
+unchanged once the flag is set, and the flag makes the walk refuse at its end. -/
+def Rel (x : Nat) (o : Bool) (A : Nat) : Prop := RelX x o A ∨ (o = true ∧ 2 ^ 64 ≤ A)
+
+theorem relx_shift (x : Nat) (o : Bool) (A c t : Nat) (h : RelX x o A) (hc : c < 2 ^ t) (ht : t ≤ 64) :
+    RelX (if t = 0 then x else (x <<< t) % 2 ^ 64 ||| c)
       (if t = 0 then o else o || decide (x >>> (64 - t) ≠ 0)) (A * 2 ^ t + c) := by
   obtain ⟨hx, ho⟩ := h
   by_cases h0 : t = 0
@@ -159,9 +165,9 @@ theorem rel_shift (x : Nat) (o : Bool) (A c t : Nat) (h : Rel x o A) (hc : c < 2
         have hd : A / P = 0 := Nat.div_eq_of_lt (by omega)
         simp [hd, show ¬P * Q ≤ A * Q + c by omega]
 
-theorem rel_double (x : Nat) (o : Bool) (A : Nat) (h : Rel x o A) :
-    Rel (x * 2 % 2 ^ 64) (o || decide (2 ^ 63 ≤ x)) (A * 2) := by
-  have := rel_shift x o A 0 1 h (by decide) (by decide)
+theorem relx_double (x : Nat) (o : Bool) (A : Nat) (h : RelX x o A) :
+    RelX (x * 2 % 2 ^ 64) (o || decide (2 ^ 63 ≤ x)) (A * 2) := by
+  have := relx_shift x o A 0 1 h (by decide) (by decide)
   simp only [show (1 : Nat) ≠ 0 by decide, if_false, Nat.pow_one, Nat.add_zero, Nat.or_zero] at this
   rw [Nat.shiftLeft_eq, Nat.pow_one, Nat.shiftRight_eq_div_pow] at this
   obtain ⟨h1, h2⟩ := this
@@ -175,14 +181,48 @@ theorem rel_double (x : Nat) (o : Bool) (A : Nat) (h : Rel x o A) :
   · have : x / 2 ^ 63 = 0 := Nat.div_eq_of_lt (by omega)
     simp [hx, this]
 
-theorem rel_double_one (x : Nat) (o : Bool) (A : Nat) (h : Rel x o A) :
-    Rel (x * 2 % 2 ^ 64 + 1) (o || decide (2 ^ 63 ≤ x)) (A * 2 + 1) := by
-  obtain ⟨h1, h2⟩ := rel_double x o A h
+theorem relx_double_one (x : Nat) (o : Bool) (A : Nat) (h : RelX x o A) :
+    RelX (x * 2 % 2 ^ 64 + 1) (o || decide (2 ^ 63 ≤ x)) (A * 2 + 1) := by
+  obtain ⟨h1, h2⟩ := relx_double x o A h
   refine ⟨?_, ?_⟩
   · rw [h1]; omega
   · rw [h2]
     by_cases hA : 2 ^ 64 ≤ A * 2
     · simp [hA, show 2 ^ 64 ≤ A * 2 + 1 by omega]
     · simp [hA, show ¬2 ^ 64 ≤ A * 2 + 1 by omega]
+
+/-- Once the flag stands for an index above 2^64, every later index of the walk is above 2^64. -/
+theorem rel_big_shift (o : Bool) (x A c t : Nat) (h : o = true ∧ 2 ^ 64 ≤ A) :
+    o = true ∧ 2 ^ 64 ≤ A * 2 ^ t + c := by
+  refine ⟨h.1, ?_⟩
+  have := Nat.le_mul_of_pos_right A (Nat.two_pow_pos t)
+  omega
+
+theorem rel_shift (x : Nat) (o : Bool) (A c t : Nat) (h : Rel x o A) (hc : c < 2 ^ t) (ht : t ≤ 64) :
+    Rel (if t = 0 then x else (x <<< t) % 2 ^ 64 ||| c)
+      (if t = 0 then o else o || decide (x >>> (64 - t) ≠ 0)) (A * 2 ^ t + c) := by
+  rcases h with h | h
+  · exact Or.inl (relx_shift x o A c t h hc ht)
+  · right
+    obtain ⟨ho, hA⟩ := h
+    subst ho
+    refine ⟨?_, (rel_big_shift true x A c t ⟨rfl, hA⟩).2⟩
+    split <;> simp
+
+theorem rel_double (x : Nat) (o : Bool) (A : Nat) (h : Rel x o A) :
+    Rel (x * 2 % 2 ^ 64) (o || decide (2 ^ 63 ≤ x)) (A * 2) := by
+  rcases h with h | ⟨ho, hA⟩
+  · exact Or.inl (relx_double x o A h)
+  · right
+    subst ho
+    refine ⟨by simp, by omega⟩
+
+theorem rel_double_one (x : Nat) (o : Bool) (A : Nat) (h : Rel x o A) :
+    Rel (x * 2 % 2 ^ 64 + 1) (o || decide (2 ^ 63 ≤ x)) (A * 2 + 1) := by
+  rcases h with h | ⟨ho, hA⟩
+  · exact Or.inl (relx_double_one x o A h)
+  · right
+    subst ho
+    refine ⟨by simp, by omega⟩
 
 end Ssz.Proofs.Reference.GindexArith

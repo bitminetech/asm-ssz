@@ -17,84 +17,81 @@ namespace Ssz.Proofs.Reference.BuildProofWalk
 
 open Crypto.Baseline Ssz.Layout Ssz.Reference EthLib.Serialization.Ssz
 
-/-- The tree part of one level of `proofLevels` (labels 35 to 38). -/
-def treePart (D : Descriptor) (m : Memory) (fuel : Nat) (L : Level) (index t : Nat) : Except Nat (List ByteArray) :=
-  let r := treeLoop (subtreeRoot D m (valueFuel D) L) index t L.depth 0 0 []
-  if t ≤ L.depth then .ok r.2
-  else match fuel with
-    | 0 => .error noCode
-    | f + 1 =>
-      if L.mode = modePacked then .error Status.PATH_INTO_PACKED
-      else if L.count ≤ r.1 then .error Status.PATH_INTO_GAP
-      else (proofLevels D m f (childLevelWalk D m L r.1).1 index (t - L.depth)).map (r.2 ++ ·)
-
-theorem proofLevels_unfold (D : Descriptor) (m : Memory) (fuel : Nat) (L : Level) (index t : Nat) :
-    proofLevels D m fuel L index t =
-      if t = 0 then .ok []
-      else if L.mixin ≠ 0 then
-        if idxBit index (t - 1) = 1 then
-          if t - 1 ≠ 0 then .error Status.PATH_INTO_MIXIN
-          else .ok [subtreeRoot D m (valueFuel D) L 0 L.depth]
-        else (treePart D m fuel L index (t - 1)).map (lengthWord L.length :: ·)
-      else treePart D m fuel L index t := by
-  rw [proofLevels]; rfl
-
-theorem childLevel_mixin (D : Descriptor) (m : Memory) (L : Level) (k : Nat) : (childLevel D m L k).1.mixin ≤ 1 := by
-  unfold childLevel
-  split
-  · exact (LevelWalk.valueLevel_mixin _ _ _ _).1
-  split
-  · exact (LevelWalk.valueLevel_mixin _ _ _ _).1
-  · exact (LevelWalk.valueLevel_mixin _ _ _ _).1
-
 /-- The statement of `levels_eq` at one fuel. -/
 def LevelsEq (D : Descriptor) (m : Memory) (fuel : Nat) : Prop :=
-  ∀ L index t, L.mixin ≤ 1 → proofLevels D m fuel L index t = (walkLevel D m fuel L index t).map List.reverse
+  ∀ L index t, proofLevels D m fuel L index t = (walkLevel D m fuel L index t).map List.reverse
 
-theorem treePart_eq (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (m : Memory) (fuel : Nat)
-    (hprev : ∀ f, fuel = f + 1 → LevelsEq D m f) (L : Level) (index t : Nat) :
-    treePart D m fuel L index t =
-      if t ≤ L.depth then .ok (treeLoop (subtreeRoot D m (valueFuel D) L) index t L.depth 0 0 []).2
-      else leafPart D m fuel L index (t - L.depth)
-        (treeLoop (subtreeRoot D m (valueFuel D) L) index t L.depth 0 0 []).1
-        (treeLoop (subtreeRoot D m (valueFuel D) L) index t L.depth 0 0 []).2 := by
-  unfold treePart
+theorem proofTree_eq (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (m : Memory) (fuel : Nat)
+    (hprev : ∀ f, fuel = f + 1 → LevelsEq D m f) (L : Level) (index t base TD : Nat) :
+    proofTree D m fuel L index t base TD = (walkTree D m fuel L index t base TD).map List.reverse := by
+  have h := tree_eq D m fuel L index t TD base TD 0 0 [] (by omega) (by omega)
+  simp only [Nat.sub_zero, Nat.zero_mul, Nat.add_zero, List.nil_append] at h
+  rw [show (walkTree D m fuel L index t base TD).map List.reverse =
+    (walkTree D m fuel L index t base TD).map (fun l => l.reverse) from rfl, h]
+  unfold proofTree
   dsimp only
-  split
-  · rfl
-  cases fuel with
-  | zero => rfl
-  | succ f =>
-    simp only [leafPart]
-    split
-    · rfl
-    split
-    · rfl
-    rw [ValueLevelWalk.childLevelWalk_eq D hk, hprev f rfl _ _ _ (childLevel_mixin D m L _), map_map]
-    rfl
+  by_cases hle : t ≤ TD
+  · rw [if_pos hle, if_pos hle]
+  · rw [if_neg hle, if_neg hle]
+    cases fuel with
+    | zero => rfl
+    | succ f =>
+      simp only [leafPart]
+      split; · rfl
+      split; · rfl
+      split; · rfl
+      rw [ValueLevelWalk.childLevelWalk_eq D hk, hprev f rfl, map_map]
+      rfl
 
-theorem level_step (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (m : Memory) (fuel : Nat)
-    (hprev : ∀ f, fuel = f + 1 → LevelsEq D m f) : LevelsEq D m fuel := by
-  intro L index t hmix
-  rw [proofLevels_unfold, walkLevel]
-  have key : ∀ T, (walkTree D m fuel L index T 0 L.depth).map List.reverse = treePart D m fuel L index T := by
-    intro T
-    have h := tree_eq D m fuel L index T L.depth L.depth 0 0 [] (by omega) (by omega)
-    simp only [Nat.sub_zero, Nat.zero_mul, List.nil_append] at h
-    rw [treePart_eq D hk m fuel hprev, ← h]
-  by_cases h0 : t = 0
-  · simp [h0, Except.map]
-  rw [if_neg h0, if_neg h0]
-  by_cases hm : L.mixin = 1
-  · rw [if_pos (show L.mixin ≠ 0 by omega), if_pos hm]
-    by_cases hr : turnRight index (t - 1) = true
-    · rw [if_pos ((idxBit_one _ _).mpr hr), if_pos hr]
-      split <;> rfl
-    · rw [if_neg (fun h => hr ((idxBit_one _ _).mp h)), if_neg hr, ← key, map_map, map_map]
+theorem proofSpine_eq (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (m : Memory) (fuel : Nat)
+    (hprev : ∀ f, fuel = f + 1 → LevelsEq D m f) (L : Level) (index : Nat) :
+    ∀ t lo d, proofSpine D m fuel L index t lo d = (walkSpine D m fuel L index t lo d).map List.reverse := by
+  intro t
+  induction t with
+  | zero => intro lo d; rw [proofSpine, walkSpine]; rfl
+  | succ t ih =>
+    intro lo d
+    rw [proofSpine, walkSpine]
+    by_cases hc : L.count ≤ lo
+    · rw [if_pos hc, if_pos hc]; rfl
+    rw [if_neg hc, if_neg hc]
+    by_cases hr : turnRight index t = true
+    · rw [if_pos ((idxBit_one _ _).mpr hr), if_pos hr, ih, map_map, map_map]
       apply map_congr
       intro l
       simp
-  · rw [if_neg (show ¬L.mixin ≠ 0 by omega), if_neg hm, key]
+    · rw [if_neg (fun h => hr ((idxBit_one _ _).mp h)), if_neg hr, proofTree_eq D hk m fuel hprev, map_map,
+        map_map]
+      apply map_congr
+      intro l
+      simp
+
+theorem proofData_eq (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (m : Memory) (fuel : Nat)
+    (hprev : ∀ f, fuel = f + 1 → LevelsEq D m f) (L : Level) (index t : Nat) :
+    proofData D m fuel L index t = (walkData D m fuel L index t).map List.reverse := by
+  rw [proofData, walkData]
+  by_cases hd : L.depth = depthSpine
+  · rw [if_pos hd, if_pos hd]; exact proofSpine_eq D hk m fuel hprev L index _ _ _
+  · rw [if_neg hd, if_neg hd]; exact proofTree_eq D hk m fuel hprev L index _ _ _
+
+theorem level_step (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (m : Memory) (fuel : Nat)
+    (hprev : ∀ f, fuel = f + 1 → LevelsEq D m f) : LevelsEq D m fuel := by
+  intro L index t
+  rw [proofLevels, walkLevel]
+  by_cases h0 : t = 0
+  · simp [h0, Except.map]
+  rw [if_neg h0, if_neg h0]
+  by_cases hm : L.mixin ≠ mixinNone
+  · rw [if_pos hm, if_pos hm]
+    by_cases hr : turnRight index (t - 1) = true
+    · rw [if_pos ((idxBit_one _ _).mpr hr), if_pos hr]
+      split <;> rfl
+    · rw [if_neg (fun h => hr ((idxBit_one _ _).mp h)), if_neg hr, proofData_eq D hk m fuel hprev, map_map,
+        map_map]
+      apply map_congr
+      intro l
+      simp
+  · rw [if_neg hm, if_neg hm, proofData_eq D hk m fuel hprev]
 
 theorem levels_eq (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (m : Memory) : ∀ fuel, LevelsEq D m fuel := by
   intro fuel
@@ -105,7 +102,7 @@ theorem levels_eq (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (m : Memor
 /-- The loop-level reference of `ssz_build_proof` is `buildProofL0` when `walkLevel`'s
 nodes number floor(log2 index). -/
 theorem buildProofWalk_eq (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (m : Memory) (L : Level)
-    (hmix : L.mixin ≤ 1) (index : Nat) (scratchOk : Bool) (branchSize : Nat)
+    (index : Nat) (scratchOk : Bool) (branchSize : Nat)
     (hlen : ∀ nodes, walkLevel D m (valueFuel D) L index (Nat.log2 index) = .ok nodes →
       nodes.length = Nat.log2 index) :
     buildProofWalk D m L index scratchOk branchSize = buildProofL0 D m L index scratchOk branchSize := by
@@ -113,7 +110,7 @@ theorem buildProofWalk_eq (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (m
   split; · rfl
   split; · rfl
   split; · rfl
-  rw [levels_eq D hk m _ L index _ hmix]
+  rw [levels_eq D hk m _ L index _]
   cases hw : walkLevel D m (valueFuel D) L index (Nat.log2 index) with
   | error c => rfl
   | ok nodes =>
@@ -166,7 +163,7 @@ theorem result_iff_walk (m : Memory) (a : Args) (status : Nat) (m' : Memory) (he
     dsimp only
     rw [← ProofBuild.buildProof_composes m a.type a.value desc v hv hval hd]
     by_cases h2 : 2 ≤ index m a
-    · exact buildProofWalk_eq _ hk m _ (LevelWalk.valueLevel_mixin _ _ _ _).1 _ _ _
+    · exact buildProofWalk_eq _ hk m _ _ _ _
         (walk_length m a.type a.value desc v hv hval hd _ h2)
     · unfold buildProofWalk buildProofL0
       by_cases h0 : index m a = 0

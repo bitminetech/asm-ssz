@@ -152,7 +152,7 @@ theorem place9 (base : Addr) (a : Args) (P : Pub) (hf : P.form = 0) (hs : P.ssz 
 /-- Label 10, a fixed-size type that is neither a container nor a vector: to label 50. -/
 theorem placeB (base : Addr) (a : Args) (P : Pub) (hf : P.form = 0) (hs : P.ssz ≠ 0) (hk : P.kind ≠ 9)
     (hv : P.kind ≠ 7) :
-    RunB base a P 0xd0 (fun _ => Wpro a P) (viewD a P) 0x1bc (fun _ => Wpro a P)
+    RunB base a P 0xd0 (fun _ => Wpro a P) (viewD a P) 0x1fc (fun _ => Wpro a P)
       (fun _ => regsOf ((29, ofN P.ssz) :: (5, ofN P.p) :: fixL a)) 7 := by
   exact RunB.ofQ (fun e m g => by
     have L := pub_lt g
@@ -167,7 +167,7 @@ theorem placeB (base : Addr) (a : Args) (P : Pub) (hf : P.form = 0) (hs : P.ssz 
       (q1 (brF at_5a (by img) (by decide) rfl rfl
         (by rw [tk_eq' L.2.2.1]; simpa using hk)))).trans
       (q1 (liR at_5e (by img) (by decide) rfl (by decide)))).trans
-      (q1 (brT (T := 0x1bc) at_60 (by img) (by decide) rfl rfl
+      (q1 (brT (T := 0x1fc) at_60 (by img) (by decide) rfl rfl
         (by rw [tk_ne' L.2.2.1]; simpa using hv) (by decide)))) ?_
     unfold viewD fixL; wk) (le_refl _)
 

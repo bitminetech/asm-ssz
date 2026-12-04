@@ -95,10 +95,12 @@ theorem child_level : Disciplined Program.ssz_child_level 128 = true := by decid
 theorem level_leaf : Disciplined Program.ssz_level_leaf 96 = true := by decide +kernel
 theorem level_root : Disciplined Program.ssz_level_root 144 = true := by decide +kernel
 theorem subtree_root : Disciplined Program.ssz_subtree_root 128 = true := by decide +kernel
+theorem progressive_root : Disciplined Program.ssz_progressive_root 144 = true := by decide +kernel
+theorem active_fields_word : Disciplined Program.ssz_active_fields_word 0 = true := by decide +kernel
 theorem hash_tree_root : Disciplined Program.ssz_hash_tree_root 128 = true := by decide +kernel
 theorem get_generalized_index : Disciplined Program.ssz_get_generalized_index 96 = true := by
   decide +kernel
-theorem build_proof : Disciplined Program.ssz_build_proof 192 = true := by decide +kernel
+theorem build_proof : Disciplined Program.ssz_build_proof 208 = true := by decide +kernel
 theorem verify_merkle_proof : Disciplined Program.ssz_verify_merkle_proof 224 = true := by
   decide +kernel
 

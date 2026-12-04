@@ -1,5 +1,6 @@
 import SszReference.Contract.Common
 import SszReference.Reference.Merkle
+import SszReference.Progressive.Spine
 
 /-!
 Entry conditions shared by the L0 helpers.
@@ -128,16 +129,34 @@ def ApartFromShared (m : Memory) (ctx d : Nat) (w n : Nat) : Prop :=
 def ApartFromValue (D : Descriptor) (m : Memory) (i : Nat) (s : SlotRef) (w n : Nat) : Prop :=
   ∀ p : Address, slotSpan D m i s p → ¬Within w n p
 
+/-- A range inside spine level `k` of a level of depth `SSZ_DEPTH_SPINE` (merkleization.md,
+Type `Range`): `depth` is at most `2 k`, `lo` is `spineLo k` plus a multiple of `2 ^ depth`, and
+the range ends within level `k`, which holds the `4 ^ k` leaves from `spineLo k = (4 ^ k - 1) / 3`
+on. A spine level has `k` at most 32 (the leaf count is below 2^64). -/
+def InSpineLevel (lo depth k : Nat) : Prop :=
+  k ≤ 32 ∧ depth ≤ 2 * k ∧ spineLo k ≤ lo ∧ lo + 2 ^ depth ≤ spineLo (k + 1) ∧
+    (lo - spineLo k) % 2 ^ depth = 0
+
+/-- The start of a range of `ssz_subtree_root` (Type `Range`): aligned to its depth, or, for a level
+of depth `SSZ_DEPTH_SPINE`, inside one spine level. The depth is at most that of the level, as
+before. -/
+def RangeStart (levelDepth lo depth : Nat) : Prop :=
+  lo % 2 ^ depth = 0 ∨ (levelDepth = depthSpine ∧ ∃ k, InSpineLevel lo depth k)
+
+/-- The range of `ssz_progressive_root` (Type `Range`): spine level `k` itself, `depth` = `2 k`
+and `lo` = `(4 ^ k - 1) / 3`, for some `k` from 0 to 32. -/
+def SpineStart (lo depth : Nat) : Prop := ∃ k, k ≤ 32 ∧ depth = 2 * k ∧ lo = spineLo k
+
 /-! Stack bounds of the recursive helpers (merkleization.md, Limits).
 
-One recursion step runs `ssz_level_root`, `ssz_subtree_root` and
+One recursion step runs `ssz_level_root`, `ssz_progressive_root`, `ssz_subtree_root` and
 `ssz_level_leaf` once each; the deepest step ends in `ssz_hash_pair` or
 `ssz_child_level`. A type has at most 12 levels, so 12 steps bound the depth. -/
 
 def cycleFrame : Isa → Nat
-  | .x86_64 => 112 + 128 + 64
-  | .arm64 => 144 + 128 + 96
-  | .riscv64 => 144 + 128 + 96
+  | .x86_64 => 112 + 128 + 128 + 64
+  | .arm64 => 144 + 144 + 128 + 96
+  | .riscv64 => 144 + 144 + 128 + 96
 
 def deepestCall : Isa → Nat
   | .x86_64 => max 104 576

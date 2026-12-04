@@ -33,7 +33,7 @@ theorem mode_cases : (L m a).mode = modeFixed ∨ (L m a).mode = modeVariable �
 
 /-- The whole run up to the `ret`. -/
 theorem to_ret : ∃ tr W f n, Piece e m a e.cpu W tr n ∧ n ≤ 109 + 5 * idx m a ∧ After e m a f ∧
-    W.ms = none ∧ W.rip = pcAt e.link 0xf4 ∧ W.regs.get .rsp = e.cpu.regs.get .rsp ∧
+    W.ms = none ∧ W.rip = pcAt e.link 0x131 ∧ W.regs.get .rsp = e.cpu.regs.get .rsp ∧
     (∀ g ∈ calleeSaved, W.regs.get g = e.cpu.regs.get g) ∧ W.regs.get .rax = 0 ∧ W.mem = f.mem := by
   obtain ⟨tr0, u0, p0, hd, mem0, pc0, rax0, ne0⟩ := h.head
   have ready : ∃ n tr u, n ≤ 18 + 5 * idx m a ∧ Piece e m a u0 u tr n ∧ Ready e m a u := by
@@ -61,7 +61,7 @@ theorem equal : spec.Equal .x86_64 stepBound machine := by
   have stR : X86.step retI W = _ := ret_step W lW 1 (by rw [ra]; exact h.adm.returnCanonical)
   have tW : TextLoaded e.link W.mem := by rw [mW]; exact hf.text
   have run : Ssz.X86_64.Run e.link e.cpu (tr ++ [(W.rip, retI)]) (X86.step retI W) :=
-    P.run.append (one_run e.link 0xf4 retI l244 W pW lW tW)
+    P.run.append (one_run e.link 0x131 retI l305 W pW lW tW)
   have cl : closes 0 (tr ++ [(W.rip, retI)]) = true := by rw [P.closes 0 _]; rfl
   have finmem : (X86.step retI W).mem = f.mem := by rw [stR]; exact mW
   have finrax : (X86.step retI W).regs.get .rax = 0 := by

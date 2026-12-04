@@ -17,8 +17,9 @@ theorem pub_node {m : Bytes} {a : Args} :
     (pubOf m a).kind = (nodeAt m a.node).kind ∧ (pubOf m a).ssz = (nodeAt m a.node).sszSize ∧
       (pubOf m a).chunks = (nodeAt m a.node).chunks ∧ (pubOf m a).elem = (nodeAt m a.node).element ∧
       (pubOf m a).p = (slotRef m a).p ∧ (pubOf m a).form = (slotRef m a).form ∧
-      (pubOf m a).nodes = ctxNodes m a.ctx := by
-  unfold pubOf; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+      (pubOf m a).nodes = ctxNodes m a.ctx ∧ (pubOf m a).len = (nodeAt m a.node).length ∧
+      (pubOf m a).flds = ctxFields m a.ctx := by
+  unfold pubOf; exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 /-- The kinds that read the element node are a vector or a list. -/
 theorem elem_kind {m : Bytes} {a : Args} {i : Nat} (ent : entry m a) (F : DFacts m a i)
@@ -27,7 +28,7 @@ theorem elem_kind {m : Bytes} {a : Args} {i : Nat} (ent : entry m a) (F : DFacts
   have sv := ent.2.2.2.2.1
   rw [nodeIndex_eq F] at sv
   have hf := sv_facts (node_eq F) sv.2.1
-  obtain ⟨pk, ps, -, -, -, pf, -⟩ := pub_node (m := m) (a := a)
+  obtain ⟨pk, ps, -, -, -, pf, -, -, -⟩ := pub_node (m := m) (a := a)
   unfold usesElem at hu
   rw [pk, ps, pf] at hu
   split at hu
@@ -47,7 +48,7 @@ theorem safe {m : Bytes} {a : Args} (ent : entry m a) : Safe m a (pubOf m a) := 
   rw [nodeIndex_eq F] at sv
   have hn := node_eq F
   have hf := sv_facts hn sv.2.1
-  obtain ⟨pk, ps, -, pe, pp, pf, pn⟩ := pub_node (m := m) (a := a)
+  obtain ⟨pk, ps, pc, pe, pp, pf, pn, pl, pfl⟩ := pub_node (m := m) (a := a)
   have rn : ∀ k, k ≤ 64 → k % 8 = 0 → ReadSafe m a (a.node + k) := fun k hk hk8 => by
     have := rs_node ent F F.hi hk hk8; rwa [← F.node] at this
   have lvA := ent.2.2.2.2.2.1
@@ -74,7 +75,15 @@ theorem safe {m : Bytes} {a : Args} (ent : entry m a) : Safe m a (pubOf m a) := 
   refine ⟨by simpa using rs_slot ent (k := 0) (by decide) (by decide), rs_slot ent (by decide) (by decide),
     rs_slot ent (by decide) (by decide), by simpa using rn 0 (by decide) (by decide),
     rn 8 (by decide) (by decide), rn 16 (by decide) (by decide), rn 24 (by decide) (by decide),
-    rn 56 (by decide) (by decide), rs_ctx ent F, ?_, ?_, ?_, lvA, lvF⟩
+    rn 56 (by decide) (by decide), (by simpa using rs_ctx ent F (k := 0) (by decide) (by decide)), rs_ctx ent F (k := 8) (by decide) (by decide), ?_, ?_, ?_, ?_, lvA, lvF⟩
+  · -- a progressive container: the `flags` word of its last field record
+    intro hk9 hs
+    rw [pk] at hk9
+    obtain ⟨hlen, hend⟩ := (F.all i F.hi).container_fields hn (by rw [hk9]; rfl)
+    obtain ⟨hfit, hrs⟩ := rs_lastFlag ent F hlen hend
+    unfold lastFlag
+    rw [pl, pe, pfl, F.fields]
+    exact ⟨by omega, hfit, hrs⟩
   · -- a nested value: the `PartRef` at `p + 8` lies inside its `size` bytes
     intro hf0 hk9
     rw [pf] at hf0; rw [pk] at hk9

@@ -14,10 +14,11 @@ theorem trTop_congr (r₁ r₂ : Nat → Nat) (ctx node slot lv : Nat) (sp : Val
     (eF : r₁ (slot + 16) = r₂ (slot + 16)) (eP : r₁ slot = r₂ slot) (eK : r₁ node = r₂ node)
     (eC : r₁ (node + 56) = r₂ (node + 56)) (eS : r₁ (node + 24) = r₂ (node + 24))
     (tp : trPart r₁ lv node ctx sp = trPart r₂ lv node ctx sp)
+    (tl : trL40 r₁ lv node ctx sp = trL40 r₂ lv node ctx sp)
     (t30 : r₁ node = 7 → tr30 r₁ lv (r₁ (node + 16) * 72 + r₁ ctx) sp = tr30 r₂ lv (r₂ (node + 16) * 72 + r₂ ctx) sp) :
     trTop r₁ ctx node slot lv sp = trTop r₂ ctx node slot lv sp := by
   unfold trTop trTail
-  rw [tp, eF, eP, eC, eS]
+  rw [tp, tl, eF, eP, eC, eS]
   by_cases k7 : r₁ node = 7
   · rw [t30 k7, eK]
   · have k7' : r₂ node ≠ 7 := by rw [← eK]; exact k7
@@ -47,6 +48,11 @@ theorem trTop_agree {m' : Bytes} (agree : ∀ p, readable m a p → m p = m' p) 
   have eE := nd 16 (by decide)
   have eX : u64At m a.ctx = u64At m' a.ctx :=
     h.u64_agree agree _ (fun j hj => h.readable_ctx j (by omega))
+  have eX8 : u64At m (a.ctx + 8) = u64At m' (a.ctx + 8) :=
+    h.u64_agree agree _ (fun j hj => by rw [Nat.add_assoc]; exact h.readable_ctx (8 + j) (by omega))
+  have e8 := nd 8 (by decide)
+  have tl : trL40 (u64At m) a.level a.node a.ctx sp = trL40 (u64At m') a.level a.node a.ctx sp := by
+    simp only [trL40, flagsN, eC, e8, eE, eX8]
   by_cases k78 : K m a = 7 ∨ K m a = 8
   · have ef := h.elem_facts k78
     have en : ∀ k, k + 8 ≤ 72 → u64At m ((D m a).nodeAddr (u64At m (a.node + 16)) + k) =
@@ -59,16 +65,16 @@ theorem trTop_agree {m' : Bytes} (agree : ∀ p, readable m a p → m p = m' p) 
     have t30 : tr30 (u64At m) a.level (u64At m (a.node + 16) * 72 + u64At m a.ctx) sp =
         tr30 (u64At m') a.level (u64At m' (a.node + 16) * 72 + u64At m' a.ctx) sp := by
       rw [tr30_congr _ _ _ _ _ e24 e0, eE, eX]
-    apply trTop_congr _ _ _ _ _ _ _ eF eP eK eC eS _ (fun _ => t30)
-    unfold trPart; rw [t30, eK]
+    apply trTop_congr _ _ _ _ _ _ _ eF eP eK eC eS _ tl (fun _ => t30)
+    unfold trPart; rw [tl, t30, eK]
   · have kk : ∀ x : Nat, x = u64At m a.node → x ≠ 7 ∧ x ≠ 8 := fun x hx => by
       subst hx; exact ⟨fun c => k78 (Or.inl c), fun c => k78 (Or.inr c)⟩
     have k7 := (kk _ rfl).1
     by_cases kp : K m a = 4 ∨ K m a = 6 ∨ K m a = 9
     · have k' : u64At m' a.node = 4 ∨ u64At m' a.node = 6 ∨ u64At m' a.node = 9 := by rw [← eK]; exact kp
-      apply trTop_congr _ _ _ _ _ _ _ eF eP eK eC eS _ (fun c => absurd c k7)
+      apply trTop_congr _ _ _ _ _ _ _ eF eP eK eC eS _ tl (fun c => absurd c k7)
       unfold trPart; rw [eK]
-      rcases k' with k | k | k <;> simp [k]
+      rcases k' with k | k | k <;> simp [k, tl]
     · -- not a part kind: the slot is in place with a fixed size, and no part is read
       have hF : F m a = 0 := by
         by_contra hF

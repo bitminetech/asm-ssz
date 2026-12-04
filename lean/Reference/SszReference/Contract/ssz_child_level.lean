@@ -3,8 +3,9 @@ import SszReference.Contract.L0
 /-!
 Contract of `ssz_child_level(ctx, level, index, child)` (merkleization.md).
 
-Role L0. Status `SSZ_OK` always, so the rollback of the state argument `level`
-holds trivially. No capacity argument.
+Role L0. Status `SSZ_OK`, except `SSZ_PATH_INTO_GAP` in `SSZ_MODE_POSITIONS` at a position that
+holds no field: then `child` is not written and the walk fields of `level` are not touched, so the
+rollback of the state argument `level` holds. No capacity argument.
 -/
 namespace Ssz.Contract.ChildLevel
 
@@ -54,12 +55,18 @@ def writable (_ : Memory) (a : Args) (p : Address) : Prop :=
 /-- The state bytes: `level`. -/
 def state (_ : Memory) (a : Args) (p : Address) : Prop := Within a.level levelSize p
 
-/-- Reference result: status 0, `child` as `Reference.childLevel` gives it, and the
-walk fields of `level` as it moves them. -/
+/-- Reference result. At a gap (`Reference.childGap`): `SSZ_PATH_INTO_GAP`, `child` not written and
+the walk fields of `level` as they were. Else status 0, `child` as `Reference.childLevel` gives it,
+and the walk fields of `level` as it moves them. (Two implications, not an `if`: a statement that
+branches on `childGap` would make `whnf` evaluate the condition.) -/
 def result (m : Memory) (a : Args) (status : Nat) (m' : Memory) : Prop :=
   let r := childLevel (D m a) m (L m a) (idx m a)
-  status = Status.OK ∧ HoldsLevel m' a.child r.1 ∧
-    HoldsU64 m' (a.level + 64) r.2.1 ∧ HoldsU64 m' (a.level + 72) r.2.2
+  (childGap (D m a) (L m a) (idx m a) = true →
+    status = Status.PATH_INTO_GAP ∧ (∀ p, Within a.child levelSize p → m' p = m p) ∧
+      HoldsU64 m' (a.level + 64) r.2.1 ∧ HoldsU64 m' (a.level + 72) r.2.2) ∧
+  (childGap (D m a) (L m a) (idx m a) = false →
+    status = Status.OK ∧ HoldsLevel m' a.child r.1 ∧
+      HoldsU64 m' (a.level + 64) r.2.1 ∧ HoldsU64 m' (a.level + 72) r.2.2)
 
 def spec : Spec Args where
   name := "ssz_child_level"
@@ -79,6 +86,10 @@ def spec : Spec Args where
 theorem capacity : spec.CapacityRulesOutTooSmall := by
   intro m a s m' _ _ h
   have h' : result m a s m' := h
-  rw [h'.1]; decide
+  have hs : s = Status.PATH_INTO_GAP ∨ s = Status.OK := by
+    cases hg : childGap (D m a) (L m a) (idx m a) with
+    | true => exact Or.inl (h'.1 hg).1
+    | false => exact Or.inr (h'.2 hg).1
+  rcases hs with h1 | h1 <;> (rw [h1]; decide)
 
 end Ssz.Contract.ChildLevel

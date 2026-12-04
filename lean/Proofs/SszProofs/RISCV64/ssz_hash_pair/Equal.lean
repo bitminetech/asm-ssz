@@ -58,7 +58,7 @@ theorem footprint {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm 
   have w2 : e.base.toNat + imageSpan ≤ 0x100000000 := adm.placed.window.2
   have shaN := sha_toNat w2
   have sp := span
-  have imgSize : Crypto.RISCV64.image.size + 0x24c0 = imageSpan := by unfold imageSpan Image.shaOffset; omega
+  have imgSize : Crypto.RISCV64.image.size + 0x2820 = imageSpan := by unfold imageSpan Image.shaOffset; omega
   have topStack : ∀ k, k < 12 → ∀ i, i < 8 → Machine.stack bound e (slot (e.cpu.reg 2) k + BitVec.ofNat 64 i) :=
     fun k hk i hi => stack_of_top (Ssz.RISCV64.FrameMacros.slot_top _ hk hi (by omega))
   have rd : ∀ (x n : Nat) (q : Addr), x + n ≤ 2 ^ 64 → (x ≤ q.toNat ∧ q.toNat + 8 ≤ x + n) →

@@ -121,7 +121,7 @@ theorem varModeT (hm : (L m a).mode = modeVariable) {u0 : Cpu} (hd : Head e m a 
     rw [memC, varM, show w.regs.get .r12 = nv a.level from hdW.r12, show w.regs.get .rsp = SP e from hdW.rsp,
       show w.regs.get .rcx = nv (idx m a) from rcxW, show w.regs.get .rdx = nv V from rdxW, walkI_eq, walkV_eq]
   rw [← memC'] at kC sC sP sB sF other
-  have pD := jmp_pt e 0x98 0x3c 2 l152 0xd6 (by decide) (by decide +kernel) {wC with rip := pcAt e.link 0x98}
+  have pD := jmp_pt e 0x98 0x79 2 l152 0x113 (by decide) (by decide +kernel) {wC with rip := pcAt e.link 0x98}
     rfl lC (h.keep_text kC) h.adm.valid
   have eC : wC = {wC with rip := pcAt e.link 0x98} := by
     rw [show pcAt e.link 0x98 = wC.rip by rw [ripC, pcW, pc_next]]
@@ -133,7 +133,7 @@ theorem varModeT (hm : (L m a).mode = modeVariable) {u0 : Cpu} (hd : Head e m a 
   have G (g : GPR) (n1 : g ≠ .rsi) : wC.regs.get g = w.regs.get g := by
     rw [regsC, Regs.get_set_ne _ _ _ _ (Ne.symm n1)]
   have PT6 := (((((p12.append p3).append pA).append pS).append pL).append pC).append pD
-  refine ⟨_, {wC with rip := pcAt e.link 0xd6}, PT6.congr rfl ?_ ?_ rfl,
+  refine ⟨_, {wC with rip := pcAt e.link 0x113}, PT6.congr rfl ?_ ?_ rfl,
     ⟨lC, by show wC.flags.df = false; rw [flC]; exact hdW.df, rfl, ?_, ?_, ?_, ?_, ?_, ?_, kC, sC,
     ?_, ?_, ?_, ?_, ?_⟩⟩
   · simp only [varA, varC, List.length_cons, List.length_nil, nVar]; omega

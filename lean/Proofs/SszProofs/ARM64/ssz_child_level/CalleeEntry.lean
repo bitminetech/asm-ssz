@@ -97,7 +97,7 @@ def calleeE (e : Env) (u : State) : Env := ⟨callState u blOff, e.base, e.sha, 
 /-- The state at the BL. -/
 structure AtCall (e : Env) (u : State) : Prop where
   ctx : Ssz.ARM64.ssz_value_level.Ctx e.base e.sha (s0 e.state) F18 (W e.state) u
-  pc : u.pc = e.base + BitVec.ofNat 64 792
+  pc : u.pc = e.base + BitVec.ofNat 64 924
   mem : u.mem = memBl e.state
   x0 : u.readReg64 (.gpr 0#5) = cC e.state
   x1 : u.readReg64 (.gpr 1#5) = argA e.state

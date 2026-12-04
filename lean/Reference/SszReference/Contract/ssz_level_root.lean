@@ -63,8 +63,9 @@ def writable (m : Memory) (a : Args) (p : Address) : Prop :=
 
 def state (_ : Memory) (a : Args) (p : Address) : Prop := Within a.level levelSize p
 
-/-- Reference result: status 0, `out` as `Reference.levelRoot` gives it, and `level`
-still a valid level of the same value (its walk fields may move). -/
+/-- Reference result: status 0, `out` as `Reference.levelRoot` gives it (the spine root when the level
+depth is `SSZ_DEPTH_SPINE`; the length or the active fields word mixed in), and `level` still a
+valid level of the same value (its walk fields may move). -/
 def result (m : Memory) (a : Args) (status : Nat) (m' : Memory) : Prop :=
   status = Status.OK ∧
     rootAt m' a.out = levelRoot (D m a) m (valueFuel (D m a)) (L m a) ∧
@@ -80,7 +81,7 @@ def spec : Spec Args where
   sufficient := fun _ _ => True
   secret := fun _ _ _ => False
   callees := ["ssz_subtree_root", "ssz_hash_pair", "ssz_level_leaf", "ssz_child_level", "ssz_level_root",
-    "ssz_value_level", "crypto_sha256"]
+    "ssz_progressive_root", "ssz_active_fields_word", "ssz_value_level", "crypto_sha256"]
   stackBound isa _ _ := recursiveStack isa
 
 theorem capacity : spec.CapacityRulesOutTooSmall := by

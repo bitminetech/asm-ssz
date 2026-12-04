@@ -115,7 +115,7 @@ structure AtCall (base sha : BitVec 64) (s : State) (buf : BitVec 64) (t : State
 
 theorem body_run {base sha : BitVec 64} {s : State} {buf : BitVec 64} (e : Entry base sha s buf) :
     ∃ t, Run (program base sha) 21 s t ∧ AtCall base sha s buf t := by
-  have ts : textBytes = 10480 := rfl
+  have ts : textBytes = 11664 := rfl
   have ready : EnterReady base sha 0 96 s :=
     ⟨e.linked, e.running, e.pc, e.spAligned, by decide, by decide, by have := e.spRoom; omega, e.frameWrite⟩
   obtain ⟨run7, l7, st7⟩ := enter_run enter_code ready

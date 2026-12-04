@@ -109,4 +109,58 @@ theorem list_pos (e : Desc) (n s : Nat) (hw : 1 ≤ e.itemLength) :
       nextPow2, bytesPerChunk, h, bind, Except.bind, pure, Except.pure, hcat]
     rw [Nat.pow_succ]; omega
 
+/-! ## The steps `.activeFields` and the progressive shapes -/
+
+theorem active_noMixin_bool (st : PathStep) : Desc.resolveStep .bool st = .error .noParts := rfl
+
+theorem container_active (names : List String) (ds : List Desc) :
+    Desc.resolveStep (.container names ds) .activeFields = .error .noMixin := rfl
+theorem vector_active (e : Desc) (n : Nat) : Desc.resolveStep (.vector e n) .activeFields = .error .noMixin := rfl
+theorem byteVector_active (n : Nat) : Desc.resolveStep (.byteVector n) .activeFields = .error .noMixin := rfl
+theorem bitVector_active (n : Nat) : Desc.resolveStep (.bitVector n) .activeFields = .error .noMixin := rfl
+theorem list_active (e : Desc) (n : Nat) : Desc.resolveStep (.list e n) .activeFields = .error .noMixin := rfl
+theorem byteList_active (n : Nat) : Desc.resolveStep (.byteList n) .activeFields = .error .noMixin := rfl
+theorem bitList_active (n : Nat) : Desc.resolveStep (.bitList n) .activeFields = .error .noMixin := rfl
+theorem progressiveList_active (e : Desc) (l : Option Nat) :
+    Desc.resolveStep (.progressiveList e l) .activeFields = .error .noMixin := rfl
+theorem progressiveBitList_active (l : Option Nat) :
+    Desc.resolveStep (.progressiveBitList l) .activeFields = .error .noMixin := rfl
+
+theorem progressiveList_len (e : Desc) (l : Option Nat) :
+    Desc.resolveStep (.progressiveList e l) .length = .ok (3, none) := rfl
+theorem progressiveBitList_len (l : Option Nat) :
+    Desc.resolveStep (.progressiveBitList l) .length = .ok (3, none) := rfl
+theorem progressiveContainer_len (a : List Bool) (names : List String) (ds : List Desc) :
+    Desc.resolveStep (.progressiveContainer a names ds) .length = .error .noMixin := rfl
+theorem progressiveContainer_active (a : List Bool) (names : List String) (ds : List Desc) :
+    Desc.resolveStep (.progressiveContainer a names ds) .activeFields = .ok (3, none) := rfl
+
+theorem progressiveList_pos (e : Desc) (s : Nat) :
+    Desc.resolveStep (.progressiveList e none) (.position s) =
+      .ok (progressiveChunkGindex (s * e.itemLength / 32), some e) := by
+  simp [Desc.resolveStep, Desc.chunkPosition, Desc.elementType, Desc.positionCount, bytesPerChunk, bind,
+    Except.bind, pure, Except.pure]
+
+theorem progressiveBitList_pos (s : Nat) :
+    Desc.resolveStep (.progressiveBitList none) (.position s) =
+      .ok (progressiveChunkGindex (s / 256), some .bool) := by
+  simp [Desc.resolveStep, Desc.chunkPosition, Desc.elementType, Desc.positionCount, bytesPerChunk, bind,
+    Except.bind, pure, Except.pure]
+
+theorem progressiveContainer_pos (a : List Bool) (names : List String) (ds : List Desc) (s : Nat) :
+    Desc.resolveStep (.progressiveContainer a names ds) (.position s) =
+      if h : s < ds.length then
+        (match layoutPosition a s with
+          | .ok p => .ok (progressiveChunkGindex p, some ds[s])
+          | .error e => .error e)
+      else .error (.noSuchField s) := by
+  by_cases h : s < ds.length
+  · rw [dif_pos h]
+    simp only [Desc.resolveStep, Desc.chunkPosition, Desc.elementType, h, List.getElem?_eq_getElem, bind,
+      Except.bind, pure, Except.pure]
+    cases layoutPosition a s <;> rfl
+  · rw [dif_neg h]
+    simp [Desc.resolveStep, Desc.chunkPosition, Desc.elementType, h, bind, Except.bind, pure, Except.pure,
+      throw, throwThe, MonadExceptOf.throw]
+
 end Ssz.Proofs.Reference.GindexEth

@@ -2,8 +2,8 @@ import SszProofs.ARM64.ssz_child_level.Step
 import SszProofs.ARM64.ssz_value_level.Lv
 
 /-!
-The words of `ssz_child_level` after ENTER and up to the mode test (572 to
-588): X19 = ctx, X20 = level, X21 = the index (loaded from `index`),
+The words of `ssz_child_level` after ENTER and up to the mode test (652 to
+668): X19 = ctx, X20 = level, X21 = the index (loaded from `index`),
 X22 = child, X9 = the mode (`level.mode`).
 
 `s` is the state after ENTER. The registers X9 and X19 to X22 must be free in
@@ -20,14 +20,14 @@ set_option maxHeartbeats 4000000
 
 variable {base sha ret : BitVec 64} {s : State} {F : Nat → Bool} {W : BitVec 64 → Prop}
 
-/-- The events of 572 to 588. -/
+/-- The events of 652 to 668. -/
 def proTrace (base S X1 X2 : BitVec 64) : List Event :=
-  [pev base 572 S, pev base 576 S, aev base 580 S false (X2 + 0#64), pev base 584 S,
-    aev base 588 S false (X1 + 0#64)]
+  [pev base 652 S, pev base 656 S, aev base 660 S false (X2 + 0#64), pev base 664 S,
+    aev base 668 S false (X1 + 0#64)]
 
 /-- The registers after the prologue. -/
 structure ProOut (s u : State) : Prop where
-  pc : u.pc = base + BitVec.ofNat 64 592
+  pc : u.pc = base + BitVec.ofNat 64 672
   x19 : u.readReg64 (.gpr 19#5) = s.readReg64 (.gpr 0#5)
   x20 : u.readReg64 (.gpr 20#5) = s.readReg64 (.gpr 1#5)
   x21 : u.readReg64 (.gpr 21#5) = s.mem.read64 (s.readReg64 (.gpr 2#5) + 0#64)
@@ -37,20 +37,20 @@ structure ProOut (s u : State) : Prop where
     u.readReg64 (.gpr j) = s.readReg64 (.gpr j)
   mem : u.mem = s.mem
 
-theorem pro (c : Ctx base sha s F W s) (pc : s.pc = base + BitVec.ofNat 64 572)
+theorem pro (c : Ctx base sha s F W s) (pc : s.pc = base + BitVec.ofNat 64 652)
     (f9 : F 9 = false) (f19 : F 19 = false) (f20 : F 20 = false) (f21 : F 21 = false) (f22 : F 22 = false)
     (okI : RdOk s W (s.readReg64 (.gpr 2#5) + 0#64)) (okM : RdOk s W (s.readReg64 (.gpr 1#5) + 0#64)) :
     ∃ u, Seg base sha ret s u (proTrace base s.sp (s.readReg64 (.gpr 1#5)) (s.readReg64 (.gpr 2#5))) ∧
       Ctx base sha s F W u ∧ ProOut (base := base) s u := by
-  obtain ⟨u1, s1, c1, r1⟩ := step_mov (ret := ret) c pc (by decide) i572 f19 (by decide)
-  obtain ⟨u2, s2, c2, r2⟩ := step_mov (ret := ret) c1 r1.pc (by decide) i576 f20 (by decide)
+  obtain ⟨u1, s1, c1, r1⟩ := step_mov (ret := ret) c pc (by decide) i652 f19 (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := step_mov (ret := ret) c1 r1.pc (by decide) i656 f20 (by decide)
   have x2_2 : u2.readReg64 (.gpr 2#5) = s.readReg64 (.gpr 2#5) := by
     rw [r2.other _ (by decide), r1.other _ (by decide)]
-  obtain ⟨u3, s3, c3, r3⟩ := step_ld (ret := ret) c2 r2.pc (by decide) i580 f21 (by decide) x2_2 okI
-  obtain ⟨u4, s4, c4, r4⟩ := step_mov (ret := ret) c3 r3.pc (by decide) i584 f22 (by decide)
+  obtain ⟨u3, s3, c3, r3⟩ := step_ld (ret := ret) c2 r2.pc (by decide) i660 f21 (by decide) x2_2 okI
+  obtain ⟨u4, s4, c4, r4⟩ := step_mov (ret := ret) c3 r3.pc (by decide) i664 f22 (by decide)
   have x20_4 : u4.readReg64 (.gpr 20#5) = s.readReg64 (.gpr 1#5) := by
     rw [r4.other _ (by decide), r3.other _ (by decide), r2.val, r1.other _ (by decide)]
-  obtain ⟨u5, s5, c5, r5⟩ := step_ld (ret := ret) c4 r4.pc (by decide) i588 f9 (by decide) x20_4 okM
+  obtain ⟨u5, s5, c5, r5⟩ := step_ld (ret := ret) c4 r4.pc (by decide) i668 f9 (by decide) x20_4 okM
   refine ⟨u5, ?_, c5, ⟨r5.pc, ?_, ?_, ?_, ?_, r5.val, ?_, ?_⟩⟩
   · have h := s1.trans (s2.trans (s3.trans (s4.trans s5)))
     exact h

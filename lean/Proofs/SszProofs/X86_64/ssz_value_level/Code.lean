@@ -4,7 +4,7 @@ import SszProofs.X86_64.Frame
 /-! The instructions of `ssz_value_level` as decoded from the image, one listed
 theorem per instruction. Offsets are from the routine start (`0x80` in `.text`).
 Labels of asm/core/x86_64/ssz.s: 1 at 33, 10 at 101, 20 at 147, 21 at 196, 22 at 227,
-23 at 245, 30 at 256, 32 at 277, 35 at 306, 40 at 331, 50 at 356, 90 at 383. -/
+23 at 245, 30 at 256, 32 at 280, 35 at 312, 40 at 337, 41 at 369, 50 at 428, 90 at 455. -/
 namespace Ssz.X86_64.ssz_value_level
 open X86 Ssz.X86_64
 
@@ -24,6 +24,10 @@ def addM (r base : GPR) : Instr := ⟨.bin .add .q (.reg r) (.mem {base := some 
 def imul3 (dst src : GPR) (v : Val) : Instr := ⟨.imulr .q dst (.reg src) (some v), 4⟩
 def imul2 (dst src : GPR) : Instr := ⟨.imulr .q dst (.reg src) none, 4⟩
 def cmpMI (base : GPR) (v : Val) : Instr := ⟨.bin .cmp .q (.mem {base := some base, disp := 0}) (.imm v), 4⟩
+def cmpMD (base : GPR) (d v : Val) : Instr := ⟨.bin .cmp .q (.mem {base := some base, disp := d}) (.imm v), 5⟩
+def addMD (r base : GPR) (d : Val) : Instr := ⟨.bin .add .q (.reg r) (.mem {base := some base, disp := d}), 4⟩
+def decI (r : GPR) : Instr := ⟨.un .dec .q (.reg r), 3⟩
+def shlI (r : GPR) (k : BitVec 8) : Instr := ⟨.shift .shl .q (.reg r) (.imm8 k), 4⟩
 def leaI (dst base : GPR) (d : Val) : Instr := ⟨.lea .q dst {base := some base, disp := d}, 4⟩
 def shrI (r : GPR) (k : BitVec 8) : Instr := ⟨.shift .shr .q (.reg r) (.imm8 k), 4⟩
 def zeroD (r : GPR) : Instr := ⟨.bin .xor .d (.reg r) (.reg r), 2⟩
@@ -53,7 +57,7 @@ theorem l69 : listed vl 69 [stI .rcx 0x48 0 8] = true := by decide +kernel
 theorem l77 : listed vl 77 [testR .r10] = true := by decide +kernel
 theorem l80 : listed vl 80 [jc .e 0x13 2] = true := by decide +kernel
 theorem l82 : listed vl 82 [cmpI .r11 9] = true := by decide +kernel
-theorem l86 : listed vl 86 [jc .e 0xef 6] = true := by decide +kernel
+theorem l86 : listed vl 86 [jc .e 0xf5 6] = true := by decide +kernel
 theorem l92 : listed vl 92 [movR .r9 .r8] = true := by decide +kernel
 theorem l95 : listed vl 95 [addI .r8 8] = true := by decide +kernel
 theorem l99 : listed vl 99 [jm 0x2e 2] = true := by decide +kernel
@@ -62,9 +66,9 @@ theorem l101 : listed vl 101 [ld .rax .rsi 0x18 4] = true := by decide +kernel
 theorem l105 : listed vl 105 [testR .rax] = true := by decide +kernel
 theorem l108 : listed vl 108 [jc .e 0x25 2] = true := by decide +kernel
 theorem l110 : listed vl 110 [cmpI .r11 9] = true := by decide +kernel
-theorem l114 : listed vl 114 [jc .e 0xd3 6] = true := by decide +kernel
+theorem l114 : listed vl 114 [jc .e 0xd9 6] = true := by decide +kernel
 theorem l120 : listed vl 120 [cmpI .r11 7] = true := by decide +kernel
-theorem l124 : listed vl 124 [jc .ne 0xe2 6] = true := by decide +kernel
+theorem l124 : listed vl 124 [jc .ne 0x12a 6] = true := by decide +kernel
 theorem l130 : listed vl 130 [ld .rdx .rsi 0x10 4] = true := by decide +kernel
 theorem l134 : listed vl 134 [imul3 .rdx .rdx 0x48] = true := by decide +kernel
 theorem l138 : listed vl 138 [addM .rdx .rdi] = true := by decide +kernel
@@ -76,13 +80,13 @@ theorem l150 : listed vl 150 [addR .rax .r9] = true := by decide +kernel
 theorem l153 : listed vl 153 [ld .r10 .r8 8 4] = true := by decide +kernel
 theorem l157 : listed vl 157 [movR .r8 .rax] = true := by decide +kernel
 theorem l160 : listed vl 160 [cmpI .r11 9] = true := by decide +kernel
-theorem l164 : listed vl 164 [jc .e 0xa1 6] = true := by decide +kernel
+theorem l164 : listed vl 164 [jc .e 0xa7 6] = true := by decide +kernel
 theorem l170 : listed vl 170 [cmpI .r11 4] = true := by decide +kernel
 theorem l174 : listed vl 174 [jc .ne 0x14 2] = true := by decide +kernel
 theorem l176 : listed vl 176 [stR .rcx .r10 0x38 4] = true := by decide +kernel
 theorem l180 : listed vl 180 [stI .rcx 0x30 1 8] = true := by decide +kernel
 theorem l188 : listed vl 188 [movR .rax .r10] = true := by decide +kernel
-theorem l191 : listed vl 191 [jm 0xa0 5] = true := by decide +kernel
+theorem l191 : listed vl 191 [jm 0xe8 5] = true := by decide +kernel
 /-! ## Labels 21, 22, 23 -/
 theorem l196 : listed vl 196 [cmpI .r11 6] = true := by decide +kernel
 theorem l200 : listed vl 200 [jc .ne 0x19 2] = true := by decide +kernel
@@ -90,7 +94,7 @@ theorem l202 : listed vl 202 [stR .rcx .r10 0x38 4] = true := by decide +kernel
 theorem l206 : listed vl 206 [stI .rcx 0x30 1 8] = true := by decide +kernel
 theorem l214 : listed vl 214 [leaI .rax .r10 7] = true := by decide +kernel
 theorem l218 : listed vl 218 [shrI .rax 3] = true := by decide +kernel
-theorem l222 : listed vl 222 [jm 0x81 5] = true := by decide +kernel
+theorem l222 : listed vl 222 [jm 0xc9 5] = true := by decide +kernel
 theorem l227 : listed vl 227 [cmpI .r11 8] = true := by decide +kernel
 theorem l231 : listed vl 231 [jc .ne 0xc 2] = true := by decide +kernel
 theorem l233 : listed vl 233 [stR .rcx .r10 0x38 4] = true := by decide +kernel
@@ -101,42 +105,59 @@ theorem l253 : listed vl 253 [addM .rdx .rdi] = true := by decide +kernel
 /-! ## Label 30 -/
 theorem l256 : listed vl 256 [ld .rax .rdx 0x18 4] = true := by decide +kernel
 theorem l260 : listed vl 260 [testR .rax] = true := by decide +kernel
-theorem l263 : listed vl 263 [jc .e 0x29 2] = true := by decide +kernel
+theorem l263 : listed vl 263 [jc .e 0x2f 2] = true := by decide +kernel
 theorem l265 : listed vl 265 [cmpMI .rdx 2] = true := by decide +kernel
-theorem l269 : listed vl 269 [jc .a 6 2] = true := by decide +kernel
+theorem l269 : listed vl 269 [jc .a 9 2] = true := by decide +kernel
 theorem l271 : listed vl 271 [imul2 .rax .r10] = true := by decide +kernel
-theorem l275 : listed vl 275 [jm 0x4f 2] = true := by decide +kernel
+theorem l275 : listed vl 275 [jm 0x94 5] = true := by decide +kernel
 /-! ## Label 32 -/
-theorem l277 : listed vl 277 [stI .rcx 0 1 7] = true := by decide +kernel
-theorem l284 : listed vl 284 [stR .rcx .r10 8 4] = true := by decide +kernel
-theorem l288 : listed vl 288 [stR .rcx .rdx 0x10 4] = true := by decide +kernel
-theorem l292 : listed vl 292 [stR .rcx .r8 0x18 4] = true := by decide +kernel
-theorem l296 : listed vl 296 [ld .rax .rdx 0x20 4] = true := by decide +kernel
-theorem l300 : listed vl 300 [stR .rcx .rax 0x20 4] = true := by decide +kernel
-theorem l304 : listed vl 304 [jm 0x4d 2] = true := by decide +kernel
+theorem l280 : listed vl 280 [stI .rcx 0 1 7] = true := by decide +kernel
+theorem l287 : listed vl 287 [stR .rcx .r10 8 4] = true := by decide +kernel
+theorem l291 : listed vl 291 [stR .rcx .rdx 0x10 4] = true := by decide +kernel
+theorem l295 : listed vl 295 [stR .rcx .r8 0x18 4] = true := by decide +kernel
+theorem l299 : listed vl 299 [ld .rax .rdx 0x20 4] = true := by decide +kernel
+theorem l303 : listed vl 303 [stR .rcx .rax 0x20 4] = true := by decide +kernel
+theorem l307 : listed vl 307 [jm 0x8f 5] = true := by decide +kernel
 /-! ## Label 35 -/
-theorem l306 : listed vl 306 [stI .rcx 0 2 7] = true := by decide +kernel
-theorem l313 : listed vl 313 [stR .rcx .r10 8 4] = true := by decide +kernel
-theorem l317 : listed vl 317 [stR .rcx .rdx 0x10 4] = true := by decide +kernel
-theorem l321 : listed vl 321 [stR .rcx .r8 0x18 4] = true := by decide +kernel
-theorem l325 : listed vl 325 [stR .rcx .r8 0x48 4] = true := by decide +kernel
-theorem l329 : listed vl 329 [jm 0x34 2] = true := by decide +kernel
+theorem l312 : listed vl 312 [stI .rcx 0 2 7] = true := by decide +kernel
+theorem l319 : listed vl 319 [stR .rcx .r10 8 4] = true := by decide +kernel
+theorem l323 : listed vl 323 [stR .rcx .rdx 0x10 4] = true := by decide +kernel
+theorem l327 : listed vl 327 [stR .rcx .r8 0x18 4] = true := by decide +kernel
+theorem l331 : listed vl 331 [stR .rcx .r8 0x48 4] = true := by decide +kernel
+theorem l335 : listed vl 335 [jm 0x76 2] = true := by decide +kernel
 /-! ## Label 40 -/
-theorem l331 : listed vl 331 [stI .rcx 0 3 7] = true := by decide +kernel
-theorem l338 : listed vl 338 [ld .rax .rsi 8 4] = true := by decide +kernel
-theorem l342 : listed vl 342 [stR .rcx .rax 8 4] = true := by decide +kernel
-theorem l346 : listed vl 346 [stR .rcx .rsi 0x10 4] = true := by decide +kernel
-theorem l350 : listed vl 350 [stR .rcx .r8 0x18 4] = true := by decide +kernel
-theorem l354 : listed vl 354 [jm 0x1b 2] = true := by decide +kernel
+theorem l337 : listed vl 337 [cmpMD .rcx 0x28 0x40] = true := by decide +kernel
+theorem l342 : listed vl 342 [jc .e 0x19 2] = true := by decide +kernel
+theorem l344 : listed vl 344 [stI .rcx 0 3 7] = true := by decide +kernel
+theorem l351 : listed vl 351 [ld .rax .rsi 8 4] = true := by decide +kernel
+theorem l355 : listed vl 355 [stR .rcx .rax 8 4] = true := by decide +kernel
+theorem l359 : listed vl 359 [stR .rcx .rsi 0x10 4] = true := by decide +kernel
+theorem l363 : listed vl 363 [stR .rcx .r8 0x18 4] = true := by decide +kernel
+theorem l367 : listed vl 367 [jm 0x56 2] = true := by decide +kernel
+/-! ## Label 41 -/
+theorem l369 : listed vl 369 [stI .rcx 0 4 7] = true := by decide +kernel
+theorem l376 : listed vl 376 [ld .rax .rsi 8 4] = true := by decide +kernel
+theorem l380 : listed vl 380 [addMD .rax .rsi 0x10] = true := by decide +kernel
+theorem l384 : listed vl 384 [decI .rax] = true := by decide +kernel
+theorem l387 : listed vl 387 [shlI .rax 5] = true := by decide +kernel
+theorem l391 : listed vl 391 [addMD .rax .rdi 8] = true := by decide +kernel
+theorem l395 : listed vl 395 [ld .rax .rax 0x18 4] = true := by decide +kernel
+theorem l399 : listed vl 399 [shrI .rax 8] = true := by decide +kernel
+theorem l403 : listed vl 403 [incI .rax] = true := by decide +kernel
+theorem l406 : listed vl 406 [stR .rcx .rax 8 4] = true := by decide +kernel
+theorem l410 : listed vl 410 [stR .rcx .rsi 0x10 4] = true := by decide +kernel
+theorem l414 : listed vl 414 [stR .rcx .r8 0x18 4] = true := by decide +kernel
+theorem l418 : listed vl 418 [stI .rcx 0x30 2 8] = true := by decide +kernel
+theorem l426 : listed vl 426 [jm 0x1b 2] = true := by decide +kernel
 /-! ## Labels 50 and 90 -/
-theorem l356 : listed vl 356 [stI .rcx 0 0 7] = true := by decide +kernel
-theorem l363 : listed vl 363 [stR .rcx .r8 0x10 4] = true := by decide +kernel
-theorem l367 : listed vl 367 [stR .rcx .rax 0x18 4] = true := by decide +kernel
-theorem l371 : listed vl 371 [addI .rax 0x1f] = true := by decide +kernel
-theorem l375 : listed vl 375 [shrI .rax 5] = true := by decide +kernel
-theorem l379 : listed vl 379 [stR .rcx .rax 8 4] = true := by decide +kernel
-theorem l383 : listed vl 383 [zeroD .rax] = true := by decide +kernel
-theorem l385 : listed vl 385 [retI] = true := by decide +kernel
+theorem l428 : listed vl 428 [stI .rcx 0 0 7] = true := by decide +kernel
+theorem l435 : listed vl 435 [stR .rcx .r8 0x10 4] = true := by decide +kernel
+theorem l439 : listed vl 439 [stR .rcx .rax 0x18 4] = true := by decide +kernel
+theorem l443 : listed vl 443 [addI .rax 0x1f] = true := by decide +kernel
+theorem l447 : listed vl 447 [shrI .rax 5] = true := by decide +kernel
+theorem l451 : listed vl 451 [stR .rcx .rax 8 4] = true := by decide +kernel
+theorem l455 : listed vl 455 [zeroD .rax] = true := by decide +kernel
+theorem l457 : listed vl 457 [retI] = true := by decide +kernel
 
 theorem member : vl ∈ routines := by simp [routines]
 
@@ -145,7 +166,7 @@ theorem located : ∀ j, j < vl.bytes.size → routineAt (vl.offset + j) = some 
 
 theorem small : vl.offset + vl.bytes.size < 2 ^ 64 := by decide +kernel
 
-theorem size_eq : vl.bytes.size = 386 := by decide +kernel
+theorem size_eq : vl.bytes.size = 458 := by decide +kernel
 
 /-- The address of offset `j` of the routine. -/
 def pcAt (link : Link) (j : Nat) : Val := link.base + BitVec.ofNat 64 (vl.offset + j)
@@ -168,7 +189,7 @@ theorem pc_jump (link : Link) (j len t : Nat) (d : Val)
 theorem pc_next (link : Link) (j len : Nat) : pcAt link j + BitVec.ofNat 64 len = pcAt link (j + len) := by
   unfold pcAt; rw [BitVec.add_assoc, ← BitVec.ofNat_add, Nat.add_assoc]
 
-theorem pc_canonical (link : Link) (valid : link.Valid) (t : Nat) (ht : t < 386) :
+theorem pc_canonical (link : Link) (valid : link.Valid) (t : Nat) (ht : t < 458) :
     canonical (pcAt link t) = true :=
   valid.canonicalText _ (by have := routines_end vl member; rw [size_eq] at this; omega)
 

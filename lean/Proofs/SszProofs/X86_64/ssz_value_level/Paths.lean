@@ -9,14 +9,15 @@ open Crypto.ARM64.Imported (DataAccess)
 /-- Label 1 to the `ret`. -/
 def trTail (rd : Nat → Nat) (ctx node slot lv : Nat) (sp : Val) : Nat × List DataAccess :=
   if rd (slot + 16) ≠ 0 then
-    if rd node = 9 then (8 + 10, trA1 lv ++ tr40 lv node sp)
+    if rd node = 9 then ((trL40 rd lv node ctx sp).1 + 10, trA1 lv ++ (trL40 rd lv node ctx sp).2)
     else ((trPart rd lv node ctx sp).1 + 4 + 13,
       trA1 lv ++ ([rd8 (nv (rd slot) + 8 + 0), rd8 (nv (rd slot) + 8 + 8)] ++ (trPart rd lv node ctx sp).2))
   else if rd (node + 24) = 0 then
     ((trPart rd lv node ctx sp).1 + 4 + 3 + 8,
       trA1 lv ++ ([rd8 (nv node + 0x18)] ++ ([rd8 (nv (rd slot) + 0), rd8 (nv (rd slot) + 8)] ++
         (trPart rd lv node ctx sp).2)))
-  else if rd node = 9 then (8 + 5 + 8, trA1 lv ++ ([rd8 (nv node + 0x18)] ++ tr40 lv node sp))
+  else if rd node = 9 then
+    ((trL40 rd lv node ctx sp).1 + 5 + 8, trA1 lv ++ ([rd8 (nv node + 0x18)] ++ (trL40 rd lv node ctx sp).2))
   else if rd node = 7 then
     ((tr30 rd lv (rd (node + 16) * 72 + rd ctx) sp).1 + 12 + 8,
       trA1 lv ++ ([rd8 (nv node + 0x18), rd8 (nv node + 0x10), rd8 (nv ctx + 0), rd8 (nv node + 8)] ++
@@ -81,8 +82,9 @@ theorem top_nested {u : Cpu} {R : Regs} (st : At1 (e := e) (m := m) (a := a) u R
   have sn := h.slot_nested hF
   by_cases k9 : K m a = 9
   · obtain ⟨u1, k1, t1⟩ := at1_cont st.tt r10 (by rw [st.r11, k9]; rfl)
-    obtain ⟨Mf, fin, kf, lf⟩ := h.run40 t1 kw pw st.rcx st.rsp _ hn.1 (by rw [st.rsi, hn.2]) (P m a) st.r8
-      (Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _)
+    obtain ⟨Mf, fin, kf, lf⟩ := h.run40 t1 kw pw st.rcx st.rsp _ hn.1 (by rw [st.rsi, hn.2]) st.rdi (P m a) st.r8
+      (Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _) (by rw [vlPrologue_depth, ← hn.2])
+      (fun _ => by rw [← hn.2]; exact h.container_fields k9)
     refine ⟨Mf, (k1.fin fin).congr (by simp [trTail, hF, k9]) ?_, kf, fun _ _ => ?_⟩
     · simp [trTail, hF, k9, A1, trA1, wr, st.rcx, ← hn.2]
     · rw [h.walk_eq, if_pos hF, if_pos k9]; rw [← hn.2] at lf; exact lf
@@ -118,6 +120,7 @@ theorem top_nested {u : Cpu} {R : Regs} (st : At1 (e := e) (m := m) (a := a) u R
             Regs.get_set_same, st.r8, c1])
       (by rw [R20e _ (by decide) (by decide) (by decide) (by decide), st.r11]) (Nat.mod_lt _ (by decide))
       (Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _) (by omega)
+      (by rw [vlPrologue_depth]) (fun k9' _ => h.container_fields k9')
     refine ⟨Mf, ((k1.trans k2).fin fin).congr (by simp [trTail, hF, k9]) ?_, kf, fun nw pk => ?_⟩
     · simp [trTail, hF, k9, A1, trA1, wr, rd8, st.rcx, st.r8]
     · have nw1 := nw.1 hF (by rw [h.node_eq]; exact k9)
@@ -176,6 +179,7 @@ theorem top_place {u : Cpu} {R : Regs} (st : At1 (e := e) (m := m) (a := a) u R)
             Regs.get_set_ne _ _ _ _ (show GPR.rax ≠ .r8 by decide), st.r8, c1])
       (by rw [R20e _ (by decide) (by decide) (by decide), st.r11]) (Nat.mod_lt _ (by decide))
       (Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _) hk
+      (by rw [vlPrologue_depth]) (fun k9' _ => h.container_fields k9')
     refine ⟨Mf, (((k1.trans k2).trans k3).fin fin).congr (by simp [trTail, hF, s0]) ?_, kf, fun nw pk => ?_⟩
     · simp [trTail, hF, s0, A1, trA1, wr, rd8, st.rcx, st.r8, st.rsi]
     · have nw2 := nw.2 hF (by rw [h.node_eq]; exact s0)
@@ -194,8 +198,10 @@ theorem top_place {u : Cpu} {R : Regs} (st : At1 (e := e) (m := m) (a := a) u R)
   · obtain ⟨u2, k2, t2⟩ := at10_cont t1 sv (by rw [st.r11, k9]; rfl)
     obtain ⟨Mf, fin, kf, lf⟩ := h.run40 t2 kw pw (by rw [Regs.get_set_ne _ _ _ _ (by decide), st.rcx])
       (by rw [Regs.get_set_ne _ _ _ _ (by decide), st.rsp]) _ hn.1
-      (by rw [Regs.get_set_ne _ _ _ _ (by decide), st.rsi, hn.2]) (P m a)
+      (by rw [Regs.get_set_ne _ _ _ _ (by decide), st.rsi, hn.2])
+      (by rw [Regs.get_set_ne _ _ _ _ (by decide), st.rdi]) (P m a)
       (by rw [Regs.get_set_ne _ _ _ _ (by decide), st.r8]) (Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _)
+      (by rw [vlPrologue_depth, ← hn.2]) (fun _ => by rw [← hn.2]; exact h.container_fields k9)
     refine ⟨Mf, ((k1.trans k2).fin fin).congr (by simp [trTail, hF, s0, k9]) ?_, kf, fun _ _ => ?_⟩
     · simp [trTail, hF, s0, k9, A1, trA1, wr, rd8, st.rcx, st.rsi, ← hn.2]
     · rw [h.walk_eq, if_neg nF, if_neg s0, if_pos k9]; rw [← hn.2] at lf; exact lf

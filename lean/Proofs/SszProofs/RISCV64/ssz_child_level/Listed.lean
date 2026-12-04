@@ -9,88 +9,106 @@ open Ssz.RISCV64
 
 set_option maxRecDepth 100000
 
-theorem at_0 : localAt 0x1e0 = some (.base (.scalar ⟨.addi 2 2 0xffffffffffffff80, 2⟩)) := by decide +kernel
-theorem at_2 : localAt 0x1e2 = some (.base (.scalar ⟨.store .double 1 2 0x20, 2⟩)) := by decide +kernel
-theorem at_4 : localAt 0x1e4 = some (.base (.scalar ⟨.store .double 9 2 0x28, 2⟩)) := by decide +kernel
-theorem at_6 : localAt 0x1e6 = some (.base (.scalar ⟨.store .double 18 2 0x30, 2⟩)) := by decide +kernel
-theorem at_8 : localAt 0x1e8 = some (.base (.scalar ⟨.store .double 19 2 0x38, 2⟩)) := by decide +kernel
-theorem at_a : localAt 0x1ea = some (.base (.scalar ⟨.store .double 20 2 0x40, 2⟩)) := by decide +kernel
-theorem at_c : localAt 0x1ec = some (.base (.scalar ⟨.store .double 21 2 0x48, 2⟩)) := by decide +kernel
-theorem at_e : localAt 0x1ee = some (.base (.scalar ⟨.store .double 22 2 0x50, 2⟩)) := by decide +kernel
-theorem at_10 : localAt 0x1f0 = some (.base (.scalar ⟨.store .double 23 2 0x58, 2⟩)) := by decide +kernel
-theorem at_12 : localAt 0x1f2 = some (.base (.scalar ⟨.store .double 24 2 0x60, 2⟩)) := by decide +kernel
-theorem at_14 : localAt 0x1f4 = some (.base (.scalar ⟨.store .double 25 2 0x68, 2⟩)) := by decide +kernel
-theorem at_16 : localAt 0x1f6 = some (.base (.scalar ⟨.store .double 26 2 0x70, 2⟩)) := by decide +kernel
-theorem at_18 : localAt 0x1f8 = some (.base (.scalar ⟨.add 9 0 10, 2⟩)) := by decide +kernel
-theorem at_1a : localAt 0x1fa = some (.base (.scalar ⟨.add 18 0 11, 2⟩)) := by decide +kernel
-theorem at_1c : localAt 0x1fc = some (.base (.scalar ⟨.load .double 19 12 0x0, 4⟩)) := by decide +kernel
-theorem at_20 : localAt 0x200 = some (.base (.scalar ⟨.add 20 0 13, 2⟩)) := by decide +kernel
-theorem at_22 : localAt 0x202 = some (.base (.scalar ⟨.load .double 5 18 0x0, 4⟩)) := by decide +kernel
-theorem at_26 : localAt 0x206 = some (.base (.scalar ⟨.addi 6 0 0x1, 2⟩)) := by decide +kernel
-theorem at_28 : localAt 0x208 = some (.base (.scalar ⟨.branch .ne 5 6 0x1e, 4⟩)) := by decide +kernel
-theorem at_2c : localAt 0x20c = some (.base (.scalar ⟨.load .double 6 18 0x18, 4⟩)) := by decide +kernel
-theorem at_30 : localAt 0x210 = some (.base (.scalar ⟨.load .double 7 18 0x20, 4⟩)) := by decide +kernel
-theorem at_34 : localAt 0x214 = some (.mul false 7 19 7) := by decide +kernel
-theorem at_38 : localAt 0x218 = some (.base (.scalar ⟨.add 6 6 7, 2⟩)) := by decide +kernel
-theorem at_3a : localAt 0x21a = some (.base (.scalar ⟨.store .double 6 2 0x0, 2⟩)) := by decide +kernel
-theorem at_3c : localAt 0x21c = some (.base (.scalar ⟨.store .double 6 2 0x8, 2⟩)) := by decide +kernel
-theorem at_3e : localAt 0x21e = some (.base (.scalar ⟨.store .double 0 2 0x10, 2⟩)) := by decide +kernel
-theorem at_40 : localAt 0x220 = some (.base (.scalar ⟨.load .double 11 18 0x10, 4⟩)) := by decide +kernel
-theorem at_44 : localAt 0x224 = some (.base (.scalar ⟨.jump 0x72, 2⟩)) := by decide +kernel
-theorem at_46 : localAt 0x226 = some (.base (.scalar ⟨.addi 6 0 0x2, 2⟩)) := by decide +kernel
-theorem at_48 : localAt 0x228 = some (.base (.scalar ⟨.branch .ne 5 6 0x3a, 4⟩)) := by decide +kernel
-theorem at_4c : localAt 0x22c = some (.base (.scalar ⟨.load .double 6 18 0x40, 4⟩)) := by decide +kernel
-theorem at_50 : localAt 0x230 = some (.base (.scalar ⟨.load .double 7 18 0x48, 4⟩)) := by decide +kernel
-theorem at_54 : localAt 0x234 = some (.base (.scalar ⟨.branch .geu 19 6 0xa, 4⟩)) := by decide +kernel
-theorem at_58 : localAt 0x238 = some (.base (.scalar ⟨.addi 6 0 0x0, 2⟩)) := by decide +kernel
-theorem at_5a : localAt 0x23a = some (.base (.scalar ⟨.load .double 7 18 0x18, 4⟩)) := by decide +kernel
-theorem at_5e : localAt 0x23e = some (.base (.scalar ⟨.branch .geu 6 19 0xe, 4⟩)) := by decide +kernel
-theorem at_62 : localAt 0x242 = some (.base (.scalar ⟨.load .double 28 7 0x0, 4⟩)) := by decide +kernel
-theorem at_66 : localAt 0x246 = some (.base (.scalar ⟨.add 7 7 28, 2⟩)) := by decide +kernel
-theorem at_68 : localAt 0x248 = some (.base (.scalar ⟨.addi 6 6 0x1, 2⟩)) := by decide +kernel
-theorem at_6a : localAt 0x24a = some (.base (.scalar ⟨.jump 0xfffffffffffffff4, 2⟩)) := by decide +kernel
-theorem at_6c : localAt 0x24c = some (.base (.scalar ⟨.store .double 6 18 0x40, 4⟩)) := by decide +kernel
-theorem at_70 : localAt 0x250 = some (.base (.scalar ⟨.store .double 7 18 0x48, 4⟩)) := by decide +kernel
-theorem at_74 : localAt 0x254 = some (.base (.scalar ⟨.store .double 7 2 0x0, 2⟩)) := by decide +kernel
-theorem at_76 : localAt 0x256 = some (.base (.scalar ⟨.store .double 7 2 0x8, 2⟩)) := by decide +kernel
-theorem at_78 : localAt 0x258 = some (.base (.scalar ⟨.addi 28 0 0x1, 2⟩)) := by decide +kernel
-theorem at_7a : localAt 0x25a = some (.base (.scalar ⟨.store .double 28 2 0x10, 2⟩)) := by decide +kernel
-theorem at_7c : localAt 0x25c = some (.base (.scalar ⟨.load .double 11 18 0x10, 4⟩)) := by decide +kernel
-theorem at_80 : localAt 0x260 = some (.base (.scalar ⟨.jump 0x36, 2⟩)) := by decide +kernel
-theorem at_82 : localAt 0x262 = some (.base (.scalar ⟨.load .double 29 18 0x10, 4⟩)) := by decide +kernel
-theorem at_86 : localAt 0x266 = some (.base (.scalar ⟨.load .double 6 29 0x10, 4⟩)) := by decide +kernel
-theorem at_8a : localAt 0x26a = some (.base (.scalar ⟨.add 6 6 19, 2⟩)) := by decide +kernel
-theorem at_8c : localAt 0x26c = some (.base (.scalar ⟨.load .double 7 9 0x8, 4⟩)) := by decide +kernel
-theorem at_90 : localAt 0x270 = some (.base (.scalar ⟨.slli 6 6 5, 2⟩)) := by decide +kernel
-theorem at_92 : localAt 0x272 = some (.base (.scalar ⟨.add 6 6 7, 2⟩)) := by decide +kernel
-theorem at_94 : localAt 0x274 = some (.base (.scalar ⟨.load .double 28 18 0x18, 4⟩)) := by decide +kernel
-theorem at_98 : localAt 0x278 = some (.base (.scalar ⟨.load .double 30 6 0x8, 4⟩)) := by decide +kernel
-theorem at_9c : localAt 0x27c = some (.base (.scalar ⟨.add 30 30 28, 2⟩)) := by decide +kernel
-theorem at_9e : localAt 0x27e = some (.base (.scalar ⟨.store .double 30 2 0x0, 2⟩)) := by decide +kernel
-theorem at_a0 : localAt 0x280 = some (.base (.scalar ⟨.store .double 28 2 0x8, 2⟩)) := by decide +kernel
-theorem at_a2 : localAt 0x282 = some (.base (.scalar ⟨.store .double 0 2 0x10, 2⟩)) := by decide +kernel
-theorem at_a4 : localAt 0x284 = some (.base (.scalar ⟨.load .double 29 6 0x0, 4⟩)) := by decide +kernel
-theorem at_a8 : localAt 0x288 = some (.base (.scalar ⟨.load .double 16 9 0x0, 4⟩)) := by decide +kernel
-theorem at_ac : localAt 0x28c = some (.base (.scalar ⟨.addi 17 0 0x48, 4⟩)) := by decide +kernel
-theorem at_b0 : localAt 0x290 = some (.mul false 11 29 17) := by decide +kernel
-theorem at_b4 : localAt 0x294 = some (.base (.scalar ⟨.add 11 11 16, 2⟩)) := by decide +kernel
-theorem at_b6 : localAt 0x296 = some (.base (.scalar ⟨.add 10 0 9, 2⟩)) := by decide +kernel
-theorem at_b8 : localAt 0x298 = some (.base (.scalar ⟨.add 12 0 2, 2⟩)) := by decide +kernel
-theorem at_ba : localAt 0x29a = some (.base (.scalar ⟨.add 13 0 20, 2⟩)) := by decide +kernel
-theorem at_bc : localAt 0x29c = some (.base (.jal 1 0xfffffffffffffdf4)) := by decide +kernel
-theorem at_c0 : localAt 0x2a0 = some (.base (.scalar ⟨.addi 10 0 0x0, 2⟩)) := by decide +kernel
-theorem at_c2 : localAt 0x2a2 = some (.base (.scalar ⟨.load .double 1 2 0x20, 2⟩)) := by decide +kernel
-theorem at_c4 : localAt 0x2a4 = some (.base (.scalar ⟨.load .double 9 2 0x28, 2⟩)) := by decide +kernel
-theorem at_c6 : localAt 0x2a6 = some (.base (.scalar ⟨.load .double 18 2 0x30, 2⟩)) := by decide +kernel
-theorem at_c8 : localAt 0x2a8 = some (.base (.scalar ⟨.load .double 19 2 0x38, 2⟩)) := by decide +kernel
-theorem at_ca : localAt 0x2aa = some (.base (.scalar ⟨.load .double 20 2 0x40, 2⟩)) := by decide +kernel
-theorem at_cc : localAt 0x2ac = some (.base (.scalar ⟨.load .double 21 2 0x48, 2⟩)) := by decide +kernel
-theorem at_ce : localAt 0x2ae = some (.base (.scalar ⟨.load .double 22 2 0x50, 2⟩)) := by decide +kernel
-theorem at_d0 : localAt 0x2b0 = some (.base (.scalar ⟨.load .double 23 2 0x58, 2⟩)) := by decide +kernel
-theorem at_d2 : localAt 0x2b2 = some (.base (.scalar ⟨.load .double 24 2 0x60, 2⟩)) := by decide +kernel
-theorem at_d4 : localAt 0x2b4 = some (.base (.scalar ⟨.load .double 25 2 0x68, 2⟩)) := by decide +kernel
-theorem at_d6 : localAt 0x2b6 = some (.base (.scalar ⟨.load .double 26 2 0x70, 2⟩)) := by decide +kernel
-theorem at_d8 : localAt 0x2b8 = some (.base (.scalar ⟨.addi 2 2 0x80, 2⟩)) := by decide +kernel
-theorem at_da : localAt 0x2ba = some (.base (.scalar ⟨.ret, 2⟩)) := by decide +kernel
+theorem at_0 : localAt 0x220 = some (.base (.scalar ⟨.addi 2 2 0xffffffffffffff80, 2⟩)) := by decide +kernel
+theorem at_2 : localAt 0x222 = some (.base (.scalar ⟨.store .double 1 2 0x20, 2⟩)) := by decide +kernel
+theorem at_4 : localAt 0x224 = some (.base (.scalar ⟨.store .double 9 2 0x28, 2⟩)) := by decide +kernel
+theorem at_6 : localAt 0x226 = some (.base (.scalar ⟨.store .double 18 2 0x30, 2⟩)) := by decide +kernel
+theorem at_8 : localAt 0x228 = some (.base (.scalar ⟨.store .double 19 2 0x38, 2⟩)) := by decide +kernel
+theorem at_a : localAt 0x22a = some (.base (.scalar ⟨.store .double 20 2 0x40, 2⟩)) := by decide +kernel
+theorem at_c : localAt 0x22c = some (.base (.scalar ⟨.store .double 21 2 0x48, 2⟩)) := by decide +kernel
+theorem at_e : localAt 0x22e = some (.base (.scalar ⟨.store .double 22 2 0x50, 2⟩)) := by decide +kernel
+theorem at_10 : localAt 0x230 = some (.base (.scalar ⟨.store .double 23 2 0x58, 2⟩)) := by decide +kernel
+theorem at_12 : localAt 0x232 = some (.base (.scalar ⟨.store .double 24 2 0x60, 2⟩)) := by decide +kernel
+theorem at_14 : localAt 0x234 = some (.base (.scalar ⟨.store .double 25 2 0x68, 2⟩)) := by decide +kernel
+theorem at_16 : localAt 0x236 = some (.base (.scalar ⟨.store .double 26 2 0x70, 2⟩)) := by decide +kernel
+theorem at_18 : localAt 0x238 = some (.base (.scalar ⟨.add 9 0 10, 2⟩)) := by decide +kernel
+theorem at_1a : localAt 0x23a = some (.base (.scalar ⟨.add 18 0 11, 2⟩)) := by decide +kernel
+theorem at_1c : localAt 0x23c = some (.base (.scalar ⟨.load .double 19 12 0x0, 4⟩)) := by decide +kernel
+theorem at_20 : localAt 0x240 = some (.base (.scalar ⟨.add 20 0 13, 2⟩)) := by decide +kernel
+theorem at_22 : localAt 0x242 = some (.base (.scalar ⟨.load .double 5 18 0x0, 4⟩)) := by decide +kernel
+theorem at_26 : localAt 0x246 = some (.base (.scalar ⟨.addi 6 0 0x1, 2⟩)) := by decide +kernel
+theorem at_28 : localAt 0x248 = some (.base (.scalar ⟨.branch .ne 5 6 0x1e, 4⟩)) := by decide +kernel
+theorem at_2c : localAt 0x24c = some (.base (.scalar ⟨.load .double 6 18 0x18, 4⟩)) := by decide +kernel
+theorem at_30 : localAt 0x250 = some (.base (.scalar ⟨.load .double 7 18 0x20, 4⟩)) := by decide +kernel
+theorem at_34 : localAt 0x254 = some (.mul false 7 19 7) := by decide +kernel
+theorem at_38 : localAt 0x258 = some (.base (.scalar ⟨.add 6 6 7, 2⟩)) := by decide +kernel
+theorem at_3a : localAt 0x25a = some (.base (.scalar ⟨.store .double 6 2 0x0, 2⟩)) := by decide +kernel
+theorem at_3c : localAt 0x25c = some (.base (.scalar ⟨.store .double 6 2 0x8, 2⟩)) := by decide +kernel
+theorem at_3e : localAt 0x25e = some (.base (.scalar ⟨.store .double 0 2 0x10, 2⟩)) := by decide +kernel
+theorem at_40 : localAt 0x260 = some (.base (.scalar ⟨.load .double 11 18 0x10, 4⟩)) := by decide +kernel
+theorem at_44 : localAt 0x264 = some (.base (.scalar ⟨.jump 0xa6, 2⟩)) := by decide +kernel
+theorem at_46 : localAt 0x266 = some (.base (.scalar ⟨.addi 6 0 0x2, 2⟩)) := by decide +kernel
+theorem at_48 : localAt 0x268 = some (.base (.scalar ⟨.branch .ne 5 6 0x3a, 4⟩)) := by decide +kernel
+theorem at_4c : localAt 0x26c = some (.base (.scalar ⟨.load .double 6 18 0x40, 4⟩)) := by decide +kernel
+theorem at_50 : localAt 0x270 = some (.base (.scalar ⟨.load .double 7 18 0x48, 4⟩)) := by decide +kernel
+theorem at_54 : localAt 0x274 = some (.base (.scalar ⟨.branch .geu 19 6 0xa, 4⟩)) := by decide +kernel
+theorem at_58 : localAt 0x278 = some (.base (.scalar ⟨.addi 6 0 0x0, 2⟩)) := by decide +kernel
+theorem at_5a : localAt 0x27a = some (.base (.scalar ⟨.load .double 7 18 0x18, 4⟩)) := by decide +kernel
+theorem at_5e : localAt 0x27e = some (.base (.scalar ⟨.branch .geu 6 19 0xe, 4⟩)) := by decide +kernel
+theorem at_62 : localAt 0x282 = some (.base (.scalar ⟨.load .double 28 7 0x0, 4⟩)) := by decide +kernel
+theorem at_66 : localAt 0x286 = some (.base (.scalar ⟨.add 7 7 28, 2⟩)) := by decide +kernel
+theorem at_68 : localAt 0x288 = some (.base (.scalar ⟨.addi 6 6 0x1, 2⟩)) := by decide +kernel
+theorem at_6a : localAt 0x28a = some (.base (.scalar ⟨.jump 0xfffffffffffffff4, 2⟩)) := by decide +kernel
+theorem at_6c : localAt 0x28c = some (.base (.scalar ⟨.store .double 6 18 0x40, 4⟩)) := by decide +kernel
+theorem at_70 : localAt 0x290 = some (.base (.scalar ⟨.store .double 7 18 0x48, 4⟩)) := by decide +kernel
+theorem at_74 : localAt 0x294 = some (.base (.scalar ⟨.store .double 7 2 0x0, 2⟩)) := by decide +kernel
+theorem at_76 : localAt 0x296 = some (.base (.scalar ⟨.store .double 7 2 0x8, 2⟩)) := by decide +kernel
+theorem at_78 : localAt 0x298 = some (.base (.scalar ⟨.addi 28 0 0x1, 2⟩)) := by decide +kernel
+theorem at_7a : localAt 0x29a = some (.base (.scalar ⟨.store .double 28 2 0x10, 2⟩)) := by decide +kernel
+theorem at_7c : localAt 0x29c = some (.base (.scalar ⟨.load .double 11 18 0x10, 4⟩)) := by decide +kernel
+theorem at_80 : localAt 0x2a0 = some (.base (.scalar ⟨.jump 0x6a, 2⟩)) := by decide +kernel
+theorem at_82 : localAt 0x2a2 = some (.base (.scalar ⟨.addi 6 0 0x4, 2⟩)) := by decide +kernel
+theorem at_84 : localAt 0x2a4 = some (.base (.scalar ⟨.branch .ne 5 6 0x32, 4⟩)) := by decide +kernel
+theorem at_88 : localAt 0x2a8 = some (.base (.scalar ⟨.load .double 29 18 0x10, 4⟩)) := by decide +kernel
+theorem at_8c : localAt 0x2ac = some (.base (.scalar ⟨.load .double 6 29 0x10, 4⟩)) := by decide +kernel
+theorem at_90 : localAt 0x2b0 = some (.base (.scalar ⟨.load .double 30 29 0x8, 4⟩)) := by decide +kernel
+theorem at_94 : localAt 0x2b4 = some (.base (.scalar ⟨.load .double 7 9 0x8, 4⟩)) := by decide +kernel
+theorem at_98 : localAt 0x2b8 = some (.base (.scalar ⟨.slli 6 6 5, 2⟩)) := by decide +kernel
+theorem at_9a : localAt 0x2ba = some (.base (.scalar ⟨.add 6 6 7, 2⟩)) := by decide +kernel
+theorem at_9c : localAt 0x2bc = some (.base (.scalar ⟨.slli 30 30 5, 2⟩)) := by decide +kernel
+theorem at_9e : localAt 0x2be = some (.base (.scalar ⟨.add 30 30 6, 2⟩)) := by decide +kernel
+theorem at_a0 : localAt 0x2c0 = some (.base (.scalar ⟨.branch .geu 6 30 0x58, 4⟩)) := by decide +kernel
+theorem at_a4 : localAt 0x2c4 = some (.base (.scalar ⟨.load .double 28 6 0x18, 4⟩)) := by decide +kernel
+theorem at_a8 : localAt 0x2c8 = some (.base (.scalar ⟨.srli 28 28 8, 4⟩)) := by decide +kernel
+theorem at_ac : localAt 0x2cc = some (.base (.scalar ⟨.branch .eq 28 19 0x1c, 4⟩)) := by decide +kernel
+theorem at_b0 : localAt 0x2d0 = some (.base (.scalar ⟨.addi 6 6 0x20, 4⟩)) := by decide +kernel
+theorem at_b4 : localAt 0x2d4 = some (.base (.scalar ⟨.jump 0xffffffffffffffec, 2⟩)) := by decide +kernel
+theorem at_b6 : localAt 0x2d6 = some (.base (.scalar ⟨.load .double 29 18 0x10, 4⟩)) := by decide +kernel
+theorem at_ba : localAt 0x2da = some (.base (.scalar ⟨.load .double 6 29 0x10, 4⟩)) := by decide +kernel
+theorem at_be : localAt 0x2de = some (.base (.scalar ⟨.add 6 6 19, 2⟩)) := by decide +kernel
+theorem at_c0 : localAt 0x2e0 = some (.base (.scalar ⟨.load .double 7 9 0x8, 4⟩)) := by decide +kernel
+theorem at_c4 : localAt 0x2e4 = some (.base (.scalar ⟨.slli 6 6 5, 2⟩)) := by decide +kernel
+theorem at_c6 : localAt 0x2e6 = some (.base (.scalar ⟨.add 6 6 7, 2⟩)) := by decide +kernel
+theorem at_c8 : localAt 0x2e8 = some (.base (.scalar ⟨.load .double 28 18 0x18, 4⟩)) := by decide +kernel
+theorem at_cc : localAt 0x2ec = some (.base (.scalar ⟨.load .double 30 6 0x8, 4⟩)) := by decide +kernel
+theorem at_d0 : localAt 0x2f0 = some (.base (.scalar ⟨.add 30 30 28, 2⟩)) := by decide +kernel
+theorem at_d2 : localAt 0x2f2 = some (.base (.scalar ⟨.store .double 30 2 0x0, 2⟩)) := by decide +kernel
+theorem at_d4 : localAt 0x2f4 = some (.base (.scalar ⟨.store .double 28 2 0x8, 2⟩)) := by decide +kernel
+theorem at_d6 : localAt 0x2f6 = some (.base (.scalar ⟨.store .double 0 2 0x10, 2⟩)) := by decide +kernel
+theorem at_d8 : localAt 0x2f8 = some (.base (.scalar ⟨.load .double 29 6 0x0, 4⟩)) := by decide +kernel
+theorem at_dc : localAt 0x2fc = some (.base (.scalar ⟨.load .double 16 9 0x0, 4⟩)) := by decide +kernel
+theorem at_e0 : localAt 0x300 = some (.base (.scalar ⟨.addi 17 0 0x48, 4⟩)) := by decide +kernel
+theorem at_e4 : localAt 0x304 = some (.mul false 11 29 17) := by decide +kernel
+theorem at_e8 : localAt 0x308 = some (.base (.scalar ⟨.add 11 11 16, 2⟩)) := by decide +kernel
+theorem at_ea : localAt 0x30a = some (.base (.scalar ⟨.add 10 0 9, 2⟩)) := by decide +kernel
+theorem at_ec : localAt 0x30c = some (.base (.scalar ⟨.add 12 0 2, 2⟩)) := by decide +kernel
+theorem at_ee : localAt 0x30e = some (.base (.scalar ⟨.add 13 0 20, 2⟩)) := by decide +kernel
+theorem at_f0 : localAt 0x310 = some (.base (.jal 1 0xfffffffffffffd80)) := by decide +kernel
+theorem at_f4 : localAt 0x314 = some (.base (.scalar ⟨.addi 10 0 0x0, 2⟩)) := by decide +kernel
+theorem at_f6 : localAt 0x316 = some (.base (.scalar ⟨.jump 0x4, 2⟩)) := by decide +kernel
+theorem at_f8 : localAt 0x318 = some (.base (.scalar ⟨.addi 10 0 0x1b, 2⟩)) := by decide +kernel
+theorem at_fa : localAt 0x31a = some (.base (.scalar ⟨.load .double 1 2 0x20, 2⟩)) := by decide +kernel
+theorem at_fc : localAt 0x31c = some (.base (.scalar ⟨.load .double 9 2 0x28, 2⟩)) := by decide +kernel
+theorem at_fe : localAt 0x31e = some (.base (.scalar ⟨.load .double 18 2 0x30, 2⟩)) := by decide +kernel
+theorem at_100 : localAt 0x320 = some (.base (.scalar ⟨.load .double 19 2 0x38, 2⟩)) := by decide +kernel
+theorem at_102 : localAt 0x322 = some (.base (.scalar ⟨.load .double 20 2 0x40, 2⟩)) := by decide +kernel
+theorem at_104 : localAt 0x324 = some (.base (.scalar ⟨.load .double 21 2 0x48, 2⟩)) := by decide +kernel
+theorem at_106 : localAt 0x326 = some (.base (.scalar ⟨.load .double 22 2 0x50, 2⟩)) := by decide +kernel
+theorem at_108 : localAt 0x328 = some (.base (.scalar ⟨.load .double 23 2 0x58, 2⟩)) := by decide +kernel
+theorem at_10a : localAt 0x32a = some (.base (.scalar ⟨.load .double 24 2 0x60, 2⟩)) := by decide +kernel
+theorem at_10c : localAt 0x32c = some (.base (.scalar ⟨.load .double 25 2 0x68, 2⟩)) := by decide +kernel
+theorem at_10e : localAt 0x32e = some (.base (.scalar ⟨.load .double 26 2 0x70, 2⟩)) := by decide +kernel
+theorem at_110 : localAt 0x330 = some (.base (.scalar ⟨.addi 2 2 0x80, 2⟩)) := by decide +kernel
+theorem at_112 : localAt 0x332 = some (.base (.scalar ⟨.ret, 2⟩)) := by decide +kernel
 
 end Ssz.RISCV64.ssz_child_level.Listed

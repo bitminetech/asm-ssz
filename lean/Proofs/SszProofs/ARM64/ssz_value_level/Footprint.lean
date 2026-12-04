@@ -20,7 +20,7 @@ def Rd8 (P : BitVec 64 → Prop) (A : BitVec 64) : Prop := ∀ p, Within A 8 p �
 
 /-- An event in the footprint: stack base `S`, no call, stores inside `[L, L + 80)`, loads of `P` bytes. -/
 structure Good (base S L : BitVec 64) (P : BitVec 64 → Prop) (ev : Event) : Prop where
-  pc : ∃ o, o < 10480 ∧ ev.pc = base + BitVec.ofNat 64 o
+  pc : ∃ o, o < 11664 ∧ ev.pc = base + BitVec.ofNat 64 o
   low : ev.low = S
   target : ev.target = none
   acc : ∀ x ∈ ev.accesses, (x.write = true → ∀ p, Within x.address x.bytes p → Within L 80 p) ∧
@@ -28,19 +28,19 @@ structure Good (base S L : BitVec 64) (P : BitVec 64 → Prop) (ev : Event) : Pr
 
 variable {base S L : BitVec 64} {P : BitVec 64 → Prop}
 
-theorem good_pev (o : Nat) (ho : o < 10480) : Good base S L P (pev base o S) := by
+theorem good_pev (o : Nat) (ho : o < 11664) : Good base S L P (pev base o S) := by
   refine ⟨⟨o, ho, rfl⟩, rfl, rfl, ?_⟩
   intro x hx
   simp [pev, plainEvent] at hx
 
-theorem good_w (o c : Nat) (hc : c + 8 ≤ 80) (ho : o < 10480) :
+theorem good_w (o c : Nat) (hc : c + 8 ≤ 80) (ho : o < 11664) :
     Good base S L P (aev base o S true (L + BitVec.ofNat 64 c)) := by
   refine ⟨⟨o, ho, rfl⟩, rfl, rfl, fun x hx => ?_⟩
   simp only [aev, List.mem_cons, List.not_mem_nil, or_false] at hx
   subst hx
   exact ⟨fun _ p hp => within_shift_n hc (by omega) hp, fun h => by cases h⟩
 
-theorem good_r (o : Nat) (ho : o < 10480) {A : BitVec 64} (h : Rd8 P A) :
+theorem good_r (o : Nat) (ho : o < 11664) {A : BitVec 64} (h : Rd8 P A) :
     Good base S L P (aev base o S false A) := by
   refine ⟨⟨o, ho, rfl⟩, rfl, rfl, fun x hx => ?_⟩
   simp only [aev, List.mem_cons, List.not_mem_nil, or_false] at hx
@@ -77,8 +77,23 @@ macro "ag" : tactic => `(tactic| (repeat (first
 theorem g90 : AllGood base S L P (tr90 base S) := by unfold tr90; ag
 theorem g50 : AllGood base S L P (tr50 base S L) := by unfold tr50; have := g90 (base := base) (S := S) (L := L) (P := P); ag
 theorem g35 : AllGood base S L P (tr35 base S L) := by unfold tr35; have := g90 (base := base) (S := S) (L := L) (P := P); ag
-theorem g40 {N : BitVec 64} (h : Rd8 P (N + 8#64)) : AllGood base S L P (tr40 base S L N) := by
-  unfold tr40; have := g90 (base := base) (S := S) (L := L) (P := P); ag
+/-- The loads of label 40. -/
+structure R40 (P : BitVec 64 → Prop) (N C Ch FA : BitVec 64) : Prop where
+  ch : Rd8 P (N + 56#64)
+  len : Rd8 P (N + 8#64)
+  spine : Ch = spineCh → Rd8 P (N + 16#64) ∧ Rd8 P (C + 8#64) ∧ Rd8 P FA
+
+theorem g40 {N C Ch FA : BitVec 64} (h : R40 P N C Ch FA) : AllGood base S L P (tr40 base S L N C Ch FA) := by
+  unfold tr40
+  have := g90 (base := base) (S := S) (L := L) (P := P)
+  have h1 := h.ch
+  have h2 := h.len
+  by_cases hs : Ch = spineCh
+  · rw [if_pos hs]
+    obtain ⟨h3, h4, h5⟩ := h.spine hs
+    ag
+  · rw [if_neg hs]
+    ag
 theorem g32 {E : BitVec 64} (h : Rd8 P (E + 32#64)) : AllGood base S L P (tr32 base S L E) := by
   unfold tr32; have := g90 (base := base) (S := S) (L := L) (P := P); ag
 
@@ -108,10 +123,10 @@ theorem g23 {N C E esz ekd : BitVec 64} (h1 : Rd8 P (N + 16#64)) (h2 : Rd8 P (C 
     AllGood base S L P (tr23 base S L N C E esz ekd) := by
   unfold tr23; have := g30 (base := base) (S := S) (L := L) h; ag
 
-theorem g20 {N C R kind E esz ekd : BitVec 64} (h0 : Rd8 P (R + 0#64)) (h8 : Rd8 P (R + 8#64))
-    (hl : kind = 9#64 → Rd8 P (N + 8#64)) (h1 : Rd8 P (N + 16#64)) (h2 : Rd8 P (C + 0#64))
+theorem g20 {N C R kind E esz ekd Ch FA : BitVec 64} (h0 : Rd8 P (R + 0#64)) (h8 : Rd8 P (R + 8#64))
+    (hl : kind = 9#64 → R40 P N C Ch FA) (h1 : Rd8 P (N + 16#64)) (h2 : Rd8 P (C + 0#64))
     (he : kind ≠ 9#64 → kind ≠ 4#64 → kind ≠ 6#64 → R30 P E esz ekd) :
-    AllGood base S L P (tr20 base S L N C R kind E esz ekd) := by
+    AllGood base S L P (tr20 base S L N C R kind E esz ekd Ch FA) := by
   unfold tr20
   apply ag_append (by ag)
   by_cases k9 : kind = 9#64
@@ -142,6 +157,7 @@ structure OkR (P : BitVec 64 → Prop) (s : State) : Prop where
   n24 : Rd8 P (aN s + 24#64)
   n56 : Rd8 P (aN s + 56#64)
   c0 : Rd8 P (aC s + 0#64)
+  c40 : vKind s = 9#64 → R40 P (aN s) (aC s) (vCh s) (vFA s)
   partN : vForm s ≠ 0#64 → vKind s ≠ 9#64 → Rd8 P (vP s + 8#64 + 0#64) ∧ Rd8 P (vP s + 8#64 + 8#64)
   partP : vForm s = 0#64 → vSsz s = 0#64 → Rd8 P (vP s + 0#64) ∧ Rd8 P (vP s + 8#64)
   elem : (vForm s = 0#64 → vSsz s ≠ 0#64 → vKind s = 7#64 → R30 P (EA s) (vEsz s) (vEkd s)) ∧
@@ -159,12 +175,12 @@ theorem trOf_good {s : State} (h : OkR P s) : AllGood base s.sp (Lv s) P (trOf b
     apply ag_cons (good_r _ (by decide) h.n24); apply ag_cons (good_pev _ (by decide))
     by_cases hz : vSsz s = 0#64
     · rw [if_pos hz]
-      exact g20 (h.partP hf hz).1 (h.partP hf hz).2 (fun _ => h.n8) h.n16 h.c0
+      exact g20 (h.partP hf hz).1 (h.partP hf hz).2 (fun h9 => h.c40 h9) h.n16 h.c0
         (fun k9 k4 k6 => h.elem.2 (fun _ => hz) k9 k4 k6)
     rw [if_neg hz]
     apply ag_cons (good_pev _ (by decide)); apply ag_cons (good_pev _ (by decide))
     by_cases k9 : vKind s = 9#64
-    · rw [if_pos k9]; exact g40 h.n8
+    · rw [if_pos k9]; exact g40 (h.c40 k9)
     rw [if_neg k9]
     apply ag_cons (good_pev _ (by decide)); apply ag_cons (good_pev _ (by decide))
     by_cases k7 : vKind s = 7#64
@@ -175,7 +191,7 @@ theorem trOf_good {s : State} (h : OkR P s) : AllGood base s.sp (Lv s) P (trOf b
   · rw [if_pos hf]
     apply ag_cons (good_pev _ (by decide)); apply ag_cons (good_pev _ (by decide))
     by_cases k9 : vKind s = 9#64
-    · rw [if_pos k9]; exact g40 h.n8
+    · rw [if_pos k9]; exact g40 (h.c40 k9)
     rw [if_neg k9]
     apply ag_append (by ag)
     exact g20 (h.partN hf k9).1 (h.partN hf k9).2 (fun h9 => absurd h9 k9) h.n16 h.c0
@@ -190,17 +206,23 @@ theorem l23 {base S L N C E esz ekd : BitVec 64} : (tr23 base S L N C E esz ekd)
   unfold tr23; have := l30 (base := base) (S := S) (L := L) (E := E) (esz := esz) (ekd := ekd)
   simp only [List.length_append, List.length_cons, List.length_nil]; omega
 
-theorem l20 {base S L N C R kind E esz ekd : BitVec 64} : (tr20 base S L N C R kind E esz ekd).length ≤ 36 := by
+theorem l40 {base S L N C Ch FA : BitVec 64} : (tr40 base S L N C Ch FA).length ≤ 22 := by
+  unfold tr40; split_ifs <;> simp only [List.length_append, List.length_cons, List.length_nil, tr90] <;> omega
+
+theorem l20 {base S L N C R kind E esz ekd Ch FA : BitVec 64} :
+    (tr20 base S L N C R kind E esz ekd Ch FA).length ≤ 36 := by
   unfold tr20
   have := l23 (base := base) (S := S) (L := L) (N := N) (C := C) (E := E) (esz := esz) (ekd := ekd)
-  split_ifs <;> simp only [List.length_append, List.length_cons, List.length_nil, tr40, tr50, tr90] <;> omega
+  have h40 := l40 (base := base) (S := S) (L := L) (N := N) (C := C) (Ch := Ch) (FA := FA)
+  split_ifs <;> simp only [List.length_append, List.length_cons, List.length_nil, tr50, tr90] <;> omega
 
 theorem trOf_len (base : BitVec 64) (s : State) : (trOf base s).length ≤ 60 := by
   unfold trOf trV
   have h20 := fun R => l20 (base := base) (S := s.sp) (L := Lv s) (N := aN s) (C := aC s) (R := R) (kind := vKind s)
-    (E := EA s) (esz := vEsz s) (ekd := vEkd s)
+    (E := EA s) (esz := vEsz s) (ekd := vEkd s) (Ch := vCh s) (FA := vFA s)
   have h30 := l30 (base := base) (S := s.sp) (L := Lv s) (E := EA s) (esz := vEsz s) (ekd := vEkd s)
+  have h40 := l40 (base := base) (S := s.sp) (L := Lv s) (N := aN s) (C := aC s) (Ch := vCh s) (FA := vFA s)
   have h1 := h20 (vP s); have h2 := h20 (vP s + 8#64)
-  split_ifs <;> simp only [List.length_append, List.length_cons, List.length_nil, trPro, tr40, tr50, tr90] <;> omega
+  split_ifs <;> simp only [List.length_append, List.length_cons, List.length_nil, trPro, tr50, tr90] <;> omega
 
 end Ssz.ARM64.ssz_value_level

@@ -1,7 +1,7 @@
 import SszProofs.X86_64.ssz_child_level.CallAdm
 import SszProofs.X86_64.ssz_hash_pair.Witness
 
-/-! The `call` at offset 0xdf through `LocalCall.call` with `ssz_value_level.equal`: a piece
+/-! The `call` at offset 0x11c through `LocalCall.call` with `ssz_value_level.equal`: a piece
 from the `call` to the instruction after it, and the state there (`After`). -/
 namespace Ssz.X86_64.ssz_child_level
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.ChildLevel Ssz.Contract.L0 Ssz.Reference
@@ -12,7 +12,7 @@ open Crypto.ARM64.Imported (DataAccess)
 structure After (e : Env) (m : Bytes) (a : Args) (f : Cpu) : Prop where
   live : f.ms = none
   text : TextLoaded e.link f.mem
-  rip : f.rip = pcAt e.link 0xe4
+  rip : f.rip = pcAt e.link 0x121
   rsp : f.regs.get .rsp = SP e
   saved : Saved e f.mem
   hold : HoldsLevel f.mem.read a.child (childLevel (D m a) m (L m a) (idx m a)).1
@@ -66,14 +66,14 @@ theorem call_run (s : Cpu) (c : AtCall e m a s) :
   have adm := h.call_admissible s c
   have eq := (LocalCall.equal_iff _ _ _ _).mp ssz_value_level.equal _ _ ent
   have text0 : TextLoaded e.link s.mem := h.keep_text c.keep
-  have fetched := fetch_listed e.link 0xdf callI l223 s c.rip c.live text0
-  have ra : (cenv e s).cpu.mem.readSize .q ((cenv e s).cpu.regs.get .rsp) = pcAt e.link 0xe4 := by
+  have fetched := fetch_listed e.link 0x11c callI l284 s c.rip c.live text0
+  have ra : (cenv e s).cpu.mem.readSize .q ((cenv e s).cpu.regs.get .rsp) = pcAt e.link 0x121 := by
     show (X86.step callI s).mem.readSize .q ((X86.step callI s).regs.get .rsp) = _
     rw [st]; simp only [Regs.get_set_same]; exact load_store _ _ _
   have notRet : ∀ t : Cpu, t.rip = (cenv e s).cpu.mem.readSize .q ((cenv e s).cpu.regs.get .rsp) →
       TextLoaded e.link t.mem → ∀ j, fetchLinked e.link t = some j → Crypto.X86_64.isReturn j = false := by
     intro t tr tt j fj
-    have f2 := fetch_listed e.link 0xe4 (zeroD .rax) l228 {t with ms := none} (by rw [← ra]; exact tr) rfl tt
+    have f2 := fetch_listed e.link 0x121 (zeroD .rax) l289 {t with ms := none} (by rw [← ra]; exact tr) rfl tt
     have e2 : fetchLinked e.link t = fetchLinked e.link {t with ms := none} := rfl
     rw [e2, f2] at fj
     cases fj; rfl

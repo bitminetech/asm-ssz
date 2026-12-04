@@ -94,7 +94,7 @@ theorem u64At_agree {m₁ m₂ : Bytes} {x : Nat}
 
 theorem Pub.ext' {P Q : Pub} (h1 : P.p = Q.p) (h2 : P.form = Q.form) (h3 : P.kind = Q.kind) (h4 : P.ssz = Q.ssz)
     (h5 : P.chunks = Q.chunks) (h6 : P.elem = Q.elem) (h7 : P.nodes = Q.nodes) (h8 : P.eSsz = Q.eSsz)
-    (h9 : P.eKind = Q.eKind) : P = Q := by
+    (h9 : P.eKind = Q.eKind) (h10 : P.len = Q.len) (h11 : P.flds = Q.flds) : P = Q := by
   cases P; cases Q; simp_all
 
 theorem pubOf_e (m : Bytes) (a : Args) (hu : usesElem (pubOf m a).form (pubOf m a).kind (pubOf m a).ssz) :
@@ -125,17 +125,19 @@ theorem pub_agree {m₁ m₂ : Bytes} {a : Args} (ent : entry m₁ a)
   have e5 : (pubOf m₁ a).chunks = (pubOf m₂ a).chunks := by unfold pubOf; exact U _ S.node56
   have e6 : (pubOf m₁ a).elem = (pubOf m₂ a).elem := by unfold pubOf; exact U _ S.node16
   have e7 : (pubOf m₁ a).nodes = (pubOf m₂ a).nodes := by unfold pubOf; exact U _ S.ctx0
+  have e10 : (pubOf m₁ a).len = (pubOf m₂ a).len := by unfold pubOf; exact U _ S.node8
+  have e11 : (pubOf m₁ a).flds = (pubOf m₂ a).flds := by unfold pubOf; exact U _ S.ctx8
   by_cases hu : usesElem (pubOf m₁ a).form (pubOf m₁ a).kind (pubOf m₁ a).ssz
   · have hu₂ : usesElem (pubOf m₂ a).form (pubOf m₂ a).kind (pubOf m₂ a).ssz := by rwa [← e2, ← e3, ← e4]
     obtain ⟨s1, k1⟩ := pubOf_e m₁ a hu
     obtain ⟨s2, k2⟩ := pubOf_e m₂ a hu₂
-    refine Pub.ext' e1 e2 e3 e4 e5 e6 e7 ?_ ?_
+    refine Pub.ext' e1 e2 e3 e4 e5 e6 e7 ?_ ?_ e10 e11
     · rw [s1, s2, ← e6, ← e7]; exact U _ (S.elem hu).2.2.1
     · rw [k1, k2, ← e6, ← e7]; exact U _ (S.elem hu).2.1
   · have hu₂ : ¬usesElem (pubOf m₂ a).form (pubOf m₂ a).kind (pubOf m₂ a).ssz := by rwa [← e2, ← e3, ← e4]
     obtain ⟨s1, k1⟩ := pubOf_e0 m₁ a hu
     obtain ⟨s2, k2⟩ := pubOf_e0 m₂ a hu₂
-    exact Pub.ext' e1 e2 e3 e4 e5 e6 e7 (by rw [s1, s2]) (by rw [k1, k2])
+    exact Pub.ext' e1 e2 e3 e4 e5 e6 e7 (by rw [s1, s2]) (by rw [k1, k2]) e10 e11
 
 /-- Section 8, confidentiality: two runs from entries with the same public state and the
 same readable bytes have the same reads, writes, calls and step count. -/

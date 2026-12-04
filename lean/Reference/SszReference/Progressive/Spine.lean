@@ -1,4 +1,4 @@
-import SszReference.Reference.Merkle
+import SszReference.Reference.SubtreeWith
 
 /-!
 Reference of the spine of a progressive tree, as `ssz_progressive_root` walks it.

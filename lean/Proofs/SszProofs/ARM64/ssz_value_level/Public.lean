@@ -27,39 +27,49 @@ theorem tr30_congr {base S L E esz ekd esz' ekd' : BitVec 64} (h : Q30 esz ekd e
   · rw [if_pos hz, if_pos hz]
   · rw [if_neg hz, if_neg hz, h2 hz]
 
-theorem tr20_congr {base S L N C R kind E esz ekd esz' ekd' : BitVec 64}
-    (h : kind ≠ 9#64 → kind ≠ 4#64 → kind ≠ 6#64 → Q30 esz ekd esz' ekd') :
-    tr20 base S L N C R kind E esz ekd = tr20 base S L N C R kind E esz' ekd' := by
+theorem tr40_congr {base S L N C Ch FA FA' : BitVec 64} (h : Ch = spineCh → FA = FA') :
+    tr40 base S L N C Ch FA = tr40 base S L N C Ch FA' := by
+  unfold tr40
+  by_cases hs : Ch = spineCh
+  · rw [if_pos hs, if_pos hs, h hs]
+  · rw [if_neg hs, if_neg hs]
+
+theorem tr20_congr {base S L N C R kind E esz ekd esz' ekd' Ch FA FA' : BitVec 64}
+    (h : kind ≠ 9#64 → kind ≠ 4#64 → kind ≠ 6#64 → Q30 esz ekd esz' ekd')
+    (hF : kind = 9#64 → Ch = spineCh → FA = FA') :
+    tr20 base S L N C R kind E esz ekd Ch FA = tr20 base S L N C R kind E esz' ekd' Ch FA' := by
   unfold tr20 tr23
   by_cases k9 : kind = 9#64
   · simp only [if_pos k9]
+    rw [tr40_congr (hF k9)]
   by_cases k4 : kind = 4#64
   · simp only [if_neg k9, if_pos k4]
   by_cases k6 : kind = 6#64
   · simp only [if_neg k9, if_neg k4, if_pos k6]
   rw [tr30_congr (h k9 k4 k6)]
 
-theorem trV_congr {base S L N C SL p form kind ssz E esz ekd esz' ekd' : BitVec 64}
+theorem trV_congr {base S L N C SL p form kind ssz E esz ekd esz' ekd' Ch FA FA' : BitVec 64}
     (hn : form ≠ 0#64 → kind ≠ 9#64 → kind ≠ 4#64 → kind ≠ 6#64 → Q30 esz ekd esz' ekd')
     (hp : form = 0#64 → ssz = 0#64 → kind ≠ 9#64 → kind ≠ 4#64 → kind ≠ 6#64 → Q30 esz ekd esz' ekd')
-    (hv : form = 0#64 → ssz ≠ 0#64 → kind = 7#64 → Q30 esz ekd esz' ekd') :
-    trV base S L N C SL p form kind ssz E esz ekd = trV base S L N C SL p form kind ssz E esz' ekd' := by
+    (hv : form = 0#64 → ssz ≠ 0#64 → kind = 7#64 → Q30 esz ekd esz' ekd')
+    (hF : kind = 9#64 → Ch = spineCh → FA = FA') :
+    trV base S L N C SL p form kind ssz E esz ekd Ch FA = trV base S L N C SL p form kind ssz E esz' ekd' Ch FA' := by
   unfold trV
   by_cases hf : form = 0#64
   · rw [if_neg (not_not.mpr hf), if_neg (not_not.mpr hf)]
     by_cases hz : ssz = 0#64
-    · rw [if_pos hz, if_pos hz, tr20_congr (hp hf hz)]
+    · rw [if_pos hz, if_pos hz, tr20_congr (hp hf hz) hF]
     rw [if_neg hz, if_neg hz]
     by_cases k9 : kind = 9#64
-    · rw [if_pos k9, if_pos k9]
+    · rw [if_pos k9, if_pos k9, tr40_congr (hF k9)]
     rw [if_neg k9, if_neg k9]
     by_cases k7 : kind = 7#64
     · rw [if_pos k7, if_pos k7, tr30_congr (hv hf hz k7)]
     · rw [if_neg k7, if_neg k7]
   · rw [if_pos hf, if_pos hf]
     by_cases k9 : kind = 9#64
-    · rw [if_pos k9, if_pos k9]
-    rw [if_neg k9, if_neg k9, tr20_congr (hn hf)]
+    · rw [if_pos k9, if_pos k9, tr40_congr (hF k9)]
+    rw [if_neg k9, if_neg k9, tr20_congr (hn hf) hF]
 
 section
 
@@ -91,10 +101,16 @@ theorem trOf_same (he₁ : entry m₁ a) (adm₁ : Adm e₁ m₁ a) (adm₂ : Ad
     refine ⟨?_, fun hz => ?_⟩
     · unfold vEsz; rw [rs R.sz, ea]
     · unfold vEkd; rw [rs (R.kd hz), ea]
+  have vch : vCh e₁.state = vCh e₂.state := by unfold vCh; rw [rs ok.n56, r1]
+  have vfa : vKind e₁.state = 9#64 → vCh e₁.state = spineCh → vFA e₁.state = vFA e₂.state := by
+    intro k9 hs
+    obtain ⟨h16, h8, -⟩ := (ok.c40 k9).spine hs
+    unfold vFA
+    rw [rs h8, rs h16, rs ok.n8, r0, r1]
   unfold trOf
   rw [trV_congr (fun hf k9 k4 k6 => q (ok.elem.2 (fun h => absurd h hf) k9 k4 k6))
-    (fun hf hz k9 k4 k6 => q (ok.elem.2 (fun _ => hz) k9 k4 k6)) (fun hf hz k7 => q (ok.elem.1 hf hz k7))]
-  rw [hb, hsp, r3, r1, r0, r2, vp, vf, vk, vs, ea]
+    (fun hf hz k9 k4 k6 => q (ok.elem.2 (fun _ => hz) k9 k4 k6)) (fun hf hz k7 => q (ok.elem.1 hf hz k7)) vfa]
+  rw [hb, hsp, r3, r1, r0, r2, vp, vf, vk, vs, ea, vch]
 
 end
 

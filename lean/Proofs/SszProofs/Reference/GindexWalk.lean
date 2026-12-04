@@ -15,19 +15,19 @@ open Crypto.Baseline Ssz.Layout Ssz.Reference Ssz.Proofs.Reference.GindexArith
 /-- The walk from a state that stands for type `d` at index `A` agrees with EthLib's
 path resolution from `d`, spliced onto `A`. -/
 theorem run_eq (D : Descriptor) (hN : AllValid D) : ∀ (steps : List Nat) (st : GState) (d : EthLib.Serialization.Ssz.Desc)
-    (A : Nat), Inv D st d A →
+    (A : Nat), Inv D st d A → (∀ x ∈ steps, x < 2 ^ 64) →
     (∀ R, EthLib.Serialization.Ssz.getGeneralizedIndex d (steps.map toStep) = .ok R →
       1 ≤ R ∧ ∃ st', gindexRun D st steps = .ok st' ∧ Rel st'.index st'.over (cat A R)) ∧
     (∀ e, EthLib.Serialization.Ssz.getGeneralizedIndex d (steps.map toStep) = .error e →
       gindexRun D st steps = .error (codeOf e))
-  | [], st, d, A, hinv => by
+  | [], st, d, A, hinv, hsteps => by
     refine ⟨fun R h => ?_, fun e h => ?_⟩
     · simp [EthLib.Serialization.Ssz.getGeneralizedIndex] at h
       subst h
       exact ⟨Nat.le_refl _, st, rfl, by rw [cat_one]; exact hinv.2.1⟩
     · simp [EthLib.Serialization.Ssz.getGeneralizedIndex] at h
-  | s :: rest, st, d, A, hinv => by
-    have hsr := step_rel D hN st d A hinv s rest.isEmpty
+  | s :: rest, st, d, A, hinv, hsteps => by
+    have hsr := step_rel D hN st d A hinv s rest.isEmpty (hsteps s (List.mem_cons_self ..))
     rcases hsr with ⟨e, hre, hw⟩ | ⟨idx, hre, hi, hlast, hnot⟩ | ⟨idx, child, st', hre, hi, hw, hinv'⟩
     · have hg : EthLib.Serialization.Ssz.getGeneralizedIndex d ((s :: rest).map toStep) = .error e := by
         simp [EthLib.Serialization.Ssz.getGeneralizedIndex, hre, bind, Except.bind]
@@ -54,7 +54,7 @@ theorem run_eq (D : Descriptor) (hN : AllValid D) : ∀ (steps : List Nat) (st :
           simp [gindexRun, hw]
         refine ⟨fun R h => (by rw [hg] at h; cases h), fun e h => ?_⟩
         rw [hg] at h; cases h; exact hr
-    · obtain ⟨ih1, ih2⟩ := run_eq D hN rest st' child (cat A idx) hinv'
+    · obtain ⟨ih1, ih2⟩ := run_eq D hN rest st' child (cat A idx) hinv' (fun x hx => hsteps x (List.mem_cons_of_mem _ hx))
       have hrun : gindexRun D st (s :: rest) = gindexRun D st' rest := by simp [gindexRun, hw]
       cases hc : EthLib.Serialization.Ssz.getGeneralizedIndex child (rest.map toStep) with
       | error e =>
@@ -76,25 +76,34 @@ theorem run_eq (D : Descriptor) (hN : AllValid D) : ∀ (steps : List Nat) (st :
 
 /-- On a valid descriptor, the node walk is the reference of `ssz_get_generalized_index`. -/
 theorem gindexWalk_eq (m : Memory) (d : Nat) (hv : DescriptorValid m d) (desc : EthLib.Serialization.Ssz.Desc)
-    (hdesc : (descriptorAt m d).rootDesc = some desc) (steps : List Nat) :
+    (hdesc : (descriptorAt m d).rootDesc = some desc) (steps : List Nat) (hsteps : ∀ x ∈ steps, x < 2 ^ 64) :
     gindexWalk (descriptorAt m d) steps = Reference.getGeneralizedIndex desc steps := by
   obtain ⟨_, _, _, _, _, _, _, _, hN, _⟩ := hv
   have hinv : Inv (descriptorAt m d) ⟨(descriptorAt m d).root, 1, false, false⟩ desc 1 :=
     ⟨Nat.le_refl _, ⟨by simp, by simp⟩, Or.inr ⟨rfl, _, hdesc⟩⟩
-  obtain ⟨h1, h2⟩ := run_eq _ hN steps _ desc 1 hinv
+  obtain ⟨h1, h2⟩ := run_eq _ hN steps _ desc 1 hinv hsteps
   unfold gindexWalk Reference.getGeneralizedIndex
   cases hg : EthLib.Serialization.Ssz.getGeneralizedIndex desc (steps.map toStep) with
   | error e =>
     rw [h2 e hg]; rfl
   | ok R =>
-    obtain ⟨hR, st', hr, hix, hov⟩ := h1 R hg
+    obtain ⟨hR, st', hr, hrel⟩ := h1 R hg
     rw [hr]
-    rw [one_cat R hR] at hix hov
+    rw [one_cat R hR] at hrel
     simp only [withCodes]
     by_cases hlt : R < 2 ^ 64
-    · rw [hov, if_pos hlt, hix, Nat.mod_eq_of_lt hlt]
-      simp [show ¬2 ^ 64 ≤ R by omega]
-    · rw [hov, if_neg hlt]
+    · have hx : st'.index = R ∧ st'.over = false := by
+        rcases hrel with ⟨hix, hov⟩ | ⟨hov, hbig⟩
+        · rw [Nat.mod_eq_of_lt hlt] at hix
+          exact ⟨hix, by rw [hov]; simp [hlt]⟩
+        · omega
+      rw [hx.2, if_pos hlt]
+      simp [hx.1, show ¬2 ^ 64 ≤ R by omega]
+    · have hov : st'.over = true := by
+        rcases hrel with ⟨hix, hov⟩ | ⟨hov, hbig⟩
+        · rw [hov]; simp; omega
+        · exact hov
+      rw [hov, if_neg hlt]
       simp [show 2 ^ 64 ≤ R by omega]
 
 /-- The contract result of `ssz_get_generalized_index` through the node walk. -/
@@ -108,7 +117,11 @@ theorem result_iff_walk (m : Memory) (a : Contract.GetGeneralizedIndex.Args) (hv
   have href : Contract.GetGeneralizedIndex.reference m a = gindexWalk (descriptorAt m a.type) (pathSteps m a.path) := by
     unfold Contract.GetGeneralizedIndex.reference
     rw [hdesc]
-    exact (gindexWalk_eq m a.type hv desc hdesc _).symm
+    exact (gindexWalk_eq m a.type hv desc hdesc _ (by
+      intro x hx
+      simp only [pathSteps, List.mem_map, List.mem_range] at hx
+      obtain ⟨k, _, rfl⟩ := hx
+      exact u64_lt _ _)).symm
   rw [Contract.GetGeneralizedIndex.spec_result]
   unfold Contract.GetGeneralizedIndex.result
   rw [href]

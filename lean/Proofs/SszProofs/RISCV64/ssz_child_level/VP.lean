@@ -23,7 +23,7 @@ set_option maxHeartbeats 1000000
 /-- The words `vpOf` reads, besides the slot words. -/
 structure VpShared (m : Bytes) (a : Args) (nd form : Nat) : Prop where
   node : ∀ k, k ≤ 64 → k % 8 = 0 → ∀ i < 8, sharedReads m a.ctx a.desc (ofN (nd + k + i))
-  ctx : ∀ i < 8, sharedReads m a.ctx a.desc (ofN (a.ctx + i))
+  ctx : ∀ k, k ≤ 56 → k % 8 = 0 → ∀ i < 8, sharedReads m a.ctx a.desc (ofN (a.ctx + k + i))
   elem : usesElem form (u64At m nd) (u64At m (nd + 24)) → ∀ k, k ≤ 32 → k % 8 = 0 → ∀ i < 8,
     sharedReads m a.ctx a.desc (ofN (eAddr (ctxNodes m a.ctx) (u64At m (nd + 16)) + k + i))
 
@@ -58,7 +58,7 @@ theorem vp_shared {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : 
     apply desc_shared _ _ hF <;> unfold Descriptor.nodeAddr nodeStride <;> rw [hb] <;> unfold D at * <;> omega
   refine ⟨?_, ?_, ?_⟩
   · rw [hn]; exact nodeW c.1 hi
-  · intro i hi'
+  · intro k hk hk8 i hi'
     right; left; unfold Within; rw [toNat_of (by have := hctx.2.1; unfold Fits at this; omega)]; omega
   · intro hu k hk hk8
     have hform : P.sform = c.2.form := by rw [← hP] at *; exact hf
@@ -95,24 +95,36 @@ theorem vpOf_congr {m1 m2 : Bytes} {a : Args} {nd p form : Nat} (hs : VpShared m
   have h16 := agree (nd + 16) (hs.node 16 (by omega) rfl)
   have h24 := agree (nd + 24) (hs.node 24 (by omega) rfl)
   have h56 := agree (nd + 56) (hs.node 56 (by omega) rfl)
-  have hc := agree a.ctx hs.ctx
+  have hc := agree a.ctx (by simpa using hs.ctx 0 (by omega) rfl)
+  have hc8 := agree (a.ctx + 8) (hs.ctx 8 (by omega) rfl)
+  have h8 := agree (nd + 8) (hs.node 8 (by omega) rfl)
   unfold vpOf ctxNodes
   by_cases hu : usesElem form (u64At m1 nd) (u64At m1 (nd + 24))
   · have e0 := agree _ (by simpa using hs.elem hu 0 (by omega) rfl)
     have e24 := agree _ (hs.elem hu 24 (by omega) rfl)
     unfold ctxNodes at e0 e24
-    simp only [h0, h16, h24, h56, hc] at hu e0 e24 ⊢
+    simp only [h0, h16, h24, h56, hc, hc8, h8] at hu e0 e24 ⊢
     simp only [hu, if_true, e0, e24]
-  · simp only [h0, h16, h24, h56, hc] at hu ⊢
+  · simp only [h0, h16, h24, h56, hc, hc8, h8] at hu ⊢
     simp only [hu, if_false]
 
 /-- The callee's public values at the call are `P.vp`. -/
-theorem vp_eq {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P) :
-    ssz_value_level.pubOf (mcOf e a P m) (calleeB a P) = P.vp := by
+theorem not_gap {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P)
+    (hok : P.mode ≠ modePositions ∨ P.hit < P.len) : ¬IsGap m a := by
+  have hp := g.pub
+  subst hp
+  rintro ⟨h1, h2⟩
+  rcases hok with h | h
+  · exact h h1
+  · exact absurd h2 (Nat.ne_of_lt h)
+
+theorem vp_eq {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P)
+    (ng : ¬IsGap m a) : ssz_value_level.pubOf (mcOf e a P m) (calleeB a P) = P.vp := by
   obtain ⟨w0, -, w16⟩ := slot_words g
   have hsf : P.sform < 2 ^ 64 := by
     rw [← g.pub]; show sformOf m a < _; unfold sformOf; split <;> decide
-  have hvp : P.vp = vpOf m a.ctx P.node (P.sp0 % 2 ^ 64) P.sform := by rw [← g.pub]; rfl
+  have hvp : P.vp = vpOf m a.ctx P.node (P.sp0 % 2 ^ 64) P.sform := by
+    rw [← g.pub]; show (if IsGap m a then vpZero else _) = _; rw [if_neg ng]; rfl
   have h1 : ssz_value_level.pubOf (mcOf e a P m) (calleeB a P) =
       vpOf (mcOf e a P m) a.ctx P.node (P.sp0 % 2 ^ 64) P.sform := by
     unfold ssz_value_level.pubOf vpOf

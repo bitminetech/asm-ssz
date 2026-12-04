@@ -9,15 +9,18 @@ the x86-64 and RISC-V files run the same steps).
   by one from `a + 32 × index`, `n` = `b − 32 × index` when that is below 32, else 32
   (`packedLeafWalk`). The walk fields of `level` are not touched.
 - any other mode: `ssz_child_level(level, index)` writes the child `Level` at
-  `work + 8` and moves the walk fields; the child work starts at `work + 8 + 96`, its
-  size field := `work.size − (8 + 96)`; then `ssz_level_root(child, child work, out)`
-  (`leafWalk`).
+  `work + 8` and moves the walk fields; when its status is not 0 (a gap of a progressive
+  container) `out` := 32 zero bytes and nothing else happens; else the child work starts at
+  `work + 8 + 96`, its size field := `work.size − (8 + 96)`; then
+  `ssz_level_root(child, child work, out)` (`leafWalk`).
 The status is `SSZ_OK`; the status of the callees is not tested.
 
 `ssz_level_root(ctx, level, work, out)`:
-- `ssz_subtree_root(level, (0, level.depth), work, out)`;
-- when `mixin` ≠ 0: the 32 bytes `length` (u64, little-endian) then 24 zero bytes on
-  the stack, and `out` := `ssz_hash_pair(out, those bytes)` (`levelRootWalk`).
+- `level.depth` below 64: `ssz_subtree_root(level, (0, level.depth), work, out)`;
+  `level.depth` 64: `ssz_progressive_root(level, (0, 0), work, out)`;
+- `mixin` 1: the 32 bytes `length` (u64, little-endian) then 24 zero bytes on the stack;
+  any other `mixin` ≠ 0 (2): `ssz_active_fields_word(level.a)` on the stack; then
+  `out` := `ssz_hash_pair(out, those bytes)` (`levelRootWalk`).
 The status is `SSZ_OK`.
 -/
 namespace Ssz.Reference
@@ -37,6 +40,7 @@ def packedLeafWalk (m : Memory) (L : Level) (index : Nat) : ByteArray :=
 /-- Branch-level reference of `ssz_level_leaf` with nesting `fuel`. -/
 def leafWalk (D : Descriptor) (m : Memory) (fuel : Nat) (L : Level) (index : Nat) : ByteArray :=
   if L.mode = modePacked then packedLeafWalk m L index
+  else if childGap D L index then zeroNode
   else levelRoot D m fuel (childLevelWalk D m L index).1
 
 /-- The walk fields of `level` after `ssz_level_leaf`. -/
@@ -57,9 +61,12 @@ def mixinBytes (length : Nat) : ByteArray :=
   ⟨((List.range 32).map fun t => if t < 8 then UInt8.ofNat (length / 256 ^ t) else 0).toArray⟩
 
 /-- Branch-level reference of `ssz_level_root`, over the `ssz_subtree_root` results
-`sub lo depth`. -/
-def levelRootWalk (sub : Nat → Nat → ByteArray) (L : Level) : ByteArray :=
-  let r := sub 0 L.depth
-  if L.mixin ≠ 0 then hashPair r (mixinBytes L.length) else r
+`sub lo depth`, the `ssz_progressive_root` results `prog lo depth` and the active fields word
+`act` of `ssz_active_fields_word`. -/
+def levelRootWalk (sub prog : Nat → Nat → ByteArray) (act : ByteArray) (L : Level) : ByteArray :=
+  let r := if L.depth = depthSpine then prog 0 0 else sub 0 L.depth
+  if L.mixin = 0 then r
+  else if L.mixin = 1 then hashPair r (mixinBytes L.length)
+  else hashPair r act
 
 end Ssz.Reference

@@ -47,6 +47,10 @@ def COUNT : Nat := 28
 def ROOT_HAS_NO_BRANCH : Nat := 29
 def BRANCH_LENGTH : Nat := 30
 def RANGE : Nat := 31
+def PATH_PAST_SPINE : Nat := 32
+
+/-- Proofs that `simp` over the status constants (`Adapter`, `Adapters`) need no new list entry. -/
+@[simp] theorem PATH_PAST_SPINE_eq : PATH_PAST_SPINE = 32 := rfl
 
 /-- The asm-ssz code of an EthLib refusal, by its v0.1.0 fault name. -/
 def statusOfErr : Err → Option Nat
@@ -75,6 +79,7 @@ def statusOfErr : Err → Option Nat
   | .pathIntoPacked => some PATH_INTO_PACKED
   | .pathIntoGap => some PATH_INTO_GAP
   | .count .. => some COUNT
+  | .pathPastSpine => some PATH_PAST_SPINE
   | .rootHasNoBranch => some ROOT_HAS_NO_BRANCH
   | .branchLength .. => some BRANCH_LENGTH
   | _ => none
@@ -91,6 +96,7 @@ def reasonOfStatus : Nat → Option String
   | 24 => some "NOT_A_GINDEX" | 25 => some "PATH_INTO_MIXIN" | 26 => some "PATH_INTO_PACKED"
   | 27 => some "PATH_INTO_GAP" | 28 => some "COUNT" | 29 => some "ROOT_HAS_NO_BRANCH"
   | 30 => some "BRANCH_LENGTH" | 31 => some "RANGE"
+  | 32 => some "PATH_PAST_SPINE"
   | _ => none
 
 /-- Status meanings match: a code given to an EthLib refusal names that refusal's fault. -/
@@ -101,6 +107,6 @@ theorem statusOfErr_reason (e : Err) (code : Nat) (h : statusOfErr e = some code
     OFFSET_UNALIGNED, OFFSET_BELOW_TABLE, EMPTY_ENCODING, NO_DELIMITER, TRAILING_ZEROS,
     PADDING_BITS, NOT_A_BIT, LIMIT, NO_PARTS, NO_MIXIN, NO_PARTS_MIXIN, NO_SUCH_FIELD,
     NO_SUCH_POSITION, NOT_A_GINDEX, PATH_INTO_MIXIN, PATH_INTO_PACKED, PATH_INTO_GAP, COUNT,
-    ROOT_HAS_NO_BRANCH, BRANCH_LENGTH] <;> subst h <;> rfl
+    ROOT_HAS_NO_BRANCH, BRANCH_LENGTH, PATH_PAST_SPINE] <;> subst h <;> rfl
 
 end Ssz.Status

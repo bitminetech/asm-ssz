@@ -24,8 +24,8 @@ private theorem c_be (s : RegisterMachine) (profile : DecodeProfile s) :
   ssz_decode16 (0x86d2#16) in s under profile
 
 private theorem c_c0 (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_hash_tree_root s 0xc0 (.base (.jal 1 0xfffffffffffffcf0)) := by
-  ssz_decode32 (0xcf1ff0ef#32) in s under profile
+    SszDecodeAt Image.ssz_hash_tree_root s 0xc0 (.base (.jal 1 0xfffffffffffffbb0)) := by
+  ssz_decode32 (0xbb1ff0ef#32) in s under profile
 
 private theorem c_c4 (s : RegisterMachine) (profile : DecodeProfile s) :
     SszDecodeAt Image.ssz_hash_tree_root s 0xc4 (.base (.scalar ⟨.addi 10 0 0x0, 2⟩)) := by
@@ -96,7 +96,7 @@ def ssz_hash_tree_root_part1 : List (Nat × Op) := [
   (0xba, .base (.scalar ⟨.add 11 0 22, 2⟩)),
   (0xbc, .base (.scalar ⟨.add 12 0 23, 2⟩)),
   (0xbe, .base (.scalar ⟨.add 13 0 20, 2⟩)),
-  (0xc0, .base (.jal 1 0xfffffffffffffcf0)),
+  (0xc0, .base (.jal 1 0xfffffffffffffbb0)),
   (0xc4, .base (.scalar ⟨.addi 10 0 0x0, 2⟩)),
   (0xc6, .base (.scalar ⟨.jump 0x4, 2⟩)),
   (0xc8, .base (.scalar ⟨.addi 10 0 0x1, 2⟩)),

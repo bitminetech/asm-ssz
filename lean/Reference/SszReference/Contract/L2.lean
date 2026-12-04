@@ -36,14 +36,14 @@ def ApartFromInputs (m : Memory) (type value w n : Nat) : Prop :=
 
 /-- Stack frames of the L2 entries (docs/reference, Limits), callees included. -/
 def hashTreeRootStack : Isa → Nat
-  | .x86_64 => 4256
-  | .arm64 => 4960
-  | .riscv64 => 5024
+  | .x86_64 => 5792
+  | .arm64 => 6688
+  | .riscv64 => 6752
 
 def buildProofStack : Isa → Nat
-  | .x86_64 => 4240
-  | .arm64 => 4880
-  | .riscv64 => 4944
+  | .x86_64 => 5792
+  | .arm64 => 6624
+  | .riscv64 => 6688
 
 def serializeStack : Isa → Nat
   | .x86_64 => 1840

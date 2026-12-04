@@ -19,7 +19,8 @@ COVERAGE = ROOT / "lean/Models/SszModels/X86_64/Coverage"
 # The functions of include/ssz.inc, in text order. Lean names drop the prefix.
 FUNCTIONS = [
     "ssz_hash_pair", "ssz_value_level", "ssz_child_level", "ssz_level_leaf",
-    "ssz_level_root", "ssz_subtree_root", "ssz_hash_tree_root",
+    "ssz_level_root", "ssz_subtree_root", "ssz_progressive_root",
+    "ssz_active_fields_word", "ssz_hash_tree_root",
     "ssz_get_generalized_index", "ssz_build_proof", "ssz_verify_merkle_proof",
     "ssz_encode_value", "ssz_serialize_size", "ssz_serialize", "ssz_decode_value",
     "ssz_deserialize_size", "ssz_deserialize",

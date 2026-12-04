@@ -24,7 +24,7 @@ set_option maxRecDepth 100000
 set_option maxHeartbeats 8000000
 
 def base : BitVec 64 := 0x100000#64
-def shaAt : BitVec 64 := 0x1028F0#64
+def shaAt : BitVec 64 := 0x102D90#64
 
 def desc : Nat := 0x200000
 def ctx : Nat := 0x200200
@@ -33,7 +33,7 @@ def level : Nat := 0x200500
 def zero : Nat := 0x210000
 def node : Nat := 0x200030
 
-def inLib (p : BitVec 64) : Bool := decide ((p - base).toNat < 10480)
+def inLib (p : BitVec 64) : Bool := decide ((p - base).toNat < 11664)
 def inSha (p : BitVec 64) : Bool := decide ((p - shaAt).toNat < 896)
 def inData (p : BitVec 64) : Bool := decide ((0x200000 : Nat) ≤ p.toNat ∧ p.toNat < 0x210820)
 
@@ -89,7 +89,7 @@ theorem rw_perm {p : BitVec 64} (h : perms p = some Perm.rw) :
   simp [Memory.canRead, Memory.canWrite, Memory.allPerm, Memory.allNoLazyFree, perm_mem, lazy_mem, h,
     Perm.rw, Perm.rwx]
 
-theorem lib_length : (program base shaAt).code.length = 10480 := by
+theorem lib_length : (program base shaAt).code.length = 11664 := by
   simp only [program, Program.ofWords, List.length_flatMap, Program.wordToBytesLE, List.length_cons,
     List.length_nil]
   have sum4 : ∀ l : List (BitVec 32), (l.map fun _ => 4).sum = 4 * l.length := by
@@ -278,8 +278,8 @@ theorem data_range (p : Address) (hp : readable m args p ∨ writable m args p) 
 theorem image_range (p : Address) (h : image env p) : p.toNat < 0x200000 := by
   unfold image Ssz.Layout.Within at h
   have h1 : env.base.toNat = 0x100000 := rfl
-  have h2 : env.sha.toNat = 0x1028F0 := rfl
-  have h3 : textBytes = 10480 := rfl
+  have h2 : env.sha.toNat = 0x102D90 := rfl
+  have h3 : textBytes = 11664 := rfl
   omega
 
 theorem sp_eq : env.state.sp.toNat = 0x300000 := rfl

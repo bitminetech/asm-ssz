@@ -3,13 +3,14 @@ import SszModels.RISCV64.Decode.BuildProof.Part0
 import SszModels.RISCV64.Decode.BuildProof.Part1
 import SszModels.RISCV64.Decode.BuildProof.Part2
 import SszModels.RISCV64.Decode.BuildProof.Part3
+import SszModels.RISCV64.Decode.BuildProof.Part4
 
 namespace Ssz.RISCV64.Decode
 open Crypto.RISCV64.SailPort
 
 set_option maxRecDepth 100000
 
-theorem ssz_build_proof_program : Program.ssz_build_proof = ssz_build_proof_part0 ++ (ssz_build_proof_part1 ++ (ssz_build_proof_part2 ++ (ssz_build_proof_part3))) := by
+theorem ssz_build_proof_program : Program.ssz_build_proof = ssz_build_proof_part0 ++ (ssz_build_proof_part1 ++ (ssz_build_proof_part2 ++ (ssz_build_proof_part3 ++ (ssz_build_proof_part4)))) := by
   decide +kernel
 
 /-- The instruction starts of `ssz_build_proof` are exactly the listed offsets. -/
@@ -24,10 +25,11 @@ theorem ssz_build_proof_decodes (s : RegisterMachine) (profile : DecodeProfile s
   intro p h
   rw [ssz_build_proof_program] at h
   simp only [List.mem_append] at h
-  rcases h with h | h | h | h
+  rcases h with h | h | h | h | h
   · exact ssz_build_proof_decode0 s profile p h
   · exact ssz_build_proof_decode1 s profile p h
   · exact ssz_build_proof_decode2 s profile p h
   · exact ssz_build_proof_decode3 s profile p h
+  · exact ssz_build_proof_decode4 s profile p h
 
 end Ssz.RISCV64.Decode

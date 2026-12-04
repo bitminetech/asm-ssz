@@ -168,4 +168,12 @@ theorem loop {base : Addr} {e : Env} {m : Bytes} {a : Args} {W : List (Addr × A
       · rw [hb, loopAcc]; simp
       · rw [hb, loopAcc] at hz; simpa using hz
 
+/-- The two loaded words of label 40 on a spine. -/
+theorem pubv2 {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P) :
+    u64At m (a.node + 8) = P.len ∧ u64At m (a.ctx + 8) = P.flds := by
+  have hp := g.pub
+  subst hp
+  unfold pubOf
+  exact ⟨rfl, rfl⟩
+
 end Ssz.RISCV64.ssz_value_level

@@ -22,7 +22,10 @@ files run the same blocks).
 6. label 30 (elements of node `e`): `ssz_size` = 0 is `SSZ_MODE_VARIABLE` with
    `walk_v` := start; kind at most `Boolean` is label 50 with count × `ssz_size`
    bytes; else `SSZ_MODE_FIXED` with `c` := `mem_size`;
-7. label 40: `SSZ_MODE_FIELDS`, `count` := `length`, `a` := the node;
+7. label 40: when `depth` is `SSZ_DEPTH_SPINE` go to label 41 (a progressive container), else
+   `SSZ_MODE_FIELDS`, `count` := `length`, `a` := the node;
+   label 41: `SSZ_MODE_POSITIONS`, `count` := the position of the last field record + 1,
+   `a` := the node, `mixin` := `SSZ_MIXIN_ACTIVE_FIELDS`;
 8. label 50: `SSZ_MODE_PACKED`, `a` := the bytes, `b` := their length,
    `count` := ceil(length / 32).
 
@@ -31,6 +34,9 @@ files run the same blocks).
 - `SSZ_MODE_VARIABLE`: the walk restarts from (0, `b`) when `index < walk_i`, steps by
   size headers until it reaches `index` (`walkScan`), stores `walk_i` and `walk_v`,
   and gives the slot (`v`, `v`, `SSZ_FORM_NESTED`) of node `a`;
+- `SSZ_MODE_POSITIONS`: the first field record of node `a`, in order, whose `flags >> 8` is
+  `index` (`positionField`); no such record: `SSZ_PATH_INTO_GAP`, no child written and no
+  `ssz_value_level` call; else the slot of that field as for `SSZ_MODE_FIELDS`;
 - `SSZ_MODE_FIELDS`: field record `element + index` of node `a`; the slot
   (`b + mem_offset`, `b`, `SSZ_FORM_PLACE`) of the field's node;
 then one call of `ssz_value_level` on the child.
@@ -61,6 +67,17 @@ def vlPacked (L : Level) (addr len : Nat) : Level :=
 def vlFields (L : Level) (nodeAddr count addr : Nat) : Level :=
   { L with mode := modeFields, count := count, a := nodeAddr, b := addr }
 
+/-- Label 41: the progressive container value at `addr` of the node at `nodeAddr`; `last` is the
+layout position of its last field record. -/
+def vlPositions (L : Level) (nodeAddr last addr : Nat) : Level :=
+  { L with mode := modePositions, count := last + 1, a := nodeAddr, b := addr, mixin := mixinActiveFields }
+
+/-- Label 40: the container value at `addr` of node `i`; depth 64 goes to label 41. -/
+def vlContainer (D : Descriptor) (L : Level) (i addr : Nat) : Level :=
+  let n := (D.node? i).getD default
+  if L.depth = depthSpine then vlPositions L (D.nodeAddr i) (D.lastPosition n) addr
+  else vlFields L (D.nodeAddr i) n.length addr
+
 /-- Label 30: `count` elements of node `e` from `start`. -/
 def vlElements (D : Descriptor) (L : Level) (e start count : Nat) : Level :=
   let en := (D.node? e).getD default
@@ -75,7 +92,7 @@ def vlElements (D : Descriptor) (L : Level) (e start count : Nat) : Level :=
 /-- Label 20: the entries of variable-size node `i`, a part at `part` with `count` entries. -/
 def vlPart (D : Descriptor) (L : Level) (i part count : Nat) : Level :=
   let n := (D.node? i).getD default
-  if n.kind = kindContainer then vlFields L (D.nodeAddr i) n.length part
+  if n.kind = kindContainer then vlContainer D L i part
   else if n.kind = kindByteList then vlPacked { L with length := count, mixin := 1 } part count
   else if n.kind = kindBitList then vlPacked { L with length := count, mixin := 1 } part ((count + 7) / 8)
   else if n.kind = kindList then vlElements D { L with length := count, mixin := 1 } n.element part count
@@ -86,10 +103,10 @@ def valueLevelWalk (D : Descriptor) (m : Memory) (i : Nat) (s : SlotRef) : Level
   let n := (D.node? i).getD default
   let L := vlPrologue (levelDepth n.chunks)
   if s.form ≠ formPlace then
-    if n.kind = kindContainer then vlFields L (D.nodeAddr i) n.length s.p
+    if n.kind = kindContainer then vlContainer D L i s.p
     else vlPart D L i (s.p + partOffset m (s.p + 8)) (partCount m (s.p + 8))
   else if n.sszSize = 0 then vlPart D L i (s.b + partOffset m s.p) (partCount m s.p)
-  else if n.kind = kindContainer then vlFields L (D.nodeAddr i) n.length s.p
+  else if n.kind = kindContainer then vlContainer D L i s.p
   else if n.kind = kindVector then vlElements D L n.element s.p n.length
   else vlPacked L s.p n.sszSize
 
@@ -109,6 +126,11 @@ def childLevelWalk (D : Descriptor) (m : Memory) (L : Level) (index : Nat) : Lev
     let start := if index < L.walkI then (0, L.b) else (L.walkI, L.walkV)
     let r := walkScan m index start.1 start.2
     (valueLevelWalk D m (D.nodeIndex L.a) ⟨r.2, r.2, formNested⟩, r.1, r.2)
+  else if L.mode = modePositions then
+    let n := (D.node? (D.nodeIndex L.a)).getD default
+    match D.positionField n index with
+    | some f => (valueLevelWalk D m f.node ⟨L.b + f.memOffset, L.b, formPlace⟩, L.walkI, L.walkV)
+    | none => (emptyLevel, L.walkI, L.walkV)
   else
     let n := (D.node? (D.nodeIndex L.a)).getD default
     let f := (D.field? (n.element + index)).getD default

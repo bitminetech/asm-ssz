@@ -123,7 +123,7 @@ theorem fixed (hm : (L m a).mode = modeFixed) {u0 : Cpu} (hd : Head e m a u0) (m
   obtain ⟨k2, s2, sP, sB, sF, other⟩ := h.slot_stores u1.mem k0 sv1 (fixP u1) (fixP u1) 0
   rw [← mem2'] at k2 s2 sP sB sF other
   have isn := ChildShape.child_isNodeAddr m a.desc a.node a.slot (L m a) (idx m a) h.hv h.hL h.hmode h.hk
-  have p3 := jmp_piece e m a 0x49 0x88 5 l73 0xd6 (by decide) (by decide +kernel) {u2 with rip := pcAt e.link 0x49}
+  have p3 := jmp_piece e m a 0x49 0xc5 5 l73 0x113 (by decide) (by decide +kernel) {u2 with rip := pcAt e.link 0x49}
     rfl l2 (h.keep_text (keep_of0 k2)) (by
       show (e.cpu.regs.get .rsp + 8 - u2.regs.get .rsp).toNat ≤ 104
       rw [regs2]; simp only [Regs.get_set_ne _ _ _ _ (show GPR.rsi ≠ .rsp by decide),

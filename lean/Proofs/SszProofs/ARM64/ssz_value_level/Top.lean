@@ -36,6 +36,10 @@ abbrev vCh (s : State) : BitVec 64 := s.mem.read64 (aN s + 56#64)
 abbrev vEsz (s : State) : BitVec 64 := s.mem.read64 (EA s + 24#64)
 abbrev vEkd (s : State) : BitVec 64 := s.mem.read64 (EA s + 0#64)
 abbrev vEms (s : State) : BitVec 64 := s.mem.read64 (EA s + 32#64)
+/-- The address of the `flags` of the last field record of the node (progressive container). -/
+abbrev vFA (s : State) : BitVec 64 :=
+  spineFA (s.mem.read64 (aC s + 8#64)) (s.mem.read64 (aN s + 16#64)) (s.mem.read64 (aN s + 8#64))
+abbrev vFl (s : State) : BitVec 64 := s.mem.read64 (vFA s)
 
 /-- The depth register: `64 − clz(chunks − 1)`, with 0 for `chunks` 0. -/
 def vDep (ch : BitVec 64) : BitVec 64 :=
@@ -54,15 +58,15 @@ def trPro (base S L N SL : BitVec 64) : List Event :=
     aev base 184 S true (L + 64#64), aev base 188 S true (L + 72#64)]
 
 /-- The events of the call, from the entry values. -/
-def trV (base S L N C SL p form kind ssz E esz ekd : BitVec 64) : List Event :=
+def trV (base S L N C SL p form kind ssz E esz ekd Ch FA : BitVec 64) : List Event :=
   trPro base S L N SL ++ pev base 192 S ::
   (if form ≠ 0#64 then pev base 196 S :: pev base 200 S ::
-      (if kind = 9#64 then tr40 base S L N
-       else [pev base 204 S, pev base 208 S, pev base 212 S] ++ tr20 base S L N C (p + 8#64) kind E esz ekd)
+      (if kind = 9#64 then tr40 base S L N C Ch FA
+       else [pev base 204 S, pev base 208 S, pev base 212 S] ++ tr20 base S L N C (p + 8#64) kind E esz ekd Ch FA)
    else aev base 216 S false (N + 24#64) :: pev base 220 S ::
-    (if ssz = 0#64 then tr20 base S L N C p kind E esz ekd
+    (if ssz = 0#64 then tr20 base S L N C p kind E esz ekd Ch FA
      else pev base 224 S :: pev base 228 S ::
-      (if kind = 9#64 then tr40 base S L N
+      (if kind = 9#64 then tr40 base S L N C Ch FA
        else pev base 232 S :: pev base 236 S ::
         (if kind = 7#64 then
           [aev base 240 S false (N + 16#64), aev base 244 S false (C + 0#64), pev base 248 S, pev base 252 S,
@@ -71,6 +75,7 @@ def trV (base S L N C SL p form kind ssz E esz ekd : BitVec 64) : List Event :=
 
 def trOf (base : BitVec 64) (s : State) : List Event :=
   trV base s.sp (Lv s) (aN s) (aC s) (aS s) (vP s) (vForm s) (vKind s) (vSsz s) (EA s) (vEsz s) (vEkd s)
+    (vCh s) (vFA s)
 
 /-- The fields after the prologue, from the entry state. -/
 abbrev Gp (s : State) : Nat → BitVec 64 := Gpro (fld s.mem (Lv s)) (vDep (vCh s))
@@ -78,13 +83,13 @@ abbrev Gp (s : State) : Nat → BitVec 64 := Gpro (fld s.mem (Lv s)) (vDep (vCh 
 /-- The ten `Level` fields at return. -/
 def GV (s : State) : Nat → BitVec 64 :=
   if vForm s ≠ 0#64 then
-    (if vKind s = 9#64 then G40 (Gp s) (vP s) (aN s) (vLen s)
+    (if vKind s = 9#64 then G40 (Gp s) (vP s) (aN s) (vLen s) (vCh s) (vFl s)
      else G20 (Gp s) (aN s) (vLen s) (vP s + s.mem.read64 (vP s + 8#64 + 0#64)) (s.mem.read64 (vP s + 8#64 + 8#64))
-       (vKind s) (EA s) (vEsz s) (vEkd s) (vEms s))
+       (vKind s) (EA s) (vEsz s) (vEkd s) (vEms s) (vCh s) (vFl s))
   else if vSsz s = 0#64 then
     G20 (Gp s) (aN s) (vLen s) (vB s + s.mem.read64 (vP s + 0#64)) (s.mem.read64 (vP s + 8#64)) (vKind s) (EA s)
-      (vEsz s) (vEkd s) (vEms s)
-  else if vKind s = 9#64 then G40 (Gp s) (vP s) (aN s) (vLen s)
+      (vEsz s) (vEkd s) (vEms s) (vCh s) (vFl s)
+  else if vKind s = 9#64 then G40 (Gp s) (vP s) (aN s) (vLen s) (vCh s) (vFl s)
   else if vKind s = 7#64 then G30 (Gp s) (vP s) (vLen s) (EA s) (vEsz s) (vEkd s) (vEms s)
   else G50 (Gp s) (vP s) (vSsz s)
 
@@ -99,6 +104,7 @@ structure Ok (s : State) : Prop where
   n24 : RdOk s (WL (Lv s)) (aN s + 24#64)
   n56 : RdOk s (WL (Lv s)) (aN s + 56#64)
   c0 : RdOk s (WL (Lv s)) (aC s + 0#64)
+  c40 : vKind s = 9#64 → Ok40 s
   partN : vForm s ≠ 0#64 → vKind s ≠ 9#64 → RdOk s (WL (Lv s)) (vP s + 8#64 + 0#64) ∧
     RdOk s (WL (Lv s)) (vP s + 8#64 + 8#64)
   partP : vForm s = 0#64 → vSsz s = 0#64 → RdOk s (WL (Lv s)) (vP s + 0#64) ∧ RdOk s (WL (Lv s)) (vP s + 8#64)

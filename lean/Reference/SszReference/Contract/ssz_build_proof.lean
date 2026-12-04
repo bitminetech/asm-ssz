@@ -80,7 +80,7 @@ def spec : Spec Args where
   sufficient := sufficient
   secret := fun _ _ _ => False
   callees := ["ssz_value_level", "ssz_child_level", "ssz_subtree_root", "ssz_level_leaf",
-    "ssz_level_root", "ssz_hash_pair", "crypto_sha256"]
+    "ssz_level_root", "ssz_hash_pair", "ssz_progressive_root", "ssz_active_fields_word", "crypto_sha256"]
   stackBound isa _ _ := buildProofStack isa
 
 theorem reference_error_ne (m : Memory) (a : Args) (c : Nat) (hs : sufficient m a)

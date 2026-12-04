@@ -1,9 +1,8 @@
 import SszProofs.X86_64.ssz_child_level.Code
-import SszProofs.X86_64.ssz_value_level.Steps
+import SszProofs.X86_64.ssz_value_level.Steps2
 
 /-! Step lemmas for the instruction forms of `ssz_child_level` that the shared files
-and the earlier functions do not cover: `add` of a memory word at any displacement and
-`shl` by an immediate, with their data accesses; the direction flag after each flag
+and the earlier functions do not cover: two-operand `imul`, `cmp` of registers, with their data accesses; the direction flag after each flag
 update. -/
 namespace Ssz.X86_64
 open X86
@@ -11,24 +10,6 @@ open X86
 section
 variable (s : Cpu) (live : s.ms = none)
 include live
-
-theorem addRMd_step (a b : GPR) (d : Val) (len : Nat) :
-    X86.step ⟨.bin .add .q (.reg a) (.mem {base := some b, disp := d}), len⟩ s = {s with
-      regs := s.regs.set a (s.regs.get a + s.mem.readSize .q (s.regs.get b + d)), rip := s.rip + BitVec.ofNat 64 len,
-      flags := Flags.add .q (s.regs.get a) (s.mem.readSize .q (s.regs.get b + d)) s.flags} := by
-  simp [X86.step, Cpu.stopped, live, Cpu.readOperand, Cpu.getReg, Cpu.readMem, wellFormed2,
-    Operand.isMem, Ea.addr, Ea.offset, Cpu.writeOperand, Cpu.setReg, Cpu.setRip, Cpu.setFlags, Value.writeView,
-    Value.trunc, Op.lockIllegal, Flags.addResult, and_mask_q]
-
-theorem shlRI_step (a : GPR) (k : BitVec 8) (len : Nat) (nz : k.toNat % 64 ≠ 0) :
-    X86.step ⟨.shift .shl .q (.reg a) (.imm8 k), len⟩ s = {s with
-      regs := s.regs.set a (s.regs.get a <<< (k.toNat % 64)), rip := s.rip + BitVec.ofNat 64 len,
-      flags := Flags.shiftFlags .shl .q (s.regs.get a) (s.regs.get a <<< (k.toNat % 64)) (k.toNat % 64)
-        (s.oracle.bits s.oracle.cursor) (s.oracle.bits (s.oracle.cursor + 1))
-        (s.oracle.bits (s.oracle.cursor + 1 + 1)) s.flags,
-      oracle := s.oracle.draw.2.draw.2.draw.2} := by
-  simp [X86.step, Cpu.stopped, live, Cpu.readOperand, Cpu.getReg, Cpu.writeOperand, Cpu.setReg, Cpu.setRip,
-    Cpu.setFlags, Value.writeView, Value.trunc, Op.lockIllegal, and_mask_q, Flags.shiftCount, nz, Cpu.undefBit]
 
 theorem imul2_step (d r : GPR) (len : Nat) :
     X86.step ⟨.imulr .q d (.reg r) none, len⟩ s = {s with
@@ -72,14 +53,6 @@ theorem df_inc (sz : Size) (a : Val) (f : Flags) : (Flags.inc sz a f).df = f.df 
 
 namespace Machine
 variable (s : Cpu) (len : Nat)
-
-theorem accessOf_addRMd (a b : GPR) (d : Val) :
-    accessOf ⟨.bin .add .q (.reg a) (.mem {base := some b, disp := d}), len⟩ s = [⟨false, s.regs.get b + d, 8⟩] := by
-  simp [accessOf, Crypto.X86_64.dataAccesses, Crypto.X86_64.operandAccess, Ea.addr, Ea.offset, Size.bytes]
-
-theorem accessOf_shl (a : GPR) (k : BitVec 8) :
-    accessOf ⟨.shift .shl .q (.reg a) (.imm8 k), len⟩ s = [] := by
-  simp [accessOf, Crypto.X86_64.dataAccesses, Crypto.X86_64.operandAccess]
 
 theorem accessOf_cmpRR (a b : GPR) :
     accessOf ⟨.bin .cmp .q (.reg a) (.reg b), len⟩ s = [] := by

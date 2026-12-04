@@ -19,6 +19,39 @@ def tr32 (lv ea : Nat) (sp : Val) : List DataAccess :=
 def tr35 (lv : Nat) (sp : Val) : List DataAccess :=
   [wr (nv lv + 0), wr (nv lv + 8), wr (nv lv + 0x10), wr (nv lv + 0x18), wr (nv lv + 0x48), rd8 sp]
 
+/-- Label 41: the positions level of the progressive container node at `node`; `fa` is the address
+of the flags word of its last field record. -/
+def tr41 (lv node ctx fa : Nat) (sp : Val) : List DataAccess :=
+  [wr (nv lv + 0), rd8 (nv node + 8), rd8 (nv node + 0x10), rd8 (nv ctx + 8), rd8 (nv fa), wr (nv lv + 8),
+   wr (nv lv + 0x10), wr (nv lv + 0x18), wr (nv lv + 0x30), rd8 sp]
+
+/-- The address of the flags word of the last field record of the container node at `node`:
+`(length + element − 1) × 32 + fields + 24`. -/
+def flagsN (rd : Nat → Nat) (node ctx : Nat) : Nat := (rd (node + 8) + rd (node + 16) - 1) * 32 + rd (ctx + 8) + 24
+
+/-- Label 40 onward: the container node at `node`. The stored depth says which level: 64 is a
+progressive container (positions), another depth the fields. -/
+def trL40 (rd : Nat → Nat) (lv node ctx : Nat) (sp : Val) : Nat × List DataAccess :=
+  if levelDepth (rd (node + 56)) = 64 then
+    (18, rd8 (nv lv + 0x28) :: tr41 lv node ctx (flagsN rd node ctx) sp)
+  else (10, rd8 (nv lv + 0x28) :: tr40 lv node sp)
+
+theorem flagsAddr_nv (l e f : Nat) (h : 1 ≤ l + e) :
+    flagsAddr (nv l) (nv e) (nv f) = nv ((l + e - 1) * 32 + f + 24) := by
+  unfold flagsAddr
+  apply BitVec.eq_of_toNat_eq
+  have h1 : (0x18 : Val).toNat = 24 := rfl
+  simp only [BitVec.toNat_add, BitVec.toNat_sub, BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, h1, Nat.shiftLeft_eq]
+  show _ = ((l + e - 1) * 32 + f + 24) % 2 ^ 64
+  have : (1 : Val).toNat = 1 := rfl
+  simp only [this]
+  omega
+
+theorem nv_shr8 (x : Nat) (hx : x < 2 ^ 64) : nv x >>> 8 = nv (x / 256) := by
+  apply BitVec.eq_of_toNat_eq
+  simp [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
+  omega
+
 /-- Label 30 onward: the element node at `ea`. -/
 def tr30 (rd : Nat → Nat) (lv ea : Nat) (sp : Val) : Nat × List DataAccess :=
   if rd (ea + 24) = 0 then (11, rd8 (nv ea + 0x18) :: tr35 lv sp)
@@ -52,6 +85,35 @@ theorem keep_M40 {s : Cpu} (v : Val) (hk : Keep e a s.mem) (rcx : s.regs.get .rc
   unfold M40; rw [rcx]
   exact h.keep_store (h.keep_store (h.keep_store (h.keep_store hk _ (by decide) _) _ (by decide) _) _ (by decide) _) _
     (by decide) _
+
+theorem keep_M41 {s : Cpu} (v : Val) (hk : Keep e a s.mem) (rcx : s.regs.get .rcx = e.cpu.regs.get .rcx) :
+    Keep e a (M41 s v) := by
+  unfold M41; rw [rcx]
+  exact h.keep_store (h.keep_store (h.keep_store (h.keep_store (h.keep_store hk _ (by decide) _) _ (by decide) _) _
+    (by decide) _) _ (by decide) _) _ (by decide) _
+
+theorem ctx_fields : u64At m (a.ctx + 8) = a.desc + (D m a).fieldsOffset := h.ctxFor.2.2.2.1
+
+theorem fieldAddr_fit (k : Nat) (hk : k < (D m a).fieldsCount) :
+    a.desc ≤ (D m a).fieldAddr k ∧ (D m a).fieldAddr k + 32 ≤ a.desc + (D m a).size := by
+  obtain ⟨_, hfit, _, _, h1, _, h2, _⟩ := h.valid
+  have e : (D m a).size = (descriptorAt m a.desc).size := rfl
+  have e2 : (D m a).fieldsOffset = (descriptorAt m a.desc).fieldsOffset := rfl
+  have e3 : (D m a).fieldsCount = (descriptorAt m a.desc).fieldsCount := rfl
+  unfold fieldStride at h2
+  have fa : (D m a).fieldAddr k = a.desc + (D m a).fieldsOffset + 32 * k := rfl
+  omega
+
+theorem readable_field (k : Nat) (hk : k < (D m a).fieldsCount) (c : Nat) (hc : c < 32) :
+    readable m a (BitVec.ofNat 64 ((D m a).fieldAddr k + c)) := by
+  have l := h.layout.1
+  obtain ⟨_, hfit, _, _, h1, _, h2, _⟩ := h.valid
+  have e : (D m a).size = (descriptorAt m a.desc).size := rfl
+  have e2 : (D m a).fieldsOffset = (descriptorAt m a.desc).fieldsOffset := rfl
+  have e3 : (D m a).fieldsCount = (descriptorAt m a.desc).fieldsCount := rfl
+  unfold fieldStride at h2
+  have fa : (D m a).fieldAddr k = a.desc + (D m a).fieldsOffset + 32 * k := rfl
+  exact Or.inl (Or.inl (within_of (by rw [← e]; exact l) (by omega) (by omega)))
 
 theorem can {M : Mem} (hk : Keep e a M) : canonical (M.readSize .q (e.cpu.regs.get .rsp)) = true := by
   rw [h.keep_ret hk]; exact h.adm.returnCanonical

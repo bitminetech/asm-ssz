@@ -1,4 +1,3 @@
-import SszProofs.Reference.MerkleLinks
 import SszReference.Reference.BuildProof
 
 /-!
@@ -25,12 +24,30 @@ mutual
 /-- The node at the last `t` turns of `index` from level `L`. -/
 def nodeLevel (D : Descriptor) (m : Memory) : Nat → Level → Nat → Nat → Except Nat ByteArray
   | fuel, L, index, t =>
-    if L.mixin = 1 then
+    if L.mixin ≠ mixinNone then
       if turnRight index (t - 1) then
-        if t - 1 ≠ 0 then .error Status.PATH_INTO_MIXIN else .ok (lengthWord L.length)
-      else nodeTree D m fuel L index (t - 1) 0 L.depth
+        if t - 1 ≠ 0 then .error Status.PATH_INTO_MIXIN else .ok (walkMixinWord D L)
+      else nodeData D m fuel L index (t - 1)
+    else nodeData D m fuel L index t
+termination_by fuel => (fuel, 3, 0)
+
+/-- The node at the last `t` turns of `index` in the data tree of `L`: its spine when its
+depth is 64, else its bounded tree. -/
+def nodeData (D : Descriptor) (m : Memory) : Nat → Level → Nat → Nat → Except Nat ByteArray
+  | fuel, L, index, t =>
+    if L.depth = depthSpine then nodeSpine D m fuel L index t 0 0
     else nodeTree D m fuel L index t 0 L.depth
-termination_by fuel => (fuel, 1, 0)
+termination_by fuel => (fuel, 2, 0)
+
+/-- The node at the last `t` turns of `index` on the spine of `L`, from the spine level of
+depth `d` whose first leaf is `lo`: a spine node when the turns end on the spine. -/
+def nodeSpine (D : Descriptor) (m : Memory) : Nat → Level → Nat → Nat → Nat → Nat → Except Nat ByteArray
+  | _, L, _, 0, lo, d => .ok (proofSpineRoot D m L lo d)
+  | fuel, L, index, t + 1, lo, d =>
+    if L.count ≤ lo then .error Status.PATH_PAST_SPINE
+    else if turnRight index t then nodeSpine D m fuel L index t (lo + 2 ^ d) (d + 2)
+    else nodeTree D m fuel L index t lo d
+termination_by fuel _ _ t _ _ => (fuel, 1, t)
 
 /-- The node at the last `t` turns of `index`, from the subtree of depth `dd` whose
 first leaf is `lo`. -/
@@ -40,6 +57,7 @@ def nodeTree (D : Descriptor) (m : Memory) : Nat → Level → Nat → Nat → N
   | fuel + 1, L, index, t + 1, lo, 0 =>
     if L.mode = modePacked then .error Status.PATH_INTO_PACKED
     else if L.count ≤ lo then .error Status.PATH_INTO_GAP
+    else if childGap D L lo then .error Status.PATH_INTO_GAP
     else nodeLevel D m fuel (childLevel D m L lo).1 index (t + 1)
   | fuel, L, index, t + 1, lo, dd + 1 =>
     if turnRight index t then nodeTree D m fuel L index t (lo + 2 ^ dd) dd

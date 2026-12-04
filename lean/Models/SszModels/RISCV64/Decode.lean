@@ -5,6 +5,8 @@ import SszModels.RISCV64.Decode.ChildLevel
 import SszModels.RISCV64.Decode.LevelLeaf
 import SszModels.RISCV64.Decode.LevelRoot
 import SszModels.RISCV64.Decode.SubtreeRoot
+import SszModels.RISCV64.Decode.ProgressiveRoot
+import SszModels.RISCV64.Decode.ActiveFieldsWord
 import SszModels.RISCV64.Decode.HashTreeRoot
 import SszModels.RISCV64.Decode.GetGeneralizedIndex
 import SszModels.RISCV64.Decode.BuildProof
@@ -44,6 +46,12 @@ theorem ssz_level_root_full : Decodes Image.ssz_level_root Program.ssz_level_roo
 
 theorem ssz_subtree_root_full : Decodes Image.ssz_subtree_root Program.ssz_subtree_root :=
   ⟨ssz_subtree_root_starts, ssz_subtree_root_decodes⟩
+
+theorem ssz_progressive_root_full : Decodes Image.ssz_progressive_root Program.ssz_progressive_root :=
+  ⟨ssz_progressive_root_starts, ssz_progressive_root_decodes⟩
+
+theorem ssz_active_fields_word_full : Decodes Image.ssz_active_fields_word Program.ssz_active_fields_word :=
+  ⟨ssz_active_fields_word_starts, ssz_active_fields_word_decodes⟩
 
 theorem ssz_hash_tree_root_full : Decodes Image.ssz_hash_tree_root Program.ssz_hash_tree_root :=
   ⟨ssz_hash_tree_root_starts, ssz_hash_tree_root_decodes⟩

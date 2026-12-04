@@ -1,3 +1,4 @@
+import SszProofs.Reference.ProofCorr
 import SszProofs.Reference.ProofWalk
 
 /-!

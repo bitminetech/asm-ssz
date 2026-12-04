@@ -22,12 +22,12 @@ def stepB : List Instr := [addM .rdx .rdx 0 3, incI .rcx]
 def varC : List Instr :=
   [stR .r12 .rcx 0x40 5, stR .r12 .rdx 0x48 5, stR .rsp .rdx 0 4, stR .rsp .rdx 8 5, stI .rsp 0x10 1 9,
    ld .rsi .r12 0x10 5]
-/-- Offsets 0x9a to 0xd3: label 5, fields mode. -/
+/-- Offsets 0xd7 to 0x110: label 6, fields mode. -/
 def fldB : List Instr :=
   [ld .rax .r12 0x10 5, ld .rax .rax 0x10 4, addR .rax .r13, shlI .rax 5, addM .rax .rbx 8 4, ld .rcx .r12 0x18 5,
    ld .rdx .rax 8 4, addR .rdx .rcx, stR .rsp .rdx 0 4, stR .rsp .rcx 8 5, stI .rsp 0x10 0 9, ld .rsi .rax 0 3,
    imul3 .rsi .rsi 0x48, addM .rsi .rbx 0 3]
-/-- Offsets 0xd6 to 0xdc: label 9, the arguments of `ssz_value_level`. -/
+/-- Offsets 0x113 to 0xdc: label 9, the arguments of `ssz_value_level`. -/
 def argB : List Instr := [movR .rdi .rbx, movR .rdx .rsp, movR .rcx .r14]
 
 theorem l_pre : listed cl 0x0e pre = true := by decide +kernel
@@ -36,8 +36,8 @@ theorem l_varA : listed cl 0x54 varA = true := by decide +kernel
 theorem l_varB : listed cl 0x63 varB = true := by decide +kernel
 theorem l_step : listed cl 0x6f stepB = true := by decide +kernel
 theorem l_varC : listed cl 0x77 varC = true := by decide +kernel
-theorem l_fld : listed cl 0x9a fldB = true := by decide +kernel
-theorem l_arg : listed cl 0xd6 argB = true := by decide +kernel
+theorem l_fld : listed cl 0xd7 fldB = true := by decide +kernel
+theorem l_arg : listed cl 0x113 argB = true := by decide +kernel
 
 theorem rip_add (x : Val) (a b : Nat) : x + BitVec.ofNat 64 a + BitVec.ofNat 64 b = x + BitVec.ofNat 64 (a + b) := by
   rw [BitVec.add_assoc, ← BitVec.ofNat_add]

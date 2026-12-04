@@ -48,7 +48,7 @@ theorem at22_other (tt : To link t 227 R M) (hk : R.get .r11 ≠ 8) :
 /-- Label 21 (offset 196), a `BitList`: `length` := R10, `mixin` := 1, RAX := (R10 + 7) >> 3, on to label 50. -/
 theorem at21_bits (tt : To link t 196 R M) (hk : R.get .r11 = 6) :
     ∃ u, Seg link t u 7 [⟨true, R.get .rcx + 0x38, 8⟩, ⟨true, R.get .rcx + 0x30, 8⟩] ∧
-      To link u 356 (R.set .rax ((R.get .r10 + 7) >>> 3))
+      To link u 428 (R.set .rax ((R.get .r10 + 7) >>> 3))
         ((M.writeSize .q (R.get .rcx + 0x38) (R.get .r10)).writeSize .q (R.get .rcx + 0x30) 1) := by
   obtain ⟨u1, k1, t1, f1⟩ := tt.cmpImm .r11 6 l196
   obtain ⟨u2, k2, t2⟩ := t1.fall .ne 0x19 2 l200 (by rw [f1, ne_sub, hk]; rfl)
@@ -60,7 +60,7 @@ theorem at21_bits (tt : To link t 196 R M) (hk : R.get .r11 = 6) :
   have e6 := shrRI_step u5 t5.ok.live .rax 3 4 (by decide)
   obtain ⟨u6, k6, t6⟩ := t5.reg (shrI .rax 3) l218 rfl rfl [] (accessOf_shift _ _ _ _) .rax ((R.get .r10 + 7) >>> 3)
     (by simp) (by decide) (by rw [shrI, e6, t5.regs]; simp) (by rw [shrI, e6]) (by rw [shrI, e6]) (by rw [shrI, e6]; exact t5.ok.live)
-  obtain ⟨u7, k7, t7⟩ := t6.jmp 0x81 5 l222 356 (by decide) (by decide)
+  obtain ⟨u7, k7, t7⟩ := t6.jmp 0xc9 5 l222 428 (by decide) (by decide)
   refine ⟨u7, ((((((k1.trans k2).trans k3).trans k4).trans k5).trans k6).trans k7).congr rfl (by simp), ?_⟩
   rwa [Regs.set_set_same] at t7
 
@@ -100,18 +100,18 @@ theorem at20 (tt : To link t 147 R M) :
 
 /-- Offset 160, a container: on to label 40. -/
 theorem at160_cont (tt : To link t 160 R M) (hk : R.get .r11 = 9) :
-    ∃ u, Seg link t u 2 [] ∧ To link u 331 R M := by
+    ∃ u, Seg link t u 2 [] ∧ To link u 337 R M := by
   obtain ⟨u1, k1, t1, f1⟩ := tt.cmpImm .r11 9 l160
-  obtain ⟨u2, k2, t2⟩ := t1.taken .e 0xa1 6 l164 331 (by decide) (by decide) (by rw [f1, e_sub, hk]; rfl)
+  obtain ⟨u2, k2, t2⟩ := t1.taken .e 0xa7 6 l164 337 (by decide) (by decide) (by rw [f1, e_sub, hk]; rfl)
   exact ⟨u2, (k1.trans k2).congr rfl (by simp), t2⟩
 
 /-- Offset 160, a `ByteList`: `length` := R10, `mixin` := 1, RAX := R10, on to label 50. -/
 theorem at160_bytes (tt : To link t 160 R M) (hk : R.get .r11 = 4) :
     ∃ u, Seg link t u 8 [⟨true, R.get .rcx + 0x38, 8⟩, ⟨true, R.get .rcx + 0x30, 8⟩] ∧
-      To link u 356 (R.set .rax (R.get .r10))
+      To link u 428 (R.set .rax (R.get .r10))
         ((M.writeSize .q (R.get .rcx + 0x38) (R.get .r10)).writeSize .q (R.get .rcx + 0x30) 1) := by
   obtain ⟨u1, k1, t1, f1⟩ := tt.cmpImm .r11 9 l160
-  obtain ⟨u2, k2, t2⟩ := t1.fall .e 0xa1 6 l164 (by rw [f1, e_sub, hk]; rfl)
+  obtain ⟨u2, k2, t2⟩ := t1.fall .e 0xa7 6 l164 (by rw [f1, e_sub, hk]; rfl)
   obtain ⟨u3, k3, t3, f3⟩ := t2.cmpImm .r11 4 l170
   obtain ⟨u4, k4, t4⟩ := t3.fall .ne 0x14 2 l174 (by rw [f3, ne_sub, hk]; rfl)
   obtain ⟨u5, k5, t5⟩ := t4.store .r10 0x38 (by decide) 4 l176
@@ -119,14 +119,14 @@ theorem at160_bytes (tt : To link t 160 R M) (hk : R.get .r11 = 4) :
   have e7 := movReg_step u6 t6.ok.live .rax .r10 3
   obtain ⟨u7, k7, t7⟩ := t6.reg (movR .rax .r10) l188 rfl rfl [] (accessOf_movReg _ _ _ _) .rax (R.get .r10)
     (by simp) (by decide) (by rw [movR, e7, t6.regs]) (by rw [movR, e7]) (by rw [movR, e7]) (by rw [movR, e7]; exact t6.ok.live)
-  obtain ⟨u8, k8, t8⟩ := t7.jmp 0xa0 5 l191 356 (by decide) (by decide)
+  obtain ⟨u8, k8, t8⟩ := t7.jmp 0xe8 5 l191 428 (by decide) (by decide)
   exact ⟨u8, (((((((k1.trans k2).trans k3).trans k4).trans k5).trans k6).trans k7).trans k8).congr rfl (by simp), t8⟩
 
 /-- Offset 160, a `List` or a `Vector`: on to label 21. -/
 theorem at160_other (tt : To link t 160 R M) (h9 : R.get .r11 ≠ 9) (h4 : R.get .r11 ≠ 4) :
     ∃ u, Seg link t u 4 [] ∧ To link u 196 R M := by
   obtain ⟨u1, k1, t1, f1⟩ := tt.cmpImm .r11 9 l160
-  obtain ⟨u2, k2, t2⟩ := t1.fall .e 0xa1 6 l164 (by rw [f1, e_sub, decide_eq_false h9])
+  obtain ⟨u2, k2, t2⟩ := t1.fall .e 0xa7 6 l164 (by rw [f1, e_sub, decide_eq_false h9])
   obtain ⟨u3, k3, t3, f3⟩ := t2.cmpImm .r11 4 l170
   obtain ⟨u4, k4, t4⟩ := t3.taken .ne 0x14 2 l174 196 (by decide) (by decide) (by rw [f3, ne_sub, decide_eq_false h4]; rfl)
   exact ⟨u4, (((k1.trans k2).trans k3).trans k4).congr rfl (by simp), t4⟩

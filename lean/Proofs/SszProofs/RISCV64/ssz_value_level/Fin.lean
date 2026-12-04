@@ -67,10 +67,10 @@ theorem entry_st {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : G
     exact Option.some.inj (key x v hx)
 
 theorem close {base : Addr} {a : Args} {P : Pub} {W : Bytes → List (Addr × Addr)} {c : Nat}
-    (h : RunB base a P 0x90 (fun _ => []) (fun _ => regsOf (fixL a)) 0x1d6 W (fun _ => regsOf (fixL a)) c) :
+    (h : RunB base a P 0x90 (fun _ => []) (fun _ => regsOf (fixL a)) 0x216 W (fun _ => regsOf (fixL a)) c) :
     Whole base a P W (c + 2) := by
   obtain ⟨A, n, hn, hr⟩ := h
-  refine ⟨A ++ ([.fetch (base + ofN 0x1d6) 2] ++ [.fetch (base + ofN 0x1d8) 2]), n + (1 + 1), by omega,
+  refine ⟨A ++ ([.fetch (base + ofN 0x216) 2] ++ [.fetch (base + ofN 0x218) 2]), n + (1 + 1), by omega,
     fun e m g => ⟨?_, ?_⟩⟩
   · intro x hx
     rcases List.mem_append.mp hx with h1 | h1
@@ -79,9 +79,9 @@ theorem close {base : Addr} {a : Args} {P : Pub} {W : Bytes → List (Addr × Ad
   have pl := g.adm.placed
   rw [g.base] at pl
   obtain ⟨t, sg, st⟩ := (hr e m g).1 pl e.cpu (entry_st g)
-  obtain ⟨u, sg2, st2⟩ := liR (Tr := Tr) (c0 := e.cpu) (W := W m) (R := regsOf (fixL a)) at_146 (by img)
+  obtain ⟨u, sg2, st2⟩ := liR (Tr := Tr) (c0 := e.cpu) (W := W m) (R := regsOf (fixL a)) at_186 (by img)
     (by decide) rfl (by decide) pl t st
-  obtain ⟨v, dn, vpc, vreg, vmem⟩ := retDone pl st2 (by img) (by decide) at_148
+  obtain ⟨v, dn, vpc, vreg, vmem⟩ := retDone pl st2 (by img) (by decide) at_188
   refine ⟨v, ((sg.trans sg2).done dn).cast (by simp) (by omega) rfl, ?_⟩
   have fr : ∀ x, Tr x = false → v.reg x = e.cpu.reg x := fun x hx => by rw [vreg, st2.frame x hx]
   refine ⟨?_, fr 2 rfl, ?_, ?_, by rw [vmem, st2.mem]⟩

@@ -1,6 +1,6 @@
 import SszProofs.X86_64.ssz_child_level.Var2
 
-/-! The call of `ssz_value_level` at offset 0xdf: the state after the `call`, the callee's
+/-! The call of `ssz_value_level` at offset 0x11c: the state after the `call`, the callee's
 contract entry at the memory of the call (`Frame.calleeFrame`), and its admissible entry. -/
 namespace Ssz.X86_64.ssz_child_level
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.ChildLevel Ssz.Contract.L0 Ssz.Reference
@@ -29,7 +29,7 @@ def cenv (e : Env) (s : Cpu) : Env := ⟨e.link, X86.step callI s, e.authority, 
 structure AtCall (e : Env) (m : Bytes) (a : Args) (s : Cpu) : Prop where
   live : s.ms = none
   df : s.flags.df = false
-  rip : s.rip = pcAt e.link 0xdf
+  rip : s.rip = pcAt e.link 0x11c
   rsp : s.regs.get .rsp = SP e
   rdi : s.regs.get .rdi = nv a.ctx
   rsi : s.regs.get .rsi = nv ((D m a).nodeAddr (cs m a).1)
@@ -48,7 +48,7 @@ variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
 include h
 
 theorem call_step_eq (s : Cpu) (c : AtCall e m a s) :
-    X86.step callI s = {s with regs := s.regs.set .rsp (nv ((e.cpu.regs.get .rsp).toNat - 96)), mem := s.mem.writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 96)) (pcAt e.link 0xe4), rip := e.link.base + BitVec.ofNat 64 ssz_value_level.vl.offset} := by
+    X86.step callI s = {s with regs := s.regs.set .rsp (nv ((e.cpu.regs.get .rsp).toNat - 96)), mem := s.mem.writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 96)) (pcAt e.link 0x121), rip := e.link.base + BitVec.ofNat 64 ssz_value_level.vl.offset} := by
   have r := h.room
   have tgt := call_target e.link
   have st := call_step s c.live 0xfffffffffffffd8c 5 (by
@@ -90,7 +90,7 @@ theorem call_frame (s : Cpu) (c : AtCall e m a s) :
   have r := h.room
   have st := h.call_step_eq s c
   have hR : (e.cpu.regs.get .rsp).toNat - 96 + 8 ≤ (e.cpu.regs.get .rsp).toNat - 88 := by omega
-  have mc_eq : ∀ p, mc p = (s.mem.writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 96)) (pcAt e.link 0xe4)).read p := by
+  have mc_eq : ∀ p, mc p = (s.mem.writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 96)) (pcAt e.link 0x121)).read p := by
     intro p; show (X86.step callI s).mem.read p = _; rw [st]
   have unch : ∀ p, ¬stack e p → ¬walkBytes a.level p → mc p = m p := by
     intro p ns nw
@@ -98,7 +98,7 @@ theorem call_frame (s : Cpu) (c : AtCall e m a s) :
     have := (h.stack_iff p).not.mp ns; omega
   have slot_u (k : Nat) (hk : k ≤ 16) :
       u64At mc ((e.cpu.regs.get .rsp).toNat - 88 + k) = u64At s.mem.read ((e.cpu.regs.get .rsp).toNat - 88 + k) := by
-    have : mc = (s.mem.writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 96)) (pcAt e.link 0xe4)).read := funext mc_eq
+    have : mc = (s.mem.writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 96)) (pcAt e.link 0x121)).read := funext mc_eq
     rw [this, u64_store_other _ _ _ (by omega) (by omega) (by omega)]
   have hslot : slotAt mc ((e.cpu.regs.get .rsp).toNat - 88) = (cs m a).2 := by
     have p0 := slot_u 0 (by omega); rw [Nat.add_zero] at p0

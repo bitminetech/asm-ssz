@@ -126,13 +126,13 @@ theorem readWordOff_ofWords (base : BitVec 64) (words : List (BitVec 32))
   simp only [Program.wordToBytesLE, List.cons_append]
   exact congrArg some (join_word_bytes _)
 
-theorem textWords_size : textWords.size = 2620 := by decide
+theorem textWords_size : textWords.size = 2916 := by decide
 
 /-- Fetch of a plain instruction: the linked word is the object word. -/
 theorem fetch_plain (base sha : BitVec 64) (o : Nat) (aligned : o % 4 = 0) (inText : o < textBytes)
     (plain : relocations.any (·.offset == o) = false) :
     (program base sha).fetch (base + BitVec.ofNat 64 o) = instrAt o := by
-  have ts : textBytes = 10480 := rfl
+  have ts : textBytes = 11664 := rfl
   have small : o < 2 ^ 64 := by omega
   have index : o / 4 < textWords.size := by rw [textWords_size]; omega
   have off : 4 * (o / 4) = o := by omega
@@ -153,7 +153,7 @@ theorem fetch_call (base sha : BitVec 64) (o : Nat) (aligned : o % 4 = 0) (inTex
     (call : relocations.any (·.offset == o) = true)
     (reach : CallReach (base + BitVec.ofNat 64 o) sha) :
     (program base sha).fetch (base + BitVec.ofNat 64 o) = some (.bl (sha - (base + BitVec.ofNat 64 o))) := by
-  have ts : textBytes = 10480 := rfl
+  have ts : textBytes = 11664 := rfl
   have small : o < 2 ^ 64 := by omega
   have index : o / 4 < textWords.size := by rw [textWords_size]; omega
   have off : 4 * (o / 4) = o := by omega

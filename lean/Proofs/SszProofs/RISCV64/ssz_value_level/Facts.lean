@@ -48,6 +48,10 @@ structure Pub where
   nodes : Nat
   eSsz : Nat
   eKind : Nat
+  /-- The container's `length` (field count). -/
+  len : Nat
+  /-- The `Ctx` field table address. -/
+  flds : Nat
   deriving DecidableEq
 
 /-- The code reads the element node (labels 23 and 30, or a fixed-size vector). -/
@@ -71,7 +75,7 @@ def eAddr (nodes elem : Nat) : Nat := nodes + 72 * elem
   let ea := eAddr nodes elem
   ⟨slotP m a.slot, form, kind, ssz, u64At m (a.node + 56), elem, nodes,
     if usesElem form kind ssz then u64At m (ea + 24) else 0,
-    if usesElem form kind ssz then u64At m ea else 0⟩
+    if usesElem form kind ssz then u64At m ea else 0, u64At m (a.node + 8), u64At m (a.ctx + 8)⟩
 
 /-! ## The `Level` the code writes -/
 
@@ -82,6 +86,22 @@ def pk (L : Level) (addr len : Nat) : Level :=
 /-- Label 40: the container value at `addr`, `cnt` fields, node `node`. -/
 def fl (L : Level) (node cnt addr : Nat) : Level :=
   { L with mode := 3, count := cnt, a := node, b := addr }
+
+/-- `SSZ_CHUNKS_SPINE`: the `chunks` of a progressive type. -/
+def spineChunks : Nat := 2 ^ 64 - 1
+
+/-- The address of the `flags` word of the last field record of a container node, as label 40
+computes it (no 64-bit wrap: `Safe.spine` shows it). -/
+def lastFlag (P : Pub) : Nat := P.flds + 32 * (P.elem + P.len - 1) + 24
+
+/-- Label 40 of a progressive container: positions mode, `count` one past the last position,
+the active fields mixin. -/
+def sp (m : Bytes) (a : Args) (P : Pub) (L : Level) (addr : Nat) : Level :=
+  { L with mode := 4, count := u64At m (lastFlag P) / 256 + 1, mixin := 2, a := a.node, b := addr }
+
+/-- Label 40: the container value at `addr`, a progressive one or not. -/
+def flx (m : Bytes) (a : Args) (P : Pub) (L : Level) (addr : Nat) : Level :=
+  if P.chunks = spineChunks then sp m a P L addr else fl L a.node (u64At m (a.node + 8)) addr
 
 /-- Label 30: `cnt` elements of the node at `ea` from `start`. -/
 def el (m : Bytes) (P : Pub) (L : Level) (ea start cnt : Nat) : Level :=
@@ -94,7 +114,7 @@ def pt (m : Bytes) (a : Args) (P : Pub) (L : Level) (r bb : Nat) : Level :=
   let start := (bb + u64At m r) % 2 ^ 64
   let cnt := u64At m (r + 8)
   let ea := eAddr P.nodes P.elem
-  if P.kind = 9 then fl L a.node (u64At m (a.node + 8)) start
+  if P.kind = 9 then flx m a P L start
   else if P.kind = 4 then pk { L with length := cnt, mixin := 1 } start cnt
   else if P.kind = 6 then pk { L with length := cnt, mixin := 1 } start ((cnt + 7) % 2 ^ 64 / 8)
   else if P.kind = 8 then el m P { L with length := cnt, mixin := 1 } ea start cnt
@@ -105,9 +125,9 @@ def asmLevel (m : Bytes) (a : Args) (P : Pub) : Level :=
   let L := vlPrologue (levelDepth P.chunks)
   let len := u64At m (a.node + 8)
   if P.form ≠ 0 then
-    if P.kind = 9 then fl L a.node len P.p else pt m a P L (P.p + 8) P.p
+    if P.kind = 9 then flx m a P L P.p else pt m a P L (P.p + 8) P.p
   else if P.ssz = 0 then pt m a P L P.p (slotB m a.slot)
-  else if P.kind = 9 then fl L a.node len P.p
+  else if P.kind = 9 then flx m a P L P.p
   else if P.kind = 7 then el m P L (eAddr P.nodes P.elem) P.p len
   else pk L P.p P.ssz
 
@@ -131,6 +151,10 @@ structure Safe (m : Bytes) (a : Args) (P : Pub) : Prop where
   node24 : ReadSafe m a (a.node + 24)
   node56 : ReadSafe m a (a.node + 56)
   ctx0 : ReadSafe m a a.ctx
+  ctx8 : ReadSafe m a (a.ctx + 8)
+  /-- A progressive container has a last field record, whose `flags` the code loads. -/
+  spine : P.kind = 9 → P.chunks = spineChunks →
+    1 ≤ P.elem + P.len ∧ lastFlag P + 8 ≤ 2 ^ 64 ∧ ReadSafe m a (lastFlag P)
   partN : P.form ≠ 0 → P.kind ≠ 9 → P.p + 24 ≤ 2 ^ 64 ∧ ReadSafe m a (P.p + 8) ∧ ReadSafe m a (P.p + 16)
   partP : P.form = 0 → P.ssz = 0 → ReadSafe m a P.p ∧ ReadSafe m a (P.p + 8)
   elem : usesElem P.form P.kind P.ssz → P.elem * 72 < 2 ^ 64 ∧

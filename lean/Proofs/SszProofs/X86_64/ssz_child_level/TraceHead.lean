@@ -76,7 +76,7 @@ theorem fixedT (hm : (L m a).mode = modeFixed) {u0 : Cpu} (hd : Head e m a u0) (
   have mem2' : (runBlock fixB u1).mem = ((u1.mem.writeSize .q (SP e + 0) (fixP u1)).writeSize .q (SP e + 8)
       (fixP u1)).writeSize .q (SP e + 0x10) 0 := by rw [mem2, fixM, show u1.regs.get .rsp = SP e from hd.rsp]
   rw [← mem2'] at k2
-  have q3 := jmp_pt e 0x49 0x88 5 l73 0xd6 (by decide) (by decide +kernel)
+  have q3 := jmp_pt e 0x49 0xc5 5 l73 0x113 (by decide) (by decide +kernel)
     {runBlock fixB u1 with rip := pcAt e.link 0x49} rfl l2 (h.keep_text (keep_of0 k2)) h.adm.valid
   have e2 : runBlock fixB u1 = {runBlock fixB u1 with rip := pcAt e.link 0x49} := by
     rw [show pcAt e.link 0x49 = (runBlock fixB u1).rip by rw [rip2, show u1.rip = pcAt e.link 0x24 from rfl, pc_next]]
@@ -161,7 +161,7 @@ theorem fieldsT (hm : (L m a).mode = modeFields) {u0 : Cpu} (hd : Head e m a u0)
 
 theorem toCallT {u : Cpu} (hr : Ready e m a u) : ∃ tr s, PT e u s tr 3 [] [] ∧ AtCall e m a s := by
   obtain ⟨tr, s, p, c⟩ := h.to_call hr
-  obtain ⟨tr', q⟩ := block_pt e 0xd6 argB l_arg u hr.rip (arg_straight u hr.live e.link (h.keep_text hr.keep))
+  obtain ⟨tr', q⟩ := block_pt e 0x113 argB l_arg u hr.rip (arg_straight u hr.live e.link (h.keep_text hr.keep))
     (plain_of argB (by decide))
   rw [arg_access u hr.live] at q
   exact ⟨tr, s, PT.same p (q.congr rfl rfl rfl rfl), c⟩

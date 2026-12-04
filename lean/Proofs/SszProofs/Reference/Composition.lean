@@ -55,14 +55,16 @@ theorem subtreeWith_eq_subtreeAt (chunks : Array ByteArray) (leaf : Nat → Byte
       rfl
 
 /-- `ssz_level_root` mixes in the length as EthLib's `mixIn` of its `lengthWord`. -/
-theorem levelRoot_mixin (D : Descriptor) (m : Memory) (fuel : Nat) (L : Level) (h : L.mixin = 1) :
+theorem levelRoot_mixin (D : Descriptor) (m : Memory) (fuel : Nat) (L : Level) (h : L.mixin = 1)
+    (hd : L.depth ≠ depthSpine) :
     levelRoot D m (fuel + 1) L = mixIn (Ssz.Reference.subtreeRoot D m fuel L 0 L.depth) (lengthWord L.length) := by
-  rw [levelRoot_succ, if_pos h]
+  rw [levelRoot_succ_of_ne_spine D m fuel L hd (by omega), if_pos h]
   rfl
 
-theorem levelRoot_plain (D : Descriptor) (m : Memory) (fuel : Nat) (L : Level) (h : L.mixin ≠ 1) :
+theorem levelRoot_plain (D : Descriptor) (m : Memory) (fuel : Nat) (L : Level) (h : L.mixin ≠ 1)
+    (h2 : L.mixin ≠ 2) (hd : L.depth ≠ depthSpine) :
     levelRoot D m (fuel + 1) L = Ssz.Reference.subtreeRoot D m fuel L 0 L.depth := by
-  rw [levelRoot_succ, if_neg h]
+  rw [levelRoot_succ_of_ne_spine D m fuel L hd h2, if_neg h]
 
 /-- `ssz_subtree_root` with the leaves of a level whose leaves are EthLib's chunks is
 EthLib's `subtreeAt`. -/

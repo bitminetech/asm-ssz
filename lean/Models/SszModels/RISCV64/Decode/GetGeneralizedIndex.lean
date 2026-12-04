@@ -2,13 +2,14 @@
 import SszModels.RISCV64.Decode.GetGeneralizedIndex.Part0
 import SszModels.RISCV64.Decode.GetGeneralizedIndex.Part1
 import SszModels.RISCV64.Decode.GetGeneralizedIndex.Part2
+import SszModels.RISCV64.Decode.GetGeneralizedIndex.Part3
 
 namespace Ssz.RISCV64.Decode
 open Crypto.RISCV64.SailPort
 
 set_option maxRecDepth 100000
 
-theorem ssz_get_generalized_index_program : Program.ssz_get_generalized_index = ssz_get_generalized_index_part0 ++ (ssz_get_generalized_index_part1 ++ (ssz_get_generalized_index_part2)) := by
+theorem ssz_get_generalized_index_program : Program.ssz_get_generalized_index = ssz_get_generalized_index_part0 ++ (ssz_get_generalized_index_part1 ++ (ssz_get_generalized_index_part2 ++ (ssz_get_generalized_index_part3))) := by
   decide +kernel
 
 /-- The instruction starts of `ssz_get_generalized_index` are exactly the listed offsets. -/
@@ -23,9 +24,10 @@ theorem ssz_get_generalized_index_decodes (s : RegisterMachine) (profile : Decod
   intro p h
   rw [ssz_get_generalized_index_program] at h
   simp only [List.mem_append] at h
-  rcases h with h | h | h
+  rcases h with h | h | h | h
   · exact ssz_get_generalized_index_decode0 s profile p h
   · exact ssz_get_generalized_index_decode1 s profile p h
   · exact ssz_get_generalized_index_decode2 s profile p h
+  · exact ssz_get_generalized_index_decode3 s profile p h
 
 end Ssz.RISCV64.Decode

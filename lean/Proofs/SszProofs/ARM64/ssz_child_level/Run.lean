@@ -15,10 +15,10 @@ open Ssz.Proofs.Reference
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
-/-- The events of a call from the state at the BL `u`. -/
+/-- The events of a call that finds a child, from the state at the BL `u`. -/
 def trC (base : BitVec 64) (s u : State) : List Event :=
-  preTr base s ++ (blEv base 792 (S0 s) :: Ssz.ARM64.ssz_value_level.trOf base (callState u blOff) ++
-    pev base 796 (S0 s) :: leaveTrace base 800 (S0 s) 128)
+  preTr base s ++ (blEv base 924 (S0 s) :: Ssz.ARM64.ssz_value_level.trOf base (callState u blOff) ++
+    pev base 928 (S0 s) :: pev base 932 (S0 s) :: leaveTrace base 940 (S0 s) 128)
 
 section
 
@@ -27,13 +27,13 @@ variable {e : Env} {m : Crypto.Baseline.Memory} {a : Args}
 theorem hsha_of (adm : Adm e m a) : e.base + BitVec.ofNat 64 128 ≠ e.sha := by
   intro h
   obtain ⟨p1, p2, p3⟩ := adm.placed
-  have ts : textBytes = 10480 := rfl
+  have ts : textBytes = 11664 := rfl
   have : (e.base + BitVec.ofNat 64 128).toNat = e.base.toNat + 128 := toNat_add_small _ _ (by omega)
   rw [h] at this
   omega
 
 /-- The call: the state at the BL, the callee's return state, the return state. -/
-theorem run_of (he : entry m a) (adm : Adm e m a) :
+theorem run_of (he : entry m a) (adm : Adm e m a) (hfound : cM e.state = 4#64 → ∃ k, posIdx e.state = some k) :
     ∃ u f fin, AtCall e u ∧ Walk e.base e.sha (ret e) e.state fin (trC e.base e.state u) ∧
       Ssz.ARM64.ssz_value_level.VOut e.base e.sha (callState u blOff) f
         (Ssz.ARM64.ssz_value_level.GV (callState u blOff)) ∧ fin.mem = f.mem ∧
@@ -41,7 +41,7 @@ theorem run_of (he : entry m a) (adm : Adm e m a) :
       (∀ n, 19 ≤ n → n ≤ 30 → fin.readReg64 (x n) = e.state.readReg64 (x n)) ∧
       fin.readReg64 (x 18) = e.state.readReg64 (x 18) ∧ fin.readReg64 (x 0) = 0#64 := by
   have E := mentry he adm
-  obtain ⟨u, seg, c, pc, hm, h0, h1, h2, h3⟩ := to_bl (ret := ret e) E
+  obtain ⟨u, seg, c, pc, hm, h0, h1, h2, h3⟩ := to_bl (ret := ret e) E hfound
   have at_ : AtCall e u := ⟨c, pc, hm, h0, h1, h2, h3⟩
   have adm' := callee_adm he adm at_
   have he' := (callee_frame he adm).1
@@ -51,6 +51,17 @@ theorem run_of (he : entry m a) (adm : Adm e m a) :
   refine ⟨u, f, fin, at_, ?_, out, fm, fsp, fpc, fregs, f18, f0⟩
   have h := seg.walk w
   exact h
+
+/-- POSITIONS mode with no field at the position: the call ends with status `SSZ_PATH_INTO_GAP` (27). -/
+theorem run_gap (he : entry m a) (adm : Adm e m a) (h4 : cM e.state = 4#64) (hg : posIdx e.state = none) :
+    ∃ fin, Walk e.base e.sha (ret e) e.state fin (gapTr e.base e.state ++ leaveTrace e.base 940 (S0 e.state) 128) ∧
+      fin.mem = m0 e.state ∧ fin.sp = e.state.sp ∧ fin.pc = ret e ∧
+      (∀ n, 19 ≤ n → n ≤ 30 → fin.readReg64 (x n) = e.state.readReg64 (x n)) ∧
+      fin.readReg64 (x 18) = e.state.readReg64 (x 18) ∧ fin.readReg64 (x 0) = 27#64 := by
+  have E := mentry he adm
+  obtain ⟨u, seg, c, pc, hm, h0⟩ := to_gap (ret := ret e) E h4 hg
+  obtain ⟨fin, walk, fm, fsp, fpc, fregs, f18, f0⟩ := leave_fin E c pc
+  exact ⟨fin, seg.walk walk, by rw [fm, hm], fsp, fpc, fregs, f18, by rw [f0, h0]⟩
 
 end
 

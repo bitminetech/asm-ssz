@@ -1,4 +1,5 @@
 import SszProofs.Reference.Composition
+import SszProofs.Reference.MerkleProgressiveRoot
 
 /-!
 Generic facts for `MerkleComposes`: EthLib's `hashTreeRootAt` as an equation in
@@ -119,6 +120,48 @@ theorem layoutChunksAt_nested (b : Nat) (values : List (Desc × Value)) (limit :
   erw [hm values roots hlen hroot]
   rfl
 
+/-- The leaves of a nested layout with gaps: a gap is the zero chunk, a value its root. -/
+theorem layoutChunksAt_slots (b : Nat) (slots : List (Option (Desc × Value))) (limit : Option Nat)
+    (mixin : Option ByteArray) (roots : List ByteArray) (hlen : roots.length = slots.length)
+    (hnone : ∀ k (h₁ : k < slots.length) (h₂ : k < roots.length), slots[k] = none → roots[k] = zeroChunk)
+    (hsome : ∀ k (h₁ : k < slots.length) (h₂ : k < roots.length) p, slots[k] = some p →
+      hashTreeRootAt b p.1 p.2 = .ok roots[k]) :
+    layoutChunksAt b ⟨.nested slots, limit, mixin⟩ = .ok roots.toArray := by
+  have hm : ∀ (vs : List (Option (Desc × Value))) (rs : List ByteArray), rs.length = vs.length →
+      (∀ k (h₁ : k < vs.length) (h₂ : k < rs.length), vs[k] = none → rs[k] = zeroChunk) →
+      (∀ k (h₁ : k < vs.length) (h₂ : k < rs.length) p, vs[k] = some p →
+        hashTreeRootAt b p.1 p.2 = .ok rs[k]) →
+      (vs.mapM (fun slot => match slot with
+        | none => (pure zeroChunk : ExceptT Err Id ByteArray)
+        | some (shape, value) => hashTreeRootAtM sha256Hasher b shape value)).run = .ok rs := by
+    intro vs
+    induction vs with
+    | nil => intro rs h _ _; cases rs <;> simp_all <;> rfl
+    | cons x vs ih =>
+      intro rs h hn hs
+      cases rs with
+      | nil => simp at h
+      | cons r rs =>
+        have hrest := ih rs (by simpa using h)
+          (fun k h₁ h₂ => by simpa using hn (k + 1) (by simpa using h₁) (by simpa using h₂))
+          (fun k h₁ h₂ p => by simpa using hs (k + 1) (by simpa using h₁) (by simpa using h₂) p)
+        cases x with
+        | none =>
+          have hr : r = zeroChunk := by simpa using hn 0 (by simp) (by simp) rfl
+          subst hr
+          simp only [List.mapM_cons, ExceptT.run_bind, hrest]
+          rfl
+        | some p =>
+          have hx : (hashTreeRootAtM sha256Hasher b p.1 p.2).run = .ok r := by
+            simpa using hs 0 (by simp) (by simp) p rfl
+          simp only [List.mapM_cons, ExceptT.run_bind, hx, hrest]
+          rfl
+  unfold layoutChunksAt layoutChunksAtM layoutChunksWithM
+  simp only [Leaves.count, Option.getD_none, Nat.sub_zero, List.drop_zero,
+    ExceptT.run_bind, List.take_length]
+  erw [hm slots roots hlen hnone hsome]
+  rfl
+
 /-! ## Byte arrays -/
 
 theorem ba_ext (a b : ByteArray) (hs : a.size = b.size)
@@ -156,24 +199,31 @@ theorem bytesAt_append (m : Memory) (a n k : Nat) :
 
 /-! ## The tree of a `Level` -/
 
-/-- The word a level mixes in, as EthLib's layout states it. -/
+/-- The word a level mixes in, as EthLib's layout states it (a length word, or nothing). -/
 def MixOk (L : Level) : Option ByteArray → Prop
-  | none => L.mixin ≠ 1
+  | none => L.mixin = 0
   | some w => L.mixin = 1 ∧ w = lengthWord L.length
+
+theorem depthFor_ne_spine {cap : Nat} (h : cap ≤ 2 ^ 63) : depthFor cap ≠ depthSpine := by
+  have := depthFor_le_of_le_two_pow h
+  unfold depthSpine
+  omega
 
 theorem levelRoot_bounded (D : Descriptor) (m : Memory) (f : Nat) (L : Level)
     (chunks : Array ByteArray) (cap : Nat) (mix : Option ByteArray)
-    (hcount : L.count = chunks.size) (hdepth : L.depth = depthFor cap)
+    (hcount : L.count = chunks.size) (hdepth : L.depth = depthFor cap) (hcap : cap ≤ 2 ^ 63)
     (hleaf : ∀ k (h : k < chunks.size), leafRoot D m f L k = chunks[k]) (hmix : MixOk L mix) :
     levelRoot D m (f + 1) L = boundedRoot chunks cap mix := by
   have hsub := subtreeRoot_eq_subtreeAt D m f L chunks hcount
     (fun k hk => by rw [hleaf k hk]; simp [padded, hk]) L.depth 0
+  have hnd : L.depth ≠ depthSpine := by rw [hdepth]; exact depthFor_ne_spine hcap
   cases mix with
   | none =>
-    rw [levelRoot_plain D m f L hmix, hsub, hdepth]; rfl
+    have h0 : L.mixin = 0 := hmix
+    rw [levelRoot_plain D m f L (by omega) (by omega) hnd, hsub, hdepth]; rfl
   | some w =>
     obtain ⟨h1, rfl⟩ := hmix
-    rw [levelRoot_mixin D m f L h1, hsub, hdepth]; rfl
+    rw [levelRoot_mixin D m f L h1 hnd, hsub, hdepth]; rfl
 
 /-- Leaf `k` of packed data is chunk `k` of EthLib's packing of the data. -/
 theorem packedChunk_eq (m : Memory) (L : Level) (k : Nat)
@@ -192,35 +242,134 @@ theorem packedChunk_eq (m : Memory) (L : Level) (k : Nat)
 theorem packBytes_size (data : ByteArray) : (packBytes data).size = (data.size + 31) / 32 := by
   simp [packBytes]
 
+/-- The leaves of a packed level are the chunks of EthLib's packing of its data. -/
+theorem packed_leaf (D : Descriptor) (m : Memory) (f depth a len mixin length : Nat) :
+    ∀ k (h : k < (packBytes (bytesAt m a len)).size),
+      leafRoot D m f (packedLevel depth a len mixin length) k = (packBytes (bytesAt m a len))[k] := by
+  intro k hk
+  rw [leafRoot_eq, if_pos (show (packedLevel depth a len mixin length).mode = modePacked from rfl)]
+  exact packedChunk_eq m (packedLevel depth a len mixin length) k hk
+
 /-- A packed level of the data at `a` is the bounded tree of its packing. -/
 theorem levelRoot_packed (D : Descriptor) (m : Memory) (f depth a len mixin length cap : Nat)
-    (mix : Option ByteArray) (hdepth : depth = depthFor cap)
+    (mix : Option ByteArray) (hdepth : depth = depthFor cap) (hcap : cap ≤ 2 ^ 63)
     (hmix : MixOk (packedLevel depth a len mixin length) mix) :
     levelRoot D m (f + 1) (packedLevel depth a len mixin length) =
       boundedRoot (packBytes (bytesAt m a len)) cap mix := by
-  apply levelRoot_bounded D m f _ _ cap mix _ hdepth _ hmix
+  apply levelRoot_bounded D m f _ _ cap mix _ hdepth hcap _ hmix
   · simp [packedLevel, packBytes_size, bytesAt_size]
-  · intro k hk
-    rw [leafRoot_eq, if_pos (show (packedLevel depth a len mixin length).mode = modePacked from rfl)]
-    exact packedChunk_eq m (packedLevel depth a len mixin length) k hk
+  · exact packed_leaf D m f depth a len mixin length
+
+/-! ## The progressive spine -/
+
+/-- The progressive tree of a layout, with its word mixed in. -/
+def spineRoot (chunks : Array ByteArray) (mixin : Option ByteArray) : ByteArray :=
+  match mixin with
+  | none => merkleizeProgressiveUnchecked chunks.toList
+  | some w => mixIn (merkleizeProgressiveUnchecked chunks.toList) w
+
+theorem hashTreeRootAt_succ_spine (b : Nat) (d : Desc) (v : Value) (leaves : Leaves)
+    (mixin : Option ByteArray) (chunks : Array ByteArray)
+    (hl : merkleLayout d v = .ok ⟨leaves, none, mixin⟩)
+    (hc : layoutChunksAt b ⟨leaves, none, mixin⟩ = .ok chunks) :
+    hashTreeRootAt (b + 1) d v = .ok (spineRoot chunks mixin) := by
+  have hc' : layoutChunksWithM (hashTreeRootAtM sha256Hasher b) ⟨leaves, none, mixin⟩ 0 none =
+      (Except.ok chunks : Except Err (Array ByteArray)) := hc
+  unfold hashTreeRootAt hashTreeRootAtM
+  simp only [hl, liftM, monadLift, MonadLift.monadLift, ExceptT.lift, ExceptT.bind, ExceptT.mk,
+    ExceptT.run, bind]
+  simp only [pure, ExceptT.bindCont, ExceptT.pure, ExceptT.mk]
+  rw [hc']
+  cases mixin with
+  | none => rfl
+  | some w => rfl
+
+/-- The data root of a spine level is EthLib's progressive root of its chunks. -/
+theorem dataRoot_spine (D : Descriptor) (m : Memory) (f : Nat) (L : Level) (chunks : Array ByteArray)
+    (hcount : L.count = chunks.size) (hdepth : L.depth = depthSpine)
+    (hleaf : ∀ k (h : k < chunks.size), leafRoot D m f L k = chunks[k]) :
+    dataRoot D m f L = merkleizeProgressiveUnchecked chunks.toList := by
+  rw [dataRoot_of_spine D m f L hdepth, hcount]
+  exact MerkleProgressiveRoot.spineWith_eq_merkleize _ chunks hleaf
+
+theorem levelRoot_spine (D : Descriptor) (m : Memory) (f : Nat) (L : Level)
+    (chunks : Array ByteArray) (mix : Option ByteArray)
+    (hcount : L.count = chunks.size) (hdepth : L.depth = depthSpine)
+    (hleaf : ∀ k (h : k < chunks.size), leafRoot D m f L k = chunks[k]) (hmix : MixOk L mix) :
+    levelRoot D m (f + 1) L = spineRoot chunks mix := by
+  rw [levelRoot_succ, dataRoot_spine D m f L chunks hcount hdepth hleaf]
+  cases mix with
+  | none =>
+    have h0 : L.mixin = 0 := hmix
+    rw [if_neg (by omega), if_neg (by omega)]; rfl
+  | some w =>
+    obtain ⟨h1, rfl⟩ := hmix
+    rw [if_pos h1]; rfl
+
+/-- A POSITIONS level mixes in the active fields word of its container node. -/
+theorem levelRoot_positions (D : Descriptor) (m : Memory) (f : Nat) (L : Level)
+    (chunks : Array ByteArray) (w : ByteArray)
+    (hcount : L.count = chunks.size) (hdepth : L.depth = depthSpine)
+    (hleaf : ∀ k (h : k < chunks.size), leafRoot D m f L k = chunks[k])
+    (hmix : L.mixin = 2 ∧ w = activeWordOf (D.positionsOf ((D.node? (D.nodeIndex L.a)).getD default))) :
+    levelRoot D m (f + 1) L = spineRoot chunks (some w) := by
+  rw [levelRoot_succ, dataRoot_spine D m f L chunks hcount hdepth hleaf]
+  obtain ⟨h2, rfl⟩ := hmix
+  rw [if_neg (by omega), if_pos h2]; rfl
+
+theorem childGap_of_ne (D : Descriptor) (L : Level) (k : Nat) (h : L.mode ≠ modePositions) :
+    childGap D L k = false := by
+  simp [childGap, h]
 
 /-! ## The correspondence of a level and an EthLib value -/
 
 /-- Level `L` describes EthLib value `v` of type `d`: EthLib's layout of `v` has the
-leaves, capacity and word of `L`, and each nested value corresponds to its child level. -/
+leaves, capacity and word of `L`, and each nested value corresponds to its child level.
+
+- `packed`, `nested`: bounded layouts (`some cap`, `cap ≤ 2^63`, depth `depthFor cap`).
+- `packedSpine`, `nestedSpine`: progressive layouts (capacity `none`, depth `depthSpine`).
+- `positions`: a progressive container, one leaf per layout position; a position with no
+  field is `none` in EthLib's `layoutSlots` and `childGap` for the level. -/
 inductive Corr (D : Descriptor) (m : Memory) : Level → Desc → Value → Prop
   | packed (d : Desc) (v : Value) (depth a len mixin length cap : Nat) (mix : Option ByteArray)
       (hl : merkleLayout d v = .ok ⟨.packed (packBytes (bytesAt m a len)), some cap, mix⟩)
       (room : (packBytes (bytesAt m a len)).size ≤ cap) (hdepth : depth = depthFor cap)
+      (hcap : cap ≤ 2 ^ 63)
       (hmix : MixOk (packedLevel depth a len mixin length) mix) :
       Corr D m (packedLevel depth a len mixin length) d v
   | nested (L : Level) (d : Desc) (v : Value) (pairs : List (Desc × Value)) (cap : Nat)
       (mix : Option ByteArray)
       (hl : merkleLayout d v = .ok ⟨.nested (pairs.map some), some cap, mix⟩)
       (hmode : L.mode ≠ modePacked) (hcount : L.count = pairs.length) (hdepth : L.depth = depthFor cap)
+      (hcap : cap ≤ 2 ^ 63)
       (room : pairs.length ≤ cap) (hmix : MixOk L mix)
       (hnest : ∀ k (h : k < pairs.length), pairs[k].1.nesting + 1 ≤ d.nesting)
       (hchild : ∀ k (h : k < pairs.length), Corr D m (childLevel D m L k).1 pairs[k].1 pairs[k].2) :
+      Corr D m L d v
+  | packedSpine (d : Desc) (v : Value) (depth a len mixin length : Nat) (mix : Option ByteArray)
+      (hl : merkleLayout d v = .ok ⟨.packed (packBytes (bytesAt m a len)), none, mix⟩)
+      (hdepth : depth = depthSpine)
+      (hmix : MixOk (packedLevel depth a len mixin length) mix) :
+      Corr D m (packedLevel depth a len mixin length) d v
+  | nestedSpine (L : Level) (d : Desc) (v : Value) (pairs : List (Desc × Value))
+      (mix : Option ByteArray)
+      (hl : merkleLayout d v = .ok ⟨.nested (pairs.map some), none, mix⟩)
+      (hmode : L.mode ≠ modePacked) (hmode2 : L.mode ≠ modePositions)
+      (hcount : L.count = pairs.length) (hdepth : L.depth = depthSpine) (hmix : MixOk L mix)
+      (hnest : ∀ k (h : k < pairs.length), pairs[k].1.nesting + 1 ≤ d.nesting)
+      (hchild : ∀ k (h : k < pairs.length), Corr D m (childLevel D m L k).1 pairs[k].1 pairs[k].2) :
+      Corr D m L d v
+  | positions (L : Level) (d : Desc) (v : Value) (slots : List (Option (Desc × Value)))
+      (w : ByteArray)
+      (hl : merkleLayout d v = .ok ⟨.nested slots, none, some w⟩)
+      (hmode : L.mode = modePositions) (hcount : L.count = slots.length) (hdepth : L.depth = depthSpine)
+      (hmix : L.mixin = 2 ∧
+        w = activeWordOf (D.positionsOf ((D.node? (D.nodeIndex L.a)).getD default)))
+      (hnest : ∀ k (h : k < slots.length) p, slots[k] = some p → p.1.nesting + 1 ≤ d.nesting)
+      (hgap : ∀ k (h : k < slots.length), slots[k] = none → childGap D L k = true)
+      (hfield : ∀ k (h : k < slots.length) p, slots[k] = some p → childGap D L k = false)
+      (hchild : ∀ k (h : k < slots.length) p, slots[k] = some p →
+        Corr D m (childLevel D m L k).1 p.1 p.2) :
       Corr D m L d v
 
 end Ssz.Proofs.Reference.MerkleBase

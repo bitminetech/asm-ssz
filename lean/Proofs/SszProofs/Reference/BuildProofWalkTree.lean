@@ -1,6 +1,5 @@
+import Mathlib.Tactic.Ring
 import SszReference.Reference.BuildProofWalk
-import SszProofs.Reference.ValueLevelWalk
-import SszProofs.Reference.LevelWalk
 
 /-!
 The loop of `ssz_build_proof` (`Reference.proofLevels`, nodes in the order written)
@@ -51,22 +50,32 @@ theorem map_map {ε α β γ : Type} (f : α → β) (g : β → γ) (x : Except
 theorem map_congr {ε α β : Type} (f g : α → β) (x : Except ε α) (h : ∀ a, f a = g a) : x.map f = x.map g := by
   cases x <;> simp [Except.map, h]
 
-/-- The leaf step of `walkTree`, its siblings prefixed by `acc` in the order written. -/
+theorem pow_arith1 (base q dd : Nat) : base + q * 2 ^ (dd + 1) + 2 ^ dd = base + (2 * q + 1) * 2 ^ dd := by
+  have hpow : 2 ^ (dd + 1) = 2 * 2 ^ dd := by rw [Nat.pow_succ]; omega
+  rw [hpow, Nat.add_mul, Nat.one_mul]; ring
+
+theorem pow_arith2 (base q dd : Nat) : base + 2 * q * 2 ^ dd = base + q * 2 ^ (dd + 1) := by
+  have hpow : 2 ^ (dd + 1) = 2 * 2 ^ dd := by rw [Nat.pow_succ]; omega
+  rw [hpow]; ring
+
+/-- The leaf step of `walkTree`, its siblings prefixed by `acc` in the order written. `q` is the
+leaf: the first leaf of the tree plus the leaf the bits name. -/
 def leafPart (D : Descriptor) (m : Memory) : Nat → Level → Nat → Nat → Nat → List ByteArray →
     Except Nat (List ByteArray)
   | 0, _, _, _, _, _ => .error noCode
   | f + 1, L, index, t, q, acc =>
     if L.mode = modePacked then .error Status.PATH_INTO_PACKED
     else if L.count ≤ q then .error Status.PATH_INTO_GAP
+    else if childGap D L q then .error Status.PATH_INTO_GAP
     else (walkLevel D m f (childLevel D m L q).1 index t).map (fun l => acc ++ l.reverse)
 
-theorem tree_eq (D : Descriptor) (m : Memory) (fuel : Nat) (L : Level) (index T TD : Nat) :
+theorem tree_eq (D : Descriptor) (m : Memory) (fuel : Nat) (L : Level) (index T TD base : Nat) :
     ∀ dd step q acc, step + dd = TD → step ≤ T →
-      (walkTree D m fuel L index (T - step) (q * 2 ^ dd) dd).map (fun l => acc ++ l.reverse) =
-        if T ≤ TD then .ok (treeLoop (subtreeRoot D m (valueFuel D) L) index T TD step q acc).2
+      (walkTree D m fuel L index (T - step) (base + q * 2 ^ dd) dd).map (fun l => acc ++ l.reverse) =
+        if T ≤ TD then .ok (treeLoop (subtreeRoot D m (valueFuel D) L) base index T TD step q acc).2
         else leafPart D m fuel L index (T - TD)
-          (treeLoop (subtreeRoot D m (valueFuel D) L) index T TD step q acc).1
-          (treeLoop (subtreeRoot D m (valueFuel D) L) index T TD step q acc).2
+          (base + (treeLoop (subtreeRoot D m (valueFuel D) L) base index T TD step q acc).1)
+          (treeLoop (subtreeRoot D m (valueFuel D) L) base index T TD step q acc).2
   | 0, step, q, acc, hs, hT => by
     rw [treeLoop, if_neg (show ¬(step < T ∧ step < TD) by omega)]
     dsimp only
@@ -79,7 +88,8 @@ theorem tree_eq (D : Descriptor) (m : Memory) (fuel : Nat) (L : Level) (index T 
       | succ f =>
         rw [walkTree, if_neg (show ¬(T - step = 0) by omega)]
         simp only [leafPart]
-        by_cases h1 : L.mode = modePacked <;> by_cases h2 : L.count ≤ q <;> simp [h1, h2, Except.map]
+        by_cases h1 : L.mode = modePacked <;> by_cases h2 : L.count ≤ base + q <;>
+          by_cases h3 : childGap D L (base + q) <;> simp [h1, h2, h3, Except.map]
   | dd + 1, step, q, acc, hs, hT => by
     by_cases hst : step = T
     · subst hst
@@ -96,10 +106,8 @@ theorem tree_eq (D : Descriptor) (m : Memory) (fuel : Nat) (L : Level) (index T 
         have hb1 : idxBit index (T - (step + 1)) = 1 := by
           rw [idxBit_one, show T - (step + 1) = T - step - 1 by omega]; exact hr
         rw [hb1, xor_odd, Nat.shiftLeft_eq, map_map]
-        rw [← tree_eq D m fuel L index T TD dd (step + 1) (2 * q + 1) _ (by omega) (by omega)]
-        rw [show T - step - 1 = T - (step + 1) by omega,
-          show q * 2 ^ (dd + 1) + 2 ^ dd = (2 * q + 1) * 2 ^ dd by rw [hpow, Nat.add_mul, Nat.one_mul]; ring,
-          show 2 * q * 2 ^ dd = q * 2 ^ (dd + 1) by rw [hpow]; ring]
+        rw [← tree_eq D m fuel L index T TD base dd (step + 1) (2 * q + 1) _ (by omega) (by omega)]
+        rw [show T - step - 1 = T - (step + 1) by omega, pow_arith1 base q dd, ← pow_arith2 base q dd]
         apply map_congr
         intro l
         simp
@@ -109,10 +117,8 @@ theorem tree_eq (D : Descriptor) (m : Memory) (fuel : Nat) (L : Level) (index T 
             rw [idxBit_one, show T - (step + 1) = T - step - 1 by omega]; exact hr
           omega
         rw [hb0]; simp only [Nat.add_zero]; rw [xor_even, Nat.shiftLeft_eq, map_map]
-        rw [← tree_eq D m fuel L index T TD dd (step + 1) (2 * q) _ (by omega) (by omega)]
-        rw [show T - step - 1 = T - (step + 1) by omega,
-          show q * 2 ^ (dd + 1) + 2 ^ dd = (2 * q + 1) * 2 ^ dd by rw [hpow]; ring,
-          show 2 * q * 2 ^ dd = q * 2 ^ (dd + 1) by rw [hpow]; ring]
+        rw [← tree_eq D m fuel L index T TD base dd (step + 1) (2 * q) _ (by omega) (by omega)]
+        rw [show T - step - 1 = T - (step + 1) by omega, pow_arith1 base q dd, pow_arith2 base q dd]
         apply map_congr
         intro l
         simp

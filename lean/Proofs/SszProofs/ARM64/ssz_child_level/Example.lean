@@ -25,7 +25,7 @@ set_option maxRecDepth 100000
 set_option maxHeartbeats 8000000
 
 def base : BitVec 64 := 0x100000#64
-def shaAt : BitVec 64 := 0x1028F0#64
+def shaAt : BitVec 64 := 0x102D90#64
 
 def desc : Nat := 0x200000
 def ctx : Nat := 0x200200
@@ -34,7 +34,7 @@ def index : Nat := 0x200580
 def child : Nat := 0x200600
 def zero : Nat := 0x210000
 
-def inLib (p : BitVec 64) : Bool := decide ((p - base).toNat < 10480)
+def inLib (p : BitVec 64) : Bool := decide ((p - base).toNat < 11664)
 def inSha (p : BitVec 64) : Bool := decide ((p - shaAt).toNat < 896)
 def inData (p : BitVec 64) : Bool := decide ((0x200000 : Nat) ≤ p.toNat ∧ p.toNat < 0x210820)
 def inStack (p : BitVec 64) : Bool := decide ((0x2FFF80 : Nat) ≤ p.toNat ∧ p.toNat < 0x300000)
@@ -72,7 +72,7 @@ def m : Crypto.Baseline.Memory := fun p =>
   if (0x200000 : Nat) ≤ p.toNat ∧ p.toNat < 0x200700 then dataByte p else mem.read8 p
 
 def state : State :=
-  ((((({ mem := mem, pc := base + BitVec.ofNat 64 544, sp := BitVec.ofNat 64 (0x300000 : Nat) } : State).writeReg64
+  ((((({ mem := mem, pc := base + BitVec.ofNat 64 624, sp := BitVec.ofNat 64 (0x300000 : Nat) } : State).writeReg64
     (x 0) (BitVec.ofNat 64 ctx)).writeReg64 (x 1) (BitVec.ofNat 64 level)).writeReg64 (x 2)
     (BitVec.ofNat 64 index)).writeReg64 (x 3) (BitVec.ofNat 64 child)).writeReg64 (x 30)
     (BitVec.ofNat 64 (0x400000 : Nat))
@@ -96,7 +96,7 @@ theorem rw_perm {p : BitVec 64} (h : perms p = some Perm.rw) :
   simp [Memory.canRead, Memory.canWrite, Memory.allPerm, Memory.allNoLazyFree, perm_mem, lazy_mem, h,
     Perm.rw, Perm.rwx]
 
-theorem lib_length : (program base shaAt).code.length = 10480 := by
+theorem lib_length : (program base shaAt).code.length = 11664 := by
   simp only [program, Program.ofWords, List.length_flatMap, Program.wordToBytesLE, List.length_cons,
     List.length_nil]
   have sum4 : ∀ l : List (BitVec 32), (l.map fun _ => 4).sum = 4 * l.length := by
@@ -327,8 +327,8 @@ theorem data_range (p : Address) (hp : readable m args p ∨ writable m args p) 
 theorem image_range (p : Address) (h : image env p) : p.toNat < 0x200000 := by
   unfold image Ssz.Layout.Within at h
   have h1 : env.base.toNat = 0x100000 := rfl
-  have h2 : env.sha.toNat = 0x1028F0 := rfl
-  have h3 : textBytes = 10480 := rfl
+  have h2 : env.sha.toNat = 0x102D90 := rfl
+  have h3 : textBytes = 11664 := rfl
   omega
 
 theorem stack_range (p : Address) (h : stack env p) : 0x2FFF80 ≤ p.toNat ∧ p.toNat < 0x300000 := by

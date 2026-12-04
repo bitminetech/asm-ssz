@@ -107,11 +107,11 @@ theorem at1_place (tt : To link t 33 R M) (h : R.get .r10 = 0) :
 
 /-- Label 1, not `SSZ_FORM_PLACE`, a container: on to label 40. -/
 theorem at1_cont (tt : To link t 33 R M) (h : R.get .r10 ≠ 0) (hk : R.get .r11 = 9) :
-    ∃ u, Seg link t u 10 (A1 R) ∧ To link u 331 R (WP R M) := by
+    ∃ u, Seg link t u 10 (A1 R) ∧ To link u 337 R (WP R M) := by
   obtain ⟨u1, k1, t1, z1⟩ := at1_head tt
   obtain ⟨u2, k2, t2⟩ := t1.fall .e 0x13 2 l80 (by show u1.flags.zf = false; rw [z1]; exact decide_eq_false h)
   obtain ⟨u3, k3, t3, f3⟩ := t2.cmpImm .r11 9 l82
-  obtain ⟨u4, k4, t4⟩ := t3.taken .e 0xef 6 l86 331 (by decide) (by decide) (by rw [f3, e_sub, hk]; rfl)
+  obtain ⟨u4, k4, t4⟩ := t3.taken .e 0xf5 6 l86 337 (by decide) (by decide) (by rw [f3, e_sub, hk]; rfl)
   exact ⟨u4, (((k1.trans k2).trans k3).trans k4).congr rfl (by simp), t4⟩
 
 /-- Label 1, not `SSZ_FORM_PLACE`, another kind: R9 := R8, R8 := R8 + 8, on to label 20. -/
@@ -120,7 +120,7 @@ theorem at1_part (tt : To link t 33 R M) (h : R.get .r10 ≠ 0) (hk : R.get .r11
   obtain ⟨u1, k1, t1, z1⟩ := at1_head tt
   obtain ⟨u2, k2, t2⟩ := t1.fall .e 0x13 2 l80 (by show u1.flags.zf = false; rw [z1]; exact decide_eq_false h)
   obtain ⟨u3, k3, t3, f3⟩ := t2.cmpImm .r11 9 l82
-  obtain ⟨u4, k4, t4⟩ := t3.fall .e 0xef 6 l86 (by rw [f3, e_sub, decide_eq_false hk])
+  obtain ⟨u4, k4, t4⟩ := t3.fall .e 0xf5 6 l86 (by rw [f3, e_sub, decide_eq_false hk])
   have e5 := movReg_step u4 t4.ok.live .r9 .r8 3
   obtain ⟨u5, k5, t5⟩ := t4.reg (movR .r9 .r8) l92 rfl rfl [] (accessOf_movReg _ _ _ _) .r9 (R.get .r8)
     (by simp) (by decide) (by rw [movR, e5, t4.regs]) (by rw [movR, e5]) (by rw [movR, e5])
@@ -152,11 +152,11 @@ theorem at10_part (tt : To link t 101 R M) (h : M.readSize .q (R.get .rsi + 0x18
 /-- Label 10, fixed size, a container: on to label 40. -/
 theorem at10_cont (tt : To link t 101 R M) (h : M.readSize .q (R.get .rsi + 0x18) ≠ 0) (hk : R.get .r11 = 9) :
     ∃ u, Seg link t u 5 [⟨false, R.get .rsi + 0x18, 8⟩] ∧
-      To link u 331 (R.set .rax (M.readSize .q (R.get .rsi + 0x18))) M := by
+      To link u 337 (R.set .rax (M.readSize .q (R.get .rsi + 0x18))) M := by
   obtain ⟨u1, k1, t1, z1⟩ := at10_head tt
   obtain ⟨u2, k2, t2⟩ := t1.fall .e 0x25 2 l108 (by show u1.flags.zf = false; rw [z1]; exact decide_eq_false h)
   obtain ⟨u3, k3, t3, f3⟩ := t2.cmpImm .r11 9 l110
-  obtain ⟨u4, k4, t4⟩ := t3.taken .e 0xd3 6 l114 331 (by decide) (by decide)
+  obtain ⟨u4, k4, t4⟩ := t3.taken .e 0xd9 6 l114 337 (by decide) (by decide)
     (by rw [f3, e_sub, Regs.get_set_ne _ _ _ _ (by decide), hk]; rfl)
   exact ⟨u4, (((k1.trans k2).trans k3).trans k4).congr rfl (by simp), t4⟩
 
@@ -164,14 +164,14 @@ theorem at10_cont (tt : To link t 101 R M) (h : M.readSize .q (R.get .rsi + 0x18
 theorem at10_flat (tt : To link t 101 R M) (h : M.readSize .q (R.get .rsi + 0x18) ≠ 0) (h9 : R.get .r11 ≠ 9)
     (h7 : R.get .r11 ≠ 7) :
     ∃ u, Seg link t u 7 [⟨false, R.get .rsi + 0x18, 8⟩] ∧
-      To link u 356 (R.set .rax (M.readSize .q (R.get .rsi + 0x18))) M := by
+      To link u 428 (R.set .rax (M.readSize .q (R.get .rsi + 0x18))) M := by
   obtain ⟨u1, k1, t1, z1⟩ := at10_head tt
   obtain ⟨u2, k2, t2⟩ := t1.fall .e 0x25 2 l108 (by show u1.flags.zf = false; rw [z1]; exact decide_eq_false h)
   obtain ⟨u3, k3, t3, f3⟩ := t2.cmpImm .r11 9 l110
-  obtain ⟨u4, k4, t4⟩ := t3.fall .e 0xd3 6 l114
+  obtain ⟨u4, k4, t4⟩ := t3.fall .e 0xd9 6 l114
     (by rw [f3, e_sub, Regs.get_set_ne _ _ _ _ (by decide), decide_eq_false h9])
   obtain ⟨u5, k5, t5, f5⟩ := t4.cmpImm .r11 7 l120
-  obtain ⟨u6, k6, t6⟩ := t5.taken .ne 0xe2 6 l124 356 (by decide) (by decide)
+  obtain ⟨u6, k6, t6⟩ := t5.taken .ne 0x12a 6 l124 428 (by decide) (by decide)
     (by rw [f5, ne_sub, Regs.get_set_ne _ _ _ _ (by decide), decide_eq_false h7]; rfl)
   exact ⟨u6, (((((k1.trans k2).trans k3).trans k4).trans k5).trans k6).congr rfl (by simp), t6⟩
 
@@ -184,10 +184,10 @@ theorem at10_vec (tt : To link t 101 R M) (h : M.readSize .q (R.get .rsi + 0x18)
   obtain ⟨u1, k1, t1, z1⟩ := at10_head tt
   obtain ⟨u2, k2, t2⟩ := t1.fall .e 0x25 2 l108 (by show u1.flags.zf = false; rw [z1]; exact decide_eq_false h)
   obtain ⟨u3, k3, t3, f3⟩ := t2.cmpImm .r11 9 l110
-  obtain ⟨u4, k4, t4⟩ := t3.fall .e 0xd3 6 l114
+  obtain ⟨u4, k4, t4⟩ := t3.fall .e 0xd9 6 l114
     (by rw [f3, e_sub, Regs.get_set_ne _ _ _ _ (by decide), hk]; rfl)
   obtain ⟨u5, k5, t5, f5⟩ := t4.cmpImm .r11 7 l120
-  obtain ⟨u6, k6, t6⟩ := t5.fall .ne 0xe2 6 l124 (by rw [f5, ne_sub, Regs.get_set_ne _ _ _ _ (by decide), hk]; rfl)
+  obtain ⟨u6, k6, t6⟩ := t5.fall .ne 0x12a 6 l124 (by rw [f5, ne_sub, Regs.get_set_ne _ _ _ _ (by decide), hk]; rfl)
   obtain ⟨u7, k7, t7⟩ := t6.load .rdx .rsi 0x10 4 l130 (by simp) (by decide)
   obtain ⟨l8, m8, p8, ms8⟩ := imul3_facts u7 t7.ok.live .rdx .rdx 0x48 4
   obtain ⟨u8, k8, t8⟩ := t7.reg (imul3 .rdx .rdx 0x48) l134 rfl rfl [] (accessOf_imulr _ _ _ _ _) .rdx

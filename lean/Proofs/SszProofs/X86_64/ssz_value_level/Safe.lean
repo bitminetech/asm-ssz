@@ -9,7 +9,8 @@ open Crypto.ARM64.Imported (DataAccess)
 /-- One access in the footprint. -/
 def Ok1 (e : Env) (m : Bytes) (a : Args) (x : DataAccess) : Prop :=
   ∀ j < x.bytes, stack e (x.address + BitVec.ofNat 64 j) ∨ code e.link (x.address + BitVec.ofNat 64 j) ∨
-    (if x.write then writable m a (x.address + BitVec.ofNat 64 j) else readable m a (x.address + BitVec.ofNat 64 j))
+    (if x.write then writable m a (x.address + BitVec.ofNat 64 j)
+      else readable m a (x.address + BitVec.ofNat 64 j) ∨ writable m a (x.address + BitVec.ofNat 64 j))
 
 namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
@@ -24,14 +25,25 @@ theorem ok_wr (c : Val) (hc : c.toNat + 8 ≤ 96) : Ok1 e m a (wr (nv a.level + 
   rw [ofNat_add_val, ← BitVec.ofNat_add]
   exact within_of (by simp [levelSize]; omega) (by omega) (by simp [levelSize]; omega)
 
+theorem ok_rlv (c : Val) (hc : c.toNat + 8 ≤ 96) : Ok1 e m a (rd8 (nv a.level + c)) := by
+  intro j hj
+  have hj' : j < 8 := hj
+  right; right
+  have lf := h.levelFits
+  show readable m a (nv a.level + c + BitVec.ofNat 64 j) ∨ writable m a (nv a.level + c + BitVec.ofNat 64 j)
+  right
+  show Within a.level levelSize (nv a.level + c + BitVec.ofNat 64 j)
+  rw [ofNat_add_val, ← BitVec.ofNat_add]
+  exact within_of (by simp [levelSize]; omega) (by omega) (by simp [levelSize]; omega)
+
 theorem ok_rd (x : Nat) (c : Val) (fit : x + c.toNat + 8 ≤ 2 ^ 64)
     (r : ∀ j < 8, readable m a (BitVec.ofNat 64 (x + c.toNat + j))) : Ok1 e m a (rd8 (nv x + c)) := by
   intro j hj
   have hj' : j < 8 := hj
   right; right
-  show readable m a (nv x + c + BitVec.ofNat 64 j)
+  show readable m a (nv x + c + BitVec.ofNat 64 j) ∨ writable m a (nv x + c + BitVec.ofNat 64 j)
   rw [ofNat_add_val, ← BitVec.ofNat_add]
-  exact r j hj'
+  exact Or.inl (r j hj')
 
 theorem ok_sp : Ok1 e m a (rd8 (e.cpu.regs.get .rsp)) := by
   intro j hj
@@ -82,6 +94,51 @@ theorem ok_tr40 (j : Nat) (hj : j < (D m a).nodesCount) :
   · exact h.ok_wr 0x18 (by decide)
   · exact h.ok_sp
 
+theorem ok_rd0 (x : Nat) (fit : x + 8 ≤ 2 ^ 64) (r : ∀ j < 8, readable m a (BitVec.ofNat 64 (x + j))) :
+    Ok1 e m a (rd8 (nv x)) := by
+  have := h.ok_rd x 0 (by simpa using fit) (fun j hj => by simpa using r j hj)
+  simpa using this
+
+theorem ok_trL40 (j : Nat) (hj : j < (D m a).nodesCount)
+    (prog : levelDepth (u64At m ((D m a).nodeAddr j + 56)) = 64 → 1 ≤ u64At m ((D m a).nodeAddr j + 8) ∧
+      u64At m ((D m a).nodeAddr j + 16) + u64At m ((D m a).nodeAddr j + 8) ≤ (D m a).fieldsCount) :
+    ∀ x ∈ (trL40 (u64At m) a.level ((D m a).nodeAddr j) a.ctx (e.cpu.regs.get .rsp)).2, Ok1 e m a x := by
+  intro x hx
+  unfold trL40 at hx
+  split at hx
+  · rename_i hD
+    obtain ⟨hl1, hfc⟩ := prog hD
+    have hk9 : u64At m ((D m a).nodeAddr j + 16) + u64At m ((D m a).nodeAddr j + 8) - 1 < (D m a).fieldsCount := by omega
+    have hfd := h.ctx_fields
+    have hfn : flagsN (u64At m) ((D m a).nodeAddr j) a.ctx =
+        (D m a).fieldAddr (u64At m ((D m a).nodeAddr j + 16) + u64At m ((D m a).nodeAddr j + 8) - 1) + 24 := by
+      unfold flagsN
+      rw [hfd]
+      show (u64At m ((D m a).nodeAddr j + 8) + u64At m ((D m a).nodeAddr j + 16) - 1) * 32 +
+          (a.desc + (D m a).fieldsOffset) + 24 =
+        (D m a).base + (D m a).fieldsOffset + fieldStride * (u64At m ((D m a).nodeAddr j + 16) +
+          u64At m ((D m a).nodeAddr j + 8) - 1) + 24
+      unfold fieldStride; rw [show (D m a).base = a.desc from rfl]; omega
+    simp only [List.mem_cons, List.not_mem_nil, or_false, tr41] at hx
+    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · exact h.ok_rlv 0x28 (by decide)
+    · exact h.ok_wr 0 (by decide)
+    · exact h.ok_node j hj 8 (by decide)
+    · exact h.ok_node j hj 0x10 (by decide)
+    · exact h.ok_rd a.ctx 8 (by have := h.ctxFits; simp; omega) (fun k hk => by simpa using h.readable_ctx (8 + k) (by omega))
+    · have hf1 := h.nodeAddr_fit j hj
+      refine h.ok_rd0 _ (by rw [hfn]; have := h.fieldAddr_fit _ hk9; have := h.layout.1; omega) (fun k hk => ?_)
+      rw [hfn, show (D m a).fieldAddr _ + 24 + k = (D m a).fieldAddr _ + (24 + k) by omega]
+      exact h.readable_field _ hk9 _ (by omega)
+    · exact h.ok_wr 8 (by decide)
+    · exact h.ok_wr 0x10 (by decide)
+    · exact h.ok_wr 0x18 (by decide)
+    · exact h.ok_wr 0x30 (by decide)
+    · exact h.ok_sp
+  · rcases List.mem_cons.mp hx with rfl | hx
+    · exact h.ok_rlv 0x28 (by decide)
+    · exact h.ok_tr40 j hj x hx
+
 theorem ok_tr32 (j : Nat) (hj : j < (D m a).nodesCount) :
     ∀ x ∈ tr32 a.level ((D m a).nodeAddr j) (e.cpu.regs.get .rsp), Ok1 e m a x := by
   intro x hx
@@ -128,7 +185,9 @@ theorem ok_trPart (hkind : K m a = 4 ∨ K m a = 6 ∨ K m a = 7 ∨ K m a = 8 �
   have hn := h.node_index
   unfold trPart at hx
   split at hx
-  · have := h.ok_tr40 _ hn.1; rw [← hn.2] at this; exact this x hx
+  · rename_i k9'
+    have := h.ok_trL40 _ hn.1 (fun _ => by rw [← hn.2]; exact h.container_fields k9')
+    rw [← hn.2] at this; exact this x hx
   split at hx
   · rcases List.mem_append.mp hx with hx | hx
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
@@ -195,7 +254,8 @@ theorem ok_trTop : ∀ x ∈ (trTop (u64At m) a.ctx a.node a.slot a.level (e.cpu
     split at hx
     · rcases List.mem_append.mp hx with hx | hx
       · exact a1 x hx
-      · have := h.ok_tr40 _ hn.1; rw [← hn.2] at this; exact this x hx
+      · have := h.ok_trL40 _ hn.1 (fun _ => by rw [← hn.2]; exact h.container_fields (by omega))
+        rw [← hn.2] at this; exact this x hx
     · rename_i k9
       obtain ⟨s24, hk⟩ := sn.2.2.2 k9
       rcases List.mem_append.mp hx with hx | hx
@@ -231,7 +291,9 @@ theorem ok_trTop : ∀ x ∈ (trTop (u64At m) a.ctx a.node a.slot a.level (e.cpu
     · exact a1 x hx
     rcases List.mem_append.mp hx with hx | hx
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx; rcases hx with rfl; exact h.ok_self _ (by decide)
-    · have := h.ok_tr40 _ hn.1; rw [← hn.2] at this; exact this x hx
+    · rename_i k9''
+      have := h.ok_trL40 _ hn.1 (fun _ => by rw [← hn.2]; exact h.container_fields k9'')
+      rw [← hn.2] at this; exact this x hx
   split at hx
   · rename_i k7
     have ef := h.elem_facts (Or.inl k7)

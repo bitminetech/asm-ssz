@@ -1,4 +1,4 @@
-import SszProofs.X86_64.ssz_value_level.Steps
+import SszProofs.X86_64.ssz_value_level.Steps2
 import SszProofs.X86_64.ShaRun
 
 /-! A finished tail of `ssz_value_level`: from a state `s` inside the routine, the run
@@ -43,11 +43,11 @@ theorem Fin.cons {link : Link} {s : Cpu} {n : Nat} {A : List DataAccess} {M : Me
     · exact c
     · exact nc x hx
 
-/-- The `ret` at offset 385 with RAX zero. -/
-theorem Fin.ret {link : Link} {s : Cpu} (pc : s.rip = pcAt link 385) (live : s.ms = none)
+/-- The `ret` at offset 457 with RAX zero. -/
+theorem Fin.ret {link : Link} {s : Cpu} (pc : s.rip = pcAt link 457) (live : s.ms = none)
     (text : TextLoaded link s.mem) (can : canonical (s.mem.readSize .q (s.regs.get .rsp)) = true)
     (rax : s.regs.get .rax = 0) : Fin link s 1 [⟨false, s.regs.get .rsp, 8⟩] s.mem := by
-  have run := one_run link 385 retI l385 s pc live text
+  have run := one_run link 457 retI l457 s pc live text
   refine ⟨[(s.rip, retI)], X86.step retI s, run, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp [observe, accessList, retI, accessOf_ret]
   · intro x hx; simp [observe] at hx; rw [hx]
@@ -62,7 +62,7 @@ theorem Fin.ret {link : Link} {s : Cpu} (pc : s.rip = pcAt link 385) (live : s.m
 
 /-- An unconditional jump inside the routine, then a tail at the target. -/
 theorem Fin.jmp {link : Link} {s : Cpu} {n : Nat} {A : List DataAccess} {M : Mem} (valid : link.Valid)
-    (j : Nat) (d : Val) (len : Nat) (ok : listed vl j [jm d len] = true) (T : Nat) (hT : T < 386)
+    (j : Nat) (d : Val) (len : Nat) (ok : listed vl j [jm d len] = true) (T : Nat) (hT : T < 458)
     (target : BitVec.ofNat 64 (vl.offset + j) + BitVec.ofNat 64 len + d = BitVec.ofNat 64 (vl.offset + T))
     (pc : s.rip = pcAt link j) (live : s.ms = none) (text : TextLoaded link s.mem)
     (h : Fin link {s with rip := pcAt link T} n A M) : Fin link s (n + 1) A M := by
@@ -74,7 +74,7 @@ theorem Fin.jmp {link : Link} {s : Cpu} {n : Nat} {A : List DataAccess} {M : Mem
 
 /-- A conditional jump taken. -/
 theorem Fin.taken {link : Link} {s : Cpu} {n : Nat} {A : List DataAccess} {M : Mem} (valid : link.Valid)
-    (j : Nat) (c : Cc) (d : Val) (len : Nat) (ok : listed vl j [jc c d len] = true) (T : Nat) (hT : T < 386)
+    (j : Nat) (c : Cc) (d : Val) (len : Nat) (ok : listed vl j [jc c d len] = true) (T : Nat) (hT : T < 458)
     (target : BitVec.ofNat 64 (vl.offset + j) + BitVec.ofNat 64 len + d = BitVec.ofNat 64 (vl.offset + T))
     (pc : s.rip = pcAt link j) (live : s.ms = none) (text : TextLoaded link s.mem) (holds : c.eval s.flags = true)
     (h : Fin link {s with rip := pcAt link T} n A M) : Fin link s (n + 1) A M := by
@@ -154,14 +154,14 @@ theorem Seg.abs {link : Link} {s t : Cpu} {i : Instr} {R : Regs} {M' : Mem}
     Seg link s t 1 (accessOf i s) := fun _ _ _ h => Fin.abs j ok pc live text r c a rsp saved h
 
 theorem Seg.jmp {link : Link} {s : Cpu} (valid : link.Valid)
-    (j : Nat) (d : Val) (len : Nat) (ok : listed vl j [jm d len] = true) (T : Nat) (hT : T < 386)
+    (j : Nat) (d : Val) (len : Nat) (ok : listed vl j [jm d len] = true) (T : Nat) (hT : T < 458)
     (target : BitVec.ofNat 64 (vl.offset + j) + BitVec.ofNat 64 len + d = BitVec.ofNat 64 (vl.offset + T))
     (pc : s.rip = pcAt link j) (live : s.ms = none) (text : TextLoaded link s.mem) :
     Seg link s {s with rip := pcAt link T} 1 [] := fun _ _ _ h =>
   (Fin.jmp valid j d len ok T hT target pc live text h).congr rfl (by simp)
 
 theorem Seg.taken {link : Link} {s : Cpu} (valid : link.Valid)
-    (j : Nat) (c : Cc) (d : Val) (len : Nat) (ok : listed vl j [jc c d len] = true) (T : Nat) (hT : T < 386)
+    (j : Nat) (c : Cc) (d : Val) (len : Nat) (ok : listed vl j [jc c d len] = true) (T : Nat) (hT : T < 458)
     (target : BitVec.ofNat 64 (vl.offset + j) + BitVec.ofNat 64 len + d = BitVec.ofNat 64 (vl.offset + T))
     (pc : s.rip = pcAt link j) (live : s.ms = none) (text : TextLoaded link s.mem) (holds : c.eval s.flags = true) :
     Seg link s {s with rip := pcAt link T} 1 [] := fun _ _ _ h =>
