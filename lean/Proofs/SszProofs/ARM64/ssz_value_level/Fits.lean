@@ -103,7 +103,7 @@ theorem below_part (D : Descriptor) {L : Level} (hL : Below L) (i part count : N
   by_cases k9 : n.kind = kindContainer
   · rw [if_pos k9]
     rw [if_pos k9] at hp
-    rw [hg] at hl hlp
+    rw [← hg] at hl hlp
     exact below_container D hL i part hA hl hlp hpart
   rw [if_neg k9]
   rw [if_neg k9] at hp
@@ -204,7 +204,6 @@ theorem slot_part_lt (D : Descriptor) (m : Crypto.Baseline.Memory) (i : Nat) (s 
   · intro hf hs0
     rw [if_pos hf] at hsome hfits
     rw [if_neg (by omega)] at hsome hfits
-    unfold partOffset
     omega
 
 section
@@ -216,7 +215,7 @@ theorem below_W (he : entry m a) : Below (W m a) := by
     obtain ⟨_, _, _, _, _, _, _, _, hN, _⟩ := he.1.1; exact hN
   have hkz := ValueLevelWalk.kind_ne_zero m a.desc he.1.1
   have hW : valueLevel (D m a) m (nodeIndex m a) (slotRef m a) = W m a :=
-    (ValueLevelWalk.valueLevelWalk_eq _ hkz _ _ _).symm
+    (ValueLevelWalk.valueLevelWalk_eq _ hkz (ValueLevelWalk.spineOk m a.desc he.1.1) _ _ _).symm
   have HP : (W m a).mode = modePacked → (W m a).b + 31 < 2 ^ 64 := fun h =>
     (Cover.packed_nowrap m a he _ hW h).2.2.1
   have hAd := addrBelow m a.desc he.1.1
@@ -262,7 +261,7 @@ theorem below_W (he : entry m a) : Below (W m a) := by
       rw [if_pos hz] at HP
       obtain ⟨hfit, r, cap, y, hr⟩ := hpp hf hz
       exact below_part (D m a) hpro _ _ _ (hpp2 hf hz) (Reader.u64At_lt _ _) hnode hnb.1 hlast (hkk r _ cap _ y hr)
-        hel (by rw [hget]; exact HP)
+        hel HP
     · rw [if_neg hz]
       rw [if_neg hz] at HP
       by_cases k9 : (nd m a).kind = kindContainer
@@ -275,7 +274,7 @@ theorem below_W (he : entry m a) : Below (W m a) := by
         rw [if_pos k7] at HP
         have hlt := elem_lt he (Or.inl k7)
         exact below_elements (D m a) hpro _ _ _ (hAd _ hlt) (node_below (D m a) _).2 (Reader.u64At_lt m a.slot)
-          hnb.1 HP
+          (by have := hnb.1; rw [hget] at this; exact this) HP
       · rw [if_neg k7]
         rw [if_neg k7] at HP
         exact below_packed hpro _ _ (Reader.u64At_lt m a.slot) (HP rfl)
@@ -289,7 +288,7 @@ theorem below_W (he : entry m a) : Below (W m a) := by
     obtain ⟨-, hfit, h24⟩ := hpl hf
     obtain ⟨-, r, cap, y, hr⟩ := h24 k9
     exact below_part (D m a) hpro _ _ _ (hpn hf k9) (Reader.u64At_lt _ _) hnode hnb.1 hlast (hkk r _ cap _ y hr)
-      hel (by rw [hget]; exact HP)
+      hel HP
 
 theorem level_fits (he : entry m a) : ∀ k, k < 10 → lvN (W m a) k < 2 ^ 64 := below_W he
 

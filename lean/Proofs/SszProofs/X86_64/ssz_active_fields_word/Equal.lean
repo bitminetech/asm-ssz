@@ -21,8 +21,8 @@ theorem ok_wr (c : Val) (hc : c.toNat + 8 ≤ 32) : Ok1 e m a ⟨true, nv a.out 
   right; right
   have of := h.outFits
   show Within a.out 32 (nv a.out + c + BitVec.ofNat 64 j)
-  rw [ofNat_add_val, ← BitVec.ofNat_add]
-  exact within_nv of (by omega)
+  rw [ofNat_add_val, ← BitVec.ofNat_add, Nat.add_assoc]
+  exact within_nv (k := c.toNat + j) of (by omega)
 
 theorem ok_byte (v : Val) (hv : v.toNat < 32) (w : Bool) : Ok1 e m a ⟨w, nv a.out + v, 1⟩ := by
   intro j hj
@@ -30,8 +30,8 @@ theorem ok_byte (v : Val) (hv : v.toNat < 32) (w : Bool) : Ok1 e m a ⟨w, nv a.
   right; right
   have of := h.outFits
   have hw : Within a.out 32 (nv a.out + v + BitVec.ofNat 64 j) := by
-    rw [ofNat_add_val, ← BitVec.ofNat_add]
-    exact within_nv of (by omega)
+    rw [ofNat_add_val, ← BitVec.ofNat_add, Nat.add_assoc]
+    exact within_nv (k := v.toNat + j) of (by omega)
   cases w
   · exact Or.inr hw
   · exact hw
@@ -57,9 +57,9 @@ theorem ok_ctx : Ok1 e m a ⟨false, nv a.ctx + 8, 8⟩ := by
   have cf := h.ctxFits
   show readable m a (nv a.ctx + 8 + BitVec.ofNat 64 j) ∨ writable m a (nv a.ctx + 8 + BitVec.ofNat 64 j)
   left
-  rw [ofNat_add_val, ← BitVec.ofNat_add]
+  rw [ofNat_add_val, show (8 : Val).toNat = 8 from rfl, ← BitVec.ofNat_add]
   left
-  exact within_nv (x := a.ctx + 8) (n := 8) (by rw [show (8 : Val).toNat = 8 from rfl]; omega) (by omega)
+  exact within_nv (x := a.ctx + 8) (n := 8) (by omega) hj
 
 theorem ok_sp : Ok1 e m a ⟨false, e.cpu.regs.get .rsp, 8⟩ := by
   intro j hj
@@ -83,7 +83,7 @@ theorem ok_accP : ∀ (n x : Nat), a.desc ≤ x → x + 32 * n ≤ a.desc + (des
     have hu := u64At_lt m (x + 24)
     have p2 : (nv (u64At m (x + 24)) >>> 8 >>> 3).toNat = u64At m (x + 24) / 256 / 8 := by
       rw [BitVec.toNat_ushiftRight, BitVec.toNat_ushiftRight, toNat_ofNat_lt hu, Nat.shiftRight_eq_div_pow,
-        Nat.shiftRight_eq_div_pow]; rfl
+        Nat.shiftRight_eq_div_pow]
     simp only [accP, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hy
     rcases hy with (rfl | rfl | rfl) | hy
     · have := h.ok_desc x 0x18 (by simp; omega) (by simp; omega)
@@ -109,10 +109,10 @@ theorem ok_accTop : ∀ y ∈ accTop m a (e.cpu.regs.get .rsp), Ok1 e m a y := b
   · exact h.ok_wr 8 (by decide)
   · exact h.ok_wr 0x10 (by decide)
   · exact h.ok_wr 0x18 (by decide)
-  · exact h.ok_desc a.node 8 (by simp; omega) (by simp; omega)
-  · exact h.ok_desc a.node 0x10 (by simp; omega) (by simp; omega)
+  · exact h.ok_desc a.node 8 (by rw [show (8 : Val).toNat = 8 from rfl]; omega) (by rw [show (8 : Val).toNat = 8 from rfl]; omega)
+  · exact h.ok_desc a.node 0x10 (by rw [show (0x10 : Val).toNat = 16 from rfl]; omega) (by rw [show (0x10 : Val).toNat = 16 from rfl]; omega)
   · exact h.ok_ctx
-  · exact h.ok_accP (Ln m a) _ (by omega) (by omega) hP y hy
+  · exact h.ok_accP (Ln m a) ((descriptorAt m a.desc).fieldAddr (El m a)) (by omega) (by omega) hP y hy
   · exact h.ok_sp
 
 end Setup
@@ -138,11 +138,11 @@ theorem equal : spec.Equal .x86_64 stepBound machine := by
     · rw [hw] at o; exact o
   refine ⟨⟨⟨?_, ?_⟩, fun p hp => by simpa using ok true p hp, fun p hp => by simpa using ok false p hp, ?_,
     fun _ p hp => absurd hp id, ?_, ?_, ?_⟩, ret⟩
-  · show (f.regs.get .rax).toNat = Status.OK
+  · show (f'.regs.get .rax).toNat = Status.OK
     rw [fa]; rfl
   · exact res
   · intro p nw ns
-    show f.mem.read p = m p
+    show f'.mem.read p = m p
     rw [kf p (fun w => nw w), h.adm.memory]
   · intro c hc; simp [project, nc] at hc
   · show stackUse e _ ≤ 8

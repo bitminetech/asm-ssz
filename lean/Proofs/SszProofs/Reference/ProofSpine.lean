@@ -107,7 +107,7 @@ theorem spine_bridge (leaf : Nat → ByteArray) (full : Array ByteArray)
   rw [Ssz.Proofs.Progressive.spineWith_eq_progressiveRoot leaf full.size (full.size - spineLo k) k (Nat.le_refl _)]
   unfold merkleizeProgressiveFrom
   have hlog : Nat.log2 (4 ^ k) / 2 = k := by
-    rw [show 4 ^ k = 2 ^ (2 * k) by rw [Nat.pow_mul]; rfl, Nat.log2_two_pow]; omega
+    rw [(show 4 ^ k = 2 ^ (2 * k) by rw [Nat.pow_mul]; try rfl), Nat.log2_two_pow]; omega
   rw [hlog, MerkleProgressiveRoot.merkleizeProgressive_eq]
   congr 1
   apply List.ext_getElem

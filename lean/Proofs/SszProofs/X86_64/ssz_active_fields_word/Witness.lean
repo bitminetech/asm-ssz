@@ -139,10 +139,10 @@ theorem dvalid : DescriptorValid m desc := by
           fun f hf => by simp at hf; subst hf; rw [nodes_two]; decide, rfl⟩,
         fun _ => Or.inr (Or.inr rfl), fun h => absurd rfl h,
         fun _ _ fs hfs => by
-          rw [field_zero] at hfs; cases hfs; decide⟩
+          rw [field_zero] at hfs; cases hfs; unfold PositionsValid; exact ⟨by decide, by decide⟩⟩
     · exact ⟨n1, ⟨1, 1, 1, 1, 1, 72, 1, []⟩, node_one, info_one, rfl, rfl, rfl, rfl, rfl,
         rfl, fun h => by revert h; decide, fun h => by revert h; decide, fun h => by revert h; decide,
-        fun _ => by decide, fun h => by revert h; decide⟩
+        fun _ => by decide, fun h => absurd h (by decide)⟩
   · exact ⟨⟨1, 1, 1, 1, chunksSpine, 2296, 2, [(0, 0, 512)]⟩, info_zero, by decide⟩
   · have hs : (descriptorAt m desc).rootDesc.isSome = true := by decide +kernel
     obtain ⟨d, hd⟩ := Option.isSome_iff_exists.mp hs

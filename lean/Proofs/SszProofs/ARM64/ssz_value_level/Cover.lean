@@ -1,4 +1,5 @@
 import SszProofs.ARM64.ssz_value_level.Reader
+import SszProofs.RISCV64.ssz_value_level.Cover
 
 /-!
 The packed bytes of the level of a valid slot lie inside the bytes of the value
@@ -14,8 +15,8 @@ theorem packed_cover (D : Descriptor) (hN : Reader.AllValid D) (m : Memory) (i :
     (hs : SlotValid D m i s) (hp : (valueLevel D m i s).mode = modePacked) :
     (valueLevel D m i s).count = ((valueLevel D m i s).b + 31) / 32 ∧
       ∃ x n, x + n ≤ 2 ^ 64 ∧ x ≤ (valueLevel D m i s).a ∧
-        (valueLevel D m i s).a + (valueLevel D m i s).b ≤ x + n ∧ ∀ q, Within x n q → slotSpan D m i s q := by
-  sorry
+        (valueLevel D m i s).a + (valueLevel D m i s).b ≤ x + n ∧ ∀ q, Within x n q → slotSpan D m i s q :=
+  Ssz.Proofs.ValueCover.packed_cover D hN m i s hs hp
 
 /-- `ssz_value_level` on a packed level: the data fits, the 96 bytes of `level` lie apart from it, so
 `length + 31` is below 2^64; the count is `ceil(length / 32)`. -/

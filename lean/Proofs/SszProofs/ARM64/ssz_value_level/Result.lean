@@ -40,7 +40,7 @@ theorem agreeV (he : entry m a) (adm : Adm e m a) : Agree (GV e.state) (W m a) :
   have hbf : (D m a).BitLengthFits := he.1.1.2.2.2.2.2.2.2.2.2.2.2.2
   have hkz := ValueLevelWalk.kind_ne_zero m a.desc he.1.1
   have hW : valueLevel (D m a) m (nodeIndex m a) (slotRef m a) = W m a :=
-    (ValueLevelWalk.valueLevelWalk_eq _ hkz _ _ _).symm
+    (ValueLevelWalk.valueLevelWalk_eq _ hkz (ValueLevelWalk.spineOk m a.desc he.1.1) _ _ _).symm
   have HP : (W m a).mode = modePacked → (W m a).b + 31 < 2 ^ 64 := fun h =>
     (Cover.packed_nowrap m a he _ hW h).2.2.1
   obtain ⟨n, hn, hpl, hpp⟩ := slot_cases (D m a) m hN _ _ he.2.2.2.2.1

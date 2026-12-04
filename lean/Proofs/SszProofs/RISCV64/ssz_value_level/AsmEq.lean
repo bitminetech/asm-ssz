@@ -38,12 +38,14 @@ theorem asm_eq {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m
     by_cases hs0 : (nodeAt m a.node).sszSize = 0
     · simp only [hs0, if_true, ne_eq, not_true_eq_false, if_false] at hsm hpb' ⊢
       have hk := hf.1 hf0 hs0
-      exact pt_eq F _ _ _ (by rfl) (hpb' trivial trivial)
+      refine Eq.trans (pt_eq F (vlPrologue (levelDepth (nodeAt m a.node).chunks)) (slotRef m a).p (slotB m a.slot) (by simp only [vlPrologue])
+        (hpb' trivial trivial)
         (fun k9 k4 k6 => by rw [pk, ps, pf]; unfold usesElem; simp [hf0, hs0, k9, k4, k6])
-        (fun k9 k4 k6 => by omega) hsm
+        (fun k9 k4 k6 => by omega) hsm) ?_
+      rfl
     · simp only [hs0, if_false, ne_eq, not_false_eq_true, if_true] at hsm ⊢
       by_cases k9 : (nodeAt m a.node).kind = 9
-      · simp only [k9, if_true]; exact flx_eq F _ _ k9 (by rfl)
+      · simp only [k9, if_true]; exact flx_eq F (vlPrologue (levelDepth (nodeAt m a.node).chunks)) (slotRef m a).p k9 (by simp only [vlPrologue])
       simp only [k9, if_false] at hsm ⊢
       by_cases k7 : (nodeAt m a.node).kind = 7
       · simp only [k7, if_true] at hsm ⊢
@@ -53,14 +55,16 @@ theorem asm_eq {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m
         exact pk_eq _ _ _ this
   · simp only [hf0, ne_eq, not_false_eq_true, if_true] at hsm sfit ⊢
     by_cases k9 : (nodeAt m a.node).kind = 9
-    · simp only [k9, if_true]; exact flx_eq F _ _ k9 (by rfl)
+    · simp only [k9, if_true]; exact flx_eq F (vlPrologue (levelDepth (nodeAt m a.node).chunks)) (slotRef m a).p k9 (by simp only [vlPrologue])
     simp only [k9, if_false] at hsm ⊢
     obtain ⟨hz, hvf, hrest⟩ := hf.2 hf0
     obtain ⟨hoff, hk⟩ := hrest k9
     have h24 := vf24 F.all hn hz k9
     have hsmall := nested_small ent adm F (by simpa [formPlace] using hf0) (by omega) sfit.1
-    exact pt_eq F _ _ _ (by rfl) (by unfold partOffset at hoff; omega)
+    refine Eq.trans (pt_eq F (vlPrologue (levelDepth (nodeAt m a.node).chunks)) ((slotRef m a).p + 8) (slotRef m a).p (by simp only [vlPrologue])
+      (by unfold partOffset at hoff; omega)
       (fun _ k4 k6 => by rw [pk, ps, pf]; unfold usesElem; simp [hf0, k9, k4, k6])
-      (fun _ k4 k6 => by omega) hsm
+      (fun _ k4 k6 => by omega) hsm) ?_
+    rfl
 
 end Ssz.RISCV64.ssz_value_level

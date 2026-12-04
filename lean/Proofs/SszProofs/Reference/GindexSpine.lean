@@ -64,7 +64,7 @@ theorem rel_spine (st : GState) (A c next : Nat) (pk : Bool) (hA : 1 ≤ A) (hre
       rw [hlog] at hle
       have hl : spineIndex A c < 2 ^ 64 := hiff.mpr hle
       simp only
-      exact ⟨by rw [hxA, Nat.mod_eq_of_lt hl], by simp [hl]⟩
+      exact ⟨by rw [hxA, Nat.mod_eq_of_lt hl], by simpa using hl⟩
     · rename_i hnle
       rw [hlog] at hnle
       have hl : ¬ spineIndex A c < 2 ^ 64 := fun h => hnle (hiff.mp h)

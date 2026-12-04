@@ -112,7 +112,7 @@ theorem codeOf_gap : codeOf .pathIntoGap = Status.PATH_INTO_GAP := rfl
 theorem level_step (D : Descriptor) (m : Memory) (L : Level) (d : Desc) (v : Value) (leaves : Leaves)
     (cap : Nat) (mix : Option ByteArray) (full : Array ByteArray) (B f : Nat)
     (hl : merkleLayout d v = .ok ⟨leaves, some cap, mix⟩) (hmix : MixOk L mix)
-    (hdepth : L.depth = depthFor cap) (hcount : L.count = full.size)
+    (hdepth : L.depth = depthFor cap) (hcap : cap ≤ 2 ^ 63) (hcount : L.count = full.size)
     (hleaf : ∀ k (h : k < full.size), leafRoot D m (valueFuel D) L k = full[k])
     (hrange : ∀ start stop, layoutChunksAt B ⟨leaves, some cap, mix⟩ start (some stop) = .ok (full.extract start stop))
     (hbelow : ∀ j below, 1 ≤ below → ∀ lo, lo < 2 ^ depthFor cap →
@@ -124,15 +124,21 @@ theorem level_step (D : Descriptor) (m : Memory) (L : Level) (d : Desc) (v : Val
           | _ => .error .pathIntoGap) = nodeTree D m f L j below lo 0)
     (j t : Nat) (hj : 2 ≤ j) (ht : Nat.log2 j = t) :
     withCodes (nodeRootAt (B + 1) d v j) = nodeLevel D m f L j t := by
-  have hts := tree_step D m L leaves cap mix full B f hdepth hcount hleaf hrange hbelow j
+  have hnd : L.depth ≠ depthSpine := by rw [hdepth]; exact depthFor_ne_spine hcap
+  have hts0 := tree_step D m L leaves cap mix full B f hdepth hcount hleaf hrange hbelow j
+  have hts : ∀ t', withCodes (boundedNode B ⟨leaves, some cap, mix⟩ j t' 0 cap) = nodeData D m f L j t' := by
+    intro t'
+    rw [nodeData, if_neg hnd]
+    exact hts0 t'
   rw [nodeRootAt_unfold B d v j t leaves cap mix hl hj ht, nodeLevel]
   cases mix with
   | none =>
-    rw [if_neg hmix]
+    rw [if_neg (by have h0 : L.mixin = 0 := hmix; simp [mixinNone, h0])]
+    dsimp only
     exact hts t
   | some w =>
     obtain ⟨h1, rfl⟩ := hmix
-    rw [if_pos h1]
+    rw [if_pos (show L.mixin ≠ mixinNone by rw [h1]; decide)]
     simp only
     have hb : gindexBit j (t - 1) = turnRight j (t - 1) := rfl
     rw [hb]
@@ -306,14 +312,14 @@ theorem pairs_facts (D : Descriptor) (m : Memory) (L : Level) (d : Desc) (pairs 
     exact hk.symm
   refine ⟨fun k h hk => by simp at hk, fun k h p _ => childGap_of_ne D L k hmode2, ?_, ?_, ?_⟩
   · intro k h p hk
-    subst (hp k h p hk)
+    obtain rfl := hp k h p hk
     exact hnest k (hk' k h)
   · intro k h p hk
-    subst (hp k h p hk)
+    obtain rfl := hp k h p hk
     have := hnest k (hk' k h)
     exact root_of_corr D m _ _ _ (hchild k (hk' k h)) B' (by omega) (by omega)
   · intro k h p hk
-    subst (hp k h p hk)
+    obtain rfl := hp k h p hk
     exact ih k (hk' k h)
 
 /-- EthLib's `nodeRoot` at any index with turns, on a level that corresponds to the
@@ -328,7 +334,7 @@ theorem node_corr (D : Descriptor) (m : Memory) :
     intro f B j t hj ht hf hB hvf
     have hp := MerkleSeq.nesting_pos d
     obtain ⟨B', rfl⟩ : ∃ B', B = B' + 1 := ⟨B - 1, by omega⟩
-    apply level_step D m _ d v _ cap mix (packBytes (bytesAt m a len)) B' f hl hmix hdepth
+    apply level_step D m _ d v _ cap mix (packBytes (bytesAt m a len)) B' f hl hmix hdepth hcap
       (by simp [packedLevel, MerklePacked.packBytes_bytesAt_size])
       (fun k hk => by
         rw [leafRoot_eq, if_pos (show (packedLevel depth a len mixin length).mode = modePacked from rfl)]
@@ -346,7 +352,7 @@ theorem node_corr (D : Descriptor) (m : Memory) :
     obtain ⟨hgap, hfield, hnest', hroot, ih'⟩ := pairs_facts D m L d pairs B' hmode2 hnest hchild hB hvf ih
     have hcount' : L.count = (pairs.map some).length := by simpa using hcount
     obtain ⟨hr1, _⟩ := slotRoots_range D m L B' (pairs.map some) (some cap) mix hmode hgap hfield hroot
-    apply level_step D m L d v _ cap mix (slotRoots D m L (pairs.map some).length) B' f hl hmix hdepth
+    apply level_step D m L d v _ cap mix (slotRoots D m L (pairs.map some).length) B' f hl hmix hdepth hcap
       (by rw [slotRoots_size]; exact hcount')
       (fun k hk => slotRoots_get D m L _ k hk) hr1 _ j t hj ht
     intro j' below hb lo _

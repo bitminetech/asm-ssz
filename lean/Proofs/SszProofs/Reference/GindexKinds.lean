@@ -42,17 +42,17 @@ theorem elem_size (D : Descriptor) (hN : AllValid D) (g j : Nat) (en : TypeNode)
   rw [if_neg hne, hb]
   simp only [hne, decide_false]
   have h32 : ed.itemLength = 32 := by
-    split at hd; · cases hd; rfl
-    split at hd; · cases hd; rfl
-    split at hd; · cases hd; rfl
-    split at hd; · cases hd; rfl
+    split at hd; · cases hd; first | rfl | (split <;> rfl)
+    split at hd; · cases hd; first | rfl | (split <;> rfl)
+    split at hd; · cases hd; first | rfl | (split <;> rfl)
+    split at hd; · cases hd; first | rfl | (split <;> rfl)
     split at hd
-    · obtain ⟨e, _, rfl⟩ := Option.map_eq_some_iff.mp hd; rfl
+    · obtain ⟨e, _, rfl⟩ := Option.map_eq_some_iff.mp hd; first | rfl | (split <;> rfl)
     split at hd
-    · obtain ⟨e, _, rfl⟩ := Option.map_eq_some_iff.mp hd; rfl
+    · obtain ⟨e, _, rfl⟩ := Option.map_eq_some_iff.mp hd; first | rfl | (split <;> rfl)
     split at hd
     · simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hd
-      obtain ⟨_, _, _, _, rfl⟩ := hd; rfl
+      obtain ⟨_, _, _, _, rfl⟩ := hd; first | rfl | (split <;> rfl)
     · cases hd
   rw [h32]
   exact ⟨rfl, by decide, by decide, trivial⟩

@@ -71,15 +71,15 @@ theorem final :
       simp only [Nat.pow_succ, Nat.pow_zero]
       omega
     rw [this, ← BitVec.ofNat_add]
-    congr 1
-    omega
+    exact congrArg nv (by omega)
   have lf := h.loop_facts (Ln m a) (MZ e.cpu.regs e.cpu.mem) ((descriptorAt m a.desc).fieldAddr (El m a))
     keepMZ (by rw [hfa]; omega) (by rw [hfa]; omega) hP
-  have F := run h.ok h.adm.pc (Ln m a) (El m a) (u64At m (a.ctx + 8)) hn h8 h10 hfp
+  have pc0 : e.cpu.rip = pcAt e.link 0 := by rw [h.adm.pc, pcAt, Nat.add_zero]
+  have F := run h.ok pc0 (Ln m a) (El m a) (u64At m (a.ctx + 8)) hn h8 h10 hfp
     (by rw [h.rdx, hA]; exact lf.1)
     (by rw [h.rdx, hA, h.keep_ret lf.2.1]; exact h.adm.returnCanonical)
   obtain ⟨tr, f, rn, len, cl, acc, rs, nc, fm, fr, fsp, fs, fa⟩ := F
-  rw [h.rdx, hA] at fm
+  rw [h.rdx, hA] at fm fr
   have kf : Keep e a f.mem := by rw [fm]; exact lf.2.1
   have bits : ∀ b i, b < 32 → i < 8 → (f.mem.read (nv (a.out + b))).getLsbD i = decide (b * 8 + i ∈ pos m
       ((descriptorAt m a.desc).fieldAddr (El m a)) (Ln m a)) := by

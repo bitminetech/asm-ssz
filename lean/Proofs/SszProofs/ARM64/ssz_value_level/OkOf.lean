@@ -109,7 +109,7 @@ theorem spineFA_eq (fb el len : Nat) (h1 : 0 < len) (hb : fb + 32 * (el + len - 
   rw [z, e1, BitVec.add_sub_cancel, shl5_ofNat _ (by omega), ← BitVec.ofNat_add,
     show (24#64 : BitVec 64) = BitVec.ofNat 64 24 from rfl, ← BitVec.ofNat_add]
 
-theorem shr8_ofNat (x : Nat) : BitVec.ofNat 64 x >>> 8 = BitVec.ofNat 64 (x / 2 ^ 8) := by
+theorem shr8_ofNat (x : Nat) (hx : x < 2 ^ 64) : BitVec.ofNat 64 x >>> 8 = BitVec.ofNat 64 (x / 2 ^ 8) := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftRight_eq_div_pow]
   omega
@@ -127,7 +127,7 @@ theorem fa_facts (he : entry m a) (hk : (nd m a).kind = kindContainer) :
   have h2' : (D m a).fieldsOffset + 32 * (D m a).fieldsCount ≤ (D m a).size := h2
   have hfit' : a.desc + (D m a).size ≤ 2 ^ 64 := hfit
   have hb : (D m a).base = a.desc := rfl
-  have fs : fieldStride = 32 := rfl
+  have fs : Ssz.Layout.fieldStride = 32 := rfl
   have c1 := cf.1
   have c2 := cf.2
   refine ⟨c1, ?_, ?_, ?_⟩ <;> (unfold Descriptor.fieldAddr; rw [hb, fs]; omega)
@@ -139,7 +139,7 @@ theorem fa_eq (he : entry m a) (adm : Adm e m a) (hk : (nd m a).kind = kindConta
     BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + (nd m a).length - 1) + 24) := by
   obtain ⟨hpos, hfit, -, -⟩ := fa_facts he hk
   have hb : (D m a).base = a.desc := rfl
-  have fs : fieldStride = 32 := rfl
+  have fs : Ssz.Layout.fieldStride = 32 := rfl
   have hfit2 : a.desc + (D m a).fieldsOffset + 32 * ((nd m a).element + (nd m a).length - 1) + 24 < 2 ^ 64 := by
     unfold Descriptor.fieldAddr at hfit
     rw [hb, fs] at hfit
@@ -189,7 +189,7 @@ theorem fl_last (he : entry m a) (adm : Adm e m a) (hk : (nd m a).kind = kindCon
     unfold Descriptor.lastPosition Descriptor.field?
     rw [if_pos hlt]
     rfl
-  rw [hl, v_fl he adm hk, shr8_ofNat, show (1#12).zeroExtend 64 = BitVec.ofNat 64 1 from rfl,
+  rw [hl, v_fl he adm hk, shr8_ofNat _ (Reader.u64At_lt _ _), show (1#12).zeroExtend 64 = BitVec.ofNat 64 1 from rfl,
     ← BitVec.ofNat_add]
 
 /-! ## The reads -/

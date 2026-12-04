@@ -56,8 +56,8 @@ theorem walk_len (D : Descriptor) (st : GState) (last : Bool) (n : TypeNode) (hp
         (if !last then .fail Status.NO_PARTS_MIXIN
         else .stop { st with index := st.index * 2 % 2 ^ 64 + 1, over := st.over || decide (2 ^ 63 ≤ st.index) })
       else .fail Status.NO_MIXIN := by
-  unfold gindexStep
-  simp only [hp, Bool.false_eq_true, if_false, hn, hk, if_true]
+  rw [gindexStep]; dsimp only; rw [hn]
+  simp only [hp, Bool.false_eq_true, if_false, hk, if_true]
 
 /-- A position turn that EthLib accepts. -/
 theorem finish_pos (D : Descriptor) (st : GState) (d : Desc) (A s : Nat) (last : Bool) (n : TypeNode)
@@ -80,8 +80,8 @@ theorem finish_pos (D : Descriptor) (st : GState) (d : Desc) (A s : Nat) (last :
       Rel st'.index st'.over (cat A (2 ^ (if isListKind n.kind then treeDepth n.chunks + 1
         else treeDepth n.chunks) + c)) := by
     rw [cat_pow A _ c hcK]
-    unfold gindexStep
-    simp only [hp, Bool.false_eq_true, if_false, hn, hk, hs, hs2, hleaf, hsp]
+    rw [gindexStep]; dsimp only; rw [hn]
+    simp only [hp, Bool.false_eq_true, if_false, hk, hs, hs2, hleaf, hsp]
     generalize treeDepth n.chunks = t at hc ht
     by_cases hL : isListKind n.kind = true
     · have h1 := rel_double st.index st.over A hrel
@@ -134,8 +134,8 @@ theorem err_pos (D : Descriptor) (st : GState) (d : Desc) (A s : Nat) (last : Bo
     (e : Err) (hleaf : gindexLeaf D st n s = .error (codeOf e)) (hrs : d.resolveStep (.position s) = .error e) :
     StepRel D st d A s last := by
   refine Or.inl ⟨e, by rw [toStep_pos s hs hs2, hrs], ?_⟩
-  unfold gindexStep
-  simp only [hp, Bool.false_eq_true, if_false, hn, hk, hs, hs2, hleaf]
+  rw [gindexStep]; dsimp only; rw [hn]
+  simp only [hp, Bool.false_eq_true, if_false, hk, hs, hs2, hleaf]
 
 theorem u64_lt (m : Memory) (a : Nat) : u64At m a < 2 ^ 64 := MerklePacked.readLE_lt m 8 _
 
@@ -155,8 +155,8 @@ theorem walk_active (D : Descriptor) (st : GState) (last : Bool) (n : TypeNode) 
         else .stop { st with index := st.index * 2 % 2 ^ 64 + 1, over := st.over || decide (2 ^ 63 ≤ st.index) })
       else .fail Status.NO_MIXIN := by
   have hne : stepActiveFields ≠ stepLength := by decide
-  unfold gindexStep
-  simp only [hp, Bool.false_eq_true, if_false, hn, hk, if_true, hne]
+  rw [gindexStep]; dsimp only; rw [hn]
+  simp only [hp, Bool.false_eq_true, if_false, hk, if_true, hne]
 
 theorem act_other (D : Descriptor) (st : GState) (d : Desc) (A : Nat) (last : Bool) (n : TypeNode)
     (hp : st.packed = false) (hn : nodeRec D st.node = n) (hk : ¬n.kind ≤ kindBoolean)
@@ -199,8 +199,8 @@ theorem finish_spine (D : Descriptor) (st : GState) (d : Desc) (A s : Nat) (last
     StepRel D st d A s last := by
   refine Or.inr (Or.inr ⟨_, child, spineTurn st c next pk, hrs, progressiveChunkGindex_pos hc, ?_,
     cat_pos A _ hA, rel_spine st A c next pk hA hrel hc, ?_⟩)
-  · unfold gindexStep
-    simp only [hp, Bool.false_eq_true, if_false, hn, hk, hs, hs2, hleaf, hsp, if_true]
+  · rw [gindexStep]; dsimp only; rw [hn]
+    simp only [hp, Bool.false_eq_true, if_false, hk, hs, hs2, hleaf, hsp, if_true]
   · rw [spineTurn_node, spineTurn_packed]; exact hchild
 
 end Ssz.Proofs.Reference.GindexStep

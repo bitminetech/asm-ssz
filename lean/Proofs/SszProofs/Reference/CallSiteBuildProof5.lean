@@ -34,7 +34,7 @@ theorem inSpine_sub (k : Nat) (hk : k ≤ 32) (dd x : Nat) (hdd : dd ≤ 2 * k) 
   refine ⟨hk, hdd, Nat.le_add_right _ _, ?_, ?_⟩
   · have h1 : (x + 1) * 2 ^ dd ≤ 2 ^ (2 * k - dd) * 2 ^ dd := Nat.mul_le_mul_right _ hx
     have h2 : 2 ^ (2 * k - dd) * 2 ^ dd = 4 ^ k := by
-      rw [← Nat.pow_add, Nat.sub_add_cancel hdd, Nat.pow_mul]; rfl
+      rw [← Nat.pow_add, Nat.sub_add_cancel hdd, Nat.pow_mul]; try rfl
     rw [spineLo_succ]
     have : (x + 1) * 2 ^ dd = x * 2 ^ dd + 2 ^ dd := by rw [Nat.add_mul, Nat.one_mul]
     omega
