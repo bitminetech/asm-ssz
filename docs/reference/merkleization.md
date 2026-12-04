@@ -13,6 +13,8 @@ Hash tree roots of SSZ values.
 - [`ssz_level_leaf`](#function-ssz_level_leaf): gives one leaf.
 - [`ssz_level_root`](#function-ssz_level_root): gives the hash tree root of one value.
 - [`ssz_subtree_root`](#function-ssz_subtree_root): gives the root of one subtree.
+- [`ssz_progressive_root`](#function-ssz_progressive_root): gives the root of a progressive spine.
+- [`ssz_active_fields_word`](#function-ssz_active_fields_word): gives the field layout word of a progressive container.
 
 ### Types
 
@@ -24,7 +26,8 @@ Hash tree roots of SSZ values.
 ## Spec
 
 - Document: [ssz-specs v0.1.0](https://github.com/ethereum/ssz-specs/tree/7bce07ff7d51b1a3c66ff4e2bd3233ac248ede70/src/ssz), the version that consensus-specs v1.7.0-beta.4 pins.
-- Section: `hash_tree_root` in `roots.py`, with `layout.py`, `merkleize` in `trees.py`, `mix_in_length` in `mixins.py`, and `chunks.py`.
+- Section: `hash_tree_root` in `roots.py`, with `layout.py`, `merkleize` and `merkleize_progressive` in `trees.py`, `mix_in`, `length_word` and `active_fields_word` in `mixins.py`, and `chunks.py`.
+- Progressive types: [EIP-7916](https://github.com/ethereum/EIPs/blob/875fcf6d084c096195fec170310514444f537133/EIPS/eip-7916.md) (`ProgressiveList`, `ProgressiveBitList`) and [EIP-7495](https://github.com/ethereum/EIPs/blob/875fcf6d084c096195fec170310514444f537133/EIPS/eip-7495.md) (`ProgressiveContainer`), at the commit EthLib cites.
 - Data: every byte the functions read or write is public. No function handles secret data.
 
 ## Function `ssz_hash_tree_root`
@@ -67,7 +70,9 @@ ssz_hash_tree_root(type, value, scratch, root) -> status
 - Packs basic values, byte strings and bit strings into 32 byte chunks.
 - Uses the roots of elements and fields for composite values.
 - Pads each tree to the next power of two of the type's chunk count.
-- Mixes in the length of each list, byte list and bit list.
+- Puts the leaves of a progressive list, progressive bit list and progressive container on a progressive spine, as v0.1.0 `merkleize_progressive` does.
+- Mixes in the length of each list, byte list, bit list, progressive list and progressive bit list.
+- Mixes in the active fields word of each progressive container.
 - Hashes with `crypto_sha256` from asm-crypto.
 - Ignores what `root` held before.
 
@@ -196,8 +201,10 @@ ssz_value_level(ctx, node, slot, level) -> status
 ### Function does
 
 - Writes every field of `level` for the value in `slot`.
-- Sets `depth` to ceil(log2(`chunks`)) of `node`.
-- Sets `mixin` to 1 for a list, byte list or bit list, with its count in `length`.
+- Sets `depth` to ceil(log2(`chunks`)) of `node` when `chunks` is not `SSZ_CHUNKS_SPINE`.
+- Sets `spine` to 1 and `depth` to 0 when `chunks` is `SSZ_CHUNKS_SPINE`, and `spine` to 0 otherwise.
+- Sets `mixin` to `SSZ_MIXIN_LENGTH` for a list, byte list or bit list, with its count in `length`.
+- For a progressive container: sets `mode` to `SSZ_MODE_POSITIONS`, `count` to the layout position of its last field plus 1, and `mixin` to `SSZ_MIXIN_ACTIVE_FIELDS`.
 
 ### Function never
 
@@ -247,7 +254,8 @@ ssz_child_level(ctx, level, index, child) -> status
 
 ### Returns
 
-- `SSZ_OK`: always.
+- `SSZ_OK`: `child` holds the `Level`.
+- `SSZ_PATH_INTO_GAP`: `level` is in `SSZ_MODE_POSITIONS` and no field sits at position `index`. `child` is not written.
 
 ### Caller must
 
@@ -260,7 +268,8 @@ ssz_child_level(ctx, level, index, child) -> status
 
 - Writes into `child` the `Level` of the element or field at `index`.
 - For `SSZ_MODE_VARIABLE`, walks the nested values by their sizes. It starts at `walk_i` when `index` is not below it, else at the first value.
-- Updates `walk_i` and `walk_v` of `level`.
+- For `SSZ_MODE_POSITIONS`, finds the field whose layout position is `index`, reading the container's field records in order.
+- Updates `walk_i` and `walk_v` of `level` only in `SSZ_MODE_VARIABLE`.
 
 ### Function never
 
@@ -324,7 +333,8 @@ ssz_level_leaf(ctx, level, index, work, out) -> status
 ### Function does
 
 - `SSZ_MODE_PACKED`: writes the 32 data bytes at 32 × `index`, padded with zeros past the data.
-- Other modes: writes the hash tree root of the value at `index`.
+- `SSZ_MODE_POSITIONS`, at a position that holds no field: writes 32 zero bytes, as v0.1.0 does for a gap.
+- Other modes and positions: writes the hash tree root of the value at `index`.
 - Puts the child `Level` at byte 8 of `work`, then the child's `Work`.
 - Keeps the `size` field of `work` when the leaves are child values.
 
@@ -388,8 +398,10 @@ ssz_level_root(ctx, level, work, out) -> status
 
 ### Function does
 
-- Merkleizes the leaves of `level` into a tree of depth `level.depth`.
-- Mixes in `level.length` when `level.mixin` is 1.
+- Merkleizes the leaves of `level` into a tree of depth `level.depth` when `level.spine` is 0.
+- Merkleizes the leaves of `level` on a progressive spine with `ssz_progressive_root` when `level.spine` is 1.
+- Mixes in `level.length`, as a 32 byte little endian number, when `level.mixin` is `SSZ_MIXIN_LENGTH`.
+- Mixes in the active fields word from `ssz_active_fields_word` when `level.mixin` is `SSZ_MIXIN_ACTIVE_FIELDS`.
 
 ### Function never
 
@@ -400,7 +412,7 @@ ssz_level_root(ctx, level, work, out) -> status
 ### Limits
 
 - Stack of its own frame: 112 bytes on x86-64, return address included, and 144 bytes on ARM64 and RISC-V.
-- Recursion depth: at most one call for each level of nested types, through `ssz_subtree_root` and `ssz_level_leaf`.
+- Recursion depth: at most one call for each level of nested types, through `ssz_subtree_root` or `ssz_progressive_root`, and `ssz_level_leaf`.
 
 ### ABI
 
@@ -448,7 +460,7 @@ ssz_subtree_root(ctx, level, range, work, out) -> status
 - Pass a `Ctx` that an L2 function filled from a valid `TypeDescriptor`.
 - Keep the value and the descriptor apart from the `sha` `ByteList`.
 - Pass a `level` that `ssz_value_level` or `ssz_child_level` wrote.
-- Pass a `range` within the tree of `level`.
+- Pass a `range` within the tree of `level` (`Range` rules).
 - Give `work` the bytes that this level needs (`Work` rules).
 - Keep `work` and `out` apart from each other and from `level`.
 
@@ -487,6 +499,129 @@ ssz_subtree_root(ctx, level, range, work, out) -> status
 - `equal` on ARM64: the ARM64 code meets [`Ssz.Contract.SubtreeRoot.spec`](../../lean/Reference/SszReference/Contract/ssz_subtree_root.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/ARM64/ssz_subtree_root/Statement.lean](../../tests/runner/lean/Registered/ARM64/ssz_subtree_root/Statement.lean).
 - `equal` on RISC-V: the RISC-V code meets [`Ssz.Contract.SubtreeRoot.spec`](../../lean/Reference/SszReference/Contract/ssz_subtree_root.lean) and keeps its trace public, on Linux. Statement: [Registered/RISCV64/ssz_subtree_root/Statement.lean](../../tests/runner/lean/Registered/RISCV64/ssz_subtree_root/Statement.lean).
 
+## Function `ssz_progressive_root`
+
+Gives the root of a progressive spine, from one level of the spine on.
+
+### Signature
+
+```
+ssz_progressive_root(ctx, level, range, work, out) -> status
+```
+
+### Arguments
+
+| Name | Role | Type |
+|---|---|---|
+| `ctx` | input | `Ctx` |
+| `level` | state | `Level` |
+| `range` | input | `Range` |
+| `work` | scratch | `Work` |
+| `out` | output | `Root` |
+
+### Returns
+
+- `SSZ_OK`: always.
+
+### Caller must
+
+- Pass a `Ctx` that an L2 function filled from a valid `TypeDescriptor`.
+- Keep the value and the descriptor apart from the `sha` `ByteList`.
+- Pass a `level` that `ssz_value_level` or `ssz_child_level` wrote, with `spine` 1.
+- Pass a `range` that names one level of the spine: `depth` is 2k for some k from 0 to 32, and `lo` is (4^k − 1) / 3.
+- Give `work` the bytes that this level needs (`Work` rules).
+- Keep `work` and `out` apart from each other and from `level`.
+
+### Function does
+
+- Writes v0.1.0 `merkleize_progressive` of the leaves from `range.lo` on, with 2^`range.depth` leaves in its first subtree.
+- Writes 32 zero bytes when `range.lo` is at or after `level.count`.
+- Otherwise hashes the root of each subtree, from `ssz_subtree_root`, on the left of the spine after it, on the right.
+- Gives spine level k + 1 the 4^(k + 1) leaves after the 4^k leaves of level k.
+- Ends the spine with 32 zero bytes after the last subtree that holds data.
+- Keeps the `size` field of `work`.
+
+### Function never
+
+- Writes outside `out`, `work`, the walk fields of `level`, the `sha` `ByteList` and its own stack.
+- Keeps a pointer after it returns.
+- Makes an OS call.
+
+### Limits
+
+- Subtrees: at most 33, since `level.count` is below 2^64.
+- Stack of its own frame: STACK_PROGRESSIVE_ROOT.
+
+### ABI
+
+- Role: L0.
+- Symbol: `ssz_progressive_root`, local to the library.
+- Convention: the core ABI for each ISA (ARCHITECTURE.md section 6).
+- Argument order: `ctx`, `level`, `range`, `work`, `out`.
+
+### Reference
+
+- EthLib: [`EthLib.Serialization.Ssz.progressiveRoot`](https://github.com/ethereum/EthLib/blob/784bccaf1632af158cbe8fd7c056137cfd6c47b8/EthLib/Serialization/Ssz/Merkle/Merkleize.lean#L154).
+
+### Proofs
+
+## Function `ssz_active_fields_word`
+
+Gives the active fields word that a progressive container mixes into its root.
+
+### Signature
+
+```
+ssz_active_fields_word(ctx, node, out) -> status
+```
+
+### Arguments
+
+| Name | Role | Type |
+|---|---|---|
+| `ctx` | input | `Ctx` |
+| `node` | input | `TypeNode` |
+| `out` | output | `Root` |
+
+### Returns
+
+- `SSZ_OK`: always.
+
+### Caller must
+
+- Pass a `Ctx` that an L2 function filled from a valid `TypeDescriptor`.
+- Pass the `TypeNode` of a progressive container of that descriptor in `node`.
+- Keep `out` apart from `ctx` and the descriptor.
+
+### Function does
+
+- Writes 32 bytes: bit p mod 8 of byte p / 8 is 1 when a field sits at layout position p, and 0 otherwise.
+- Reads the layout position of each field from its `flags` (`TypeField` rules).
+- Gives v0.1.0 `active_fields_word` of the container's `ACTIVE_FIELDS`.
+
+### Function never
+
+- Writes outside `out` and its own stack.
+- Keeps a pointer after it returns.
+- Makes an OS call.
+
+### Limits
+
+- Stack: STACK_ACTIVE_FIELDS_WORD.
+
+### ABI
+
+- Role: L0.
+- Symbol: `ssz_active_fields_word`, local to the library.
+- Convention: the core ABI for each ISA (ARCHITECTURE.md section 6).
+- Argument order: `ctx`, `node`, `out`.
+
+### Reference
+
+- EthLib: [`EthLib.Serialization.Ssz.activeFieldsWord`](https://github.com/ethereum/EthLib/blob/784bccaf1632af158cbe8fd7c056137cfd6c47b8/EthLib/Serialization/Ssz/Merkle/Tree.lean#L238).
+
+### Proofs
+
 ## Type `Root`
 
 A Merkle root or tree node.
@@ -515,11 +650,12 @@ The leaves of one value at its own tree level.
 | 16 | `a` | u64 | Packed: address of the data. Fixed or variable: element `TypeNode`. Fields: container `TypeNode`. |
 | 24 | `b` | u64 | Packed: data length in bytes. Fixed or variable: address of the first element. Fields: address of the container value. |
 | 32 | `c` | u64 | Fixed: element stride |
-| 40 | `depth` | u64 | Tree depth: ceil(log2(`chunks`)) |
-| 48 | `mixin` | u64 | 1 when the root mixes in a length |
+| 40 | `depth` | u64 | Tree depth: ceil(log2(`chunks`)), or 0 on a spine |
+| 48 | `mixin` | u64 | One of the `SSZ_MIXIN_*` constants |
 | 56 | `length` | u64 | The length that it mixes in |
 | 64 | `walk_i` | u64 | Variable: index of the value at `walk_v` |
 | 72 | `walk_v` | u64 | Variable: address of that value |
+| 80 | `spine` | u64 | 1 when the leaves go on a progressive spine, else 0 |
 
 ### Rules
 
@@ -528,6 +664,11 @@ The leaves of one value at its own tree level.
 - `SSZ_MODE_FIXED`: the leaves are the roots of fixed size elements.
 - `SSZ_MODE_VARIABLE`: the leaves are the roots of nested values.
 - `SSZ_MODE_FIELDS`: the leaves are the roots of the container fields.
+- `SSZ_MODE_POSITIONS`: the leaves are the layout positions of a progressive container. `a` and `b` are as in `SSZ_MODE_FIELDS`. A position that holds no field is a zero leaf.
+- `SSZ_MIXIN_NONE` (0): the root mixes in nothing.
+- `SSZ_MIXIN_LENGTH` (1): the root mixes in `length`.
+- `SSZ_MIXIN_ACTIVE_FIELDS` (2): the root mixes in the active fields word of the container `a`.
+- Spine level k holds the 4^k leaves from (4^k − 1) / 3 on, in a subtree of depth 2k.
 
 ## Type `Range`
 
@@ -543,8 +684,9 @@ One subtree of a level.
 ### Rules
 
 - 16 bytes.
-- `lo` is a multiple of 2 to the power `depth`.
-- `depth` is at most the depth of the level.
+- `depth` is at most 64.
+- In a level with `spine` 0: `lo` is a multiple of 2 to the power `depth`, and `depth` is at most the depth of the level.
+- In a level with `spine` 1: the range lies inside one spine level k. `depth` is at most 2k, and `lo` − (4^k − 1) / 3 is a multiple of 2 to the power `depth`.
 
 ## Type `Work`
 
@@ -562,13 +704,13 @@ Work area for one level.
 - Ends below address 2^64.
 - `ssz_subtree_root` puts one node for each depth from 0 to `depth` at byte 8, then one more node.
 - When the leaves are child values, the `Work` of a leaf follows.
-- Needs 8 + 32 × (`depth` + 2) bytes.
+- Needs 8 + 32 × (`depth` + 2) bytes, with `depth` 64 for a level with `spine` 1.
 - Needs 8 + 96 more bytes, plus the most that a child needs, when the leaves are child values.
 - The descriptor builder adds this up into the `scratch` field of each `TypeNode`.
 
 ## Test vectors
 
-- The roots of the `ssz_static` cases, the ssz-specs valid cases and the generated accepted cases in [serialization.md](serialization.md#test-vectors).
+- The roots of the `ssz_static` cases, the ssz-specs valid cases and the generated accepted cases in [serialization.md](serialization.md#test-vectors), progressive types included.
 
 ## Results
 

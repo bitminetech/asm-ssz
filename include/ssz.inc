@@ -53,6 +53,9 @@
 /* Encode refusal of ssz_serialize and ssz_serialize_size: an offset in the encoding is 2^32 or more (v0.1.0 ValueFault RANGE). */
 .set SSZ_RANGE, 31
 
+/* Proof refusal: the path turns past the last level of a progressive spine (v0.1.0 ValueFault PATH_PAST_SPINE). */
+.set SSZ_PATH_PAST_SPINE, 32
+
 /* ---------------------------------------------------------------- Type descriptor */
 
 /* Descriptor value: fixed fields. */
@@ -72,7 +75,7 @@
 .set SSZ_NODE_MEM_SIZE, 32         /* bytes the type takes in place (16 for a variable-size type) */
 .set SSZ_NODE_MEM_ALIGN, 40        /* alignment the type takes in place */
 .set SSZ_NODE_VALUE_FIXED, 48      /* in a value of this type, where the parts start */
-.set SSZ_NODE_CHUNKS, 56           /* Merkle leaf count at this type's own level */
+.set SSZ_NODE_CHUNKS, 56           /* Merkle leaf count at this type's own level, or SSZ_CHUNKS_SPINE */
 .set SSZ_NODE_SCRATCH, 64          /* scratch bytes that every function needs for this type */
 .set SSZ_NODE_STRIDE, 72
 
@@ -87,13 +90,17 @@
 .set SSZ_KIND_LIST, 8
 .set SSZ_KIND_CONTAINER, 9
 
+/* TypeNode chunks of a progressive type (EIP-7916, EIP-7495): its leaves go on a progressive spine. */
+.set SSZ_CHUNKS_SPINE, 0xffffffffffffffff
+
 /* Field record, 32 bytes. */
 .set SSZ_FIELD_NODE, 0             /* node of the field type */
 .set SSZ_FIELD_MEM_OFFSET, 8       /* offset of the field in the container value */
 .set SSZ_FIELD_SSZ_OFFSET, 16      /* offset of the field, or of its 4-byte offset, in the SSZ fixed part */
-.set SSZ_FIELD_FLAGS, 24           /* bit 0: the field type is variable-size */
+.set SSZ_FIELD_FLAGS, 24           /* bit 0: the field type is variable-size; bits 8 and up: layout position */
 .set SSZ_FIELD_STRIDE, 32
 .set SSZ_FIELD_VARIABLE, 1
+.set SSZ_FIELD_POSITION_SHIFT, 8   /* progressive container: flags >> 8 is the field's layout position */
 
 /* ---------------------------------------------------------------- Values */
 
@@ -111,6 +118,9 @@
 
 /* Path step that names the length mixed into a list root ("__len__"). */
 .set SSZ_STEP_LENGTH, 0xffffffffffffffff
+
+/* Path step that names the field layout mixed into a progressive container root ("__active_fields__"). */
+.set SSZ_STEP_ACTIVE_FIELDS, 0xfffffffffffffffe
 
 /* SSZ constants. */
 .set SSZ_BYTES_PER_CHUNK, 32
@@ -155,16 +165,21 @@
 .set SSZ_LEVEL_A, 16               /* packed: data; fixed, variable: element TypeNode; fields: container TypeNode */
 .set SSZ_LEVEL_B, 24               /* packed: data length; fixed, variable: first element; fields: container value */
 .set SSZ_LEVEL_C, 32               /* fixed: element stride */
-.set SSZ_LEVEL_DEPTH, 40           /* tree depth: ceil(log2(chunks)) */
-.set SSZ_LEVEL_MIXIN, 48           /* 1 when the root mixes in a length */
+.set SSZ_LEVEL_DEPTH, 40           /* tree depth: ceil(log2(chunks)); 0 on a spine */
+.set SSZ_LEVEL_MIXIN, 48           /* one of the SSZ_MIXIN_* constants */
 .set SSZ_LEVEL_LENGTH, 56          /* the length it mixes in */
 .set SSZ_LEVEL_WALK_I, 64          /* variable: index of the element at walk_v */
 .set SSZ_LEVEL_WALK_V, 72          /* variable: address of that element */
+.set SSZ_LEVEL_SPINE, 80           /* 1 when the leaves go on a progressive spine */
 .set SSZ_LEVEL_SIZE, 96
 .set SSZ_MODE_PACKED, 0            /* leaves are chunks of bytes */
 .set SSZ_MODE_FIXED, 1             /* leaves are roots of fixed size elements */
 .set SSZ_MODE_VARIABLE, 2          /* leaves are roots of nested values */
 .set SSZ_MODE_FIELDS, 3            /* leaves are roots of container fields */
+.set SSZ_MODE_POSITIONS, 4         /* leaves are the layout positions of a progressive container */
+.set SSZ_MIXIN_NONE, 0             /* the root mixes in nothing */
+.set SSZ_MIXIN_LENGTH, 1           /* the root mixes in length */
+.set SSZ_MIXIN_ACTIVE_FIELDS, 2    /* the root mixes in the active fields word of the container */
 
 /* Range: one subtree of a level. */
 .set SSZ_RANGE_LO, 0               /* first leaf */
@@ -192,14 +207,18 @@
  * | ssz_level_leaf            | L0   | ctx, level (state), index, work; out | merkleization.md |
  * | ssz_level_root            | L0   | ctx, level (state), work; out        | merkleization.md |
  * | ssz_subtree_root          | L0   | ctx, level (state), range, work; out | merkleization.md |
+ * | ssz_progressive_root      | L0   | ctx, level (state), range, work; out | merkleization.md |
+ * | ssz_active_fields_word    | L0   | ctx, node; out                       | merkleization.md |
  * | ssz_hash_pair             | L0   | ctx, left, right; out                | merkleization.md |
  *
  * Allowed calls:
  * - ssz_serialize, ssz_serialize_size: ssz_encode_value. ssz_encode_value: itself.
  * - ssz_deserialize, ssz_deserialize_size: ssz_decode_value. ssz_decode_value: itself.
  * - ssz_hash_tree_root: ssz_value_level, ssz_level_root.
- * - ssz_build_proof: ssz_value_level, ssz_child_level, ssz_subtree_root.
- * - ssz_level_root: ssz_subtree_root, ssz_hash_pair. ssz_subtree_root: ssz_level_leaf, ssz_hash_pair.
+ * - ssz_build_proof: ssz_value_level, ssz_child_level, ssz_subtree_root, ssz_progressive_root,
+ *   ssz_active_fields_word.
+ * - ssz_level_root: ssz_subtree_root, ssz_progressive_root, ssz_active_fields_word, ssz_hash_pair.
+ * - ssz_progressive_root: ssz_subtree_root, ssz_hash_pair. ssz_subtree_root: ssz_level_leaf, ssz_hash_pair.
  * - ssz_level_leaf: ssz_child_level, ssz_level_root. ssz_child_level: ssz_value_level.
  * - ssz_hash_pair, ssz_verify_merkle_proof: crypto_sha256 from asm-crypto (platform/deps.sh).
  */

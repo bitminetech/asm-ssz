@@ -30,6 +30,7 @@ SSZ types, encode and decode.
 
 - Document: [ssz-specs v0.1.0](https://github.com/ethereum/ssz-specs/tree/7bce07ff7d51b1a3c66ff4e2bd3233ac248ede70/src/ssz), the version that consensus-specs v1.7.0-beta.4 pins.
 - Section: the `serialize` and `deserialize` methods in `uint.py`, `boolean.py`, `byte_arrays.py`, `bitfields.py`, `collections.py` and `container.py`, with `offsets.py`.
+- Progressive types: a `ProgressiveList` encodes as a `List`, a `ProgressiveBitList` as a `BitList` and a `ProgressiveContainer` as a `Container` of its fields ([EIP-7916](https://github.com/ethereum/EIPs/blob/875fcf6d084c096195fec170310514444f537133/EIPS/eip-7916.md), [EIP-7495](https://github.com/ethereum/EIPs/blob/875fcf6d084c096195fec170310514444f537133/EIPS/eip-7495.md)). A progressive list or bit list has no limit.
 - Data: every byte the functions read or write is public. No function handles secret data.
 
 ## Function `ssz_serialize`
@@ -534,7 +535,7 @@ One SSZ type inside a `TypeDescriptor`.
 | 32 | `mem_size` | u64 | Bytes the type takes inside another value (16 for a variable size type) |
 | 40 | `mem_align` | u64 | Alignment of the type inside another value |
 | 48 | `value_fixed` | u64 | Where the parts start in a value of this type |
-| 56 | `chunks` | u64 | Merkle leaf count at this type's own level (`chunk_count` in the spec) |
+| 56 | `chunks` | u64 | Merkle leaf count at this type's own level (`chunk_count` in the spec), or `SSZ_CHUNKS_SPINE` for a progressive type |
 | 64 | `scratch` | u64 | Scratch bytes that each function needs for this type |
 
 ### Rules
@@ -543,6 +544,12 @@ One SSZ type inside a `TypeDescriptor`.
 - A `Vector` node has `length` at least 1.
 - A `ByteVector` or `BitVector` node has `length` at least 1.
 - A `BitVector` or `BitList` node has `length` at most 2^64 - 8.
+- A `ProgressiveList` is a `SSZ_KIND_LIST` node with `length` 2^64 − 1 and `chunks` `SSZ_CHUNKS_SPINE`.
+- A `ProgressiveBitList` is a `SSZ_KIND_BIT_LIST` node with `length` 2^64 − 8 and `chunks` `SSZ_CHUNKS_SPINE`.
+- A `ProgressiveContainer` is a `SSZ_KIND_CONTAINER` node of its fields with `chunks` `SSZ_CHUNKS_SPINE`.
+- A node of any other type has `chunks` below 2^64 − 1. The descriptor builder refuses a type with 2^64 − 1 chunks.
+- The encode and decode functions read no `chunks`, so they treat a progressive type as the type it encodes as.
+- The `length` of a progressive list or bit list is above any count an encoding below address 2^56 can hold, so the decode functions never refuse it with `SSZ_LIMIT`.
 
 ## Type `TypeField`
 
@@ -555,11 +562,15 @@ One container field inside a `TypeDescriptor`.
 | 0 | `node` | u64 | `TypeNode` of the field type |
 | 8 | `mem_offset` | u64 | Where the field starts, from the start of the container value |
 | 16 | `ssz_offset` | u64 | Where the field, or its 4 byte offset, starts in the SSZ fixed part |
-| 24 | `flags` | u64 | `SSZ_FIELD_VARIABLE` when the field type is of variable size |
+| 24 | `flags` | u64 | Bit 0: `SSZ_FIELD_VARIABLE` when the field type is of variable size. Bits 8 and up: the layout position of a field of a progressive container. |
 
 ### Rules
 
 - 32 bytes.
+- In a `Container`, bits 8 and up of `flags` are 0.
+- In a `ProgressiveContainer`, `flags` >> `SSZ_FIELD_POSITION_SHIFT` is the field's layout position: the index of its bit in `ACTIVE_FIELDS`.
+- The layout positions of a progressive container's fields rise strictly, in field order, and are below 256.
+- The last field of a progressive container sits at the last layout position, since `ACTIVE_FIELDS` ends with a 1.
 
 ## Type `ByteList`
 
@@ -665,22 +676,22 @@ Where the next byte goes or comes from.
 
 ## Test vectors
 
-- consensus-specs v1.7.0-beta.4, `ssz_static` tests, phase0 to fulu, mainnet and minimal presets.
+- consensus-specs v1.7.0-beta.4, `ssz_static` tests, phase0 to gloas, mainnet and minimal presets. Gloas types use `ProgressiveList`, `ProgressiveBitList` and `ProgressiveContainer`.
   - Release: [v1.7.0-beta.4](https://github.com/ethereum/consensus-specs/releases/tag/v1.7.0-beta.4)
   - `mainnet.tar.gz`, SHA-256: `67762986572372a08d3b182535aa760433c86e174e14e0bbd756f350dd19398c`
   - `minimal.tar.gz`, SHA-256: `26d09aea70c62ed235a120a95082d544ab1c2e6fe36bd35ea1bd5da62f3b7b68`
 - Type of each case: the Python spec at [consensus-specs@aa16bb4](https://github.com/ethereum/consensus-specs/tree/aa16bb4c156184e9548a997d53efaf2a228a6304), with the packages in [tests/generator/requirements.txt](../../tests/generator/requirements.txt).
 - Check: for the first case of each type, the Python spec decodes the encoding and gives the case root.
-- ssz-specs v0.1.0 vectors, groups `test_basic_types`, `test_decode_failure_smoke` and `test_merkleization_boundaries`.
+- ssz-specs v0.1.0 vectors, groups `test_basic_types`, `test_decode_failure_smoke`, `test_merkleization_boundaries`, `test_progressive_types` and `test_progressive_containers`.
   - Release: [v0.1.0](https://github.com/ethereum/ssz-specs/releases/tag/v0.1.0)
   - `ssz-test-vectors-v0.1.0.tar.gz`, SHA-256: `e2a65f032b59835c26127295293ea1bc07d7ca0ea1fe0e4f1128dffed333f878`
   - Types: the filler files in `tests/fillers/ssz/` at [ssz-specs@7bce07f](https://github.com/ethereum/ssz-specs/tree/7bce07ff7d51b1a3c66ff4e2bd3233ac248ede70/tests/fillers/ssz).
   - Valid cases: the encoding and its root, run like the `ssz_static` cases.
   - Decode failure cases: the rejected bytes and the `ValueFault` name. Both deserialize functions must return the refusal constant of that name.
   - Check: the Python spec decodes each valid case to its root, and rejects each decode failure case with its fault.
-  - Left out: the `Uint16` and `Uint128` cases, and the union and progressive groups. No live fork uses these types.
+  - Left out: the `Uint16` and `Uint128` cases, and the compatible union group. No fork up to gloas uses these types.
 - Generated refusal vectors: [tests/generator/refusals.py](../../tests/generator/refusals.py).
-  - Inputs: the two smallest minimal encodings of each `ssz_static` type, and values of small types made to reach each refusal.
+  - Inputs: the two smallest minimal encodings of each `ssz_static` type, and values of small types made to reach each refusal, progressive types included.
   - Changes: cut, extended, and one byte changed.
   - Expected results: ssz-specs v0.1.0 `decode_bytes`. A rejected input expects the refusal constant of its fault. An accepted one runs like an `ssz_static` case.
   - Every decode refusal constant has cases, except `SSZ_TRAILING_BYTES`.

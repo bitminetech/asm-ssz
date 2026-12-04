@@ -19,7 +19,7 @@ Merkle proofs of tree nodes.
 ## Spec
 
 - Document: [ssz-specs v0.1.0](https://github.com/ethereum/ssz-specs/tree/7bce07ff7d51b1a3c66ff4e2bd3233ac248ede70/src/ssz), the version that consensus-specs v1.7.0-beta.4 pins.
-- Section: `get_generalized_index` in `paths.py`, `gindex.py`, `build_proof` and `node_root` in `proofs.py`, and `verify_merkle_proof` and `calculate_merkle_root` in `verification.py`.
+- Section: `get_generalized_index` in `paths.py`, `gindex.py` (with `progressive_chunk_gindex`), `build_proof` and `node_root` in `proofs.py`, and `verify_merkle_proof` and `calculate_merkle_root` in `verification.py`.
 - consensus-specs calls them `get_generalized_index`, `compute_merkle_proof` and `is_valid_merkle_branch`.
 - `is_valid_merkle_branch` takes a depth and an index in place of a generalized index. The generalized index is 2 to the power `depth`, plus `index`.
 - Data: every byte the functions read or write is public. No function handles secret data.
@@ -59,6 +59,10 @@ ssz_get_generalized_index(type, path, gindex) -> status
 ### Function does
 
 - Walks `path` from the root of the type, as v0.1.0 `get_generalized_index` walks it.
+- Places chunk c of a progressive type as v0.1.0 `progressive_chunk_gindex` does: one level down for the mixed in word, then k right turns, a left turn, and the 2k low bits of c − (4^k − 1) / 3, for the spine level k that holds c.
+- Takes the chunk of a step into a progressive container from the layout position of that field.
+- Accepts any position in a progressive list or progressive bit list, since they have no limit.
+- Takes `SSZ_STEP_ACTIVE_FIELDS` only as the last step, and only in a progressive container.
 - Writes the index of the node it reaches.
 
 ### Function never
@@ -135,6 +139,10 @@ ssz_build_proof(type, value, gindex, scratch, branch) -> status
 - Builds the branch as v0.1.0 `build_proof` builds it.
 - Writes the sibling of each node on the path, from the node up to the root.
 - Reads each sibling with v0.1.0 `node_root`.
+- On a progressive spine, turns left into the subtree of the current spine level and right to the next spine level.
+- Refuses with `SSZ_PATH_PAST_SPINE` a path that turns again at a spine level whose first leaf is at or after the leaf count.
+- Refuses with `SSZ_PATH_INTO_GAP` a path into a layout position of a progressive container that holds no field.
+- Uses `ssz_progressive_root` for a sibling that is the rest of a spine, and `ssz_active_fields_word` for the word a progressive container mixes in.
 - Sets `offset` of `branch` to 24 and `count` to the number of nodes.
 - Keeps the `size` field of `branch`.
 - Hashes with `crypto_sha256` from asm-crypto.
@@ -251,7 +259,9 @@ A list of steps from the root of a type.
 ### Rules
 
 - Each step is a u64.
-- A step is a field index in a container, a position in a vector or list, or `SSZ_STEP_LENGTH` for the length that a list mixes in (`"__len__"` in the spec).
+- A step is a field index in a container, a position in a vector or list, `SSZ_STEP_LENGTH` for the length that a list mixes in (`"__len__"` in the spec), or `SSZ_STEP_ACTIVE_FIELDS` for the field layout that a progressive container mixes in (`"__active_fields__"` in the spec).
+- A field index in a progressive container counts its fields in order, not its layout positions.
+- No position step is 2^64 − 2 or 2^64 − 1: those values are the two named steps.
 - The caller turns field names into field indices.
 - The buffer starts at a multiple of 8.
 - `offset` is at least 24 and a multiple of 8.
@@ -293,7 +303,7 @@ A list of tree nodes.
 
 ## Test vectors
 
-- Proofs: consensus-specs v1.7.0-beta.4, `merkle_proof/single_merkle_proof` and `light_client/single_merkle_proof` tests, phase0 to fulu, mainnet and minimal presets, from the archives in [serialization.md](serialization.md#test-vectors).
+- Proofs: consensus-specs v1.7.0-beta.4, `merkle_proof/single_merkle_proof` and `light_client/single_merkle_proof` tests, phase0 to gloas, mainnet and minimal presets, from the archives in [serialization.md](serialization.md#test-vectors).
   - Check: the Python spec's `compute_merkle_proof` gives the same branch.
 - Generalized indices: the constant tables at [consensus-specs@aa16bb4](https://github.com/ethereum/consensus-specs/tree/aa16bb4c156184e9548a997d53efaf2a228a6304). Each row states a path and its index.
   - Files: `specs/altair/light-client/sync-protocol.md`, `specs/capella/light-client/sync-protocol.md`, `specs/electra/light-client/sync-protocol.md`.
