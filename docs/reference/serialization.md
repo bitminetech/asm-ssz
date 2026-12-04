@@ -547,7 +547,7 @@ One SSZ type inside a `TypeDescriptor`.
 - A `ProgressiveList` is a `SSZ_KIND_LIST` node with `length` 2^64 − 1 and `chunks` `SSZ_CHUNKS_SPINE`.
 - A `ProgressiveBitList` is a `SSZ_KIND_BIT_LIST` node with `length` 2^64 − 8 and `chunks` `SSZ_CHUNKS_SPINE`.
 - A `ProgressiveContainer` is a `SSZ_KIND_CONTAINER` node of its fields with `chunks` `SSZ_CHUNKS_SPINE`.
-- A node of any other type has `chunks` below 2^64 − 1. The descriptor builder refuses a type with 2^64 − 1 chunks.
+- A node of any other type has `chunks` at most 2^63, so its tree depth is at most 63. The descriptor builder refuses a type with more chunks.
 - The encode and decode functions read no `chunks`, so they treat a progressive type as the type it encodes as.
 - The `length` of a progressive list or bit list is above any count an encoding below address 2^56 can hold, so the decode functions never refuse it with `SSZ_LIMIT`.
 

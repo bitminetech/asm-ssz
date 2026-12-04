@@ -201,8 +201,7 @@ ssz_value_level(ctx, node, slot, level) -> status
 ### Function does
 
 - Writes every field of `level` for the value in `slot`.
-- Sets `depth` to ceil(log2(`chunks`)) of `node` when `chunks` is not `SSZ_CHUNKS_SPINE`.
-- Sets `spine` to 1 and `depth` to 0 when `chunks` is `SSZ_CHUNKS_SPINE`, and `spine` to 0 otherwise.
+- Sets `depth` to ceil(log2(`chunks`)) of `node`. That is `SSZ_DEPTH_SPINE` (64) exactly when `chunks` is `SSZ_CHUNKS_SPINE`.
 - Sets `mixin` to `SSZ_MIXIN_LENGTH` for a list, byte list or bit list, with its count in `length`.
 - For a progressive container: sets `mode` to `SSZ_MODE_POSITIONS`, `count` to the layout position of its last field plus 1, and `mixin` to `SSZ_MIXIN_ACTIVE_FIELDS`.
 
@@ -398,8 +397,8 @@ ssz_level_root(ctx, level, work, out) -> status
 
 ### Function does
 
-- Merkleizes the leaves of `level` into a tree of depth `level.depth` when `level.spine` is 0.
-- Merkleizes the leaves of `level` on a progressive spine with `ssz_progressive_root` when `level.spine` is 1.
+- Merkleizes the leaves of `level` into a tree of depth `level.depth` when it is below `SSZ_DEPTH_SPINE`.
+- Merkleizes the leaves of `level` on a progressive spine with `ssz_progressive_root` when `level.depth` is `SSZ_DEPTH_SPINE`.
 - Mixes in `level.length`, as a 32 byte little endian number, when `level.mixin` is `SSZ_MIXIN_LENGTH`.
 - Mixes in the active fields word from `ssz_active_fields_word` when `level.mixin` is `SSZ_MIXIN_ACTIVE_FIELDS`.
 
@@ -527,7 +526,7 @@ ssz_progressive_root(ctx, level, range, work, out) -> status
 
 - Pass a `Ctx` that an L2 function filled from a valid `TypeDescriptor`.
 - Keep the value and the descriptor apart from the `sha` `ByteList`.
-- Pass a `level` that `ssz_value_level` or `ssz_child_level` wrote, with `spine` 1.
+- Pass a `level` that `ssz_value_level` or `ssz_child_level` wrote, with `depth` `SSZ_DEPTH_SPINE`.
 - Pass a `range` that names one level of the spine: `depth` is 2k for some k from 0 to 32, and `lo` is (4^k − 1) / 3.
 - Give `work` the bytes that this level needs (`Work` rules).
 - Keep `work` and `out` apart from each other and from `level`.
@@ -650,12 +649,11 @@ The leaves of one value at its own tree level.
 | 16 | `a` | u64 | Packed: address of the data. Fixed or variable: element `TypeNode`. Fields: container `TypeNode`. |
 | 24 | `b` | u64 | Packed: data length in bytes. Fixed or variable: address of the first element. Fields: address of the container value. |
 | 32 | `c` | u64 | Fixed: element stride |
-| 40 | `depth` | u64 | Tree depth: ceil(log2(`chunks`)), or 0 on a spine |
+| 40 | `depth` | u64 | Tree depth: ceil(log2(`chunks`)). `SSZ_DEPTH_SPINE` (64) when the leaves go on a progressive spine. |
 | 48 | `mixin` | u64 | One of the `SSZ_MIXIN_*` constants |
 | 56 | `length` | u64 | The length that it mixes in |
 | 64 | `walk_i` | u64 | Variable: index of the value at `walk_v` |
 | 72 | `walk_v` | u64 | Variable: address of that value |
-| 80 | `spine` | u64 | 1 when the leaves go on a progressive spine, else 0 |
 
 ### Rules
 
@@ -685,8 +683,8 @@ One subtree of a level.
 
 - 16 bytes.
 - `depth` is at most 64.
-- In a level with `spine` 0: `lo` is a multiple of 2 to the power `depth`, and `depth` is at most the depth of the level.
-- In a level with `spine` 1: the range lies inside one spine level k. `depth` is at most 2k, and `lo` − (4^k − 1) / 3 is a multiple of 2 to the power `depth`.
+- In a level whose depth is below `SSZ_DEPTH_SPINE`: `lo` is a multiple of 2 to the power `depth`, and `depth` is at most the depth of the level.
+- In a level whose depth is `SSZ_DEPTH_SPINE`: the range lies inside one spine level k. `depth` is at most 2k, and `lo` − (4^k − 1) / 3 is a multiple of 2 to the power `depth`.
 
 ## Type `Work`
 
@@ -704,7 +702,7 @@ Work area for one level.
 - Ends below address 2^64.
 - `ssz_subtree_root` puts one node for each depth from 0 to `depth` at byte 8, then one more node.
 - When the leaves are child values, the `Work` of a leaf follows.
-- Needs 8 + 32 × (`depth` + 2) bytes, with `depth` 64 for a level with `spine` 1.
+- Needs 8 + 32 × (`depth` + 2) bytes. A spine level has `depth` 64, the deepest spine subtree.
 - Needs 8 + 96 more bytes, plus the most that a child needs, when the leaves are child values.
 - The descriptor builder adds this up into the `scratch` field of each `TypeNode`.
 

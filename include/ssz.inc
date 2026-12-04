@@ -165,13 +165,13 @@
 .set SSZ_LEVEL_A, 16               /* packed: data; fixed, variable: element TypeNode; fields: container TypeNode */
 .set SSZ_LEVEL_B, 24               /* packed: data length; fixed, variable: first element; fields: container value */
 .set SSZ_LEVEL_C, 32               /* fixed: element stride */
-.set SSZ_LEVEL_DEPTH, 40           /* tree depth: ceil(log2(chunks)); 0 on a spine */
+.set SSZ_LEVEL_DEPTH, 40           /* tree depth: ceil(log2(chunks)), SSZ_DEPTH_SPINE on a spine */
 .set SSZ_LEVEL_MIXIN, 48           /* one of the SSZ_MIXIN_* constants */
 .set SSZ_LEVEL_LENGTH, 56          /* the length it mixes in */
 .set SSZ_LEVEL_WALK_I, 64          /* variable: index of the element at walk_v */
 .set SSZ_LEVEL_WALK_V, 72          /* variable: address of that element */
-.set SSZ_LEVEL_SPINE, 80           /* 1 when the leaves go on a progressive spine */
 .set SSZ_LEVEL_SIZE, 96
+.set SSZ_DEPTH_SPINE, 64           /* Level depth of a progressive spine: ceil(log2(SSZ_CHUNKS_SPINE)) */
 .set SSZ_MODE_PACKED, 0            /* leaves are chunks of bytes */
 .set SSZ_MODE_FIXED, 1             /* leaves are roots of fixed size elements */
 .set SSZ_MODE_VARIABLE, 2          /* leaves are roots of nested values */
