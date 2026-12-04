@@ -49,6 +49,8 @@ structure NodeOk (D : Descriptor) (i : Nat) : Prop where
   cont : (nodeRec D i).kind = kindContainer →
     (nodeRec D i).element + (nodeRec D i).length ≤ D.fieldsCount ∧
       ∀ j, j < (nodeRec D i).length → (fieldRec D ((nodeRec D i).element + j)).node < D.nodesCount
+  spine : (nodeRec D i).chunks = chunksSpine →
+    (nodeRec D i).kind = kindList ∨ (nodeRec D i).kind = kindBitList ∨ (nodeRec D i).kind = kindContainer
 
 /-- The layout facts the machine proof uses. -/
 structure Good (P : Pub) : Prop where
@@ -159,18 +161,25 @@ theorem ctx_load {P : Pub} {q : Nat} {addr : Addr} (hq : ReadQ P q) (ha : addr.t
 
 /-! ## The loop turn as the RISC-V code computes it
 
-`stepA` is `Reference.gindexStep` with one difference: `sll` shifts by the depth
-modulo 64, so at depth 64 the index register keeps its bits. The overflow flag is
-then set (the index is not 0), so the final result does not change; `stepA_sim`
-states this. -/
+`stepA` is `Reference.gindexStep` with two differences. `sll` shifts by the depth
+modulo 64, so at depth 64 the index register keeps its bits; the overflow flag is
+then set (the index is not 0), so the final result does not change. The spine
+placement pushes its bits one at a time into a 64 bit register, and the overflow flag
+collects every top bit that falls out: `spineA` states what the registers hold at the
+end (the index modulo 2^64, and the flag). `stepA_sim` states that both agree. -/
 
 def shiftA (i1 depth leaf : Nat) : Nat := (i1 <<< (depth % 64)) % 2 ^ 64 ||| leaf
 
 def shiftR (i1 depth leaf : Nat) : Nat := (i1 <<< depth) % 2 ^ 64 ||| leaf
 
-/-- One loop turn over the node record `n` and the leaf result `L`, with the depth shift `sh`. -/
-def turn (sh : Nat → Nat → Nat → Nat) (st : GState) (n : TypeNode) (L : Except Nat (Nat × Nat × Bool))
-    (step : Nat) (last : Bool) : GOut :=
+/-- The registers after the spine placement of `leaf` (labels 62 to 68). -/
+def spineA (st : GState) (leaf next : Nat) (packed : Bool) : GState :=
+  ⟨next, spineIndex st.index leaf % 2 ^ 64, packed, st.over || decide (2 ^ 64 ≤ spineIndex st.index leaf)⟩
+
+/-- One loop turn over the node record `n` and the leaf result `L`, with the depth shift `sh`
+and the spine placement `sp`. -/
+def turn (sh : Nat → Nat → Nat → Nat) (sp : GState → Nat → Nat → Bool → GState) (st : GState) (n : TypeNode)
+    (L : Except Nat (Nat × Nat × Bool)) (step : Nat) (last : Bool) : GOut :=
   if st.packed then .fail Status.NO_PARTS
   else if n.kind ≤ kindBoolean then .fail Status.NO_PARTS
   else if step = stepLength then
@@ -178,10 +187,16 @@ def turn (sh : Nat → Nat → Nat → Nat) (st : GState) (n : TypeNode) (L : Ex
       if !last then .fail Status.NO_PARTS_MIXIN
       else .stop { st with index := st.index * 2 % 2 ^ 64 + 1, over := st.over || decide (2 ^ 63 ≤ st.index) }
     else .fail Status.NO_MIXIN
+  else if step = stepActiveFields then
+    if n.kind = kindContainer ∧ n.chunks = chunksSpine then
+      if !last then .fail Status.NO_PARTS_MIXIN
+      else .stop { st with index := st.index * 2 % 2 ^ 64 + 1, over := st.over || decide (2 ^ 63 ≤ st.index) }
+    else .fail Status.NO_MIXIN
   else
     match L with
     | .error c => .fail c
     | .ok (leaf, next, packed) =>
+      if n.chunks = chunksSpine then .next (sp st leaf next packed) else
       let depth := treeDepth n.chunks
       let (i1, o1) :=
         if isListKind n.kind then (st.index * 2 % 2 ^ 64, st.over || decide (2 ^ 63 ≤ st.index))
@@ -192,10 +207,11 @@ def turn (sh : Nat → Nat → Nat → Nat) (st : GState) (n : TypeNode) (L : Ex
       .next ⟨next, i2, packed, o2⟩
 
 def stepA (D : Descriptor) (st : GState) (step : Nat) (last : Bool) : GOut :=
-  turn shiftA st (nodeRec D st.node) (gindexLeaf D st (nodeRec D st.node) step) step last
+  turn shiftA spineA st (nodeRec D st.node) (gindexLeaf D st (nodeRec D st.node) step) step last
 
 theorem gindexStep_turn (D : Descriptor) (st : GState) (step : Nat) (last : Bool) :
-    gindexStep D st step last = turn shiftR st (nodeRec D st.node) (gindexLeaf D st (nodeRec D st.node) step) step last := by
+    gindexStep D st step last =
+      turn shiftR spineTurn st (nodeRec D st.node) (gindexLeaf D st (nodeRec D st.node) step) step last := by
   unfold gindexStep turn
   dsimp only
   generalize gindexLeaf D st (nodeRec D st.node) step = L
@@ -213,6 +229,9 @@ def runA (D : Descriptor) : GState → List Nat → Except Nat GState
 /-- The RISC-V state `a` stands for the reference state `r`. -/
 def Sim (a r : GState) : Prop :=
   a.node = r.node ∧ a.packed = r.packed ∧ a.over = r.over ∧ (r.over = false → a.index = r.index)
+
+/-- A reference state that has not overflowed has an index of at least 1. -/
+def RI (r : GState) : Prop := r.over = false → 1 ≤ r.index
 
 def SimOut : GOut → GOut → Prop
   | .fail c, .fail c' => c = c'
@@ -242,9 +261,62 @@ theorem shift_sim (a r : Nat) (o : Bool) (h : o = false → a = r) (d leaf : Nat
     rw [h2.2]; simp
   · rw [Nat.mod_eq_of_lt (by omega : d < 64)]
 
-theorem turn_sim (a r : GState) (h : Sim a r) (n : TypeNode) (L : Except Nat (Nat × Nat × Bool)) (s : Nat)
-    (last : Bool) (hd : treeDepth n.chunks ≤ 64) :
-    SimOut (turn shiftA a n L s last) (turn shiftR r n L s last) := by
+theorem spineIndex_pos {g0 : Nat} (hg : 1 ≤ g0) {c : Nat} (hc : c < 2 ^ 64) : 1 ≤ spineIndex g0 c := by
+  have h := spineIndex_bits hg hc
+  by_contra h0
+  have h1 : spineIndex g0 c = 0 := by omega
+  rw [h1] at h
+  have h2 : Nat.log2 0 = 0 := by decide
+  have h3 : 2 ≤ spineAdded c := by
+    unfold spineAdded
+    omega
+  omega
+
+/-- The spine placement of the registers stands for the reference one. -/
+theorem spine_sim (a r : GState) (h : Sim a r) (hr : RI r) (leaf next : Nat) (pk : Bool) (hl : leaf < 2 ^ 64) :
+    Sim (spineA a leaf next pk) (spineTurn r leaf next pk) := by
+  obtain ⟨hn, hp, ho, hi⟩ := h
+  unfold spineA spineTurn
+  by_cases hov : r.over = true
+  · rw [if_pos hov]
+    refine ⟨rfl, rfl, ?_, fun h => by simp at h⟩
+    show (a.over || decide (2 ^ 64 ≤ spineIndex a.index leaf)) = true
+    simp [ho, hov]
+  · have hov' : r.over = false := by simpa using hov
+    have h1 := hr hov'
+    have ia := hi hov'
+    rw [if_neg hov]
+    by_cases hf : Nat.log2 r.index + 1 + spineAdded leaf ≤ 64
+    · rw [if_pos hf]
+      have hlt : spineIndex r.index leaf < 2 ^ 64 := (spineIndex_lt_iff h1 hl).mpr hf
+      refine ⟨rfl, rfl, ?_, fun _ => ?_⟩
+      · show (a.over || decide (2 ^ 64 ≤ spineIndex a.index leaf)) = false
+        rw [ia, ho, hov']
+        have : ¬ 2 ^ 64 ≤ spineIndex r.index leaf := by omega
+        simp [this]
+      · show spineIndex a.index leaf % 2 ^ 64 = spineIndex r.index leaf
+        rw [ia]; exact Nat.mod_eq_of_lt hlt
+    · rw [if_neg hf]
+      have hge : ¬ spineIndex r.index leaf < 2 ^ 64 := fun h => hf ((spineIndex_lt_iff h1 hl).mp h)
+      refine ⟨rfl, rfl, ?_, fun h => by simp at h⟩
+      show (a.over || decide (2 ^ 64 ≤ spineIndex a.index leaf)) = true
+      rw [ia]
+      have : 2 ^ 64 ≤ spineIndex r.index leaf := by omega
+      simp [this]
+
+/-- The stop of the length and the active fields steps. -/
+theorem stop_sim (a r : GState) (hn : a.node = r.node) (hi : r.over = false → a.index = r.index) :
+    Sim ⟨a.node, a.index * 2 % 2 ^ 64 + 1, r.packed, r.over || decide (2 ^ 63 ≤ a.index)⟩
+      ⟨r.node, r.index * 2 % 2 ^ 64 + 1, r.packed, r.over || decide (2 ^ 63 ≤ r.index)⟩ := by
+  refine ⟨hn, rfl, or_sim _ _ _ hi (fun i => decide (2 ^ 63 ≤ i)), fun h0 => ?_⟩
+  simp only [Bool.or_eq_false_iff] at h0
+  show a.index * 2 % 2 ^ 64 + 1 = r.index * 2 % 2 ^ 64 + 1
+  rw [hi h0.1]
+
+theorem turn_sim (a r : GState) (h : Sim a r) (hr : RI r) (n : TypeNode) (L : Except Nat (Nat × Nat × Bool)) (s : Nat)
+    (last : Bool) (hd : treeDepth n.chunks ≤ 64) (hL : ∀ v, L = .ok v → v.1 < 2 ^ 64) :
+    SimOut (turn shiftA spineA a n L s last) (turn shiftR spineTurn r n L s last) := by
+  have h' := h
   obtain ⟨hn, hp, ho, hi⟩ := h
   unfold turn
   rw [hp, ho]
@@ -259,16 +331,26 @@ theorem turn_sim (a r : GState) (h : Sim a r) (n : TypeNode) (L : Except Nat (Na
       · simp only [lk, if_true]
         cases last
         · rfl
-        · refine ⟨hn, rfl, or_sim _ _ _ hi (fun i => decide (2 ^ 63 ≤ i)), fun h0 => ?_⟩
-          simp only [Bool.or_eq_false_iff] at h0
-          show a.index * 2 % 2 ^ 64 + 1 = r.index * 2 % 2 ^ 64 + 1
-          rw [hi h0.1]
+        · exact stop_sim a r hn hi
       · simp only [lk]; rfl
     simp only [sl, if_false]
+    by_cases sa : s = stepActiveFields
+    · rw [if_pos sa]
+      by_cases hc : n.kind = kindContainer ∧ n.chunks = chunksSpine
+      · rw [if_pos hc]
+        cases last
+        · rfl
+        · exact stop_sim a r hn hi
+      · rw [if_neg hc]; rfl
+    rw [if_neg sa]
     cases L with
     | error c => rfl
     | ok v =>
       obtain ⟨leaf, next, packed⟩ := v
+      by_cases hs : n.chunks = chunksSpine
+      · rw [if_pos hs]
+        exact spine_sim a r h' hr leaf next packed (hL _ rfl)
+      rw [if_neg hs]
       by_cases lk : isListKind n.kind = true
       · simp only [lk, if_true]
         by_cases d0 : treeDepth n.chunks = 0
@@ -292,12 +374,13 @@ theorem turn_sim (a r : GState) (h : Sim a r) (n : TypeNode) (L : Except Nat (Na
           exact shift_sim _ _ _ hi _ leaf hd d0 h0
   · rfl
 
-theorem stepA_sim (D : Descriptor) (a r : GState) (h : Sim a r) (s : Nat) (last : Bool)
-    (hd : treeDepth (nodeRec D r.node).chunks ≤ 64) :
+theorem stepA_sim (D : Descriptor) (a r : GState) (h : Sim a r) (hr : RI r) (s : Nat) (last : Bool)
+    (hd : treeDepth (nodeRec D r.node).chunks ≤ 64)
+    (hL : ∀ v, gindexLeaf D r (nodeRec D r.node) s = .ok v → v.1 < 2 ^ 64) :
     SimOut (stepA D a s last) (gindexStep D r s last) := by
   have leafEq : gindexLeaf D a (nodeRec D a.node) s = gindexLeaf D r (nodeRec D r.node) s := by
     unfold gindexLeaf; rw [h.1]
   unfold stepA; rw [gindexStep_turn, leafEq, h.1]
-  exact turn_sim a r h _ _ s last hd
+  exact turn_sim a r h hr _ _ s last hd hL
 
 end Ssz.RISCV64.GG

@@ -160,24 +160,42 @@ namespace Ssz.Proofs.Reference.LevelWalk.LevelLeaf
 open Crypto.Baseline Ssz.Layout Ssz.Reference Ssz.Contract.L0 Ssz.Contract.LevelLeaf
   Ssz.Proofs.Reference.ValueLevelWalk Ssz.Proofs.Reference.LevelWalk
 
-/-- The child `Level` and the child work of `ssz_level_leaf` for a leaf that is a value:
-both start at multiples of 8, the child work ends where the work area ends, and it has
-the bytes the child's level needs. `sz` is the work size. -/
-theorem leaf_work (m : Memory) (a : Args) (he : spec.entry m a) (hmode : (L m a).mode ≠ modePacked) :
+/-- The child `Level` and the child work of `ssz_level_leaf`, for a leaf that is a value or a gap
+(`ssz_child_level` is called at a gap too): both start at multiples of 8, and the child work ends
+where the work area ends. `sz` is the work size. -/
+theorem leaf_work_room (m : Memory) (a : Args) (he : spec.entry m a) (hmode : (L m a).mode ≠ modePacked) :
+    let sz := workSize m a.work
+    leafChildLevelAt a.work % 8 = 0 ∧ leafChildLevelAt a.work + levelSize = leafChildWorkAt a.work ∧
+    leafChildWorkAt a.work % 8 = 0 ∧ leafChildWorkAt a.work + leafChildWorkSize sz = a.work + sz := by
+  intro sz
+  obtain ⟨⟨hv, _⟩, hL, _, _, _, _, hk, hwork, _⟩ := he
+  obtain ⟨⟨hw8, hneed, _⟩, _⟩ := hwork hmode
+  have hn : 8 + levelSize ≤ leafWorkNeed (D m a) a.node :=
+    ChildShape.leaf_room m a.desc a.node a.slot (L m a) (idx m a) hv hL hmode hk
+  have hsz : max 8 (leafWorkNeed (D m a) a.node) ≤ sz := hneed
+  unfold leafChildLevelAt leafChildWorkAt leafChildWorkSize
+  unfold levelSize at hn ⊢
+  refine ⟨by omega, rfl, by omega, by omega⟩
+
+/-- `leaf_work_room`, and for a leaf that is not a gap, the bytes the child's level needs. -/
+theorem leaf_work (m : Memory) (a : Args) (he : spec.entry m a) (hmode : (L m a).mode ≠ modePacked)
+    (hgap : childGap (D m a) (L m a) (idx m a) = false) :
     let sz := workSize m a.work
     leafChildLevelAt a.work % 8 = 0 ∧ leafChildLevelAt a.work + levelSize = leafChildWorkAt a.work ∧
     leafChildWorkAt a.work % 8 = 0 ∧ leafChildWorkAt a.work + leafChildWorkSize sz = a.work + sz ∧
     workNeed (D m a) (ChildSlot.childSlot (D m a) m (L m a) (idx m a)).1 ≤ leafChildWorkSize sz := by
   intro sz
+  obtain ⟨r1, r2, r3, r4⟩ := leaf_work_room m a he hmode
   obtain ⟨⟨hv, _⟩, hL, _, _, _, _, hk, hwork, _⟩ := he
   obtain ⟨⟨hw8, hneed, _⟩, _⟩ := hwork hmode
-  have hcw := ChildShape.child_work m a.desc a.node a.slot (L m a) (idx m a) hv hL hmode hk
+  have hcw := ChildShape.child_work_any m a.desc a.node a.slot (L m a) (idx m a) hv hL hmode hk hgap
   have hn : workNeed (D m a) (ChildSlot.childSlot (D m a) m (L m a) (idx m a)).1 + 8 + levelSize ≤
       leafWorkNeed (D m a) a.node := hcw
   have hsz : max 8 (leafWorkNeed (D m a) a.node) ≤ sz := hneed
-  unfold leafChildLevelAt leafChildWorkAt leafChildWorkSize
+  refine ⟨r1, r2, r3, r4, ?_⟩
+  unfold leafChildWorkSize
   unfold levelSize at hn ⊢
-  refine ⟨by omega, rfl, by omega, by omega, by omega⟩
+  omega
 
 /-- `ssz_level_leaf` returns `SSZ_OK` on every run its contract allows. -/
 theorem status_ok (m : Memory) (a : Args) (status : Nat) (m' : Memory) (h : spec.result m a status m') :

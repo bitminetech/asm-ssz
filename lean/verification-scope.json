@@ -503,7 +503,7 @@
         "arm64": {
           "theorem": "Ssz.ARM64.ssz_value_level.equal",
           "step_bound": "Ssz.ARM64.ssz_value_level.stepBound",
-          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.ValueLevel.spec 4832 (fun (a : Ssz.Contract.ValueLevel.Args) => [a.ctx, a.node, a.slot, a.level])",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.ValueLevel.spec 128 (fun (a : Ssz.Contract.ValueLevel.Args) => [a.ctx, a.node, a.slot, a.level])",
           "public_trace": "Ssz.ARM64.ssz_value_level.public_trace",
           "modules": [
             "SszProofs.ARM64.ssz_value_level.Equal",
@@ -511,7 +511,7 @@
             "SszProofs.ARM64.ssz_value_level.Example"
           ],
           "facts": [
-            "(Ssz.ARM64.findFunction? \"ssz_value_level\").map (·.offset) = some 4832"
+            "(Ssz.ARM64.findFunction? \"ssz_value_level\").map (·.offset) = some 128"
           ],
           "non_vacuity": "Ssz.ARM64.ssz_value_level.Example.nonvacuous"
         },
@@ -692,6 +692,47 @@
             "SszProofs.RISCV64.ssz_subtree_root.Witness"
           ],
           "non_vacuity": "Ssz.RISCV64.ssz_subtree_root.Witness.nonvacuous"
+        }
+      },
+      "ssz_active_fields_word": {
+        "contract": "Ssz.Contract.ActiveFieldsWord",
+        "x86_64": {
+          "theorem": "Ssz.X86_64.ssz_active_fields_word.equal",
+          "step_bound": "Ssz.X86_64.ssz_active_fields_word.stepBound",
+          "machine": "Ssz.X86_64.Machine.machine Ssz.X86_64.active_fields_word (fun (a : Ssz.Contract.ActiveFieldsWord.Args) => [a.ctx, a.node, a.out]) (Ssz.Contract.ActiveFieldsWord.spec.stackBound .x86_64) Ssz.Contract.ActiveFieldsWord.spec.readable Ssz.Contract.ActiveFieldsWord.spec.writable",
+          "public_trace": "Ssz.X86_64.ssz_active_fields_word.publicTrace",
+          "modules": [
+            "SszProofs.X86_64.ssz_active_fields_word.Equal",
+            "SszProofs.X86_64.ssz_active_fields_word.Public",
+            "SszProofs.X86_64.ssz_active_fields_word.Witness"
+          ],
+          "non_vacuity": "Ssz.X86_64.ssz_active_fields_word.Witness.nonvacuous"
+        },
+        "arm64": {
+          "theorem": "Ssz.ARM64.ssz_active_fields_word.equal",
+          "step_bound": "Ssz.ARM64.ssz_active_fields_word.stepBound",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.ActiveFieldsWord.spec 2160 (fun (a : Ssz.Contract.ActiveFieldsWord.Args) => [a.ctx, a.node, a.out])",
+          "public_trace": "Ssz.ARM64.ssz_active_fields_word.public_trace",
+          "modules": [
+            "SszProofs.ARM64.ssz_active_fields_word.Equal",
+            "SszProofs.ARM64.ssz_active_fields_word.Public",
+            "SszProofs.ARM64.ssz_active_fields_word.Example"
+          ],
+          "facts": [
+            "(Ssz.ARM64.findFunction? \"ssz_active_fields_word\").map (·.offset) = some 2160"
+          ],
+          "non_vacuity": "Ssz.ARM64.ssz_active_fields_word.Example.nonvacuous"
+        },
+        "riscv64": {
+          "theorem": "Ssz.RISCV64.ssz_active_fields_word.equal",
+          "step_bound": "Ssz.RISCV64.ssz_active_fields_word.stepBound",
+          "machine": "Ssz.RISCV64.MachineL.machine Ssz.RISCV64.Image.ssz_active_fields_word (fun (a : Ssz.Contract.ActiveFieldsWord.Args) => [a.ctx, a.node, a.out]) 0 Ssz.Contract.ActiveFieldsWord.spec.readable Ssz.Contract.ActiveFieldsWord.spec.writable",
+          "public_trace": "Ssz.RISCV64.ssz_active_fields_word.public_trace",
+          "modules": [
+            "SszProofs.RISCV64.ssz_active_fields_word.Main",
+            "SszProofs.RISCV64.ssz_active_fields_word.Example"
+          ],
+          "non_vacuity": "Ssz.RISCV64.ssz_active_fields_word.Example.nonvacuous"
         }
       },
       "ssz_hash_tree_root": {

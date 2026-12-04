@@ -21,7 +21,7 @@ open Crypto.Baseline Ssz.Layout Ssz.Reference EthLib.Serialization.Ssz
 def LevelsEq (D : Descriptor) (m : Memory) (fuel : Nat) : Prop :=
   ∀ L index t, proofLevels D m fuel L index t = (walkLevel D m fuel L index t).map List.reverse
 
-theorem proofTree_eq (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (m : Memory) (fuel : Nat)
+theorem proofTree_eq (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (hs : ValueLevelWalk.SpineOk D) (m : Memory) (fuel : Nat)
     (hprev : ∀ f, fuel = f + 1 → LevelsEq D m f) (L : Level) (index t base TD : Nat) :
     proofTree D m fuel L index t base TD = (walkTree D m fuel L index t base TD).map List.reverse := by
   have h := tree_eq D m fuel L index t TD base TD 0 0 [] (by omega) (by omega)
@@ -40,10 +40,10 @@ theorem proofTree_eq (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (m : Me
       split; · rfl
       split; · rfl
       split; · rfl
-      rw [ValueLevelWalk.childLevelWalk_eq D hk, hprev f rfl, map_map]
+      rw [ValueLevelWalk.childLevelWalk_eq D hk hs, hprev f rfl, map_map]
       rfl
 
-theorem proofSpine_eq (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (m : Memory) (fuel : Nat)
+theorem proofSpine_eq (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (hs : ValueLevelWalk.SpineOk D) (m : Memory) (fuel : Nat)
     (hprev : ∀ f, fuel = f + 1 → LevelsEq D m f) (L : Level) (index : Nat) :
     ∀ t lo d, proofSpine D m fuel L index t lo d = (walkSpine D m fuel L index t lo d).map List.reverse := by
   intro t
@@ -60,21 +60,21 @@ theorem proofSpine_eq (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (m : M
       apply map_congr
       intro l
       simp
-    · rw [if_neg (fun h => hr ((idxBit_one _ _).mp h)), if_neg hr, proofTree_eq D hk m fuel hprev, map_map,
+    · rw [if_neg (fun h => hr ((idxBit_one _ _).mp h)), if_neg hr, proofTree_eq D hk hs m fuel hprev, map_map,
         map_map]
       apply map_congr
       intro l
       simp
 
-theorem proofData_eq (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (m : Memory) (fuel : Nat)
+theorem proofData_eq (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (hs : ValueLevelWalk.SpineOk D) (m : Memory) (fuel : Nat)
     (hprev : ∀ f, fuel = f + 1 → LevelsEq D m f) (L : Level) (index t : Nat) :
     proofData D m fuel L index t = (walkData D m fuel L index t).map List.reverse := by
   rw [proofData, walkData]
   by_cases hd : L.depth = depthSpine
-  · rw [if_pos hd, if_pos hd]; exact proofSpine_eq D hk m fuel hprev L index _ _ _
-  · rw [if_neg hd, if_neg hd]; exact proofTree_eq D hk m fuel hprev L index _ _ _
+  · rw [if_pos hd, if_pos hd]; exact proofSpine_eq D hk hs m fuel hprev L index _ _ _
+  · rw [if_neg hd, if_neg hd]; exact proofTree_eq D hk hs m fuel hprev L index _ _ _
 
-theorem level_step (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (m : Memory) (fuel : Nat)
+theorem level_step (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (hs : ValueLevelWalk.SpineOk D) (m : Memory) (fuel : Nat)
     (hprev : ∀ f, fuel = f + 1 → LevelsEq D m f) : LevelsEq D m fuel := by
   intro L index t
   rw [proofLevels, walkLevel]
@@ -86,22 +86,22 @@ theorem level_step (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (m : Memo
     by_cases hr : turnRight index (t - 1) = true
     · rw [if_pos ((idxBit_one _ _).mpr hr), if_pos hr]
       split <;> rfl
-    · rw [if_neg (fun h => hr ((idxBit_one _ _).mp h)), if_neg hr, proofData_eq D hk m fuel hprev, map_map,
+    · rw [if_neg (fun h => hr ((idxBit_one _ _).mp h)), if_neg hr, proofData_eq D hk hs m fuel hprev, map_map,
         map_map]
       apply map_congr
       intro l
       simp
-  · rw [if_neg hm, if_neg hm, proofData_eq D hk m fuel hprev]
+  · rw [if_neg hm, if_neg hm, proofData_eq D hk hs m fuel hprev]
 
-theorem levels_eq (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (m : Memory) : ∀ fuel, LevelsEq D m fuel := by
+theorem levels_eq (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (hs : ValueLevelWalk.SpineOk D) (m : Memory) : ∀ fuel, LevelsEq D m fuel := by
   intro fuel
   induction fuel with
-  | zero => exact level_step D hk m 0 (fun f h => absurd h (by omega))
-  | succ f ih => exact level_step D hk m (f + 1) (fun f' h => by cases h; exact ih)
+  | zero => exact level_step D hk hs m 0 (fun f h => absurd h (by omega))
+  | succ f ih => exact level_step D hk hs m (f + 1) (fun f' h => by cases h; exact ih)
 
 /-- The loop-level reference of `ssz_build_proof` is `buildProofL0` when `walkLevel`'s
 nodes number floor(log2 index). -/
-theorem buildProofWalk_eq (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (m : Memory) (L : Level)
+theorem buildProofWalk_eq (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (hs : ValueLevelWalk.SpineOk D) (m : Memory) (L : Level)
     (index : Nat) (scratchOk : Bool) (branchSize : Nat)
     (hlen : ∀ nodes, walkLevel D m (valueFuel D) L index (Nat.log2 index) = .ok nodes →
       nodes.length = Nat.log2 index) :
@@ -110,7 +110,7 @@ theorem buildProofWalk_eq (D : Descriptor) (hk : ValueLevelWalk.NoKindZero D) (m
   split; · rfl
   split; · rfl
   split; · rfl
-  rw [levels_eq D hk m _ L index _]
+  rw [levels_eq D hk hs m _ L index _]
   cases hw : walkLevel D m (valueFuel D) L index (Nat.log2 index) with
   | error c => rfl
   | ok nodes =>
@@ -149,10 +149,11 @@ theorem result_iff_walk (m : Memory) (a : Args) (status : Nat) (m' : Memory) (he
   obtain ⟨htv, _⟩ := he
   have hv := htv.1
   have hk := ValueLevelWalk.kind_ne_zero m a.type hv
+  have hs := ValueLevelWalk.spineOk m a.type hv
   obtain ⟨desc, v, htyped, hd, hval⟩ := HashTreeRootWalk.typedValue_some m a.type a.value htv
   have hL : valueLevelWalk (descriptorAt m a.type) m (descriptorAt m a.type).root (topSlotRef m a.type a.value) =
       valueLevel (descriptorAt m a.type) m (descriptorAt m a.type).root (MerkleLinks.topSlot m a.type a.value) :=
-    ValueLevelWalk.valueLevelWalk_eq _ hk _ _ _
+    ValueLevelWalk.valueLevelWalk_eq _ hk hs _ _ _
   have hw : buildProofWalk (descriptorAt m a.type) m
       (valueLevelWalk (descriptorAt m a.type) m (descriptorAt m a.type).root (topSlotRef m a.type a.value))
       (index m a) (decide (scratchNeed m a.type ≤ scratchSize m a.scratch)) (branchSize m a.branch) =
@@ -163,7 +164,7 @@ theorem result_iff_walk (m : Memory) (a : Args) (status : Nat) (m' : Memory) (he
     dsimp only
     rw [← ProofBuild.buildProof_composes m a.type a.value desc v hv hval hd]
     by_cases h2 : 2 ≤ index m a
-    · exact buildProofWalk_eq _ hk m _ _ _ _
+    · exact buildProofWalk_eq _ hk hs m _ _ _ _
         (walk_length m a.type a.value desc v hv hval hd _ h2)
     · unfold buildProofWalk buildProofL0
       by_cases h0 : index m a = 0

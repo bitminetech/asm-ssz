@@ -80,7 +80,7 @@ theorem gindexWalk_eq (m : Memory) (d : Nat) (hv : DescriptorValid m d) (desc : 
     gindexWalk (descriptorAt m d) steps = Reference.getGeneralizedIndex desc steps := by
   obtain ⟨_, _, _, _, _, _, _, _, hN, _⟩ := hv
   have hinv : Inv (descriptorAt m d) ⟨(descriptorAt m d).root, 1, false, false⟩ desc 1 :=
-    ⟨Nat.le_refl _, ⟨by simp, by simp⟩, Or.inr ⟨rfl, _, hdesc⟩⟩
+    ⟨Nat.le_refl _, Or.inl ⟨by simp, by simp⟩, Or.inr ⟨rfl, _, hdesc⟩⟩
   obtain ⟨h1, h2⟩ := run_eq _ hN steps _ desc 1 hinv hsteps
   unfold gindexWalk Reference.getGeneralizedIndex
   cases hg : EthLib.Serialization.Ssz.getGeneralizedIndex desc (steps.map toStep) with
@@ -95,7 +95,7 @@ theorem gindexWalk_eq (m : Memory) (d : Nat) (hv : DescriptorValid m d) (desc : 
     · have hx : st'.index = R ∧ st'.over = false := by
         rcases hrel with ⟨hix, hov⟩ | ⟨hov, hbig⟩
         · rw [Nat.mod_eq_of_lt hlt] at hix
-          exact ⟨hix, by rw [hov]; simp [hlt]⟩
+          exact ⟨hix, by rw [hov]; simpa using hlt⟩
         · omega
       rw [hx.2, if_pos hlt]
       simp [hx.1, show ¬2 ^ 64 ≤ R by omega]

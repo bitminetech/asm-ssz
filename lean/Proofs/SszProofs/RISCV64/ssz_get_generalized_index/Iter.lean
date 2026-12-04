@@ -62,10 +62,10 @@ theorem leaf_cont (D : Descriptor) (st : GState) (n : TypeNode) (s : Nat) (h9 : 
 
 /-- What one turn runs to, by its outcome. -/
 def OutRun (P : Pub) (k : Nat) (st : GState) (c : Nat) : GOut → Prop
-  | .fail code => RunB P 0x704 (headR P k st) 0x850 (regsOf [(10, BitVec.ofNat 64 code)]) c
-  | .stop st' => RunB P 0x704 (headR P k st) 0x830
+  | .fail code => RunB P 0x8d4 (headR P k st) 0xaf0 (regsOf [(10, BitVec.ofNat 64 code)]) c
+  | .stop st' => RunB P 0x8d4 (headR P k st) 0xad0
       (regsOf [(10, BitVec.ofNat 64 st'.index), (18, b2 st'.over), (0, 0)]) c ∧ st'.index < 2 ^ 64
-  | .next st' => RunB P 0x704 (headR P k st) 0x704 (headR P (k + 1) st') c ∧
+  | .next st' => RunB P 0x8d4 (headR P k st) 0x8d4 (headR P (k + 1) st') c ∧
       st'.node < P.D.nodesCount ∧ st'.index < 2 ^ 64
 
 def turnBound : Nat := 4 * 64 + 80
@@ -76,7 +76,7 @@ theorem shiftA_lt (i d leaf : Nat) (hl : leaf < 2 ^ 64) : shiftA i d leaf < 2 ^ 
 /-- The tail of a position step from `50:`. -/
 theorem tail {P : Pub} (k : Nat) (st : GState) (hk : k + 1 < 2 ^ 64) (hx : st.index < 2 ^ 64) (pk : Bool)
     (leaf nxt : Nat) (hl : leaf < 2 ^ 64) :
-    RunB P 0x7ee (view50 P k st pk leaf nxt) 0x704
+    RunB P 0x9dc (view50 P k st pk leaf nxt) 0x8d4
       (headR P (k + 1) ⟨nxt, (nextIdx shiftA st (nodeRec P.D st.node) leaf).1, pk,
         (nextIdx shiftA st (nodeRec P.D st.node) leaf).2⟩) 20 := by
   have hd : bitlen (chunksOf P st - 1) ≤ 64 := by
@@ -103,7 +103,7 @@ theorem nextIdx_lt (st : GState) (n : TypeNode) (leaf : Nat) (hx : st.index < 2 
 
 theorem next_out {P : Pub} (k : Nat) (st : GState) (hk1 : k + 1 < 2 ^ 64) (hx : st.index < 2 ^ 64) (pk : Bool)
     (leaf nxt : Nat) (hl : leaf < 2 ^ 64) (hn : nxt < P.D.nodesCount) {c : Nat}
-    (R : RunB P 0x704 (headR P k st) 0x7ee (view50 P k st pk leaf nxt) c) (hc : c + 20 ≤ turnBound) :
+    (R : RunB P 0x8d4 (headR P k st) 0x9dc (view50 P k st pk leaf nxt) c) (hc : c + 20 ≤ turnBound) :
     OutRun P k st turnBound
       (.next ⟨nxt, (nextIdx shiftA st (nodeRec P.D st.node) leaf).1, pk, (nextIdx shiftA st (nodeRec P.D st.node) leaf).2⟩) :=
   ⟨(R.trans (tail k st hk1 hx pk leaf nxt hl)).mono hc, hn, nextIdx_lt st _ leaf hx hl⟩

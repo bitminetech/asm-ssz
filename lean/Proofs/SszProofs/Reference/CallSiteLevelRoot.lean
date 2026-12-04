@@ -6,13 +6,16 @@ import SszProofs.Reference.MerkleLinks
 Call-site lemmas, part 2: the two calls of `ssz_level_root(ctx, level, work, out)`
 (asm/core/arm64/ssz.s).
 
-- `subtreeRoot_call`: `ssz_subtree_root(ctx, level, range, work, out)` with the `Range`
-  `(0, level.depth)` the function wrote on its stack at `range`. Before this call the
-  function has written only its stack, so the call memory `m'` agrees with `m` on the
-  caller's `readable` bytes and on `work.size`.
-- `hashPair_call`: `ssz_hash_pair(ctx, out, right, out)` when `mixin` ≠ 0, with the 32
-  bytes at `right` (on the stack) holding `mixinBytes length`, and `out` holding the
-  subtree root of the first call.
+- `subtreeRoot_call`: `ssz_subtree_root(ctx, level, range, work, out)` on a level below
+  `SSZ_DEPTH_SPINE`, with the `Range` `(0, level.depth)` the function wrote on its stack at
+  `range`. Before this call the function has written only its stack, so the call memory `m'`
+  agrees with `m` on the caller's `readable` bytes and on `work.size`. `out` then holds the
+  data root of the level (`dataRoot`).
+- `hashPair_call` (`CallSiteLevelRoot2`): `ssz_hash_pair(ctx, out, right, out)` when `mixin` ≠ 0, with
+  the 32 bytes at `right` (on the stack) holding the length word (mixin 1) or the active
+  fields word (mixin 2), and `out` holding the data root of the first call.
+- The calls of a level of depth `SSZ_DEPTH_SPINE` (`ssz_progressive_root`) and of mixin 2
+  (`ssz_active_fields_word`) are in `CallSiteProgressiveCalls`.
 
 The `ssz_hash_pair` entry asks `Apart ctx 64 sha 88`. No L0 entry gives it: `Context`
 is `DescriptorValid ∧ CtxFor`, and `CtxFor` does not say that the `Ctx` is apart from the
@@ -53,26 +56,26 @@ variable {m m' : Memory} {a : RArgs} {r : Nat}
 theorem slotAgree (he : Ssz.Contract.LevelRoot.entry m a) (ha : AgreeOn (Ssz.Contract.LevelRoot.readable m a) m m') :
     SlotAgree m m' a.desc a.node a.slot := LevelRootFrame.slotAgree he ha
 
-/-- The subtree root over the whole tree of the level is the level root when no length is mixed in. -/
+/-- The data root of the level is the level root when nothing is mixed in. -/
 theorem levelRoot_of_noMixin (he : Ssz.Contract.LevelRoot.entry m a) (h0 : (Ssz.Contract.LevelRoot.L m a).mixin = 0) :
     levelRoot (Ssz.Contract.LevelRoot.D m a) m (valueFuel (Ssz.Contract.LevelRoot.D m a)) (Ssz.Contract.LevelRoot.L m a) =
-      subtreeRoot (Ssz.Contract.LevelRoot.D m a) m (valueFuel (Ssz.Contract.LevelRoot.D m a)) (Ssz.Contract.LevelRoot.L m a) 0
-        (Ssz.Contract.LevelRoot.L m a).depth := by
+      dataRoot (Ssz.Contract.LevelRoot.D m a) m (valueFuel (Ssz.Contract.LevelRoot.D m a)) (Ssz.Contract.LevelRoot.L m a) := by
   unfold Ssz.Contract.LevelRoot.D
-  rw [MerkleLinks.levelRoot_contract m a.desc a.node a.slot _ he.1.1 he.2.1, if_neg (by omega)]
+  rw [MerkleLinks.levelRoot_contract m a.desc a.node a.slot _ he.1.1 he.2.1, if_neg (by omega), if_neg (by omega)]
 
 /-! ## `ssz_level_root` → `ssz_subtree_root` -/
 
-/-- The call of `ssz_subtree_root`: (a) its entry at `m'`; (b) its result gives `out` as the
-subtree root of the whole tree at `m`, the level still a level of the value, and, when no
-length is mixed in, the caller's contract result; (c) its readable bytes are the caller's and
+/-- The call of `ssz_subtree_root` on a level below `SSZ_DEPTH_SPINE`: (a) its entry at `m'`; (b) its
+result gives `out` as the data root of the level at `m`, the level still a level of the value, and,
+when nothing is mixed in, the caller's contract result; (c) its readable bytes are the caller's and
 the range, its writable bytes the caller's. -/
-theorem subtreeRoot_call (he : Ssz.Contract.LevelRoot.entry m a) (hs : RangeSetup m m' a r) :
+theorem subtreeRoot_call (he : Ssz.Contract.LevelRoot.entry m a) (hs : RangeSetup m m' a r)
+    (hnsp : (Ssz.Contract.LevelRoot.L m a).depth ≠ depthSpine) :
     Ssz.Contract.SubtreeRoot.entry m' (stArgs a r) ∧
     (∀ st m'', Ssz.Contract.SubtreeRoot.result m' (stArgs a r) st m'' →
       st = Status.OK ∧
-      rootAt m'' a.out = subtreeRoot (Ssz.Contract.LevelRoot.D m a) m (valueFuel (Ssz.Contract.LevelRoot.D m a))
-        (Ssz.Contract.LevelRoot.L m a) 0 (Ssz.Contract.LevelRoot.L m a).depth ∧
+      rootAt m'' a.out = dataRoot (Ssz.Contract.LevelRoot.D m a) m (valueFuel (Ssz.Contract.LevelRoot.D m a))
+        (Ssz.Contract.LevelRoot.L m a) ∧
       WalkOf m (valueLevel (Ssz.Contract.LevelRoot.D m a) m a.node a.slot) (levelAt m'' a.level) ∧
       ((Ssz.Contract.LevelRoot.L m a).mixin = 0 → Ssz.Contract.LevelRoot.result m a Status.OK m'')) ∧
     (∀ p, Ssz.Contract.SubtreeRoot.readable m' (stArgs a r) p → Ssz.Contract.LevelRoot.readable m a p ∨ Within r 16 p) ∧
@@ -93,8 +96,9 @@ theorem subtreeRoot_call (he : Ssz.Contract.LevelRoot.entry m a) (hs : RangeSetu
   · refine ⟨hx, hLv, h1, h2, hs.r8, hs.rFits, ?_, ?_, h3, h4, h5, h6, h7, ?_, ?_, h8, h9, h10, h11, h12, h13⟩
     · show Ssz.Contract.SubtreeRoot.depth m' (stArgs a r) ≤ (Ssz.Contract.SubtreeRoot.L m' (stArgs a r)).depth
       rw [hd, hL']
-    · show Ssz.Contract.SubtreeRoot.lo m' (stArgs a r) % 2 ^ Ssz.Contract.SubtreeRoot.depth m' (stArgs a r) = 0
-      simp only [hlo, Nat.zero_mod]
+    · show RangeStart (Ssz.Contract.SubtreeRoot.L m' (stArgs a r)).depth (Ssz.Contract.SubtreeRoot.lo m' (stArgs a r))
+        (Ssz.Contract.SubtreeRoot.depth m' (stArgs a r))
+      exact Or.inl (by simp only [hlo, Nat.zero_mod])
     · show Apart a.work (workSize m' a.work) r 16
       rw [hws]; exact hs.rWork
     · exact hs.rOut
@@ -105,6 +109,7 @@ theorem subtreeRoot_call (he : Ssz.Contract.LevelRoot.entry m a) (hs : RangeSetu
         (Ssz.Contract.SubtreeRoot.depth m' (stArgs a r)) := r2
     rw [hL', hlo, hd, valueFuel_same hA.same, subtreeRoot_frame hA he.2.1 _ (Nat.le_of_succ_le (valueFuel_ge _))] at r2'
     have r3' := walkOf_back hA r3
+    rw [← dataRoot_of_ne_spine _ _ _ _ hnsp] at r2'
     refine ⟨r1, r2', r3', fun h0 => ⟨rfl, ?_, r3'⟩⟩
     rw [levelRoot_of_noMixin he h0]; exact r2'
   · intro p hp

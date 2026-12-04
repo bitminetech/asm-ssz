@@ -222,6 +222,15 @@ theorem step_addImm {d n : BitVec 5} {imm : BitVec 12} (h : St C o r p s) (L : L
   rw [exec_add_imm, h.read n hn]
   exact h.write d hd _
 
+theorem step_subImm {d n : BitVec 5} {imm : BitVec 12} (h : St C o r p s) (L : Linked C.base C.sha C.mem)
+    (c : Code o (.addSubImm .W64 .SUB (.gpr d) (.gpr n) imm false)) (hd : d ≠ 31#5) (hn : n ≠ 31#5) :
+    ∃ t, Seg C.base C.sha C.ret s t [pl C o] ∧
+      St C (o + 4) (upd r d (AddWithCarry64 (r n) (~~~(imm.zeroExtend 64)) true).1) p t := by
+  apply step_of h L c rfl (fun _ => nofun) rfl
+  simp only [Program.evalInst, execInstWithSvc, execAddSubImm, evalAddSub, State.readReg, State.writeReg,
+    h.read n hn, Bool.false_eq_true, ite_false]
+  exact h.write d hd _
+
 theorem step_cmpImm {n : BitVec 5} {imm : BitVec 12} (h : St C o r p s) (L : Linked C.base C.sha C.mem)
     (c : Code o (.addSubImm .W64 .SUBS .xzr (.gpr n) imm false)) (hn : n ≠ 31#5) :
     ∃ t, Seg C.base C.sha C.ret s t [pl C o] ∧

@@ -1,4 +1,4 @@
-import SszProofs.RISCV64.ssz_get_generalized_index.Len
+import SszProofs.RISCV64.ssz_get_generalized_index.Act
 
 /-! The tree depth loop `11:` of one position step. -/
 
@@ -47,7 +47,7 @@ theorem shr1 {y : Nat} (h : y < 2 ^ 64) : BitVec.ofNat 64 y >>> (1 : BitVec 6).t
 
 theorem depth_loop (P : Pub) : ∀ (y j : Nat) (R : Regs), R 16 = some (BitVec.ofNat 64 y) →
     R 9 = some (BitVec.ofNat 64 j) → R 0 = some 0 → y < 2 ^ 64 → j + bitlen y < 2 ^ 64 →
-    RunB P 0x758 R 0x764
+    RunB P 0x946 R 0x952
       (Function.update (Function.update R 16 (some 0)) 9 (some (BitVec.ofNat 64 (j + bitlen y)))) (4 * bitlen y + 1) := by
   intro y
   induction y using Nat.strongRecOn with
@@ -55,7 +55,7 @@ theorem depth_loop (P : Pub) : ∀ (y j : Nat) (R : Regs), R 16 = some (BitVec.o
     intro j R h16 h9 h0 hy hj
     by_cases e : y = 0
     · subst e
-      refine RunB.of (Run.weaken (brT (vx := BitVec.ofNat 64 0) (vy := 0) at_98 (by img) (by decide) h16 h0
+      refine RunB.of (Run.weaken (brT (vx := BitVec.ofNat 64 0) (vy := 0) at_b6 (by img) (by decide) h16 h0
         (by decide) (by decide)) ?_) (by rw [bitlen]; simp)
       intro x v hx
       by_cases a9 : x = 9
@@ -71,11 +71,11 @@ theorem depth_loop (P : Pub) : ∀ (y j : Nat) (R : Regs), R 16 = some (BitVec.o
         (by rw [Function.update_self, bv_succ])
         (by rw [Function.update_of_ne (by decide), Function.update_of_ne (by decide), h0]) (by omega) (by omega)
       obtain ⟨A, n, hn, r⟩ := ihy
-      refine RunB.of (Run.weaken ((((brF (vx := BitVec.ofNat 64 y) (vy := 0) at_98 (by img) (by decide) h16 h0
+      refine RunB.of (Run.weaken ((((brF (vx := BitVec.ofNat 64 y) (vy := 0) at_b6 (by img) (by decide) h16 h0
         (by rw [show (0 : Addr) = BitVec.ofNat 64 0 from rfl, eq_tk hy (by decide)]; simp [e])).trans
-        (srliR at_9c (by img) (by decide) rfl (by decide) h16)).trans
-        (addiR at_a0 (by img) (by decide) rfl (by decide) (by rw [Function.update_of_ne (by decide)]; exact h9))).trans
-        (jumpR at_a2 (by img) (by decide) (by decide)) |>.trans r) ?_) (by rw [hb]; omega)
+        (srliR at_ba (by img) (by decide) rfl (by decide) h16)).trans
+        (addiR at_be (by img) (by decide) rfl (by decide) (by rw [Function.update_of_ne (by decide)]; exact h9))).trans
+        (jumpR at_c0 (by img) (by decide) (by decide)) |>.trans r) ?_) (by rw [hb]; omega)
       intro x v hx
       by_cases a9 : x = 9
       · subst a9; simp only [Function.update_self, Option.some.injEq] at hx

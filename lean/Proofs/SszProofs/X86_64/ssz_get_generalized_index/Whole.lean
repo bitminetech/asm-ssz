@@ -84,7 +84,7 @@ theorem whole : ∃ trace f, Ssz.X86_64.Run e.link e.cpu trace f ∧ closes 0 tr
   obtain ⟨tr5, W, p5, l5, rp5, rsp5, m5, rax5, tx5, ret5, sv5⟩ := seg_tail h l4 rp4 rsp4 tx4 sl4
   have P := (((p1.append p2).append p3).append p4).append p5
   have rr : Ssz.X86_64.Run e.link W [(W.rip, retI)] (X86.step retI W) :=
-    one_run e.link 514 retI ret_listed W rp5 l5 tx5
+    one_run e.link 694 retI ret_listed W rp5 l5 tx5
   refine ⟨tr1 ++ tr2 ++ tr3 ++ tr4 ++ tr5 ++ [(W.rip, retI)], X86.step retI W, P.run.append rr, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_, ?_, ?_⟩
   · rw [closes_plain 0 _ _ P.plain]; rfl

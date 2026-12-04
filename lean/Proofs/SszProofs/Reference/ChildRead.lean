@@ -172,7 +172,12 @@ theorem slot_placeVar (D : Descriptor) (m : Memory) (j p b : Nat) (c : TypeNode)
     SlotValid D m j ⟨p, b, formPlace⟩ ∧ ∀ q, slotSpan D m j ⟨p, b, formPlace⟩ q →
       Within p 16 q ∨ Within (b + partOffset m p) (partUsed D m j (b + partOffset m p) (partCount m p)) q := by
   refine ⟨⟨node_lt hc, ?_, ?_, ?_⟩, ?_⟩
-  · simp [slotValue, hc, hs, hr]
+  · have hv : slotValue D m j ⟨p, b, formPlace⟩ = some x := by
+      unfold slotValue
+      simp only [hc, if_true]
+      rw [if_neg (by omega)]
+      exact hr
+    rw [hv]; rfl
   · simp [SlotAligned, hc, hs, hp, hb, ho]
   · simp only [SlotFits, hc, Option.getD_some, hs, if_true, ne_eq, not_true_eq_false, if_false]
     exact ⟨hf, Nat.le_of_lt hu, hu⟩

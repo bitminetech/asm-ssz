@@ -55,6 +55,21 @@ theorem awc_add1_z (x : BitVec 64) :
   simp only [BitVec.toNat_ofNat]
   omega
 
+theorem add2_usum (x : BitVec 64) :
+    (0#65 + ((2#64).zeroExtend 65 + x.zeroExtend 65)).toNat = x.toNat + 2 := by
+  have hx := x.isLt
+  simp only [BitVec.toNat_add, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
+  omega
+
+theorem awc_add2_z (x : BitVec 64) :
+    (AddWithCarry64 x 2#64 false).2.z = decide (x.toNat = 2 ^ 64 - 2) := by
+  simp only [AddWithCarry64, Bool.false_eq_true, ite_false]
+  apply decide_eq_decide.mpr
+  rw [← BitVec.toNat_inj, BitVec.truncate_eq_setWidth, BitVec.toNat_setWidth, add2_usum]
+  have hx := x.isLt
+  simp only [BitVec.toNat_ofNat]
+  omega
+
 theorem cond_cs (x y : BitVec 64) :
     ConditionHolds .CS (AddWithCarry64 x (~~~y) true).2 = decide (y.toNat ≤ x.toNat) := by
   rw [← awc_sub_c]; rfl
@@ -98,6 +113,14 @@ theorem cond_ne_add1 (x : BitVec 64) :
     ConditionHolds .NE (AddWithCarry64 x 1#64 false).2 = !decide (x.toNat = 2 ^ 64 - 1) := by
   rw [← awc_add1_z]; rfl
 
+theorem cond_eq_add1 (x : BitVec 64) :
+    ConditionHolds .EQ (AddWithCarry64 x 1#64 false).2 = decide (x.toNat = 2 ^ 64 - 1) := by
+  rw [← awc_add1_z]; rfl
+
+theorem cond_ne_add2 (x : BitVec 64) :
+    ConditionHolds .NE (AddWithCarry64 x 2#64 false).2 = !decide (x.toNat = 2 ^ 64 - 2) := by
+  rw [← awc_add2_z]; rfl
+
 theorem imm_ext (k : Nat) (h : k < 4096) : ((BitVec.ofNat 12 k).zeroExtend 64 : BitVec 64) = BitVec.ofNat 64 k := by
   apply BitVec.eq_of_toNat_eq
   simp only [BitVec.truncate_eq_setWidth, BitVec.toNat_setWidth, BitVec.toNat_ofNat]
@@ -111,6 +134,7 @@ theorem imm16_ext (k : Nat) (h : k < 65536) : ((BitVec.ofNat 16 k).zeroExtend 64
 theorem shift64_lsl0 (v : BitVec 64) : shift64 v .LSL 0 = v := by simp [shift64]
 
 theorem ubfm_lsl1 (d v : BitVec 64) : evalBitfield .W64 .UBFM d v 63 62 = v <<< 1 := rfl
+theorem ubfm_lsr1 (d v : BitVec 64) : evalBitfield .W64 .UBFM d v 1 63 = v >>> 1 := rfl
 theorem ubfm_lsr5 (d v : BitVec 64) : evalBitfield .W64 .UBFM d v 5 63 = v >>> 5 := rfl
 theorem ubfm_lsr8 (d v : BitVec 64) : evalBitfield .W64 .UBFM d v 8 63 = v >>> 8 := rfl
 

@@ -1,4 +1,5 @@
 import SszProofs.Reference.FrameMerkle
+import SszProofs.Reference.ChildPositions
 import SszReference.Contract.ssz_value_level
 import SszReference.Contract.ssz_child_level
 
@@ -158,16 +159,38 @@ theorem ref_frame {m m' : Memory} {a : Args} (he : entry m a) (ha : AgreeOn (rea
   rw [hl, hi]
   exact childLevel_frame (slotAgree he ha) he.2.1 he.2.2.2.2.2.2.1 he.2.2.2.2.2.2.2.1
 
-/-- A result stated at `m'` writes the reference values computed at `m`. -/
-theorem result_frame {m m' m'' : Memory} {a : Args} {st : Nat} (he : entry m a) (ha : AgreeOn (readable m a) m m')
-    (hr : result m' a st m'') :
+/-- A result stated at `m'` writes the reference values computed at `m`, at a gap and not. -/
+theorem result_frame_both {m m' m'' : Memory} {a : Args} {st : Nat} (he : entry m a)
+    (ha : AgreeOn (readable m a) m m') (hr : result m' a st m'') :
     let r := childLevel (D m a) m (L m a) (idx m a)
-    st = Status.OK ∧ HoldsLevel m'' a.child r.1 ∧ HoldsU64 m'' (a.level + 64) r.2.1 ∧
-      HoldsU64 m'' (a.level + 72) r.2.2 := by
+    (childGap (D m a) (L m a) (idx m a) = true →
+      st = Status.PATH_INTO_GAP ∧ (∀ p, Within a.child levelSize p → m'' p = m' p) ∧
+        HoldsU64 m'' (a.level + 64) r.2.1 ∧ HoldsU64 m'' (a.level + 72) r.2.2) ∧
+    (childGap (D m a) (L m a) (idx m a) = false →
+      st = Status.OK ∧ HoldsLevel m'' a.child r.1 ∧ HoldsU64 m'' (a.level + 64) r.2.1 ∧
+        HoldsU64 m'' (a.level + 72) r.2.2) := by
+  obtain ⟨hS, hl, hi⟩ := args_frame he ha
   have hr' := hr
   unfold result at hr'
-  rw [ref_frame he ha] at hr'
+  rw [ref_frame he ha, hl, hi, childGap_same hS] at hr'
   exact hr'
+
+/-- A result stated at `m'` writes the reference values computed at `m` (the leaf is not a gap). -/
+theorem result_frame {m m' m'' : Memory} {a : Args} {st : Nat} (he : entry m a) (ha : AgreeOn (readable m a) m m')
+    (hgap : childGap (D m a) (L m a) (idx m a) = false) (hr : result m' a st m'') :
+    let r := childLevel (D m a) m (L m a) (idx m a)
+    st = Status.OK ∧ HoldsLevel m'' a.child r.1 ∧ HoldsU64 m'' (a.level + 64) r.2.1 ∧
+      HoldsU64 m'' (a.level + 72) r.2.2 :=
+  (result_frame_both he ha hr).2 hgap
+
+/-- A result stated at `m'` at a gap: `PATH_INTO_GAP`, `child` not written, the walk fields as `m`. -/
+theorem result_frame_gap {m m' m'' : Memory} {a : Args} {st : Nat} (he : entry m a)
+    (ha : AgreeOn (readable m a) m m') (hgap : childGap (D m a) (L m a) (idx m a) = true)
+    (hr : result m' a st m'') :
+    let r := childLevel (D m a) m (L m a) (idx m a)
+    st = Status.PATH_INTO_GAP ∧ (∀ p, Within a.child levelSize p → m'' p = m' p) ∧
+      HoldsU64 m'' (a.level + 64) r.2.1 ∧ HoldsU64 m'' (a.level + 72) r.2.2 :=
+  (result_frame_both he ha hr).1 hgap
 
 end ChildLevelFrame
 
@@ -178,10 +201,79 @@ end ChildLevelFrame
 def calleeArgs (a : Ssz.Contract.ChildLevel.Args) (node slot : Nat) : Ssz.Contract.ValueLevel.Args :=
   ⟨a.ctx, node, slot, a.child, a.desc⟩
 
-/-- The content of `Ssz.RISCV64.ssz_child_level.CalleeFrame`, restated here. -/
+/-- The frame need of `ssz_child_level` at its call of `ssz_value_level`, for any child slot `c`
+that is valid, inside the parent's bytes, and whose level is the reference child. -/
+theorem calleeFrameSlot (m mc : Memory) (a : Ssz.Contract.ChildLevel.Args) (slot : Nat)
+    (changed : Address → Prop) (c : Nat × SlotRef) :
+    Ssz.Contract.ChildLevel.entry m a →
+    (∀ p, changed p → ¬sharedReads m a.ctx a.desc p ∧
+      ¬slotSpan (Ssz.Contract.ChildLevel.D m a) m a.node a.slot p ∧ ¬Within a.child levelSize p) →
+    (∀ p, ¬changed p → mc p = m p) →
+    (∀ p, Within slot 32 p → changed p) →
+    slot % 8 = 0 → Fits slot 32 →
+    SlotValid (Ssz.Contract.ChildLevel.D m a) m c.1 c.2 →
+    (∀ p, slotSpan (Ssz.Contract.ChildLevel.D m a) m c.1 c.2 p →
+      slotSpan (Ssz.Contract.ChildLevel.D m a) m a.node a.slot p) →
+    (childLevel (Ssz.Contract.ChildLevel.D m a) m (Ssz.Contract.ChildLevel.L m a)
+        (Ssz.Contract.ChildLevel.idx m a)).1 = valueLevel (Ssz.Contract.ChildLevel.D m a) m c.1 c.2 →
+    slotAt mc slot = c.2 →
+    let D := Ssz.Contract.ChildLevel.D m a
+    let b := calleeArgs a (D.nodeAddr c.1) slot
+    Ssz.Contract.ValueLevel.entry mc b ∧
+      valueLevel (Ssz.Contract.ValueLevel.D mc b) mc (Ssz.Contract.ValueLevel.nodeIndex mc b)
+          (Ssz.Contract.ValueLevel.slotRef mc b) =
+        (childLevel D m (Ssz.Contract.ChildLevel.L m a) (Ssz.Contract.ChildLevel.idx m a)).1 ∧
+      ∀ p, Ssz.Contract.ValueLevel.readable mc b p →
+        Ssz.Contract.ChildLevel.readable m a p ∨ Within slot 32 p := by
+  intro he hch hun hsl h8 hf hcv hcs hcl hslot
+  dsimp only
+  have hsh : AgreeOn (sharedReads m a.ctx a.desc) m mc := fun p hp => hun p fun hc => (hch p hc).1 hp
+  have hsp : AgreeOn (slotSpan (Ssz.Contract.ChildLevel.D m a) m a.node a.slot) m mc :=
+    fun p hp => hun p fun hc => (hch p hc).2.1 hp
+  obtain ⟨hx, hL, _, _, _, _, hmode, hk, hc8, hcf, _, _, hcS, _, hcV, _⟩ := he
+  have hA : SlotAgree m mc a.desc a.node a.slot := ⟨hx.1, hL.1, hsh.mono fun p hp => Or.inl hp, hsp⟩
+  have hC : SlotAgree m mc a.desc c.1 c.2 := hA.sub _ _ hcv hcs
+  have hS := hA.same
+  have hni : (descriptorAt mc a.desc).nodeIndex ((descriptorAt m a.desc).nodeAddr c.1) = c.1 := by
+    rw [nodeIndex_same hS, MerkleLevels.nodeIndex_nodeAddr]
+  have hni' : Ssz.Contract.ValueLevel.nodeIndex mc (calleeArgs a ((Ssz.Contract.ChildLevel.D m a).nodeAddr c.1) slot) =
+      c.1 := hni
+  have hsr : Ssz.Contract.ValueLevel.slotRef mc (calleeArgs a ((Ssz.Contract.ChildLevel.D m a).nodeAddr c.1) slot) =
+      c.2 := hslot
+  have hDc : Ssz.Contract.ValueLevel.D mc (calleeArgs a ((Ssz.Contract.ChildLevel.D m a).nodeAddr c.1) slot) =
+      descriptorAt mc a.desc := rfl
+  refine ⟨?_, ?_, ?_⟩
+  · refine ⟨context_frame hx hsh, ?_, h8, hf, ?_, hc8, hcf, ?_, ?_, ?_⟩
+    · show (descriptorAt mc a.desc).IsNodeAddr _
+      rw [isNodeAddr_same hS]
+      exact ⟨_, hcv.1, rfl⟩
+    · rw [hni', hsr, hDc]
+      exact slotValid_frame_at hC.valid hC.desc hC.slot hC.span
+    · exact (apartFromShared_frame hx.1 hx.2 hsh _ _).mpr hcS
+    · show Apart a.child levelSize slot 32
+      exact apart_of_disjoint hcf hf (by unfold levelSize; omega) (by omega) fun p hp hq => (hch p (hsl p hq)).2.2 hp
+    · rw [hni', hsr, hDc]
+      unfold ApartFromValue
+      rw [hC.slotSame.span]
+      exact fun p hp => hcV p (hcs p hp)
+  · rw [hni', hsr, hDc, valueLevel_frame hC]
+    exact hcl.symm
+  · intro p hp
+    rcases hp with hp | hp | hp
+    · left; left
+      change sharedReads mc a.ctx a.desc p at hp
+      rw [sharedReads_frame hx.1 hx.2 hsh] at hp; exact hp
+    · right; exact hp
+    · left; right; right; right
+      rw [hni', hsr, hDc, hC.slotSame.span] at hp
+      exact hcs p hp
+
+/-- The content of `Ssz.RISCV64.ssz_child_level.CalleeFrame`, restated here (the leaf is not a gap:
+at a gap `ssz_child_level` does not call `ssz_value_level`). -/
 def CalleeFrameStmt : Prop :=
   ∀ (m mc : Memory) (a : Ssz.Contract.ChildLevel.Args) (slot : Nat) (changed : Address → Prop),
     Ssz.Contract.ChildLevel.entry m a →
+    childGap (Ssz.Contract.ChildLevel.D m a) (Ssz.Contract.ChildLevel.L m a) (Ssz.Contract.ChildLevel.idx m a) = false →
     (∀ p, changed p → ¬sharedReads m a.ctx a.desc p ∧
       ¬slotSpan (Ssz.Contract.ChildLevel.D m a) m a.node a.slot p ∧ ¬Within a.child levelSize p) →
     (∀ p, ¬changed p → mc p = m p) →
@@ -199,57 +291,13 @@ def CalleeFrameStmt : Prop :=
         Ssz.Contract.ChildLevel.readable m a p ∨ Within slot 32 p
 
 theorem calleeFrame : CalleeFrameStmt := by
-  intro m mc a slot changed he hch hun hsl h8 hf
+  intro m mc a slot changed he hgap hch hun hsl h8 hf
   dsimp only
   intro hslot
-  -- The agreement of `mc` with `m` outside `changed`.
-  have hsh : AgreeOn (sharedReads m a.ctx a.desc) m mc := fun p hp => hun p fun hc => (hch p hc).1 hp
-  have hsp : AgreeOn (slotSpan (Ssz.Contract.ChildLevel.D m a) m a.node a.slot) m mc :=
-    fun p hp => hun p fun hc => (hch p hc).2.1 hp
-  obtain ⟨hx, hL, _, _, _, _, hmode, hk, hc8, hcf, _, _, hcS, _, hcV, _⟩ := he
-  have hA : SlotAgree m mc a.desc a.node a.slot := ⟨hx.1, hL.1, hsh.mono fun p hp => Or.inl hp, hsp⟩
-  generalize hD : Ssz.Contract.ChildLevel.D m a = D at *
-  have hDe : D = descriptorAt m a.desc := hD.symm
-  subst hDe
-  generalize Ssz.Contract.ChildLevel.L m a = L at *
-  generalize Ssz.Contract.ChildLevel.idx m a = k at *
-  obtain ⟨hcl, hcv, hcs⟩ := ChildMain.child_slot m a.desc a.node a.slot L k hx.1 hL hmode hk
-  have hC : SlotAgree m mc a.desc (childSlot (descriptorAt m a.desc) m L k).1
-      (childSlot (descriptorAt m a.desc) m L k).2 := hA.sub _ _ hcv hcs
-  have hS := hA.same
-  have hni : (descriptorAt mc a.desc).nodeIndex ((descriptorAt m a.desc).nodeAddr
-      (childSlot (descriptorAt m a.desc) m L k).1) = (childSlot (descriptorAt m a.desc) m L k).1 := by
-    rw [nodeIndex_same hS, MerkleLevels.nodeIndex_nodeAddr]
-  have hni' : Ssz.Contract.ValueLevel.nodeIndex mc (calleeArgs a ((descriptorAt m a.desc).nodeAddr
-      (childSlot (descriptorAt m a.desc) m L k).1) slot) = (childSlot (descriptorAt m a.desc) m L k).1 := hni
-  have hsr : Ssz.Contract.ValueLevel.slotRef mc (calleeArgs a ((descriptorAt m a.desc).nodeAddr
-      (childSlot (descriptorAt m a.desc) m L k).1) slot) = (childSlot (descriptorAt m a.desc) m L k).2 := hslot
-  have hDc : Ssz.Contract.ValueLevel.D mc (calleeArgs a ((descriptorAt m a.desc).nodeAddr
-      (childSlot (descriptorAt m a.desc) m L k).1) slot) = descriptorAt mc a.desc := rfl
-  refine ⟨?_, ?_, ?_⟩
-  · -- The callee's entry.
-    refine ⟨context_frame hx hsh, ?_, h8, hf, ?_, hc8, hcf, ?_, ?_, ?_⟩
-    · show (descriptorAt mc a.desc).IsNodeAddr _
-      rw [isNodeAddr_same hS]
-      exact ⟨_, hcv.1, rfl⟩
-    · rw [hni', hsr, hDc]
-      exact slotValid_frame_at hC.valid hC.desc hC.slot hC.span
-    · exact (apartFromShared_frame hx.1 hx.2 hsh _ _).mpr hcS
-    · show Apart a.child levelSize slot 32
-      exact apart_of_disjoint hcf hf (by unfold levelSize; omega) (by omega) fun p hp hq => (hch p (hsl p hq)).2.2 hp
-    · rw [hni', hsr, hDc]
-      unfold ApartFromValue
-      rw [hC.slotSame.span]
-      exact ChildMain.child_apart m a.desc a.node a.slot L k hx.1 hL hmode hk _ _ hcV
-  · rw [hni', hsr, hDc, valueLevel_frame hC, hcl]
-  · intro p hp
-    rcases hp with hp | hp | hp
-    · left; left
-      change sharedReads mc a.ctx a.desc p at hp
-      rw [sharedReads_frame hx.1 hx.2 hsh] at hp; exact hp
-    · right; exact hp
-    · left; right; right; right
-      rw [hni', hsr, hDc, hC.slotSame.span] at hp
-      exact hcs p hp
+  have he0 := he
+  obtain ⟨hx, hL, _, _, _, _, hmode, hk, _⟩ := he
+  obtain ⟨hcl, hcv, hcs⟩ := Ssz.Proofs.Reference.ChildPositions.child_slot_any m a.desc a.node a.slot _ _ hx.1 hL
+    hmode hk hgap
+  exact calleeFrameSlot m mc a slot changed _ he0 hch hun hsl h8 hf hcv hcs hcl hslot
 
 end Ssz.Proofs.Reference.Frame

@@ -100,27 +100,35 @@ theorem var_vf (D : Descriptor) (hN : AllValid D) (i : Nat) (n : TypeNode) (hn :
   · refine ⟨?_, fun _ => ?_⟩ <;>
     · have key : x.valueFixed = 24 := by
         rw [if_neg k9] at hx'
-        split at hx'
-        · cases hx'; simp [Builder.finish] at hss
-        split at hx'
-        · split at hx'
-          · cases hx'; simp only [Builder.finish] at hss ⊢; rw [if_neg (by omega)]; rfl
-          · cases hx'
-        split at hx'
-        · cases hx'; simp only [Builder.finish] at hss ⊢; rw [if_neg (by omega)]; rfl
-        split at hx'
-        · cases hx'; rfl
-        split at hx'
-        · cases hx'; simp only [Builder.finish] at hss ⊢; rw [if_neg (by omega)]; rfl
-        split at hx'
-        · cases hx'; rfl
-        split at hx'
-        · simp only [bind, Option.bind_eq_some_iff] at hx'
-          obtain ⟨en, _, e, _, hx'⟩ := hx'
+        by_cases b1 : n.kind = kindBoolean
+        · rw [if_pos b1] at hx'; cases hx'; simp only [Builder.finish] at hss; omega
+        rw [if_neg b1] at hx'
+        by_cases b2 : n.kind = kindUint
+        · rw [if_pos b2] at hx'
           split at hx'
           · cases hx'; simp only [Builder.finish] at hss ⊢; rw [if_neg (by omega)]; rfl
-          · cases hx'; rfl
-        · cases hx'
+          · cases hx'
+        rw [if_neg b2] at hx'
+        by_cases b3 : n.kind = kindByteVector
+        · rw [if_pos b3] at hx'; cases hx'; simp only [Builder.finish] at hss ⊢; rw [if_neg (by omega)]; rfl
+        rw [if_neg b3] at hx'
+        by_cases b4 : n.kind = kindByteList
+        · rw [if_pos b4] at hx'; cases hx'; rfl
+        rw [if_neg b4] at hx'
+        by_cases b5 : n.kind = kindBitVector
+        · rw [if_pos b5] at hx'; cases hx'; simp only [Builder.finish] at hss ⊢; rw [if_neg (by omega)]; rfl
+        rw [if_neg b5] at hx'
+        by_cases b6 : n.kind = kindBitList
+        · rw [if_pos b6] at hx'; cases hx'; rfl
+        rw [if_neg b6] at hx'
+        by_cases b7 : n.kind = kindVector ∨ n.kind = kindList
+        · rw [if_pos b7] at hx'
+          simp only [bind, Option.bind_eq_some_iff] at hx'
+          obtain ⟨en, _, e, _, hx'⟩ := hx'
+          by_cases b8 : n.kind = kindVector ∧ e.ssz ≠ 0
+          · rw [if_pos b8] at hx'; cases hx'; simp only [Builder.finish] at hss ⊢; rw [if_neg (by omega)]; rfl
+          · rw [if_neg b8] at hx'; cases hx'; rfl
+        · rw [if_neg b7] at hx'; cases hx'
       omega
 
 /-- A fixed-size bit vector holds ceil(length / 8) bytes in place. -/

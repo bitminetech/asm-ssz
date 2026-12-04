@@ -11,6 +11,8 @@ import Registered.X86_64.ssz_level_root.Statement
 import Registered.X86_64.ssz_level_root.Axioms
 import Registered.X86_64.ssz_subtree_root.Statement
 import Registered.X86_64.ssz_subtree_root.Axioms
+import Registered.X86_64.ssz_active_fields_word.Statement
+import Registered.X86_64.ssz_active_fields_word.Axioms
 import Registered.X86_64.ssz_hash_tree_root.Statement
 import Registered.X86_64.ssz_hash_tree_root.Axioms
 import Registered.X86_64.ssz_get_generalized_index.Statement

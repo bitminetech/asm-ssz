@@ -140,8 +140,10 @@ theorem level_step (D : Descriptor) (m : Memory) (L : Level) (d : Desc) (v : Val
     obtain ⟨h1, rfl⟩ := hmix
     rw [if_pos (show L.mixin ≠ mixinNone by rw [h1]; decide)]
     simp only
+    have hw : walkMixinWord D L = lengthWord L.length := by
+      unfold walkMixinWord; rw [if_pos (show L.mixin = mixinLength from h1)]
     have hb : gindexBit j (t - 1) = turnRight j (t - 1) := rfl
-    rw [hb]
+    rw [hb, hw]
     split
     · split
       · rfl

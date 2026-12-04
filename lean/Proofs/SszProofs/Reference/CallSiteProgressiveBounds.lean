@@ -20,7 +20,12 @@ address included; ARM64 and RISC-V: `ENTER n` takes 96 + n bytes, x86-64: 64 + n
   `root → active_fields_word`, `prog → sub`, `prog → hash`, `sub → leaf`, `sub → hash`,
   `leaf → child_level`, `leaf → root` (a child of smaller nesting), and `leaf_own`;
 - `*_le_contract`: for `ℓ ≤ 12` each bound is at most the contracts' `stackBound`
-  (`recursiveStack`).
+  (`recursiveStack`);
+- step bounds (`StepConstsP`, `rootStepsP`, `progStepsP`, `subStepsP`, `leafStepsP`): the shape of
+  `CallSite.Bounds.rootSteps` for the cycle with `ssz_progressive_root`, with the inequalities
+  `steps_root_sub`, `steps_root_prog`, `steps_prog_sub`, `steps_sub_leaf`, `steps_leaf_root`,
+  `steps_leaf_packed` (each call's own steps plus the callee's bound at most the caller's bound) and
+  the monotonicity in the nesting.
 -/
 namespace Ssz.Proofs.Reference.CallSite.ProgressiveBounds
 
@@ -154,5 +159,120 @@ theorem leafStack_le_contract (hl : l ≤ Builder.maxLevels) : leafStack isa l �
   have := subStack_le_contract isa hl; unfold leafStack; omega
 
 end
+
+/-! ## Step bounds -/
+
+/-- Per-ISA step constants. `root`, `prog`, `sub`, `leaf`: the instructions of each function outside its
+callees and loops (generous); `loop`: per leaf turn of `ssz_subtree_root` outside its callees; `packed`:
+a packed leaf; `hash`: per hash call of a loop outside the callee; `spine`: per spine level of
+`ssz_progressive_root` outside its callees; `hp`, `cl`, `af`: the step bounds of `ssz_hash_pair`,
+`ssz_child_level` and `ssz_active_fields_word`. -/
+structure StepConstsP where
+  root : Nat
+  prog : Nat
+  sub : Nat
+  leaf : Nat
+  loop : Nat
+  packed : Nat
+  hash : Nat
+  spine : Nat
+  hp : Nat
+  cl : Nat
+  af : Nat
+
+/-- `ssz_subtree_root`: at most `K` leaf turns, `K` merges and 64 closing hashes, a leaf costing `leafB`. -/
+def subBody (c : StepConstsP) (K leafB : Nat) : Nat :=
+  c.sub + K * (leafB + c.loop) + (K + 64) * (c.hp + c.hash)
+
+/-- `ssz_progressive_root`: at most 33 spine levels, each with one `ssz_subtree_root` call and one
+`ssz_hash_pair` call. -/
+def progBody (c : StepConstsP) (K leafB : Nat) : Nat :=
+  c.prog + 33 * (c.spine + subBody c K leafB + c.hp + c.hash)
+
+/-- `ssz_level_root` at nesting `l`: its own steps, the mix-in (`hp`, `af`), and both of its callees
+`ssz_subtree_root` (below depth 64) and `ssz_progressive_root` (at depth 64), summed. -/
+def rootStepsP (c : StepConstsP) (K : Nat) : Nat → Nat
+  | 0 => c.root + c.hp + c.af + subBody c K (c.leaf + c.packed) + progBody c K (c.leaf + c.packed)
+  | l + 1 => c.root + c.hp + c.af + subBody c K (c.leaf + c.packed + c.cl + rootStepsP c K l) +
+      progBody c K (c.leaf + c.packed + c.cl + rootStepsP c K l)
+
+def leafStepsP (c : StepConstsP) (K : Nat) : Nat → Nat
+  | 0 => c.leaf + c.packed
+  | l + 1 => c.leaf + c.packed + c.cl + rootStepsP c K l
+
+def subStepsP (c : StepConstsP) (K l : Nat) : Nat := subBody c K (leafStepsP c K l)
+
+def progStepsP (c : StepConstsP) (K l : Nat) : Nat := progBody c K (leafStepsP c K l)
+
+theorem rootStepsP_eq (c : StepConstsP) (K l : Nat) :
+    rootStepsP c K l = c.root + c.hp + c.af + subStepsP c K l + progStepsP c K l := by
+  cases l <;> rfl
+
+/-- `ssz_level_root` → `ssz_subtree_root` (a level below depth 64), with the mix-in. -/
+theorem steps_root_sub (c : StepConstsP) (K l : Nat) : c.root + c.hp + c.af + subStepsP c K l ≤ rootStepsP c K l := by
+  rw [rootStepsP_eq]; omega
+
+/-- `ssz_level_root` → `ssz_progressive_root` (depth 64), with the mix-in. -/
+theorem steps_root_prog (c : StepConstsP) (K l : Nat) : c.root + c.hp + c.af + progStepsP c K l ≤ rootStepsP c K l := by
+  rw [rootStepsP_eq]; omega
+
+/-- `ssz_progressive_root` → `ssz_subtree_root`, one spine level (its own steps, the closing hash). -/
+theorem steps_prog_sub (c : StepConstsP) (K l : Nat) :
+    c.prog + (c.spine + c.hp + c.hash) + subStepsP c K l ≤ progStepsP c K l := by
+  unfold progStepsP progBody subStepsP; omega
+
+/-- `ssz_subtree_root` → `ssz_level_leaf`. -/
+theorem steps_sub_leaf (c : StepConstsP) (K l : Nat) :
+    c.sub + K * (leafStepsP c K l + c.loop) ≤ subStepsP c K l := by
+  unfold subStepsP subBody; omega
+
+/-- `ssz_level_leaf` → `ssz_level_root` of a child with one level less. -/
+theorem steps_leaf_root (c : StepConstsP) (K l : Nat) :
+    c.leaf + c.cl + rootStepsP c K l ≤ leafStepsP c K (l + 1) := by
+  simp only [leafStepsP]; omega
+
+theorem steps_leaf_packed (c : StepConstsP) (K l : Nat) : c.leaf + c.packed ≤ leafStepsP c K l := by
+  cases l <;> simp only [leafStepsP] <;> omega
+
+theorem subBody_mono (c : StepConstsP) (K : Nat) {b b' : Nat} (h : b ≤ b') : subBody c K b ≤ subBody c K b' := by
+  unfold subBody
+  have := Nat.mul_le_mul_left K (show b + c.loop ≤ b' + c.loop by omega)
+  omega
+
+theorem progBody_mono (c : StepConstsP) (K : Nat) {b b' : Nat} (h : b ≤ b') : progBody c K b ≤ progBody c K b' := by
+  unfold progBody
+  have := subBody_mono c K h
+  omega
+
+theorem rootStepsP_mono (c : StepConstsP) (K : Nat) : ∀ l, rootStepsP c K l ≤ rootStepsP c K (l + 1)
+  | 0 => by
+    show rootStepsP c K 0 ≤ rootStepsP c K 1
+    have h1 := subBody_mono c K (show c.leaf + c.packed ≤ c.leaf + c.packed + c.cl + rootStepsP c K 0 by omega)
+    have h2 := progBody_mono c K (show c.leaf + c.packed ≤ c.leaf + c.packed + c.cl + rootStepsP c K 0 by omega)
+    have e1 : rootStepsP c K 0 = c.root + c.hp + c.af + subBody c K (c.leaf + c.packed) +
+      progBody c K (c.leaf + c.packed) := rfl
+    have e2 : rootStepsP c K 1 = c.root + c.hp + c.af + subBody c K (c.leaf + c.packed + c.cl + rootStepsP c K 0) +
+      progBody c K (c.leaf + c.packed + c.cl + rootStepsP c K 0) := rfl
+    omega
+  | l + 1 => by
+    have ih := rootStepsP_mono c K l
+    have h1 := subBody_mono c K (show c.leaf + c.packed + c.cl + rootStepsP c K l ≤
+      c.leaf + c.packed + c.cl + rootStepsP c K (l + 1) by omega)
+    have h2 := progBody_mono c K (show c.leaf + c.packed + c.cl + rootStepsP c K l ≤
+      c.leaf + c.packed + c.cl + rootStepsP c K (l + 1) by omega)
+    have e1 : rootStepsP c K (l + 1) = c.root + c.hp + c.af +
+      subBody c K (c.leaf + c.packed + c.cl + rootStepsP c K l) +
+      progBody c K (c.leaf + c.packed + c.cl + rootStepsP c K l) := rfl
+    have e2 : rootStepsP c K (l + 1 + 1) = c.root + c.hp + c.af +
+      subBody c K (c.leaf + c.packed + c.cl + rootStepsP c K (l + 1)) +
+      progBody c K (c.leaf + c.packed + c.cl + rootStepsP c K (l + 1)) := rfl
+    omega
+
+theorem leafStepsP_mono (c : StepConstsP) (K : Nat) : ∀ l, leafStepsP c K l ≤ leafStepsP c K (l + 1)
+  | 0 => by simp only [leafStepsP]; omega
+  | l + 1 => by
+    have := rootStepsP_mono c K l
+    show c.leaf + c.packed + c.cl + rootStepsP c K l ≤ c.leaf + c.packed + c.cl + rootStepsP c K (l + 1)
+    omega
 
 end Ssz.Proofs.Reference.CallSite.ProgressiveBounds

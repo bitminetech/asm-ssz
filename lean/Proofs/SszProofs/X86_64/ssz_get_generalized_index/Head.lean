@@ -25,9 +25,9 @@ theorem add0 (x : Val) : x + 0 = x := BitVec.add_zero x
 
 def ldStep : Instr := ⟨.mov .q (.reg .r10) (.mem {base := some .r15, index := some .rbp, scale := .s8, disp := 0}), 4⟩
 theorem h2a_listed : listed gi 83 [ldStep] = true := by decide +kernel
-theorem h2b_listed : listed gi 87 [testR .r9, jc .ne 0x16c 6] = true := by decide +kernel
+theorem h2b_listed : listed gi 87 [testR .r9, jc .ne 0x220 6] = true := by decide +kernel
 theorem h3a_listed : listed gi 96 [ld .r11 .r14 0 3] = true := by decide +kernel
-theorem h3b_listed : listed gi 99 [cmpI .r11 2, jc .be 0x15f 6] = true := by decide +kernel
+theorem h3b_listed : listed gi 99 [cmpI .r11 2, jc .be 0x213 6] = true := by decide +kernel
 
 section
 variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
@@ -35,9 +35,9 @@ include h
 
 /-- Label 1 with `k` at the step count: to label 90. -/
 theorem seg_done {k : Nat} {s : Cpu} (c : Com e m a k s) (pc : s.rip = pcAt e.link 74) (hk : k = cnt m a) :
-    ∃ tr t, Piece e s t tr [] 2 ∧ t.rip = pcAt e.link 441 ∧ t.regs = s.regs ∧ t.mem = s.mem ∧ t.ms = none := by
+    ∃ tr t, Piece e s t tr [] 2 ∧ t.rip = pcAt e.link 621 ∧ t.regs = s.regs ∧ t.mem = s.mem ∧ t.ms = none := by
   have room := h.room.1
-  obtain ⟨tr, p⟩ := flag_jump e room h.adm.valid 74 (cmpR .rbp .rbx) .ae 0x166 6 head_listed 441 (by decide)
+  obtain ⟨tr, p⟩ := flag_jump e room h.adm.valid 74 (cmpR .rbp .rbx) .ae 0x21a 6 head_listed 621 (by decide)
     (by decide +kernel) s pc c.live (c.text h) c.rsp rfl rfl _ _ (cmpRegReg_step s c.live .rbp .rbx 3)
   refine ⟨tr, _, p, ?_, rfl, rfl, c.live⟩
   simp only [ae_sub, c.rbp, c.rbx, hk]
@@ -47,7 +47,7 @@ theorem seg_done {k : Nat} {s : Cpu} (c : Com e m a k s) (pc : s.rip = pcAt e.li
 theorem seg_head {k : Nat} {s : Cpu} (c : Com e m a k s) (pc : s.rip = pcAt e.link 74) (hk : k < cnt m a) :
     ∃ tr t, Piece e s t tr [] 2 ∧ t.rip = pcAt e.link 83 ∧ t.regs = s.regs ∧ t.mem = s.mem ∧ t.ms = none := by
   have room := h.room.1
-  obtain ⟨tr, p⟩ := flag_jump e room h.adm.valid 74 (cmpR .rbp .rbx) .ae 0x166 6 head_listed 441 (by decide)
+  obtain ⟨tr, p⟩ := flag_jump e room h.adm.valid 74 (cmpR .rbp .rbx) .ae 0x21a 6 head_listed 621 (by decide)
     (by decide +kernel) s pc c.live (c.text h) c.rsp rfl rfl _ _ (cmpRegReg_step s c.live .rbp .rbx 3)
   refine ⟨tr, _, p, ?_, rfl, rfl, c.live⟩
   have hc := u64_lt m (a.path + 16)
@@ -64,7 +64,7 @@ theorem listed_cons {j : Nat} {i : Instr} {rest : List Instr} (hl : listed gi j 
 /-- Offset 83: load step `k`, test the packed flag. -/
 theorem seg_h2 {k : Nat} {u : Cpu} (c : Com e m a k u) (pc : u.rip = pcAt e.link 83) (hk : k < cnt m a) (p : Bool)
     (r9 : u.regs.get .r9 = nv (if p then 1 else 0)) :
-    ∃ tr t, Piece e u t tr [rd (stepsBase m a + 8 * k)] 3 ∧ t.rip = (if p then pcAt e.link 460 else pcAt e.link 96) ∧
+    ∃ tr t, Piece e u t tr [rd (stepsBase m a + 8 * k)] 3 ∧ t.rip = (if p then pcAt e.link 640 else pcAt e.link 96) ∧
       t.regs = u.regs.set .r10 (nv (stepAt m a k)) ∧ t.mem = u.mem ∧ t.ms = none := by
   have room := h.room.1
   have addr : u.regs.get .r15 + u.regs.get .rbp * 8 = nv (stepsBase m a + 8 * k) := by
@@ -80,7 +80,7 @@ theorem seg_h2 {k : Nat} {u : Cpu} (c : Com e m a k u) (pc : u.rip = pcAt e.link
   have f_mem : (X86.step ldStep u).mem = u.mem := by rw [e1]
   have f_text : TextLoaded e.link (X86.step ldStep u).mem := by rw [f_mem]; exact c.text h
   generalize X86.step ldStep u = u1 at p1 f_rip f_live f_text f_rsp f_regs f_mem
-  obtain ⟨tr2, t2, p2, g2, m2, l2, r2⟩ := flag_jump' e room h.adm.valid 87 (testR .r9) .ne 0x16c 6 h2b_listed 460
+  obtain ⟨tr2, t2, p2, g2, m2, l2, r2⟩ := flag_jump' e room h.adm.valid 87 (testR .r9) .ne 0x220 6 h2b_listed 640
     (by decide) (by decide +kernel) u1 f_rip f_live f_text f_rsp rfl rfl _ _ (testRR_step u1 f_live .r9 3)
   have acc : accessOf (testR .r9) u1 = [] := by
     simp [accessOf, testR, Crypto.X86_64.dataAccesses, Crypto.X86_64.operandAccess]
@@ -94,7 +94,7 @@ theorem seg_h2 {k : Nat} {u : Cpu} (c : Com e m a k u) (pc : u.rip = pcAt e.link
 theorem seg_h3 {k : Nat} {u : Cpu} (c : Com e m a k u) (pc : u.rip = pcAt e.link 96) (i : Nat)
     (hi : i < (dOf m a).nodesCount) (r14 : u.regs.get .r14 = nv ((dOf m a).nodeAddr i)) :
     ∃ tr t, Piece e u t tr [rd ((dOf m a).nodeAddr i)] 3 ∧
-      t.rip = (if (nodeRec (dOf m a) i).kind ≤ kindBoolean then pcAt e.link 460 else pcAt e.link 109) ∧
+      t.rip = (if (nodeRec (dOf m a) i).kind ≤ kindBoolean then pcAt e.link 640 else pcAt e.link 109) ∧
       t.regs = u.regs.set .r11 (nv (nodeRec (dOf m a) i).kind) ∧ t.mem = u.mem ∧ t.ms = none := by
   have room := h.room.1
   have rdk : u.mem.readSize .q (u.regs.get .r14 + 0) = nv (nodeRec (dOf m a) i).kind := by
@@ -114,7 +114,7 @@ theorem seg_h3 {k : Nat} {u : Cpu} (c : Com e m a k u) (pc : u.rip = pcAt e.link
   have f_mem : (X86.step (ld .r11 .r14 0 3) u).mem = u.mem := by rw [e1]
   have f_text : TextLoaded e.link (X86.step (ld .r11 .r14 0 3) u).mem := by rw [f_mem]; exact c.text h
   generalize X86.step (ld .r11 .r14 0 3) u = u1 at p1 f_rip f_live f_text f_rsp f_regs f_mem
-  obtain ⟨tr2, t2, p2, g2, m2, l2, r2⟩ := flag_jump' e room h.adm.valid 99 (cmpI .r11 2) .be 0x15f 6 h3b_listed 460
+  obtain ⟨tr2, t2, p2, g2, m2, l2, r2⟩ := flag_jump' e room h.adm.valid 99 (cmpI .r11 2) .be 0x213 6 h3b_listed 640
     (by decide) (by decide +kernel) u1 f_rip f_live f_text f_rsp rfl rfl _ _ (cmpRegImm_step u1 f_live .r11 2 4)
   have acc : accessOf (cmpI .r11 2) u1 = [] := by
     simp [accessOf, cmpI, Crypto.X86_64.dataAccesses, Crypto.X86_64.operandAccess]

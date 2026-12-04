@@ -81,7 +81,8 @@ theorem seq_turn (D : Descriptor) (hN : AllValid D) (st : GState) (A s : Nat) (l
     have := Nat.mul_le_mul_left s hw32
     omega
   rw [hsw] at hleaf
-  obtain ⟨en', e, hen', he, hch⟩ := node_seq hv hn k7
+  obtain ⟨en', e, hen', he, hch'⟩ := node_seq hv hn k7
+  have hch := hch' hsp
   rw [hen] at hen'; cases hen'
   have hchunks : n.chunks = (n.length * ed.itemLength + 31) / 32 := by
     rw [hch]

@@ -52,6 +52,9 @@ theorem a_sub (a b : Val) (f : Flags) : Cc.a.eval (Flags.sub .q a b f) = decide 
   · have : a.toNat ≠ b.toNat := fun e => h (BitVec.eq_of_toNat_eq e)
     by_cases h2 : a.toNat < b.toNat <;> simp [h, h2] <;> omega
 
+theorem b_sub (a b : Val) (f : Flags) : Cc.b.eval (Flags.sub .q a b f) = decide (a.toNat < b.toNat) := by
+  simp only [Cc.eval, sub_cf]
+
 theorem logic_zf (v : Val) (af : Bool) (f : Flags) : (Flags.logic .q v af f).zf = decide (v = 0) := by
   simp only [Flags.logic, Flags.fromResult, Value.isZero, Value.trunc, and_mask_q]
   rw [Bool.eq_iff_iff]; simp

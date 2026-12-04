@@ -47,7 +47,7 @@ def perms (p : BitVec 64) : Option Perm :=
 def mem : Arm64.Memory := Memory.ofFn bytes perms
 
 def state : State :=
-  (((({ mem := mem, pc := base + BitVec.ofNat 64 2000, sp := BitVec.ofNat 64 (0x300000 : Nat) } : State).writeReg64
+  (((({ mem := mem, pc := base + BitVec.ofNat 64 2544, sp := BitVec.ofNat 64 (0x300000 : Nat) } : State).writeReg64
     (x 0) (BitVec.ofNat 64 (0x200000 : Nat))).writeReg64 (x 1) (BitVec.ofNat 64 (0x200100 : Nat))).writeReg64 (x 2)
     (BitVec.ofNat 64 (0x200200 : Nat))).writeReg64 (x 30) (BitVec.ofNat 64 (0x400000 : Nat))
 

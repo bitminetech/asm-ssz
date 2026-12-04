@@ -47,6 +47,7 @@ theorem tr20_congr {base S L N C R kind E esz ekd esz' ekd' Ch FA FA' : BitVec 6
   by_cases k6 : kind = 6#64
   · simp only [if_neg k9, if_neg k4, if_pos k6]
   rw [tr30_congr (h k9 k4 k6)]
+  simp only [if_neg k9]
 
 theorem trV_congr {base S L N C SL p form kind ssz E esz ekd esz' ekd' Ch FA FA' : BitVec 64}
     (hn : form ≠ 0#64 → kind ≠ 9#64 → kind ≠ 4#64 → kind ≠ 6#64 → Q30 esz ekd esz' ekd')

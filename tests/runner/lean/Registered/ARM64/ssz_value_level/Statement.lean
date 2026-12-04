@@ -11,7 +11,7 @@ namespace SszRegistered.ARM64.ssz_value_level
 
 /-- The expected machine: the shared ARM64 contract machine of the built image. -/
 abbrev machine : Ssz.Contract.Machine Ssz.Contract.ValueLevel.Args :=
-  Ssz.ARM64.Contract.machine Ssz.Contract.ValueLevel.spec 4832 (fun (a : Ssz.Contract.ValueLevel.Args) => [a.ctx, a.node, a.slot, a.level])
+  Ssz.ARM64.Contract.machine Ssz.Contract.ValueLevel.spec 128 (fun (a : Ssz.Contract.ValueLevel.Args) => [a.ctx, a.node, a.slot, a.level])
 
 /-- `equal`: the contract `Ssz.Contract.ValueLevel.spec`, with the registered instruction bound. -/
 example : Ssz.Contract.ValueLevel.spec.Equal .arm64 Ssz.ARM64.ssz_value_level.stepBound machine :=
@@ -26,6 +26,6 @@ example : ∃ e m a, Ssz.Contract.ValueLevel.spec.entry m a ∧ machine.admissib
   Ssz.ARM64.ssz_value_level.Example.nonvacuous
 
 /-- A fact that ties the machine to the built image. -/
-example : (Ssz.ARM64.findFunction? "ssz_value_level").map (·.offset) = some 4832 := by decide
+example : (Ssz.ARM64.findFunction? "ssz_value_level").map (·.offset) = some 128 := by decide
 
 end SszRegistered.ARM64.ssz_value_level

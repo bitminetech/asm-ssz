@@ -51,7 +51,7 @@ def Corr (D : Descriptor) (k : Nat) : Out → GOut → Prop
   | .next l, .next st => LRel D l st (k + 1)
   | .done l, .stop st => MRel l.x1 l.x15 st.index st.over ∧ st.index < 2 ^ 64
   | .fail o, .fail c => failStatus o = BitVec.ofNat 64 c ∧ c < 2 ^ 64 ∧
-    (o = 2436 ∨ o = 2444 ∨ o = 2452 ∨ o = 2460 ∨ o = 2468)
+    (o = 3320 ∨ o = 3328 ∨ o = 3336 ∨ o = 3344 ∨ o = 3352)
   | _, _ => False
 
 theorem u64_lt (m : Crypto.Baseline.Memory) (a : Nat) : u64At m a < 2 ^ 64 := Ssz.Proofs.Reference.MerklePacked.readLE_lt m 8 a
@@ -339,8 +339,8 @@ theorem pos_sim (w : W m d path rd K) {st : GState} {n : TypeNode} (hp : st.pack
   have hlen : n.length < 2 ^ 64 := by rw [← hnr]; exact len_lt _ _
   have hkind : n.kind < 2 ^ 64 := by omega
   have hdle : treeDepth n.chunks ≤ 64 := by rw [← hnr]; exact Ssz.Proofs.Reference.GindexTurn.depth_le _ _
-  have pre_ok : LoadsOk m d path [R 2144 (l.x11 + 56#64), P 2148, P 2152, P 2156, P 2160, P 2164,
-      R 2168 (l.x11 + 8#64), P 2172, P 2176] := by
+  have pre_ok : LoadsOk m d path [R 2720 (l.x11 + 56#64), P 2732, P 2736, P 2740, P 2744, P 2748,
+      R 2752 (l.x11 + 8#64), P 2756, P 2760] := by
     rw [a56, a8]
     exact loadsOk_cons_R (node_rd w hlt 56 (by decide)) (loadsOk_cons_P (loadsOk_cons_P (loadsOk_cons_P
       (loadsOk_cons_P (loadsOk_cons_P (loadsOk_cons_R (node_rd w hlt 8 (by decide))

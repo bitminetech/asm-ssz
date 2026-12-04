@@ -55,8 +55,8 @@ theorem KOk.keep {r r' : BitVec 5 → BitVec 64} {K : Kc} (h : KOk r K) (k : Kee
 def Lands (C : Ctx) (r : BitVec 5 → BitVec 64) (s : State) (res : List MEv × Out) : Prop :=
   ∃ t r' p', Seg C.base C.sha C.ret s t (evs C res.1) ∧ Keep r r' ∧
     match res.2 with
-    | .next l => St C 2056 r' p' t ∧ Live r' l
-    | .done l => St C 2420 r' p' t ∧ Live r' l
+    | .next l => St C 2600 r' p' t ∧ Live r' l
+    | .done l => St C 3304 r' p' t ∧ Live r' l
     | .fail o => St C o r' p' t
 
 theorem evs_append (C : Ctx) (a b : List MEv) : evs C (a ++ b) = evs C a ++ evs C b := List.map_append

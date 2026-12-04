@@ -172,11 +172,7 @@ theorem walkOf_after {m m'' : Memory} {D : Descriptor} {i : Nat} {s : SlotRef} {
       have e2 := (levelOf_shape hL).2.1
       refine Or.inr ⟨by rw [← e1]; exact hv, k, by rw [← e2]; exact hk, ?_⟩
       rcases hL.2 with h | ⟨_, _, _, h⟩ <;> subst h <;> rfl
-    · have h2 : (childLevel D m L k).2 = (L.walkI, L.walkV) := by
-        unfold childLevel
-        by_cases h1 : L.mode = modeFixed
-        · rw [if_pos h1]
-        · rw [if_neg h1, if_neg hv]
+    · have h2 : (childLevel D m L k).2 = (L.walkI, L.walkV) := ChildSlot.childLevel_walk_ne D m L k hv
       rw [h2]
       exact hL.2
 

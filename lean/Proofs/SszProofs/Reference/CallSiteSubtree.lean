@@ -140,7 +140,7 @@ theorem levelLeaf_call (he : Ssz.Contract.SubtreeRoot.entry m a) (hs : LeafSetup
     · rw [hmode]
       intro hm
       have hws : workSize m' lw = lws := (hlwS hm).2
-      have hcw := ChildShape.child_work m a.desc a.node a.slot _ _ hx.1 hLm (by rw [hmode]; exact hm) hk'
+      have hcw := ChildShape.leaf_room m a.desc a.node a.slot _ _ hx.1 hLm (by rw [hmode]; exact hm) hk'
       rw [hws]
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
       · show lw % 8 = 0 ∧ max 8 (leafWorkNeed (descriptorAt m' a.desc) a.node) ≤ workSize m' lw ∧

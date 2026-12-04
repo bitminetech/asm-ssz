@@ -1,26 +1,23 @@
 import SszProofs.Reference.CallSiteMeasure
+import SszProofs.Reference.CallSiteProgressiveBounds
 import SszProofs.Reference.FrameContractRoot
 import SszReference.Contract.ssz_level_root
 import SszReference.Contract.ssz_subtree_root
 import SszReference.Contract.ssz_level_leaf
 import SszReference.Contract.ssz_hash_pair
 import SszReference.Contract.ssz_child_level
+import SszReference.Contract.ssz_progressive_root
 
 /-!
 Call-site lemmas, part 6b: cumulative stack and step bounds of the recursion
-`ssz_level_root` → `ssz_subtree_root` → `ssz_level_leaf` → `ssz_level_root`, as functions of
-the nesting `ℓ = levelsOf D node` (`CallSiteMeasure.lean`).
+`ssz_level_root` → `ssz_progressive_root` → `ssz_subtree_root` → `ssz_level_leaf` → `ssz_level_root`
+(a level below `SSZ_DEPTH_SPINE` goes from `ssz_level_root` straight to `ssz_subtree_root`), as
+functions of the nesting `ℓ = levelsOf D node` (`CallSiteMeasure.lean`).
 
-Frames (bytes each function's own call takes, return address included), as
-`Contract.L0.cycleFrame` splits them: x86-64 112 / 128 / 64, ARM64 and RISC-V 144 / 128 / 96
-for `ssz_level_root` / `ssz_subtree_root` / `ssz_level_leaf` (ARM64 and RISC-V:
-`ENTER n` takes 96 + n bytes, with n = 48, 32, 0 in asm/core/{arm64,riscv64}/ssz.s).
-
-- `rootStack isa ℓ = ℓ × cycleFrame + deepestCall`, `subStack = rootStack − frameRoot`,
-  `leafStack = subStack − frameSub`; `stack_*` are the seven inequalities the joint
-  induction needs (callee bound + own frame ≤ caller bound);
-- `rootStack_le_contract` (and `sub`, `leaf`): for `ℓ ≤ 12` each bound is at most the
-  contracts' `stackBound` (`recursiveStack`);
+- The stack bounds `rootStack`, `progStack`, `subStack`, `leafStack` and the `stack_*` inequalities (callee
+  bound + own frame ≤ caller bound, one per call edge) are those of `CallSiteProgressiveBounds`, exported
+  here; `*_le_contract`: for `ℓ ≤ 12` each bound is at most the contracts' `stackBound`
+  (`recursiveStack`);
 - `levelsOf_root_le`: the root node of a valid descriptor has `ℓ ≤ 12`, and
   `Measure.child_levels_lt` lowers `ℓ` along every `ssz_level_leaf` → `ssz_level_root` edge.
   Each L0 entry bounds `ℓ` of its own node (its last conjunct, `Frame.MerkleExtra`), so
@@ -32,105 +29,20 @@ namespace Ssz.Proofs.Reference.CallSite.Bounds
 
 open Ssz.Contract Ssz.Contract.L0 Ssz.Layout Ssz.Proofs.Reference.CallSite.Measure
 
-def frameRoot : Isa → Nat
-  | .x86_64 => 112
-  | .arm64 => 144
-  | .riscv64 => 144
+/-! ## Stack bounds of the cycle with `ssz_progressive_root`
 
-def frameSub : Isa → Nat
-  | .x86_64 => 128
-  | .arm64 => 128
-  | .riscv64 => 128
+The definitions and the inequalities are those of `CallSiteProgressiveBounds` (four frames in the
+cycle: `ssz_level_root`, `ssz_progressive_root`, `ssz_subtree_root`, `ssz_level_leaf`); this namespace
+keeps the names the call-site lemmas use. `subStack isa ℓ = rootStack isa ℓ − fRoot isa − fProg isa`, so
+`stack_root_sub` (a level below `SSZ_DEPTH_SPINE` calls `ssz_subtree_root` directly) holds with room
+to spare. -/
 
-def frameLeaf : Isa → Nat
-  | .x86_64 => 64
-  | .arm64 => 96
-  | .riscv64 => 96
-
-/-- The stack bounds of the two leaf callees, as their contracts give them (`hpStack_eq`, `clStack_eq`). -/
-def hpStack : Isa → Nat
-  | .x86_64 => 576
-  | .arm64 => 512
-  | .riscv64 => 576
-
-def clStack : Isa → Nat
-  | .x86_64 => 104
-  | .arm64 => 128
-  | .riscv64 => 128
-
-theorem hpStack_eq (isa : Isa) (m : Crypto.Baseline.Memory) (a : HashPair.Args) :
-    HashPair.spec.stackBound isa m a = hpStack isa := by cases isa <;> rfl
-
-theorem clStack_eq (isa : Isa) (m : Crypto.Baseline.Memory) (a : ChildLevel.Args) :
-    ChildLevel.spec.stackBound isa m a = clStack isa := by cases isa <;> rfl
-
-theorem cycle_eq (isa : Isa) : cycleFrame isa = frameRoot isa + frameSub isa + frameLeaf isa := by
-  cases isa <;> rfl
-
-theorem deepest_eq (isa : Isa) : deepestCall isa = max (clStack isa) (hpStack isa) := by
-  cases isa <;> rfl
-
-def rootStack (isa : Isa) (l : Nat) : Nat := l * cycleFrame isa + deepestCall isa
-def subStack (isa : Isa) (l : Nat) : Nat := rootStack isa l - frameRoot isa
-def leafStack (isa : Isa) (l : Nat) : Nat := subStack isa l - frameSub isa
-
-section
-variable (isa : Isa) {l : Nat}
-
-theorem stack_root_sub (hl : 1 ≤ l) : frameRoot isa + subStack isa l ≤ rootStack isa l := by
-  unfold subStack rootStack; rw [cycle_eq]
-  have : frameRoot isa ≤ l * (frameRoot isa + frameSub isa + frameLeaf isa) :=
-    Nat.le_trans (by omega) (Nat.le_mul_of_pos_left _ hl)
-  omega
-
-theorem stack_root_hash (hl : 1 ≤ l) : frameRoot isa + hpStack isa ≤ rootStack isa l := by
-  unfold rootStack; rw [cycle_eq, deepest_eq]
-  have : frameRoot isa ≤ l * (frameRoot isa + frameSub isa + frameLeaf isa) :=
-    Nat.le_trans (by omega) (Nat.le_mul_of_pos_left _ hl)
-  omega
-
-theorem stack_sub_leaf (hl : 1 ≤ l) : frameSub isa + leafStack isa l ≤ subStack isa l := by
-  unfold leafStack subStack rootStack; rw [cycle_eq]
-  have : frameRoot isa + frameSub isa ≤ l * (frameRoot isa + frameSub isa + frameLeaf isa) :=
-    Nat.le_trans (by omega) (Nat.le_mul_of_pos_left _ hl)
-  omega
-
-theorem stack_sub_hash (hl : 1 ≤ l) : frameSub isa + hpStack isa ≤ subStack isa l := by
-  unfold subStack rootStack; rw [cycle_eq, deepest_eq]
-  have : frameRoot isa + frameSub isa ≤ l * (frameRoot isa + frameSub isa + frameLeaf isa) :=
-    Nat.le_trans (by omega) (Nat.le_mul_of_pos_left _ hl)
-  omega
-
-theorem stack_leaf_child (hl : 1 ≤ l) : frameLeaf isa + clStack isa ≤ leafStack isa l := by
-  unfold leafStack subStack rootStack; rw [cycle_eq, deepest_eq]
-  have : frameRoot isa + frameSub isa + frameLeaf isa ≤ l * (frameRoot isa + frameSub isa + frameLeaf isa) :=
-    Nat.le_trans (by omega) (Nat.le_mul_of_pos_left _ hl)
-  omega
-
-/-- `ssz_level_leaf` of nesting `l` → `ssz_level_root` of a child of nesting `l'` < `l`. -/
-theorem stack_leaf_root {l' : Nat} (hl : l' + 1 ≤ l) : frameLeaf isa + rootStack isa l' ≤ leafStack isa l := by
-  unfold leafStack subStack rootStack; rw [cycle_eq]
-  have h : (l' + 1) * (frameRoot isa + frameSub isa + frameLeaf isa) ≤ l * (frameRoot isa + frameSub isa + frameLeaf isa) :=
-    Nat.mul_le_mul_right _ hl
-  rw [Nat.add_mul, Nat.one_mul] at h
-  omega
-
-/-- A packed `ssz_level_leaf` calls nothing. -/
-theorem stack_leaf_own (hl : 1 ≤ l) : frameLeaf isa ≤ leafStack isa l := by
-  have := stack_leaf_child isa hl; omega
-
-theorem rootStack_le_contract (hl : l ≤ Builder.maxLevels) : rootStack isa l ≤ recursiveStack isa := by
-  unfold rootStack recursiveStack
-  have := Nat.mul_le_mul_right (cycleFrame isa) hl
-  omega
-
-theorem subStack_le_contract (hl : l ≤ Builder.maxLevels) : subStack isa l ≤ recursiveStack isa := by
-  have := rootStack_le_contract isa hl; unfold subStack; omega
-
-theorem leafStack_le_contract (hl : l ≤ Builder.maxLevels) : leafStack isa l ≤ recursiveStack isa := by
-  have := subStack_le_contract isa hl; unfold leafStack; omega
-
-end
+export Ssz.Proofs.Reference.CallSite.ProgressiveBounds
+  (fRoot fProg fSub fLeaf hpStack clStack afStack hpStack_eq clStack_eq afStack_eq cycle_eq deepest_eq
+   rootStack progStack subStack leafStack
+   stack_root_prog stack_root_sub stack_root_hash stack_root_active stack_prog_sub stack_prog_hash
+   stack_sub_leaf stack_sub_hash stack_leaf_child stack_leaf_root stack_leaf_own
+   rootStack_le_contract progStack_le_contract subStack_le_contract leafStack_le_contract)
 
 /-- The root node of a valid descriptor has at most 12 levels. -/
 theorem levelsOf_root_le (m : Crypto.Baseline.Memory) (d : Nat) (hv : DescriptorValid m d) :
@@ -213,34 +125,34 @@ theorem levelsOf_pos {m : Crypto.Baseline.Memory} {d i : Nat} {s : SlotRef} {L :
 
 /-! ## Stack bounds of every entry
 
-For every entry the three contracts admit, `1 ≤ ℓ ≤ 12` for `ℓ = levelsOf D node`, so the
+For every entry the four contracts admit, `1 ≤ ℓ ≤ 12` for `ℓ = levelsOf D node`, so the
 `stack_*` inequalities apply and each cumulative bound is at most `recursiveStack`.
 
-The joint induction the ISA proofs run (with `LocalCall.equal_of_induction`-style strong
-induction on `n`; `EqualAt` as in the ISA `LocalCall` files, with the stack bound read as
-`rootStack`/`subStack`/`leafStack isa ℓ` of the node, which is at most `stackBound` by the
-lemmas below):
+The joint induction the ISA proofs run (strong induction on `n`; `EqualAt` as in the ISA `LocalCall`
+files, with the stack bound read as `rootStack`/`progStack`/`subStack`/`leafStack isa ℓ` of the node,
+which is at most `stackBound` by the lemmas below), with the measure `MeasureP.measure4`:
 
-  ∀ n,
-    (∀ m a, LevelRoot.entry m a → Measure.measure (LevelRoot.D m a) a.node .root < n →
-        EqualAt LevelRoot.spec isa stepRoot M m a) ∧
-    (∀ m a, SubtreeRoot.entry m a → Measure.measure (SubtreeRoot.D m a) a.node .subtree < n →
-        EqualAt SubtreeRoot.spec isa stepSub M m a) ∧
-    (∀ m a, LevelLeaf.entry m a → Measure.measure (LevelLeaf.D m a) a.node .leaf < n →
-        EqualAt LevelLeaf.spec isa stepLeaf M m a)
-  →
-    (the same three at `n + 1`).
+  ∀ n, (the four conjuncts for `ssz_level_root`, `ssz_progressive_root`, `ssz_subtree_root`,
+        `ssz_level_leaf`, each for every entry of measure below `n`) → (the same at `n + 1`).
 
-The step of each conjunct uses at its calls:
-- `ssz_level_root` → `ssz_subtree_root`: `LevelRootCall.subtreeRoot_call`, `Measure.measure_root_sub`,
-  `stack_root_sub`, `steps_root_sub`; → `ssz_hash_pair`: `LevelRootCall.hashPair_call`, `stack_root_hash`;
-- `ssz_subtree_root` → `ssz_level_leaf`: `SubtreeCall.levelLeaf_call`, `Measure.measure_sub_leaf`,
-  `stack_sub_leaf`, `steps_sub_leaf`; → `ssz_hash_pair`: `SubtreeCall.hashPair_call`, `stack_sub_hash`;
+The step of each conjunct uses at its calls (call lemma, measure, stack, steps):
+- `ssz_level_root` → `ssz_subtree_root` (depth below 64): `LevelRootCall.subtreeRoot_call`,
+  `MeasureP.measure4_root_sub`, `stack_root_sub`, `ProgressiveBounds.steps_root_sub`;
+  → `ssz_progressive_root` (depth 64): `LevelRootCall.progressiveRoot_call`, `MeasureP.measure4_root_prog`,
+  `stack_root_prog`, `ProgressiveBounds.steps_root_prog`; → `ssz_active_fields_word` (mixin 2):
+  `LevelRootCall.activeFields_call`, `stack_root_active`; → `ssz_hash_pair` (mixin ≠ 0):
+  `LevelRootCall.hashPair_call`, `stack_root_hash`;
+- `ssz_progressive_root` → `ssz_subtree_root`: `ProgressiveCall.subtreeRoot_call`, `MeasureP.measure4_prog_sub`,
+  `stack_prog_sub`, `ProgressiveBounds.steps_prog_sub`; → `ssz_hash_pair`: `ProgressiveCall.hashPair_call`,
+  `stack_prog_hash`;
+- `ssz_subtree_root` → `ssz_level_leaf`: `SubtreeCall.levelLeaf_call`, `MeasureP.measure4_sub_leaf`,
+  `stack_sub_leaf`, `ProgressiveBounds.steps_sub_leaf`; → `ssz_hash_pair`: `SubtreeCall.hashPair_call`,
+  `stack_sub_hash`;
 - `ssz_level_leaf` → `ssz_child_level`: `LeafCall.childLevel_call`, `stack_leaf_child`;
-  → `ssz_level_root`: `LeafCall.levelRoot_call`, `Measure.measure_leaf_root`,
-  `Measure.child_levels_lt` with `stack_leaf_root`, `steps_leaf_root`; packed: `stack_leaf_own`,
-  `steps_leaf_packed`;
-- every entry: `root_stack`, `sub_stack`, `leaf_stack` (this section) for `1 ≤ ℓ` and the
+  → `ssz_level_root` (a leaf that is not a gap): `LeafCall.levelRoot_call`, `Measure.measure4_leaf_root`,
+  `Measure.child_levels_lt` with `stack_leaf_root`, `ProgressiveBounds.steps_leaf_root`; packed or a gap:
+  `stack_leaf_own`, `ProgressiveBounds.steps_leaf_packed`;
+- every entry: `root_stack`, `prog_stack`, `sub_stack`, `leaf_stack` (this section) for `1 ≤ ℓ` and the
   contract's `stackBound`. -/
 
 theorem root_extra {m : Crypto.Baseline.Memory} {a : LevelRoot.Args} (he : LevelRoot.entry m a) :
@@ -261,6 +173,17 @@ theorem sub_extra {m : Crypto.Baseline.Memory} {a : SubtreeRoot.Args} (he : Subt
 
 /-- The gap C and gap D conjuncts of the `ssz_subtree_root` entry. -/
 theorem sub_shaWork {m : Crypto.Baseline.Memory} {a : SubtreeRoot.Args} (he : SubtreeRoot.entry m a) :
+    Frame.ShaApart m a.ctx a.desc a.node a.slot ∧ a.work + workSize m a.work < 2 ^ 64 := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, c1, c2, hW⟩ := he
+  exact ⟨⟨c1, c2⟩, hW⟩
+
+theorem prog_extra {m : Crypto.Baseline.Memory} {a : ProgressiveRoot.Args} (he : ProgressiveRoot.entry m a) :
+    Frame.MerkleExtra m a.ctx a.desc a.node := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, e1, e2, e3, e4, _⟩ := he
+  exact ⟨e1, e2, e3, e4⟩
+
+/-- The gap C and gap D conjuncts of the `ssz_progressive_root` entry. -/
+theorem prog_shaWork {m : Crypto.Baseline.Memory} {a : ProgressiveRoot.Args} (he : ProgressiveRoot.entry m a) :
     Frame.ShaApart m a.ctx a.desc a.node a.slot ∧ a.work + workSize m a.work < 2 ^ 64 := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, c1, c2, hW⟩ := he
   exact ⟨⟨c1, c2⟩, hW⟩
@@ -288,6 +211,12 @@ theorem sub_stack (isa : Isa) {m : Crypto.Baseline.Memory} {a : SubtreeRoot.Args
     1 ≤ levelsOf (SubtreeRoot.D m a) a.node ∧
       subStack isa (levelsOf (SubtreeRoot.D m a) a.node) ≤ SubtreeRoot.spec.stackBound isa m a :=
   ⟨levelsOf_pos he.1.1 he.2.1, subStack_le_contract isa (sub_extra he).2.2.2⟩
+
+/-- `ssz_progressive_root`: `1 ≤ ℓ` and `progStack isa ℓ ≤ stackBound`. -/
+theorem prog_stack (isa : Isa) {m : Crypto.Baseline.Memory} {a : ProgressiveRoot.Args} (he : ProgressiveRoot.entry m a) :
+    1 ≤ levelsOf (ProgressiveRoot.D m a) a.node ∧
+      progStack isa (levelsOf (ProgressiveRoot.D m a) a.node) ≤ ProgressiveRoot.spec.stackBound isa m a :=
+  ⟨levelsOf_pos he.1.1 he.2.1, progStack_le_contract isa (prog_extra he).2.2.2⟩
 
 /-- `ssz_level_leaf`: `1 ≤ ℓ` and `leafStack isa ℓ ≤ stackBound`. -/
 theorem leaf_stack (isa : Isa) {m : Crypto.Baseline.Memory} {a : LevelLeaf.Args} (he : LevelLeaf.entry m a) :

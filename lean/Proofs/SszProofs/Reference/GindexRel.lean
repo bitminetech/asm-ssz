@@ -35,11 +35,11 @@ theorem step_rel (D : Descriptor) (hN : AllValid D) (st : GState) (d : Desc) (A 
   by_cases k1 : n.kind = kindUint
   · have := GindexNodes.desc_uint D g _ n hn k1 d hd
     subst this
-    exact Or.inl ⟨.noParts, rfl, walk_noParts D st s last (Or.inr (by rw [hnr, k1]; decide))⟩
+    exact Or.inl ⟨.noParts, rfl, walk_noParts D st s last (Or.inr (by rw [hnr, k1]; try decide))⟩
   by_cases k2 : n.kind = kindBoolean
   · have := GindexNodes.desc_bool D g _ n hn k2 d hd
     subst this
-    exact Or.inl ⟨.noParts, rfl, walk_noParts D st s last (Or.inr (by rw [hnr, k2]; decide))⟩
+    exact Or.inl ⟨.noParts, rfl, walk_noParts D st s last (Or.inr (by rw [hnr, k2]; try decide))⟩
   have hk : ¬n.kind ≤ kindBoolean := by
     apply not_basic ⟨k1, k2⟩
     intro h0
@@ -111,7 +111,7 @@ theorem step_rel (D : Descriptor) (hN : AllValid D) (st : GState) (d : Desc) (A 
       have := bitList_pos n.length s
       rw [show (255 : Nat) = 256 - 1 from rfl] at this
       exact packed_turn D st A s last n hA hrel hp hn hk hs hs2 hsp 256 (by decide) (by rw [k6]; decide)
-        (Or.inr ⟨by rw [k6]; decide, Or.inr k6, rfl⟩) (node_bitList hv hn k6).2 _ _ (Or.inl rfl)
+        (Or.inr ⟨by rw [k6]; decide, Or.inr k6, rfl⟩) ((node_bitList hv hn k6).2 hsp) _ _ (Or.inl rfl)
         (by rw [this, hL]; rfl)
   by_cases k7 : n.kind = kindVector
   · obtain ⟨ed, hed, rfl⟩ := GindexNodes.desc_vector D g _ n hn k7 d hd
@@ -156,6 +156,10 @@ theorem step_rel (D : Descriptor) (hN : AllValid D) (st : GState) (d : Desc) (A 
         exact act_prog D st _ A last n hrel hp hnr hk ⟨k9, hsp⟩ (progressiveContainer_active _ _ _)
       obtain ⟨hdl, hdget⟩ := option_mapM_spec _ _ ds hds
       have hfl := fieldsOf_length D n fs hfs
+      have hfc : n.element + n.length ≤ D.fieldsCount := by
+        obtain ⟨n', info, hn', _, _, _, _, _, _, _, _, hc, _⟩ := hv
+        rw [hn] at hn'; cases hn'
+        exact (hc k9).1
       by_cases hle : n.length ≤ s
       · have hrs := progressiveContainer_pos (Ssz.Reference.activeBits (fs.map TypeField.position))
           (fieldNames n.length) ds s
@@ -205,7 +209,7 @@ theorem step_rel (D : Descriptor) (hN : AllValid D) (st : GState) (d : Desc) (A 
       rw [dif_pos (by omega)] at hrs
       rw [if_neg hle] at hleaf
       have hdep : treeDepth n.chunks = depthFor ds.length := by
-        rw [node_container (hN _ (node_lt hn)) hn k9, ← depthFor_eq_treeDepth, hdl, hfl]
+        rw [node_container (hN _ (node_lt hn)) hn k9 hsp, ← depthFor_eq_treeDepth, hdl, hfl]
       have hsf : (fieldRec D (n.element + s)).node = fs[s].node := by
         rw [← fieldRec_eq (by omega), fieldsOf_get D n fs hfs s (by omega)]
       refine finish_pos D st _ A s last n hA hrel hp hnr hk hs hs2 hsp s _ false (ds[s]'(by omega)) hleaf ?_ ?_ ?_ ?_

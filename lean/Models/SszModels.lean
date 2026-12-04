@@ -6,11 +6,14 @@ import SszModels.ARM64.Image
 import SszModels.ARM64.Layout
 import SszModels.ARM64.Program
 import SszModels.RISCV64.Decode
+import SszModels.RISCV64.Decode.ActiveFieldsWord
+import SszModels.RISCV64.Decode.ActiveFieldsWord.Part0
 import SszModels.RISCV64.Decode.BuildProof
 import SszModels.RISCV64.Decode.BuildProof.Part0
 import SszModels.RISCV64.Decode.BuildProof.Part1
 import SszModels.RISCV64.Decode.BuildProof.Part2
 import SszModels.RISCV64.Decode.BuildProof.Part3
+import SszModels.RISCV64.Decode.BuildProof.Part4
 import SszModels.RISCV64.Decode.ChildLevel
 import SszModels.RISCV64.Decode.ChildLevel.Part0
 import SszModels.RISCV64.Decode.ChildLevel.Part1
@@ -44,6 +47,7 @@ import SszModels.RISCV64.Decode.GetGeneralizedIndex
 import SszModels.RISCV64.Decode.GetGeneralizedIndex.Part0
 import SszModels.RISCV64.Decode.GetGeneralizedIndex.Part1
 import SszModels.RISCV64.Decode.GetGeneralizedIndex.Part2
+import SszModels.RISCV64.Decode.GetGeneralizedIndex.Part3
 import SszModels.RISCV64.Decode.HashPair
 import SszModels.RISCV64.Decode.HashPair.Part0
 import SszModels.RISCV64.Decode.HashTreeRoot
@@ -54,6 +58,10 @@ import SszModels.RISCV64.Decode.LevelLeaf.Part0
 import SszModels.RISCV64.Decode.LevelLeaf.Part1
 import SszModels.RISCV64.Decode.LevelRoot
 import SszModels.RISCV64.Decode.LevelRoot.Part0
+import SszModels.RISCV64.Decode.LevelRoot.Part1
+import SszModels.RISCV64.Decode.ProgressiveRoot
+import SszModels.RISCV64.Decode.ProgressiveRoot.Part0
+import SszModels.RISCV64.Decode.ProgressiveRoot.Part1
 import SszModels.RISCV64.Decode.Serialize
 import SszModels.RISCV64.Decode.Serialize.Part0
 import SszModels.RISCV64.Decode.Serialize.Part1
@@ -67,6 +75,7 @@ import SszModels.RISCV64.Decode.SubtreeRoot.Part2
 import SszModels.RISCV64.Decode.ValueLevel
 import SszModels.RISCV64.Decode.ValueLevel.Part0
 import SszModels.RISCV64.Decode.ValueLevel.Part1
+import SszModels.RISCV64.Decode.ValueLevel.Part2
 import SszModels.RISCV64.Decode.VerifyMerkleProof
 import SszModels.RISCV64.Decode.VerifyMerkleProof.Part0
 import SszModels.RISCV64.Decode.VerifyMerkleProof.Part1

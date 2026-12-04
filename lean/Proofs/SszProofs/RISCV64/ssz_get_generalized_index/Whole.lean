@@ -25,7 +25,7 @@ stack, and the public readable fields. -/
 structure Link (P : Pub) (sp : Addr) (e : Machine.Env) : Prop where
   lb : e.base = P.base
   pl : Placed P.base e.cpu.mem
-  pc : e.cpu.pc = P.base + BitVec.ofNat 64 0x6c0
+  pc : e.cpu.pc = P.base + BitVec.ofNat 64 0x890
   r10 : e.cpu.reg 10 = BitVec.ofNat 64 P.d
   r11 : e.cpu.reg 11 = BitVec.ofNat 64 P.path
   r12 : e.cpu.reg 12 = BitVec.ofNat 64 P.gix
@@ -87,12 +87,12 @@ section
 variable {P : Pub} {sp : Addr} {e : Machine.Env}
 
 theorem enter_part (lk : Link P sp e) :
-    ∃ t1, Seg P.base e.cpu.mem e.cpu 0 t1 0 (enterAcc P.base 0x6c0 sp) 12 [] ∧
-      St P.base e.cpu.mem (mE e) (fun x => t1.reg x) 0x6d8 (entryR P) t1 ∧
+    ∃ t1, Seg P.base e.cpu.mem e.cpu 0 t1 0 (enterAcc P.base 0x890 sp) 12 [] ∧
+      St P.base e.cpu.mem (mE e) (fun x => t1.reg x) 0x8a8 (entryR P) t1 ∧
       t1.reg 2 = sp + -(BitVec.ofNat 64 96) ∧ (∀ x, x ≠ 2 → t1.reg x = e.cpu.reg x) ∧
       Ctx P e.cpu.mem (mE e) ∧ ∀ k, k < 11 → (mE e).read64 (slot sp k) = e.cpu.reg (savedReg k) := by
   have big : 96 ≤ (e.cpu.reg 2).toNat := by rw [lk.rsp]; exact lk.spBig
-  obtain ⟨t1, g, pc1, r2, rx, m1⟩ := Ssz.RISCV64.FrameMacros.enter (N := 0x6c0) (F := 96) 0 lk.pl
+  obtain ⟨t1, g, pc1, r2, rx, m1⟩ := Ssz.RISCV64.FrameMacros.enter (N := 0x890) (F := 96) 0 lk.pl
     (Ssz.RISCV64.Bytes.Auth.refl _) lk.pc (by img) (by decide) (by decide) (by decide) big
     (by rw [lk.rsp]; exact lk.spA) (by rw [at_0]; rfl)
     (by
@@ -140,29 +140,29 @@ theorem enter_part (lk : Link P sp e) :
     exact Ssz.RISCV64.FrameMacros.enter_read64 _ _ big hk
 
 theorem leave_part (lk : Link P sp e) {M : Memory} {G : Reg → Addr} {R : Regs} {t : CPU}
-    (st : St P.base e.cpu.mem M G 0x850 R t) (hG2 : G 2 = sp + -(BitVec.ofNat 64 96))
+    (st : St P.base e.cpu.mem M G 0xaf0 R t) (hG2 : G 2 = sp + -(BitVec.ofNat 64 96))
     (hG : ∀ x, x ≠ 2 → G x = e.cpu.reg x)
     (slots : ∀ k, k < 11 → M.read64 (slot sp k) = e.cpu.reg (savedReg k)) :
-    ∃ out, Done P.base t out (leaveAcc P.base 0x850 sp) 13 [] ∧ RetOk e out ∧
+    ∃ out, Done P.base t out (leaveAcc P.base 0xaf0 sp) 13 [] ∧ RetOk e out ∧
       (∀ x, x ≠ 2 → (∀ k, k < 11 → x ≠ savedReg k) → out.reg x = t.reg x) ∧ out.mem = M := by
-  obtain ⟨out, d, opc, o2, osv, oth, om⟩ := Ssz.RISCV64.FrameMacros.leave (N := 0x850) (F := 96) sp lk.pl st.auth
+  obtain ⟨out, d, opc, o2, osv, oth, om⟩ := Ssz.RISCV64.FrameMacros.leave (N := 0xaf0) (F := 96) sp lk.pl st.auth
     st.pc (by img) (by decide) (by decide) (by decide) lk.spBig lk.spA
     (by rw [st.frame 2 (by decide), hG2])
     (by
       intro k hk
       match k, hk with
-      | 0, _ => exact at_190
-      | 1, _ => exact at_192
-      | 2, _ => exact at_194
-      | 3, _ => exact at_196
-      | 4, _ => exact at_198
-      | 5, _ => exact at_19a
-      | 6, _ => exact at_19c
-      | 7, _ => exact at_19e
-      | 8, _ => exact at_1a0
-      | 9, _ => exact at_1a2
-      | 10, _ => exact at_1a4)
-    at_1a6 at_1a8 (fun j h0 h1 => (lk.stk j h0 h1).1)
+      | 0, _ => exact at_260
+      | 1, _ => exact at_262
+      | 2, _ => exact at_264
+      | 3, _ => exact at_266
+      | 4, _ => exact at_268
+      | 5, _ => exact at_26a
+      | 6, _ => exact at_26c
+      | 7, _ => exact at_26e
+      | 8, _ => exact at_270
+      | 9, _ => exact at_272
+      | 10, _ => exact at_274)
+    at_276 at_278 (fun j h0 h1 => (lk.stk j h0 h1).1)
   rw [st.mem] at opc osv om
   refine ⟨out, d, ⟨?_, by rw [o2, lk.rsp], ?_⟩, oth, om⟩
   · rw [opc, slots 0 (by decide), show savedReg 0 = 1 from rfl, and_not_one lk.raEven]
@@ -173,9 +173,9 @@ theorem leave_part (lk : Link P sp e) {M : Memory} {G : Reg → Addr} {R : Regs}
     · rw [osv k hk, slots k hk]
 
 theorem run_to_leave (lk : Link P sp e) {R' : Regs} {A : List Access} {n c : Nat}
-    (r : Run P.base (Ctx P) (RdOk P) 0x6d8 (entryR P) 0x850 R' A n) (h10 : R' 10 = some (BitVec.ofNat 64 c)) :
+    (r : Run P.base (Ctx P) (RdOk P) 0x8a8 (entryR P) 0xaf0 R' A n) (h10 : R' 10 = some (BitVec.ofNat 64 c)) :
     ∃ out evs, runCall e.base e.cpu 0 (12 + n + 13) = some (out, evs) ∧
-      evs.flatMap (·.1) = enterAcc P.base 0x6c0 sp ++ A ++ leaveAcc P.base 0x850 sp ∧
+      evs.flatMap (·.1) = enterAcc P.base 0x890 sp ++ A ++ leaveAcc P.base 0xaf0 sp ∧
       evs.length = 12 + n + 13 ∧ Machine.calls e.base evs = [] ∧ RetOk e out ∧
       out.reg 10 = BitVec.ofNat 64 c ∧ out.mem = mE e := by
   obtain ⟨t1, g1, st1, h2, hx, cx, sl⟩ := enter_part lk
@@ -187,13 +187,13 @@ theorem run_to_leave (lk : Link P sp e) {R' : Regs} {A : List Access} {n c : Nat
   rw [oth 10 (by decide) (by decide), st2.known 10 _ h10]
 
 theorem run_to_store (hg : Good P) (lk : Link P sp e) {R' : Regs} {A : List Access} {n x : Nat}
-    (r : Run P.base (Ctx P) (RdOk P) 0x6d8 (entryR P) 0x834 R' A n) (h10 : R' 10 = some (BitVec.ofNat 64 x))
+    (r : Run P.base (Ctx P) (RdOk P) 0x8a8 (entryR P) 0xad4 R' A n) (h10 : R' 10 = some (BitVec.ofNat 64 x))
     (h0 : R' 0 = some 0) :
     ∃ out evs, runCall e.base e.cpu 0 (12 + n + 3 + 13) = some (out, evs) ∧
-      evs.flatMap (·.1) = enterAcc P.base 0x6c0 sp ++ A ++
-        ([.fetch (P.base + BitVec.ofNat 64 0x834) 2, .write (BitVec.ofNat 64 P.gix + 0x0) .double] ++
-          ([.fetch (P.base + BitVec.ofNat 64 0x836) 2] ++ [.fetch (P.base + BitVec.ofNat 64 0x838) 2])) ++
-        leaveAcc P.base 0x850 sp ∧
+      evs.flatMap (·.1) = enterAcc P.base 0x890 sp ++ A ++
+        ([.fetch (P.base + BitVec.ofNat 64 0xad4) 2, .write (BitVec.ofNat 64 P.gix + 0x0) .double] ++
+          ([.fetch (P.base + BitVec.ofNat 64 0xad6) 2] ++ [.fetch (P.base + BitVec.ofNat 64 0xad8) 2])) ++
+        leaveAcc P.base 0xaf0 sp ∧
       evs.length = 12 + n + 3 + 13 ∧ Machine.calls e.base evs = [] ∧ RetOk e out ∧
       out.reg 10 = 0 ∧ out.mem = (mE e).write64 (BitVec.ofNat 64 P.gix + 0x0) (BitVec.ofNat 64 x) := by
   obtain ⟨t1, g1, st1, h2, hx, cx, sl⟩ := enter_part lk
@@ -202,17 +202,17 @@ theorem run_to_store (hg : Good P) (lk : Link P sp e) {R' : Regs} {A : List Acce
     rw [st2.frame 12 (by decide), hx 12 (by decide), lk.r12]
   have gA := hg.gA
   have gF := hg.gF
-  obtain ⟨t3, g3, pc3, rg3, m3⟩ := Ssz.RISCV64.Ops.sd (N := 0x834) (k := 2) 0 lk.pl st2.auth st2.pc (by img)
-    (by decide) at_174 (by rw [r12, addr_imm _ _ (by simp; omega)]; simp; omega) (by rw [r12]; exact lk.gW)
+  obtain ⟨t3, g3, pc3, rg3, m3⟩ := Ssz.RISCV64.Ops.sd (N := 0xad4) (k := 2) 0 lk.pl st2.auth st2.pc (by img)
+    (by decide) at_244 (by rw [r12, addr_imm _ _ (by simp; omega)]; simp; omega) (by rw [r12]; exact lk.gW)
   rw [r12] at g3
   rw [r12, st2.known 10 _ h10, st2.mem] at m3
   have st3 : St P.base e.cpu.mem ((mE e).write64 (BitVec.ofNat 64 P.gix + 0x0) (BitVec.ofNat 64 x))
-      (fun x => t1.reg x) 0x836 (regsOf [(0, 0)]) t3 :=
+      (fun x => t1.reg x) 0xad6 (regsOf [(0, 0)]) t3 :=
     ⟨pc3, m3, g3.auth, fun y hy => by rw [rg3, st2.frame y hy], fun y v hy => by
       rw [rg3]; exact st2.known y v (regsOf_weaken (R := R') (fun p hp => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hp; subst hp; exact ⟨by decide, h0⟩) y v hy)⟩
-  have tl := ((addiR (base := P.base) (Ctx := fun _ _ => True) (Rd := fun _ => True) (R := regsOf [(0, 0)]) at_176 (by img)
-    (by decide) rfl (by decide) rfl).trans (jumpR (T := 0x850) at_178 (by img) (by decide) (by decide)))
+  have tl := ((addiR (base := P.base) (Ctx := fun _ _ => True) (Rd := fun _ => True) (R := regsOf [(0, 0)]) at_246 (by img)
+    (by decide) rfl (by decide) rfl).trans (jumpR (T := 0xaf0) at_248 (by img) (by decide) (by decide)))
   obtain ⟨t4, g4, st4⟩ := tl.2 e.cpu.mem _ _ t3 lk.pl trivial st3
   have sl' : ∀ k, k < 11 → ((mE e).write64 (BitVec.ofNat 64 P.gix + 0x0) (BitVec.ofNat 64 x)).read64 (slot sp k) =
       e.cpu.reg (savedReg k) := by
@@ -248,7 +248,7 @@ def memA (P : Pub) (M : Memory) : Except Nat GState → Memory
 /-- The instruction bound. -/
 def bound (cnt : Nat) : Nat := 60 + (cnt + 1) * turnBound
 
-theorem enter_accG (P : Pub) (sp : Addr) : ∀ x ∈ enterAcc P.base 0x6c0 sp, AccG P sp x := by
+theorem enter_accG (P : Pub) (sp : Addr) : ∀ x ∈ enterAcc P.base 0x890 sp, AccG P sp x := by
   intro x hx
   simp only [enterAcc, List.mem_cons, List.mem_flatMap, List.mem_range'_1, List.not_mem_nil, or_false] at hx
   rcases hx with rfl | ⟨k, hk, rfl | rfl⟩
@@ -256,7 +256,7 @@ theorem enter_accG (P : Pub) (sp : Addr) : ∀ x ∈ enterAcc P.base 0x6c0 sp, A
   · exact .inl trivial
   · exact .inr (.inl ⟨k, by omega, .inl rfl⟩)
 
-theorem leave_accG (P : Pub) (sp : Addr) : ∀ x ∈ leaveAcc P.base 0x850 sp, AccG P sp x := by
+theorem leave_accG (P : Pub) (sp : Addr) : ∀ x ∈ leaveAcc P.base 0xaf0 sp, AccG P sp x := by
   intro x hx
   simp only [leaveAcc, List.mem_append, List.mem_cons, List.mem_flatMap, List.mem_range'_1, List.not_mem_nil,
     or_false] at hx
@@ -281,7 +281,7 @@ theorem whole (P : Pub) (sp : Addr) (hg : Good P) :
   | error c =>
     intro LP
     obtain ⟨A1, n1, hn1, r1⟩ := PRO.trans LP
-    refine ⟨enterAcc P.base 0x6c0 sp ++ A1 ++ leaveAcc P.base 0x850 sp, 12 + n1 + 13, ?_, ?_,
+    refine ⟨enterAcc P.base 0x890 sp ++ A1 ++ leaveAcc P.base 0xaf0 sp, 12 + n1 + 13, ?_, ?_,
       fun st h => by simp at h, ?_⟩
     · unfold bound; omega
     · simp only [List.mem_append]
@@ -300,10 +300,10 @@ theorem whole (P : Pub) (sp : Addr) (hg : Good P) :
     cases ov : st.over
     · rw [ov] at L1
       obtain ⟨A1, n1, hn1, r1⟩ := (PRO.trans L1).trans (ok_store P st.index)
-      refine ⟨enterAcc P.base 0x6c0 sp ++ A1 ++
-        ([.fetch (P.base + BitVec.ofNat 64 0x834) 2, .write (BitVec.ofNat 64 P.gix + 0x0) .double] ++
-          ([.fetch (P.base + BitVec.ofNat 64 0x836) 2] ++ [.fetch (P.base + BitVec.ofNat 64 0x838) 2])) ++
-        leaveAcc P.base 0x850 sp, 12 + n1 + 3 + 13, ?_, ?_, IX, ?_⟩
+      refine ⟨enterAcc P.base 0x890 sp ++ A1 ++
+        ([.fetch (P.base + BitVec.ofNat 64 0xad4) 2, .write (BitVec.ofNat 64 P.gix + 0x0) .double] ++
+          ([.fetch (P.base + BitVec.ofNat 64 0xad6) 2] ++ [.fetch (P.base + BitVec.ofNat 64 0xad8) 2])) ++
+        leaveAcc P.base 0xaf0 sp, 12 + n1 + 3 + 13, ?_, ?_, IX, ?_⟩
       · unfold bound; omega
       · simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false]
         rintro x (((hx | hx) | (hx | hx) | hx | hx) | hx)
@@ -321,7 +321,7 @@ theorem whole (P : Pub) (sp : Addr) (hg : Good P) :
         · rw [mem]; simp [memA, ov]
     · rw [ov] at L1
       obtain ⟨A1, n1, hn1, r1⟩ := (PRO.trans L1).trans (over_exit P st.index)
-      refine ⟨enterAcc P.base 0x6c0 sp ++ A1 ++ leaveAcc P.base 0x850 sp, 12 + n1 + 13, ?_, ?_, IX, ?_⟩
+      refine ⟨enterAcc P.base 0x890 sp ++ A1 ++ leaveAcc P.base 0xaf0 sp, 12 + n1 + 13, ?_, ?_, IX, ?_⟩
       · unfold bound; omega
       · simp only [List.mem_append]
         rintro x ((hx | hx) | hx)

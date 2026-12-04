@@ -228,6 +228,15 @@ theorem kind_ne_basic {k : Nat} (h : k = kindVector ∨ k = kindList ∨ k = kin
       k ≠ kindBitList := by
   rcases h with h | h | h <;> subst h <;> decide
 
+/-- The records of a progressive container keep their offsets when the flags get positions. -/
+theorem placeFlags_get (recs : List (Nat × Nat × Nat)) (ps : List Nat) (k : Nat) (hr : k < recs.length)
+    (hp : k < ps.length) :
+    (Builder.placeFlags recs ps)[k]? =
+      some ((recs[k]).1, (recs[k]).2.1, (recs[k]).2.2 + 2 ^ fieldPositionShift * ps[k]) := by
+  unfold Builder.placeFlags
+  rw [List.getElem?_eq_getElem (by simp; omega)]
+  simp
+
 /-- A field of a container lies in its container's in-place storage (fixed-size
 container) or fixed part (variable-size container), at a multiple of its alignment. -/
 theorem container_field (D : Descriptor) (hN : MerkleSeq.AllValid D) (i : Nat) (n : TypeNode)
@@ -236,7 +245,7 @@ theorem container_field (D : Descriptor) (hN : MerkleSeq.AllValid D) (i : Nat) (
     (n.sszSize ≠ 0 → fs[k].memOffset + c.memSize ≤ n.memSize) ∧
       (n.sszSize = 0 → fs[k].memOffset + c.memSize ≤ n.valueFixed) ∧
       fs[k].memOffset % c.memAlign = 0 := by
-  obtain ⟨n', x, hn', hx, hs, hm, _, hvf, _, _, _, hcont⟩ := hN i (node_lt hn)
+  obtain ⟨n', x, hn', hx, hs, hm, _, hvf, _, _, _, hcont, _⟩ := hN i (node_lt hn)
   rw [hn] at hn'; cases hn'
   obtain ⟨_, fs', hfs', _, hmap⟩ := hcont hk
   rw [hfs] at hfs'; cases hfs'
@@ -272,9 +281,14 @@ theorem container_field (D : Descriptor) (hN : MerkleSeq.AllValid D) (i : Nat) (
     · cases hx'
       simp only [Builder.finish] at hmap
       have h1 := congrArg (fun l => (l[k]?).map Prod.fst) hmap
-      simp only [List.getElem?_map, List.getElem?_eq_getElem hkl, List.getElem?_eq_getElem hrk,
-        Option.map_some, Option.some.injEq] at h1
-      exact h1
+      simp only [List.getElem?_map, List.getElem?_eq_getElem hkl] at h1
+      by_cases hsp : n.chunks = chunksSpine
+      · rw [if_pos hsp, placeFlags_get recs _ k hrk (by rw [List.length_map]; exact hkl)] at h1
+        simp only [Option.map_some] at h1
+        exact Option.some.inj h1
+      · rw [if_neg hsp, List.getElem?_eq_getElem hrk] at h1
+        simp only [Option.map_some] at h1
+        exact Option.some.inj h1
   have hfl : 1 ≤ fs.length := by
     cases fs with
     | nil => simp at hne

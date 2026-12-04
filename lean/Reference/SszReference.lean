@@ -2,6 +2,7 @@
 import SszReference.Contract.Common
 import SszReference.Contract.L0
 import SszReference.Contract.L2
+import SszReference.Contract.ssz_active_fields_word
 import SszReference.Contract.ssz_build_proof
 import SszReference.Contract.ssz_child_level
 import SszReference.Contract.ssz_decode_value
@@ -13,6 +14,7 @@ import SszReference.Contract.ssz_hash_pair
 import SszReference.Contract.ssz_hash_tree_root
 import SszReference.Contract.ssz_level_leaf
 import SszReference.Contract.ssz_level_root
+import SszReference.Contract.ssz_progressive_root
 import SszReference.Contract.ssz_serialize
 import SszReference.Contract.ssz_serialize_size
 import SszReference.Contract.ssz_subtree_root
@@ -25,6 +27,9 @@ import SszReference.Layout.Image
 import SszReference.Layout.Memory
 import SszReference.Layout.Status
 import SszReference.Layout.Value
+import SszReference.Progressive.ActiveFields
+import SszReference.Progressive.Gindex
+import SszReference.Progressive.Spine
 import SszReference.Reference.Adapter
 import SszReference.Reference.BuildProof
 import SszReference.Reference.BuildProofWalk
@@ -41,6 +46,7 @@ import SszReference.Reference.HashTreeRootWalk
 import SszReference.Reference.LevelWalk
 import SszReference.Reference.Merkle
 import SszReference.Reference.SubtreeWalk
+import SszReference.Reference.SubtreeWith
 import SszReference.Reference.V010
 import SszReference.Reference.V010Encode
 import SszReference.Reference.ValueLevelWalk

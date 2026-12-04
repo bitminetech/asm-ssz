@@ -230,6 +230,29 @@ theorem inc_step (a : GPR) (len : Nat) :
   simp [X86.step, Cpu.stopped, live, Cpu.readOperand, Cpu.getReg, Cpu.writeOperand, Cpu.setReg, Value.writeView,
     Cpu.setRip, Cpu.setFlags, Op.lockIllegal, Value.trunc, and_mask_q, Flags.addResult]
 
+theorem subRR_step (d r : GPR) (len : Nat) :
+    X86.step ⟨.bin .sub .q (.reg d) (.reg r), len⟩ s = {s with
+      regs := s.regs.set d (s.regs.get d - s.regs.get r), rip := s.rip + BitVec.ofNat 64 len,
+      flags := Flags.sub .q (s.regs.get d) (s.regs.get r) s.flags} := by
+  simp [X86.step, Cpu.stopped, live, Cpu.readOperand, Cpu.getReg, wellFormed2,
+    Operand.isMem, Cpu.writeOperand, Cpu.setReg, Cpu.setRip, Cpu.setFlags, Value.writeView,
+    Value.trunc, Op.lockIllegal, Flags.subResult, and_mask_q]
+
+theorem addRI_step (a : GPR) (imm : Val) (len : Nat) :
+    X86.step ⟨.bin .add .q (.reg a) (.imm imm), len⟩ s = {s with
+      regs := s.regs.set a (s.regs.get a + imm), rip := s.rip + BitVec.ofNat 64 len,
+      flags := Flags.add .q (s.regs.get a) imm s.flags} := by
+  simp [X86.step, Cpu.stopped, live, Cpu.readOperand, Cpu.getReg, wellFormed2,
+    Operand.isMem, Cpu.writeOperand, Cpu.setReg, Cpu.setRip, Cpu.setFlags, Value.writeView,
+    Value.trunc, Op.lockIllegal, Flags.addResult, and_mask_q]
+
+theorem dec_step (a : GPR) (len : Nat) :
+    X86.step ⟨.un .dec .q (.reg a), len⟩ s = {s with
+      regs := s.regs.set a (s.regs.get a - 1#64), rip := s.rip + BitVec.ofNat 64 len,
+      flags := Flags.dec .q (s.regs.get a) s.flags} := by
+  simp [X86.step, Cpu.stopped, live, Cpu.readOperand, Cpu.getReg, Cpu.writeOperand, Cpu.setReg, Value.writeView,
+    Cpu.setRip, Cpu.setFlags, Op.lockIllegal, Value.trunc, and_mask_q, Flags.subResult]
+
 theorem setne_step (len : Nat) :
     X86.step ⟨.setcc .ne (.reg .rax), len⟩ s = {s with
       regs := s.regs.set .rax
@@ -264,6 +287,9 @@ theorem acc_bsr (d r : GPR) : accessOf ⟨.bitcnt .bsr .q d (.reg r), len⟩ s =
   simp [accessOf, Crypto.X86_64.dataAccesses, extraAccesses, Crypto.X86_64.operandAccess]
 
 theorem acc_inc (a : GPR) : accessOf ⟨.un .inc .q (.reg a), len⟩ s = [] := by
+  simp [accessOf, Crypto.X86_64.dataAccesses, Crypto.X86_64.operandAccess]
+
+theorem acc_dec (a : GPR) : accessOf ⟨.un .dec .q (.reg a), len⟩ s = [] := by
   simp [accessOf, Crypto.X86_64.dataAccesses, Crypto.X86_64.operandAccess]
 
 theorem acc_stImm (b : GPR) (d v : Val) :

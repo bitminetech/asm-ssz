@@ -1,4 +1,5 @@
 import SszProofs.Reference.FrameValue
+import SszProofs.Reference.ChildPositions
 
 /-!
 Frame lemmas, part 3a: the `Level` references `valueLevel`, `childLevel`, `walkFrom`,
@@ -27,8 +28,11 @@ theorem elementsLevel_same (depth e start count mixin length : Nat) :
     elementsLevel D' depth e start count mixin length = elementsLevel D depth e start count mixin length := by
   simp only [elementsLevel, hD.node, nodeAddr_same hD]
 
+theorem lastPosition_same (n : TypeNode) : D'.lastPosition n = D.lastPosition n := by
+  simp only [Descriptor.lastPosition, hD.field]
+
 theorem fieldsLevel_same (depth i start : Nat) : fieldsLevel D' depth i start = fieldsLevel D depth i start := by
-  simp only [fieldsLevel, hD.node, nodeAddr_same hD]
+  simp only [fieldsLevel, hD.node, nodeAddr_same hD, lastPosition_same hD]
 
 theorem partLevel_same (depth i part count : Nat) : partLevel D' depth i part count = partLevel D depth i part count := by
   simp only [partLevel, hD.node, fieldsLevel_same hD, elementsLevel_same hD]
@@ -36,18 +40,34 @@ theorem partLevel_same (depth i part count : Nat) : partLevel D' depth i part co
 theorem valueLevel_same (m : Memory) (i : Nat) (s : SlotRef) : valueLevel D' m i s = valueLevel D m i s := by
   simp only [valueLevel, hD.node, fieldsLevel_same hD, elementsLevel_same hD, partLevel_same hD]
 
+theorem findPosition_same (idx : Nat) : ∀ r e, D'.findPosition idx e r = D.findPosition idx e r
+  | 0, _ => rfl
+  | r + 1, e => by
+    simp only [Descriptor.findPosition, hD.field, findPosition_same idx r (e + 1)]
+
+theorem positionField_same (n : TypeNode) (idx : Nat) : D'.positionField n idx = D.positionField n idx :=
+  findPosition_same hD idx _ _
+
+theorem childGap_same (L : Level) (k : Nat) : childGap D' L k = childGap D L k := by
+  simp only [childGap, hD.node, nodeIndex_same hD, positionField_same hD]
+
 theorem childSlot_same (m : Memory) (L : Level) (k : Nat) : childSlot D' m L k = childSlot D m L k := by
-  simp only [childSlot, hD.node, hD.field, nodeIndex_same hD]
+  simp only [childSlot, hD.node, hD.field, nodeIndex_same hD, positionField_same hD]
 
 theorem childLevel_same (m : Memory) (L : Level) (k : Nat) : childLevel D' m L k = childLevel D m L k := by
-  simp only [childLevel, hD.node, hD.field, nodeIndex_same hD, valueLevel_same hD]
+  simp only [childLevel, hD.node, hD.field, nodeIndex_same hD, valueLevel_same hD, positionField_same hD]
+
+theorem positionsOf_same (n : TypeNode) : D'.positionsOf n = D.positionsOf n := by
+  simp only [Descriptor.positionsOf, Descriptor.fieldsOf, hD.field]
 
 theorem levelRoot_same (m : Memory) : ∀ f L, levelRoot D' m f L = levelRoot D m f L
   | 0, _ => rfl
-  | f + 1, L => by simp only [levelRoot, childLevel_same hD, levelRoot_same m f]
+  | f + 1, L => by
+    simp only [levelRoot, childLevel_same hD, childGap_same hD, positionsOf_same hD, nodeIndex_same hD,
+      hD.node, levelRoot_same m f]
 
 theorem leafRoot_same (m : Memory) (f : Nat) (L : Level) (k : Nat) : leafRoot D' m f L k = leafRoot D m f L k := by
-  simp only [leafRoot, childLevel_same hD, levelRoot_same hD]
+  simp only [leafRoot, childLevel_same hD, childGap_same hD, levelRoot_same hD]
 
 theorem subtreeRoot_same (m : Memory) (f : Nat) (L : Level) (lo depth : Nat) :
     subtreeRoot D' m f L lo depth = subtreeRoot D m f L lo depth := by
@@ -165,7 +185,7 @@ theorem walk_frame {m m' : Memory} {d i : Nat} {s : SlotRef} (h : SlotAgree m m'
   | succ k ih =>
     intro hk
     have ih' := ih (by omega)
-    have hc := ChildMain.child_of_slot m d i s k h.valid h.slot (by rw [hm]; decide) (by omega)
+    have hc := ChildMain.child_of_slot m d i s k h.valid h.slot (by rw [hm]; decide) (by rw [hm]; decide) (by omega)
     dsimp only at hc
     obtain ⟨hcv, hcs⟩ := hc
     rw [childSlot_var _ m _ k hm] at hcv hcs
@@ -240,18 +260,19 @@ theorem childLevel_frame {m m' : Memory} {d i : Nat} {s : SlotRef} {L : Level} {
   have hwf := walk_frame_level h hL
   have hw' : L.mode = modeVariable → L.walkI ≤ k → L.walkV = walkFrom m' L.walkI L.b := by
     intro hm hle; rw [hw hm hle, hwf hm _ (by omega)]
-  obtain ⟨_, hcv, hcs⟩ := ChildMain.child_slot m d i s L k h.valid hL hmode hk
+  by_cases hg : childGap (descriptorAt m d) L k = true
+  · have hg' : childGap (descriptorAt m' d) L k = true := by rw [childGap_same h.same]; exact hg
+    rw [childLevel_gap _ m' L k hg', childLevel_gap _ m L k hg]
+  have hg0 : childGap (descriptorAt m d) L k = false := by simpa using hg
+  obtain ⟨_, hcv, hcs⟩ := ChildPositions.child_slot_any m d i s L k h.valid hL hmode hk hg0
   have hsub := h.sub _ _ hcv hcs
   rw [childLevel_same h.same]
   refine Prod.ext ?_ ?_
-  · rw [ChildMain.childLevel_slot _ m' L k hw', ChildMain.childLevel_slot _ m L k hw,
+  · rw [ChildMain.childLevel_slot _ m' L k hg0 hw', ChildMain.childLevel_slot _ m L k hg0 hw,
       ← childSlot_same h.same m' L k, childSlot_frame h hL hk]
     exact valueLevel_mem _ (allValid_of h.valid) _ _ hcv hsub.span
   · by_cases hm : L.mode = modeVariable
     · rw [childLevel_snd_var _ m' L k hm (hw' hm), childLevel_snd_var _ m L k hm (hw hm), hwf hm k (by omega)]
-    · unfold childLevel
-      by_cases h1 : L.mode = modeFixed
-      · simp only [h1, if_true]
-      · simp only [h1, hm, if_false]
+    · rw [childLevel_walk_ne _ m' L k hm, childLevel_walk_ne _ m L k hm]
 
 end Ssz.Proofs.Reference.Frame

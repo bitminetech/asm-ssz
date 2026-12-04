@@ -44,21 +44,28 @@ def lrArgs (a : LArgs) (cn : Nat) (cs : SlotRef) : Ssz.Contract.LevelRoot.Args :
 section
 variable {m m' : Memory} {a : LArgs}
 
-/-- The work facts of a leaf that is a value. -/
+/-- The work facts of a leaf that is a value (the level is not packed; a gap included): the child
+`Level` and the child work lie in the work area. -/
 theorem work_facts (he : Ssz.Contract.LevelLeaf.entry m a) (hmode : (LL m a).mode ≠ modePacked) :
     a.work ≤ leafChildLevelAt a.work ∧ leafChildLevelAt a.work + levelSize = leafChildWorkAt a.work ∧
     leafChildLevelAt a.work % 8 = 0 ∧ leafChildWorkAt a.work % 8 = 0 ∧
     leafChildWorkAt a.work + leafChildWorkSize (workSize m a.work) = a.work + workSize m a.work ∧
-    a.work + workSize m a.work ≤ 2 ^ 64 ∧
-    workNeed (LD m a) (childOf m a).1 ≤ leafChildWorkSize (workSize m a.work) := by
-  obtain ⟨e1, e2, e3, e4, e5⟩ := LevelWalk.LevelLeaf.leaf_work m a he hmode
+    a.work + workSize m a.work ≤ 2 ^ 64 := by
+  obtain ⟨e1, e2, e3, e4⟩ := LevelWalk.LevelLeaf.leaf_work_room m a he hmode
   have hf := ((he.2.2.2.2.2.2.2.1 hmode).1).2.2
-  refine ⟨by unfold leafChildLevelAt; omega, e2, e1, e3, e4, hf, e5⟩
+  exact ⟨by unfold leafChildLevelAt; omega, e2, e1, e3, e4, hf⟩
+
+/-- The child's work area fits in the child work (the leaf is not a gap). -/
+theorem work_need (he : Ssz.Contract.LevelLeaf.entry m a) (hmode : (LL m a).mode ≠ modePacked)
+    (hgap : childGap (LD m a) (LL m a) (Lidx m a) = false) :
+    workNeed (LD m a) (childOf m a).1 ≤ leafChildWorkSize (workSize m a.work) := by
+  obtain ⟨_, _, _, _, e5⟩ := LevelWalk.LevelLeaf.leaf_work m a he hmode hgap
+  exact e5
 
 /-- The entry of `ssz_child_level` at `m` itself. -/
 theorem childEntry (he : Ssz.Contract.LevelLeaf.entry m a) (hmode : (LL m a).mode ≠ modePacked) :
     Ssz.Contract.ChildLevel.entry m (clArgs a) := by
-  obtain ⟨c0, e2, c8, w8, wE, wF, _⟩ := work_facts he hmode
+  obtain ⟨c0, e2, c8, w8, wE, wF⟩ := work_facts he hmode
   obtain ⟨hx, hL, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, hE⟩ := id he
   obtain ⟨_, _, wL, wI, wS, wV⟩ := h6 hmode
   have hc : leafChildLevelAt a.work + levelSize ≤ a.work + workSize m a.work := by
@@ -72,27 +79,32 @@ theorem childEntry (he : Ssz.Contract.LevelLeaf.entry m a) (hmode : (LL m a).mod
 
 /-! ## `ssz_level_leaf` → `ssz_child_level` -/
 
-/-- The call of `ssz_child_level`: (a) its entry at `m'`; (b) its result is the child
-`Level` and walk fields computed at `m`; (c) its readable bytes are the caller's, its
-writable bytes the caller's. -/
+/-- The call of `ssz_child_level`: (a) its entry at `m'`; (b) its result is the child `Level` and walk
+fields computed at `m`; at a gap of a progressive container (`childGap`) the status is
+`SSZ_PATH_INTO_GAP`, the child buffer is as at `m'` and the walk fields are as `childLevel` gives them;
+(c) its readable bytes are the caller's, its writable bytes the caller's. -/
 theorem childLevel_call (he : Ssz.Contract.LevelLeaf.entry m a) (hmode : (LL m a).mode ≠ modePacked)
     (ha : AgreeOn (Ssz.Contract.LevelLeaf.readable m a) m m') :
     Ssz.Contract.ChildLevel.entry m' (clArgs a) ∧
     (∀ st m'', Ssz.Contract.ChildLevel.result m' (clArgs a) st m'' →
       let r := childLevel (LD m a) m (LL m a) (Lidx m a)
-      st = Status.OK ∧ HoldsLevel m'' (leafChildLevelAt a.work) r.1 ∧
-        HoldsU64 m'' (a.level + 64) r.2.1 ∧ HoldsU64 m'' (a.level + 72) r.2.2) ∧
+      (childGap (LD m a) (LL m a) (Lidx m a) = true →
+        st = Status.PATH_INTO_GAP ∧ (∀ p, Within (leafChildLevelAt a.work) levelSize p → m'' p = m' p) ∧
+          HoldsU64 m'' (a.level + 64) r.2.1 ∧ HoldsU64 m'' (a.level + 72) r.2.2) ∧
+      (childGap (LD m a) (LL m a) (Lidx m a) = false →
+        st = Status.OK ∧ HoldsLevel m'' (leafChildLevelAt a.work) r.1 ∧
+          HoldsU64 m'' (a.level + 64) r.2.1 ∧ HoldsU64 m'' (a.level + 72) r.2.2)) ∧
     (∀ p, Ssz.Contract.ChildLevel.readable m' (clArgs a) p → Ssz.Contract.LevelLeaf.readable m a p) ∧
     (∀ p, Ssz.Contract.ChildLevel.writable m' (clArgs a) p → Ssz.Contract.LevelLeaf.writable m a p) := by
   have hc := childEntry he hmode
   have hr : AgreeOn (Ssz.Contract.ChildLevel.readable m (clArgs a)) m m' := ha.mono fun p hp => hp
-  obtain ⟨c0, e2, _, _, _, _, _⟩ := work_facts he hmode
+  obtain ⟨c0, e2, _, _, _, _⟩ := work_facts he hmode
   have hcw : leafChildLevelAt a.work + levelSize ≤ a.work + workSize m a.work := by
-    obtain ⟨_, _, _, _, wE, _, _⟩ := work_facts he hmode
+    obtain ⟨_, _, _, _, wE, _⟩ := work_facts he hmode
     unfold levelSize at e2 ⊢; omega
   refine ⟨ChildLevelFrame.entry_frame hc hr, ?_, ?_, ?_⟩
   · intro st m'' h
-    have h' := ChildLevelFrame.result_frame hc hr h
+    have h' := ChildLevelFrame.result_frame_both hc hr h
     have hD : Ssz.Contract.ChildLevel.D m (clArgs a) = LD m a := rfl
     have hL : Ssz.Contract.ChildLevel.L m (clArgs a) = LL m a := rfl
     have hI : Ssz.Contract.ChildLevel.idx m (clArgs a) = Lidx m a := rfl
@@ -118,27 +130,29 @@ structure RootSetup (m m' : Memory) (a : LArgs) : Prop where
   child : HoldsLevel m' (leafChildLevelAt a.work) (childLevel (LD m a) m (LL m a) (Lidx m a)).1
   childWork : HoldsU64 m' (leafChildWorkAt a.work) (leafChildWorkSize (workSize m a.work))
 
-/-- The call of `ssz_level_root` on the child: (a) its entry at `m'`; (b) its result is the
-caller's leaf root at `m`; (c) its readable bytes are the caller's readable or writable
-bytes, its writable bytes the caller's. -/
+/-- The call of `ssz_level_root` on the child (the leaf is not a gap: at a gap `ssz_child_level`
+returns `SSZ_PATH_INTO_GAP` and the leaf is 32 zero bytes, `leafRoot_of_gap`): (a) its entry at `m'`;
+(b) its result is the caller's leaf root at `m`; (c) its readable bytes are the caller's readable or
+writable bytes, its writable bytes the caller's. -/
 theorem levelRoot_call (he : Ssz.Contract.LevelLeaf.entry m a) (hmode : (LL m a).mode ≠ modePacked)
-    (hs : RootSetup m m' a) :
+    (hgap : childGap (LD m a) (LL m a) (Lidx m a) = false) (hs : RootSetup m m' a) :
     Ssz.Contract.LevelRoot.entry m' (lrArgs a (childOf m a).1 (childOf m a).2) ∧
     (∀ st m'', Ssz.Contract.LevelRoot.result m' (lrArgs a (childOf m a).1 (childOf m a).2) st m'' →
       st = Status.OK ∧ rootAt m'' a.out = leafRoot (LD m a) m (valueFuel (LD m a)) (LL m a) (Lidx m a)) ∧
     (∀ p, Ssz.Contract.LevelRoot.readable m' (lrArgs a (childOf m a).1 (childOf m a).2) p →
       Ssz.Contract.LevelLeaf.readable m a p ∨ Ssz.Contract.LevelLeaf.writable m a p) ∧
     (∀ p, Ssz.Contract.LevelRoot.writable m' (lrArgs a (childOf m a).1 (childOf m a).2) p → Ssz.Contract.LevelLeaf.writable m a p) := by
-  obtain ⟨c0, e2, c8, w8, wE, wF, wN⟩ := work_facts he hmode
+  obtain ⟨c0, e2, c8, w8, wE, wF⟩ := work_facts he hmode
+  have wN := work_need he hmode hgap
   obtain ⟨hx, hL, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, x1, x2, x3, x4, c1, c2, hW⟩ := id he
   obtain ⟨_, wO, wL, wI, wS, wV⟩ := h6 hmode
   have hDm : LD m a = descriptorAt m a.desc := rfl
   have hco : childOf m a = ChildSlot.childSlot (descriptorAt m a.desc) m (LL m a) (Lidx m a) := rfl
   rw [hDm] at hL h12 wV
-  obtain ⟨hcl, hcv, hcs⟩ := ChildMain.child_slot m a.desc a.node a.slot (LL m a) (Lidx m a) hx.1 hL hmode h5
+  obtain ⟨hcl, hcv, hcs⟩ := ChildPositions.child_slot_any m a.desc a.node a.slot (LL m a) (Lidx m a) hx.1 hL hmode h5 hgap
   rw [← hco] at hcl hcv hcs
-  have hcap := ChildMain.child_apart m a.desc a.node a.slot (LL m a) (Lidx m a) hx.1 hL hmode h5
-  have hlt := Measure.child_levels_lt m a.desc a.node a.slot (LL m a) (Lidx m a) hx.1 hL hmode h5
+  have hcap := ChildPositions.child_apart_any m a.desc a.node a.slot (LL m a) (Lidx m a) hx.1 hL hmode h5 hgap
+  have hlt := Measure.child_levels_lt m a.desc a.node a.slot (LL m a) (Lidx m a) hx.1 hL hmode h5 hgap
   unfold Measure.levelsOf at hlt
   rw [← hco] at hlt
   generalize hcn : (childOf m a).1 = cn at hcl hcv hcs wN hlt ⊢
@@ -201,8 +215,7 @@ theorem levelRoot_call (he : Ssz.Contract.LevelLeaf.entry m a) (hmode : (LL m a)
     refine ⟨r1, ?_⟩
     rw [r2]
     show _ = leafRoot (descriptorAt m a.desc) m (valueFuel (descriptorAt m a.desc)) (LL m a) (Lidx m a)
-    unfold leafRoot
-    rw [if_neg hmode]
+    rw [leafRoot_of_not_gap (descriptorAt m a.desc) m _ (LL m a) (Lidx m a) hmode hgap]
   · intro p hp
     rcases hp with hp | hp | hp
     · left; left

@@ -23,7 +23,7 @@ open Ssz.RISCV64.Seg (Seg Done)
 abbrev Regs := Reg → Option Addr
 
 /-- x0 and the registers that the function writes between ENTER and LEAVE. -/
-def written : List Nat := [0, 5, 6, 7, 9, 10, 11, 13, 14, 15, 16, 17, 18, 28, 29, 30, 31]
+def written : List Nat := [0, 5, 6, 7, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 28, 29, 30, 31]
 
 def Tr (x : Reg) : Bool := written.contains x.toNat
 

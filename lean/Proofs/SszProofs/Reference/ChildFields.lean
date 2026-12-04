@@ -33,12 +33,14 @@ theorem part_kind (D : Descriptor) (m : Memory) (r j a cap cnt : Nat) (x : Value
   by_cases k9 : c.kind = kindContainer; · exact Or.inr (Or.inr (Or.inr (Or.inr k9)))
   rw [if_neg k4, if_neg k6, if_neg k7, if_neg k9] at h; cases h
 
-/-- Field `k` of a container value with its size header at `v` and size `s`. -/
-theorem fields_child (D : Descriptor) (m : Memory) (hN : AllValid D) (hne : D.NoEmptyVector)
+/-- Every field record of a container value with its size header at `v` and size `s`
+(progressive or not) gives a valid slot inside the value's bytes. -/
+theorem fields_slots (D : Descriptor) (m : Memory) (hN : AllValid D) (hne : D.NoEmptyVector)
     (r i v s : Nat) (x : Value) (n : TypeNode) (hn : D.node? i = some n) (hco : n.kind = kindContainer)
     (hr : readVar D m r i v s = some x) (hrv : r ≤ valueFuel D) (hv8 : v % 8 = 0) (hfit : v + s < 2 ^ 64)
-    (hvf : n.valueFixed ≤ s) (depth k : Nat) (hk : k < n.length) :
-    ChildOk D m (fieldsLevel D depth i v) k v s := by
+    (hvf : n.valueFixed ≤ s) :
+    ∃ fs, D.fieldsOf n = some fs ∧ ∀ k (hkf : k < fs.length),
+      SlotOk D m (fs[k].node, ⟨v + fs[k].memOffset, v, formPlace⟩) v s := by
   cases r with
   | zero => simp [readVar] at hr
   | succ r =>
@@ -52,11 +54,11 @@ theorem fields_child (D : Descriptor) (m : Memory) (hN : AllValid D) (hne : D.No
   obtain ⟨hvl, hvget⟩ := option_mapM_spec _ _ vs hvs
   simp only [List.length_zip, List.length_range, Nat.min_self] at hvl
   have hfl := fieldsOf_length D n fs hfs
-  have hkf : k < fs.length := by omega
+  refine ⟨fs, hfs, fun k hkf => ?_⟩
   have hG := hvget k (by simp; omega) (by omega)
   simp only [List.getElem_zip, List.getElem_range] at hG
-  unfold ChildOk
-  rw [childSlot_container D m depth i v k n hn fs hfs hkf]
+  show SlotValid D m fs[k].node ⟨v + fs[k].memOffset, v, formPlace⟩ ∧
+    ∀ q, slotSpan D m fs[k].node ⟨v + fs[k].memOffset, v, formPlace⟩ q → Within v s q
   cases hc : D.node? fs[k].node with
   | none => rw [hc] at hG; cases hG
   | some c =>
@@ -109,6 +111,21 @@ theorem fields_child (D : Descriptor) (m : Memory) (hN : AllValid D) (hne : D.No
     (by omega)
   refine ⟨h1, fun q hq => ?_⟩
   rcases h2 q hq with h | h <;> (unfold Within at h ⊢; omega)
+
+/-- Field `k` of a container value with its size header at `v` and size `s`
+(not progressive: the leaf `k` of its `SSZ_MODE_FIELDS` level). -/
+theorem fields_child (D : Descriptor) (m : Memory) (hN : AllValid D) (hne : D.NoEmptyVector)
+    (r i v s : Nat) (x : Value) (n : TypeNode) (hn : D.node? i = some n) (hco : n.kind = kindContainer)
+    (hsp : n.chunks ≠ chunksSpine)
+    (hr : readVar D m r i v s = some x) (hrv : r ≤ valueFuel D) (hv8 : v % 8 = 0) (hfit : v + s < 2 ^ 64)
+    (hvf : n.valueFixed ≤ s) (depth k : Nat) (hk : k < n.length) :
+    ChildOk D m (fieldsLevel D depth i v) k v s := by
+  obtain ⟨fs, hfs, h⟩ := fields_slots D m hN hne r i v s x n hn hco hr hrv hv8 hfit hvf
+  have hfl := fieldsOf_length D n fs hfs
+  have hkf : k < fs.length := by omega
+  unfold ChildOk
+  rw [childSlot_container D m depth i v k n hn hsp fs hfs hkf]
+  exact h k hkf
 
 theorem walk_ge (m : Memory) : ∀ t w, w ≤ walkFrom m t w
   | 0, w => by simp [walkFrom]

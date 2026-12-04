@@ -86,7 +86,7 @@ theorem jump_piece (e : Env) (room : 88 ≤ (e.cpu.regs.get .rsp).toNat) (j : Na
 
 /-- A conditional jump inside the routine. -/
 theorem jcc_piece (e : Env) (room : 88 ≤ (e.cpu.regs.get .rsp).toNat) (j : Nat) (c : Cc) (d : Val) (len : Nat)
-    (ok : listed gi j [jc c d len] = true) (T : Nat) (hT : T < 515)
+    (ok : listed gi j [jc c d len] = true) (T : Nat) (hT : T < 695)
     (target : BitVec.ofNat 64 (gi.offset + j) + BitVec.ofNat 64 len + d = BitVec.ofNat 64 (gi.offset + T))
     (s : Cpu) (pc : s.rip = pcAt e.link j) (live : s.ms = none) (text : TextLoaded e.link s.mem)
     (rsp : s.regs.get .rsp = nv (sp e)) (valid : e.link.Valid) :
@@ -103,7 +103,7 @@ theorem jcc_piece (e : Env) (room : 88 ≤ (e.cpu.regs.get .rsp).toNat) (j : Nat
 
 /-- An unconditional jump inside the routine. -/
 theorem jmp_piece (e : Env) (room : 88 ≤ (e.cpu.regs.get .rsp).toNat) (j : Nat) (d : Val) (len : Nat)
-    (ok : listed gi j [jm d len] = true) (T : Nat) (hT : T < 515)
+    (ok : listed gi j [jm d len] = true) (T : Nat) (hT : T < 695)
     (target : BitVec.ofNat 64 (gi.offset + j) + BitVec.ofNat 64 len + d = BitVec.ofNat 64 (gi.offset + T))
     (s : Cpu) (pc : s.rip = pcAt e.link j) (live : s.ms = none) (text : TextLoaded e.link s.mem)
     (rsp : s.regs.get .rsp = nv (sp e)) (valid : e.link.Valid) :
@@ -121,7 +121,7 @@ theorem listed_pair (j : Nat) (i i2 : Instr) (h : listed gi j [i, i2] = true) :
 
 /-- An instruction that sets only the flags (and draws oracle bits), then a conditional jump. -/
 theorem flag_jump (e : Env) (room : 88 ≤ (e.cpu.regs.get .rsp).toNat) (valid : e.link.Valid) (j : Nat) (i : Instr)
-    (c : Cc) (d : Val) (len : Nat) (ok : listed gi j [i, jc c d len] = true) (T : Nat) (hT : T < 515)
+    (c : Cc) (d : Val) (len : Nat) (ok : listed gi j [i, jc c d len] = true) (T : Nat) (hT : T < 695)
     (target : BitVec.ofNat 64 (gi.offset + (j + i.len)) + BitVec.ofNat 64 len + d = BitVec.ofNat 64 (gi.offset + T))
     (s : Cpu) (pc : s.rip = pcAt e.link j) (live : s.ms = none) (text : TextLoaded e.link s.mem)
     (rsp : s.regs.get .rsp = nv (sp e)) (r : Crypto.X86_64.isReturn i = false) (cl : isCall i = false)
@@ -207,7 +207,7 @@ theorem one_step (e : Env) (room : 88 ≤ (e.cpu.regs.get .rsp).toNat) (j : Nat)
 
 /-- `flag_jump` with the result state kept abstract. -/
 theorem flag_jump' (e : Env) (room : 88 ≤ (e.cpu.regs.get .rsp).toNat) (valid : e.link.Valid) (j : Nat) (i : Instr)
-    (c : Cc) (d : Val) (len : Nat) (ok : listed gi j [i, jc c d len] = true) (T : Nat) (hT : T < 515)
+    (c : Cc) (d : Val) (len : Nat) (ok : listed gi j [i, jc c d len] = true) (T : Nat) (hT : T < 695)
     (target : BitVec.ofNat 64 (gi.offset + (j + i.len)) + BitVec.ofNat 64 len + d = BitVec.ofNat 64 (gi.offset + T))
     (u : Cpu) (pc : u.rip = pcAt e.link j) (live : u.ms = none) (text : TextLoaded e.link u.mem)
     (rsp : u.regs.get .rsp = nv (sp e)) (r : Crypto.X86_64.isReturn i = false) (cl : isCall i = false)
@@ -219,7 +219,7 @@ theorem flag_jump' (e : Env) (room : 88 ≤ (e.cpu.regs.get .rsp).toNat) (valid 
 
 /-- `jmp_piece` with the result state kept abstract. -/
 theorem jmp' (e : Env) (room : 88 ≤ (e.cpu.regs.get .rsp).toNat) (valid : e.link.Valid) (j : Nat) (d : Val) (len : Nat)
-    (ok : listed gi j [jm d len] = true) (T : Nat) (hT : T < 515)
+    (ok : listed gi j [jm d len] = true) (T : Nat) (hT : T < 695)
     (target : BitVec.ofNat 64 (gi.offset + j) + BitVec.ofNat 64 len + d = BitVec.ofNat 64 (gi.offset + T))
     (u : Cpu) (pc : u.rip = pcAt e.link j) (live : u.ms = none) (text : TextLoaded e.link u.mem)
     (rsp : u.regs.get .rsp = nv (sp e)) :

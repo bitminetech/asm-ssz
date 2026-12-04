@@ -35,8 +35,8 @@ theorem add_ofNat (a b : Nat) : BitVec.ofNat 64 a + BitVec.ofNat 64 b = BitVec.o
 /-- The root of the walk. -/
 def start (P : Pub) : GState := ⟨P.D.root, 1, false, false⟩
 
-theorem pro_seg {P : Pub} (hg : Good P) : RunB P 0x6d8 (entryR P) 0x704 (headR P 0 (start P)) 15 := by
-  have h : RunB P 0x6d8 (entryR P) 0x704 (regsOf [
+theorem pro_seg {P : Pub} (hg : Good P) : RunB P 0x8a8 (entryR P) 0x8d4 (headR P 0 (start P)) 15 := by
+  have h : RunB P 0x8a8 (entryR P) 0x8d4 (regsOf [
       (7, BitVec.ofNat 64 ((BitVec.ofNat 64 P.D.root).toNat * (BitVec.ofNat 64 72).toNat) +
         (BitVec.ofNat 64 P.D.nodesOffset + BitVec.ofNat 64 P.d)),
       (5, BitVec.ofNat 64 P.D.nodesOffset + BitVec.ofNat 64 P.d),
@@ -74,16 +74,16 @@ theorem pro_seg {P : Pub} (hg : Good P) : RunB P 0x6d8 (entryR P) 0x704 (headR P
 
 /-- After the loop: the overflow flag set gives `GINDEX_TOO_LARGE`. -/
 theorem over_exit (P : Pub) (x : Nat) :
-    RunB P 0x830 (regsOf [(10, BitVec.ofNat 64 x), (18, b2 true), (0, 0)]) 0x850
+    RunB P 0xad0 (regsOf [(10, BitVec.ofNat 64 x), (18, b2 true), (0, 0)]) 0xaf0
       (regsOf [(10, BitVec.ofNat 64 23)]) 2 :=
-  RunB.of (Run.weaken ((brT (vx := b2 true) (vy := 0) at_170 (by img) (by decide) rfl rfl (by decide) (by decide)).trans
-    (addiR at_18e (by img) (by decide) rfl (by decide) rfl)) (by wk)) (le_refl _)
+  RunB.of (Run.weaken ((brT (vx := b2 true) (vy := 0) at_240 (by img) (by decide) rfl rfl (by decide) (by decide)).trans
+    (addiR at_25e (by img) (by decide) rfl (by decide) rfl)) (by wk)) (le_refl _)
 
 /-- After the loop: no overflow, on to the store. -/
 theorem ok_store (P : Pub) (x : Nat) :
-    RunB P 0x830 (regsOf [(10, BitVec.ofNat 64 x), (18, b2 false), (0, 0)]) 0x834
+    RunB P 0xad0 (regsOf [(10, BitVec.ofNat 64 x), (18, b2 false), (0, 0)]) 0xad4
       (regsOf [(10, BitVec.ofNat 64 x), (0, 0)]) 1 :=
-  RunB.of (Run.weaken (brF (vx := b2 false) (vy := 0) at_170 (by img) (by decide) rfl rfl (by decide)) (by wk))
+  RunB.of (Run.weaken (brF (vx := b2 false) (vy := 0) at_240 (by img) (by decide) rfl rfl (by decide)) (by wk))
     (le_refl _)
 
 end Ssz.RISCV64.GG

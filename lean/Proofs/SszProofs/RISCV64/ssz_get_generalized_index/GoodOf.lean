@@ -32,9 +32,9 @@ theorem info_kind {D : Descriptor} {i f : Nat} {info : Builder.Info} {n : TypeNo
 
 theorem nodeOk_of {D : Descriptor} (hN : ∀ i, i < D.nodesCount → D.NodeValid i) {i : Nat}
     (hi : i < D.nodesCount) : NodeOk D i := by
-  obtain ⟨n, info, hn, hinfo, -, -, -, -, -, -, hseq, hcont⟩ := hN i hi
+  obtain ⟨n, info, hn, hinfo, -, -, -, -, -, -, hseq, hcont, ha, -, -⟩ := hN i hi
   have e := Ssz.Proofs.Reference.GindexStep.nodeRec_eq hn
-  refine ⟨hi, ?_, ?_, ?_⟩
+  refine ⟨hi, ?_, ?_, ?_, ?_⟩
   · rw [e]; exact info_kind hinfo hn
   · rw [e]; intro h; exact (hseq h).2
   · rw [e]; intro h
@@ -45,6 +45,9 @@ theorem nodeOk_of {D : Descriptor} (hN : ∀ i, i < D.nodesCount → D.NodeValid
     rw [Ssz.Proofs.Reference.GindexStep.fieldRec_eq (by omega)] at hg
     rw [hg]
     exact (hnodes _ (List.getElem_mem _)).2
+  · rw [e]; intro h
+    rcases ha h with ⟨k, -⟩ | ⟨k, -⟩ | k
+    exacts [Or.inl k, Or.inr (Or.inl k), Or.inr (Or.inr k)]
 
 theorem good_of (base : Addr) {m : Crypto.Baseline.Memory} {a : Args} (ent : entry m a) :
     Good (pubOf base m a) := by

@@ -25,12 +25,12 @@ theorem drop_empty (P : Pub) (k : Nat) : (P.steps.drop (k + 1)).isEmpty = true �
 
 /-- What the loop runs to from step `k`, by the result of `runA`. -/
 def LoopRun (P : Pub) (k : Nat) (st : GState) (c : Nat) : Except Nat GState → Prop
-  | .error code => RunB P 0x704 (headR P k st) 0x850 (regsOf [(10, BitVec.ofNat 64 code)]) c
-  | .ok st' => RunB P 0x704 (headR P k st) 0x830
+  | .error code => RunB P 0x8d4 (headR P k st) 0xaf0 (regsOf [(10, BitVec.ofNat 64 code)]) c
+  | .ok st' => RunB P 0x8d4 (headR P k st) 0xad0
       (regsOf [(10, BitVec.ofNat 64 st'.index), (18, b2 st'.over), (0, 0)]) c ∧ st'.index < 2 ^ 64
 
 theorem loop_end {P : Pub} (hg : Good P) (st : GState) :
-    RunB P 0x704 (headR P P.cnt st) 0x830 (regsOf [(10, BitVec.ofNat 64 st.index), (18, b2 st.over), (0, 0)]) 1 := by
+    RunB P 0x8d4 (headR P P.cnt st) 0xad0 (regsOf [(10, BitVec.ofNat 64 st.index), (18, b2 st.over), (0, 0)]) 1 := by
   have cF : P.cnt < 2 ^ 64 := by have := hg.p0F; omega
   exact RunB.of (Run.weaken (brT at_44 (by img) (by decide) rfl rfl (geu_true cF cF (le_refl _)) (by decide))
     (by unfold headR vw; wk)) (le_refl _)

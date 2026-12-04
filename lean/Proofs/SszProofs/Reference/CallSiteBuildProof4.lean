@@ -22,27 +22,15 @@ open Crypto.Baseline Ssz.Layout Ssz.Reference Ssz.Contract.L0 Ssz.Contract.L2 Ss
 def clArgs (a : BArgs) (lv w x i : Nat) (s : SlotRef) : Ssz.Contract.ChildLevel.Args :=
   ⟨ctxOf a, lv, x, w + 8, a.type, i, s⟩
 
-theorem findPosition_same {D D' : Descriptor} (h : DescSame D D') (idx : Nat) :
-    ∀ r e, D'.findPosition idx e r = D.findPosition idx e r := by
-  intro r
-  induction r with
-  | zero => intro e; simp [Descriptor.findPosition]
-  | succ r ih => intro e; simp only [Descriptor.findPosition, h.field, ih]
-
-/-- A gap of a `POSITIONS` level reads only the descriptor's nodes and field records. -/
-theorem childGap_same {D D' : Descriptor} (h : DescSame D D') (L : Level) (k : Nat) :
-    childGap D' L k = childGap D L k := by
-  unfold childGap Descriptor.positionField
-  simp only [h.node, nodeIndex_same h, findPosition_same h]
-
 section
 variable {m m' : Memory} {a : BArgs}
 
 /-- The work of a level whose leaves are values holds the child `Level` and the child work. -/
 theorem work_child {lv w i q : Nat} {s : SlotRef} (he : Ssz.Contract.BuildProof.entry m a)
-    (st : LevelState m m' a lv w i s) (hmode : (levelAt m' lv).mode ≠ modePacked) (hq : q < (levelAt m' lv).count) :
+    (st : LevelState m m' a lv w i s) (hmode : (levelAt m' lv).mode ≠ modePacked) (hq : q < (levelAt m' lv).count)
+    (hgap : childGap (descriptorAt m a.type) (levelAt m' lv) q = false) :
     workNeed (descriptorAt m a.type) (ChildSlot.childSlot (descriptorAt m a.type) m (levelAt m' lv) q).1 + 104 ≤ workSize m' w := by
-  have hcw := ChildShape.child_work m a.type i s _ q he.1.1 st.level hmode hq
+  have hcw := ChildShape.child_work_any m a.type i s _ q he.1.1 st.level hmode hq hgap
   have hn := st.need
   unfold leafWorkNeed at hcw
   unfold levelSize at hcw
@@ -56,7 +44,8 @@ theorem childLevel_call {lv w i x q : Nat} {s : SlotRef} (he : Ssz.Contract.Buil
     (hs : Setup m m' a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
     (st : LevelState m m' a lv w i s) (x8 : x % 8 = 0) (xFits : Fits x 8)
     (xScratch : Apart x 8 a.scratch (scratchSize m a.scratch)) (hx : HoldsU64 m' x q)
-    (hmode : (levelAt m' lv).mode ≠ modePacked) (hq : q < (levelAt m' lv).count) :
+    (hmode : (levelAt m' lv).mode ≠ modePacked) (hq : q < (levelAt m' lv).count)
+    (hroom : 104 ≤ workSize m' w) :
     Ssz.Contract.ChildLevel.entry m' (clArgs a lv w x i s) ∧
     (∀ st' m'', Ssz.Contract.ChildLevel.result m' (clArgs a lv w x i s) st' m'' →
       let r := childLevel (descriptorAt m a.type) m (levelAt m' lv) q
@@ -73,7 +62,7 @@ theorem childLevel_call {lv w i x q : Nat} {s : SlotRef} (he : Ssz.Contract.Buil
   have F := facts he hs
   have hz := size_ge he big
   have hA := slotAgree he hs st.level.1 st.sub
-  have hwc := work_child he st hmode hq
+  have hwc : 104 ≤ workSize m' w := hroom
   have hlv : a.scratch + scrLevel ≤ lv ∧ lv + levelSize ≤ a.scratch + scratchSize m a.scratch := by
     have := st.wEq; have := st.wEnd; have := st.lvLo; omega
   have hcR : a.scratch + scrLevel ≤ w + 8 ∧ w + 8 + levelSize ≤ a.scratch + scratchSize m a.scratch := by
@@ -130,15 +119,16 @@ theorem childLevel_call {lv w i x q : Nat} {s : SlotRef} (he : Ssz.Contract.Buil
 and the function wrote the child work's size `workSize w − 104` at `w + 104`. -/
 theorem nextState {m'' : Memory} {lv w i q : Nat} {s : SlotRef} (he : Ssz.Contract.BuildProof.entry m a)
     (st : LevelState m m' a lv w i s) (hmode : (levelAt m' lv).mode ≠ modePacked) (hq : q < (levelAt m' lv).count)
+    (hgap : childGap (descriptorAt m a.type) (levelAt m' lv) q = false)
     (hchild : HoldsLevel m'' (w + 8) (childLevel (descriptorAt m a.type) m (levelAt m' lv) q).1)
     (hwork : HoldsU64 m'' (w + 104) (workSize m' w - 104)) :
     LevelState m m'' a (w + 8) (w + 104) (ChildSlot.childSlot (descriptorAt m a.type) m (levelAt m' lv) q).1
       (ChildSlot.childSlot (descriptorAt m a.type) m (levelAt m' lv) q).2 := by
-  have hwc := work_child he st hmode hq
-  obtain ⟨hcl, hcv, hcs⟩ := ChildMain.child_slot m a.type i s _ q he.1.1 st.level hmode hq
+  have hwc := work_child he st hmode hq hgap
+  obtain ⟨hcl, hcv, hcs⟩ := ChildPositions.child_slot_any m a.type i s _ q he.1.1 st.level hmode hq hgap
   have hws : workSize m'' (w + 104) = workSize m' w - 104 := hwork.2
   have hsub := st.sub
-  have hlt := Measure.child_levels_lt m a.type i s _ q he.1.1 st.level hmode hq
+  have hlt := Measure.child_levels_lt m a.type i s _ q he.1.1 st.level hmode hq hgap
   have hlv := st.lev
   unfold Measure.levelsOf at hlt
   generalize ChildSlot.childSlot (descriptorAt m a.type) m (levelAt m' lv) q = c at hwc hcl hcv hcs hlt ⊢

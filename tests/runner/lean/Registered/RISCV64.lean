@@ -13,6 +13,8 @@ import Registered.RISCV64.ssz_level_root.Statement
 import Registered.RISCV64.ssz_level_root.Axioms
 import Registered.RISCV64.ssz_subtree_root.Statement
 import Registered.RISCV64.ssz_subtree_root.Axioms
+import Registered.RISCV64.ssz_active_fields_word.Statement
+import Registered.RISCV64.ssz_active_fields_word.Axioms
 import Registered.RISCV64.ssz_get_generalized_index.Statement
 import Registered.RISCV64.ssz_get_generalized_index.Axioms
 import Registered.RISCV64.ssz_verify_merkle_proof.Statement
