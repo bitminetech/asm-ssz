@@ -157,7 +157,7 @@ ssz_build_proof(type, value, gindex, scratch, branch) -> status
 
 - `branch`: 24 + 32 × floor(log2(index)) bytes.
 - `scratch`: the `scratch` bytes of the root `TypeNode`.
-- Stack: at most 4240 bytes on x86-64, 4880 on ARM64 and 4944 on RISC-V, `crypto_sha256` included.
+- Stack: at most 5792 bytes on x86-64, 6624 on ARM64 and 6688 on RISC-V, `crypto_sha256` included.
 
 ### ABI
 

@@ -85,7 +85,7 @@ ssz_hash_tree_root(type, value, scratch, root) -> status
 ### Limits
 
 - `scratch`: the `scratch` bytes of the root `TypeNode`.
-- Stack: at most 4256 bytes on x86-64, 4960 on ARM64 and 5024 on RISC-V, `crypto_sha256` included.
+- Stack: at most 5792 bytes on x86-64, 6688 on ARM64 and 6752 on RISC-V, `crypto_sha256` included.
 
 ### ABI
 
@@ -549,7 +549,7 @@ ssz_progressive_root(ctx, level, range, work, out) -> status
 ### Limits
 
 - Subtrees: at most 33, since `level.count` is below 2^64.
-- Stack of its own frame: STACK_PROGRESSIVE_ROOT.
+- Stack of its own frame: 128 bytes on x86-64, return address included, and 144 bytes on ARM64 and RISC-V.
 
 ### ABI
 
@@ -606,7 +606,7 @@ ssz_active_fields_word(ctx, node, out) -> status
 
 ### Limits
 
-- Stack: STACK_ACTIVE_FIELDS_WORD.
+- Stack: 8 bytes on x86-64, the return address, and 0 bytes on ARM64 and RISC-V.
 
 ### ABI
 

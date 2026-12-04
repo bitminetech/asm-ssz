@@ -286,7 +286,11 @@ LOCAL_FUNCTION ssz_hash_pair
     LEAVE   0
 END_FUNCTION ssz_hash_pair
 
-/* ssz_value_level(ctx, node, slot, level): describe the leaves of the value in slot. A leaf. */
+/*
+ * ssz_value_level(ctx, node, slot, level): describe the leaves of the value in slot. A leaf.
+ * t0 p, t1 b, t2 form, t3 kind, t4 chunks, t5 depth, a4 count, a5 element node.
+ * A progressive type (chunks is SSZ_CHUNKS_SPINE) gets depth SSZ_DEPTH_SPINE (64) here.
+ */
 LOCAL_FUNCTION ssz_value_level
     UNWIND_END_PROLOGUE
     ld      t0, SSZ_SLOT_P(a2)
@@ -376,7 +380,29 @@ LOCAL_FUNCTION ssz_value_level
     sd      t0, SSZ_LEVEL_WALK_V(a3)
     j       90f
 40: /* container value at t0 */
-    li      t6, SSZ_MODE_FIELDS
+    ld      t6, SSZ_NODE_CHUNKS(a1)
+    li      t4, SSZ_CHUNKS_SPINE
+    bne     t6, t4, 41f
+    /* progressive: the leaves are the layout positions, up to the last field's */
+    li      t6, SSZ_MODE_POSITIONS
+    sd      t6, SSZ_LEVEL_MODE(a3)
+    ld      t6, SSZ_NODE_LENGTH(a1)
+    ld      t4, SSZ_NODE_ELEMENT(a1)
+    add     t4, t4, t6
+    addi    t4, t4, -1                     # the last field
+    slli    t4, t4, 5
+    ld      t5, SSZ_CTX_FIELDS(a0)
+    add     t4, t5, t4
+    ld      t4, SSZ_FIELD_FLAGS(t4)
+    srli    t4, t4, SSZ_FIELD_POSITION_SHIFT
+    addi    t4, t4, 1
+    sd      t4, SSZ_LEVEL_COUNT(a3)
+    li      t6, SSZ_MIXIN_ACTIVE_FIELDS
+    sd      t6, SSZ_LEVEL_MIXIN(a3)
+    sd      a1, SSZ_LEVEL_A(a3)
+    sd      t0, SSZ_LEVEL_B(a3)
+    j       90f
+41: li      t6, SSZ_MODE_FIELDS
     sd      t6, SSZ_LEVEL_MODE(a3)
     ld      t6, SSZ_NODE_LENGTH(a1)
     sd      t6, SSZ_LEVEL_COUNT(a3)
@@ -395,7 +421,11 @@ LOCAL_FUNCTION ssz_value_level
     ret
 END_FUNCTION ssz_value_level
 
-/* ssz_child_level(ctx, level, index, child): describe the leaves of leaf index of level. */
+/*
+ * ssz_child_level(ctx, level, index, child): describe the leaves of leaf index of level.
+ * Gives SSZ_PATH_INTO_GAP, and writes nothing, for a layout position with no field.
+ * s1 ctx, s2 level, s3 index, s4 child. Locals: slot 0.
+ */
 LOCAL_FUNCTION ssz_child_level
     ENTER   32
     mv      s1, a0
@@ -434,14 +464,31 @@ LOCAL_FUNCTION ssz_child_level
     sd      t3, SSZ_SLOT_FORM(sp)
     ld      a1, SSZ_LEVEL_A(s2)
     j       9f
-5:  /* container field number index */
+5:  li      t1, SSZ_MODE_POSITIONS
+    bne     t0, t1, 6f
+    /* the field at layout position index: t1 the field record, t5 the end of the records */
+    ld      t4, SSZ_LEVEL_A(s2)
+    ld      t1, SSZ_NODE_ELEMENT(t4)
+    ld      t5, SSZ_NODE_LENGTH(t4)
+    ld      t2, SSZ_CTX_FIELDS(s1)
+    slli    t1, t1, 5
+    add     t1, t2, t1
+    slli    t5, t5, 5
+    add     t5, t1, t5
+7:  bgeu    t1, t5, 10f
+    ld      t3, SSZ_FIELD_FLAGS(t1)
+    srli    t3, t3, SSZ_FIELD_POSITION_SHIFT
+    beq     t3, s3, 8f
+    addi    t1, t1, SSZ_FIELD_STRIDE
+    j       7b
+6:  /* container field number index */
     ld      t4, SSZ_LEVEL_A(s2)
     ld      t1, SSZ_NODE_ELEMENT(t4)
     add     t1, t1, s3
     ld      t2, SSZ_CTX_FIELDS(s1)
     slli    t1, t1, 5
     add     t1, t2, t1
-    ld      t3, SSZ_LEVEL_B(s2)
+8:  ld      t3, SSZ_LEVEL_B(s2)
     ld      t5, SSZ_FIELD_MEM_OFFSET(t1)
     add     t5, t3, t5
     sd      t5, SSZ_SLOT_P(sp)
@@ -454,10 +501,16 @@ LOCAL_FUNCTION ssz_child_level
     mv      a3, s4
     call    ssz_value_level
     li      a0, SSZ_OK
-    LEAVE   32
+    j       99f
+10: li      a0, SSZ_PATH_INTO_GAP
+99: LEAVE   32
 END_FUNCTION ssz_child_level
 
-/* ssz_level_leaf(ctx, level, index, work, out): out = leaf index of level. */
+/*
+ * ssz_level_leaf(ctx, level, index, work, out): out = leaf index of level.
+ * A layout position with no field is a zero leaf.
+ * s1 ctx, s2 level, s3 index, s4 work, s5 out, s6 child level, s7 child work.
+ */
 LOCAL_FUNCTION ssz_level_leaf
     ENTER   0
     mv      s1, a0
@@ -496,7 +549,13 @@ LOCAL_FUNCTION ssz_level_leaf
     mv      a2, s3
     mv      a3, s6
     call    ssz_child_level
-    addi    s7, s6, SSZ_LEVEL_SIZE
+    beqz    a0, 21f
+    sd      zero, 0(s5)
+    sd      zero, 8(s5)
+    sd      zero, 16(s5)
+    sd      zero, 24(s5)
+    j       90f
+21: addi    s7, s6, SSZ_LEVEL_SIZE
     ld      t0, 0(s4)
     addi    t0, t0, -(8 + SSZ_LEVEL_SIZE)
     sd      t0, 0(s7)
@@ -509,7 +568,11 @@ LOCAL_FUNCTION ssz_level_leaf
     LEAVE   0
 END_FUNCTION ssz_level_leaf
 
-/* ssz_level_root(ctx, level, work, out): out = hash tree root of the value of level. Locals: range 0, length 16. */
+/*
+ * ssz_level_root(ctx, level, work, out): out = hash tree root of the value of level.
+ * s1 ctx, s2 level, s3 work, s4 out. Locals: range 0, mixed in word 16.
+ * On a spine (depth SSZ_DEPTH_SPINE) the range is {0, 0}.
+ */
 LOCAL_FUNCTION ssz_level_root
     ENTER   48
     mv      s1, a0
@@ -518,22 +581,35 @@ LOCAL_FUNCTION ssz_level_root
     mv      s4, a3
     sd      zero, SSZ_RANGE_LO(sp)
     ld      t0, SSZ_LEVEL_DEPTH(s2)
-    sd      t0, SSZ_RANGE_DEPTH(sp)
     mv      a0, s1
     mv      a1, s2
     mv      a2, sp
     mv      a3, s3
     mv      a4, s4
+    li      t1, SSZ_DEPTH_SPINE
+    beq     t0, t1, 1f
+    sd      t0, SSZ_RANGE_DEPTH(sp)
     call    ssz_subtree_root
-    ld      t0, SSZ_LEVEL_MIXIN(s2)
+    j       2f
+1:  sd      zero, SSZ_RANGE_DEPTH(sp)
+    call    ssz_progressive_root
+2:  ld      t0, SSZ_LEVEL_MIXIN(s2)
     beqz    t0, 90f
+    li      t1, SSZ_MIXIN_LENGTH
+    bne     t0, t1, 3f
     /* mix in the length as a 32-byte little-endian number */
     ld      t1, SSZ_LEVEL_LENGTH(s2)
     sd      t1, 16(sp)
     sd      zero, 24(sp)
     sd      zero, 32(sp)
     sd      zero, 40(sp)
+    j       4f
+3:  /* mix in the active fields word of the container */
     mv      a0, s1
+    ld      a1, SSZ_LEVEL_A(s2)
+    addi    a2, sp, 16
+    call    ssz_active_fields_word
+4:  mv      a0, s1
     mv      a1, s4
     addi    a2, sp, 16
     mv      a3, s4
@@ -658,6 +734,103 @@ LOCAL_FUNCTION ssz_subtree_root
     LEAVE   32
 END_FUNCTION ssz_subtree_root
 
+/*
+ * ssz_progressive_root(ctx, level, range, work, out): out = the root of the spine from
+ * spine level k on, where range = {(4^k - 1) / 3, 2k}. Level k holds 4^k leaves in a
+ * subtree of depth 2k. The last level with data is found first, then the spine is
+ * built from the zero end up, each subtree on the left of what follows it.
+ * s1 ctx, s2 level, s3 lo, s4 depth, s5 work, s6 out, s7 depth of the first level.
+ * Locals: range 0, a subtree root 16.
+ */
+LOCAL_FUNCTION ssz_progressive_root
+    ENTER   48
+    mv      s1, a0
+    mv      s2, a1
+    ld      s3, SSZ_RANGE_LO(a2)
+    ld      s4, SSZ_RANGE_DEPTH(a2)
+    mv      s5, a3
+    mv      s6, a4
+    mv      s7, s4
+    ld      t0, SSZ_LEVEL_COUNT(s2)
+    bltu    s3, t0, 1f
+    /* no data from lo on: the zero node */
+    sd      zero, 0(s6)
+    sd      zero, 8(s6)
+    sd      zero, 16(s6)
+    sd      zero, 24(s6)
+    j       90f
+1:  /* walk down to the last level with data */
+    li      t1, 64
+    bgeu    s4, t1, 2f
+    sub     t2, t0, s3                     # leaves with data from lo on
+    li      t3, 1
+    sll     t3, t3, s4
+    bleu    t2, t3, 2f
+    add     s3, s3, t3
+    addi    s4, s4, 2
+    j       1b
+2:  sd      zero, 0(s6)                    # the end of the spine
+    sd      zero, 8(s6)
+    sd      zero, 16(s6)
+    sd      zero, 24(s6)
+3:  sd      s3, SSZ_RANGE_LO(sp)
+    sd      s4, SSZ_RANGE_DEPTH(sp)
+    mv      a0, s1
+    mv      a1, s2
+    mv      a2, sp
+    mv      a3, s5
+    addi    a4, sp, 16
+    call    ssz_subtree_root
+    mv      a0, s1
+    addi    a1, sp, 16
+    mv      a2, s6
+    mv      a3, s6
+    call    ssz_hash_pair
+    beq     s4, s7, 90f
+    addi    s4, s4, -2
+    li      t1, 1
+    sll     t1, t1, s4
+    sub     s3, s3, t1
+    j       3b
+90: li      a0, SSZ_OK
+    LEAVE   48
+END_FUNCTION ssz_progressive_root
+
+/*
+ * ssz_active_fields_word(ctx, node, out): out = the 32 byte word with bit p mod 8 of
+ * byte p / 8 set for the layout position p of each field of the container node. A leaf.
+ * t0 field record, t1 end of the records, t2 position, t3 byte address, t4 bit.
+ */
+LOCAL_FUNCTION ssz_active_fields_word
+    UNWIND_END_PROLOGUE
+    sd      zero, 0(a2)
+    sd      zero, 8(a2)
+    sd      zero, 16(a2)
+    sd      zero, 24(a2)
+    ld      t0, SSZ_NODE_ELEMENT(a1)
+    ld      t1, SSZ_NODE_LENGTH(a1)
+    ld      t2, SSZ_CTX_FIELDS(a0)
+    slli    t0, t0, 5
+    add     t0, t2, t0
+    slli    t1, t1, 5
+    add     t1, t0, t1
+1:  bgeu    t0, t1, 90f
+    ld      t2, SSZ_FIELD_FLAGS(t0)
+    srli    t2, t2, SSZ_FIELD_POSITION_SHIFT
+    srli    t3, t2, 3
+    add     t3, a2, t3
+    andi    t2, t2, 7
+    li      t4, 1
+    sll     t4, t4, t2
+    lbu     t5, 0(t3)
+    or      t5, t5, t4
+    sb      t5, 0(t3)
+    addi    t0, t0, SSZ_FIELD_STRIDE
+    j       1b
+90: li      a0, SSZ_OK
+    ret
+END_FUNCTION ssz_active_fields_word
+
 /* ssz_hash_tree_root(type, value, scratch, root). Locals: slot 0. */
 FUNCTION ssz_hash_tree_root
     ENTER   32
@@ -697,7 +870,9 @@ END_FUNCTION ssz_hash_tree_root
  * ssz_get_generalized_index(type, path, gindex). t0 nodes, t1 fields,
  * t2 current type, t3 steps, t4 step count, t5 step number, a0 index,
  * a3 1 once the path is inside a basic value, a4 step, a5 kind, a6 tree depth,
- * a7 length or element width, t6 leaf, a1 next type, s1 temporary.
+ * a7 length or element width, t6 leaf, a1 next type, s1 temporary, s2 1 once
+ * the index needs more than 64 bits. A progressive type (chunks is SSZ_CHUNKS_SPINE)
+ * puts its leaf t6 on the spine at 62: s3 d, s4 rest of the leaf, s5 and s6 temporaries.
  */
 FUNCTION ssz_get_generalized_index
     ENTER   0
@@ -725,7 +900,7 @@ FUNCTION ssz_get_generalized_index
     li      s1, SSZ_KIND_BOOLEAN
     bleu    a5, s1, 81f
     li      s1, -1
-    bne     a4, s1, 10f
+    bne     a4, s1, 9f
     /* the length that a list mixes in: the right child, and the last step */
     li      s1, SSZ_KIND_BYTE_LIST
     beq     a5, s1, 2f
@@ -740,7 +915,18 @@ FUNCTION ssz_get_generalized_index
     slli    a0, a0, 1
     addi    a0, a0, 1
     j       90f
+9:  /* the field layout that a progressive container mixes in: as the length, the last step */
+    li      s1, -2
+    bne     a4, s1, 10f
+    li      s1, SSZ_KIND_CONTAINER
+    bne     a5, s1, 82f
+    ld      s1, SSZ_NODE_CHUNKS(t2)
+    li      s3, SSZ_CHUNKS_SPINE
+    bne     s1, s3, 82f
+    j       2b
 10: ld      a6, SSZ_NODE_CHUNKS(t2)
+    li      s1, SSZ_CHUNKS_SPINE
+    beq     a6, s1, 60f
     li      s1, 0
     beqz    a6, 12f                        # no chunks: depth 0
     addi    a6, a6, -1
@@ -795,7 +981,9 @@ FUNCTION ssz_get_generalized_index
     srli    t6, t6, 5
     slli    s1, s1, 59
     or      t6, t6, s1
-50: /* a list puts its data on the left of the length */
+50: li      s1, SSZ_CHUNKS_SPINE
+    beq     a6, s1, 62f
+    /* a list puts its data on the left of the length */
     li      s1, SSZ_KIND_LIST
     beq     a5, s1, 51f
     li      s1, SSZ_KIND_BYTE_LIST
@@ -814,6 +1002,65 @@ FUNCTION ssz_get_generalized_index
     sll     a0, a0, a6
     or      a0, a0, t6
 53: mv      t2, a1
+    addi    t5, t5, 1
+    j       1b
+60: /* a progressive type: the leaf t6 and the next type a1 */
+    ld      a7, SSZ_NODE_LENGTH(t2)
+    li      s1, SSZ_KIND_CONTAINER
+    bne     a5, s1, 61f
+    bgeu    a4, a7, 84f
+    ld      a1, SSZ_NODE_ELEMENT(t2)
+    add     a1, a1, a4
+    slli    a1, a1, 5
+    add     a1, t1, a1
+    ld      t6, SSZ_FIELD_FLAGS(a1)
+    srli    t6, t6, SSZ_FIELD_POSITION_SHIFT   # the layout position
+    ld      a1, SSZ_FIELD_NODE(a1)
+    li      s1, SSZ_NODE_STRIDE
+    mul     a1, a1, s1
+    add     a1, a1, t0                     # next type
+    j       62f
+61: li      s1, SSZ_KIND_BIT_LIST
+    bne     a5, s1, 24b                    # a progressive list: no limit on the position
+    srli    t6, a4, 8
+    li      a3, 1
+    mv      a1, t2
+62: /* the mixed in word is the right child, so the spine goes on the left */
+    srli    s1, a0, 63
+    or      s2, s2, s1
+    slli    a0, a0, 1
+    li      s3, 0                          # d
+    mv      s4, t6                         # the leaf, less the levels before its own
+63: li      s1, 64
+    bgeu    s3, s1, 64f
+    li      s5, 1
+    sll     s5, s5, s3
+    bltu    s4, s5, 64f
+    sub     s4, s4, s5
+    addi    s3, s3, 2
+    j       63b
+64: srli    s6, s3, 1                      # k right turns
+65: beqz    s6, 66f
+    srli    s1, a0, 63
+    or      s2, s2, s1
+    slli    a0, a0, 1
+    addi    a0, a0, 1
+    addi    s6, s6, -1
+    j       65b
+66: srli    s1, a0, 63                     # a left turn into the level's tree
+    or      s2, s2, s1
+    slli    a0, a0, 1
+    mv      s6, s3                         # then the d low bits of the leaf, high bit first
+67: beqz    s6, 68f
+    addi    s6, s6, -1
+    srl     s5, s4, s6
+    andi    s5, s5, 1
+    srli    s1, a0, 63
+    or      s2, s2, s1
+    slli    a0, a0, 1
+    or      a0, a0, s5
+    j       67b
+68: mv      t2, a1
     addi    t5, t5, 1
     j       1b
 90: # the 64 bit limit applies only to a path that is otherwise valid
@@ -841,10 +1088,13 @@ END_FUNCTION ssz_get_generalized_index
  * s1 ctx, s2 level, s3 value, s4 branch, s5 scratch, s6 gindex, s7 root
  * TypeNode, s8 branch length D, s9 bits used, s10 work.
  * Locals: slot 0, range 32, index 48, pass 56, q 64, step 72, bits left at
- * this level 80, tree depth 88.
+ * this level 80, tree depth 88 (on a spine: d, the depth of the current spine
+ * level), first leaf of the tree walked 96 (on a spine: lo).
+ * A level of depth SSZ_DEPTH_SPINE is a progressive spine: a right turn skips
+ * a spine level, a left turn enters its tree.
  */
 FUNCTION ssz_build_proof
-    ENTER   96
+    ENTER   112
     mv      s3, a1
     mv      s4, a4
     mv      s5, a3
@@ -898,14 +1148,21 @@ FUNCTION ssz_build_proof
     addi    t3, t3, SSZ_BYTES_FIXED        # branch node for this depth
     andi    t2, t2, 1
     bnez    t2, 33f
-    /* left: the data tree; its sibling is the length */
+    /* left: the data tree; its sibling is the length or the active fields word */
     ld      t4, 56(sp)
     beqz    t4, 35f
+    li      t5, SSZ_MIXIN_LENGTH
+    bne     t1, t5, 32f
     ld      t5, SSZ_LEVEL_LENGTH(s2)
     sd      t5, 0(t3)
     sd      zero, 8(t3)
     sd      zero, 16(t3)
     sd      zero, 24(t3)
+    j       35f
+32: mv      a0, s1
+    ld      a1, SSZ_LEVEL_A(s2)
+    mv      a2, t3
+    call    ssz_active_fields_word
     j       35f
 33: /* right: the length itself, which must end the path; its sibling is the data root */
     bnez    t0, 83f
@@ -913,19 +1170,28 @@ FUNCTION ssz_build_proof
     beqz    t4, 70f
     sd      zero, (32 + SSZ_RANGE_LO)(sp)
     ld      t5, SSZ_LEVEL_DEPTH(s2)
-    sd      t5, (32 + SSZ_RANGE_DEPTH)(sp)
     mv      a0, s1
     mv      a1, s2
     addi    a2, sp, 32
     mv      a3, s10
     mv      a4, t3
+    li      t6, SSZ_DEPTH_SPINE
+    beq     t5, t6, 34f
+    sd      t5, (32 + SSZ_RANGE_DEPTH)(sp)
     call    ssz_subtree_root
     j       70f
+34: sd      zero, (32 + SSZ_RANGE_DEPTH)(sp)
+    call    ssz_progressive_root
+    j       70f
 35: /* down this level's tree */
-    sub     t0, s8, s9
-    sd      t0, 80(sp)
+    sd      zero, 96(sp)
+    sd      zero, 88(sp)                   # a spine starts with lo 0 and d 0
     ld      t1, SSZ_LEVEL_DEPTH(s2)
+    li      t2, SSZ_DEPTH_SPINE
+    beq     t1, t2, 40f
     sd      t1, 88(sp)
+37: sub     t0, s8, s9
+    sd      t0, 80(sp)
     sd      zero, 64(sp)
     sd      zero, 72(sp)
 36: ld      t2, 72(sp)
@@ -949,6 +1215,8 @@ FUNCTION ssz_build_proof
     xori    t5, t4, 1
     sub     t6, t1, t2
     sll     t5, t5, t6
+    ld      t3, 96(sp)
+    add     t5, t5, t3                     # from the first leaf of this tree
     sd      t5, (32 + SSZ_RANGE_LO)(sp)
     sd      t6, (32 + SSZ_RANGE_DEPTH)(sp)
     sub     a4, s8, s9
@@ -964,10 +1232,12 @@ FUNCTION ssz_build_proof
 38: ld      t0, 80(sp)
     ld      t1, 88(sp)
     bleu    t0, t1, 70f
-    /* the path goes on into leaf q */
+    /* the path goes on into leaf base + q */
     ld      t2, SSZ_LEVEL_MODE(s2)
     beqz    t2, 84f
     ld      t3, 64(sp)
+    ld      t6, 96(sp)
+    add     t3, t3, t6
     ld      t4, SSZ_LEVEL_COUNT(s2)
     bgeu    t3, t4, 85f
     sd      t3, 48(sp)
@@ -976,6 +1246,7 @@ FUNCTION ssz_build_proof
     addi    a2, sp, 48
     addi    a3, s10, 8
     call    ssz_child_level
+    bnez    a0, 90f                        # a position with no field
     addi    s2, s10, 8
     addi    t0, s2, SSZ_LEVEL_SIZE
     ld      t1, 0(s10)
@@ -983,6 +1254,59 @@ FUNCTION ssz_build_proof
     sd      t1, 0(t0)
     mv      s10, t0
     j       31b
+40: /* a spine: lo is at 96, d at 88 */
+    sub     t0, s8, s9
+    beqz    t0, 70f                        # the index names a spine node
+    ld      t1, 96(sp)
+    ld      t2, SSZ_LEVEL_COUNT(s2)
+    bgeu    t1, t2, 86f
+    addi    s9, s9, 1
+    addi    t0, t0, -1
+    srl     t3, s6, t0
+    andi    t3, t3, 1
+    ld      t4, 88(sp)
+    ld      t5, 56(sp)
+    bnez    t3, 42f
+    /* left: the sibling is the spine after this level; then this level's tree */
+    beqz    t5, 37b
+    li      t6, 1
+    sll     t6, t6, t4
+    add     t6, t1, t6
+    sd      t6, (32 + SSZ_RANGE_LO)(sp)
+    addi    t6, t4, 2
+    sd      t6, (32 + SSZ_RANGE_DEPTH)(sp)
+    sub     a4, s8, s9
+    slli    a4, a4, 5
+    add     a4, s4, a4
+    addi    a4, a4, SSZ_BYTES_FIXED
+    mv      a0, s1
+    mv      a1, s2
+    addi    a2, sp, 32
+    mv      a3, s10
+    call    ssz_progressive_root
+    j       37b
+42: /* right: the sibling is this level's tree; the next level starts after it */
+    beqz    t5, 43f
+    sd      t1, (32 + SSZ_RANGE_LO)(sp)
+    sd      t4, (32 + SSZ_RANGE_DEPTH)(sp)
+    sub     a4, s8, s9
+    slli    a4, a4, 5
+    add     a4, s4, a4
+    addi    a4, a4, SSZ_BYTES_FIXED
+    mv      a0, s1
+    mv      a1, s2
+    addi    a2, sp, 32
+    mv      a3, s10
+    call    ssz_subtree_root
+    ld      t1, 96(sp)
+    ld      t4, 88(sp)
+43: li      t5, 1
+    sll     t5, t5, t4
+    add     t1, t1, t5
+    addi    t4, t4, 2
+    sd      t1, 96(sp)
+    sd      t4, 88(sp)
+    j       40b
 70: /* end of a pass */
     ld      t0, 56(sp)
     bnez    t0, 79f
@@ -1009,7 +1333,9 @@ FUNCTION ssz_build_proof
 84: li      a0, SSZ_PATH_INTO_PACKED
     j       90f
 85: li      a0, SSZ_PATH_INTO_GAP
-90: LEAVE   96
+    j       90f
+86: li      a0, SSZ_PATH_PAST_SPINE
+90: LEAVE   112
 END_FUNCTION ssz_build_proof
 
 /*

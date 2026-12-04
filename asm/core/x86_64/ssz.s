@@ -208,7 +208,13 @@ LOCAL_FUNCTION ssz_hash_pair
     LEAVE   0
 END_FUNCTION ssz_hash_pair
 
-/* ssz_value_level(ctx, node, slot, level): describe the leaves of the value in slot. A leaf. */
+/*
+ * ssz_value_level(ctx, node, slot, level): describe the leaves of the value in slot. A leaf.
+ * A progressive type (chunks SSZ_CHUNKS_SPINE) gets depth 64 (SSZ_DEPTH_SPINE) from the
+ * depth code; a progressive container gets mode SSZ_MODE_POSITIONS, count = last field
+ * position + 1, mixin 2.
+ * rdi ctx, rsi node, rcx level, r8 p, r9 b, r10 form, r11 kind.
+ */
 LOCAL_FUNCTION ssz_value_level
     UNWIND_END_PROLOGUE
     mov     SSZ_SLOT_P(%rdx), %r8
@@ -222,7 +228,7 @@ LOCAL_FUNCTION ssz_value_level
     bsr     %rax, %rdx
     inc     %rdx
 1:  mov     %rdx, SSZ_LEVEL_DEPTH(%rcx)
-    movq    $0, SSZ_LEVEL_MIXIN(%rcx)
+    movq    $SSZ_MIXIN_NONE, SSZ_LEVEL_MIXIN(%rcx)
     movq    $0, SSZ_LEVEL_LENGTH(%rcx)
     movq    $0, SSZ_LEVEL_C(%rcx)
     movq    $0, SSZ_LEVEL_WALK_I(%rcx)
@@ -256,20 +262,20 @@ LOCAL_FUNCTION ssz_value_level
     cmp     $SSZ_KIND_BYTE_LIST, %r11
     jne     21f
     mov     %r10, SSZ_LEVEL_LENGTH(%rcx)
-    movq    $1, SSZ_LEVEL_MIXIN(%rcx)
+    movq    $SSZ_MIXIN_LENGTH, SSZ_LEVEL_MIXIN(%rcx)
     mov     %r10, %rax
     jmp     50f
 21: cmp     $SSZ_KIND_BIT_LIST, %r11
     jne     22f
     mov     %r10, SSZ_LEVEL_LENGTH(%rcx)
-    movq    $1, SSZ_LEVEL_MIXIN(%rcx)
+    movq    $SSZ_MIXIN_LENGTH, SSZ_LEVEL_MIXIN(%rcx)
     lea     7(%r10), %rax
     shr     $3, %rax
     jmp     50f
 22: cmp     $SSZ_KIND_LIST, %r11
     jne     23f
     mov     %r10, SSZ_LEVEL_LENGTH(%rcx)
-    movq    $1, SSZ_LEVEL_MIXIN(%rcx)
+    movq    $SSZ_MIXIN_LENGTH, SSZ_LEVEL_MIXIN(%rcx)
 23: mov     SSZ_NODE_ELEMENT(%rsi), %rdx
     NODE    %rdx, %rdx, %rdi
 30: /* elements of type rdx from r8, count r10 */
@@ -294,11 +300,28 @@ LOCAL_FUNCTION ssz_value_level
     mov     %r8, SSZ_LEVEL_WALK_V(%rcx)
     jmp     90f
 40: /* container value at r8 */
+    cmpq    $SSZ_DEPTH_SPINE, SSZ_LEVEL_DEPTH(%rcx)
+    je      41f
     movq    $SSZ_MODE_FIELDS, SSZ_LEVEL_MODE(%rcx)
     mov     SSZ_NODE_LENGTH(%rsi), %rax
     mov     %rax, SSZ_LEVEL_COUNT(%rcx)
     mov     %rsi, SSZ_LEVEL_A(%rcx)
     mov     %r8, SSZ_LEVEL_B(%rcx)
+    jmp     90f
+41: /* progressive container value at r8: the leaves are the layout positions */
+    movq    $SSZ_MODE_POSITIONS, SSZ_LEVEL_MODE(%rcx)
+    mov     SSZ_NODE_LENGTH(%rsi), %rax
+    add     SSZ_NODE_ELEMENT(%rsi), %rax
+    dec     %rax                           /* the last field record */
+    shl     $5, %rax
+    add     SSZ_CTX_FIELDS(%rdi), %rax
+    mov     SSZ_FIELD_FLAGS(%rax), %rax
+    shr     $SSZ_FIELD_POSITION_SHIFT, %rax
+    inc     %rax
+    mov     %rax, SSZ_LEVEL_COUNT(%rcx)
+    mov     %rsi, SSZ_LEVEL_A(%rcx)
+    mov     %r8, SSZ_LEVEL_B(%rcx)
+    movq    $SSZ_MIXIN_ACTIVE_FIELDS, SSZ_LEVEL_MIXIN(%rcx)
     jmp     90f
 50: /* packed bytes at r8, length rax */
     movq    $SSZ_MODE_PACKED, SSZ_LEVEL_MODE(%rcx)
@@ -311,7 +334,11 @@ LOCAL_FUNCTION ssz_value_level
     ret
 END_FUNCTION ssz_value_level
 
-/* ssz_child_level(ctx, level, index, child): describe the leaves of leaf index of level. */
+/*
+ * ssz_child_level(ctx, level, index, child): describe the leaves of leaf index of level.
+ * In SSZ_MODE_POSITIONS a position with no field gives SSZ_PATH_INTO_GAP and writes nothing.
+ * rbx ctx, r12 level, r13 index, r14 child. Locals: slot 0.
+ */
 LOCAL_FUNCTION ssz_child_level
     ENTER   32
     mov     %rdi, %rbx
@@ -349,13 +376,32 @@ LOCAL_FUNCTION ssz_child_level
     movq    $SSZ_FORM_NESTED, SSZ_SLOT_FORM(%rsp)
     mov     SSZ_LEVEL_A(%r12), %rsi
     jmp     9f
-5:  /* container field number index */
+5:  cmp     $SSZ_MODE_POSITIONS, %rax
+    jne     6f
+    /* progressive container: the field whose layout position is index */
+    mov     SSZ_LEVEL_A(%r12), %rcx
+    mov     SSZ_NODE_LENGTH(%rcx), %rdx
+    mov     SSZ_NODE_ELEMENT(%rcx), %rax
+    shl     $5, %rax
+    add     SSZ_CTX_FIELDS(%rbx), %rax
+51: test    %rdx, %rdx
+    jz      55f
+    mov     SSZ_FIELD_FLAGS(%rax), %rcx
+    shr     $SSZ_FIELD_POSITION_SHIFT, %rcx
+    cmp     %r13, %rcx
+    je      7f
+    add     $SSZ_FIELD_STRIDE, %rax
+    dec     %rdx
+    jmp     51b
+55: mov     $SSZ_PATH_INTO_GAP, %eax       /* no field at this position */
+    jmp     99f
+6:  /* container field number index */
     mov     SSZ_LEVEL_A(%r12), %rax
     mov     SSZ_NODE_ELEMENT(%rax), %rax
     add     %r13, %rax
     shl     $5, %rax
     add     SSZ_CTX_FIELDS(%rbx), %rax
-    mov     SSZ_LEVEL_B(%r12), %rcx
+7:  mov     SSZ_LEVEL_B(%r12), %rcx
     mov     SSZ_FIELD_MEM_OFFSET(%rax), %rdx
     add     %rcx, %rdx
     mov     %rdx, SSZ_SLOT_P(%rsp)
@@ -368,10 +414,14 @@ LOCAL_FUNCTION ssz_child_level
     mov     %r14, %rcx
     call    ssz_value_level
     xor     %eax, %eax
-    LEAVE   32
+99: LEAVE   32
 END_FUNCTION ssz_child_level
 
-/* ssz_level_leaf(ctx, level, index, work, out): out = leaf index of level. */
+/*
+ * ssz_level_leaf(ctx, level, index, work, out): out = leaf index of level. A position of a
+ * progressive container with no field is a zero leaf.
+ * rbx ctx, r12 level, r13 index, r14 work, r15 out, rbp child level.
+ */
 LOCAL_FUNCTION ssz_level_leaf
     ENTER   0
     mov     %rdi, %rbx
@@ -405,7 +455,14 @@ LOCAL_FUNCTION ssz_level_leaf
     mov     %r13, %rdx
     mov     %rbp, %rcx
     call    ssz_child_level
-    lea     SSZ_LEVEL_SIZE(%rbp), %rdx
+    test    %rax, %rax
+    jz      21f
+    movq    $0, (%r15)                     /* a gap: a zero leaf */
+    movq    $0, 8(%r15)
+    movq    $0, 16(%r15)
+    movq    $0, 24(%r15)
+    jmp     90f
+21: lea     SSZ_LEVEL_SIZE(%rbp), %rdx
     mov     (%r14), %rax
     sub     $(8 + SSZ_LEVEL_SIZE), %rax
     mov     %rax, (%rdx)
@@ -417,7 +474,10 @@ LOCAL_FUNCTION ssz_level_leaf
     LEAVE   0
 END_FUNCTION ssz_level_leaf
 
-/* ssz_level_root(ctx, level, work, out): out = hash tree root of the value of level. Locals: range 0, length 16. */
+/*
+ * ssz_level_root(ctx, level, work, out): out = hash tree root of the value of level.
+ * rbx ctx, r12 level, r13 work, r14 out. Locals: range 0, mixed in word 16.
+ */
 LOCAL_FUNCTION ssz_level_root
     ENTER   48
     mov     %rdi, %rbx
@@ -432,16 +492,30 @@ LOCAL_FUNCTION ssz_level_root
     mov     %rsp, %rdx
     mov     %r13, %rcx
     mov     %r14, %r8
+    cmpq    $SSZ_DEPTH_SPINE, SSZ_LEVEL_DEPTH(%r12)
+    je      5f
     call    ssz_subtree_root
-    cmpq    $0, SSZ_LEVEL_MIXIN(%r12)
+    jmp     6f
+5:  movq    $0, SSZ_RANGE_DEPTH(%rsp)      /* a spine starts at level 0 */
+    call    ssz_progressive_root
+6:  mov     SSZ_LEVEL_MIXIN(%r12), %rax
+    test    %rax, %rax
     je      90f
+    cmp     $SSZ_MIXIN_LENGTH, %rax
+    jne     8f
     /* mix in the length as a 32-byte little-endian number */
     mov     SSZ_LEVEL_LENGTH(%r12), %rax
     mov     %rax, 16(%rsp)
     movq    $0, 24(%rsp)
     movq    $0, 32(%rsp)
     movq    $0, 40(%rsp)
+    jmp     9f
+8:  /* mix in the active fields word of the container */
     mov     %rbx, %rdi
+    mov     SSZ_LEVEL_A(%r12), %rsi
+    lea     16(%rsp), %rdx
+    call    ssz_active_fields_word
+9:  mov     %rbx, %rdi
     mov     %r14, %rsi
     lea     16(%rsp), %rdx
     mov     %r14, %rcx
@@ -582,6 +656,100 @@ LOCAL_FUNCTION ssz_subtree_root
     LEAVE   64
 END_FUNCTION ssz_subtree_root
 
+/*
+ * ssz_progressive_root(ctx, level, range, work, out): out = root of the spine from
+ * spine level k on, range = {lo (4^k - 1) / 3, depth 2k}. The last spine level with data
+ * is hashed first, with the zero node on its right; then each level up, back to range.
+ * rbx ctx, r12 level, r13 work, r14 out.
+ * Locals: lo 0, depth 8 (these two are the Range for ssz_subtree_root), first depth 16,
+ * subtree root 32.
+ */
+LOCAL_FUNCTION ssz_progressive_root
+    ENTER   64
+    mov     %rdi, %rbx
+    mov     %rsi, %r12
+    mov     %rcx, %r13
+    mov     %r8, %r14
+    mov     SSZ_RANGE_LO(%rdx), %rax
+    mov     SSZ_RANGE_DEPTH(%rdx), %rcx
+    mov     %rcx, 16(%rsp)
+    movq    $0, (%r14)                     /* the end of the spine: a zero node */
+    movq    $0, 8(%r14)
+    movq    $0, 16(%r14)
+    movq    $0, 24(%r14)
+    mov     SSZ_LEVEL_COUNT(%r12), %rsi
+    cmp     %rsi, %rax
+    jae     90f                            /* no data from here on */
+1:  /* find the last spine level with data */
+    cmp     $64, %rcx
+    jae     2f
+    mov     $1, %edx
+    shl     %cl, %rdx                      /* leaves of this level */
+    mov     %rsi, %r8
+    sub     %rax, %r8                      /* leaves with data from lo */
+    cmp     %rdx, %r8
+    jbe     2f
+    add     %rdx, %rax
+    add     $2, %rcx
+    jmp     1b
+2:  mov     %rax, 0(%rsp)
+    mov     %rcx, 8(%rsp)
+3:  mov     %rbx, %rdi
+    mov     %r12, %rsi
+    mov     %rsp, %rdx
+    mov     %r13, %rcx
+    lea     32(%rsp), %r8
+    call    ssz_subtree_root
+    mov     %rbx, %rdi
+    lea     32(%rsp), %rsi
+    mov     %r14, %rdx
+    mov     %r14, %rcx
+    call    ssz_hash_pair
+    mov     8(%rsp), %rcx
+    cmp     16(%rsp), %rcx
+    je      90f
+    sub     $2, %rcx                       /* one spine level up */
+    mov     %rcx, 8(%rsp)
+    mov     $1, %edx
+    shl     %cl, %rdx
+    sub     %rdx, 0(%rsp)
+    jmp     3b
+90: xor     %eax, %eax
+    LEAVE   64
+END_FUNCTION ssz_progressive_root
+
+/*
+ * ssz_active_fields_word(ctx, node, out): out = the 32 byte word with bit p mod 8 of byte
+ * p / 8 set for the layout position p of each field of the container node. A leaf.
+ * rdi ctx, rsi node, rdx out, rax field record, r8 fields left.
+ */
+LOCAL_FUNCTION ssz_active_fields_word
+    UNWIND_END_PROLOGUE
+    movq    $0, (%rdx)
+    movq    $0, 8(%rdx)
+    movq    $0, 16(%rdx)
+    movq    $0, 24(%rdx)
+    mov     SSZ_NODE_LENGTH(%rsi), %r8
+    mov     SSZ_NODE_ELEMENT(%rsi), %rax
+    shl     $5, %rax
+    add     SSZ_CTX_FIELDS(%rdi), %rax
+1:  test    %r8, %r8
+    jz      90f
+    mov     SSZ_FIELD_FLAGS(%rax), %rcx
+    shr     $SSZ_FIELD_POSITION_SHIFT, %rcx
+    mov     %rcx, %r9
+    shr     $3, %r9                        /* byte p / 8 */
+    and     $7, %ecx
+    mov     $1, %r10d
+    shl     %cl, %r10d
+    or      %r10b, (%rdx,%r9)
+    add     $SSZ_FIELD_STRIDE, %rax
+    dec     %r8
+    jmp     1b
+90: xor     %eax, %eax
+    ret
+END_FUNCTION ssz_active_fields_word
+
 /* ssz_hash_tree_root(type, value, scratch, root). Locals: slot 0. */
 FUNCTION ssz_hash_tree_root
     ENTER   32
@@ -619,7 +787,9 @@ END_FUNCTION ssz_hash_tree_root
 /*
  * ssz_get_generalized_index(type, path, gindex). r12 nodes, r13 fields,
  * r14 current type, r15 steps, rbx step count, rbp step number, r8 index,
- * r9 1 once the path is inside a basic value. Locals: gindex 0, depth 8.
+ * r9 1 once the path is inside a basic value. Locals: gindex 0, depth 8, too large 16,
+ * d on a spine 24. A progressive type has chunks SSZ_CHUNKS_SPINE: no limit check, the
+ * chunk goes on the spine (label 65 on).
  */
 FUNCTION ssz_get_generalized_index
     ENTER   32
@@ -647,7 +817,7 @@ FUNCTION ssz_get_generalized_index
     cmp     $SSZ_KIND_BOOLEAN, %r11
     jbe     81f
     cmp     $-1, %r10
-    jne     10f
+    jne     15f
     /* the length that a list mixes in: the right child, and the last step */
     cmp     $SSZ_KIND_BYTE_LIST, %r11
     je      2f
@@ -663,6 +833,14 @@ FUNCTION ssz_get_generalized_index
     or      %rax, 16(%rsp)
     lea     1(%r8,%r8), %r8
     jmp     90f
+15: /* the layout that a progressive container mixes in: as the length */
+    cmp     $-2, %r10
+    jne     10f
+    cmp     $SSZ_KIND_CONTAINER, %r11
+    jne     82f
+    cmpq    $SSZ_CHUNKS_SPINE, SSZ_NODE_CHUNKS(%r14)
+    jne     82f
+    jmp     2b
 10: mov     SSZ_NODE_CHUNKS(%r14), %rax
     xor     %ecx, %ecx
     sub     $1, %rax
@@ -683,10 +861,16 @@ FUNCTION ssz_get_generalized_index
     imul    $SSZ_NODE_STRIDE, %rdi, %rdi
     add     %r12, %rdi                     /* next type */
     mov     %r10, %rsi                     /* leaf */
+    cmpq    $SSZ_CHUNKS_SPINE, SSZ_NODE_CHUNKS(%r14)
+    jne     50f
+    mov     SSZ_FIELD_FLAGS(%rax), %rsi    /* a progressive container: the layout position */
+    shr     $SSZ_FIELD_POSITION_SHIFT, %rsi
     jmp     50f
-20: cmp     %rax, %r10
+20: cmpq    $SSZ_CHUNKS_SPINE, SSZ_NODE_CHUNKS(%r14)
+    je      26f                            /* a progressive list has no limit */
+    cmp     %rax, %r10
     jae     85f
-    cmp     $SSZ_KIND_BYTE_VECTOR, %r11
+26:    cmp     $SSZ_KIND_BYTE_VECTOR, %r11
     je      21f
     cmp     $SSZ_KIND_BYTE_LIST, %r11
     jne     22f
@@ -715,7 +899,9 @@ FUNCTION ssz_get_generalized_index
 25: mul     %r10
     shrd    $5, %rdx, %rax
     mov     %rax, %rsi
-50: /* a list puts its data on the left of the length */
+50: cmpq    $SSZ_CHUNKS_SPINE, SSZ_NODE_CHUNKS(%r14)
+    je      65f
+    /* a list puts its data on the left of the length */
     cmp     $SSZ_KIND_LIST, %r11
     je      51f
     cmp     $SSZ_KIND_BYTE_LIST, %r11
@@ -743,6 +929,41 @@ FUNCTION ssz_get_generalized_index
 53: mov     %rdi, %r14
     inc     %rbp
     jmp     1b
+65: /* a progressive type: the mixin bit, then chunk rsi on the spine */
+    cmpq    $(0), 16(%rsp)
+    jne     53b                            /* too large already */
+    xor     %ecx, %ecx
+66: cmp     $64, %rcx
+    jae     67f
+    mov     $1, %edx
+    shl     %cl, %rdx
+    cmp     %rdx, %rsi
+    jb      67f
+    sub     %rdx, %rsi                     /* rem */
+    add     $2, %rcx                       /* d */
+    jmp     66b
+67: mov     %rcx, %rdx
+    shr     $1, %rdx                       /* k */
+    lea     2(%rdx,%rcx), %rdx             /* bits added: mixin, k ones, a zero, d bits */
+    bsr     %r8, %rax
+    lea     1(%rax,%rdx), %rax             /* bits of the index after */
+    cmp     $64, %rax
+    ja      68f
+    mov     %rcx, 24(%rsp)
+    shr     $1, %rcx
+    shl     $1, %r8                        /* the mixin bit */
+    mov     $1, %eax
+    shl     %cl, %rax
+    dec     %rax
+    shl     %cl, %r8
+    or      %rax, %r8                      /* k ones */
+    shl     $1, %r8                        /* a zero */
+    mov     24(%rsp), %rcx
+    shl     %cl, %r8
+    or      %rsi, %r8                      /* the d low bits of rem */
+    jmp     53b
+68: movq    $(1), 16(%rsp)
+    jmp     53b
 90: /* the 64 bit limit applies only to a path that is otherwise valid */
     cmpq    $(0), 16(%rsp)
     jne     86f
@@ -769,10 +990,12 @@ END_FUNCTION ssz_get_generalized_index
  * path: the first only checks it, the second writes the branch.
  * rbx ctx, r12 level, r13 work, r14 bits used, r15 gindex, rbp branch length D.
  * Locals: slot 0, range 32, index 48, pass 56, q 64, step 72, bits left at
- * this level 80, tree depth 88, value 96, branch 104, scratch 112, root 120.
+ * this level 80, tree depth 88, value 96, branch 104, scratch 112, root 120,
+ * first leaf of the tree being walked 128 (0, or the first leaf of a spine level).
+ * On a spine level (depth 64) the tree depth at 88 is d, the depth of the spine level.
  */
 FUNCTION ssz_build_proof
-    ENTER   128
+    ENTER   144
     mov     %rsi, 96(%rsp)
     mov     %r8, 104(%rsp)
     mov     %rcx, 112(%rsp)
@@ -828,14 +1051,20 @@ FUNCTION ssz_build_proof
     add     $SSZ_BYTES_FIXED, %rdx         /* branch node for this depth */
     test    $1, %al
     jnz     33f
-    /* left: the data tree; its sibling is the length */
+    /* left: the data tree; its sibling is the length or the active fields word */
     cmpq    $0, 56(%rsp)
     je      35f
+    cmpq    $SSZ_MIXIN_LENGTH, SSZ_LEVEL_MIXIN(%r12)
+    jne     32f
     mov     SSZ_LEVEL_LENGTH(%r12), %rax
     mov     %rax, (%rdx)
     movq    $0, 8(%rdx)
     movq    $0, 16(%rdx)
     movq    $0, 24(%rdx)
+    jmp     35f
+32: mov     %rbx, %rdi
+    mov     SSZ_LEVEL_A(%r12), %rsi
+    call    ssz_active_fields_word
     jmp     35f
 33: /* right: the length itself, which must end the path; its sibling is the data root */
     test    %rcx, %rcx
@@ -850,14 +1079,22 @@ FUNCTION ssz_build_proof
     mov     %r12, %rsi
     lea     32(%rsp), %rdx
     mov     %r13, %rcx
+    cmpq    $SSZ_DEPTH_SPINE, SSZ_LEVEL_DEPTH(%r12)
+    je      34f
     call    ssz_subtree_root
     jmp     70f
+34: movq    $0, (32 + SSZ_RANGE_DEPTH)(%rsp)   /* the spine from level 0 */
+    call    ssz_progressive_root
+    jmp     70f
 35: /* down this level's tree */
-    mov     %rbp, %rax
-    sub     %r14, %rax
-    mov     %rax, 80(%rsp)
+    movq    $0, 128(%rsp)
     mov     SSZ_LEVEL_DEPTH(%r12), %rax
     mov     %rax, 88(%rsp)
+    cmp     $SSZ_DEPTH_SPINE, %rax
+    je      59f
+37: mov     %rbp, %rax
+    sub     %r14, %rax
+    mov     %rax, 80(%rsp)
     movq    $0, 64(%rsp)
     movq    $0, 72(%rsp)
 36: mov     72(%rsp), %rax
@@ -883,6 +1120,7 @@ FUNCTION ssz_build_proof
     mov     88(%rsp), %rcx
     sub     72(%rsp), %rcx
     shl     %cl, %rax
+    add     128(%rsp), %rax
     mov     %rax, (32 + SSZ_RANGE_LO)(%rsp)
     mov     %rcx, (32 + SSZ_RANGE_DEPTH)(%rsp)
     mov     %rbp, %r8
@@ -903,6 +1141,7 @@ FUNCTION ssz_build_proof
     cmpq    $SSZ_MODE_PACKED, SSZ_LEVEL_MODE(%r12)
     je      84f
     mov     64(%rsp), %rax
+    add     128(%rsp), %rax
     cmp     SSZ_LEVEL_COUNT(%r12), %rax
     jae     85f
     mov     %rax, 48(%rsp)
@@ -911,6 +1150,8 @@ FUNCTION ssz_build_proof
     lea     48(%rsp), %rdx
     lea     8(%r13), %rcx
     call    ssz_child_level
+    test    %rax, %rax
+    jnz     99f                            /* a gap in a progressive container */
     lea     8(%r13), %r12
     lea     SSZ_LEVEL_SIZE(%r12), %rax
     mov     (%r13), %rcx
@@ -931,6 +1172,59 @@ FUNCTION ssz_build_proof
     mov     %rbp, SSZ_BYTES_COUNT(%rdx)
     movq    $1, 56(%rsp)
     jmp     30b
+59: movq    $0, 88(%rsp)                   /* the first spine level: d 0 */
+60: /* a spine: lo is at 128, the depth d of its level at 88 */
+    mov     %rbp, %rcx
+    sub     %r14, %rcx                     /* bits left */
+    jz      70b                            /* the index names a spine node */
+    mov     128(%rsp), %rax
+    cmp     SSZ_LEVEL_COUNT(%r12), %rax
+    jae     86f
+    dec     %rcx
+    mov     %r15, %rax
+    shr     %cl, %rax
+    inc     %r14
+    mov     %rbp, %r8
+    sub     %r14, %r8
+    shl     $5, %r8
+    add     104(%rsp), %r8
+    add     $SSZ_BYTES_FIXED, %r8          /* branch node for this depth */
+    mov     88(%rsp), %rcx                 /* d */
+    mov     $1, %edx
+    shl     %cl, %rdx                      /* 2^d */
+    test    $1, %al
+    jnz     62f
+    /* left: this level's subtree; its sibling is the spine after it */
+    cmpq    $0, 56(%rsp)
+    je      37b
+    add     128(%rsp), %rdx
+    mov     %rdx, (32 + SSZ_RANGE_LO)(%rsp)
+    add     $2, %rcx
+    mov     %rcx, (32 + SSZ_RANGE_DEPTH)(%rsp)
+    mov     %rbx, %rdi
+    mov     %r12, %rsi
+    lea     32(%rsp), %rdx
+    mov     %r13, %rcx
+    call    ssz_progressive_root
+    jmp     37b
+62: /* right: the spine after this level; the sibling is this level's subtree */
+    cmpq    $0, 56(%rsp)
+    je      63f
+    mov     128(%rsp), %rax
+    mov     %rax, (32 + SSZ_RANGE_LO)(%rsp)
+    mov     %rcx, (32 + SSZ_RANGE_DEPTH)(%rsp)
+    mov     %rbx, %rdi
+    mov     %r12, %rsi
+    lea     32(%rsp), %rdx
+    mov     %r13, %rcx
+    call    ssz_subtree_root
+    mov     88(%rsp), %rcx
+    mov     $1, %edx
+    shl     %cl, %rdx
+63: add     %rdx, 128(%rsp)
+    add     $2, %rcx
+    mov     %rcx, 88(%rsp)
+    jmp     60b
 79: xor     %eax, %eax
     jmp     99f
 80: mov     $SSZ_BUFFER_TOO_SMALL, %eax
@@ -944,7 +1238,9 @@ FUNCTION ssz_build_proof
 84: mov     $SSZ_PATH_INTO_PACKED, %eax
     jmp     99f
 85: mov     $SSZ_PATH_INTO_GAP, %eax
-99: LEAVE   128
+    jmp     99f
+86: mov     $SSZ_PATH_PAST_SPINE, %eax
+99: LEAVE   144
 END_FUNCTION ssz_build_proof
 
 /*
