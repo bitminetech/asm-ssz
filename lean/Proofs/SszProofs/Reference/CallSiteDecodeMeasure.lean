@@ -42,7 +42,7 @@ theorem top_callOk (he : DecodeValue.entry m a) (h : TopCall m a j t sc st') :
     CallOk (DecodeValue.D m a) (DecodeValue.endAddr m a) (DecodeValue.pos m a) (childFuel (DecodeValue.D m a))
         j t sc st' ∧
       levelsOf (DecodeValue.D m a) j ≤ levelsOf (DecodeValue.D m a) (DecodeValue.nodeIndex m a) := by
-  obtain ⟨hco, hN, hE, _⟩ := callOk_of_entry m a he []
+  obtain ⟨hco, hN, hE⟩ := callOk_of_entry m a he []
   have hco' : CallOk (DecodeValue.D m a) (DecodeValue.endAddr m a) (DecodeValue.pos m a)
       (childFuel (DecodeValue.D m a) + 1) (DecodeValue.nodeIndex m a) (DecodeValue.slotRef m a)
       (DecodeValue.scope m a) ⟨DecodeValue.pos m a, DecodeValue.next m a, []⟩ := by
@@ -56,9 +56,9 @@ theorem top_callOk (he : DecodeValue.entry m a) (h : TopCall m a j t sc st') :
 theorem top_mok (he : DecodeValue.entry m a) (hw0 : DecodeValue.writes m a = false) (h : TopCall m a j t sc st') :
     MOk (DecodeValue.D m a) (DecodeValue.endAddr m a) (DecodeValue.pos m a) (childFuel (DecodeValue.D m a))
       j t sc st' := by
-  obtain ⟨hmok, hN, hE, hV⟩ := DecodeEntry3.mok_of_entry m a he hw0 []
+  obtain ⟨hmok, hN, hE⟩ := DecodeEntry3.mok_of_entry m a he hw0 []
   rw [valueFuel_eq] at hmok
-  exact call_mok hN hE hV hmok h
+  exact call_mok hN hE hmok h
 
 /-- Both modes: the child's `WriteAligned` (finding A1): the caller's (write mode) makes its
 top step `Aligned`, so every child call is (`DecodeAlign.call_aligned`). -/
@@ -73,7 +73,7 @@ theorem child_writeAligned (he : DecodeValue.entry m a) (hs : ChildSetup m m' a 
   have hwa := (DecodeValue.writeAligned_iff m a).mp (DecodeEntry3.writeAligned_of_entry m a he) hw1
   have hi := DecodeEntry3.nodeIndex_lt_of_entry m a he
   rw [DecodeEntry3.nodeOf_eq m a hi] at hwa
-  obtain ⟨hco0, hN, hE, _⟩ := callOk_of_entry m a he []
+  obtain ⟨hco0, hN, hE⟩ := callOk_of_entry m a he []
   have hco0' : CallOk (DecodeValue.D m a) (DecodeValue.endAddr m a) (DecodeValue.pos m a)
       (childFuel (DecodeValue.D m a) + 1) (DecodeValue.nodeIndex m a) (DecodeValue.slotRef m a)
       (DecodeValue.scope m a) ⟨DecodeValue.pos m a, DecodeValue.next m a, []⟩ := by
@@ -83,7 +83,7 @@ theorem child_writeAligned (he : DecodeValue.entry m a) (hs : ChildSetup m m' a 
 /-- Both modes: the child slot's offset base (entry conjunct 24, `DecodeAlign.call_placeBase`). -/
 theorem child_placeBase (he : DecodeValue.entry m a) (h : TopCall m a j t sc st') :
     t.form = formPlace → (nodeRec (DecodeValue.D m a) j).sszSize = 0 → t.b ≤ t.p := by
-  obtain ⟨hco0, hN, hE, _⟩ := callOk_of_entry m a he []
+  obtain ⟨hco0, hN, hE⟩ := callOk_of_entry m a he []
   have hco0' : CallOk (DecodeValue.D m a) (DecodeValue.endAddr m a) (DecodeValue.pos m a)
       (childFuel (DecodeValue.D m a) + 1) (DecodeValue.nodeIndex m a) (DecodeValue.slotRef m a)
       (DecodeValue.scope m a) ⟨DecodeValue.pos m a, DecodeValue.next m a, []⟩ := by
@@ -115,11 +115,9 @@ theorem measure_call (he : DecodeValue.entry m a) (hw0 : DecodeValue.writes m a 
   · rw [DecodeValue.writeRegion_iff, hwr, hw0]; intro h'; cases h'
   · rw [DecodeValue.writeOk_iff, hwr, hw0]; intro h'; cases h'
   · rw [DecodeValue.measureOk_iff, hnode, hr, hn, hp, hend]
-    intro _
+    intro _ h0
     unfold MB at hmb
-    refine ⟨fun h0 => ?_, fun h0 => ?_⟩
-    · rw [if_pos h0] at hmb; exact hmb
-    · rw [if_neg (fun h' => h' h0)] at hmb; exact hmb
+    rw [if_neg (fun h' => h' h0)] at hmb; exact hmb
   · have hb := child_result (room := room) he hs hco status m'' hres
     generalize decWalk (DecodeValue.D m a) m (DecodeValue.endAddr m a) (childFuel (DecodeValue.D m a)) j t sc st' = W
       at hb ⊢

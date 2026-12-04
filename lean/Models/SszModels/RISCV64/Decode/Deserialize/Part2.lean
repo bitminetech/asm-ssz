@@ -128,8 +128,8 @@ private theorem c_1b4 (s : RegisterMachine) (profile : DecodeProfile s) :
   ssz_decode16 (0x1014#16) in s under profile
 
 private theorem c_1b6 (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_deserialize s 0x1b6 (.base (.jal 1 0xfffffffffffff55a)) := by
-  ssz_decode32 (0xd5aff0ef#32) in s under profile
+    SszDecodeAt Image.ssz_deserialize s 0x1b6 (.base (.jal 1 0xfffffffffffff54a)) := by
+  ssz_decode32 (0xd4aff0ef#32) in s under profile
 
 private theorem c_1ba (s : RegisterMachine) (profile : DecodeProfile s) :
     SszDecodeAt Image.ssz_deserialize s 0x1ba (.base (.scalar ⟨.branch .ne 10 0 0x3e, 2⟩)) := by
@@ -168,8 +168,8 @@ private theorem c_1cc (s : RegisterMachine) (profile : DecodeProfile s) :
   ssz_decode16 (0x1014#16) in s under profile
 
 private theorem c_1ce (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_deserialize s 0x1ce (.base (.jal 1 0xfffffffffffff542)) := by
-  ssz_decode32 (0xd42ff0ef#32) in s under profile
+    SszDecodeAt Image.ssz_deserialize s 0x1ce (.base (.jal 1 0xfffffffffffff532)) := by
+  ssz_decode32 (0xd32ff0ef#32) in s under profile
 
 private theorem c_1d2 (s : RegisterMachine) (profile : DecodeProfile s) :
     SszDecodeAt Image.ssz_deserialize s 0x1d2 (.base (.scalar ⟨.branch .ne 10 0 0x26, 2⟩)) := by
@@ -278,7 +278,7 @@ def ssz_deserialize_part2 : List (Nat × Op) := [
   (0x1b0, .base (.scalar ⟨.add 11 0 18, 2⟩)),
   (0x1b2, .base (.scalar ⟨.add 12 0 2, 2⟩)),
   (0x1b4, .base (.scalar ⟨.addi 13 2 0x20, 2⟩)),
-  (0x1b6, .base (.jal 1 0xfffffffffffff55a)),
+  (0x1b6, .base (.jal 1 0xfffffffffffff54a)),
   (0x1ba, .base (.scalar ⟨.branch .ne 10 0 0x3e, 2⟩)),
   (0x1bc, .base (.scalar ⟨.load .double 23 18 0x20, 4⟩)),
   (0x1c0, .base (.scalar ⟨.jump 0x2a, 2⟩)),
@@ -288,7 +288,7 @@ def ssz_deserialize_part2 : List (Nat × Op) := [
   (0x1c8, .base (.scalar ⟨.add 11 0 18, 2⟩)),
   (0x1ca, .base (.scalar ⟨.add 12 0 2, 2⟩)),
   (0x1cc, .base (.scalar ⟨.addi 13 2 0x20, 2⟩)),
-  (0x1ce, .base (.jal 1 0xfffffffffffff542)),
+  (0x1ce, .base (.jal 1 0xfffffffffffff532)),
   (0x1d2, .base (.scalar ⟨.branch .ne 10 0 0x26, 2⟩)),
   (0x1d4, .base (.scalar ⟨.load .double 23 2 0x28, 2⟩)),
   (0x1d6, .base (.sub 23 23 22)),

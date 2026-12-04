@@ -60,6 +60,8 @@ open Ssz.Proofs.Reference.Frame
 #print axioms buildProofPasses_frame
 #print axioms nodeRec_same
 #print axioms encodeWalk_frame
+#print axioms encodeWalkC_frame
+#print axioms encodeWalkC_top_frame
 #print axioms encodeWalk_top_frame
 #print axioms serializeSizeWalk_frame
 #print axioms serializeWalk_frame

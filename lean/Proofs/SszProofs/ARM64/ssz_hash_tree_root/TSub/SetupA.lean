@@ -2,8 +2,8 @@ import SszProofs.ARM64.ssz_hash_tree_root.TDefs
 import SszProofs.ARM64.ssz_hash_tree_root.TSub.Zero2
 
 /-!
-`ssz_subtree_root` when `lo < count`: the `b.lo` (5980) taken, and the leaf count
-`m` := `count − lo`, capped at 2^depth when `depth < 64` (6012 to 6036), up to 6040.
+`ssz_subtree_root` when `lo < count`: the `b.lo` (1276) taken, and the leaf count
+`m` := `count − lo`, capped at 2^depth when `depth < 64` (1308 to 1332), up to 1336.
 -/
 
 namespace Ssz.ARM64.ssz_subtree_root.T
@@ -33,9 +33,9 @@ theorem c_ofNat {x y : Nat} (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) :
     (AddWithCarry64 (BitVec.ofNat 64 x) (~~~(BitVec.ofNat 64 y)) true).2 from rfl,
     Ssz.ARM64.ssz_get_generalized_index.awc_sub_c, toNat_ofNat_lt hx, toNat_ofNat_lt hy]
 
-/-- The registers at 6040. -/
+/-- The registers at 1336. -/
 structure AOut (e : Env) (m : Bytes) (a : SubtreeRoot.Args) (u t : State) : Prop where
-  pc : t.pc = e.base + BitVec.ofNat 64 6040
+  pc : t.pc = e.base + BitVec.ofNat 64 1336
   mem : t.mem = u.mem
   x25 : t.readReg64 (.gpr 25#5) = BitVec.ofNat 64 (mm m a)
   regs : ∀ j : BitVec 5, j ≠ 25#5 → j ≠ 10#5 → t.readReg64 (.gpr j) = u.readReg64 (.gpr j)
@@ -52,22 +52,22 @@ theorem setup_a (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < cnt 
   have hc := cnt_lt m a
   have holds : ConditionHolds .CC u.pstate = true := by
     rw [ho.pstate, lo_val he A, cnt_val he A, cc_ofNat hlo hc]; simpa using hz
-  obtain ⟨u1, s1, c1, j1⟩ := step_bcond_taken (ret := e.state.readReg64 (x 30)) (d := 6012) c ho.pc (by decide)
-    i5980 (by decide) holds
-  obtain ⟨u2, s2, c2, r2⟩ := step_subr (ret := e.state.readReg64 (x 30)) c1 j1.pc (by decide) i6012 (by decide)
+  obtain ⟨u1, s1, c1, j1⟩ := step_bcond_taken (ret := e.state.readReg64 (x 30)) (d := 1308) c ho.pc (by decide)
+    i1276 (by decide) holds
+  obtain ⟨u2, s2, c2, r2⟩ := step_subr (ret := e.state.readReg64 (x 30)) c1 j1.pc (by decide) i1308 (by decide)
     (by decide)
   have x25 : u2.readReg64 (.gpr 25#5) = BitVec.ofNat 64 (cnt m a - lo m a) := by
     rw [r2.val, j1.regs, j1.regs, ho.x9, ho.x21, lo_val he A, cnt_val he A, sub_ofNat hc (by omega)]
   have x22 : u2.readReg64 (.gpr 22#5) = BitVec.ofNat 64 (dp m a) := by
     rw [r2.other _ (by decide), j1.regs, ho.x22, dp_val he A]
-  obtain ⟨u3, s3, c3, r3⟩ := step_cmpi (ret := e.state.readReg64 (x 30)) c2 r2.pc (by decide) i6016
+  obtain ⟨u3, s3, c3, r3⟩ := step_cmpi (ret := e.state.readReg64 (x 30)) c2 r2.pc (by decide) i1312
   rw [x22] at r3
   have e64 : ((0x040#12 : BitVec 12).zeroExtend 64) = BitVec.ofNat 64 64 := by decide
   rw [e64] at r3
   by_cases h64 : 64 ≤ dp m a
   · -- depth 64: no cap
-    obtain ⟨u4, s4, c4, j4⟩ := step_bcond_taken (ret := e.state.readReg64 (x 30)) (d := 6040) c3 r3.pc (by decide)
-      i6020 (by decide) (by rw [r3.pstate, cs_ofNat (by omega) (by decide)]; simpa using h64)
+    obtain ⟨u4, s4, c4, j4⟩ := step_bcond_taken (ret := e.state.readReg64 (x 30)) (d := 1336) c3 r3.pc (by decide)
+      i1316 (by decide) (by rw [r3.pstate, cs_ofNat (by omega) (by decide)]; simpa using h64)
     refine ⟨u4, _, s1.trans (s2.trans (s3.trans s4)), c4, ⟨j4.pc, ?_, ?_, ?_⟩, by simp, ?_⟩
     · rw [j4.mem, r3.mem, r2.mem, j1.mem]
     · rw [j4.regs, r3.regs, x25]
@@ -79,19 +79,19 @@ theorem setup_a (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < cnt 
       rcases hev with rfl | rfl | rfl | rfl <;> exact ⟨_, rfl⟩
   · -- depth below 64: m := min(count - lo, 2^depth)
     have hdl : dp m a < 64 := by omega
-    obtain ⟨u4, s4, c4, j4⟩ := step_bcond_next (ret := e.state.readReg64 (x 30)) c3 r3.pc (by decide) i6020
+    obtain ⟨u4, s4, c4, j4⟩ := step_bcond_next (ret := e.state.readReg64 (x 30)) c3 r3.pc (by decide) i1316
       (by rw [r3.pstate, cs_ofNat (by omega) (by decide)]; simpa using hdl)
-    obtain ⟨u5, s5, c5, r5⟩ := step_movz (ret := e.state.readReg64 (x 30)) c4 j4.pc (by decide) i6024 (by decide)
+    obtain ⟨u5, s5, c5, r5⟩ := step_movz (ret := e.state.readReg64 (x 30)) c4 j4.pc (by decide) i1320 (by decide)
       (by decide)
-    obtain ⟨u6, s6, c6, r6⟩ := step_lslv (ret := e.state.readReg64 (x 30)) c5 r5.pc (by decide) i6028 (by decide)
+    obtain ⟨u6, s6, c6, r6⟩ := step_lslv (ret := e.state.readReg64 (x 30)) c5 r5.pc (by decide) i1324 (by decide)
       (by decide)
     have x10 : u6.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (2 ^ dp m a) := by
       rw [r6.val, r5.val, r5.other _ (by decide), j4.regs, r3.regs, x22, toNat_ofNat_lt (by omega),
         Nat.mod_eq_of_lt hdl, one_shl hdl]
     have x25' : u6.readReg64 (.gpr 25#5) = BitVec.ofNat 64 (cnt m a - lo m a) := by
       rw [r6.other _ (by decide), r5.other _ (by decide), j4.regs, r3.regs, x25]
-    obtain ⟨u7, s7, c7, r7⟩ := step_cmp (ret := e.state.readReg64 (x 30)) c6 r6.pc (by decide) i6032
-    obtain ⟨u8, s8, c8, r8⟩ := step_csel_rr (ret := e.state.readReg64 (x 30)) c7 r7.pc (by decide) i6036
+    obtain ⟨u7, s7, c7, r7⟩ := step_cmp (ret := e.state.readReg64 (x 30)) c6 r6.pc (by decide) i1328
+    obtain ⟨u8, s8, c8, r8⟩ := step_csel_rr (ret := e.state.readReg64 (x 30)) c7 r7.pc (by decide) i1332
       (by decide) (by decide)
     have hp2 : 2 ^ dp m a < 2 ^ 64 := Nat.pow_lt_pow_right (by decide) hdl
     refine ⟨u8, _, s1.trans (s2.trans (s3.trans (s4.trans (s5.trans (s6.trans (s7.trans s8)))))), c8,

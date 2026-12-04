@@ -31,10 +31,10 @@ theorem slotN_eq (A : Adm e m a) : slotN e.state = e.state.sp.toNat - 96 := by
 
 /-- A byte of `SetKeep` (with the zero table in the text) is not a stack byte. -/
 theorem setKeep_ns (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
-    {p : BitVec 64} (hp : SetKeep m a (e.base.toNat + 8336) p) : ¬stack e p := by
+    {p : BitVec 64} (hp : SetKeep m a (e.base.toNat + 8400) p) : ¬stack e p := by
   have hf := (scr_fit he).1
   have b := big_size he big
-  have tb : textBytes = 10416 := rfl
+  have tb : textBytes = 10480 := rfl
   rcases hp with hp | hp | hp | hp
   · exact notStack A (Or.inl hp)
   · apply notStack A (Or.inr (Or.inr ?_))
@@ -49,7 +49,7 @@ theorem setKeep_ns (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scr
 theorem setup_v (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
     {P : Nat} {t : State} (h : At30 e m a P t) :
     BuildProofCall.Setup m (fun p => (memV t.mem e.state).read8 p) a ∧
-      ctxZero (fun p => (memV t.mem e.state).read8 p) (BuildProofCall.ctxOf a) = e.base.toNat + 8336 := by
+      ctxZero (fun p => (memV t.mem e.state).read8 p) (BuildProofCall.ctxOf a) = e.base.toNat + 8400 := by
   obtain ⟨s1, z1⟩ := h.setup he A big
   have ag : AgreeOn (SetKeep m a (ctxZero (fun p => t.mem.read8 p) (BuildProofCall.ctxOf a)))
       (fun p => t.mem.read8 p) (fun p => (memV t.mem e.state).read8 p) := by

@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_build_proof.Ld
 
-/-! `ssz_build_proof` at label 70 (0x1a6e), the end of a pass: in pass 1 the status `SSZ_OK`
+/-! `ssz_build_proof` at label 70 (0xa5e), the end of a pass: in pass 1 the status `SSZ_OK`
 (`seg70_ok`); in pass 0 the branch size check (`seg70_small`, `BUFFER_TOO_SMALL`) or the
 header words `offset` := 24, `count` := D, `pass` := 1 and the jump back to label 30
 (`seg70_next`). `ExitSt` is the state at LEAVE before its result is known. -/
@@ -26,7 +26,7 @@ local notation "ofN" => BitVec.ofNat 64
 
 /-- The state at LEAVE with status `st`, before its result is known. -/
 structure ExitSt (b : Nat) (e : Env) (m : Bytes) (a : Args) (st : Nat) (u : CPU) : Prop where
-  pc : u.pc = e.base + ofN 0x1aac
+  pc : u.pc = e.base + ofN 0xa9c
   sp : u.reg 2 = sp1 e
   r8 : u.reg 8 = e.cpu.reg 8
   r27 : u.reg 27 = e.cpu.reg 27
@@ -46,7 +46,7 @@ variable {b : Nat} {e : Env} {m : Bytes} {a : Args} {P lv w i : Nat} {s : SlotRe
 
 /-- A run from a `Cr` state to LEAVE with no store gives an exit state. -/
 theorem exit_of (h : Cr b e m a P lv w i s used acc u) {N : Nat} {R : Regs} {t : CPU} {c : Nat}
-    (st : St Tr e.base u N [] R t) (hN : N = 0x1aac) (h2 : R 2 = some (sp1 e)) (h10 : R 10 = some (ofN c)) :
+    (st : St Tr e.base u N [] R t) (hN : N = 0xa9c) (h2 : R 2 = some (sp1 e)) (h10 : R 10 = some (ofN c)) :
     ExitSt b e m a c t := by
   have hm : t.mem = u.mem := st.mem
   refine ⟨by rw [st.pc, hN], st.known 2 _ h2, (st.frame 8 rfl).trans h.r8, (st.frame 27 rfl).trans h.r27,
@@ -55,13 +55,13 @@ theorem exit_of (h : Cr b e m a P lv w i s used acc u) {N : Nat} {R : Regs} {t :
 set_option maxRecDepth 100000 in
 /-- Pass 1 at label 70: status `SSZ_OK`. -/
 theorem seg70_ok (adm : Adm b e m a) (hb : 192 ≤ b) (h : Cr b e m a 1 lv w i s used acc u)
-    (pc : u.pc = e.base + ofN 0x1a6e) :
+    (pc : u.pc = e.base + ofN 0xa5e) :
     ∃ t A, Seg e.base e.cpu.mem u 0 t 0 A 4 [] ∧ (∀ x ∈ A, Q b e m a x) ∧ ExitSt b e m a 0 t ∧ t.mem = u.mem := by
   obtain ⟨l1, c1, q1'⟩ := ldF adm hb h.auth (k := 56) (by omega) (by omega) (ad := sp1 e + 0x38) rfl
   have v1 : (writes u.mem []).read64 (sp1 e + 0x38) = ofN 1 := h.pass
-  have R : RQ Tr e.base u (Q b e m a) 0x1a6e [] (viewK m a e lv w used) 0x1aac [] _ _ 4 :=
+  have R : RQ Tr e.base u (Q b e m a) 0xa5e [] (viewK m a e lv w used) 0xa9c [] _ _ 4 :=
     (((q2 hfq (load (R := viewK m a e lv w used) at_1ee (by imgB) (by decide) rfl (by decide) rfl l1 c1 v1) q1').trans
-      (q1 hfq (brT (T := 0x1a92) at_1f0 (by imgB) (by decide) rfl rfl (by decide) (by decide)))).trans exOkG)
+      (q1 hfq (brT (T := 0xa82) at_1f0 (by imgB) (by decide) rfl rfl (by decide) (by decide)))).trans exOkG)
   obtain ⟨t, g, st⟩ := R.1 h.placed u (h.start pc)
   exact ⟨t, _, Seg.lift h.auth g, R.2, exit_of h st rfl rfl rfl, st.mem⟩
 
@@ -86,7 +86,7 @@ theorem need_val (m : Bytes) (a : Args) : ofN (dD m a) <<< (5 : BitVec 6).toNat 
 set_option maxRecDepth 100000 in
 /-- Pass 0 at label 70, the branch size word and the check. -/
 theorem r70 (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (h : Cr b e m a 0 lv w i s used acc u) :
-    ∃ A, RQ Tr e.base u (Q b e m a) 0x1a6e [] (viewK m a e lv w used) 0x1a7e []
+    ∃ A, RQ Tr e.base u (Q b e m a) 0xa5e [] (viewK m a e lv w used) 0xa6e []
       (Function.update (Function.update (Function.update (Function.update (viewK m a e lv w used) 5 (some (ofN 0))) 6
         (some (ofN (branchSize m a.branch)))) 7 (some (ofN (dD m a) <<< (5 : BitVec 6).toNat))) 7
         (some (ofN (32 * dD m a + 24)))) A 5 := by
@@ -102,11 +102,11 @@ theorem r70 (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (h : Cr b e m
 set_option maxRecDepth 100000 in
 /-- Pass 0 at label 70, the branch is too small: status `BUFFER_TOO_SMALL`. -/
 theorem seg70_small (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (h : Cr b e m a 0 lv w i s used acc u)
-    (pc : u.pc = e.base + ofN 0x1a6e) (hsm : branchSize m a.branch < 24 + 32 * dD m a) :
+    (pc : u.pc = e.base + ofN 0xa5e) (hsm : branchSize m a.branch < 24 + 32 * dD m a) :
     ∃ t A, Seg e.base e.cpu.mem u 0 t 0 A 8 [] ∧ (∀ x ∈ A, Q b e m a x) ∧ ExitSt b e m a 1 t := by
   obtain ⟨A0, R0⟩ := r70 ent adm hb h
   have := dD_lt m a
-  have R := (R0.trans (q1 hfq (brT (T := 0x1a96) at_1fe (by imgB) (by decide) rfl rfl
+  have R := (R0.trans (q1 hfq (brT (T := 0xa86) at_1fe (by imgB) (by decide) rfl rfl
     (by rw [ssz_value_level.tk_ltu (x := branchSize m a.branch) (y := 32 * dD m a + 24) (u64_lt _ _) (by omega)]; exact decide_eq_true (by omega)) (by decide)))).trans exSmallG
   obtain ⟨t, g, st⟩ := R.1 h.placed u (h.start pc)
   exact ⟨t, _, Seg.lift h.auth g, R.2, exit_of h st rfl rfl rfl⟩

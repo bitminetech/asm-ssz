@@ -3,15 +3,15 @@ import SszProofs.RISCV64.ssz_decode_value.Step
 /-! `Body` split into path groups that later work can prove in parallel, and the lemma
 that assembles `Body` from them (`body_of_paths`, `equal_of_paths`).
 
-The body starts at 0x542 and dispatches (walk `stepInner`) to one of four labels:
-- the leaf (0x55c..0x5da, walk `decLeaf`), inside group A;
-- label 20 at 0x5dc: a vector of fixed elements in place (`Out20`, group C);
-- label 30 at 0x624: a variable-size value in a part (`decPart`, `Out30`), split by kind:
+The body starts at 0x11c2 and dispatches (walk `stepInner`) to one of four labels:
+- the leaf (0x11dc..0x125e, walk `decLeaf`), inside group A;
+- label 20 at 0x1260: a vector of fixed elements in place (`Out20`, group C);
+- label 30 at 0x12a8: a variable-size value in a part (`decPart`, `Out30`), split by kind:
   container (group D), `ByteList` or `BitList` (group B), list or vector (group E);
-- label 40 at 0x79c: a container (`decFields`, `Out40`, group F).
+- label 40 at 0x1428: a container (`decFields`, `Out40`, group F).
 
 Group A is the dispatch and the leaf: the leaf paths in full, and for each label the
-dispatch run from 0x542 to it, as an implication from that label's outcome.
+dispatch run from 0x11c2 to it, as an implication from that label's outcome.
 
 Every label outcome (`Outcome`) has the budget `kL C = bodyBudget C − 16`: the dispatch
 adds at most 16 instructions. -/
@@ -39,7 +39,7 @@ def sl (C : Call) : SlotRef := slotRef C.m C.a
 def childOf (C : Call) : DecChild := decWalk (D C.m C.a) C.m (endAddr C.m C.a) (childFuel (D C.m C.a))
 
 /-- The walk state at labels 30 and 40: a value not in place starts its parts at
-`p + value_fixed` (0x546..0x54c store it to `cursor.next`). -/
+`p + value_fixed` (0x11c6..0x11cc store it to `cursor.next`). -/
 def stA (C : Call) : DState :=
   if (sl C).form ≠ formPlace then { st0 C with next := (sl C).p + (nd C).valueFixed } else st0 C
 
@@ -49,31 +49,31 @@ def rA (C : Call) : Nat := if (sl C).form ≠ formPlace then (sl C).p + 8 else (
 /-- The base of the offsets at label 30 (`s5`). -/
 def bA (C : Call) : Nat := if (sl C).form ≠ formPlace then (sl C).p else (sl C).b
 
-/-- The outcome of a run from `N`: on the verdict `.ok st` it reaches 0xc12 with `st`, on
-`.error c` it reaches 0xc6e with the status (below 2^64). -/
+/-- The outcome of a run from `N`: on the verdict `.ok st` it reaches 0x18a2 with `st`, on
+`.error c` it reaches 0x18fe with the status (below 2^64). -/
 def Outcome (C : Call) (N : Nat) (R : Regs) (M : Memory → Prop) (v : Except Nat DState) (k : Nat) : Prop :=
-  (∀ st, v = .ok st → RunC C N R M 0xc12 (viewOk C) (fun mem => Frm C mem ∧ Cur C st mem) k) ∧
-  (∀ c, v = .error c → c < 2 ^ 64 ∧ RunC C N R M 0xc6e (viewErr C c) (Frm C) k)
+  (∀ st, v = .ok st → RunC C N R M 0x18a2 (viewOk C) (fun mem => Frm C mem ∧ Cur C st mem) k) ∧
+  (∀ c, v = .error c → c < 2 ^ 64 ∧ RunC C N R M 0x18fe (viewErr C c) (Frm C) k)
 
 theorem body_iff (C : Call) (k : Nat) :
-    Body C k ↔ Outcome C 0x542 (view0 C) (fun mem => Frm C mem ∧ Cur C (st0 C) mem) (inner C) k := Iff.rfl
+    Body C k ↔ Outcome C 0x11c2 (view0 C) (fun mem => Frm C mem ∧ Cur C (st0 C) mem) (inner C) k := Iff.rfl
 
 /-- The budget of a label outcome. -/
 def kL (C : Call) : Nat := bodyBudget C - 16
 
 /-! ## The views at the labels -/
 
-/-- At label 20 (0x5dc): s2 node, s4 p, s5 b, s6 kind, s7 scope, t1 `ssz_size`. -/
+/-- At label 20 (0x1260): s2 node, s4 p, s5 b, s6 kind, s7 scope, t1 `ssz_size`. -/
 def V20 (C : Call) : Regs := MerkleRec.regsOf (keep C ++
   [(18, ofN C.a.node), (20, ofN (sl C).p), (21, ofN (sl C).b), (22, ofN (nd C).kind),
     (23, ofN (scope C.m C.a)), (6, ofN (nd C).sszSize)])
 
-/-- At label 30 (0x624): s2 node, s4 the `PartRef` address, s5 the offset base, s6 kind,
+/-- At label 30 (0x12a8): s2 node, s4 the `PartRef` address, s5 the offset base, s6 kind,
 s7 scope. -/
 def V30 (C : Call) : Regs := MerkleRec.regsOf (keep C ++
   [(18, ofN C.a.node), (20, ofN (rA C)), (21, ofN (bA C)), (22, ofN (nd C).kind), (23, ofN (scope C.m C.a))])
 
-/-- At label 40 (0x79c): s2 node, s4 p, s6 kind, s7 scope. -/
+/-- At label 40 (0x1428): s2 node, s4 p, s6 kind, s7 scope. -/
 def V40 (C : Call) : Regs := MerkleRec.regsOf (keep C ++
   [(18, ofN C.a.node), (20, ofN (sl C).p), (22, ofN (nd C).kind), (23, ofN (scope C.m C.a))])
 
@@ -87,15 +87,15 @@ def vec20 (C : Call) : Except Nat DState :=
     decFixedEntries (childOf C) (nd C).element (nd C).length (sl C).p en.memSize (sl C).b en.sszSize (st0 C)
 
 def Out20 (C : Call) (k : Nat) : Prop :=
-  Outcome C 0x5dc (V20 C) (fun mem => Frm C mem ∧ Cur C (st0 C) mem) (vec20 C) k
+  Outcome C 0x1260 (V20 C) (fun mem => Frm C mem ∧ Cur C (st0 C) mem) (vec20 C) k
 
 def Out30 (C : Call) (k : Nat) : Prop :=
-  Outcome C 0x624 (V30 C) (fun mem => Frm C mem ∧ Cur C (stA C) mem)
+  Outcome C 0x12a8 (V30 C) (fun mem => Frm C mem ∧ Cur C (stA C) mem)
     (decPart (D C.m C.a) C.m (childOf C) (nodeIndex C.m C.a) (nd C) (rA C) (bA C) (scope C.m C.a)
       (endAddr C.m C.a) (stA C)) k
 
 def Out40 (C : Call) (k : Nat) : Prop :=
-  Outcome C 0x79c (V40 C) (fun mem => Frm C mem ∧ Cur C (stA C) mem)
+  Outcome C 0x1428 (V40 C) (fun mem => Frm C mem ∧ Cur C (stA C) mem)
     (decFields (D C.m C.a) C.m (childOf C) (nd C) (sl C).p (scope C.m C.a) (endAddr C.m C.a) (stA C)) k
 
 /-! ## The case conditions -/
@@ -120,7 +120,7 @@ def Is40 (C : Call) : Prop :=
 /-! ## The path groups -/
 
 /-- **Group A**: the dispatch and the leaf. The leaf paths (refusals 201 to 204 and the
-copy) in full; for each label, the dispatch run from 0x542 to it. -/
+copy) in full; for each label, the dispatch run from 0x11c2 to it. -/
 def GroupA : Prop := ∀ C, Good C →
   (IsLeaf C → Body C (bodyBudget C)) ∧
   (Is20 C → Out20 C (kL C) → Body C (bodyBudget C)) ∧

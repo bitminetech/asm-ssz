@@ -1,11 +1,11 @@
 import SszProofs.RISCV64.ssz_decode_value.PathF2
 
-/-! Group F, label 40 head (0x79c..0x7c0) and the state of pass 1 at label 41 (0x7c0).
+/-! Group F, label 40 head (0x1428..0x144c) and the state of pass 1 at label 41 (0x144c).
 
 - `V41 C k`, `loc41 C k`, `M41 C k st`: registers (s4 = v, s7 = scope, s10 = record `k`)
   and memory (frame, cursor of `st`, the locals at sp + 72, 80, 88) after `k` fields.
 - `Good.small`: the end of the field records and the encoding end lie below 2^32 and 2^63.
-- `head40C`: 0x79c → 0x7c0, 12 instructions, into the state after 0 fields.
+- `head40C`: 0x1428 → 0x144c, 12 instructions, into the state after 0 fields.
 -/
 
 namespace Ssz.RISCV64.ssz_decode_value
@@ -24,7 +24,7 @@ local notation "ofN" => BitVec.ofNat 64
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
-/-- At 0x7c0 after `k` fields: s4 = v, s7 = scope, s10 = record `k`. -/
+/-- At 0x144c after `k` fields: s4 = v, s7 = scope, s10 = record `k`. -/
 def V41 (C : Call) (k : Nat) : Regs := MerkleRec.regsOf (keep C ++
   [(20, ofN (sl C).p), (23, ofN (scope C.m C.a)), (26, ofN (fAddr C k))])
 
@@ -73,8 +73,8 @@ theorem Good.small (hk : (nd C).kind = kindContainer) :
   have r := g.descRO (x := fAddr C ((nd C).length - 1) + 24) (by omega) (by omega) 7 (by decide)
   have hr := g.ramR r.1
   rw [← BitVec.ofNat_add, toNat_ofN_small (by omega)] at hr
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, he, -⟩ := g.ent
-  refine ⟨by omega, by omega, h1, he⟩
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, he, -⟩ := g.ent
+  refine ⟨by omega, by omega, h1, by omega⟩
 
 /-- Word `k` of the call's node after any `Frm` memory. -/
 theorem Good.nodeWord {k : Nat} (hk : k + 8 ≤ 72) {mem : Memory} (F : Frm C mem) :
@@ -86,9 +86,9 @@ theorem Good.nd_words :
   obtain ⟨hn, -⟩ := g.node_eq
   unfold nd; rw [hn]; exact ⟨rfl, rfl⟩
 
-/-- **Label 40 head**: 0x79c → 0x7c0 into the state after 0 fields. -/
+/-- **Label 40 head**: 0x1428 → 0x144c into the state after 0 fields. -/
 theorem head40C (h40 : Is40 C) :
-    RunC C 0x79c (V40 C) (fun mem => Frm C mem ∧ CurF C (stA C) mem ∧ LocW C [] mem) 0x7c0 (V41 C 0)
+    RunC C 0x1428 (V40 C) (fun mem => Frm C mem ∧ CurF C (stA C) mem ∧ LocW C [] mem) 0x144c (V41 C 0)
       (M41 C 0 (stA C)) 12 := by
   have hs := span_ge
   have hk := h40.kind
@@ -111,40 +111,40 @@ theorem head40C (h40 : Is40 C) :
     rw [← BitVec.ofNat_add, fAddr_k C (nd C).length, Nat.add_comm]
   have rC8 : ∀ mem, M0 mem → mem.read64 (ofN C.a.ctx + ofN 8) = ofN (ctxFields C.m C.a.ctx) := fun mem H =>
     (g.roKeep64 H.1 (g.ctxRO (k := 8) (by decide))).trans (by rw [← BitVec.ofNat_add, g.word]; rfl)
-  have R1 := RunC.f2 (C := C) (ssz_encode_value.E.ld (R := V40 C) (M := M0) at_29c (by omega) (by decide) (by decide) rfl
+  have R1 := RunC.f2 (C := C) (ssz_encode_value.E.ld (R := V40 C) (M := M0) at_2a8 (by omega) (by decide) (by decide) rfl
     (g.argAl (k := 16) (by decide) (by decide)) (g.roR (g.argRO (k := 16) (by decide)))
     (fun mem H => g.nodeWord (k := 16) (by decide) H.1)) qn16
-  have R2 := RunC.snoc R1 (RunC.f2 (ssz_encode_value.E.ld at_2a0 (by omega) (by decide) (by decide) rfl
+  have R2 := RunC.snoc R1 (RunC.f2 (ssz_encode_value.E.ld at_2ac (by omega) (by decide) (by decide) rfl
     (g.ctxAl (k := 8) (by decide) (by decide)) (g.roR (g.ctxRO (k := 8) (by decide))) rC8) qc8)
-  have R3 := RunC.snoc R2 (RunC.f1 (ssz_encode_value.E.slli at_2a4 (by omega) (by decide) (by decide) rfl vEl))
-  have R4 := RunC.snoc R3 (RunC.f1 (ssz_encode_value.E.add at_2a6 (by omega) (by decide) (by decide) rfl rfl vF0))
-  have R5 := RunC.snoc R4 (RunC.f2 (ssz_encode_value.E.ld at_2aa (by omega) (by decide) (by decide) rfl
+  have R3 := RunC.snoc R2 (RunC.f1 (ssz_encode_value.E.slli at_2b0 (by omega) (by decide) (by decide) rfl vEl))
+  have R4 := RunC.snoc R3 (RunC.f1 (ssz_encode_value.E.add at_2b2 (by omega) (by decide) (by decide) rfl rfl vF0))
+  have R5 := RunC.snoc R4 (RunC.f2 (ssz_encode_value.E.ld at_2b6 (by omega) (by decide) (by decide) rfl
     (g.argAl (k := 8) (by decide) (by decide)) (g.roR (g.argRO (k := 8) (by decide)))
     (fun mem H => g.nodeWord (k := 8) (by decide) H.1)) qn8)
-  have R6 := RunC.snoc R5 (RunC.f1 (ssz_encode_value.E.slli at_2ae (by omega) (by decide) (by decide) rfl vLen))
-  have R7 := RunC.snoc R6 (RunC.f1 (ssz_encode_value.E.add at_2b2 (by omega) (by decide) (by decide) rfl rfl vFn))
+  have R6 := RunC.snoc R5 (RunC.f1 (ssz_encode_value.E.slli at_2ba (by omega) (by decide) (by decide) rfl vLen))
+  have R7 := RunC.snoc R6 (RunC.f1 (ssz_encode_value.E.add at_2be (by omega) (by decide) (by decide) rfl rfl vFn))
   have R8 := RunC.snoc R7 (RunC.f2 (ssz_encode_value.E.sd
     (M' := fun mem => Frm C mem ∧ CurF C (stA C) mem ∧ LocW C [(88, ofN (fAddr C (nd C).length))] mem)
-    at_2b4 (by omega) (by decide) rfl rfl (g.slotAl (k := 88) (by decide) (by decide)) (g.slotW (k := 88) (by decide))
+    at_2c0 (by omega) (by decide) rfl rfl (g.slotAl (k := 88) (by decide) (by decide)) (g.slotW (k := 88) (by decide))
     (fun mem H => ⟨Frm.locStore g H.1 (j := 88) (by decide) (by decide) _, CurF.locStore g H.2.1 (j := 88) (by decide) _,
       LocW.ofStore g H.2.2 (by simp) (j := 88) (by decide) (by simp) _⟩))
     (g.qSlot (k := 88) (by decide) .double (by decide) true))
-  have R9 := RunC.snoc R8 (RunC.f2 (ssz_encode_value.E.ld at_2b6 (by omega) (by decide) (by decide) rfl
+  have R9 := RunC.snoc R8 (RunC.f2 (ssz_encode_value.E.ld at_2c2 (by omega) (by decide) (by decide) rfl
     (g.curAl (k := 0) (by decide) (by decide)) (g.curR (k := 0) (by decide))
     (fun mem H => by rw [addZ]; exact H.2.1.1.pos)) q0)
   have R10 := RunC.snoc R9 (RunC.f2 (ssz_encode_value.E.sd
     (M' := fun mem => Frm C mem ∧ CurF C (stA C) mem ∧
       LocW C [(72, ofN (stA C).pos), (88, ofN (fAddr C (nd C).length))] mem)
-    at_2ba (by omega) (by decide) rfl rfl (g.slotAl (k := 72) (by decide) (by decide)) (g.slotW (k := 72) (by decide))
+    at_2c6 (by omega) (by decide) rfl rfl (g.slotAl (k := 72) (by decide) (by decide)) (g.slotW (k := 72) (by decide))
     (fun mem H => ⟨Frm.locStore g H.1 (j := 72) (by decide) (by decide) _, CurF.locStore g H.2.1 (j := 72) (by decide) _,
       LocW.ofStore g H.2.2 (by simp) (j := 72) (by decide) (by simp) _⟩))
     (g.qSlot (k := 72) (by decide) .double (by decide) true))
   have R11 := RunC.snoc R10 (RunC.f2 (ssz_encode_value.E.sdZ (M' := M41 C 0 (stA C))
-    at_2bc (by omega) (by decide) rfl (g.slotAl (k := 80) (by decide) (by decide)) (g.slotW (k := 80) (by decide))
+    at_2c8 (by omega) (by decide) rfl (g.slotAl (k := 80) (by decide) (by decide)) (g.slotW (k := 80) (by decide))
     (fun mem H => ⟨Frm.locStore g H.1 (j := 80) (by decide) (by decide) _, CurF.locStore g H.2.1 (j := 80) (by decide) _,
       LocW.ofStore g H.2.2 (by simp) (j := 80) (by decide) (by simp) _⟩))
     (g.qSlot (k := 80) (by decide) .double (by decide) true))
-  have R12 := RunC.snoc R11 (RunC.f1 (ssz_encode_value.E.mv at_2be (by omega) (by decide) (by decide) rfl))
+  have R12 := RunC.snoc R11 (RunC.f1 (ssz_encode_value.E.mv at_2ca (by omega) (by decide) (by decide) rfl))
   refine R12.mono (fun _ _ h => h) (fun _ h => h) ?_ (fun _ h => h)
   unfold V41 keep
   wkrF

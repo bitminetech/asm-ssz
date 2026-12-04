@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_level_root.Tail
 
-/-! `ssz_level_root` after its first call (offset 0x13c6): the words of `level` it reads, the
+/-! `ssz_level_root` after its first call (offset 0x3b6): the words of `level` it reads, the
 register view, the frame slots, and the `mixin` test. -/
 
 namespace Ssz.RISCV64.ssz_level_root
@@ -23,7 +23,7 @@ local notation "ofN" => BitVec.ofNat 64
 
 /-- The state right after the first call. -/
 structure After1 (b : Nat) (e : Env) (m : Bytes) (a : Args) (s out : CPU) : Prop where
-  st : St Tr e.base e.cpu 0x13c2 (W1 e.cpu (L m a).depth) (viewJ a (sp1 e)) s
+  st : St Tr e.base e.cpu 0x3b2 (W1 e.cpu (L m a).depth) (viewJ a (sp1 e)) s
   post : Post Ssz.Contract.SubtreeRoot.spec b e (writable m a) m 144 (b - 144) (mcOf s) (subArgs e a) s out
   rs : RangeSetup m (mcOf s) a (sp1 e).toNat
 
@@ -34,7 +34,7 @@ variable {b : Nat} {e : Env} {m : Bytes} {a : Args} {s out : CPU}
 def view1 (a : Args) (sp : Addr) : Regs :=
   regsOf [(0, 0), (2, sp), (9, ofN a.ctx), (18, ofN a.level), (19, ofN a.work), (20, ofN a.out)]
 
-theorem st1 (h : After1 b e m a s out) : St Tr e.base out 0x13c6 [] (view1 a (sp1 e)) out := by
+theorem st1 (h : After1 b e m a s out) : St Tr e.base out 0x3b6 [] (view1 a (sp1 e)) out := by
   have P := h.post
   have K := viewJ_known h.st.known
   refine ⟨?_, rfl, Ssz.RISCV64.Bytes.Auth.refl _, fun _ _ => rfl, ?_⟩
@@ -71,7 +71,7 @@ theorem slot_away8 (S : Addr) (big : 144 ≤ S.toNat) {k i : Nat} (hk : k < 11) 
   unfold slot; bv_omega
 
 /-- The frame slots at the first call. -/
-theorem slots0 (adm : Adm b e m a) (hb : 144 ≤ b) (h : St Tr e.base e.cpu 0x13c2 (W1 e.cpu (L m a).depth) (viewJ a (sp1 e)) s)
+theorem slots0 (adm : Adm b e m a) (hb : 144 ≤ b) (h : St Tr e.base e.cpu 0x3b2 (W1 e.cpu (L m a).depth) (viewJ a (sp1 e)) s)
     {k : Nat} (hk : k < 11) : s.mem.read64 (slot (e.cpu.reg 2) k) = e.cpu.reg (savedReg k) := by
   have big : b ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
   rw [h.mem]

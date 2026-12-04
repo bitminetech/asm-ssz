@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_child_level.ToCall
 
-/-! After the call of `ssz_value_level` (offset 0x12b0): `li a0, SSZ_OK` and LEAVE 32. -/
+/-! After the call of `ssz_value_level` (offset 0x2a0): `li a0, SSZ_OK` and LEAVE 32. -/
 
 namespace Ssz.RISCV64.ssz_child_level
 
@@ -14,7 +14,7 @@ open Ssz.RISCV64.FrameMacros (slot savedReg leaveAcc)
 
 local notation "ofN" => BitVec.ofNat 64
 
-theorem listed_leave : ∀ k, k < 11 → localAt (0x12b2 + 2 * k) =
+theorem listed_leave : ∀ k, k < 11 → localAt (0x2a2 + 2 * k) =
     some (.base (.scalar ⟨.load .double (savedReg k) 2 (BitVec.ofNat 64 (128 - 96 + 8 * k)), 2⟩)) := by
   intro k hk
   match k, hk with
@@ -32,10 +32,10 @@ theorem listed_leave : ∀ k, k < 11 → localAt (0x12b2 + 2 * k) =
 
 /-- The accesses after the call. -/
 def finAcc (base : Addr) (sp : Addr) : List Access :=
-  [.fetch (base + ofN 0x12b0) 2] ++ leaveAcc base 0x12b2 sp
+  [.fetch (base + ofN 0x2a0) 2] ++ leaveAcc base 0x2a2 sp
 
 theorem fin {base : Addr} {m0 : Memory} (placed : Placed base m0) {u : CPU} (auth : Auth m0 u.mem)
-    (pc : u.pc = base + ofN 0x12b0) (sp : Addr) (spNow : u.reg 2 = sp + -(ofN 128)) (big : 128 ≤ sp.toNat)
+    (pc : u.pc = base + ofN 0x2a0) (sp : Addr) (spNow : u.reg 2 = sp + -(ofN 128)) (big : 128 ≤ sp.toNat)
     (spA : sp.toNat % 16 = 0) (canR : ∀ j, 0 < j → j ≤ 96 → m0.canRead (sp - BitVec.ofNat 64 j) 1 = true) :
     ∃ t, Done base u t (finAcc base sp) 14 [] ∧ t.pc = u.mem.read64 (slot sp 0) &&& ~~~(1 : Addr) ∧
       t.reg 2 = sp ∧ (∀ k, k < 11 → t.reg (savedReg k) = u.mem.read64 (slot sp k)) ∧ t.reg 10 = 0 ∧

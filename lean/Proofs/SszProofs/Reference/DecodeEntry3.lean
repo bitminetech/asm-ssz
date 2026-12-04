@@ -68,43 +68,33 @@ theorem writeRegion_of_entry (m : Memory) (a : Contract.DecodeValue.Args) (he : 
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he
   exact h
 
-theorem nodeBounds_of_entry (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.DecodeValue.entry m a) :
-    Contract.DecodeValue.NodeBounds m a := by
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he
-  exact h
-
 theorem writeOk_of_entry (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.DecodeValue.entry m a) :
     Contract.DecodeValue.WriteOk m a := by
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he
   exact h
 
 theorem measureOk_of_entry (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.DecodeValue.entry m a) :
     Contract.DecodeValue.MeasureOk m a := by
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he
   exact h
 
 theorem writeAligned_of_entry (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.DecodeValue.entry m a) :
     Contract.DecodeValue.WriteAligned m a := by
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he
   exact h
 
-/-- Conjunct 24 (finding `PartBase` / `PlaceBase`): a variable-size value in place has its
+/-- Conjunct 21 (finding `PartBase` / `PlaceBase`): a variable-size value in place has its
 offset base at or below its `PartRef`. -/
 theorem placeBase_of_entry (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.DecodeValue.entry m a) :
     (Contract.DecodeValue.slotRef m a).form = formPlace → (Contract.DecodeValue.nodeOf m a).sszSize = 0 →
       (Contract.DecodeValue.slotRef m a).b ≤ (Contract.DecodeValue.slotRef m a).p := by
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he
   exact h
 
-/-- Conjunct 25 (finding `fend`): the descriptor ends below address 2^64. -/
+/-- Conjunct 22 (finding `fend`): the descriptor ends below address 2^64. -/
 theorem descEnd_of_entry (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.DecodeValue.entry m a) :
     a.desc + (Contract.DecodeValue.D m a).size < 2 ^ 64 := by
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h⟩ := he
-  exact h
-
-theorem vfB_of_entry (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.DecodeValue.entry m a) :
-    VfB (Contract.DecodeValue.D m a) := by
-  obtain ⟨_, _, h⟩ := (Contract.DecodeValue.nodeBounds_iff m a).mp (nodeBounds_of_entry m a he)
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h⟩ := he
   exact h
 
 /-! ## Measure mode -/
@@ -129,7 +119,7 @@ theorem mb_of_entry (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.
   generalize Contract.DecodeValue.pos m a = ps at *
   generalize Contract.DecodeValue.endAddr m a = e at *
   generalize Contract.DecodeValue.nodeIndex m a = i at *
-  exact mb_of _ _ _ _ _ hmo.1 hmo.2
+  exact mb_of _ _ _ _ _ hmo
 
 /-- Measure mode: the call meets `MOk` with `pos0 = cursor.pos` and the walk fuel
 `valueFuel`, with the descriptor facts `mWalk_eq` takes. -/
@@ -139,10 +129,9 @@ theorem mok_of_entry (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract
         (valueFuel (Contract.DecodeValue.D m a)) (Contract.DecodeValue.nodeIndex m a)
         (Contract.DecodeValue.slotRef m a) (Contract.DecodeValue.scope m a)
         ⟨Contract.DecodeValue.pos m a, Contract.DecodeValue.next m a, w⟩ ∧
-      MerkleSeq.AllValid (Contract.DecodeValue.D m a) ∧ (Contract.DecodeValue.D m a).NoEmptyVector ∧
-      VfB (Contract.DecodeValue.D m a) := by
-  obtain ⟨hco, hN, hE, _⟩ := callOk_of_entry m a he w
-  exact ⟨⟨hco, mb_of_entry m a he hw0 w⟩, hN, hE, vfB_of_entry m a he⟩
+      MerkleSeq.AllValid (Contract.DecodeValue.D m a) ∧ (Contract.DecodeValue.D m a).NoEmptyVector := by
+  obtain ⟨hco, hN, hE⟩ := callOk_of_entry m a he w
+  exact ⟨⟨hco, mb_of_entry m a he hw0 w⟩, hN, hE⟩
 
 /-- Measure mode: an accepted walk leaves `cursor.next` below 2^64 (a fixed-size type
 keeps the caller's `cursor.next`, a u64; a variable-size type ends below 2^62). -/
@@ -153,7 +142,7 @@ theorem measure_next_entry (m : Memory) (a : Contract.DecodeValue.Args) (he : Co
         (Contract.DecodeValue.slotRef m a) (Contract.DecodeValue.scope m a)
         ⟨Contract.DecodeValue.pos m a, Contract.DecodeValue.next m a, []⟩ = .ok st) :
     st.next < 2 ^ 64 := by
-  obtain ⟨hmok, hN, hE, _⟩ := mok_of_entry m a he hw0 []
+  obtain ⟨hmok, hN, hE⟩ := mok_of_entry m a he hw0 []
   have hnx : Contract.DecodeValue.next m a < 2 ^ 64 := next_lt m a
   clear he
   generalize Contract.DecodeValue.scope m a = sc at *
@@ -254,7 +243,7 @@ theorem write_inside_entry (m : Memory) (a : Contract.DecodeValue.Args) (he : Co
   obtain ⟨r, hr, h64, hroom⟩ := walk_of_write m a he hw1
   -- `obtain`, not `.1`: the projection's elaboration puts the `if` on the slot's form in `whnf`.
   obtain ⟨hwr, _⟩ := (Contract.DecodeValue.writeRegion_iff m a).mp (writeRegion_of_entry m a he) hw1
-  obtain ⟨hco, hN, hE, _⟩ := callOk_of_entry m a he []
+  obtain ⟨hco, hN, hE⟩ := callOk_of_entry m a he []
   simp only [Contract.DecodeValue.inPlace, node_getD_eq m a hi] at hwr
   clear he hi
   -- Every number read from memory becomes a variable: no `whnf` below can evaluate the
@@ -286,10 +275,10 @@ theorem walk_bounds_entry (m : Memory) (a : Contract.DecodeValue.Args) (he : Con
         (Contract.DecodeValue.slotRef m a) (Contract.DecodeValue.scope m a)
         ⟨Contract.DecodeValue.pos m a, Contract.DecodeValue.next m a, []⟩ = .ok st) :
     st.pos < 2 ^ 64 ∧ st.next < 2 ^ 64 := by
-  obtain ⟨hco, hN, hE, _⟩ := callOk_of_entry m a he []
+  obtain ⟨hco, hN, hE⟩ := callOk_of_entry m a he []
   have hp := (acc_pos hN hE _ _ _ _ _ _ hco hw).2
-  have hend : Contract.DecodeValue.endAddr m a ≤ 2 ^ 63 := by
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he
+  have hend : Contract.DecodeValue.endAddr m a ≤ 2 ^ 56 := by
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he
     exact h
   refine ⟨by omega, ?_⟩
   cases hwr : Contract.DecodeValue.writes m a with
@@ -338,8 +327,8 @@ theorem reference_next_lt (m : Memory) (a : Contract.DecodeValue.Args) (he : Con
 
 /-! ## Every conjunct of the three entries projects (elaboration check) -/
 
-/-- Each of the 25 conjuncts of the `ssz_decode_value` entry projects with no `whnf`
-blow-up; the five named parts stay folded. -/
+/-- Each of the 22 conjuncts of the `ssz_decode_value` entry projects with no `whnf`
+blow-up; the four named parts stay folded. -/
 theorem decodeValue_entry_projects (m : Memory) (a : Contract.DecodeValue.Args)
     (he : Contract.DecodeValue.entry m a) : True := by
   have _h1 := he.1
@@ -363,13 +352,10 @@ theorem decodeValue_entry_projects (m : Memory) (a : Contract.DecodeValue.Args)
   have _h19 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
   have _h20 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
   have _h21 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have _h22 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have _h23 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have _h24 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have _h25 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+  have _h22 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
   trivial
 
-/-- Each of the 18 conjuncts of the `ssz_deserialize` entry projects. -/
+/-- Each of the 13 conjuncts of the `ssz_deserialize` entry projects. -/
 theorem deserialize_entry_projects (m : Memory) (a : Contract.Deserialize.Args)
     (he : Contract.Deserialize.entry m a) : True := by
   have _h1 := he.1
@@ -384,15 +370,10 @@ theorem deserialize_entry_projects (m : Memory) (a : Contract.Deserialize.Args)
   have _h10 := he.2.2.2.2.2.2.2.2.2.1
   have _h11 := he.2.2.2.2.2.2.2.2.2.2.1
   have _h12 := he.2.2.2.2.2.2.2.2.2.2.2.1
-  have _h13 := he.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have _h14 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have _h15 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have _h16 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have _h17 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have _h18 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+  have _h13 := he.2.2.2.2.2.2.2.2.2.2.2.2
   trivial
 
-/-- Each of the 17 conjuncts of the `ssz_deserialize_size` entry projects. -/
+/-- Each of the 12 conjuncts of the `ssz_deserialize_size` entry projects. -/
 theorem deserializeSize_entry_projects (m : Memory) (a : Contract.DeserializeSize.Args)
     (he : Contract.DeserializeSize.entry m a) : True := by
   have _h1 := he.1
@@ -406,12 +387,7 @@ theorem deserializeSize_entry_projects (m : Memory) (a : Contract.DeserializeSiz
   have _h9 := he.2.2.2.2.2.2.2.2.1
   have _h10 := he.2.2.2.2.2.2.2.2.2.1
   have _h11 := he.2.2.2.2.2.2.2.2.2.2.1
-  have _h12 := he.2.2.2.2.2.2.2.2.2.2.2.1
-  have _h13 := he.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have _h14 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have _h15 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have _h16 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have _h17 := he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
+  have _h12 := he.2.2.2.2.2.2.2.2.2.2.2
   trivial
 
 end Ssz.Proofs.Reference.DecodeEntry3

@@ -1,12 +1,12 @@
 import SszProofs.RISCV64.ssz_decode_value.Stk
 
-/-! The end of a call: LEAVE 96 at 0xc7a, and `EqualAt` from a run that reaches it.
+/-! The end of a call: LEAVE 96 at 0x190a, and `EqualAt` from a run that reaches it.
 
 - `equalAt_of_done`: the generic finish of `MerkleRec.equalAt_of_done` with the rollback
   of a refusal in place of status 0.
-- `leaveDone`: from a state at 0xc7a whose frame holds the saved registers, LEAVE and
+- `leaveDone`: from a state at 0x190a whose frame holds the saved registers, LEAVE and
   `ret` end the run with the ABI restored.
-- `equalAt_of_end`: from a segment of the whole run up to 0xc7a, every part of
+- `equalAt_of_end`: from a segment of the whole run up to 0x190a, every part of
   `EqualAt` for this entry. -/
 
 namespace Ssz.RISCV64.ssz_decode_value
@@ -24,7 +24,7 @@ open Ssz.RISCV64.FrameMacros (slot savedReg)
 
 local notation "ofN" => BitVec.ofNat 64
 
-theorem span_ge : 0xc94 ≤ imageSpan := by
+theorem span_ge : 0x1924 ≤ imageSpan := by
   unfold imageSpan Image.shaOffset; omega
 
 /-- One entry's `EqualAt` part from its whole run, with the rollback of a refusal. -/
@@ -33,7 +33,7 @@ theorem equalAt_of_done {B : Nat} {m : Bytes} {a : Args} {e : Env} (adm : AdmB B
     (q : ∀ x ∈ A, Footprint.Ok B e (readable m a) (writable m a) x) (hn : n ≤ stepBound m a)
     (hc : ∀ c ∈ cs, c = "ssz_decode_value") (hres : result m a (t.reg 10).toNat (fun p => t.mem.read8 p))
     (hrb : (t.reg 10).toNat ≠ 0 → ∀ p, state m a p → t.mem.read8 p = m p)
-    (chg : MerkleRec.Chg B e (writable m a) m t.mem) (hB : B ≤ bound)
+    (chg : MerkleRec.Chg B e (writable m a) m t.mem) (hB : B ≤ frameBytes * rank m a)
     (ret : t.pc = e.cpu.reg 1 ∧ t.reg 2 = e.cpu.reg 2 ∧ ∀ x ∈ calleeSaved, t.reg x = e.cpu.reg x) :
     (∃ f run, (machineB B).exec e f run) ∧
       ∀ f run, (machineB B).exec e f run →
@@ -59,27 +59,27 @@ theorem equalAt_of_done {B : Nat} {m : Bytes} {a : Args} {e : Env} (adm : AdmB B
       have hc'' : c ∈ Machine.calls e.base evs := hc'
       rw [hcalls] at hc''
       rw [hc c hc'']; exact List.mem_singleton.mpr rfl
-    · exact Nat.le_trans (Machine.stackUse_le _ _ _) hB
+    · exact Nat.le_trans (Machine.stackUse_le _ _ _) (by rw [stackBound_eq]; exact hB)
     · show evs.length ≤ stepBound m a
       rw [hlen]; exact hn
     · show fn.cpu.pc = _ ∧ _
       rw [hf]; exact ret
 
-theorem listed_leave : ∀ k, k < 11 → localAt (0xc7a + 2 * k) =
+theorem listed_leave : ∀ k, k < 11 → localAt (0x190a + 2 * k) =
     some (.base (.scalar ⟨.load .double (savedReg k) 2 (BitVec.ofNat 64 (192 - 96 + 8 * k)), 2⟩)) := by
   intro k hk
   match k, hk with
-  | 0, _ => exact at_77a
-  | 1, _ => exact at_77c
-  | 2, _ => exact at_77e
-  | 3, _ => exact at_780
-  | 4, _ => exact at_782
-  | 5, _ => exact at_784
-  | 6, _ => exact at_786
-  | 7, _ => exact at_788
-  | 8, _ => exact at_78a
-  | 9, _ => exact at_78c
-  | 10, _ => exact at_78e
+  | 0, _ => exact at_78a
+  | 1, _ => exact at_78c
+  | 2, _ => exact at_78e
+  | 3, _ => exact at_790
+  | 4, _ => exact at_792
+  | 5, _ => exact at_794
+  | 6, _ => exact at_796
+  | 7, _ => exact at_798
+  | 8, _ => exact at_79a
+  | 9, _ => exact at_79c
+  | 10, _ => exact at_79e
 
 section
 variable {C : Call} (g : Good C)
@@ -98,17 +98,17 @@ theorem Good.canRTop {j : Nat} (h0 : 0 < j) (hj : j ≤ 96) : C.e.cpu.mem.canRea
   rw [e, toNat_ofN_small (by omega)]
   omega
 
-/-- LEAVE 96 and `ret` from 0xc7a. -/
-theorem leaveDone {u : CPU} (auth : Auth C.e.cpu.mem u.mem) (pc : u.pc = C.e.base + ofN 0xc7a)
+/-- LEAVE 96 and `ret` from 0x190a. -/
+theorem leaveDone {u : CPU} (auth : Auth C.e.cpu.mem u.mem) (pc : u.pc = C.e.base + ofN 0x190a)
     (sp : u.reg 2 = sp1 C) (fr : ∀ k < 11, u.mem.read64 (slot (sp0 C) k) = C.e.cpu.reg (savedReg k))
     (r8 : u.reg 8 = C.e.cpu.reg 8) (r27 : u.reg 27 = C.e.cpu.reg 27) :
     ∃ t A, Done C.e.base u t A 13 [] ∧ (∀ x ∈ A, Q C x) ∧ t.pc = C.e.cpu.reg 1 ∧ t.reg 2 = C.e.cpu.reg 2 ∧
       (∀ x ∈ calleeSaved, t.reg x = C.e.cpu.reg x) ∧ t.reg 10 = u.reg 10 ∧ t.mem = u.mem := by
   have placed : Placed C.e.base C.e.cpu.mem := g.adm.placed
   have hs := g.spBig
-  obtain ⟨t, d, tpc, t2, tk, tx, tm⟩ := FrameMacros.leave (N := 0xc7a) (F := 192) (sp0 C) placed auth pc
+  obtain ⟨t, d, tpc, t2, tk, tx, tm⟩ := FrameMacros.leave (N := 0x190a) (F := 192) (sp0 C) placed auth pc
     (by have := span_ge; omega) (by decide) (by decide) (by decide) (by omega) g.spAl sp listed_leave
-    at_790 at_792 (fun j h0 hj => g.canRTop h0 hj)
+    at_7a0 at_7a2 (fun j h0 hj => g.canRTop h0 hj)
   refine ⟨t, _, d, ?_, ?_, t2, ?_, ?_, tm⟩
   · intro x hx
     unfold FrameMacros.leaveAcc at hx

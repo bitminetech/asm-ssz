@@ -32,7 +32,7 @@ def IHyp (m : Bytes) (a : Args) : Prop :=
 /-- The child slot address. -/
 abbrev slA (e : Env) : BitVec 64 := (T0 e).sp + 0x60#64
 
-theorem name0 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 0)).map (·.name)).getD "?" =
+theorem name0 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 3632)).map (·.name)).getD "?" =
     "ssz_encode_value" := by decide +kernel
 
 theorem apart_of_sep {x n y k : Nat} (hn : 0 < n) (hk : 0 < k) (hx : x + n ≤ 2 ^ 64) (hy : y + k ≤ 2 ^ 64)
@@ -53,7 +53,7 @@ theorem keep_T0 : Ssz.ARM64.ssz_verify_merkle_proof.Keep e.state.mem (T0 e).mem 
   rw [(enter_regs e.state 144).2.2.2.2.2]
   exact ⟨fun h => enter_canRead _ _ _ _ 1 h, enter_canWrite _ _ _ _ 1⟩
 
-theorem T0_sp (he : entry m a) (A : Adm e m a) :
+theorem T0_sp (he : EntryK m a) (A : Adm e m a) :
     (T0 e).sp = e.state.sp - BitVec.ofNat 64 144 ∧ (T0 e).sp.toNat = e.state.sp.toNat - 144 ∧
       (T0 e).sp.toNat % 16 = 0 := by
   have h1 := Nat.le_trans (stack144 he) A.stackRoom
@@ -61,7 +61,7 @@ theorem T0_sp (he : entry m a) (A : Adm e m a) :
   rw [sp_T0]; unfold S0
   refine ⟨by bv_omega, by bv_omega, by bv_omega⟩
 
-theorem slot_stack (he : entry m a) (A : Adm e m a) {p : Address}
+theorem slot_stack (he : EntryK m a) (A : Adm e m a) {p : Address}
     (hp : Ssz.Layout.Within (slA e).toNat 32 p) : Contract.stack e p ∧ p.toNat < e.state.sp.toNat := by
   obtain ⟨_, ht, _⟩ := T0_sp he A
   have h1 := stack144 he
@@ -85,9 +85,9 @@ theorem args_at {u : State} {j : Nat} {sl : Nat} (x0 : u.readReg64 (.gpr 0#5) = 
   · exact x2
   · exact x3
 
-theorem adm_at (he : entry m a) (A : Adm e m a) {u : State} {off : BitVec 64} {j : Nat}
+theorem adm_at (he : EntryK m a) (A : Adm e m a) {u : State} {off : BitVec 64} {j : Nat}
     (c : Ctx e.base e.sha (T0 e) F18 (WS e m a) u) (tsp : (T0 e).sp = e.state.sp - BitVec.ofNat 64 144)
-    (tal : (T0 e).sp.toNat % 16 = 0) (tgt : u.pc + off = e.base + BitVec.ofNat 64 0)
+    (tal : (T0 e).sp.toNat % 16 = 0) (tgt : u.pc + off = e.base + BitVec.ofNat 64 3632)
     (x0 : u.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
     (x1 : u.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m a).nodeAddr j))
     (x2 : u.readReg64 (.gpr 2#5) = slA e) (x3 : u.readReg64 (.gpr 3#5) = BitVec.ofNat 64 a.cursor)
@@ -103,7 +103,7 @@ theorem adm_at (he : entry m a) (A : Adm e m a) {u : State} {off : BitVec 64} {j
   have usp : u.sp = (T0 e).sp := c.sp
   exact
     Ssz.ARM64.MerkleRec.callee_adm (k := 144) (L := fun p => Ssz.Layout.Within (slA e).toNat 32 p)
-      (Bc := levelStack (fun p => u.mem.read8 p) (childArgs m a j (slA e).toNat)) (spec' := bspec) (d := 0)
+      (Bc := levelStack (fun p => u.mem.read8 p) (childArgs m a j (slA e).toNat)) (spec' := bspec) (d := 3632)
       (argsF := argList) A
       (keep_T0.trans c.keep) c.linked c.running h144 (by rw [usp]; exact tsp) rfl hBc (by rw [usp]; exact tal)
       (by rw [tgt]) (args_at x0 x1 (by rw [x2, BitVec.ofNat_toNat, BitVec.setWidth_eq]) x3)
@@ -126,11 +126,34 @@ theorem adm_at (he : entry m a) (A : Adm e m a) {u : State} {off : BitVec 64} {j
         · exact Or.inr (Or.inr h))
       Cwr
 
+open Ssz.Proofs.Reference.CallSite.EncodeChild Ssz.Proofs.Reference in
+/-- The child call at a call site of an accepted parent: the child is accepted too, and its walk
+facts (`ChildOk` with `ok = true`, the room, the levels, `CallFacts`). -/
+theorem encode_call_child_ok {m m' : Bytes} {a : Args} {j sl : Nat} {t : Ssz.Layout.SlotRef} {pre : ByteArray}
+    (he : EntryK m a) (hs : ChildSetup m m' a j t sl pre.size) (hc : ParentCall m a j t pre) :
+    ∃ cb, ChildOk (descriptorAt m a.desc) m j t cb true ∧
+      Ssz.Reference.encWalk (descriptorAt m a.desc) m (fuelC (descriptorAt m a.desc)) j t pre = pre ++ cb ∧
+      pre.size + cb.size ≤ encodedLength m a ∧
+      CallSite.Measure.levelsOf (descriptorAt m a.desc) j + 1 ≤
+        CallSite.Measure.levelsOf (descriptorAt m a.desc) (nodeIndex m a) ∧
+      CallFacts m m' a j sl pre cb true := by
+  obtain ⟨hx, _, _, _, hsv, _, _, _, _, _, hwo, _⟩ := id he.1
+  have hdv : Ssz.Layout.DescriptorValid m a.desc := hx.1
+  have hN : MerkleSeq.AllValid (descriptorAt m a.desc) := hdv.2.2.2.2.2.2.2.2.1
+  have hne : (descriptorAt m a.desc).NoEmptyVector := hdv.2.2.2.2.2.2.2.2.2.2.2.1
+  have hsv' : SlotValid (descriptorAt m a.desc) m (nodeIndex m a) (slotRef m a) := hsv
+  obtain ⟨cb, ok, hok, hwalk, hroom, hlv, hfx, hacc⟩ := call_ok hN hne hsv' hc
+  have hok1 : ok = true := hacc he.2
+  subst hok1
+  obtain ⟨hcv, hsub⟩ := child_slot he.1 hc
+  exact ⟨cb, hok, hwalk, hroom, hlv, CallSite.EncodeCall.encode_call he.1 hs hcv hsub hok.1 hok.2.2.2 hroom
+    (by omega) (fun _ => rfl)⟩
+
 /-- One child call at a BL. -/
-theorem call_at (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {u : State} {o : Nat} {off : BitVec 64}
+theorem call_at (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) {u : State} {o : Nat} {off : BitVec 64}
     {j : Nat} {t : SlotRef} {pre : ByteArray}
     (c : Ctx e.base e.sha (T0 e) F18 (WS e m a) u) (pc : u.pc = e.base + BitVec.ofNat 64 o) (ho : Plain o)
-    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 0)
+    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 3632)
     (x0 : u.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
     (x1 : u.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m a).nodeAddr j))
     (x2 : u.readReg64 (.gpr 2#5) = slA e) (x3 : u.readReg64 (.gpr 3#5) = BitVec.ofNat 64 a.cursor)
@@ -167,10 +190,11 @@ theorem call_at (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {u : State} {o 
       refine apart_of_sep (P := fun p => ¬Contract.stack e p) hlen0 (by decide) (by omega) (by omega) ?_ ?_
       · intro p hp hs'; exact (A.stackApart p hs').2.2 (Or.inr ⟨hw, hp⟩)
       · intro p hp h'; exact h' (slot_stack he A hp).1
-  obtain ⟨cb, hcb, h32, hwalk, hroom, hlv, Cent, Cres, Crd, Cwr⟩ :=
-    Ssz.Proofs.Reference.CallSite.EncodeChild.encode_call_child he hs hc
+  obtain ⟨cb, ⟨hcb0, _, _, _⟩, hwalk, hroom, hlv, Cent, Cres, Crd, Cwr⟩ := encode_call_child_ok he hs hc
+  have hcb : Ssz.Reference.encodeValue (descriptorAt m a.desc) m j t = .ok cb := by
+    rw [hcb0]; rfl
   have hS : Ssz.Proofs.Reference.Frame.DescSame (descriptorAt m a.desc) (descriptorAt (fun p => u.mem.read8 p) a.desc) :=
-    Ssz.Proofs.Reference.Frame.descSame_of_agree he.1.1 (fun p hp => hs.shared p (Or.inl hp))
+    Ssz.Proofs.Reference.Frame.descSame_of_agree he.1.1.1 (fun p hp => hs.shared p (Or.inl hp))
   have hni : nodeIndex (fun p => u.mem.read8 p) (childArgs m a j (slA e).toNat) = j := by
     show (descriptorAt (fun p => u.mem.read8 p) a.desc).nodeIndex ((descriptorAt m a.desc).nodeAddr j) = j
     rw [Ssz.Proofs.Reference.Frame.nodeIndex_same hS, Ssz.Proofs.Reference.MerkleLevels.nodeIndex_nodeAddr]
@@ -212,7 +236,10 @@ theorem call_at (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {u : State} {o 
       (project (calleeEnv e.base e.sha (.bl off) u
         (levelStack (fun p => u.mem.read8 p) (childArgs m a j (slA e).toNat))) f evs).status
       (fun p => f.mem.read8 p) := g.result
-  obtain ⟨_, cur', bytes'⟩ := Cres _ _ r
+  obtain ⟨st0, cur', bytes'⟩ := (Cres _ _ r).1 rfl
+  have hx0 : f.readReg64 (.gpr 0#5) = 0#64 := by
+    have h : (f.readReg64 (x 0)).toNat = 0 := st0
+    exact BitVec.eq_of_toNat_eq (by simpa using h)
   have ho' : out (fun p => u.mem.read8 p) (childArgs m a j (slA e).toNat) = out m a + pre.size := hcur.2
   have hElen : encodedLength (fun p => u.mem.read8 p) (childArgs m a j (slA e).toNat) = cb.size := by
     have r2 := r
@@ -232,7 +259,7 @@ theorem call_at (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {u : State} {o 
     rw [Ssz.Proofs.Reference.Frame.u64At_same (m := m) (fun i hi => agree _ (ctxw_rdv _ (by
       have := within_offset_nat (a := a.ctx + 16) (n := 8) (k := i) (by omega) hi; rwa [ofNat_add] at this)))]
   have hne : u.pc + off ≠ e.sha := by
-    rw [tgt]; exact Ssz.ARM64.MerkleRec.local_ne_sha (by have ts : textBytes = 10416 := rfl; omega) A.placed
+    rw [tgt]; exact Ssz.ARM64.MerkleRec.local_ne_sha (by have ts : textBytes = 10480 := rfl; omega) A.placed
   have gbl : GoodE e m a [mkEvent e.sha (.bl off) u] :=
     Ssz.ARM64.MerkleRec.good_bl hne rfl (by rw [usp]; exact low0' he A)
       (by rw [tgt, Ssz.ARM64.MerkleRec.name_at 0 _ name0 (by rw [← tgt]; exact hne)]; simp)
@@ -252,7 +279,7 @@ theorem call_at (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {u : State} {o 
         · exact Or.inr (Cwr p h))
       (fun p h _ => Cwr p h) (fun c h => h) (by omega) (by rw [hcsp, usp, tsp])
       (by rw [hcsp, usp, tspN]; omega) hBc
-  refine ⟨f, evs, cb, sg, cf, cr, gbl.append gev, ?_, hcb, hwalk, hroom, cur', bytes', ?_⟩
+  refine ⟨f, evs, cb, sg, cf, ⟨cr, hx0⟩, gbl.append gev, ?_, hcb, hwalk, hroom, cur', bytes', ?_⟩
   · have st := g.steps
     have hle : encMeasure (fun p => u.mem.read8 p) (childArgs m a j (slA e).toNat) ≤ encMeasure m a - 1 := by omega
     show evs.length ≤ _

@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_verify_merkle_proof.LoopStep
 
 /-!
 The whole loop of `ssz_verify_merkle_proof` by induction on the levels left:
-from `LoopInv k` the call reaches `LoopInv count` at 8100. Its events are the
+from `LoopInv k` the call reaches `LoopInv count` at 3396. Its events are the
 asm-ssz events `loopTrace` with the events of each `crypto_sha256` call
 interleaved; those lie inside the `crypto_sha256` image and drop out of the
 projection (`ownS`).

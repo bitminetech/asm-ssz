@@ -2,7 +2,7 @@ import SszProofs.X86_64.ssz_hash_tree_root.Code
 import SszProofs.X86_64.ssz_verify_merkle_proof.Steps
 import SszProofs.X86_64.ssz_child_level.Steps
 import SszProofs.X86_64.ssz_get_generalized_index.Steps
-import SszProofs.X86_64.ssz_encode_value.Steps
+import SszProofs.X86_64.MerkleSteps
 
 /-! Step lemmas of `ssz_hash_tree_root` that no other folder has: the RIP-relative `lea`
 and the 32-bit `shl $1, %eax`, and the form value TOP_SLOT computes. -/
@@ -14,7 +14,7 @@ variable (s : Cpu) (live : s.ms = none)
 include live
 
 theorem leaZ_step :
-    X86.step leaZ s = {s with regs := s.regs.set .rax (s.rip + BitVec.ofNat 64 7 + 0x764), rip := s.rip + BitVec.ofNat 64 7} := by
+    X86.step leaZ s = {s with regs := s.regs.set .rax (s.rip + BitVec.ofNat 64 7 + 0x1a3c), rip := s.rip + BitVec.ofNat 64 7} := by
   simp [leaZ, X86.step, Cpu.stopped, live, Ea.offset, Cpu.setReg, Cpu.setRip, Value.writeView, Op.lockIllegal]
 
 theorem shiftCount_d1 : Flags.shiftCount Size.d 1#8 = 1 := by decide

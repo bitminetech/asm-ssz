@@ -32,6 +32,9 @@ structure Call where
   m : Bytes
   a : Args
 
+/-- The call's `sp`. -/
+abbrev Call.spc (C : Call) : Addr := C.sp + -(BitVec.ofNat 64 144)
+
 /-- An admissible entry of the call whose memory agrees with the reference on `pubRead`. -/
 structure Good (C : Call) (e : Env) (m' : Bytes) : Prop where
   base : e.base = C.base

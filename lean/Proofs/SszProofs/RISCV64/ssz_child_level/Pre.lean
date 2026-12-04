@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_child_level.Pub
 
 /-! The prologue of `ssz_child_level`: ENTER 32, the four argument moves and the load of
-`index`, and the mode load and test (offsets 0x11f0 to 0x1218). -/
+`index`, and the mode load and test (offsets 0x1e0 to 0x208). -/
 
 namespace Ssz.RISCV64.ssz_child_level
 
@@ -64,7 +64,7 @@ theorem RunG.ofQ {base : Addr} {a : Args} {P : Pub} {N N' : Nat} {W W' : Env →
     (h : ∀ e m, Good base e m a P → RQ base e m a N (W e m) (R e m) N' (W' e m) (R' e m) A n) (hn : n ≤ c) :
     RunG base a P N W R N' W' R' c := ⟨A, n, hn, h⟩
 
-theorem span_ge : 0x1380 ≤ imageSpan := by
+theorem span_ge : 0x370 ≤ imageSpan := by
   unfold imageSpan Image.shaOffset; omega
 
 macro "img" : tactic => `(tactic| (have := Ssz.RISCV64.ssz_child_level.span_ge; omega))
@@ -127,7 +127,7 @@ def view0 (a : Args) (c : CPU) : Regs :=
   regsOf [(0, 0), (2, c.reg 2), (9, c.reg 9), (18, c.reg 18), (19, c.reg 19), (20, c.reg 20),
     (10, ofN a.ctx), (11, ofN a.level), (12, ofN a.index), (13, ofN a.child)]
 
-theorem listed_enter : ∀ k, k < 11 → localAt (0x11f0 + 2 + 2 * k) =
+theorem listed_enter : ∀ k, k < 11 → localAt (0x1e0 + 2 + 2 * k) =
     some (.base (.scalar ⟨.store .double (savedReg k) 2 (BitVec.ofNat 64 (128 - 96 + 8 * k)), 2⟩)) := by
   intro k hk
   match k, hk with
@@ -146,8 +146,8 @@ theorem listed_enter : ∀ k, k < 11 → localAt (0x11f0 + 2 + 2 * k) =
 theorem enterRun {base : Addr} {c0 : CPU} {a : Args} (big : 128 ≤ (c0.reg 2).toNat)
     (spA : (c0.reg 2).toNat % 16 = 0)
     (canW : ∀ j, 0 < j → j ≤ 96 → c0.mem.canWrite (c0.reg 2 - BitVec.ofNat 64 j) 1 = true) :
-    Run Tr base c0 0x11f0 [] (view0 a c0) 0x1208 (enterWrites c0)
-      (Function.update (view0 a c0) 2 (some (c0.reg 2 + -(ofN 128)))) (enterAcc base 0x11f0 (c0.reg 2)) 12 := by
+    Run Tr base c0 0x1e0 [] (view0 a c0) 0x1f8 (enterWrites c0)
+      (Function.update (view0 a c0) 2 (some (c0.reg 2 + -(ofN 128)))) (enterAcc base 0x1e0 (c0.reg 2)) 12 := by
   intro pl s st
   have s2 : s.reg 2 = c0.reg 2 := st.known 2 _ rfl
   have sv : ∀ k, k < 11 → s.reg (savedReg k) = c0.reg (savedReg k) := by
@@ -205,7 +205,7 @@ def viewM (a : Args) (P : Pub) : Regs := regsOf ([(5, ofN P.mode), (6, 1)] ++ co
 def W0 : Env → Bytes → List (Addr × Addr) := fun e _ => enterWrites e.cpu
 
 theorem pre (base : Addr) (a : Args) (P : Pub) :
-    RunG base a P 0x11f0 (fun _ _ => []) (fun e _ => view0 a e.cpu) 0x1218 W0 (fun _ _ => viewM a P) 18 := by
+    RunG base a P 0x1e0 (fun _ _ => []) (fun e _ => view0 a e.cpu) 0x208 W0 (fun _ _ => viewM a P) 18 := by
   exact RunG.ofQ (fun e m g => by
     have F := facts g.ent g.adm
     have V := pubv g
@@ -213,8 +213,8 @@ theorem pre (base : Addr) (a : Args) (P : Pub) :
     have canW : ∀ j, 0 < j → j ≤ 96 → e.cpu.mem.canWrite (e.cpu.reg 2 - BitVec.ofNat 64 j) 1 = true := by
       intro j h0 hj
       exact (g.adm.stackPerm _ (by unfold Machine.stack bound; bv_omega)).2
-    have E : RQ base e m a 0x11f0 [] (view0 a e.cpu) 0x1208 (enterWrites e.cpu)
-        (Function.update (view0 a e.cpu) 2 (some (e.cpu.reg 2 + -(ofN 128)))) (enterAcc base 0x11f0 P.sp) 12 := by
+    have E : RQ base e m a 0x1e0 [] (view0 a e.cpu) 0x1f8 (enterWrites e.cpu)
+        (Function.update (view0 a e.cpu) 2 (some (e.cpu.reg 2 + -(ofN 128)))) (enterAcc base 0x1e0 P.sp) 12 := by
       rw [V.1]
       refine ⟨enterRun big F.spA canW, ?_⟩
       intro x hx

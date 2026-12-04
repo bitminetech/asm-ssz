@@ -4,8 +4,8 @@ import SszReference.Contract.L0
 /-!
 Local reference of the L0 helper `ssz_encode_value`, written from its
 requirements (serialization.md): it appends the SSZ encoding of the value in
-a slot. The encoding is EthLib's `serialize` of the node's EthLib type and
-the slot's EthLib value.
+a slot. The encoding is v0.1.0 `serialize` (`Reference.serialize`) of the
+node's EthLib type and the slot's EthLib value, or its refusal `RANGE`.
 -/
 namespace Ssz.Reference
 

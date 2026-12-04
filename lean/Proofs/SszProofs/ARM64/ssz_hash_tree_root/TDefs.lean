@@ -76,9 +76,9 @@ def rootSpecT : Spec LevelRoot.Args := withStack LevelRoot.spec (fun m a => root
 def subSpecT : Spec SubtreeRoot.Args := withStack SubtreeRoot.spec (fun m a => subT (subLv m a)) names
 def leafSpecT : Spec LevelLeaf.Args := withStack LevelLeaf.spec (fun m a => leafT (leafLv m a)) names
 
-def rootMT : Machine LevelRoot.Args := machine rootSpecT 5760 rootArgs
-def subMT : Machine SubtreeRoot.Args := machine subSpecT 5920 subArgs
-def leafMT : Machine LevelLeaf.Args := machine leafSpecT 5536 leafArgs
+def rootMT : Machine LevelRoot.Args := machine rootSpecT 1056 rootArgs
+def subMT : Machine SubtreeRoot.Args := machine subSpecT 1216 subArgs
+def leafMT : Machine LevelLeaf.Args := machine leafSpecT 832 leafArgs
 
 theorem rootSpecT_readable : rootSpecT.readable = LevelRoot.readable := rfl
 theorem rootSpecT_writable : rootSpecT.writable = LevelRoot.writable := rfl

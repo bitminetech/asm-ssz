@@ -69,6 +69,7 @@ tests/runner/check_proofs.sh check --vectors ~/.cache/asm-ssz/vectors reference
 
 - Lean 4.29.1, its kernel and `leanchecker`.
 - The ISA models and their assumptions: [x86-64](models/x86-64.md), [ARM64](models/arm64.md), [RISC-V](models/riscv64.md).
+- The operating system: no user address reaches 2^56. The contract entries take their address end bounds from it (the Assumptions of each model).
 - The asm-crypto theorems of `crypto_sha256` at the pinned commit. CI replays and audits them, but their statements are asm-crypto's.
 - The Python checks: the source scan, the artifact checks and the image generators.
 - The vendored EthLib file `EthLib/Serialization/Ssz/Merkle/Merkleize.lean` differs from EthLib 784bccaf in two proof steps: `if_neg` in place of `ite_eq_right`, which Lean 4.29.1 lacks. Its definitions and theorem statements are those of the pin. [check_lean_dependencies.py](../tests/runner/check_lean_dependencies.py) pins the SHA-256 of the edited file.

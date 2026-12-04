@@ -32,18 +32,18 @@ structure Pair (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args) (L : Nat) (u₁ 
   h₂ : AtW e₂ m₂ a u₂ evs
   pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 L
   pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 L
-  m₁ : u₁.mem = (T0 e₁).mem
-  m₂ : u₂.mem = (T0 e₂).mem
+  m₁ : u₁.mem = M1 e₁ m₁ a
+  m₂ : u₂.mem = M1 e₂ m₂ a
 
 /-- Label 40 in both runs: the container passes. -/
 def K420 (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args) : Prop :=
-  ∀ (v : Nat) (u₁ u₂ : State) (evs : List Event), Pair e₁ e₂ m₁ m₂ a 420 u₁ u₂ evs →
+  ∀ (v : Nat) (u₁ u₂ : State) (evs : List Event), Pair e₁ e₂ m₁ m₂ a 4060 u₁ u₂ evs →
     u₁.readReg64 (.gpr 22#5) = BitVec.ofNat 64 v → u₂.readReg64 (.gpr 22#5) = BitVec.ofNat 64 v →
     encBody (D m₁ a) m₁ (nodeIndex m₁ a) (slotRef m₁ a) = .fields v → DoneW2 e₁ e₂ m₁ m₂ a
 
 /-- Label 65 in both runs: composite fixed-size elements. -/
 def K736 (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args) : Prop :=
-  ∀ (E c v : Nat) (u₁ u₂ : State) (evs : List Event), Pair e₁ e₂ m₁ m₂ a 736 u₁ u₂ evs →
+  ∀ (E c v : Nat) (u₁ u₂ : State) (evs : List Event), Pair e₁ e₂ m₁ m₂ a 4392 u₁ u₂ evs →
     u₁.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m₁ a).nodeAddr E) →
     u₂.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m₁ a).nodeAddr E) →
     u₁.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c → u₂.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c →
@@ -54,7 +54,7 @@ def K736 (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args) : Prop :=
 
 /-- Label 70 in both runs: variable-size elements. -/
 def K792 (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args) : Prop :=
-  ∀ (E c v : Nat) (u₁ u₂ : State) (evs : List Event), Pair e₁ e₂ m₁ m₂ a 792 u₁ u₂ evs →
+  ∀ (E c v : Nat) (u₁ u₂ : State) (evs : List Event), Pair e₁ e₂ m₁ m₂ a 4452 u₁ u₂ evs →
     u₁.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m₁ a).nodeAddr E) →
     u₂.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m₁ a).nodeAddr E) →
     u₁.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c → u₂.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c →
@@ -110,7 +110,7 @@ variable {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args}
 
 /-- The `BitList` path in both runs. -/
 theorem two_280 (P : Run2 e₁ e₂ m₁ m₂ a) {r b : Nat} {u₁ u₂ : State} {evs : List Event}
-    (h : Pair e₁ e₂ m₁ m₂ a 280 u₁ u₂ evs)
+    (h : Pair e₁ e₂ m₁ m₂ a 3920 u₁ u₂ evs)
     (x26₁ : u₁.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (partCount m₁ r))
     (x26₂ : u₂.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (partCount m₁ r))
     (x27₁ : u₁.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (b + partOffset m₁ r))
@@ -126,7 +126,7 @@ theorem two_280 (P : Run2 e₁ e₂ m₁ m₂ a) {r b : Nat} {u₁ u₂ : State}
 
 /-- Label 60 in both runs. -/
 theorem two_664 (P : Run2 e₁ e₂ m₁ m₂ a) (k736 : K736 e₁ e₂ m₁ m₂ a) (k792 : K792 e₁ e₂ m₁ m₂ a)
-    {E c v : Nat} {u₁ u₂ : State} {evs : List Event} (h : Pair e₁ e₂ m₁ m₂ a 664 u₁ u₂ evs)
+    {E c v : Nat} {u₁ u₂ : State} {evs : List Event} (h : Pair e₁ e₂ m₁ m₂ a 4320 u₁ u₂ evs)
     (x25₁ : u₁.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m₁ a).nodeAddr E))
     (x25₂ : u₂.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m₁ a).nodeAddr E))
     (x26₁ : u₁.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c) (x26₂ : u₂.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c)

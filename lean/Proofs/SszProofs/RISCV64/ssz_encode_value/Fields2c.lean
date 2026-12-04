@@ -37,9 +37,9 @@ include IH hBl hBb href hb
 
 /-- Label 47 to the loop head: the call of variable field `k`. -/
 theorem p2tail {k : Nat} (hk : k < (fsOf C).length) (hv : fieldVariable (fld C k) = true) {H : Nat → Prop} :
-    RunG C 0x21a (viewP2t C v (fsOf C).length k)
+    RunG C 0xe7c (viewP2t C v (fsOf C).length k)
       (fun e m' => Inv C e m' (patchOffset (P2 C v k) (fld C k).sszOffset (P2 C v k).size) H)
-      0x1d0 (viewP1 C v (fsOf C).length (k + 1)) (fun e m' => Inv C e m' (P2 C v (k + 1)) H)
+      0xe2a (viewP1 C v (fsOf C).length (k + 1)) (fun e m' => Inv C e m' (P2 C v (k + 1)) H)
       (18 + stepsFor (cbLen C (fld C k).node (fieldSlot v (fld C k)))
         (Ssz.Proofs.Reference.CallSite.Measure.levelsOf (D C.m C.a) (fld C k).node)) := by
   have sp := span_ge
@@ -80,28 +80,28 @@ theorem p2tail {k : Nat} (hk : k < (fsOf C).length) (hv : fieldVariable (fld C k
       have hb' : (D C.m C.a).base = C.a.desc := rfl
       unfold Descriptor.nodeAddr nodeStride; omega
     rw [hctxn, ← BitVec.ofNat_add, e1]
-  have S := (((G.ldp at_21a (by omega) (by decide) (by decide) (C := C) (R := viewP2t C v (fsOf C).length k)
+  have S := (((G.ldp at_22c (by omega) (by decide) (by decide) (C := C) (R := viewP2t C v (fsOf C).length k)
       (M := fun e m' => Inv C e m' (patchOffset (P2 C v k) (fld C k).sszOffset (P2 C v k).size) H)
       (vb := ofN (fa0 C + 32 * k)) (x := fa0 C + 32 * k + 8)
       (fun _ _ _ => rfl) (by addrEq) (by omega) (by omega) hpub8 Inv.any).trans
-    (G.add at_21e (by omega) (by decide) (by decide) (vx := fun _ _ => ofN (u64At C.m (fa0 C + 32 * k + 8)))
+    (G.add at_230 (by omega) (by decide) (by decide) (vx := fun _ _ => ofN (u64At C.m (fa0 C + 32 * k + 8)))
       (vy := fun _ _ => ofN v) (val := fun _ _ => ofN (v + (fld C k).memOffset)) (fun _ _ _ => by simp [upd])
       (fun _ _ _ => by simp (config := {decide := true}) [viewP2t, upd, Function.update_apply]; try rfl)
       (fun _ _ _ => by rw [hmo, Nat.add_comm, BitVec.ofNat_add]))).trans
-    (G.ldp at_220 (by omega) (by decide) (by decide) (vb := ofN (fa0 C + 32 * k)) (x := fa0 C + 32 * k + 0)
+    (G.ldp at_232 (by omega) (by decide) (by decide) (vb := ofN (fa0 C + 32 * k)) (x := fa0 C + 32 * k + 0)
       (fun _ _ _ => by simp (config := {decide := true}) [viewP2t, upd, Function.update_apply]; try rfl)
       (by rw [add0]; rfl) (by omega) (by omega) hpub0 Inv.any)).trans
-    (G.ldp at_224 (by omega) (by decide) (by decide) (vb := ofN C.a.ctx) (x := C.a.ctx + 0) (N' := 0x228)
+    (G.ldp at_236 (by omega) (by decide) (by decide) (vb := ofN C.a.ctx) (x := C.a.ctx + 0) (N' := 0xe8a)
       (fun _ _ _ => by simp (config := {decide := true}) [viewP2t, upd, Function.update_apply]; try rfl)
       (by rw [add0]; rfl) (by omega) (by omega) (ctx_pub href (k := 0) (by omega)) Inv.any)
-  have S2 := ((S.trans (G.li at_228 (by omega) (by decide) (by decide))).trans
-      (G.mul at_22c (by omega) (by decide) (by decide) (vx := fun _ _ => ofN (u64At C.m (fa0 C + 32 * k + 0)))
+  have S2 := ((S.trans (G.li at_23a (by omega) (by decide) (by decide))).trans
+      (G.mul at_23e (by omega) (by decide) (by decide) (vx := fun _ _ => ofN (u64At C.m (fa0 C + 32 * k + 0)))
         (vy := fun _ _ => 0x48) (val := fun _ _ => ofN ((fld C k).node * 72))
         (fun _ _ _ => by simp (config := {decide := true}) [upd, Function.update_apply])
         (fun _ _ _ => by simp [upd]) (fun _ _ _ => by rw [toNat_of (ssz_child_level.u64_lt _ _), hnd]; rfl))).trans
-      (G.add at_230 (by omega) (by decide) (by decide) (vx := fun _ _ => ofN ((fld C k).node * 72))
+      (G.add at_242 (by omega) (by decide) (by decide) (vx := fun _ _ => ofN ((fld C k).node * 72))
         (vy := fun _ _ => ofN (u64At C.m (C.a.ctx + 0))) (val := fun _ _ => ofN ((D C.m C.a).nodeAddr (fld C k).node))
-        (N' := 0x232) (fun _ _ _ => by simp [upd])
+        (N' := 0xe94) (fun _ _ _ => by simp [upd])
         (fun _ _ _ => by simp (config := {decide := true}) [upd, Function.update_apply]) (fun _ _ _ => hNA))
   have S3 := S2.trans (serG IH hBl hBb call232 (t := fieldSlot v (fld C k)) hpc
     ⟨show v + (fld C k).memOffset < 2 ^ 64 by omega, show v < 2 ^ 64 by omega, show 0 < 2 ^ 64 by decide⟩
@@ -111,11 +111,11 @@ theorem p2tail {k : Nat} (hk : k < (fsOf C).length) (hv : fieldVariable (fld C k
     (fun _ _ _ => by simp (config := {decide := true}) [viewP2t, upd, Function.update_apply]; try rfl)
     (fun _ _ _ => by simp (config := {decide := true}) [viewP2t, upd, Function.update_apply]; try rfl)
     (fun _ _ _ => by simp (config := {decide := true}) [viewP2t, upd, Function.update_apply]; try rfl) (by decide))
-  have S4 := (S3.trans (G.addi at_246 (by omega) (by decide) (by decide) (v := fun _ _ => ofN k)
+  have S4 := (S3.trans (G.addi at_25a (by omega) (by decide) (by decide) (v := fun _ _ => ofN k)
       (val := fun _ _ => ofN (k + 1))
       (fun _ _ _ => by rw [keepV_of (by decide)]; simp (config := {decide := true}) [viewP2t, upd, Function.update_apply]; try rfl)
       (fun _ _ _ => by addrEq))).trans
-    (G.jump at_248 (by omega) (by decide) (T := 0x1d0) (by decide))
+    (G.jump at_25c (by omega) (by decide) (T := 0xe2a) (by decide))
   refine (RunG.mono S4 (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) ?_ ?_).le (by omega)
   · intro e m' _; unfold viewP1 coreL; wk
   · intro e m' g mem I; rw [hP]; exact I

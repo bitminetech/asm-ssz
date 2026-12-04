@@ -2,8 +2,8 @@ import SszProofs.ARM64.ssz_hash_tree_root.TDefs
 import SszProofs.ARM64.ssz_hash_tree_root.TSub.Bytes
 
 /-!
-`ssz_subtree_root` when `lo ≥ count` (the `b.lo` at 5980 falls through): `out` := the
-zero root of `depth` from the zero table (5984 to 6008), then the end.
+`ssz_subtree_root` when `lo ≥ count` (the `b.lo` at 1276 falls through): `out` := the
+zero root of `depth` from the zero table (1280 to 1304), then the end.
 -/
 
 namespace Ssz.ARM64.ssz_subtree_root.T

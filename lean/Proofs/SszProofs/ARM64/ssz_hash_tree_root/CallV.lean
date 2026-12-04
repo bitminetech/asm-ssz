@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_hash_tree_root.CallSetup2
 import SszProofs.ARM64.ssz_value_level.Equal
 
 /-!
-`ssz_hash_tree_root`: the BL to `ssz_value_level` (6616) and the whole callee, from its
+`ssz_hash_tree_root`: the BL to `ssz_value_level` (1912) and the whole callee, from its
 `equal` and `HashTreeRootCall.valueLevel_call`.
 -/
 
@@ -19,7 +19,7 @@ set_option maxHeartbeats 4000000
 /-- The bytes the whole run may change, besides the frame record. -/
 abbrev Wall (e : Env) (m : Bytes) (a : Args) : BitVec 64 → Prop := Wr e.state (writable m a) 4960
 
-theorem name4832 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 4832)).map (·.name)).getD "?" =
+theorem name128 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 128)).map (·.name)).getD "?" =
     "ssz_value_level" := by decide +kernel
 
 theorem vl_args {t : State} {a : ValueLevel.Args} (h0 : t.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
@@ -50,7 +50,7 @@ theorem vl_len (a : ValueLevel.Args) : (ssz_value_level.argList a).length ≤ 30
 /-- The facts after the call of `ssz_value_level`. -/
 structure VOut (e : Env) (m : Bytes) (a : Args) (t f : State) (evs : List Event) : Prop where
   ctx : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) f
-  pc : f.pc = e.base + BitVec.ofNat 64 6620
+  pc : f.pc = e.base + BitVec.ofNat 64 1916
   sp : f.sp = S0 e.state
   regs : ∀ j : BitVec 5, Kept j → f.readReg64 (.gpr j) = t.readReg64 (.gpr j)
   good : Good e (readable m a) (writable m a) spec.callees 4960 (mkEvent e.sha (.bl 0xfffffffffffff908#64) t :: evs)
@@ -80,7 +80,7 @@ theorem call_v (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch
   have nd := node_in he
   have dfit := (dfacts he).2.1
   have spu : t.sp = e.state.sp - BitVec.ofNat 64 128 := by rw [so.sp, S0_eq]
-  have pcT : t.pc + 0xfffffffffffff908#64 = e.base + BitVec.ofNat 64 4832 := by rw [so.pc]; bv_omega
+  have pcT : t.pc + 0xfffffffffffff908#64 = e.base + BitVec.ofNat 64 128 := by rw [so.pc]; bv_omega
   have keepT : Ssz.ARM64.ssz_verify_merkle_proof.Keep e.state.mem t.mem := (enter_keep _).trans c.keep
   have x0 : t.readReg64 (.gpr 0#5) = BitVec.ofNat 64 (HashTreeRootCall.vlArgs m a (slotN e.state)).ctx := by
     rw [so.x0, cA, reg2 A, show ((0x060#12 : BitVec 12).zeroExtend 64) = BitVec.ofNat 64 96 from rfl, ofNat_add64]; rfl
@@ -96,7 +96,7 @@ theorem call_v (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch
     intro p hp
     rw [hmc, show HashTreeRootCall.ctxOf a = a.scratch + 96 from rfl, ctxZero_b he A big] at hp
     unfold Ssz.Layout.Within at hp ⊢
-    have tb : textBytes = 10416 := rfl
+    have tb : textBytes = 10480 := rfl
     omega
   have admC : ssz_value_level.machine.admissible (calleeEnv e.base e.sha (.bl 0xfffffffffffff908#64) t 0)
       (fun p => t.mem.read8 p) (HashTreeRootCall.vlArgs m a (slotN e.state)) := by
@@ -121,7 +121,7 @@ theorem call_v (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch
     omega
   have inner : Inner (calleeEnv e.base e.sha (.bl 0xfffffffffffff908#64) t 0) e :=
     ⟨rfl, rfl, fun p hp => (cstack p hp).elim⟩
-  obtain ⟨f, evs, sg, cf, fpc, fsp, fregs, G, unch⟩ := hstep_lcall (ret := ret) c so.pc (by decide) i6616
+  obtain ⟨f, evs, sg, cf, fpc, fsp, fregs, G, unch⟩ := hstep_lcall (ret := ret) c so.pc (by decide) i1912
     (fun j hj => by
       simp only [F18, beq_iff_eq] at hj
       exact Or.inl hj) admC callee
@@ -143,7 +143,7 @@ theorem call_v (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch
       · rw [spu]
         have h128 : (e.state.sp - (e.state.sp - BitVec.ofNat 64 128)).toNat = 128 := by bv_omega
         rw [h128]; omega
-      · rw [pcT, name_at 4832 _ name4832 (local_ne_sha (by decide) A.placed)]; simp [spec]
+      · rw [pcT, name_at 128 _ name128 (local_ne_sha (by decide) A.placed)]; simp [spec]
     have gc : Good e (readable m a) (writable m a) spec.callees 4960 evs := by
       refine Good.of_calleeI (k := 128) (Bc := 0) inner (fun p hp => G.reads p hp) (fun p hp => G.writes p hp)
         gC gS ?_ ?_ (fun c hc => hc) r.1 (by rw [callee_sp, spu]) hroom (by omega)

@@ -56,8 +56,8 @@ theorem sub_pub : SubPubStep := by
     show e₁.state.readReg64 (.gpr 3#5) = e₂.state.readReg64 (.gpr 3#5); rw [reg3 A₁, reg3 A₂]
   obtain ⟨u₁, sgH₁, c0₁, ho₁⟩ := head he₁ A₁
   obtain ⟨u₂, sgH₂, c0₂, ho₂⟩ := head he₂ A₂
-  have hH : enterTrace e₁.base 5920 e₁.state.sp 128 ++ headTr e₁.base e₁.state =
-      enterTrace e₂.base 5920 e₂.state.sp 128 ++ headTr e₂.base e₂.state := by
+  have hH : enterTrace e₁.base 1216 e₁.state.sp 128 ++ headTr e₁.base e₁.state =
+      enterTrace e₂.base 1216 e₂.state.sp 128 ++ headTr e₂.base e₂.state := by
     rw [P.headTr, hb, hsp]
   by_cases hz : cnt m₁ a ≤ lo m₁ a
   · have hz₂ : cnt m₂ a ≤ lo m₂ a := by rw [P.cnt, P.lo]; exact hz

@@ -2,7 +2,7 @@ import SszProofs.X86_64.Witness
 import SszProofs.X86_64.Frame
 
 /-! The instructions of `ssz_value_level` as decoded from the image, one listed
-theorem per instruction. Offsets are from the routine start (`0x12e0` in `.text`).
+theorem per instruction. Offsets are from the routine start (`0x80` in `.text`).
 Labels of asm/core/x86_64/ssz.s: 1 at 33, 10 at 101, 20 at 147, 21 at 196, 22 at 227,
 23 at 245, 30 at 256, 32 at 277, 35 at 306, 40 at 331, 50 at 356, 90 at 383. -/
 namespace Ssz.X86_64.ssz_value_level

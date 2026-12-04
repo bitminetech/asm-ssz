@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_subtree_root.Close5
 
 /-! `ssz_subtree_root`: after the closing loop (label 50): `out := h` when pending, else
-`out := frontier[depth]` (`pathEnd`), to offset 0x15be. -/
+`out := frontier[depth]` (`pathEnd`), to offset 0x5ae. -/
 
 namespace Ssz.RISCV64.ssz_subtree_root
 
@@ -26,9 +26,9 @@ local notation "ofN" => BitVec.ofNat 64
 section
 variable {b : Nat} {e : Env} {m : Bytes} {a : Args}
 
-/-- The end state at 0x15be, before the result is stated. -/
+/-- The end state at 0x5ae, before the result is stated. -/
 structure AtE (b : Nat) (e : Env) (m : Bytes) (a : Args) (u : CPU) : Prop where
-  pc : u.pc = e.base + ofN 0x15be
+  pc : u.pc = e.base + ofN 0x5ae
   sp : u.reg 2 = sp1 e
   r8 : u.reg 8 = e.cpu.reg 8
   r27 : u.reg 27 = e.cpu.reg 27
@@ -40,7 +40,7 @@ structure AtE (b : Nat) (e : Env) (m : Bytes) (a : Args) (u : CPU) : Prop where
 
 /-- The end state after a copy into `out`. -/
 theorem atE_of (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) {s t : CPU} (R9 : Regs9 e m a t)
-    (M : MemOk b e m a s.mem) (pc : t.pc = e.base + ofN 0x15be)
+    (M : MemOk b e m a s.mem) (pc : t.pc = e.base + ofN 0x5ae)
     (au : Auth e.cpu.mem t.mem) (chg : Chg b e (writable m a) m t.mem)
     (tkeep : ∀ p, ¬Within a.out 32 p → t.mem.read8 p = s.mem.read8 p) : AtE b e m a t := by
   have big : 128 ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
@@ -78,10 +78,10 @@ theorem pathEnd (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) {F1 : Fro
   have eS : sz m a = workSize m a.work := rfl
   obtain ⟨-, -, -, -, -, -, -, -, -, -, h11, -⟩ := id ent
   unfold Apart at h11
-  have st0 : St Tr e.base u 0x1520 [] (regsOf (cv e m a ++ [(24, ofN (dp m a))])) u :=
+  have st0 : St Tr e.base u 0x510 [] (regsOf (cv e m a ++ [(24, ofN (dp m a))])) u :=
     stOf h.pc (cvk_holds h.regs h.j24)
-  have B : RQ Tr e.base u (Q b e m a) 0x1520 [] (regsOf (cv e m a ++ [(24, ofN (dp m a))])) 0x1570 []
-      (regsOf (cv e m a ++ [(24, ofN (dp m a))])) [.fetch (e.base + ofN 0x1520) 4] 1 :=
+  have B : RQ Tr e.base u (Q b e m a) 0x510 [] (regsOf (cv e m a ++ [(24, ofN (dp m a))])) 0x560 []
+      (regsOf (cv e m a ++ [(24, ofN (dp m a))])) [.fetch (e.base + ofN 0x510) 4] 1 :=
     q1 hf (brT (c := .geu) (vx := ofN (dp m a)) (vy := ofN (dp m a)) at_110 (by imgS) (by decide) rfl rfl
       (by rw [tk_geu (by omega) (by omega)]; exact decide_eq_true (Nat.le_refl _)) (by decide))
   have C := B.trans (q2 hf (load at_160 (by imgS) (by decide) rfl (by decide) rfl (loc_al spA big 0x8 (by decide) (by decide))
@@ -91,7 +91,7 @@ theorem pathEnd (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) {F1 : Fro
   cases p with
   | true =>
     have C2 := C.trans (q1 hf (brT (c := .ne) (vx := pw true) (vy := 0) at_162 (by imgS) (by decide) rfl rfl (by decide)
-      (T := 0x159e) (by decide)))
+      (T := 0x58e) (by decide)))
     obtain ⟨s, g1, st⟩ := C2.1 hpl u st0
     have hsm : s.mem = u.mem := st.mem
     have R9s : Regs9 e m a s := Regs9.ofSt' st (by unfold cv; wkr) rfl rfl h.regs
@@ -124,10 +124,10 @@ theorem pathEnd (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) {F1 : Fro
       (fun q hq => Or.inr (inWork ent hfr.1 hfr.2 hq)) hD
       (LocalCallL.Auth.trans h.mem.auth st.auth) (by rw [hsm]; exact h.mem.chg)
     have R9t := Regs9.copy R9s treg
-    have st1 : St Tr e.base t (0x157c + 32) [] (regsOf (cv e m a)) t := stOf tpc (cv_holds R9t)
-    have J : RQ Tr e.base t (Q b e m a) (0x157c + 32) [] (regsOf (cv e m a)) 0x15be [] (regsOf (cv e m a))
-        [.fetch (e.base + ofN (0x157c + 32)) 2] 1 :=
-      q1 hf (jumpR at_18c (by imgS) (by decide) (T := 0x15be) (by decide))
+    have st1 : St Tr e.base t (0x56c + 32) [] (regsOf (cv e m a)) t := stOf tpc (cv_holds R9t)
+    have J : RQ Tr e.base t (Q b e m a) (0x56c + 32) [] (regsOf (cv e m a)) 0x5ae [] (regsOf (cv e m a))
+        [.fetch (e.base + ofN (0x56c + 32)) 2] 1 :=
+      q1 hf (jumpR at_18c (by imgS) (by decide) (T := 0x5ae) (by decide))
     obtain ⟨v, g4, stv⟩ := J.1 (placed_of_chg adm tau tchg) t st1
     have hvm : v.mem = t.mem := stv.mem
     have atE := atE_of ent adm hb (s := s) (t := v) (Regs9.ofSt' stv (by unfold cv; wkr) rfl rfl R9t)

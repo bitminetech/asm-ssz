@@ -3,16 +3,18 @@ import SszProofs.Reference.DecodeEntry2Write
 /-!
 Measure mode (`ctx.write` 0) on every path, refusing ones included.
 
-`MB` is the new measure-mode entry condition of `ssz_decode_value`: for a fixed-size type
-`slot.p + mem_size < 2^63`; for a variable-size type its value start (`cursor.next` in
-place, `slot.p` nested or top) plus `24 + 32 × (ctx.end − cursor.pos)` below 2^62.
+`MB` is the measure-mode entry condition of `ssz_decode_value`: for a variable-size type
+its value start (`cursor.next` in place, `slot.p` nested or top) plus
+`24 + 32 × (ctx.end − cursor.pos)` below 2^62. A fixed-size type has no condition: in
+measure mode the assembly forms no address from `slot.p` or `cursor.next`.
 
 - `mstep`, `mWalk_eq`: a call meeting `CallOk` and `MB` makes no call, at any depth,
   outside them (child calls keep the condition).
 - `measure_top`: the `DE_TOP` measure call (value start 0) meets it.
-- `measure_sums`: every `next + n` and in-place sum a call meeting it computes stays below
-  2^64 (`slot.p + value_fixed` below 2^63 included), and an accepted call ends with
-  `cursor.next` below 2^62 (`measure_next_lt`).
+- `measure_sums`: for a variable-size type every `next + ROUND8(n)` the call computes for
+  a length `n` within the encoding stays below 2^64; `measure_vf24` and `pass1_vf`: so
+  does `slot.p + value_fixed` of a nested or top value, for a container once its pass 1
+  has accepted. An accepted call ends with `cursor.next` below 2^62 (`measure_next_lt`).
 - `nested_vf_le`: in an accepted nested or top container, `slot.p + value_fixed` is at
   most `cursor.next` after it (for write mode, where every call is accepted).
 -/
@@ -25,12 +27,9 @@ open Crypto.Baseline Ssz.Layout Ssz.Reference EthLib.Serialization.Ssz
 
 variable {D : Descriptor} {m : Memory} {e pos0 : Nat}
 
-/-- Every node has `value_fixed` below 2^62. -/
-def VfB (D : Descriptor) : Prop := ∀ j k, D.node? j = some k → k.valueFixed < 2 ^ 62
-
 /-- The measure-mode entry condition of a call. -/
 @[irreducible] def MB (D : Descriptor) (e i : Nat) (s : SlotRef) (st : DState) : Prop :=
-  if (nodeRec D i).sszSize ≠ 0 then s.p + (nodeRec D i).memSize < 2 ^ 63
+  if (nodeRec D i).sszSize ≠ 0 then True
   else (if s.form = formPlace then st.next else s.p) + 24 + 32 * (e - st.pos) < 2 ^ 62
 
 def MOk (D : Descriptor) (e pos0 F i : Nat) (s : SlotRef) (sc : Nat) (st : DState) : Prop :=
@@ -128,13 +127,12 @@ theorem foldlM_range'_congr (I : Nat → DState → Prop) (f g : DState → Nat 
       exact foldlM_range'_congr I f g n (s0 + 1) s1 (h2 s1 hg)
         (fun k s hk1 hk2 hk => hs k s (by omega) (by omega) hk)
 
-theorem fixedEntries_m (hN : MerkleSeq.AllValid D) (hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63)
+theorem fixedEntries_m (hN : MerkleSeq.AllValid D) (hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56)
     (hE : D.NoEmptyVector) (i : Nat) (n : TypeNode) (hn : D.node? i = some n)
     (hk : n.kind = kindVector ∨ n.kind = kindList)
     (hwf : ∃ dd, D.descOf i = some dd ∧ dd.wellFormed = .ok ()) (hes : (nodeRec D n.element).sszSize ≠ 0)
     (F : Nat) (hF : 2 * (D.nodesCount - i) ≤ F + 1) (c : DecChild) (hc : MAgree D m e pos0 F c)
-    (count a b : Nat) (st : DState) (hI : pos0 ≤ st.pos ∧ st.pos ≤ e)
-    (hin : a + count * (nodeRec D n.element).memSize < 2 ^ 63) :
+    (count a b : Nat) (st : DState) (hI : pos0 ≤ st.pos ∧ st.pos ≤ e) :
     decFixedEntries c n.element count a (nodeRec D n.element).memSize b (nodeRec D n.element).sszSize st =
       decFixedEntries (decWalk D m e F) n.element count a (nodeRec D n.element).memSize b
         (nodeRec D n.element).sszSize st := by
@@ -143,20 +141,19 @@ theorem fixedEntries_m (hN : MerkleSeq.AllValid D) (hb : e - pos0 < 2 ^ 32 ∧ e
   refine (foldlM_congr (fun s' => pos0 ≤ s'.pos ∧ s'.pos ≤ e) _ _ _ st hI ?_).1
   intro s' k hk' hI'
   have hkc : k < count := List.mem_range.mp hk'
-  have := mul_succ_le k count (nodeRec D n.element).memSize hkc
   have hcall : CallOk D e pos0 F n.element ⟨a + k * (nodeRec D n.element).memSize, b, formPlace⟩
       (nodeRec D n.element).sszSize s' :=
     ⟨⟨entry_elem_fixed D hN e i n hn hk hwf hes _ _ s' hI'.2, hI'.1, hb.1, hb.2, Or.inr rfl⟩, by
       show 2 * (D.nodesCount - n.element) + (if formPlace = formPlace then 1 else 0) ≤ F
       rw [if_pos rfl]; omega⟩
   refine ⟨hc _ _ _ _ ⟨hcall, ?_⟩, fun s1 hw => acc_pos hN hE _ _ _ _ _ _ hcall hw⟩
-  unfold MB; rw [if_pos hes]; dsimp only; omega
+  unfold MB; rw [if_pos hes]; trivial
 
-theorem nestedEntries_m (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63)
+theorem nestedEntries_m (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56)
     (i : Nat) (n : TypeNode) (hn : D.node? i = some n) (hk : n.kind = kindVector ∨ n.kind = kindList)
     (hwf : ∃ dd, D.descOf i = some dd ∧ dd.wellFormed = .ok ()) (hes : (nodeRec D n.element).sszSize = 0)
     (F : Nat) (hF : 2 * (D.nodesCount - i) ≤ F + 1) (c : DecChild) (hc : MAgree D m e pos0 F c)
-    (t scope count : Nat) (hsc : scope < 2 ^ 32) (st : DState) (hI : pos0 ≤ st.pos ∧ st.pos ≤ e)
+    (t scope count : Nat) (hsc : scope < 2 ^ 64) (st : DState) (hI : pos0 ≤ st.pos ∧ st.pos ≤ e)
     (hΦ : st.next + 32 * (e - st.pos) + 128 * count < 2 ^ 62) :
     decNestedEntries m c n.element t scope count st = decNestedEntries m (decWalk D m e F) n.element t scope count st := by
   obtain ⟨hlt, hel⟩ := elem_order hN hn hk
@@ -166,7 +163,7 @@ theorem nestedEntries_m (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb :
     s'.next + 32 * (e - s'.pos) ≤ st.next + 32 * (e - st.pos) + 24 * k) _ _ count 0 st
     ⟨hI.1, hI.2, by omega⟩ ?_
   intro k s' _ hk2 hI'
-  have hsc' : (if k + 1 < count then u32At m (t + 4 * (k + 1)) else scope) - u32At m (t + 4 * k) < 2 ^ 32 := by
+  have hsc' : (if k + 1 < count then u32At m (t + 4 * (k + 1)) else scope) - u32At m (t + 4 * k) < 2 ^ 64 := by
     have := u32_lt m (t + 4 * (k + 1)); split <;> omega
   have hcall : CallOk D e pos0 F n.element ⟨s'.next, s'.next, formNested⟩
       ((if k + 1 < count then u32At m (t + 4 * (k + 1)) else scope) - u32At m (t + 4 * k)) s' :=
@@ -186,11 +183,11 @@ theorem nestedEntries_m (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb :
     refine ⟨h1.1, h1.2, ?_⟩
     split at g2 <;> omega
 
-theorem varEntries_m (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63)
+theorem varEntries_m (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56)
     (i : Nat) (n : TypeNode) (hn : D.node? i = some n) (hk : n.kind = kindVector ∨ n.kind = kindList)
     (hwf : ∃ dd, D.descOf i = some dd ∧ dd.wellFormed = .ok ()) (hes : (nodeRec D n.element).sszSize = 0)
     (F : Nat) (hF : 2 * (D.nodesCount - i) ≤ F + 1) (c : DecChild) (hc : MAgree D m e pos0 F c)
-    (r b scope : Nat) (hsc : scope < 2 ^ 32) (st : DState) (hI : pos0 ≤ st.pos ∧ st.pos ≤ e)
+    (r b scope : Nat) (hsc : scope < 2 ^ 64) (st : DState) (hI : pos0 ≤ st.pos ∧ st.pos ≤ e)
     (hΦ : st.next + 32 * (e - st.pos) < 2 ^ 62) :
     decVarEntries m c n r b scope e st = decVarEntries m (decWalk D m e F) n r b scope e st := by
   unfold decVarEntries
@@ -210,11 +207,11 @@ theorem varEntries_m (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e 
         ⟨by simp only [DState.store]; omega, by simp only [DState.store]; omega⟩
         (by simp only [DState.store]; omega)
 
-theorem part_m (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63)
+theorem part_m (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56)
     (i : Nat) (hi : i < D.nodesCount) (hwf : ∃ dd, D.descOf i = some dd ∧ dd.wellFormed = .ok ())
     (hs : (nodeRec D i).sszSize = 0) (F : Nat) (hF : 2 * (D.nodesCount - i) ≤ F + 1)
     (hFc : (nodeRec D i).kind = kindContainer → 2 * (D.nodesCount - i) ≤ F)
-    (c : DecChild) (hc : MAgree D m e pos0 F c) (r b scope : Nat) (hsc : scope < 2 ^ 32) (st : DState)
+    (c : DecChild) (hc : MAgree D m e pos0 F c) (r b scope : Nat) (hsc : scope < 2 ^ 64) (st : DState)
     (hI : pos0 ≤ st.pos ∧ st.pos ≤ e) (hΦ : st.next + 32 * (e - st.pos) < 2 ^ 62)
     (hcont : (nodeRec D i).kind = kindContainer → st.next + 24 + 32 * (e - st.pos) < 2 ^ 62) :
     decPart D m c i (nodeRec D i) r b scope e st = decPart D m (decWalk D m e F) i (nodeRec D i) r b scope e st := by
@@ -260,12 +257,8 @@ theorem part_m (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0
     by_cases h2 : (nodeRec D i).length < scope / (nodeRec D (nodeRec D i).element).sszSize
     · simp only [if_pos h2]
     simp only [if_neg h2]
-    have hm := mul_nowrap D hN _ _ (node_of_lt hel) hes scope hsc
-    have hm2 : (scope / (nodeRec D (nodeRec D i).element).sszSize) * (nodeRec D (nodeRec D i).element).memSize ≤
-        roundUp8 ((nodeRec D (nodeRec D i).element).memSize * (scope / (nodeRec D (nodeRec D i).element).sszSize)) := by
-      rw [Nat.mul_comm]; unfold roundUp8; omega
     exact fixedEntries_m hN hb hE i _ hn hk ⟨dd, hdd, hw⟩ hes F hF c hc _ _ _ _
-      ⟨by simp only [DState.store]; omega, by simp only [DState.store]; omega⟩ (by omega)
+      ⟨by simp only [DState.store]; omega, by simp only [DState.store]; omega⟩
   · simp only [if_neg hes]
     have hes' : (nodeRec D (nodeRec D i).element).sszSize = 0 := by omega
     by_cases h0 : (nodeRec D i).kind ≠ kindVector ∧ scope = 0
@@ -273,14 +266,14 @@ theorem part_m (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0
     simp only [if_neg h0]
     exact varEntries_m hN hE hb i _ hn hk ⟨dd, hdd, hw⟩ hes' F hF c hc r b scope hsc st hI hΦ
 
-theorem fields_m (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hV : VfB D)
-    (hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63)
+theorem fields_m (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector)
+    (hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56)
     (i : Nat) (hi : i < D.nodesCount) (hwf : ∃ dd, D.descOf i = some dd ∧ dd.wellFormed = .ok ())
     (hk : (nodeRec D i).kind = kindContainer) (F : Nat) (hF : 2 * (D.nodesCount - i) ≤ F + 1)
     (c : DecChild) (hc : MAgree D m e pos0 F c) (vv scope : Nat)
-    (hsc : scope < 2 ^ 32 ∨ scope = (nodeRec D i).sszSize) (st : DState) (hI : pos0 ≤ st.pos ∧ st.pos ≤ e)
-    (hroom : ((nodeRec D i).sszSize ≠ 0 → vv + (nodeRec D i).memSize < 2 ^ 63) ∧
-      ((nodeRec D i).sszSize = 0 → vv + 24 + 32 * (e - st.pos) < 2 ^ 62 ∧ st.next = vv + (nodeRec D i).valueFixed)) :
+    (hsc : scope < 2 ^ 64 ∨ scope = (nodeRec D i).sszSize) (st : DState) (hI : pos0 ≤ st.pos ∧ st.pos ≤ e)
+    (hroom : (nodeRec D i).sszSize = 0 →
+      vv + 24 + 32 * (e - st.pos) < 2 ^ 62 ∧ st.next = vv + (nodeRec D i).valueFixed) :
     decFields D m c (nodeRec D i) vv scope e st = decFields D m (decWalk D m e F) (nodeRec D i) vv scope e st := by
   have hn := node_of_lt hi
   obtain ⟨fs, hfs, _, hrec, _, hvar⟩ := EncodeComposes.container_facts D hN i _ hn hk
@@ -292,7 +285,6 @@ theorem fields_m (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hV : VfB D)
     obtain ⟨cn, hcn, hlt, hfv, _⟩ := hrec k hk'
     rw [EncodeComposes.nodeRec_of hcn, hfv]
     exact ⟨hlt, MerkleReaders.node_lt hcn, by simp⟩
-  have hvf := hV i _ hn
   -- pass 1
   have hpass : decFixedPass D c vv e fs st = decFixedPass D (decWalk D m e F) vv e fs st := by
     unfold decFixedPass
@@ -312,12 +304,8 @@ theorem fields_m (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hV : VfB D)
         ⟨⟨entry_field_fixed D e i _ hn hk hwf hN fs hfs f hf hfx vv s' hP.2, hP.1, hb.1, hb.2, Or.inr rfl⟩, by
           show 2 * (D.nodesCount - f.node) + (if formPlace = formPlace then 1 else 0) ≤ F
           rw [if_pos rfl]; omega⟩
-      obtain ⟨hr1, hr2, _⟩ := field_room hN hE i _ hn hk hwf fs hfs f hf hlt2
       refine ⟨hc _ _ _ _ ⟨hcall, ?_⟩, fun st'' hw => acc_pos hN hE _ _ _ _ _ _ hcall hw⟩
-      unfold MB; rw [if_pos hfx]; dsimp only
-      by_cases hn0 : (nodeRec D i).sszSize = 0
-      · have := hr2 hn0; have := (hroom.2 hn0).1; omega
-      · have := hr1 hn0; have := hroom.1 hn0; omega
+      unfold MB; rw [if_pos hfx]; trivial
   unfold decFields
   dsimp only
   rw [hfr, hpass]
@@ -362,8 +350,8 @@ theorem fields_m (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hV : VfB D)
       refine ⟨k, hk', ?_⟩
       rw [hkk]
       exact (hff f0 hf0'.1).2.2.mp hf0'.2
-    have hsc' : scope < 2 ^ 32 := by rcases hsc with h | h <;> omega
-    obtain ⟨hR, hnext⟩ := hroom.2 hn0
+    have hsc' : scope < 2 ^ 64 := by rcases hsc with h | h <;> omega
+    obtain ⟨hR, hnext⟩ := hroom hn0
     have h19 := var_vf19 hN i _ hn hk hn0 fs hfs
     split
     · rfl
@@ -382,7 +370,7 @@ theorem fields_m (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hV : VfB D)
         have h1'' := List.mem_filter.mp h1'
         obtain ⟨hlt, hlt2, hfv'⟩ := hff f h1''.1
         have hvar' : (nodeRec D f.node).sszSize = 0 := hfv'.mp h1''.2
-        have hspan : stop - start < 2 ^ 32 := by rcases h2 with h2 | h2 <;> (dsimp only at h2; omega)
+        have hspan : stop - start < 2 ^ 64 := by rcases h2 with h2 | h2 <;> (dsimp only at h2; omega)
         have hcall : CallOk D e pos0 F f.node ⟨vv + f.memOffset, vv, formPlace⟩ (stop - start) s' :=
           ⟨⟨entry_field_var D hN hE e i _ hn hk hwf fs hfs f h1''.1 hvar' vv s' hP.2.1 hP.2.2.1, hP.1, hb.1, hb.2,
             Or.inl hspan⟩, by
@@ -396,14 +384,65 @@ theorem fields_m (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hV : VfB D)
           have g3 := next_ge_of_walk D m hN hE e F f.node _ _ s' s2 hcall.1.1 rfl hcall.2 hw2
           exact ⟨a.1, a.2, by omega, by omega⟩
 
+/-- Pass 1 of a variable-size container at `vv` (label 41), when it accepts: `cursor.next` is
+as it was, and `value_fixed` is at most 32 times the bytes pass 1 read. So for a nested or
+top container, whose call sets `cursor.next` to `slot.p + value_fixed` before pass 1, that
+sum is below 2^62 once pass 1 has accepted. -/
+theorem pass1_vf (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56)
+    (i : Nat) (hi : i < D.nodesCount) (hwf : ∃ dd, D.descOf i = some dd ∧ dd.wellFormed = .ok ())
+    (hk : (nodeRec D i).kind = kindContainer) (hn0 : (nodeRec D i).sszSize = 0)
+    (F : Nat) (hF : 2 * (D.nodesCount - i) ≤ F + 1) (vv : Nat) (st st1 : DState)
+    (hI : pos0 ≤ st.pos ∧ st.pos ≤ e)
+    (hst1 : decFixedPass D (decWalk D m e F) vv e (fieldRecs D (nodeRec D i)) st = .ok st1) :
+    st1.next = st.next ∧ st.pos ≤ st1.pos ∧ st1.pos ≤ e ∧
+      (nodeRec D i).valueFixed + 32 * (e - st1.pos) ≤ 32 * (e - st.pos) := by
+  have hn := node_of_lt hi
+  obtain ⟨fs, hfs, _, hrec, _, hvar⟩ := EncodeComposes.container_facts D hN i _ hn hk
+  have hfr := EncodeComposes.fieldRecs_eq D _ fs hfs
+  have hff : ∀ f ∈ fs, i < f.node ∧ f.node < D.nodesCount ∧
+      (fieldVariable f = true ↔ (nodeRec D f.node).sszSize = 0) := by
+    intro f hf
+    obtain ⟨k, hk', rfl⟩ := List.mem_iff_getElem.mp hf
+    obtain ⟨cn, hcn, hlt, hfv, _⟩ := hrec k hk'
+    rw [EncodeComposes.nodeRec_of hcn, hfv]
+    exact ⟨hlt, MerkleReaders.node_lt hcn, by simp⟩
+  rw [hfr] at hst1
+  have hst1' := hst1
+  unfold decFixedPass at hst1'
+  obtain ⟨hP1, hn1, hp1⟩ := foldlM_exact (fun s' => pos0 ≤ s'.pos ∧ s'.pos ≤ e) _ (EncodeComposes.fw D) fs st st1
+    ⟨hI.1, hI.2⟩ (by
+      intro s' f hf hP s2 hw2
+      by_cases hv : fieldVariable f = true
+      · simp only [hv, if_true] at hw2
+        split at hw2
+        · cases hw2
+        · simp only [Except.ok.injEq] at hw2
+          subst hw2
+          have h0 := (hff f hf).2.2.mp hv
+          refine ⟨⟨by dsimp only; omega, by dsimp only; omega⟩, rfl, ?_⟩
+          simp [EncodeComposes.fw, EncodeComposes.headOf, h0]
+      · have hv' : fieldVariable f = false := by simpa using hv
+        simp only [hv', Bool.false_eq_true, if_false] at hw2
+        have hfx : (nodeRec D f.node).sszSize ≠ 0 := fun h0 => hv ((hff f hf).2.2.mpr h0)
+        have hcall : CallOk D e pos0 F f.node ⟨vv + f.memOffset, vv, formPlace⟩ (nodeRec D f.node).sszSize s' :=
+          ⟨⟨entry_field_fixed D e i _ hn hk hwf hN fs hfs f hf hfx vv s' hP.2, hP.1, hb.1, hb.2, Or.inr rfl⟩, by
+            show 2 * (D.nodesCount - f.node) + (if formPlace = formPlace then 1 else 0) ≤ F
+            rw [if_pos rfl]; have := (hff f hf).1; omega⟩
+        obtain ⟨a1, a2⟩ := acc_pos hN hE _ _ _ _ _ _ hcall hw2
+        obtain ⟨f1, f2⟩ := fixed_acc hN hE _ _ _ _ _ _ hcall hfx hw2
+        refine ⟨⟨a1, a2⟩, f1, ?_⟩
+        rw [f2]; simp [EncodeComposes.fw, EncodeComposes.headOf, hfx]) hst1'
+  have h19 := var_vf19 hN i _ hn hk hn0 fs hfs
+  exact ⟨hn1, by omega, hP1.2, by omega⟩
+
 /-! ## One step and every depth -/
 
-theorem mstep (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hV : VfB D) (F i : Nat) (s : SlotRef)
+theorem mstep (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (F i : Nat) (s : SlotRef)
     (scope : Nat) (st : DState) (h : MOk D e pos0 (F + 1) i s scope st) (c : DecChild) (hc : MAgree D m e pos0 F c) :
     decStep D m c e i s scope st = decStep D m (decWalk D m e F) e i s scope st := by
   obtain ⟨⟨⟨hW, hp0, hb1, hb2, hsc⟩, hF⟩, hmb⟩ := h
   obtain ⟨hi, hform, hwf, hpe, hpart⟩ := hW
-  have hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63 := ⟨hb1, hb2⟩
+  have hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56 := ⟨hb1, hb2⟩
   have hn := node_of_lt hi
   unfold needW at hF
   unfold MB at hmb
@@ -421,8 +460,8 @@ theorem mstep (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hV : VfB D) (F
     rw [if_pos hs] at hmb
     by_cases hk : (nodeRec D i).kind = kindContainer
     · simp only [if_pos hk]
-      rw [fields_m hN hE hV hb i hi hwf hk F (by omega) c hc s.p scope hsc st ⟨hp0, hpe⟩
-        ⟨fun _ => hmb, fun h => absurd h hs⟩]
+      rw [fields_m hN hE hb i hi hwf hk F (by omega) c hc s.p scope hsc st ⟨hp0, hpe⟩
+        (fun h => absurd h hs)]
     simp only [if_neg hk]
     by_cases hv : (nodeRec D i).kind = kindVector
     · simp only [if_pos hv]
@@ -432,9 +471,7 @@ theorem mstep (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hV : VfB D) (F
       obtain ⟨en, hen, _, hsz⟩ := EncodeComposes.vector_facts D hN i _ hn hv
       have hes : (nodeRec D (nodeRec D i).element).sszSize ≠ 0 := by
         rw [EncodeComposes.nodeRec_of hen]; intro h0; rw [hsz, if_neg (by simpa using h0)] at hs; exact hs rfl
-      have hvm := vector_mem hN i _ hn hv hs
-      rw [fixedEntries_m hN hb hE i _ hn (Or.inl hv) hwf hes F (by omega) c hc _ s.p s.b st ⟨hp0, hpe⟩
-        (by rw [← hvm]; exact hmb)]
+      rw [fixedEntries_m hN hb hE i _ hn (Or.inl hv) hwf hes F (by omega) c hc _ s.p s.b st ⟨hp0, hpe⟩]
     simp only [if_neg hv]
   · simp only [hpl, ne_eq, not_false_eq_true, if_true]
     have hs : (nodeRec D i).sszSize = 0 := by
@@ -443,12 +480,12 @@ theorem mstep (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hV : VfB D) (F
       · exact h
     rw [if_neg hpl] at hF
     rw [if_neg (by rw [hs]; decide), if_neg hpl] at hmb
-    have hsc' : scope < 2 ^ 32 := by rcases hsc with h | h <;> omega
+    have hsc' : scope < 2 ^ 64 := by rcases hsc with h | h <;> omega
     by_cases hk : (nodeRec D i).kind = kindContainer
     · simp only [if_pos hk]
-      rw [fields_m hN hE hV hb i hi hwf hk F (by omega) c hc s.p scope hsc
+      rw [fields_m hN hE hb i hi hwf hk F (by omega) c hc s.p scope hsc
         ({ st with next := s.p + (nodeRec D i).valueFixed }) ⟨hp0, hpe⟩
-        ⟨fun h => absurd hs h, fun _ => ⟨hmb, rfl⟩⟩]
+        (fun _ => ⟨hmb, rfl⟩)]
     · simp only [if_neg hk]
       obtain ⟨dd, hdd, hwd⟩ := hwf
       have hkind := DecodeComposes.var_kinds hN D.fuel i dd hdd hwd _ hn hs
@@ -475,37 +512,55 @@ noncomputable def mWalk (D : Descriptor) (m : Memory) (e pos0 : Nat) (o : DecChi
 
 /-- Measure mode: no call at any depth fails `MOk` (child calls keep the condition, on
 every path). -/
-theorem mWalk_eq (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hV : VfB D) (o : DecChild) :
+theorem mWalk_eq (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (o : DecChild) :
     ∀ F i s scope st, MOk D e pos0 F i s scope st → mWalk D m e pos0 o F i s scope st = decWalk D m e F i s scope st
   | 0, _, _, _, _, _ => rfl
   | F + 1, i, s, scope, st, h => by
     show decStep D m _ e i s scope st = decStep D m (decWalk D m e F) e i s scope st
-    apply mstep hN hE hV F i s scope st h
+    apply mstep hN hE F i s scope st h
     intro j s' sc st' hj
     simp only [if_pos hj]
-    exact mWalk_eq hN hE hV o F j s' sc st' hj
+    exact mWalk_eq hN hE o F j s' sc st' hj
 
 /-! ## What `MOk` gives -/
 
-/-- Every sum a call meeting `MOk` computes on `cursor.next` or on its slot stays below
-2^64: `slot.p + value_fixed` (label 473), `cursor.next + ROUND8(n)` for a part of a scope
-below 2^32 (labels 31, 33), `cursor.next + ROUND8(mem_size × count)` (label 50), and the
-in-place storage of a fixed-size value. -/
-theorem measure_sums (hN : MerkleSeq.AllValid D) (hV : VfB D) {F i : Nat} {s : SlotRef} {scope : Nat}
-    {st : DState} (h : MOk D e pos0 F i s scope st) :
-    ((nodeRec D i).sszSize ≠ 0 → s.p + (nodeRec D i).memSize < 2 ^ 64) ∧
-    ((nodeRec D i).sszSize = 0 → s.form ≠ formPlace → s.p + (nodeRec D i).valueFixed < 2 ^ 64) ∧
-    ((nodeRec D i).sszSize = 0 → ∀ nx k, nx ≤ (if s.form = formPlace then st.next else s.p + 24) → k < 2 ^ 32 →
-      nx + roundUp8 k < 2 ^ 64 ∧ nx + 8 * k + 7 < 2 ^ 64) := by
+/-- For a variable-size type, every sum a call meeting `MOk` computes on `cursor.next` for
+a length `k` within the encoding stays below 2^64: `cursor.next + ROUND8(k)` for a part
+of `k` bytes (labels 31, 33, after the length was compared with `ctx.end − cursor.pos`),
+and `cursor.next + 8 × k + 7`. -/
+theorem measure_sums {F i : Nat} {s : SlotRef} {scope : Nat}
+    {st : DState} (h : MOk D e pos0 F i s scope st) (hs : (nodeRec D i).sszSize = 0) :
+    ∀ nx k, nx ≤ (if s.form = formPlace then st.next else s.p + 24) → k ≤ e - st.pos →
+      nx + roundUp8 k < 2 ^ 64 ∧ nx + 8 * k + 7 < 2 ^ 64 := by
   obtain ⟨hco, hmb⟩ := h
   unfold MB at hmb
-  have hi : i < D.nodesCount := hco.1.1.1
-  have hvf := hV i _ (node_of_lt hi)
-  refine ⟨fun hs => by rw [if_pos hs] at hmb; omega, fun hs hpl => ?_, fun hs nx k hnx hk => ?_⟩
-  · rw [if_neg (by rw [hs]; decide), if_neg hpl] at hmb; omega
-  · rw [if_neg (by rw [hs]; decide)] at hmb
-    unfold roundUp8
-    split at hnx <;> (split at hmb <;> omega)
+  rw [if_neg (by rw [hs]; decide)] at hmb
+  intro nx k hnx hk
+  unfold roundUp8
+  split at hnx <;> (split at hmb <;> omega)
+
+/-- A nested or top value of a variable-size type that is not a container: `slot.p + value_fixed`
+(`value_fixed` is 24) is below 2^62. -/
+theorem measure_vf24 (hN : MerkleSeq.AllValid D) {F i : Nat} {s : SlotRef} {scope : Nat} {st : DState}
+    (h : MOk D e pos0 F i s scope st) (hs : (nodeRec D i).sszSize = 0) (hpl : s.form ≠ formPlace)
+    (hk : (nodeRec D i).kind ≠ kindContainer) :
+    (nodeRec D i).valueFixed = 24 ∧ s.p + (nodeRec D i).valueFixed < 2 ^ 62 := by
+  obtain ⟨hco, hmb⟩ := h
+  obtain ⟨⟨⟨hi, _, hwf, _, _⟩, _⟩, _⟩ := hco
+  have hn := node_of_lt hi
+  obtain ⟨dd, hdd, hwd⟩ := hwf
+  have hkind := DecodeComposes.var_kinds hN D.fuel i dd hdd hwd _ hn hs
+  have h24 : (nodeRec D i).valueFixed = 24 := by
+    apply var_vf24 hN i _ hn hs
+    rcases hkind with h | h | h | h | h
+    · exact Or.inl h
+    · exact Or.inr (Or.inl h)
+    · exact Or.inr (Or.inr (Or.inl h))
+    · exact Or.inr (Or.inr (Or.inr h))
+    · exact absurd h hk
+  unfold MB at hmb
+  rw [if_neg (by rw [hs]; decide), if_neg hpl] at hmb
+  exact ⟨h24, by omega⟩
 
 /-- An accepted call meeting `MOk` ends with `cursor.next` below 2^62 (variable size) or
 unchanged (fixed size), so `HoldsU64` of it holds. -/
@@ -523,34 +578,38 @@ theorem measure_next_lt (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) {F i 
   · rw [if_pos hpl] at hmb g2; omega
   · rw [if_neg hpl] at hmb g2; split at g2 <;> omega
 
+/-- The measure-mode entry conjunct gives `MB`. -/
+theorem mb_of (D : Descriptor) (e i : Nat) (s : SlotRef) (st : DState)
+    (h2 : (nodeRec D i).sszSize = 0 → (if s.form = formPlace then st.next else s.p) + 24 + 32 * (e - st.pos) < 2 ^ 62) :
+    MB D e i s st := by
+  rcases Nat.eq_zero_or_pos (nodeRec D i).sszSize with hs | hs
+  · have hn : ¬((nodeRec D i).sszSize ≠ 0) := fun h => h hs
+    unfold MB
+    rw [if_neg hn]
+    exact h2 hs
+  · have hn : (nodeRec D i).sszSize ≠ 0 := by omega
+    unfold MB
+    rw [if_pos hn]
+    trivial
+
 /-- The measure `DE_TOP` call (value start 0) meets `MOk`. -/
-theorem measure_top (m : Memory) (d start count : Nat) (hv : DescriptorValid m d) (hc : count < 2 ^ 32)
-    (hend : start + count ≤ 2 ^ 63) (hV : VfB (descriptorAt m d)) :
+theorem measure_top (m : Memory) (d start count : Nat) (hv : DescriptorValid m d) (hc : count < 2 ^ 64)
+    (hend : start + count ≤ 2 ^ 56) :
     MOk (descriptorAt m d) (start + count) start (valueFuel (descriptorAt m d)) (descriptorAt m d).root
       (if (nodeRec (descriptorAt m d) (descriptorAt m d).root).sszSize ≠ 0 then ⟨0, 0, formPlace⟩
         else ⟨0, 0, formTop⟩) count
       ⟨start, if (nodeRec (descriptorAt m d) (descriptorAt m d).root).sszSize ≠ 0 then
         0 + (nodeRec (descriptorAt m d) (descriptorAt m d).root).memSize else 0, []⟩ := by
   have hco := top_callOk m d 0 start count hv hc hend
-  have hN : MerkleSeq.AllValid (descriptorAt m d) := allValid_of m d hv
-  have hr : (descriptorAt m d).root < (descriptorAt m d).nodesCount := hv.2.2.2.2.2.2.2.1
-  generalize hD : descriptorAt m d = D at hco hN hV hr ⊢
-  refine ⟨hco, ?_⟩
-  unfold MB
-  have hvf := hV _ _ (node_of_lt hr)
-  by_cases hs : (nodeRec D D.root).sszSize = 0
-  · have hs' : ¬((nodeRec D D.root).sszSize ≠ 0) := by simpa using hs
-    have e1 : (if (nodeRec D D.root).sszSize ≠ 0 then (⟨0, 0, formPlace⟩ : SlotRef) else ⟨0, 0, formTop⟩) =
-        ⟨0, 0, formTop⟩ := if_neg hs'
-    rw [e1, if_neg hs', if_neg (show ¬formTop = formPlace by decide)]
-    show 0 + 24 + 32 * (start + count - start) < 2 ^ 62
-    omega
-  · have e1 : (if (nodeRec D D.root).sszSize ≠ 0 then (⟨0, 0, formPlace⟩ : SlotRef) else ⟨0, 0, formTop⟩) =
-        ⟨0, 0, formPlace⟩ := if_pos hs
-    rw [e1, if_pos hs]
-    have := node_vf_fixed hN _ _ (node_of_lt hr) hs
-    show 0 + (nodeRec D D.root).memSize < 2 ^ 63
-    omega
+  generalize hD : descriptorAt m d = D at hco ⊢
+  refine ⟨hco, mb_of _ _ _ _ _ (fun hs0 => ?_)⟩
+  have hs' : ¬((nodeRec D D.root).sszSize ≠ 0) := by simpa using hs0
+  have e1 : (if (nodeRec D D.root).sszSize ≠ 0 then (⟨0, 0, formPlace⟩ : SlotRef) else ⟨0, 0, formTop⟩) =
+      ⟨0, 0, formTop⟩ := if_neg hs'
+  rw [e1]
+  show (if formTop = formPlace then _ else 0) + 24 + 32 * (start + count - start) < 2 ^ 62
+  rw [if_neg (show ¬formTop = formPlace by decide)]
+  omega
 
 /-- Write mode: in an accepted nested or top container, `slot.p + value_fixed` is at most
 `cursor.next` after it, so by `AccOk` it is at most `N < 2^64`. -/

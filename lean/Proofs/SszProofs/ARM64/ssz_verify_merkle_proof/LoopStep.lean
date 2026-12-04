@@ -1,9 +1,9 @@
 import SszProofs.ARM64.ssz_verify_merkle_proof.LoopCopy
 
 /-!
-One level of the loop of `ssz_verify_merkle_proof`: from `LoopInv k` at 8100
+One level of the loop of `ssz_verify_merkle_proof`: from `LoopInv k` at 3396
 with `k < count`, the loop head, the copies, the call of `crypto_sha256` and
-the increments reach `LoopInv (k + 1)` at 8100. The node becomes
+the increments reach `LoopInv (k + 1)` at 3396. The node becomes
 `stepNode g k node branch[k]`.
 -/
 
@@ -64,10 +64,10 @@ theorem iteration {k : Nat} {t : State} (E : MEntry base sha s) (inv : LoopInv b
     intro j hj h30
     rw [regs5 j (by omega) h30, r4.other j (ne_low (by decide) hj), r3.other j (ne_low (by decide) hj),
       a2.saved j hj]
-  -- add x19, x19, #32 ; add x24, x24, #1 ; b 8100
+  -- add x19, x19, #32 ; add x24, x24, #1 ; b 3396
   obtain ⟨u6, s6, k6, r6⟩ := step_addi k5 pc5 (by decide) c10 (by decide) (by decide)
   obtain ⟨u7, s7, k7, r7⟩ := step_addi k6 r6.pc (by decide) c11 (by decide) (by decide)
-  obtain ⟨u8, s8, k8, j8⟩ := step_b (d := 8100) k7 r7.pc (by decide) c12 (by decide)
+  obtain ⟨u8, s8, k8, j8⟩ := step_b (d := 3396) k7 r7.pc (by decide) c12 (by decide)
   have keep : ∀ j : BitVec 5, 19 ≤ j.toNat → j ≠ 30#5 → j ≠ 19#5 → j ≠ 24#5 →
       u8.readReg64 (.gpr j) = t.readReg64 (.gpr j) := by
     intro j hj h30 h19 h24

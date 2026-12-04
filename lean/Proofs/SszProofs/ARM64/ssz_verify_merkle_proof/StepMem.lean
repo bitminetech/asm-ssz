@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_verify_merkle_proof.Step
 
 /-!
 The memory steps of `ssz_verify_merkle_proof` after ENTER: STR, COPY32 and
-the call of `crypto_sha256` at offset 8204, with `Ctx` kept.
+the call of `crypto_sha256` at offset 3500, with `Ctx` kept.
 
 `memBytes mem a n` reads `n` bytes of the imported memory from `a` as a
 `ByteArray`, the form the reference uses.

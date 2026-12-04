@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_hash_tree_root.Facts
 
 /-!
-`ssz_hash_tree_root` from the end of ENTER (6444) to the size check (6484 CMP):
+`ssz_hash_tree_root` from the end of ENTER (1740) to the size check (1780 CMP):
 X21 := value, X22 := root, X23 := scratch, X20 := the root `TypeNode`
 (ROOT_NODE), X9 := `scratch.size`, X10 := the node's `scratch` field, flags of
 `X9 − X10`. Machine level, over the entry state `s`.
@@ -33,15 +33,15 @@ abbrev szW (s : State) : BitVec 64 := (m0 s).read64 (rS s + 0#64)
 abbrev needW (s : State) : BitVec 64 := (m0 s).read64 (nodeA s + 64#64)
 
 def headTr (base : BitVec 64) (s : State) : List Event :=
-  [pev base 6444 (S0 s), pev base 6448 (S0 s), pev base 6452 (S0 s),
-   aev base 6456 (S0 s) false (rT s + 8#64), pev base 6460 (S0 s),
-   aev base 6464 (S0 s) false (rT s + 40#64), pev base 6468 (S0 s), pev base 6472 (S0 s),
-   aev base 6476 (S0 s) false (rS s + 0#64), aev base 6480 (S0 s) false (nodeA s + 64#64),
-   pev base 6484 (S0 s)]
+  [pev base 1740 (S0 s), pev base 1744 (S0 s), pev base 1748 (S0 s),
+   aev base 1752 (S0 s) false (rT s + 8#64), pev base 1756 (S0 s),
+   aev base 1760 (S0 s) false (rT s + 40#64), pev base 1764 (S0 s), pev base 1768 (S0 s),
+   aev base 1772 (S0 s) false (rS s + 0#64), aev base 1776 (S0 s) false (nodeA s + 64#64),
+   pev base 1780 (S0 s)]
 
 /-- The state after the CMP. -/
 structure HeadOut (base : BitVec 64) (s u : State) : Prop where
-  pc : u.pc = base + BitVec.ofNat 64 6488
+  pc : u.pc = base + BitVec.ofNat 64 1784
   mem : u.mem = m0 s
   sp : u.sp = S0 s
   x0 : u.readReg64 (.gpr 0#5) = rT s
@@ -53,22 +53,22 @@ structure HeadOut (base : BitVec 64) (s u : State) : Prop where
 
 variable {base sha ret : BitVec 64} {s : State} {W : BitVec 64 → Prop}
 
-theorem head_steps (c : Ctx base sha (s0 s) F18 W (s0 s)) (pc : (s0 s).pc = base + BitVec.ofNat 64 6444)
+theorem head_steps (c : Ctx base sha (s0 s) F18 W (s0 s)) (pc : (s0 s).pc = base + BitVec.ofNat 64 1740)
     (ok8 : RdOk (s0 s) W (rT s + 8#64)) (ok40 : RdOk (s0 s) W (rT s + 40#64))
     (okS : RdOk (s0 s) W (rS s + 0#64)) (okN : RdOk (s0 s) W (nodeA s + 64#64)) :
     ∃ u, Seg base sha ret (s0 s) u (headTr base s) ∧ Ctx base sha (s0 s) F18 W u ∧ HeadOut base s u := by
   have ne : ∀ j : BitVec 5, j ≠ 29#5 → (s0 s).readReg64 (.gpr j) = s.readReg64 (.gpr j) := s0_reg s
-  obtain ⟨u1, s1, c1, r1⟩ := hstep_mov (ret := ret) c pc (by decide) i6444 (by decide) (by decide)
-  obtain ⟨u2, s2, c2, r2⟩ := hstep_mov (ret := ret) c1 r1.pc (by decide) i6448 (by decide) (by decide)
-  obtain ⟨u3, s3, c3, r3⟩ := hstep_mov (ret := ret) c2 r2.pc (by decide) i6452 (by decide) (by decide)
+  obtain ⟨u1, s1, c1, r1⟩ := hstep_mov (ret := ret) c pc (by decide) i1740 (by decide) (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := hstep_mov (ret := ret) c1 r1.pc (by decide) i1744 (by decide) (by decide)
+  obtain ⟨u3, s3, c3, r3⟩ := hstep_mov (ret := ret) c2 r2.pc (by decide) i1748 (by decide) (by decide)
   have x0_3 : u3.readReg64 (.gpr 0#5) = rT s := by
     rw [r3.other _ (by decide), r2.other _ (by decide), r1.other _ (by decide), ne _ (by decide)]
-  obtain ⟨u4, s4, c4, r4⟩ := hstep_ld (ret := ret) c3 r3.pc (by decide) i6456 (by decide) (by decide) x0_3 ok8
-  obtain ⟨u5, s5, c5, r5⟩ := hstep_addr (ret := ret) c4 r4.pc (by decide) i6460 (by decide) (by decide)
+  obtain ⟨u4, s4, c4, r4⟩ := hstep_ld (ret := ret) c3 r3.pc (by decide) i1752 (by decide) (by decide) x0_3 ok8
+  obtain ⟨u5, s5, c5, r5⟩ := hstep_addr (ret := ret) c4 r4.pc (by decide) i1756 (by decide) (by decide)
   have x0_5 : u5.readReg64 (.gpr 0#5) = rT s := by rw [r5.other _ (by decide), r4.other _ (by decide), x0_3]
-  obtain ⟨u6, s6, c6, r6⟩ := hstep_ld (ret := ret) c5 r5.pc (by decide) i6464 (by decide) (by decide) x0_5 ok40
-  obtain ⟨u7, s7, c7, r7⟩ := hstep_movz (ret := ret) c6 r6.pc (by decide) i6468 (by decide) (by decide)
-  obtain ⟨u8, s8, c8, r8⟩ := hstep_madd (ret := ret) c7 r7.pc (by decide) i6472 (by decide) (by decide)
+  obtain ⟨u6, s6, c6, r6⟩ := hstep_ld (ret := ret) c5 r5.pc (by decide) i1760 (by decide) (by decide) x0_5 ok40
+  obtain ⟨u7, s7, c7, r7⟩ := hstep_movz (ret := ret) c6 r6.pc (by decide) i1764 (by decide) (by decide)
+  obtain ⟨u8, s8, c8, r8⟩ := hstep_madd (ret := ret) c7 r7.pc (by decide) i1768 (by decide) (by decide)
   have a9 : u7.readReg64 (.gpr 9#5) = rT s + nOff s := by
     rw [r7.other 9#5 (by decide), r6.other 9#5 (by decide), r5.val, r4.other 0#5 (by decide), r4.val, x0_3]
   have a10 : u7.readReg64 (.gpr 10#5) = rootI s := by
@@ -78,10 +78,10 @@ theorem head_steps (c : Ctx base sha (s0 s) F18 W (s0 s)) (pc : (s0 s).pc = base
   have x23_8 : u8.readReg64 (.gpr 23#5) = rS s := by
     rw [r8.other _ (by decide), r7.other _ (by decide), r6.other _ (by decide), r5.other _ (by decide),
       r4.other _ (by decide), r3.val, r2.other _ (by decide), r1.other _ (by decide), ne _ (by decide)]
-  obtain ⟨u9, s9, c9, r9⟩ := hstep_ld (ret := ret) c8 r8.pc (by decide) i6476 (by decide) (by decide) x23_8 okS
+  obtain ⟨u9, s9, c9, r9⟩ := hstep_ld (ret := ret) c8 r8.pc (by decide) i1772 (by decide) (by decide) x23_8 okS
   have x20_9 : u9.readReg64 (.gpr 20#5) = nodeA s := by rw [r9.other _ (by decide), x20_8]
-  obtain ⟨u10, s10, c10, r10⟩ := hstep_ld (ret := ret) c9 r9.pc (by decide) i6480 (by decide) (by decide) x20_9 okN
-  obtain ⟨u11, s11, c11, f11⟩ := hstep_cmp (ret := ret) c10 r10.pc (by decide) i6484
+  obtain ⟨u10, s10, c10, r10⟩ := hstep_ld (ret := ret) c9 r9.pc (by decide) i1776 (by decide) (by decide) x20_9 okN
+  obtain ⟨u11, s11, c11, f11⟩ := hstep_cmp (ret := ret) c10 r10.pc (by decide) i1780
   have g10 : ∀ j : BitVec 5, j ≠ 9#5 → j ≠ 10#5 → j ≠ 20#5 → u10.readReg64 (.gpr j) = u3.readReg64 (.gpr j) :=
     fun j h9 h10 h20 => by
       rw [r10.other _ h10, r9.other _ h9, r8.other _ h20, r7.other _ h20, r6.other _ h10, r5.other _ h9,

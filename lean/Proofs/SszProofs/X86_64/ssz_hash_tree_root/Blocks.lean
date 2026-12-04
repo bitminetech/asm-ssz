@@ -29,7 +29,7 @@ def ctxM (s : Cpu) : Mem :=
   ((((((((ctxM1 s).writeSize .q (s.regs.get .rbp + 0x60 + 8) (ctxF s)).writeSize .q (s.regs.get .rbp + 0x60 + 0x10) 0).writeSize .q
     (s.regs.get .rbp + 0x60 + 0x18) 0).writeSize .q (s.regs.get .rbp + 0x60 + 0x20) (s.regs.get .rbp + 8)).writeSize .q
     (s.regs.get .rbp + 8 + 0) 0x58).writeSize .q (s.regs.get .rbp + 8 + 8) 0x18).writeSize .q
-    (s.regs.get .rbp + 8 + 0x10) 0x40).writeSize .q (s.regs.get .rbp + 0x60 + 0x28) (s.rip + BitVec.ofNat 64 0x48 + BitVec.ofNat 64 7 + 0x764)
+    (s.regs.get .rbp + 8 + 0x10) 0x40).writeSize .q (s.regs.get .rbp + 0x60 + 0x28) (s.rip + BitVec.ofNat 64 0x48 + BitVec.ofNat 64 7 + 0x1a3c)
 
 /-- TOP_SLOT: the memory after the `p` and `b` stores, the form it then stores. -/
 def slotM0 (s : Cpu) : Mem :=
@@ -54,7 +54,7 @@ theorem pre_facts :
       (s.mem.readSize .q (rootR s + 0x40)).toNat) ∧ (runBlock preB s).flags.df = s.flags.df := by
   simp only [runBlock, preB, List.foldl, ld, movR, imulI, addRM, addRR, cmpRM]
   simp only [movLoad_step, movReg_step, imul3_step, addRMd_step,
-    ssz_get_generalized_index.addRR_step, ssz_encode_value.cmpRM_step, live]
+    ssz_get_generalized_index.addRR_step, MerkleSteps.cmpRM_step, live]
   refine ⟨trivial, by simp [rip_add], trivial, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   all_goals try simp (config := {decide := true}) [Regs.get_set_ne, rootR, ssz_value_level.sub_cf, df_sub,
     df_add, df_mul]
@@ -76,7 +76,7 @@ theorem pre_rsp : ∀ x ∈ observe s preB, x.1.regs.get .rsp = s.regs.get .rsp 
 theorem pre_straight (link : Link) (text : TextLoaded link s.mem) : Straight link preB s := by
   simp only [Straight, preB, ld, movR, imulI, addRM, addRR, cmpRM]
   simp [movLoad_step, movReg_step, imul3_step, addRMd_step,
-    ssz_get_generalized_index.addRR_step, ssz_encode_value.cmpRM_step, live, text]
+    ssz_get_generalized_index.addRR_step, MerkleSteps.cmpRM_step, live, text]
 
 theorem ctx_facts :
     (runBlock ctxB s).ms = none ∧ (runBlock ctxB s).rip = s.rip + BitVec.ofNat 64 83 ∧

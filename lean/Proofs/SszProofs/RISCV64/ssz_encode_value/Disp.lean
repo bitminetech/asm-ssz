@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_encode_value.Ldp
 
-/-! From ENTER to the dispatch (offsets 0x18 to 0x30): the argument moves, the three slot
+/-! From ENTER to the dispatch (offsets 0x18 to 0xc86): the argument moves, the three slot
 words and the node's kind. -/
 
 namespace Ssz.RISCV64.ssz_encode_value
@@ -42,25 +42,42 @@ theorem slot_al {m : Bytes} {a : Args} (he : entry m a) : a.slot % 8 = 0 ∧ a.s
   obtain ⟨-, -, h8, hf, -⟩ := id he; exact ⟨h8, hf⟩
 
 theorem headG (C : Call) (href : entry C.m C.a) :
-    RunG C 0x18 (view1 C) (fun e m' => Inv C e m' .empty (fun _ => False)) 0x30 (view2 C)
-      (fun e m' => Inv C e m' .empty (fun _ => False)) 8 := by
+    RunG C 0xc68 (view1 C) (fun e m' => InvE C e m' .empty (fun _ => False)) (0xc50 + 0x36) (view2 C)
+      (fun e m' => Inv C e m' .empty (fun _ => False)) 10 := by
   have sp := span_ge
   obtain ⟨s8, sf⟩ := slot_al href
   obtain ⟨n8, nf⟩ := node_al href
-  have S1 := (((G.mv at_18 (by omega) (by decide) (by decide) (C := C) (R := view1 C)
-      (M := fun e m' => Inv C e m' .empty (fun _ => False)) (vy := fun _ _ => ofN C.a.ctx) (fun _ _ _ => rfl)).trans
+  have e40 : C.spc + 0x28 = C.spc + ofN 40 := rfl
+  have S0 := (((G.mv at_18 (by omega) (by decide) (by decide) (C := C) (R := view1 C)
+      (M := fun e m' => InvE C e m' .empty (fun _ => False)) (vy := fun _ _ => ofN C.a.ctx) (fun _ _ _ => rfl)).trans
     (G.mv at_1a (by omega) (by decide) (by decide) (vy := fun _ _ => ofN C.a.node) (fun _ _ _ => rfl))).trans
     (G.mv at_1c (by omega) (by decide) (by decide) (vy := fun _ _ => ofN C.a.cursor) (fun _ _ _ => rfl))).trans
-    (G.ldp at_1e (by omega) (by decide) (by decide) (vb := ofN C.a.slot) (x := C.a.slot) (fun _ _ _ => rfl) (N' := 0x22)
+    (G.ld at_1e (by omega) (by decide) (by decide) (dst := 5) (b := 13) (vb := ofN C.a.cursor) (imm := 0x0)
+      (val := fun _ _ => ofN (out C.m C.a + ByteArray.empty.size))
+      (fun e m' g => by simp (config := {decide := true}) [upd, Function.update_apply]; rfl)
+      (fun e m' g => by rw [add0]; exact g.curAl) (fun e m' g => by rw [add0]; exact g.canRCur)
+      (fun e m' g mem I => by rw [add0]; exact I.cur64 g) (fun e m' g => by rw [add0]; exact g.qCurR))
+  have S1 := (S0.trans (G.sd at_22 (by omega) (by decide) (r := 5) (b := 2) (imm := 0x28) (vb := C.spc)
+      (vr := fun _ _ => ofN (out C.m C.a)) (M' := fun e m' => Inv C e m' .empty (fun _ => False))
+      (fun e m' g => by simp (config := {decide := true}) [upd, Function.update_apply]; rfl)
+      (fun e m' g => by simp [upd])
+      (fun e m' g => by rw [e40]; exact g.spcAl (o := 40) (by omega))
+      (fun e m' g => by rw [e40]; exact g.canWStack fun i hi => g.stackLoc hi)
+      (fun e m' g mem I => by rw [e40]; exact I.setLoc g)
+      (fun e m' g => by
+        rw [e40]
+        have := g.qStack true (q := C.spc + ofN 40) (w := .double) fun i hi => g.stackLoc (by simpa [Width.bytes] using hi)
+        simpa using this))).trans
+    (G.ldp at_24 (by omega) (by decide) (by decide) (vb := ofN C.a.slot) (x := C.a.slot) (fun _ _ _ => rfl) (N' := 0xc50 + 0x28)
       (by rw [add0]) s8 (by omega) (by simpa using slot_nc href (k := 0) (by omega)) Inv.any)
-  have S2 := (((S1.trans (G.ldp at_22 (by omega) (by decide) (by decide) (vb := ofN C.a.slot) (x := C.a.slot + 8)
+  have S2 := (((S1.trans (G.ldp at_28 (by omega) (by decide) (by decide) (vb := ofN C.a.slot) (x := C.a.slot + 8)
       (fun _ _ _ => rfl) (by addrEq) (by omega) (by omega) (slot_nc href (k := 8) (by omega)) Inv.any)).trans
-    (G.ldp at_26 (by omega) (by decide) (by decide) (vb := ofN C.a.slot) (x := C.a.slot + 16)
+    (G.ldp at_2c (by omega) (by decide) (by decide) (vb := ofN C.a.slot) (x := C.a.slot + 16)
       (fun _ _ _ => rfl) (by addrEq) (by omega) (by omega) (slot_nc href (k := 16) (by omega)) Inv.any)).trans
-    (G.ldp at_2a (by omega) (by decide) (by decide) (vb := ofN C.a.node) (x := C.a.node)
+    (G.ldp at_30 (by omega) (by decide) (by decide) (vb := ofN C.a.node) (x := C.a.node)
       (fun _ _ _ => rfl) (by rw [add0]) n8 (by omega)
       (by have := node_eq href; rw [this.1]; simpa using node_nc href this.2 (k := 0) (by omega)) Inv.any)).trans
-    (G.li at_2e (by omega) (by decide) (by decide) (N' := 0x30))
+    (G.li at_34 (by omega) (by decide) (by decide) (N' := 0xc50 + 0x36))
   exact (RunG.mono S2 (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) (fun e m' _ => by unfold view2 coreL; wk)
     (fun _ _ _ _ h => h)).le (by omega)
 

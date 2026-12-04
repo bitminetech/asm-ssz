@@ -2,34 +2,26 @@ import SszProofs.Reference.DecodeBounds
 import SszProofs.Reference.MerkleWalkBounds2
 
 /-!
-No-wrap facts of the decode walk under the bounds the decode contracts now ask
-(`Contract.Deserialize.entry`, `Contract.DeserializeSize.entry`,
-`Contract.DecodeValue.entry`, last conjuncts):
+Facts of the decode walk for the u64 arithmetic of the assembly, under the entry of the
+decode contracts (`Contract.DecodeValue.entry`): `cursor.pos ≤ ctx.end ≤ 2^56`.
 
-- the encoding is shorter than 2^32 bytes and ends at or below address 2^63;
-- every node has `ssz_size` below 2^62 and every `Vector` node `length` below 2^62;
-- (`ssz_decode_value` only) `slot.scope` is below 2^32 or is the node's `ssz_size`.
+The assembly compares a length with `ctx.end − cursor.pos` before it adds the length to
+`cursor.pos`. The walk states the same checks as `ctx.end < cursor.pos + length` on Nat:
 
-`DescBounds` is the descriptor part. The four wrap places of `DecodeBounds` become:
-
-- W1 (labels 10, 31, 33): `label10_nowrap`, `label31_nowrap`, `label33_nowrap`.
-- W2 (labels 45, 62): `offset4_nowrap`.
-- W3 (label 60): `table4_nowrap`.
-- W4 (label 50): `mul_nowrap`, through the builder fact `node_mem8`
-  (`mem_size ≤ 8 × ssz_size` for every fixed-size node, `info_mem8`).
-
-Each theorem gives the sum below 2^64, so the u64 result (`% 2^64`) is the `Nat` the
-walk uses, and with `cmp_nowrap` each u64 comparison is the walk's.
+- label 10 (`ssz_size`), labels 31 and 33 (`scope`): `cmp_left`, then `label10_fits`,
+  `label31_fits`, `label33_fits` for the sums after the check passed;
+- labels 45 and 62: `offset4_nowrap`;
+- label 60: `table4_cmp` (the scope against `4 × length` without the product), then
+  `table4_fits`; labels 62 and 67: `table_offset_nowrap`;
+- label 50: `mul_le`, through the builder fact `node_mem8` (`mem_size ≤ 8 × ssz_size`
+  for every fixed-size node, `info_mem8`). The product `mem_size × count` is not below
+  2^64 for every scope: when `ctx.write` is 0 it is added to `cursor.next` modulo 2^64
+  and no address is formed from it.
 -/
 namespace Ssz.Proofs.Reference.DecodeBounds2
 
 open Crypto.Baseline Ssz.Layout Ssz.Reference Ssz.Proofs.Reference.MerkleNodes
   Ssz.Proofs.Reference.ChildBuild
-
-/-- The descriptor bounds of the decode contracts. -/
-def DescBounds (D : Descriptor) : Prop :=
-  (∀ j k, D.node? j = some k → k.sszSize < 2 ^ 62) ∧
-    (∀ j k, D.node? j = some k → k.kind = kindVector → k.length < 2 ^ 62)
 
 /-! ## Builder: `mem_size ≤ 8 × ssz_size` for a fixed-size type -/
 
@@ -163,41 +155,49 @@ theorem node_mem8 (D : Descriptor) (hN : MerkleSeq.AllValid D) (j : Nat) (c : Ty
   obtain ⟨x, hx, h1, h2, _⟩ := MerkleWalkBounds.node_info D hN j c hc
   rw [h1, h2]; exact (info_mem8 D _ _ x hx).2 (by rw [← h1]; exact hs)
 
-/-! ## The wrap places, bounded -/
+/-! ## The compare places -/
 
-/-- W1, label 10 (`add x12, x11, x10`): `cursor.pos + ssz_size`. -/
-theorem label10_nowrap (pos e sz : Nat) (hpe : pos ≤ e) (he : e ≤ 2 ^ 63) (hs : sz < 2 ^ 62) :
-    pos + sz < 2 ^ 64 := by omega
+/-- Labels 10, 31, 33, 60: the walk's check `ctx.end < cursor.pos + n` is the assembly's
+`ctx.end − cursor.pos < n` (`pos ≤ ctx.end`, so the subtraction does not wrap). -/
+theorem cmp_left (pos e n : Nat) (hpe : pos ≤ e) : (e < pos + n) ↔ (e - pos < n) := by omega
 
-/-- W1, label 31 (`ByteList`, `add x12, x11, x25`): `cursor.pos + scope`, the scope of a
-variable-size value below 2^32. The ROUND8 of the scope does not wrap either. -/
-theorem label31_nowrap (pos e scope : Nat) (hpe : pos ≤ e) (he : e ≤ 2 ^ 63) (hs : scope < 2 ^ 32) :
+/-- Label 10, after the check passed: `cursor.pos + ssz_size` (`add x12, x11, x10`) is at
+most `ctx.end`. -/
+theorem label10_fits (pos e sz : Nat) (he : e ≤ 2 ^ 56) (h : ¬e < pos + sz) : pos + sz < 2 ^ 64 := by omega
+
+/-- Label 31 (`ByteList`), after the check passed: `cursor.pos + scope`, and the ROUND8 of
+the scope. -/
+theorem label31_fits (pos e scope : Nat) (he : e ≤ 2 ^ 56) (h : ¬e < pos + scope) :
     pos + scope < 2 ^ 64 ∧ scope + 7 < 2 ^ 64 := by omega
 
-/-- W1, label 33 (`BitList`): `cursor.pos + scope`, and the bit count
+/-- Label 33 (`BitList`), after the check passed: `cursor.pos + scope`, and the bit count
 `d + 8 × (scope − 1)` (`add x26, x24, x16, lsl #3`) with `d < 8`. -/
-theorem label33_nowrap (pos e scope d : Nat) (hpe : pos ≤ e) (he : e ≤ 2 ^ 63) (hs : scope < 2 ^ 32)
-    (hd : d < 8) : pos + scope < 2 ^ 64 ∧ 8 * (scope - 1) < 2 ^ 64 ∧ d + 8 * (scope - 1) + 7 < 2 ^ 64 := by
+theorem label33_fits (pos e scope d : Nat) (he : e ≤ 2 ^ 56) (h : ¬e < pos + scope) (hd : d < 8) :
+    pos + scope < 2 ^ 64 ∧ 8 * (scope - 1) < 2 ^ 64 ∧ d + 8 * (scope - 1) + 7 < 2 ^ 64 := by
   omega
 
-/-- W2, labels 45 and 62: `cursor.pos + 4`. -/
-theorem offset4_nowrap (pos e : Nat) (hpe : pos ≤ e) (he : e ≤ 2 ^ 63) : pos + 4 < 2 ^ 64 := by omega
+/-- Labels 45 and 62: `cursor.pos + 4`. -/
+theorem offset4_nowrap (pos e : Nat) (hpe : pos ≤ e) (he : e ≤ 2 ^ 56) : pos + 4 < 2 ^ 64 := by omega
 
-/-- W3, label 60: `4 × length` (`lsl x10, x27, #2`) for a `Vector` node, and after the
-`SCOPE_TOO_SMALL` check `cursor.pos + 4 × length` (`add x12, x11, x10`). Label 62 and 67:
-`cursor.pos + offset` and `cursor.pos + 4 × count` with a u32 offset. -/
-theorem table4_nowrap (pos e scope len : Nat) (hpe : pos ≤ e) (he : e ≤ 2 ^ 63) (hl : len < 2 ^ 62)
-    (hs : scope < 2 ^ 32) :
-    4 * len < 2 ^ 64 ∧ (¬scope < 4 * len → pos + 4 * len < 2 ^ 64) := by omega
+/-- Label 60, a `Vector` node: the walk's check `scope < 4 × length` is the assembly's
+`scope / 4 < length` (`cmp x27, x25, lsr #2`), with no product. -/
+theorem table4_cmp (scope len : Nat) : (scope < 4 * len) ↔ (scope / 4 < len) := by omega
 
-theorem table_offset_nowrap (pos e o : Nat) (hpe : pos ≤ e) (he : e ≤ 2 ^ 63) (ho : o < 2 ^ 32) :
+/-- Label 60, after the `SCOPE_TOO_SMALL` check passed: `4 × length` (`lsl x10, x27, #2`) is
+at most the scope, a u64; after the `TRUNCATED` check passed `cursor.pos + 4 × length` is
+at most `ctx.end`. -/
+theorem table4_fits (pos e scope len : Nat) (he : e ≤ 2 ^ 56) (hs : scope < 2 ^ 64) (h1 : ¬scope < 4 * len) :
+    4 * len < 2 ^ 64 ∧ (¬e < pos + 4 * len → pos + 4 * len < 2 ^ 64) := by omega
+
+/-- Labels 62 and 67: `cursor.pos + offset` and `cursor.pos + 4 × count` with a u32 offset. -/
+theorem table_offset_nowrap (pos e o : Nat) (hpe : pos ≤ e) (he : e ≤ 2 ^ 56) (ho : o < 2 ^ 32) :
     pos + o < 2 ^ 64 ∧ pos + 4 * (o / 4) < 2 ^ 64 := by omega
 
-/-- W4, label 50: `mem_size × count` (`mul x11, x11, x27`) and its ROUND8, with
-`count = scope / ssz_size` and `scope < 2^32` (a variable-size value). -/
-theorem mul_nowrap (D : Descriptor) (hN : MerkleSeq.AllValid D) (j : Nat) (en : TypeNode)
-    (hen : D.node? j = some en) (hs : en.sszSize ≠ 0) (scope : Nat) (hsc : scope < 2 ^ 32) :
-    en.memSize * (scope / en.sszSize) + 7 < 2 ^ 64 ∧
+/-- Label 50: `mem_size × count` (`mul x11, x11, x27`) with `count = scope / ssz_size` is at
+most 8 times the scope. -/
+theorem mul_le (D : Descriptor) (hN : MerkleSeq.AllValid D) (j : Nat) (en : TypeNode)
+    (hen : D.node? j = some en) (hs : en.sszSize ≠ 0) (scope : Nat) :
+    en.memSize * (scope / en.sszSize) ≤ 8 * scope ∧
       roundUp8 (en.memSize * (scope / en.sszSize)) ≤ 8 * scope + 7 := by
   have h8 := node_mem8 D hN j en hen hs
   have hc : en.sszSize * (scope / en.sszSize) ≤ scope := Nat.mul_div_le scope en.sszSize
@@ -209,7 +209,7 @@ theorem mul_nowrap (D : Descriptor) (hN : MerkleSeq.AllValid D) (j : Nat) (en : 
   unfold roundUp8
   omega
 
-/-- The u64 comparison of every no-wrap sum above is the walk's `Nat` comparison. -/
+/-- The u64 comparison of every sum below 2^64 is the walk's `Nat` comparison. -/
 theorem cmp_of_nowrap (a n e : Nat) (h : a + n < 2 ^ 64) : (e < (a + n) % 2 ^ 64) ↔ (e < a + n) :=
   DecodeBounds.cmp_nowrap a n e h
 

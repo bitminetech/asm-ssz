@@ -172,12 +172,12 @@ private theorem c_78 (s : RegisterMachine) (profile : DecodeProfile s) :
   ssz_decode32 (0x62b823#32) in s under profile
 
 private theorem c_7c (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_deserialize s 0x7c (.base (.scalar ⟨.auipc 5 0x1000, 4⟩)) := by
-  ssz_decode32 (0x1297#32) in s under profile
+    SszDecodeAt Image.ssz_deserialize s 0x7c (.base (.scalar ⟨.auipc 5 0x0, 4⟩)) := by
+  ssz_decode32 (0x297#32) in s under profile
 
 private theorem c_80 (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_deserialize s 0x80 (.base (.scalar ⟨.addi 5 5 0xfffffffffffffdf4, 4⟩)) := by
-  ssz_decode32 (0xdf428293#32) in s under profile
+    SszDecodeAt Image.ssz_deserialize s 0x80 (.base (.scalar ⟨.addi 5 5 0x19c, 4⟩)) := by
+  ssz_decode32 (0x19c28293#32) in s under profile
 
 private theorem c_84 (s : RegisterMachine) (profile : DecodeProfile s) :
     SszDecodeAt Image.ssz_deserialize s 0x84 (.base (.scalar ⟨.store .double 5 9 0x28, 4⟩)) := by
@@ -289,8 +289,8 @@ def ssz_deserialize_part0 : List (Nat × Op) := [
   (0x70, .base (.scalar ⟨.store .double 6 5 0x8, 4⟩)),
   (0x74, .base (.scalar ⟨.addi 6 0 0x40, 4⟩)),
   (0x78, .base (.scalar ⟨.store .double 6 5 0x10, 4⟩)),
-  (0x7c, .base (.scalar ⟨.auipc 5 0x1000, 4⟩)),
-  (0x80, .base (.scalar ⟨.addi 5 5 0xfffffffffffffdf4, 4⟩)),
+  (0x7c, .base (.scalar ⟨.auipc 5 0x0, 4⟩)),
+  (0x80, .base (.scalar ⟨.addi 5 5 0x19c, 4⟩)),
   (0x84, .base (.scalar ⟨.store .double 5 9 0x28, 4⟩)),
   (0x88, .base (.scalar ⟨.addi 22 0 0x0, 2⟩)),
   (0x8a, .base (.scalar ⟨.load .double 5 19 0x8, 4⟩)),

@@ -138,7 +138,7 @@ theorem pr_frame (A : Adm e m a) {w : Bool} (c : Nat) (hc : c + 16 ≤ 96) :
     exact frame_within A (by omega : c + 8 + 8 ≤ 192) hp
 
 /-- The ENTER events. -/
-theorem good_enter (A : Adm e m a) : GoodB e m a (enterTrace e.base 7200 e.state.sp 192) := by
+theorem good_enter (A : Adm e m a) : GoodB e m a (enterTrace e.base 2496 e.state.sp 192) := by
   have d := S0_dist A
   have fp : e.state.sp + (0 - BitVec.ofNat 64 192) = S0 e.state := (S0_eq' _).symm
   have pr0 := pr_frame (w := true) A 0 (by omega)
@@ -156,7 +156,7 @@ theorem good_enter (A : Adm e m a) : GoodB e m a (enterTrace e.base 7200 e.state
   · exact ownOk_pairEvent d (pr_frame A 80 (by omega))
 
 /-- The LEAVE events. -/
-theorem good_leave (A : Adm e m a) : GoodB e m a (leaveTrace e.base 7936 (S0 e.state) 192) := by
+theorem good_leave (A : Adm e m a) : GoodB e m a (leaveTrace e.base 3232 (S0 e.state) 192) := by
   have d := S0_dist A
   have pr0 := pr_frame (w := false) A 0 (by omega)
   rw [BitVec.add_zero] at pr0

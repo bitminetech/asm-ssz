@@ -10,8 +10,9 @@ Links of the encode walk (`Reference.EncodeWalk`):
 - the recursive result link: one call of `ssz_encode_value` is one `encStep` whose
   recursive calls are the walk one level down (`encWalk_succ`), branch by branch
   (`step_*`);
-- `EncodeComposes`: the walk gives the bytes of `Reference.encodeValue` whenever the
-  reference gives them, for every valid descriptor;
+- `EncodeComposes`: for every valid descriptor and every slot that holds a value, the
+  walk with its refusals (`encodeWalkC`) is `Reference.encodeValue`, an accepted value
+  has the bytes of the walk (`encodeWalk`), and the one refusal is `RANGE`;
 - the contract results of `ssz_encode_value`, `ssz_serialize` and
   `ssz_serialize_size` stated through the walk, given `EncodeComposes`
   (`result_iff_walk_*`).
@@ -66,35 +67,41 @@ theorem fields_passes (D : Descriptor) (child : EncChild) (n : TypeNode) (v : Na
     encFields D child n v out =
       encVarPass child v out.size (fieldRecs D n) (encFixedPass child v (fieldRecs D n) out) := rfl
 
+theorem encWalkC_succ (D : Descriptor) (m : Memory) (fuel i : Nat) (s : SlotRef) (out : ByteArray) :
+    encWalkC D m (fuel + 1) i s out = encStepC D m (encWalkC D m fuel) i s out := rfl
+
 /-! ## The composition statement -/
 
-/-- The walk gives the reference's bytes for every node of every valid descriptor and
-every slot whose value the reference encodes. -/
+/-- For every node of every valid descriptor and every slot that holds a value of it, the
+walk with its refusals is the reference, an accepted value has the walk's bytes, and a
+refusal is `RANGE`. -/
 def EncodeComposes : Prop :=
-  ∀ (m : Memory) (d i : Nat) (s : SlotRef) (bytes : ByteArray), DescriptorValid m d →
-    encodeValue (descriptorAt m d) m i s = .ok bytes → encodeWalk (descriptorAt m d) m i s = bytes
+  ∀ (m : Memory) (d i : Nat) (s : SlotRef), DescriptorValid m d → i < (descriptorAt m d).nodesCount →
+    (Contract.L0.slotValue (descriptorAt m d) m i s).isSome →
+    encodeWalkC (descriptorAt m d) m i s = encodeValue (descriptorAt m d) m i s ∧
+    (∀ bytes, encodeValue (descriptorAt m d) m i s = .ok bytes → encodeWalk (descriptorAt m d) m i s = bytes) ∧
+    (∀ c, encodeValue (descriptorAt m d) m i s = .error c → c = Status.RANGE)
 
 /-! ## Contract results through the walk -/
 
-/-- `ssz_encode_value`: status 0, `cursor.out` moved by the walk's length, and the
-walk's bytes at the old `cursor.out` when `ctx.write` is 1. -/
+/-- `ssz_encode_value`: on acceptance status 0, `cursor.out` moved by the walk's length,
+and the walk's bytes at the old `cursor.out` when `ctx.write` is 1; else the walk's refusal. -/
 theorem result_iff_walk_encodeValue (hc : EncodeComposes) (m : Memory) (a : Contract.EncodeValue.Args)
     (he : Contract.EncodeValue.entry m a) (status : Nat) (m' : Memory) :
     Contract.EncodeValue.spec.result m a status m' ↔
-      let bytes := encodeWalk (Contract.EncodeValue.D m a) m (Contract.EncodeValue.nodeIndex m a)
-        (Contract.EncodeValue.slotRef m a)
-      status = Status.OK ∧ HoldsU64 m' a.cursor (Contract.EncodeValue.out m a + bytes.size) ∧
-        (Contract.EncodeValue.writes m a = true → HoldsBytes m' (Contract.EncodeValue.out m a) bytes) := by
-  obtain ⟨⟨hdv, _⟩, _, _, _, _, _, _, _, _, _, ⟨bytes, hb, _⟩, _⟩ := he
-  have hw := hc m a.desc _ _ bytes hdv hb
+      match encodeWalkC (Contract.EncodeValue.D m a) m (Contract.EncodeValue.nodeIndex m a)
+          (Contract.EncodeValue.slotRef m a) with
+      | .ok bytes => status = Status.OK ∧ HoldsU64 m' a.cursor (Contract.EncodeValue.out m a + bytes.size) ∧
+          (Contract.EncodeValue.writes m a = true → HoldsBytes m' (Contract.EncodeValue.out m a) bytes)
+      | .error c => status = c := by
+  obtain ⟨⟨hdv, _⟩, _, _, _, hsv, _⟩ := he
+  have hw := (hc m a.desc _ _ hdv hsv.1 hsv.2.1).1
   show Contract.EncodeValue.result m a status m' ↔ _
   unfold Contract.EncodeValue.result
-  simp only [Contract.EncodeValue.D] at hw hb ⊢
+  simp only [Contract.EncodeValue.D] at hw ⊢
   rw [hw]
-  constructor
-  · rintro ⟨b', hb', h⟩
-    rw [hb] at hb'; cases hb'; exact h
-  · intro h; exact ⟨bytes, hb, h⟩
+  cases encodeValue (descriptorAt m a.desc) m (Contract.EncodeValue.nodeIndex m a)
+    (Contract.EncodeValue.slotRef m a) <;> exact Iff.rfl
 
 /-- The value slot of the L2 entries reads the caller's value. -/
 theorem slotValue_top (D : Descriptor) (m : Memory) (v : Nat) (hr : D.root < D.nodesCount) :
@@ -118,12 +125,12 @@ theorem scratchNeed_eq (m : Memory) (type : Nat) (hr : (descriptorAt m type).roo
     Contract.L2.scratchNeed m type = (nodeRec (descriptorAt m type) (descriptorAt m type).root).scratch := by
   simp [Contract.L2.scratchNeed, rootNode, Descriptor.node?, hr, nodeRec]
 
-/-- At the root, the walk's bytes are EthLib's encoding of the caller's value. -/
+/-- At the root, the walk with its refusals is the v0.1.0 encoding of the caller's value,
+or its refusal. -/
 theorem walk_top (hc : EncodeComposes) (m : Memory) (type value : Nat) (hdv : DescriptorValid m type)
-    (desc : Desc) (v : Value) (bytes : ByteArray)
-    (ht : Contract.L2.typedValue m type value = some (desc, v))
-    (hs : EthLib.Serialization.Ssz.serialize desc v = .ok bytes) :
-    encodeWalk (descriptorAt m type) m (descriptorAt m type).root (topSlot (descriptorAt m type) value) = bytes := by
+    (desc : Desc) (v : Value) (ht : Contract.L2.typedValue m type value = some (desc, v)) :
+    encodeWalkC (descriptorAt m type) m (descriptorAt m type).root (topSlot (descriptorAt m type) value) =
+      Ssz.Reference.serialize desc v := by
   unfold Contract.L2.typedValue at ht
   cases hd : (descriptorAt m type).rootDesc with
   | none => simp [hd] at ht
@@ -138,9 +145,17 @@ theorem walk_top (hc : EncodeComposes) (m : Memory) (type value : Nat) (hdv : De
       (topSlot (descriptorAt m type) value) = some w := by
     rw [slotValue_top _ _ _ hr]; exact hw
   have he := Ssz.Proofs.Reference.encode_composes _ m _ d w hd hsv
-  have hok : Ssz.Reference.serialize d w = .ok bytes := by
-    unfold Ssz.Reference.serialize; rw [hs]; rfl
-  exact hc m type _ _ bytes hdv (he.trans hok)
+  rw [(hc m type _ _ hdv hr (by rw [hsv]; rfl)).1, he]
+
+/-- The caller's typed value, from the entry's `TypedValue`. -/
+theorem typedValue_some (m : Memory) (type value : Nat) (h : Contract.L2.TypedValue m type value) :
+    ∃ desc v, Contract.L2.typedValue m type value = some (desc, v) := by
+  obtain ⟨hdv, v, hv⟩ := h
+  obtain ⟨desc, hd, _⟩ : ∃ desc, (descriptorAt m type).rootDesc = some desc ∧ desc.wellFormed = .ok () :=
+    hdv.2.2.2.2.2.2.2.2.2.2.1
+  refine ⟨desc, v, ?_⟩
+  unfold Contract.L2.typedValue valueOf
+  rw [hd, hv.2.2]; rfl
 
 /-- `ssz_serialize` through the walk. -/
 theorem result_iff_walk_serialize (hc : EncodeComposes) (m : Memory) (a : Contract.Serialize.Args)
@@ -152,28 +167,26 @@ theorem result_iff_walk_serialize (hc : EncodeComposes) (m : Memory) (a : Contra
           HoldsU64 m' (a.serialized + 8) 24 ∧ HoldsU64 m' (a.serialized + 16) bytes.size ∧
           HoldsBytes m' (a.serialized + 24) bytes
       | .error c => status = c := by
-  obtain ⟨⟨hdv, _⟩, ⟨desc, v, bytes, ht, hs, _⟩, _⟩ := he
+  obtain ⟨htv, _⟩ := he
+  have hdv := htv.1
+  obtain ⟨desc, v, ht⟩ := typedValue_some m a.type a.value htv
   have hr : (descriptorAt m a.type).root < (descriptorAt m a.type).nodesCount := hdv.2.2.2.2.2.2.2.1
-  have hw := walk_top hc m a.type a.value hdv desc v bytes ht hs
-  have href : Contract.Serialize.reference m a = .ok bytes := by
+  have hw := walk_top hc m a.type a.value hdv desc v ht
+  have href : Contract.Serialize.reference m a = Ssz.Reference.serialize desc v := by
     unfold Contract.Serialize.reference; rw [ht]
-    show withCodes (EthLib.Serialization.Ssz.serialize desc v) = _
-    rw [hs]; rfl
   show Contract.Serialize.result m a status m' ↔ _
   unfold Contract.Serialize.result serializeWalk
-  rw [scratchNeed_eq m a.type hr, hw]
+  rw [scratchNeed_eq m a.type hr, hw, href]
   by_cases h1 : scratchSize m a.scratch < (nodeRec (descriptorAt m a.type) (descriptorAt m a.type).root).scratch
   · simp only [h1, if_true]
   · simp only [h1, if_false]
-    by_cases h2 : Contract.Serialize.outSize m a < 24 + bytes.size
-    · simp only [h2, if_true]
-      constructor
-      · rintro ⟨b', hb', h⟩; rw [href] at hb'; cases hb'; simpa [h2] using h
-      · intro h; exact ⟨bytes, href, by simpa [h2] using h⟩
-    · simp only [h2, if_false]
-      constructor
-      · rintro ⟨b', hb', h⟩; rw [href] at hb'; cases hb'; simpa [h2] using h
-      · intro h; exact ⟨bytes, href, by simpa [h2] using h⟩
+    cases Ssz.Reference.serialize desc v with
+    | error c => exact Iff.rfl
+    | ok bytes =>
+      dsimp only
+      by_cases h2 : Contract.Serialize.outSize m a < 24 + bytes.size
+      · simp only [h2, if_true]
+      · simp only [h2, if_false]
 
 /-- `ssz_serialize_size` through the walk. -/
 theorem result_iff_walk_serializeSize (hc : EncodeComposes) (m : Memory) (a : Contract.SerializeSize.Args)
@@ -182,21 +195,20 @@ theorem result_iff_walk_serializeSize (hc : EncodeComposes) (m : Memory) (a : Co
       match serializeSizeWalk (descriptorAt m a.type) m a.value (scratchSize m a.scratch) with
       | .ok n => status = Status.OK ∧ HoldsU64 m' a.size n
       | .error c => status = c := by
-  obtain ⟨⟨hdv, _⟩, ⟨desc, v, bytes, ht, hs, _⟩, _⟩ := he
+  obtain ⟨htv, _⟩ := he
+  have hdv := htv.1
+  obtain ⟨desc, v, ht⟩ := typedValue_some m a.type a.value htv
   have hr : (descriptorAt m a.type).root < (descriptorAt m a.type).nodesCount := hdv.2.2.2.2.2.2.2.1
-  have hw := walk_top hc m a.type a.value hdv desc v bytes ht hs
-  have href : Contract.SerializeSize.reference m a = .ok (24 + bytes.size) := by
+  have hw := walk_top hc m a.type a.value hdv desc v ht
+  have href : Contract.SerializeSize.reference m a = Ssz.Reference.serializeSize desc v := by
     unfold Contract.SerializeSize.reference; rw [ht]
-    show Except.map _ (withCodes (EthLib.Serialization.Ssz.serialize desc v)) = _
-    rw [hs]; rfl
   show Contract.SerializeSize.result m a status m' ↔ _
   unfold Contract.SerializeSize.result serializeSizeWalk
-  rw [scratchNeed_eq m a.type hr, hw]
+  rw [scratchNeed_eq m a.type hr, hw, href]
+  unfold Ssz.Reference.serializeSize
   by_cases h1 : scratchSize m a.scratch < (nodeRec (descriptorAt m a.type) (descriptorAt m a.type).root).scratch
   · simp only [h1, if_true]
   · simp only [h1, if_false]
-    constructor
-    · rintro ⟨n, hn, h⟩; rw [href] at hn; cases hn; exact h
-    · intro h; exact ⟨_, href, h⟩
+    cases Ssz.Reference.serialize desc v <;> exact Iff.rfl
 
 end Ssz.Proofs.Reference.EncodeWalk

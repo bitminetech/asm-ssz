@@ -82,8 +82,8 @@ theorem copy_dec (he : entry m a) (A : Adm e m a) {c : Nat} {r n : BitVec 5} (cc
       (writes m a = true → ∀ j, j < k → v.mem.read8 (BitVec.ofNat 64 (dst + j)) = m (BitVec.ofNat 64 (src + j))) ∧
       (∀ p, (writes m a = true → ∀ j, j < k → p ≠ BitVec.ofNat 64 (dst + j)) → v.mem.read8 p = u.mem.read8 p) ∧
       (∀ j : BitVec 5, j ≠ 14#5 → j ≠ 15#5 → j ≠ 16#5 → j ≠ 17#5 → v.readReg64 (.gpr j) = u.readReg64 (.gpr j)) := by
-  have e63 : endAddr m a ≤ 2 ^ 63 := by
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he; exact h
+  have e63 : endAddr m a ≤ 2 ^ 56 := by
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he; exact h
   obtain ⟨rX, vX, _⟩ := ctxw he A core.ctx
   have hiff := wv_ne_iff he (m := m) (a := a)
   have srcj : ∀ j, j < k → RdV m a (BitVec.ofNat 64 (src + j)) := fun j hj =>

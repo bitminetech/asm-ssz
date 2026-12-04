@@ -154,13 +154,13 @@ theorem admissible : (Sub.machineAt (spec.stackBound .x86_64)).admissible env m 
     intro p hp
     rw [stack_nat] at hp
     refine ⟨fun c => ?_, fun r => ?_, fun w => ?_⟩
-    · have ts : textSize = 0x2918 := rfl
+    · have ts : textSize = 0x2990 := rfl
       rcases code_nat p c with c | c <;> omega
     · have := data_range p (Or.inl r); omega
     · have := data_range p (Or.inr w); omega
   case dataApart =>
     intro p hp c
-    have ts : textSize = 0x2918 := rfl
+    have ts : textSize = 0x2990 := rfl
     have c := code_nat p c
     have := data_range p (Or.inr hp)
     rcases c with c | c <;> omega

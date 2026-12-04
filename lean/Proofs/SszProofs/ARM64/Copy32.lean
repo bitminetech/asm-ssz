@@ -196,7 +196,7 @@ theorem copy32_run {base sha : BitVec 64} {o : Nat} {rs rd : BitVec 5} {t : Stat
       (∀ j : BitVec 5, j ≠ 16#5 → j ≠ 17#5 → (copyState t rs rd).readReg64 (.gpr j) = t.readReg64 (.gpr j)) := by
   generalize hsrc : t.readReg64 (.gpr rs) = src at readable apart
   generalize hdst : t.readReg64 (.gpr rd) = dst at writable apart
-  have ts : textBytes = 10416 := rfl
+  have ts : textBytes = 10480 := rfl
   have inT := code.inText
   have al4 := code.aligned
   have rc : ∀ c, c + 8 ≤ 32 → t.mem.canRead (src + BitVec.ofNat 64 c) 8 = true := fun c hc =>

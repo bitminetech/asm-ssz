@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_build_proof.Inv
 
-/-! `ssz_build_proof`: the state at label 30 (offset 0x192a), the start of each pass (`At30`),
+/-! `ssz_build_proof`: the state at label 30 (offset 0x91a), the start of each pass (`At30`),
 and the run from the entry to label 30 of pass 0 (`start`) when the index is at least 2 and
 the scratch check passes. -/
 
@@ -25,7 +25,7 @@ local notation "ofN" => BitVec.ofNat 64
 
 /-- The state at label 30, the start of pass `P`. -/
 structure At30 (b : Nat) (e : Env) (m : Bytes) (a : Args) (P : Nat) (u : CPU) : Prop where
-  pc : u.pc = e.base + ofN 0x192a
+  pc : u.pc = e.base + ofN 0x91a
   r2 : u.reg 2 = sp1 e
   r9 : u.reg 9 = ofN (a.scratch + 96)
   r19 : u.reg 19 = ofN a.value
@@ -124,7 +124,7 @@ theorem m0_scr (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 144 ≤ scr m a)
   rw [Ssz.RISCV64.ContractBridge.u64At_read64 _ (writes e.cpu.mem (W0 e m a)) (fun _ => rfl)]
   unfold W0
   rw [Ssz.RISCV64.Mem.writes_append, Ssz.RISCV64.Mem.writes_read64_outside _ _ _ (fun w hw j hj => ?_),
-    Ssz.RISCV64.Mem.writes_append, ← hx, ssz_serialize_size.read64_entry _ _ i hi apart]
+    Ssz.RISCV64.Mem.writes_append, ← hx, ssz_hash_tree_root.read64_entry _ _ i hi apart]
   simp only [List.mem_singleton] at hw
   subst hw
   refine ssz_hash_tree_root.sep8 (InScr a) (Machine.stack b e) hin

@@ -41,22 +41,22 @@ theorem node_safe {j : Nat} (hj : j < (D m a).nodesCount) (k : Nat) (hk : k + 8 
 
 /-- 2001: `SCOPE` to label 280, then the exit. -/
 theorem c_refuse {SB : Bytes → Args → Nat} {u : Cpu} {n : Nat} (hr : Reach e m a u n) (hn : n + 14 ≤ SB m a)
-    (hf : Fr e a u) (pc : u.rip = pcOf dv e.link 2001) (hk : KeepM e m a u.mem)
+    (hf : Fr e a u) (pc : u.rip = pcOf dv e.link 2028) (hk : KeepM e m a u.mem)
     (hwk : walk m a = .error Ssz.Status.SCOPE) : Fin SB e m a := by
   have ds := h.dsp
   have st1 := Ssz.X86_64.ssz_get_generalized_index.movImmD_step u hf.live .rax 0x2#64 5
-  have p1 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 2001 i2001 i2001_l u pc
+  have p1 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 2028 i2028 i2028_l u pc
     hf.live hf.text rfl rfl (by
-      rw [show accessOf i2001 u = _ from accessOf_movImmD u 5 0x2#64]; exact safeAcc_nil _ _)
+      rw [show accessOf i2028 u = _ from accessOf_movImmD u 5 0x2#64]; exact safeAcc_nil _ _)
     (by rw [hf.rsp]; exact ds)
-  generalize hs1 : X86.step i2001 u = s1 at p1 st1
+  generalize hs1 : X86.step i2028 u = s1 at p1 st1
   have l1 : s1.ms = none := by rw [st1]; exact hf.live
-  have r1 : s1.rip = pcOf dv e.link 2006 := by rw [st1]; show u.rip + _ = _; rw [pc, pcOf_next]
+  have r1 : s1.rip = pcOf dv e.link 2033 := by rw [st1]; show u.rip + _ = _; rw [pc, pcOf_next]
   have sp1 : s1.regs.get .rsp = SP e := by rw [st1]; simp [Regs.get_set_ne, hf.rsp]
   have f1 : Fr e a s1 := ⟨l1, by rw [st1]; exact hf.text, by rw [st1]; exact hf.df, sp1,
     by rw [st1]; simp [Regs.get_set_ne, hf.r13], by rw [st1]; exact hf.saved, by rw [st1]; exact hf.pos0,
     by rw [st1]; exact hf.next0⟩
-  have pj := jmp_piece (m := m) (a := a) 2006 0x60#64 2 i2006_l 2104 (by decide) (by rw [offset_eq]; rfl)
+  have pj := jmp_piece (m := m) (a := a) 2033 0x60#64 2 i2033_l 2131 (by decide) (by rw [offset_eq]; rfl)
     s1 r1 l1 f1.text (by rw [sp1]; exact ds) h.adm.valid
   have R := (hr.append p1).append pj
   have hk1 : KeepM e m a s1.mem := by rw [st1]; exact hk

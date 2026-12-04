@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_subtree_root.Loop
 
-/-! `ssz_subtree_root`: the closing loop state `AtC` (label 41, offset 0x1520), the exit of the
+/-! `ssz_subtree_root`: the closing loop state `AtC` (label 41, offset 0x510), the exit of the
 leaf loop into it (`exitLoop`), the bit test of a closing step (`closeTest`) and its last two
 instructions (`closePost`). -/
 
@@ -31,7 +31,7 @@ variable {b : Nat} {e : Env} {m : Bytes} {a : Args}
 /-- The state at the head of the closing loop. -/
 structure AtC (b : Nat) (e : Env) (m : Bytes) (a : Args) (F1 : Frontier) (c0 : Bool × ByteArray) (j : Nat)
     (pend : Bool) (u : CPU) : Prop where
-  pc : u.pc = e.base + ofN 0x1520
+  pc : u.pc = e.base + ofN 0x510
   regs : Regs9 e m a u
   j24 : u.reg 24 = ofN j
   mem : MemOk b e m a u.mem
@@ -48,10 +48,10 @@ theorem exitLoop (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hlt : l
   have big : 128 ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
   have hf : ∀ ad k, Q b e m a (.fetch ad k) := fun ad k => Footprint.ok_fetch ad k
   have hmm := mm_lt ent
-  have st0 : St Tr e.base u 0x14b0 [] (regsOf (cv e m a ++ [(24, ofN (mm m a))])) u :=
+  have st0 : St Tr e.base u 0x4a0 [] (regsOf (cv e m a ++ [(24, ofN (mm m a))])) u :=
     stOf h.pc (cvk_holds h.regs h.k24)
-  have B : RQ Tr e.base u (Q b e m a) 0x14b0 [] (regsOf (cv e m a ++ [(24, ofN (mm m a))])) 0x151c []
-      (regsOf (cv e m a ++ [(24, ofN (mm m a))])) [.fetch (e.base + ofN 0x14b0) 4] 1 :=
+  have B : RQ Tr e.base u (Q b e m a) 0x4a0 [] (regsOf (cv e m a ++ [(24, ofN (mm m a))])) 0x50c []
+      (regsOf (cv e m a ++ [(24, ofN (mm m a))])) [.fetch (e.base + ofN 0x4a0) 4] 1 :=
     q1 hf (brT (c := .geu) (vx := ofN (mm m a)) (vy := ofN (mm m a)) at_a0 (by imgS) (by decide) rfl rfl
       (by rw [tk_geu hmm hmm]; exact decide_eq_true (Nat.le_refl _)) (by decide))
   have C := (B.trans (q2 hf (storeZ at_10c (by imgS) (by decide) rfl (loc_al adm.spAligned big 0x8 (by decide) (by decide))
@@ -73,12 +73,12 @@ def viewX (e : Env) (m : Bytes) (a : Args) (j : Nat) : Regs :=
   regsOf ((6, Alu.eval .srl (ofN (mm m a)) (ofN j) &&& 0x1) :: cv e m a ++ [(24, ofN j)])
 
 theorem closeTest (ent : entry m a) {u : CPU} {j : Nat} (hj : j < dp m a) :
-    ∃ A, RQ Tr e.base u (Q b e m a) 0x1520 [] (regsOf (cv e m a ++ [(24, ofN j)])) 0x152c []
+    ∃ A, RQ Tr e.base u (Q b e m a) 0x510 [] (regsOf (cv e m a ++ [(24, ofN j)])) 0x51c []
       (viewX e m a j) A 3 := by
   have hf : ∀ ad k, Q b e m a (.fetch ad k) := fun ad k => Footprint.ok_fetch ad k
   have d64 := depth_le64 ent
-  have B : RQ Tr e.base u (Q b e m a) 0x1520 [] (regsOf (cv e m a ++ [(24, ofN j)])) 0x1524 []
-      (regsOf (cv e m a ++ [(24, ofN j)])) [.fetch (e.base + ofN 0x1520) 4] 1 :=
+  have B : RQ Tr e.base u (Q b e m a) 0x510 [] (regsOf (cv e m a ++ [(24, ofN j)])) 0x514 []
+      (regsOf (cv e m a ++ [(24, ofN j)])) [.fetch (e.base + ofN 0x510) 4] 1 :=
     q1 hf (brF (c := .geu) (vx := ofN j) (vy := ofN (dp m a)) at_110 (by imgS) (by decide) rfl rfl
       (by rw [tk_geu (by omega) (by omega)]; exact decide_eq_false (by omega)))
   have C := (B.trans (q1 hf (aluR at_114 (by imgS) (by decide) rfl (by decide) rfl rfl))).trans

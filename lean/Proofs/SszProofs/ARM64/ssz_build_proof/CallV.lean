@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_build_proof.VSlot
 import SszProofs.ARM64.ssz_hash_tree_root.CallV
 
 /-!
-`ssz_build_proof`: the BL to `ssz_value_level` (7436) of any pass and the whole callee,
+`ssz_build_proof`: the BL to `ssz_value_level` (2732) of any pass and the whole callee,
 from its `equal` and `BuildProofCall.valueLevel_call`.
 -/
 
@@ -11,7 +11,7 @@ namespace Ssz.ARM64.ssz_build_proof
 open Arm64 Ssz.ARM64 Crypto.ARM64.Imported Ssz.ARM64.MerkleRec Ssz.ARM64.Contract Ssz.ARM64.Bridge
 open Ssz.Contract Ssz.Contract.BuildProof Ssz.Layout Ssz.Contract.L2 Ssz.Proofs.Reference.CallSite
   Ssz.Proofs.Reference.Frame
-open Ssz.ARM64.ssz_hash_tree_root (ofNat_add64 name4832 vl_args vl_fit vl_len)
+open Ssz.ARM64.ssz_hash_tree_root (ofNat_add64 name128 vl_args vl_fit vl_len)
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 8000000
@@ -19,7 +19,7 @@ set_option maxHeartbeats 8000000
 /-- The facts after the call of `ssz_value_level`. -/
 structure VOut (e : Env) (m : Bytes) (a : Args) (u f : State) (evs : List Event) : Prop where
   ctx : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) f
-  pc : f.pc = e.base + BitVec.ofNat 64 7440
+  pc : f.pc = e.base + BitVec.ofNat 64 2736
   sp : f.sp = S0 e.state
   regs : ∀ j : BitVec 5, Kept j → f.readReg64 (.gpr j) = u.readReg64 (.gpr j)
   good : GoodB e m a (mkEvent e.sha (.bl 0xfffffffffffff5d4#64) u :: evs)
@@ -53,7 +53,7 @@ theorem call_v (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch
   have nd := node_in he
   have dfit := (dfacts he).2.1
   have spu : u.sp = e.state.sp - BitVec.ofNat 64 192 := by rw [vi.sp, S0_eq]
-  have pcT : u.pc + 0xfffffffffffff5d4#64 = e.base + BitVec.ofNat 64 4832 := by rw [vi.pc]; bv_omega
+  have pcT : u.pc + 0xfffffffffffff5d4#64 = e.base + BitVec.ofNat 64 128 := by rw [vi.pc]; bv_omega
   have keepT : Ssz.ARM64.ssz_verify_merkle_proof.Keep e.state.mem u.mem := (enter_keep _).trans c.keep
   have x0 : u.readReg64 (.gpr 0#5) = BitVec.ofNat 64 (BuildProofCall.vlArgs m a (slotN e.state)).ctx := by
     rw [vi.x0, cA, reg3 A, show ((0x060#12 : BitVec 12).zeroExtend 64) = BitVec.ofNat 64 96 from rfl, ofNat_add64]; rfl
@@ -69,7 +69,7 @@ theorem call_v (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch
     intro p hp
     rw [hz] at hp
     unfold Ssz.Layout.Within at hp ⊢
-    have tb : textBytes = 10416 := rfl
+    have tb : textBytes = 10480 := rfl
     have := A.placed.1
     omega
   have admC : ssz_value_level.machine.admissible (calleeEnv e.base e.sha (.bl 0xfffffffffffff5d4#64) u 0)
@@ -95,7 +95,7 @@ theorem call_v (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch
     omega
   have inner : Inner (calleeEnv e.base e.sha (.bl 0xfffffffffffff5d4#64) u 0) e :=
     ⟨rfl, rfl, fun p hp => (cstack p hp).elim⟩
-  obtain ⟨f, evs, sg, cf, fpc, fsp, fregs, G, unch⟩ := hstep_lcall (ret := ret) c vi.pc (by decide) i7436
+  obtain ⟨f, evs, sg, cf, fpc, fsp, fregs, G, unch⟩ := hstep_lcall (ret := ret) c vi.pc (by decide) i2732
     (fun j hj => by
       simp only [F18, beq_iff_eq] at hj
       exact Or.inl hj) admC callee
@@ -117,7 +117,7 @@ theorem call_v (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch
       · rw [spu]
         have h192 : (e.state.sp - (e.state.sp - BitVec.ofNat 64 192)).toNat = 192 := by bv_omega
         rw [h192]; omega
-      · rw [pcT, name_at 4832 _ name4832 (local_ne_sha (by decide) A.placed)]; simp [spec]
+      · rw [pcT, name_at 128 _ name128 (local_ne_sha (by decide) A.placed)]; simp [spec]
     have gc : GoodB e m a evs := by
       refine Good.of_calleeI (k := 192) (Bc := 0) inner (fun p hp => G.reads p hp) (fun p hp => G.writes p hp)
         gC gS ?_ ?_ (fun c hc => hc) r.1 (by rw [callee_sp, spu]) hroom (by omega)

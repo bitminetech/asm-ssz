@@ -202,7 +202,7 @@ theorem jointPub (hr : RootPubStep) (hs : SubPubStep) (hl : LeafPubStep) : ∀ n
 /-! ## The contracts' `PublicTrace` -/
 
 theorem publicTrace_root_of (q : ∀ n, QP n) :
-    LevelRoot.spec.PublicTrace (machine LevelRoot.spec 5760 rootArgs) := by
+    LevelRoot.spec.PublicTrace (machine LevelRoot.spec 1056 rootArgs) := by
   intro e₁ e₂ m₁ m₂ a f₁ f₂ r₁ r₂ he₁ he₂ adm₁ adm₂ pub agree x₁ x₂
   obtain ⟨evs₁, w₁, rfl⟩ := x₁
   obtain ⟨evs₂, w₂, rfl⟩ := x₂
@@ -212,7 +212,7 @@ theorem publicTrace_root_of (q : ∀ n, QP n) :
   exact project_same pub h
 
 theorem publicTrace_sub_of (q : ∀ n, QP n) :
-    SubtreeRoot.spec.PublicTrace (machine SubtreeRoot.spec 5920 subArgs) := by
+    SubtreeRoot.spec.PublicTrace (machine SubtreeRoot.spec 1216 subArgs) := by
   intro e₁ e₂ m₁ m₂ a f₁ f₂ r₁ r₂ he₁ he₂ adm₁ adm₂ pub agree x₁ x₂
   obtain ⟨evs₁, w₁, rfl⟩ := x₁
   obtain ⟨evs₂, w₂, rfl⟩ := x₂
@@ -222,7 +222,7 @@ theorem publicTrace_sub_of (q : ∀ n, QP n) :
   exact project_same pub h
 
 theorem publicTrace_leaf_of (q : ∀ n, QP n) :
-    LevelLeaf.spec.PublicTrace (machine LevelLeaf.spec 5536 leafArgs) := by
+    LevelLeaf.spec.PublicTrace (machine LevelLeaf.spec 832 leafArgs) := by
   intro e₁ e₂ m₁ m₂ a f₁ f₂ r₁ r₂ he₁ he₂ adm₁ adm₂ pub agree x₁ x₂
   obtain ⟨evs₁, w₁, rfl⟩ := x₁
   obtain ⟨evs₂, w₂, rfl⟩ := x₂

@@ -22,7 +22,7 @@ variable {e : Env} {m : Bytes} {a : Args}
 abbrev Adm (e : Env) (m : Bytes) (a : Args) : Prop :=
   Admissible 0 (argList a) (levelStack m a) (readable m a) (writable m a) e m
 
-theorem in_frame (A : Adm e m a) (he : entry m a) {p : BitVec 64} (h : (p - S0 e.state).toNat < 144) :
+theorem in_frame (A : Adm e m a) (he : EntryK m a) {p : BitVec 64} (h : (p - S0 e.state).toNat < 144) :
     Contract.stack e p := by
   have h1 := stack144 he
   have h2 := A.stackRoom
@@ -30,14 +30,14 @@ theorem in_frame (A : Adm e m a) (he : entry m a) {p : BitVec 64} (h : (p - S0 e
   unfold S0 at h
   bv_omega
 
-theorem frame_k (A : Adm e m a) (he : entry m a) {k : Nat} (hk : k < 144) :
+theorem frame_k (A : Adm e m a) (he : EntryK m a) {k : Nat} (hk : k < 144) :
     Contract.stack e (e.state.sp + (0 - BitVec.ofNat 64 144) + BitVec.ofNat 64 k) := by
   apply in_frame A he
   have : e.state.sp + (0 - BitVec.ofNat 64 144) + BitVec.ofNat 64 k - S0 e.state = BitVec.ofNat 64 k := by
     unfold S0; bv_omega
   rw [this, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; exact hk
 
-theorem within_frame (A : Adm e m a) (he : entry m a) {c : Nat} (hc : c + 8 ≤ 144) {p : BitVec 64}
+theorem within_frame (A : Adm e m a) (he : EntryK m a) {c : Nat} (hc : c + 8 ≤ 144) {p : BitVec 64}
     (h : Within (S0 e.state + BitVec.ofNat 64 c) 8 p) : Contract.stack e p := by
   apply in_frame A he
   unfold Within at h
@@ -45,19 +45,19 @@ theorem within_frame (A : Adm e m a) (he : entry m a) {c : Nat} (hc : c + 8 ≤ 
   rw [this] at h
   bv_omega
 
-theorem ready (A : Adm e m a) (he : entry m a) : EnterReady e.base e.sha 0 144 e.state :=
+theorem ready (A : Adm e m a) (he : EntryK m a) : EnterReady e.base e.sha 3632 144 e.state :=
   ⟨A.linked, A.running, A.pc, A.spAligned, by decide, by decide, Nat.le_trans (stack144 he) A.stackRoom,
     fun k hk => (A.stackPerm _ (frame_k A he (by omega))).2⟩
 
-theorem low0 (A : Adm e m a) (he : entry m a) : (e.state.sp - S0 e.state).toNat ≤ levelStack m a := by
+theorem low0 (A : Adm e m a) (he : EntryK m a) : (e.state.sp - S0 e.state).toNat ≤ levelStack m a := by
   have h1 := stack144 he
   have h2 := A.stackRoom
   have : e.state.sp - S0 e.state = BitVec.ofNat 64 144 := by unfold S0; bv_omega
   rw [this]; exact h1
 
-theorem good_enter (A : Adm e m a) (he : entry m a) :
+theorem good_enter (A : Adm e m a) (he : EntryK m a) :
     Good e (readable m a) (writable m a) ["ssz_encode_value"] (levelStack m a)
-      (enterTrace e.base 0 e.state.sp 144) := by
+      (enterTrace e.base 3632 e.state.sp 144) := by
   apply good_of_own
   have fr : ∀ c, c + 16 ≤ 96 → ∀ p, Within (S0 e.state + BitVec.ofNat 64 c) 8 p ∨
       Within (S0 e.state + BitVec.ofNat 64 c + 8#64) 8 p → Contract.stack e p := by
@@ -76,9 +76,9 @@ theorem good_enter (A : Adm e m a) (he : entry m a) :
   · exact ownOk_pairEvent l0 fun p hp => Or.inl (fr 64 (by omega) p hp)
   · exact ownOk_pairEvent l0 fun p hp => Or.inl (fr 80 (by omega) p hp)
 
-theorem good_tail (A : Adm e m a) (he : entry m a) :
+theorem good_tail (A : Adm e m a) (he : EntryK m a) :
     Good e (readable m a) (writable m a) ["ssz_encode_value"] (levelStack m a)
-      (pev e.base 888 (S0 e.state) :: leaveTrace e.base 892 (S0 e.state) 144) := by
+      (pev e.base 4560 (S0 e.state) :: pev e.base 4564 (S0 e.state) :: leaveTrace e.base 4580 (S0 e.state) 144) := by
   apply good_of_own
   have fr : ∀ c, c + 16 ≤ 96 → ∀ p, Within (S0 e.state + BitVec.ofNat 64 c) 8 p ∨
       Within (S0 e.state + BitVec.ofNat 64 c + 8#64) 8 p → Contract.stack e p := by
@@ -89,7 +89,7 @@ theorem good_tail (A : Adm e m a) (he : entry m a) :
       rw [this] at hp; exact within_frame A he (by omega) hp
   have l0 := low0 A he
   simp only [leaveTrace, pev, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
-  refine ⟨ownOk_plainEvent l0, ?_, ?_, ?_, ?_, ?_, ?_, ownOk_plainEvent ?_⟩
+  refine ⟨ownOk_plainEvent l0, ownOk_plainEvent l0, ?_, ?_, ?_, ?_, ?_, ?_, ownOk_plainEvent ?_⟩
   · exact ownOk_pairEvent l0 fun p hp => Or.inl (fr 80 (by omega) p hp)
   · exact ownOk_pairEvent l0 fun p hp => Or.inl (fr 64 (by omega) p hp)
   · exact ownOk_pairEvent l0 fun p hp => Or.inl (fr 48 (by omega) p hp)
@@ -99,13 +99,13 @@ theorem good_tail (A : Adm e m a) (he : entry m a) :
   · have : e.state.sp - (S0 e.state + BitVec.ofNat 64 144) = 0#64 := by unfold S0; bv_omega
     rw [this]; exact Nat.zero_le _
 
-theorem walk_eq (he : entry m a) :
+theorem walk_eq (he : EntryK m a) :
     Ssz.Reference.encodeWalk (D m a) m (nodeIndex m a) (slotRef m a) = wb m a := by
   unfold Ssz.Reference.encodeWalk
   rw [Ssz.Proofs.Reference.CallSite.EncodeChild.valueFuel_eq]; rfl
 
 /-- `EqualAt` of the induction contract from the state at label 90. -/
-theorem equalAt_of_done (he : entry m a) (adm : bmachine.admissible e m a)
+theorem equalAt_of_done (he : EntryK m a) (adm : bmachine.admissible e m a)
     (d : ∃ u evs, Done e m a u evs) : EqualAt bspec stepBound bmachine e m a := by
   have A : Adm e m a := adm
   obtain ⟨u, evs, D⟩ := d
@@ -123,8 +123,8 @@ theorem equalAt_of_done (he : entry m a) (adm : bmachine.admissible e m a)
   obtain ⟨fin, tw, fmem, fsp, fpc, fregs, f18, f0⟩ := tail D.ctx D.pc (by decide) rfl frameOut frameRd al
   have seg0 := (enter (ret := ret e) (W := Wset e (writable m a)) (ready A he)).1
   have walk := seg0.walk (D.seg.walk tw)
-  generalize hT : enterTrace e.base 0 e.state.sp 144 ++
-    (evs ++ pev e.base 888 (S0 e.state) :: leaveTrace e.base 892 (S0 e.state) 144) = T at walk
+  generalize hT : enterTrace e.base 3632 e.state.sp 144 ++
+    (evs ++ pev e.base 4560 (S0 e.state) :: pev e.base 4564 (S0 e.state) :: leaveTrace e.base 4580 (S0 e.state) 144) = T at walk
   have gT : Good e (readable m a) (writable m a) ["ssz_encode_value"] (levelStack m a) T := by
     rw [← hT]; exact (good_enter A he).append (D.good.append (good_tail A he))
   have hlen : T.length ≤ stepBound m a := by

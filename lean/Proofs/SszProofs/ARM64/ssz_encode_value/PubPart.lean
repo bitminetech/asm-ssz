@@ -20,45 +20,45 @@ set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
 def l30Tr (base sp : BitVec 64) (r : Nat) : List Event :=
-  [aev base 184 sp false (BitVec.ofNat 64 r + 0#64), pev base 188 sp,
-    aev base 192 sp false (BitVec.ofNat 64 r + 8#64), pev base 196 sp, pev base 200 sp]
+  [aev base 3824 sp false (BitVec.ofNat 64 r + 0#64), pev base 3828 sp,
+    aev base 3832 sp false (BitVec.ofNat 64 r + 8#64), pev base 3836 sp, pev base 3840 sp]
 
-def partCTr (base sp : BitVec 64) (r : Nat) : List Event := l30Tr base sp r ++ [pev base 204 sp, pev base 208 sp]
+def partCTr (base sp : BitVec 64) (r : Nat) : List Event := l30Tr base sp r ++ [pev base 3844 sp, pev base 3848 sp]
 
 def partBTr (base sp : BitVec 64) (a : Args) (r src : Nat) (O : BitVec 64) (n : Nat) (wr : BitVec 64) : List Event :=
-  l30Tr base sp r ++ ([pev base 212 sp, pev base 216 sp] ++
-    ([pev base 220 sp, pev base 224 sp] ++ copyTr base 228 sp (Kc a) (Xc a) (BitVec.ofNat 64 src) O n wr ++
-      [pev base 268 sp]))
+  l30Tr base sp r ++ ([pev base 3852 sp, pev base 3856 sp] ++
+    ([pev base 3860 sp, pev base 3864 sp] ++ copyTr base 3868 sp (Kc a) (Xc a) (BitVec.ofNat 64 src) O n wr ++
+      [pev base 3908 sp]))
 
 def partLTr (base sp : BitVec 64) (r : Nat) : List Event :=
-  l30Tr base sp r ++ ([pev base 212 sp, pev base 216 sp] ++ [pev base 272 sp, pev base 276 sp])
+  l30Tr base sp r ++ ([pev base 3852 sp, pev base 3856 sp] ++ [pev base 3912 sp, pev base 3916 sp])
 
 def partETr (base sp : BitVec 64) (a : Args) (r : Nat) : List Event :=
-  l30Tr base sp r ++ ([pev base 212 sp, pev base 216 sp] ++ ([pev base 272 sp, pev base 276 sp] ++
-    [aev base 400 sp false (BitVec.ofNat 64 a.node + 16#64), aev base 404 sp false (Xc a + 0#64),
-      pev base 408 sp, pev base 412 sp, pev base 416 sp]))
+  l30Tr base sp r ++ ([pev base 3852 sp, pev base 3856 sp] ++ ([pev base 3912 sp, pev base 3916 sp] ++
+    [aev base 4040 sp false (BitVec.ofNat 64 a.node + 16#64), aev base 4044 sp false (Xc a + 0#64),
+      pev base 4048 sp, pev base 4052 sp, pev base 4056 sp]))
 
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
 /-- Label 30 by kind, with exact events. -/
 theorem part_x (he : entry m a) (A : Adm e m a)
-    {r b : Nat} {u : State} {evs : List Event} (h : AtW e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 184)
+    {r b : Nat} {u : State} {evs : List Event} (h : AtW e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 3824)
     (x22 : u.readReg64 (.gpr 22#5) = BitVec.ofNat 64 r) (x23 : u.readReg64 (.gpr 23#5) = BitVec.ofNat 64 b)
     (x24 : u.readReg64 (.gpr 24#5) = BitVec.ofNat 64 (nd m a).kind)
-    (hrb : PartAt (slotRef m a) (nd m a) r b) (hm : u.mem = (T0 e).mem) :
+    (hrb : PartAt (slotRef m a) (nd m a) r b) (hm : u.mem = M1 e m a) :
     ((nd m a).kind = kindContainer → ∃ u', AtW e m a u' (evs ++ partCTr e.base (T0 e).sp r) ∧
-      u'.pc = e.base + BitVec.ofNat 64 420 ∧
+      u'.pc = e.base + BitVec.ofNat 64 4060 ∧
       u'.readReg64 (.gpr 22#5) = BitVec.ofNat 64 (b + partOffset m r) ∧ u'.mem = (T0 e).mem) ∧
     ((nd m a).kind = kindByteList → ∃ u', DoneW e m a u' (evs ++ partBTr e.base (T0 e).sp a r
       (b + partOffset m r) (Oc m a) (partCount m r) (wrc m a))) ∧
     ((nd m a).kind = kindBitList → ∃ u', AtW e m a u' (evs ++ partLTr e.base (T0 e).sp r) ∧
-      u'.pc = e.base + BitVec.ofNat 64 280 ∧
+      u'.pc = e.base + BitVec.ofNat 64 3920 ∧
       u'.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (partCount m r) ∧
       u'.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (b + partOffset m r) ∧ u'.mem = (T0 e).mem) ∧
     ((nd m a).kind ≠ kindContainer → (nd m a).kind ≠ kindByteList → (nd m a).kind ≠ kindBitList →
       ∃ u', AtW e m a u' (evs ++ partETr e.base (T0 e).sp a r) ∧
-      u'.pc = e.base + BitVec.ofNat 64 664 ∧
+      u'.pc = e.base + BitVec.ofNat 64 4320 ∧
       u'.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr (nd m a).element) ∧
       u'.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (partCount m r) ∧
       u'.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (b + partOffset m r) ∧ u'.mem = (T0 e).mem) := by
@@ -87,14 +87,14 @@ theorem part_x (he : entry m a) (A : Adm e m a)
   all_goals have n9 : u.readReg64 (.gpr 24#5) ≠ 9#64 := by rw [x24]; exact lt64 _ n_lt_k 9 hc' (by decide)
   all_goals rw [if_neg n9] at pc1
   all_goals obtain ⟨u2, s2, c2, t2⟩ := at212 (ret := ret e) c1 pc1
-  · have pc2 : u2.pc = e.base + BitVec.ofNat 64 220 := by
+  · have pc2 : u2.pc = e.base + BitVec.ofNat 64 3860 := by
       have := t2.pc; rwa [if_pos (by rw [k1, h4]; rfl)] at this
     obtain ⟨sf, sr⟩ := span_rdv (Ssz.Proofs.Reference.CallSite.EncodeChild.part_byteList (allValid he) (slotValid he)
       hrb h4)
     have hk : partCount m r ≤ encodedLength m a := by rw [len_eq he, wb_bytes hrb h4, Ssz.Layout.bytesAt_size]
     have so := srcOk he A (x := b + partOffset m r) (k := partCount m r) sf sr hk
     have cnt_lt : partCount m r < 2 ^ 64 := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _
-    have m2 : u2.mem = (T0 e).mem := by rw [t2.mem, m1, hm]
+    have m2 : u2.mem = M1 e m a := by rw [t2.mem, m1, hm]
     have x27' : u2.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (b + partOffset m r) := by rw [t2.regs, x27]; rfl
     have x26' : u2.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (partCount m r) := by rw [t2.regs, x26]; rfl
     have nt : (BitVec.ofNat 64 (partCount m r)).toNat = partCount m r := toNat_ofNat_lt cnt_lt
@@ -105,23 +105,23 @@ theorem part_x (he : entry m a) (A : Adm e m a)
       (by rw [x27', x26', nt]; exact so)
     rw [x27', x26', nt] at s3
     exact ⟨u3, h.seg.trans (s1.trans (s2.trans s3)), c3, pc3⟩
-  · have pc2 : u2.pc = e.base + BitVec.ofNat 64 272 := by
+  · have pc2 : u2.pc = e.base + BitVec.ofNat 64 3912 := by
       have := t2.pc; rwa [if_neg (by rw [k1, h6]; decide)] at this
     obtain ⟨u3, s3, c3, t3⟩ := at272 (ret := ret e) c2 pc2
     have k2 : u2.readReg64 (.gpr 24#5) = BitVec.ofNat 64 (nd m a).kind := by rw [t2.regs, k1]
-    have pc3 : u3.pc = e.base + BitVec.ofNat 64 280 := by
+    have pc3 : u3.pc = e.base + BitVec.ofNat 64 3920 := by
       have := t3.pc; rwa [if_pos (by rw [k2, h6]; rfl)] at this
     have h3 := h1.ext (s2.trans s3) c3 (fun j _ => by rw [t3.regs, t2.regs])
     rw [List.append_assoc] at h3
     exact ⟨u3, h3, pc3, by rw [t3.regs, t2.regs, x26]; rfl, by rw [t3.regs, t2.regs, x27]; rfl,
       by rw [t3.mem, t2.mem, m1, hm]⟩
-  · have pc2 : u2.pc = e.base + BitVec.ofNat 64 272 := by
+  · have pc2 : u2.pc = e.base + BitVec.ofNat 64 3912 := by
       have := t2.pc; rwa [if_neg (by rw [k1]; exact lt64 _ n_lt_k 4 h4 (by decide))] at this
     obtain ⟨u3, s3, c3, t3⟩ := at272 (ret := ret e) c2 pc2
     have k2 : u2.readReg64 (.gpr 24#5) = BitVec.ofNat 64 (nd m a).kind := by rw [t2.regs, k1]
     have x27' : u3.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (b + partOffset m r) := by rw [t3.regs, t2.regs, x27]; rfl
     have x26' : u3.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (partCount m r) := by rw [t3.regs, t2.regs, x26]; rfl
-    have pc3 : u3.pc = e.base + BitVec.ofNat 64 400 := by
+    have pc3 : u3.pc = e.base + BitVec.ofNat 64 4040 := by
       have := t3.pc; rwa [if_neg (by rw [k2]; exact lt64 _ n_lt_k 6 h6 (by decide))] at this
     obtain ⟨okE, vE, fE⟩ := nfld he A 16 (by omega)
     obtain ⟨okD, vD, fD⟩ := nodes_T0 he A

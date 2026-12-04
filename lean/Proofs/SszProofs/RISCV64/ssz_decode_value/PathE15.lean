@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_decode_value.PathE14
 
-/-! Group E, **label 67** (0xb6e → 0xb94): `WRITE_PARTREF (next, count)`, `cursor.pos := t +
+/-! Group E, **label 67** (0x17fe → 0x1824): `WRITE_PARTREF (next, count)`, `cursor.pos := t +
 4·count`, the table address `t` to `72(sp)`, `s6 := 0`. The walk state is `nestedStart`
 (`nst`). Also the loop state names of loop 68 (`W68`, `M68`, `g68`) and the facts of the
 offsets that `checkOffsets` gives (`chk_at`, `start_le_stop`). -/
@@ -33,7 +33,7 @@ def nst (C : Call) (count : Nat) : DState := nestedStart (rA C) (bA C) (stA C) c
 def g68 (C : Call) (count : Nat) : DState → Nat → Except Nat DState :=
   nestedStep C.m (childOf C) (nd C).element (pos C.m C.a) (scope C.m C.a) count
 
-/-- The view at 0xb94 (loop 68) after `k` entries: s6 the entry index. -/
+/-- The view at 0x1824 (loop 68) after `k` entries: s6 the entry index. -/
 def W68 (C : Call) (count k : Nat) : Regs := MerkleRec.regsOf (keep C ++
   [(18, ofN C.a.node), (20, ofN (rA C)), (21, ofN (bA C)), (22, ofN k), (23, ofN (scope C.m C.a)),
     (24, ofN (eAddr C)), (25, ofN count)])
@@ -41,7 +41,7 @@ def W68 (C : Call) (count k : Nat) : Regs := MerkleRec.regsOf (keep C ++
 /-- The frame word of loop 68: the table address at `72(sp)`. -/
 def L68 (C : Call) : List (Nat × Addr) := [(72, ofN (pos C.m C.a))]
 
-/-- The memory at 0xb94. -/
+/-- The memory at 0x1824. -/
 def M68 (C : Call) (st : DState) (mem : Memory) : Prop := Frm C mem ∧ CurF C st mem ∧ LocW C (L68 C) mem
 
 theorem nst_writes (C : Call) (count : Nat) :
@@ -92,22 +92,22 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-/-- 0xb86 → 0xb94: `cursor.pos`, `72(sp)`, `s6 := 0`. -/
+/-- 0x1816 → 0x1824: `cursor.pos`, `72(sp)`, `s6 := 0`. -/
 theorem tail67 (hP : PartW C) {count : Nat} (cl : count < 2 ^ 62) :
-    RunC C 0xb86 (VT C count)
+    RunC C 0x1816 (VT C count)
       (fun mem => Frm C mem ∧ Cur C ((stA C).store (partRefWrite (rA C) (stA C).next (bA C) count)) mem)
-      0xb94 (W68 C count 0) (M68 C (nst C count)) 5 := by
+      0x1824 (W68 C count 0) (M68 C (nst C count)) 5 := by
   have sp := span_ge
   have hW0 : WalkStoresIn C.m C.a ((stA C).store (partRefWrite (rA C) (stA C).next (bA C) count)) :=
     wsPR g hP _ _ (stApr_writes C count)
   have hW1 : WalkStoresIn C.m C.a (nst C count) := wsPR g hP _ _ (nst_writes C count)
   have T1 := RunC.f1 (C := C) (ssz_encode_value.E.slli (R := VT C count)
     (M := fun mem => Frm C mem ∧ Cur C ((stA C).store (partRefWrite (rA C) (stA C).next (bA C) count)) mem)
-    (val := ofN (4 * count)) at_686 (by omega) (by decide) (by decide) rfl (shl2 (by omega)))
-  have T2 := RunC.snoc T1 (RunC.f1 (ssz_encode_value.E.add (val := ofN (pos C.m C.a + 4 * count)) at_68a (by omega)
+    (val := ofN (4 * count)) at_696 (by omega) (by decide) (by decide) rfl (shl2 (by omega)))
+  have T2 := RunC.snoc T1 (RunC.f1 (ssz_encode_value.E.add (val := ofN (pos C.m C.a + 4 * count)) at_69a (by omega)
     (by decide) (by decide) rfl rfl (by rw [← BitVec.ofNat_add, Nat.add_comm])))
   have T3 := RunC.snoc T2 (RunC.f2 (ssz_encode_value.E.sd
-    (M' := fun mem => Frm C mem ∧ CurF C (nst C count) mem) at_68c (by omega) (by decide) rfl rfl
+    (M' := fun mem => Frm C mem ∧ CurF C (nst C count) mem) at_69c (by omega) (by decide) rfl rfl
     (g.curAl (k := 0) (by decide) (by decide)) (g.curWr (k := 0) (by decide))
     (fun mem H => by
       rw [MerkleRec.addZ]
@@ -116,23 +116,23 @@ theorem tail67 (hP : PartW C) {count : Nat} (cl : count < 2 ^ 62) :
       show (stA C).pos + 4 * count = pos C.m C.a + 4 * count
       rw [stA_pos]))
     (by have := g.qCur (k := 0) (by decide) true; simpa using this))
-  have T4 := RunC.snoc T3 (RunC.f2 (ssz_encode_value.E.sd (M' := M68 C (nst C count)) at_690 (by omega) (by decide)
+  have T4 := RunC.snoc T3 (RunC.f2 (ssz_encode_value.E.sd (M' := M68 C (nst C count)) at_6a0 (by omega) (by decide)
     rfl rfl (g.slotAl (k := 72) (by decide) (by decide)) (g.slotW (k := 72) (by decide))
     (fun mem H => ⟨Frm.locStore g H.1 (j := 72) (by decide) (by decide) _, CurF.locStore g H.2 (j := 72) (by decide) _,
       LocW.ofStore g (l := []) (fun _ h => by simp at h) (fun _ h => by simp at h) (j := 72) (by decide)
         (fun _ h => by simp at h) _⟩))
     (g.qSlot (k := 72) (by decide) .double (by decide) true))
-  have T5 := RunC.snoc T4 (RunC.f1 (ssz_encode_value.E.li at_692 (by omega) (by decide) (by decide)))
+  have T5 := RunC.snoc T4 (RunC.f1 (ssz_encode_value.E.li at_6a2 (by omega) (by decide) (by decide)))
   exact T5.mono (fun _ _ h => h) (fun _ h => h) (by unfold W68 keep; wkrF) (fun _ h => h)
 
-/-- **Label 67** (0xb6e → 0xb94). -/
+/-- **Label 67** (0x17fe → 0x1824). -/
 theorem pre67 (hP : PartW C) {count : Nat} (cl : count < 2 ^ 62) :
-    RunC C 0xb6e (VT C count) (ME C) 0xb94 (W68 C count 0) (M68 C (nst C count)) 12 := by
+    RunC C 0x17fe (VT C count) (ME C) 0x1824 (W68 C count 0) (M68 C (nst C count)) 12 := by
   have sp := span_ge
   have hM : ∀ mem, ME C mem → Frm C mem := fun _ h => h.1
-  have S1 := ldCur g (R := VT C count) (M := ME C) (k := 8) (val := ofN (stA C).next) at_66e (by omega) (by decide)
+  have S1 := ldCur g (R := VT C count) (M := ME C) (k := 8) (val := ofN (stA C).next) at_67e (by omega) (by decide)
     (by decide) rfl rfl (by decide) (by decide) (fun mem h => h.2.next)
-  have S2 := RunC.snoc S1 (ldCtx g (k := 16) at_672 (by omega) (by decide) (by decide) rfl rfl (by decide)
+  have S2 := RunC.snoc S1 (ldCtx g (k := 16) at_682 (by omega) (by decide) (by decide) rfl rfl (by decide)
     (by decide) hM)
   have cw : u64At C.m (C.a.ctx + 16) = ctxWrite C.m C.a.ctx := ctxWrite_eq C
   have cwl : ctxWrite C.m C.a.ctx < 2 ^ 64 := by rw [← cw]; exact MerkleRec.u64_lt _ _
@@ -142,7 +142,7 @@ theorem pre67 (hP : PartW C) {count : Nat} (cl : count < 2 ^ 62) :
       cases e : writes C.m C.a
       · rfl
       · rw [g.writes_iff, h0] at e; exact absurd e (by decide)
-    have S3 := RunC.snoc S2 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0xb86) (vy := ofN 0) at_676 (by omega)
+    have S3 := RunC.snoc S2 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x1816) (vy := ofN 0) at_686 (by omega)
       (by decide) rfl rfl (by rw [cw, tk_eq cwl (by decide)] <;> first | omega | simpa using h0) (by decide))))
     have S3' := S3.mono (R0 := VT C count) (fun _ _ h => h) (fun _ h => h) (by unfold VT keep; wkrF)
       (M0 := fun mem => Frm C mem ∧ Cur C ((stA C).store (partRefWrite (rA C) (stA C).next (bA C) count)) mem)
@@ -150,17 +150,17 @@ theorem pre67 (hP : PartW C) {count : Nat} (cl : count < 2 ^ 62) :
     exact (S3'.trans T).le (by omega)
   · have hw : writes C.m C.a = true := g.writes_iff.mpr h1
     obtain ⟨r8, hr, hreg, hbc, hc⟩ := hP hw
-    have S3 := RunC.snoc S2 (RunC.zero (RunC.f1 (ssz_encode_value.E.brF (vy := ofN 0) at_676 (by omega)
+    have S3 := RunC.snoc S2 (RunC.zero (RunC.f1 (ssz_encode_value.E.brF (vy := ofN 0) at_686 (by omega)
       (by decide) rfl rfl (by rw [cw, tk_eq cwl (by decide)] <;> first | omega | simp [h1]))))
-    have S4 := RunC.snoc S3 (RunC.f1 (ssz_encode_value.E.sub at_67a (by omega) (by decide) (by decide) rfl rfl rfl))
+    have S4 := RunC.snoc S3 (RunC.f1 (ssz_encode_value.E.sub at_68a (by omega) (by decide) (by decide) rfl rfl rfl))
     obtain ⟨a0, w0, q0⟩ := prAcc g hw r8 hr hreg (j := 0) (by decide) (by decide)
     obtain ⟨a8, w8, q8⟩ := prAcc g hw r8 hr hreg (j := 8) (by decide) (by decide)
     have S5 := RunC.snoc S4 (RunC.f2 (ssz_encode_value.E.sd
       (M' := fun mem => ∃ mem0, ME C mem0 ∧ mem = mem0.write64 (ofN (rA C) + 0x0) (ofN (stA C).next - ofN (bA C)))
-      at_67e (by omega) (by decide) rfl rfl a0 w0 (fun mem h => ⟨mem, h, rfl⟩)) q0)
+      at_68e (by omega) (by decide) rfl rfl a0 w0 (fun mem h => ⟨mem, h, rfl⟩)) q0)
     have S6 := RunC.snoc S5 (RunC.f2 (ssz_encode_value.E.sd
       (M' := fun mem => Frm C mem ∧ Cur C ((stA C).store (partRefWrite (rA C) (stA C).next (bA C) count)) mem)
-      at_682 (by omega) (by decide) rfl rfl a8 w8 (fun mem h => by
+      at_692 (by omega) (by decide) rfl rfl a8 w8 (fun mem h => by
         obtain ⟨mem0, ⟨F, cu⟩, rfl⟩ := h
         exact prStore g F cu hw hr hreg hbc hc (by omega))) q8)
     have S6' := S6.mono (R0 := VT C count) (fun _ _ h => h) (fun _ h => h) (by unfold VT keep; wkrF) (fun _ h => h)

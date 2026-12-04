@@ -22,16 +22,17 @@ open Crypto.Baseline Ssz.Layout Ssz.Reference Ssz.Proofs.Reference.MerkleSeq Ssz
 section
 variable {D : Descriptor} {m : Memory}
 
-theorem node_of_encode {j : Nat} {t : SlotRef} {cb : ByteArray} (h : encodeValue D m j t = .ok cb) :
-    ∃ c, D.node? j = some c := by
+theorem node_of_encode {j : Nat} {t : SlotRef} {cb : ByteArray} {ok : Bool}
+    (h : encodeValue D m j t = EncodeComposes.verdict ok cb) : ∃ c, D.node? j = some c := by
   unfold encodeValue at h
   cases hc : D.node? j with
   | some c => exact ⟨c, rfl⟩
   | none =>
     have hv : slotValue D m j t = none := by unfold slotValue; rw [hc]
     rw [hv] at h
+    have hne : noCode ≠ Status.RANGE := by decide
     generalize D.descOf j = o at h
-    cases o <;> simp at h
+    cases o <;> cases ok <;> simp [EncodeComposes.verdict] at h <;> exact absurd h hne
 
 theorem part_level_elems {n : TypeNode} {r b e c a depth i : Nat} (hn : D.node? i = some n)
     (h : EncodeChild.partBody m n r b = .elems e c a) :
@@ -142,12 +143,23 @@ theorem body_fields_level {i : Nat} {s : SlotRef} {n : TypeNode} {v : Nat} (hn :
     · rw [if_pos k9] at h; cases h; rw [if_pos k9]; exact ⟨_, rfl⟩
     rw [if_neg k9] at h ⊢
     exact ⟨_, part_level_fields hn h⟩
+/-- A slot the reference gives a verdict for holds a value. -/
+theorem value_of_encode {j : Nat} {t : SlotRef} {cb : ByteArray} {ok : Bool}
+    (h : encodeValue D m j t = EncodeComposes.verdict ok cb) : (slotValue D m j t).isSome := by
+  unfold encodeValue at h
+  cases hv : slotValue D m j t with
+  | some x => rfl
+  | none =>
+    rw [hv] at h
+    have hne : noCode ≠ Status.RANGE := by decide
+    generalize D.descOf j = o at h
+    cases o <;> cases ok <;> simp [EncodeComposes.verdict] at h <;> exact absurd h hne
 
 end
 
 /-- The child slot of every call of the walk: valid, and inside the parent's bytes. -/
-theorem call_slot {m : Memory} {d : Nat} (hv : DescriptorValid m d) {i : Nat} {s : SlotRef} {bytes : ByteArray}
-    (hsv : SlotValid (descriptorAt m d) m i s) (hp : encodeValue (descriptorAt m d) m i s = .ok bytes)
+theorem call_slot {m : Memory} {d : Nat} (hv : DescriptorValid m d) {i : Nat} {s : SlotRef}
+    (hsv : SlotValid (descriptorAt m d) m i s)
     {child : EncChild} {out : ByteArray} {j : Nat} {t : SlotRef} {pre : ByteArray}
     (hc : EncCall (descriptorAt m d) m child i s out j t pre) :
     SlotValid (descriptorAt m d) m j t ∧
@@ -159,7 +171,7 @@ theorem call_slot {m : Memory} {d : Nat} (hv : DescriptorValid m d) {i : Nat} {s
   cases hc with
   | elemFixed hb hs hbk hk =>
     rename_i c a k
-    obtain ⟨cb, hcb, _⟩ := (elems_ok hN hne hsv hp hb hk).2.2.1 hs
+    obtain ⟨cb, hcb, _⟩ := (elems_ok hN hne hsv hb hk).2.2.1 hs
     obtain ⟨en, hen⟩ := node_of_encode hcb
     have hre := EncodeComposes.nodeRec_of hen
     rw [hre] at hs hbk
@@ -177,7 +189,7 @@ theorem call_slot {m : Memory} {d : Nat} (hv : DescriptorValid m d) {i : Nat} {s
     unfold elemSlot; rw [hre]; exact h
   | elemVar hb hs hk =>
     rename_i c a k
-    obtain ⟨cb, hcb, _⟩ := (elems_ok hN hne hsv hp hb hk).2.2.2 hs
+    obtain ⟨cb, ok, hcb, _⟩ := (elems_ok hN hne hsv hb hk).2.2.2 hs
     obtain ⟨en, hen⟩ := node_of_encode hcb
     have hre := EncodeComposes.nodeRec_of hen
     rw [hre] at hs

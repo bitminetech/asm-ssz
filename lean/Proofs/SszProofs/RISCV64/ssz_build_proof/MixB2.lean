@@ -20,7 +20,8 @@ open Ssz.RISCV64.Bytes (Auth)
 open Ssz.RISCV64.Seg (Seg)
 open Ssz.RISCV64.Mem (writes)
 open Ssz.RISCV64.SailRun (Placed imageSpan)
-open Ssz.Reference (idxBit lengthWord valueLevel)
+open Ssz.Reference (idxBit valueLevel)
+open EthLib.Serialization.Ssz (lengthWord)
 open Ssz.Proofs.Reference.CallSite.BuildProofCall (LevelState)
 
 local notation "ofN" => BitVec.ofNat 64

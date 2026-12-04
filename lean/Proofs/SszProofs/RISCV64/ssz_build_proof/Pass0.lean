@@ -29,7 +29,7 @@ set_option maxRecDepth 100000 in
 /-- The code from the entry to label 30 of pass 0, as one `RQ`. -/
 theorem toL30 (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (h0 : index m a ≠ 0) (h1 : index m a ≠ 1)
     (hbig : ¬scr m a < nScr m a) :
-    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x1880 [] (view0 a e.cpu) 0x192a (W0 e m a) (view30 m a e) A
+    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x870 [] (view0 a e.cpu) 0x91a (W0 e m a) (view30 m a e) A
       (4 * dD m a + 57) := by
   obtain ⟨A0, R0⟩ := toCheck ent adm hb h0 h1
   obtain ⟨A1, R1⟩ := ctxA ent adm hb hbig

@@ -71,7 +71,7 @@ theorem regionOffStack_measure {e : Env} {m : Bytes} {a : Args} (hw : writes m a
 def SelfCallOK (SB : Bytes → Args → Nat) : Prop :=
   ∀ e m a, Setup e m a → RegionOffStack e m a → IH SB m a →
     ∀ K, (∀ m' a', rank m' a' < rank m a → SB m' a' ≤ K) →
-    ∀ J, J ∈ [346, 436, 996, 1304, 1534, 1946] →
+    ∀ J, J ∈ [352, 442, 1014, 1322, 1552, 1973] →
     ∀ u j t sc st', CallAt e m a u J j t sc st' → ChildIn m a j t sc st' →
       ∃ tr v k, DPiece e m a u v tr k ∧ k ≤ K + 1 ∧ AfterCall e m a u v J j t sc st'
 

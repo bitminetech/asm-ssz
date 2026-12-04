@@ -19,7 +19,7 @@ theorem df_dec (sz : Size) (a : Val) (f : Flags) : (Flags.dec sz a f).df = f.df 
 /-- The head of the loop at offset 0x2ad after `k` elements. -/
 structure LoopE (e : Env) (m : Bytes) (a : Args) (u : Cpu) (ee c A k : Nat) : Prop where
   base : Base e m a u
-  rip : u.rip = pcAt e.link 685
+  rip : u.rip = pcAt e.link 727
   rbp : u.regs.get .rbp = nv ((D m a).nodeAddr ee)
   cnt : u64At u.mem.read (R e - 136 + 40) = c - k
   ptr : u64At u.mem.read (R e - 136 + 48) = A + k * (nodeRec (D m a) ee).memSize
@@ -27,14 +27,14 @@ structure LoopE (e : Env) (m : Bytes) (a : Args) (u : Cpu) (ee c A k : Nat) : Pr
   hk : k ≤ c
 
 def pB : List (Nat × Instr) :=
-  [(697, i697), (702, i702), (706, i706), (711, i711), (720, i720), (723, i723), (726, i726), (729, i729)]
-def pC : List (Nat × Instr) := [(737, i737), (741, i741), (746, i746)]
+  [(739, i739), (744, i744), (748, i748), (753, i753), (762, i762), (765, i765), (768, i768), (771, i771)]
+def pC : List (Nat × Instr) := [(788, i788), (792, i792), (797, i797)]
 
 theorem l_pB : pathListed pB = true := by decide +kernel
 theorem l_pC : pathListed pC = true := by decide +kernel
-theorem l_e685 : pathListed [(685, i685)] = true := by decide +kernel
-theorem l_e691 : listed ev 691 [i691] = true := by decide +kernel
-theorem l_e751 : listed ev 751 [i751] = true := by decide +kernel
+theorem l_e727 : pathListed [(727, i727)] = true := by decide +kernel
+theorem l_e733 : listed ev 733 [i733] = true := by decide +kernel
+theorem l_e802 : listed ev 802 [i802] = true := by decide +kernel
 
 end Ssz.X86_64.ssz_encode_value
 

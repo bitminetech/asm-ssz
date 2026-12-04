@@ -9,10 +9,11 @@ ARM64 file: an element in place, a nested element, a field in place, a variable 
 The parent (`he : EncodeValue.entry m a`, node `i`, slot `s`) calls itself on a child
 `(j, t)` (node number and slot reference) with the child slot written on its stack at `sl`
 and the same cursor, whose `out` has moved `o` bytes past the parent's first `out`.
-`ChildSetup` states the call memory. The walk position enters as `hcb` (the child's
-reference encoding `cb`) and `hroom` (`o + cb.size` at most the parent's length): at a call
-of the walk `encStep D m (encWalk D m f) i s`, `o` is the size of the walk state before the
-call.
+`ChildSetup` states the call memory. The walk position enters as `hcb` (the reference's
+verdict `ok` for the child, `cb` or `RANGE`), `hcw` (the child's walk bytes `cb`) and
+`hroom` (`o + cb.size` at most the parent's walk length): at a call of the walk
+`encStep D m (encWalk D m f) i s`, `o` is the size of the walk state before the call. In
+write mode the reference has accepted the child (`hwok`).
 -/
 
 set_option linter.constructorNameAsVariable false
@@ -51,22 +52,26 @@ section
 variable {m m' : Memory} {a : EArgs} {j sl o : Nat} {t : SlotRef}
 
 set_option maxHeartbeats 1000000 in
-/-- The child call: (a) its entry at `m'`; (b) its result moves `cursor.out` past the child's
-reference encoding at `m` and writes it at the parent's `out + o`; (c) its readable bytes are
-the parent's or the child slot, its writable bytes the parent's. -/
+/-- The child call: (a) its entry at `m'`; (b) when the reference accepts the child, its
+result moves `cursor.out` past the child's encoding at `m` and writes it at the parent's
+`out + o`, else its status is `RANGE`; (c) its readable bytes are the parent's or the child
+slot, its writable bytes the parent's. -/
 theorem encode_call (he : Ssz.Contract.EncodeValue.entry m a) (hs : ChildSetup m m' a j t sl o)
     (hcv : SlotValid (descriptorAt m a.desc) m j t)
     (hsub : ∀ p, slotSpan (descriptorAt m a.desc) m j t p → slotSpan (descriptorAt m a.desc) m (Ei m a) (Es m a) p)
-    {cb : ByteArray} (hcb : encodeValue (descriptorAt m a.desc) m j t = .ok cb) (hroom : o + cb.size ≤ Elen m a)
-    (hjl : Measure.levelsOf (descriptorAt m a.desc) j ≤ Measure.levelsOf (descriptorAt m a.desc) (Ei m a)) :
+    {cb : ByteArray} {ok : Bool} (hcb : encodeValue (descriptorAt m a.desc) m j t = EncodeComposes.verdict ok cb)
+    (hcw : encodeWalk (descriptorAt m a.desc) m j t = cb) (hroom : o + cb.size ≤ Elen m a)
+    (hjl : Measure.levelsOf (descriptorAt m a.desc) j ≤ Measure.levelsOf (descriptorAt m a.desc) (Ei m a))
+    (hwok : Ssz.Contract.EncodeValue.writes m a = true → ok = true) :
     Ssz.Contract.EncodeValue.entry m' (childArgs m a j sl) ∧
     (∀ st m'', Ssz.Contract.EncodeValue.result m' (childArgs m a j sl) st m'' →
-      st = Status.OK ∧ HoldsU64 m'' a.cursor (Eout m a + o + cb.size) ∧
+      (ok = true → st = Status.OK ∧ HoldsU64 m'' a.cursor (Eout m a + o + cb.size) ∧
         (Ssz.Contract.EncodeValue.writes m a = true → HoldsBytes m'' (Eout m a + o) cb)) ∧
+      (ok = false → st = Status.RANGE)) ∧
     (∀ p, Ssz.Contract.EncodeValue.readable m' (childArgs m a j sl) p →
       Ssz.Contract.EncodeValue.readable m a p ∨ Within sl 32 p) ∧
     (∀ p, Ssz.Contract.EncodeValue.writable m' (childArgs m a j sl) p → Ssz.Contract.EncodeValue.writable m a p) := by
-  obtain ⟨hx, hnode, h8, hf, hsv, c8, cF, cS, cSl, cV, ⟨pb, hpb, hplt⟩, hroomP, hw, hlv⟩ := id he
+  obtain ⟨hx, hnode, h8, hf, hsv, c8, cF, cS, cSl, cV, hwo, hroomP, hw, hlv⟩ := id he
   have hDm : ED m a = descriptorAt m a.desc := rfl
   rw [hDm] at hsv cV hw
   have hA : SlotAgree m m' a.desc (Ei m a) (Es m a) := ⟨hx.1, hsv, hs.shared.mono fun p hp => Or.inl hp, hs.span⟩
@@ -75,8 +80,7 @@ theorem encode_call (he : Ssz.Contract.EncodeValue.entry m a) (hs : ChildSetup m
   have hsh := hs.shared
   have hctx : SameBytes m m' a.ctx 64 := sameBytes_of_agree (hsh.mono fun p hp => Or.inr (Or.inl hp)) hx.2.2.1
   have hwr : ctxWrite m' a.ctx = ctxWrite m a.ctx := (ctx_fields_frame hctx).2.2.1
-  have hplen : Elen m a = pb.size := by unfold Ssz.Contract.EncodeValue.encodedLength; rw [hpb]
-  have hcbm : encodeValue (descriptorAt m' a.desc) m' j t = .ok cb := by
+  have hcbm : encodeValue (descriptorAt m' a.desc) m' j t = EncodeComposes.verdict ok cb := by
     rw [encodeValue_frame_at hC.valid hC.desc hC.slot hC.span]; exact hcb
   have hni : Ei m' (childArgs m a j sl) = j := by
     show (descriptorAt m' a.desc).nodeIndex ((descriptorAt m a.desc).nodeAddr j) = j
@@ -89,7 +93,7 @@ theorem encode_call (he : Ssz.Contract.EncodeValue.entry m a) (hs : ChildSetup m
     rw [hwr]
   have hlen : Elen m' (childArgs m a j sl) = cb.size := by
     unfold Ssz.Contract.EncodeValue.encodedLength
-    rw [hni, hsr, hD, hcbm]
+    rw [hni, hsr, hD, encodeWalk_frame hC, hcw]
   have hspanC : slotSpan (descriptorAt m' a.desc) m' j t = slotSpan (descriptorAt m a.desc) m j t := hC.slotSame.span
   have hAV : ∀ w n, ApartFromValue (descriptorAt m a.desc) m (Ei m a) (Es m a) w n →
       ApartFromValue (descriptorAt m' a.desc) m' j t w n := fun w n h =>
@@ -104,9 +108,13 @@ theorem encode_call (he : Ssz.Contract.EncodeValue.entry m a) (hs : ChildSetup m
   · unfold Ssz.Contract.EncodeValue.entry
     rw [hlen, hout, hwrt, hni, hsr, hD, fc, fs, fcu, fd]
     refine ⟨context_frame hx hsh, ?_, hs.sl8, hs.slFits, slotValid_frame_at hC.valid hC.desc hC.slot hC.span, c8, cF,
-      (hAS _ _).mpr cS, hs.cSl, hAV _ _ cV, ⟨cb, hcbm, by omega⟩, by omega, ?_, ?_⟩
+      (hAS _ _).mpr cS, hs.cSl, hAV _ _ cV, ?_, by omega, ?_, ?_⟩
     · show (descriptorAt m' a.desc).IsNodeAddr _
       rw [isNodeAddr_same hS]; exact ⟨_, hcv.1, rfl⟩
+    · intro hwt
+      have hok := hwok hwt
+      subst hok
+      exact ⟨cb, hcbm⟩
     · intro hwt
       obtain ⟨w1, _, w3, w4⟩ := hw hwt
       exact ⟨(hAS _ _).mpr (apartFromShared_mono hin.1 hin.2 w1), apart_mono hin.1 hin.2 (hs.slOut hwt),
@@ -118,12 +126,13 @@ theorem encode_call (he : Ssz.Contract.EncodeValue.entry m a) (hs : ChildSetup m
       exact Nat.le_trans hjl hlv'
   · intro st m'' hres
     unfold Ssz.Contract.EncodeValue.result at hres
-    obtain ⟨b', hb', r1, r2, r3⟩ := hres
-    rw [hni, hsr, hD, hcbm] at hb'
-    cases hb'
-    rw [hout] at r2 r3
-    rw [hwrt] at r3
-    exact ⟨r1, by rw [fcu] at r2; exact r2, r3⟩
+    rw [hni, hsr, hD, hcbm] at hres
+    cases ok
+    · exact ⟨fun h => absurd h (by decide), fun _ => hres⟩
+    · obtain ⟨r1, r2, r3⟩ := hres
+      rw [hout] at r2 r3
+      rw [hwrt] at r3
+      exact ⟨fun _ => ⟨r1, by rw [fcu] at r2; exact r2, r3⟩, fun h => absurd h (by decide)⟩
   · intro p hp
     rcases hp with hp | hp | hp | hp
     · left; left

@@ -40,3 +40,6 @@ How each instruction of the asm-ssz ARM64 image changes the machine state.
 - Admissible `stackApart`, `dataApart`: the stack apart from the images and the arguments, the writable bytes apart from the images: the caller.
 - Admissible `stackPerm`, `readPerm`, `writePerm`: read and write permission on the stack grant and the arguments: the caller and the platform mapping.
 - The return address and the X29 chain: no condition. A local or recursive caller is admitted; ENTER saves X29 and LEAVE restores it.
+- No byte of an argument, of the stack grant or of an image has an address of 2^56 or more: the OS, trusted. Linux places user memory below 2^52, Windows and macOS below 2^47.
+- Each contract entry states the part of the user address limit that it uses as an end bound of an argument, below 2^64 or at most 2^56: it follows from the limit.
+- Argument pointers carry no tag bits: the caller, trusted.

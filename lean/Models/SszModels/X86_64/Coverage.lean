@@ -27,12 +27,6 @@ theorem routines_cert : ∀ r ∈ routines, ∃ starts, Cert r starts := by
   intro r hr
   simp only [routines, List.mem_cons, List.not_mem_nil, or_false] at hr
   rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨_, Coverage.EncodeValue.cert⟩
-  · exact ⟨_, Coverage.SerializeSize.cert⟩
-  · exact ⟨_, Coverage.Serialize.cert⟩
-  · exact ⟨_, Coverage.DecodeValue.cert⟩
-  · exact ⟨_, Coverage.DeserializeSize.cert⟩
-  · exact ⟨_, Coverage.Deserialize.cert⟩
   · exact ⟨_, Coverage.HashPair.cert⟩
   · exact ⟨_, Coverage.ValueLevel.cert⟩
   · exact ⟨_, Coverage.ChildLevel.cert⟩
@@ -43,6 +37,12 @@ theorem routines_cert : ∀ r ∈ routines, ∃ starts, Cert r starts := by
   · exact ⟨_, Coverage.GetGeneralizedIndex.cert⟩
   · exact ⟨_, Coverage.BuildProof.cert⟩
   · exact ⟨_, Coverage.VerifyMerkleProof.cert⟩
+  · exact ⟨_, Coverage.EncodeValue.cert⟩
+  · exact ⟨_, Coverage.SerializeSize.cert⟩
+  · exact ⟨_, Coverage.Serialize.cert⟩
+  · exact ⟨_, Coverage.DecodeValue.cert⟩
+  · exact ⟨_, Coverage.DeserializeSize.cert⟩
+  · exact ⟨_, Coverage.Deserialize.cert⟩
 
 /-- No undecoded byte is reachable: in every routine, each offset that control
 flow reaches from the entry decodes to an instruction inside the routine. -/

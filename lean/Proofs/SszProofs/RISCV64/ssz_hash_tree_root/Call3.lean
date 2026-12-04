@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_hash_tree_root.Call2
 
-/-! `ssz_hash_tree_root`: the call of `ssz_level_root` at 0x16a0 as one segment (`call2`). The
+/-! `ssz_hash_tree_root`: the call of `ssz_level_root` at 0x690 as one segment (`call2`). The
 callee runs at stack bound `b − 128` (4896 for the contract's 5024), which the tight joint
 induction covers for the root's nesting (at most 12). -/
 
@@ -43,7 +43,7 @@ theorem viewK_known (h : ∀ x v, viewK m a e x = some v → t.reg x = v) :
 /-- The call of `ssz_level_root`, as one segment. -/
 theorem call2 (ent : entry m a) (adm : Adm b e m a) (hb1 : 4896 + 128 ≤ b) (hb2 : b ≤ 4992 + 128)
     (hbig : ¬scr m a < nScr m a) (h : After1 b e m a s out)
-    (st : St Tr e.base out 0x16a0 (W2 m a) (viewK m a e) t) :
+    (st : St Tr e.base out 0x690 (W2 m a) (viewK m a e) t) :
     ∃ out2 A n cs, Seg e.base e.cpu.mem t 0 out2 0 A n cs ∧ (∀ x ∈ A, Q b e m a x) ∧
       n ≤ 1 + lrSteps ∧ (∀ c ∈ cs, c ∈ spec.callees) ∧
       Post Ssz.Contract.LevelRoot.spec b e (writable m a) m 128 (b - 128) (mc2 m a out) (lrArgs m a) t out2 ∧

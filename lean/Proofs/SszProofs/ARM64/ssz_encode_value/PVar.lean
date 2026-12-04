@@ -26,7 +26,7 @@ abbrev nP (m : Bytes) (a : Args) (E c v k : Nat) : ByteArray := nestPre m (cw m 
 /-- The head of label 71 after `k` elements. -/
 structure VInv (e : Env) (m : Bytes) (a : Args) (E c v k : Nat) (u : State) (evs : List Event) : Prop where
   at_ : At e m a u evs
-  pc : u.pc = e.base + BitVec.ofNat 64 808
+  pc : u.pc = e.base + BitVec.ofNat 64 4468
   x24 : u.readReg64 (.gpr 24#5) = BitVec.ofNat 64 k
   x25 : u.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr E)
   x26 : u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c

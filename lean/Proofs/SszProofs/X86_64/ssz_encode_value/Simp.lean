@@ -34,7 +34,7 @@ section
 variable {e : Env} {m : Bytes} {a : Ssz.Contract.EncodeValue.Args}
 
 theorem jcc_taken_piece (j : Nat) (c : Cc) (d : Val) (len : Nat)
-    (ok : listed ev j [⟨.jcc c d, len⟩] = true) (T : Nat) (hT : T < 895)
+    (ok : listed ev j [⟨.jcc c d, len⟩] = true) (T : Nat) (hT : T < 976)
     (target : BitVec.ofNat 64 (ev.offset + j) + BitVec.ofNat 64 len + d = BitVec.ofNat 64 (ev.offset + T))
     (s : Cpu) (pc : s.rip = pcAt e.link j) (live : s.ms = none) (text : TextLoaded e.link s.mem)
     (holds : c.eval s.flags = true) (dep : (e.cpu.regs.get .rsp + 8 - s.regs.get .rsp).toNat ≤ e.bound)
@@ -57,7 +57,7 @@ theorem jcc_fall_piece (j : Nat) (c : Cc) (d : Val) (len : Nat)
   rw [st] at p; exact p
 
 theorem jmp_piece (j : Nat) (d : Val) (len : Nat)
-    (ok : listed ev j [⟨.jmp (.rel d), len⟩] = true) (T : Nat) (hT : T < 895)
+    (ok : listed ev j [⟨.jmp (.rel d), len⟩] = true) (T : Nat) (hT : T < 976)
     (target : BitVec.ofNat 64 (ev.offset + j) + BitVec.ofNat 64 len + d = BitVec.ofNat 64 (ev.offset + T))
     (s : Cpu) (pc : s.rip = pcAt e.link j) (live : s.ms = none) (text : TextLoaded e.link s.mem)
     (dep : (e.cpu.regs.get .rsp + 8 - s.regs.get .rsp).toNat ≤ e.bound) (valid : e.link.Valid) :
@@ -71,7 +71,7 @@ theorem jmp_piece (j : Nat) (d : Val) (len : Nat)
 /-- A conditional jump either way: the state after it is the state with RIP at the
 target when the condition holds, else at the next instruction. -/
 theorem jcc_piece (j : Nat) (c : Cc) (d : Val) (len : Nat)
-    (ok : listed ev j [⟨.jcc c d, len⟩] = true) (T : Nat) (hT : T < 895)
+    (ok : listed ev j [⟨.jcc c d, len⟩] = true) (T : Nat) (hT : T < 976)
     (target : BitVec.ofNat 64 (ev.offset + j) + BitVec.ofNat 64 len + d = BitVec.ofNat 64 (ev.offset + T))
     (s : Cpu) (pc : s.rip = pcAt e.link j) (live : s.ms = none) (text : TextLoaded e.link s.mem)
     (dep : (e.cpu.regs.get .rsp + 8 - s.regs.get .rsp).toNat ≤ e.bound) (valid : e.link.Valid) :

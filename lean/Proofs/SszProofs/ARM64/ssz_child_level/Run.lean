@@ -17,18 +17,18 @@ set_option maxHeartbeats 4000000
 
 /-- The events of a call from the state at the BL `u`. -/
 def trC (base : BitVec 64) (s u : State) : List Event :=
-  preTr base s ++ (blEv base 5496 (S0 s) :: Ssz.ARM64.ssz_value_level.trOf base (callState u blOff) ++
-    pev base 5500 (S0 s) :: leaveTrace base 5504 (S0 s) 128)
+  preTr base s ++ (blEv base 792 (S0 s) :: Ssz.ARM64.ssz_value_level.trOf base (callState u blOff) ++
+    pev base 796 (S0 s) :: leaveTrace base 800 (S0 s) 128)
 
 section
 
 variable {e : Env} {m : Crypto.Baseline.Memory} {a : Args}
 
-theorem hsha_of (adm : Adm e m a) : e.base + BitVec.ofNat 64 4832 ≠ e.sha := by
+theorem hsha_of (adm : Adm e m a) : e.base + BitVec.ofNat 64 128 ≠ e.sha := by
   intro h
   obtain ⟨p1, p2, p3⟩ := adm.placed
-  have ts : textBytes = 10416 := rfl
-  have : (e.base + BitVec.ofNat 64 4832).toNat = e.base.toNat + 4832 := toNat_add_small _ _ (by omega)
+  have ts : textBytes = 10480 := rfl
+  have : (e.base + BitVec.ofNat 64 128).toNat = e.base.toNat + 128 := toNat_add_small _ _ (by omega)
   rw [h] at this
   omega
 

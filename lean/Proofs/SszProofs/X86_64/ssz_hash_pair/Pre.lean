@@ -10,9 +10,10 @@ theorem pre_split : pre = enterCode 8 4 ++ body := rfl
 theorem pre_listed : listed hash_pair 0 pre = true := by decide +kernel
 
 theorem located : ∀ j, j < hash_pair.bytes.size → routineAt (hash_pair.offset + j) = some hash_pair :=
-  routineAt_eq hash_pair [encode_value, serialize_size, serialize, decode_value, deserialize_size, deserialize]
+  routineAt_eq hash_pair []
     [value_level, child_level, level_leaf, level_root, subtree_root, hash_tree_root, get_generalized_index,
-      build_proof, verify_merkle_proof] rfl (by decide +kernel)
+      build_proof, verify_merkle_proof, encode_value, serialize_size, serialize, decode_value, deserialize_size,
+      deserialize] rfl (by decide +kernel)
 
 theorem hp_small : hash_pair.offset + hash_pair.bytes.size < 2 ^ 64 := by decide +kernel
 

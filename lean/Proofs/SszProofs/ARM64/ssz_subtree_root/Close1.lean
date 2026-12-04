@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_subtree_root.Loop
 
 /-!
-The closing loop of `ssz_subtree_root` (label 41): its state (`CSt` at 6220, `pending`
+The closing loop of `ssz_subtree_root` (label 41): its state (`CSt` at 1516, `pending`
 in the local at SP + 104), the exit of the leaf loop into it (`close_start`), and the
 reads of `ctx.zero` and of the zero roots from a loop state.
 -/
@@ -20,14 +20,14 @@ set_option maxHeartbeats 2000000
 structure CSt (e : Env) (m : Bytes) (a : SubtreeRoot.Args) (s1 t : State) (j : Nat) (pend : Bool)
     (hc : ByteArray) (Fr : Frontier) : Prop where
   ctx : Ctx e.base e.sha s1 FL (Wall e m a) t
-  pc : t.pc = e.base + BitVec.ofNat 64 6220
+  pc : t.pc = e.base + BitVec.ofNat 64 1516
   x26 : t.readReg64 (.gpr 26#5) = BitVec.ofNat 64 j
   pw : t.mem.read64 (S0 e.state + 104#64) = if pend then 1#64 else 0#64
   inv : Inv e m a t Fr
   h : rootAt (fun p => t.mem.read8 p) (hN m a) = hc
 
 def closeStartTr (base S : BitVec 64) : List Event :=
-  [pev base 6088 S, pev base 6092 S, aev base 6212 S true (S + 104#64), pev base 6216 S]
+  [pev base 1384 S, pev base 1388 S, aev base 1508 S true (S + 104#64), pev base 1512 S]
 
 section
 variable {e : Env} {m : Bytes} {a : SubtreeRoot.Args}
@@ -100,17 +100,17 @@ theorem close_start (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < 
     show subtreeLeaves (cnt m a) (lo m a) (dp m a) < 2 ^ 64
     omega
   have R := regs_of so L.ctx
-  obtain ⟨u1, s1', c1', r1⟩ := step_cmp (ret := e.state.readReg64 (x 30)) L.ctx L.pc (by decide) i6088
-  obtain ⟨u2, s2, c2, j2⟩ := step_bcond_taken (ret := e.state.readReg64 (x 30)) (d := 6212) c1' r1.pc (by decide)
-    i6092 (by decide) (by rw [r1.pstate, L.x26, R.x25, cs_ofNat mmL mmL]; simp)
+  obtain ⟨u1, s1', c1', r1⟩ := step_cmp (ret := e.state.readReg64 (x 30)) L.ctx L.pc (by decide) i1384
+  obtain ⟨u2, s2, c2, j2⟩ := step_bcond_taken (ret := e.state.readReg64 (x 30)) (d := 1508) c1' r1.pc (by decide)
+    i1388 (by decide) (by rw [r1.pstate, L.x26, R.x25, cs_ofNat mmL mmL]; simp)
   have sp2 : u2.sp = S0 e.state := c2.sp.trans hs1
-  obtain ⟨u3, s3, c3, p3, m3, o3, _⟩ := step_str_sp (ret := e.state.readReg64 (x 30)) c2 j2.pc (by decide) i6212
+  obtain ⟨u3, s3, c3, p3, m3, o3, _⟩ := step_str_sp (ret := e.state.readReg64 (x 30)) c2 j2.pc (by decide) i1508
     (by rw [sp2]; exact al)
     (by rw [sp2]; exact frame_wr he A ((enter_keep _).trans (Ctx.trans c1 c2 fl18).keep) (c := 104) (by omega))
     (fun p hp => by rw [sp2] at hp; exact Or.inr (Or.inr (local_within (c := 104) (by omega) (by omega) hp)))
   rw [sp2, show u2.readReg64 .xzr = 0#64 from rfl, j2.mem, r1.mem] at m3
   rw [sp2] at s3
-  obtain ⟨u, s4, c4, r4⟩ := step_movz (ret := e.state.readReg64 (x 30)) c3 p3 (by decide) i6216 (by decide)
+  obtain ⟨u, s4, c4, r4⟩ := step_movz (ret := e.state.readReg64 (x 30)) c3 p3 (by decide) i1512 (by decide)
     (by decide)
   have mu : u.mem = t.mem.write64 (S0 e.state + BitVec.ofNat 64 104) 0#64 := by rw [r4.mem, m3]
   refine ⟨u, ?_, ⟨c4, r4.pc, by rw [r4.val]; rfl, ?_, inv_local he A hz L.inv (c := 104) (Or.inr (Or.inl rfl)) mu, ?_⟩⟩

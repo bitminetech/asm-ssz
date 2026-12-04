@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_level_leaf.ChildB
 import SszProofs.ARM64.ssz_level_root.Equal
 
 /-!
-The child path of `ssz_level_leaf`: the BL to `ssz_level_root` (5716) and the whole
+The child path of `ssz_level_leaf`: the BL to `ssz_level_root` (1012) and the whole
 callee, from the induction hypothesis (`IHRoot`), under `LeafCall.levelRoot_call`.
 -/
 
@@ -49,7 +49,7 @@ theorem lr_len (a' : LevelRoot.Args) : (rootArgs a').length ≤ 30 := by
 /-- The facts after the call of `ssz_level_root`. -/
 structure RtOut (e : Env) (m : Bytes) (a : LevelLeaf.Args) (t g : State) (evs : List Event) : Prop where
   ctx : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) g
-  pc : g.pc = e.base + BitVec.ofNat 64 5720
+  pc : g.pc = e.base + BitVec.ofNat 64 1016
   good : Good e (LevelLeaf.readable m a) (LevelLeaf.writable m a) names (Bnd m a)
     (mkEvent e.sha (.bl 0x000000000000002c#64) t :: evs)
   lv : ∃ l, l + 1 ≤ leafLv m a ∧ evs.length ≤ rootSteps cst K l
@@ -109,7 +109,7 @@ theorem child_root (he : LevelLeaf.entry m a) (A : Adm e m a) (hmode : (LevelLea
     rw [hlv]; exact stack_leaf_root (isa := .arm64) hlt
   have tsp : t.sp = S0 e.state := mo.ctx.sp
   have spu : t.sp = e.state.sp - BitVec.ofNat 64 96 := by rw [tsp, S0_eq]
-  have pcT : t.pc + 0x000000000000002c#64 = e.base + BitVec.ofNat 64 5760 := by rw [mo.pc]; bv_omega
+  have pcT : t.pc + 0x000000000000002c#64 = e.base + BitVec.ofNat 64 1056 := by rw [mo.pc]; bv_omega
   have keepT : Ssz.ARM64.ssz_verify_merkle_proof.Keep e.state.mem t.mem := (enter_keep _).trans mo.ctx.keep
   obtain ⟨_, e2, _, _, wE, wF, _⟩ := LeafCall.work_facts he hmode
   have admR : rootM.admissible (calleeEnv e.base e.sha (.bl 0x000000000000002c#64) t
@@ -129,10 +129,10 @@ theorem child_root (he : LevelLeaf.entry m a) (A : Adm e m a) (hmode : (LevelLea
   have callee := ih _ _ _ entR hmeas admR
   have hlvB : rootLv mc (LeafCall.lrArgs a cn.1 cn.2) + 1 ≤ leafLv m a := by rw [hlv]; exact hlt
   generalize hBc' : rootStack .arm64 (rootLv mc (LeafCall.lrArgs a cn.1 cn.2)) = Bc at admR callee hBc
-  have AR : Admissible 5760 (rootArgs (LeafCall.lrArgs a cn.1 cn.2)) Bc
+  have AR : Admissible 1056 (rootArgs (LeafCall.lrArgs a cn.1 cn.2)) Bc
       (LevelRoot.readable mc (LeafCall.lrArgs a cn.1 cn.2)) (LevelRoot.writable mc (LeafCall.lrArgs a cn.1 cn.2))
       (calleeEnv e.base e.sha (.bl 0x000000000000002c#64) t Bc) mc := by
-    have h : Admissible 5760 (rootArgs (LeafCall.lrArgs a cn.1 cn.2))
+    have h : Admissible 1056 (rootArgs (LeafCall.lrArgs a cn.1 cn.2))
         (rootSpec.stackBound .arm64 mc (LeafCall.lrArgs a cn.1 cn.2))
         (rootSpec.readable mc (LeafCall.lrArgs a cn.1 cn.2)) (rootSpec.writable mc (LeafCall.lrArgs a cn.1 cn.2))
         (calleeEnv e.base e.sha (.bl 0x000000000000002c#64) t Bc) mc := admR
@@ -149,7 +149,7 @@ theorem child_root (he : LevelLeaf.entry m a) (A : Adm e m a) (hmode : (LevelLea
   have inner : Inner (calleeEnv e.base e.sha (.bl 0x000000000000002c#64) t Bc) e :=
     ⟨rfl, rfl, fun p hp => by have := cstack p hp; rw [stack_iff A]; omega⟩
   obtain ⟨g, evs, sg, cg, gpc, gsp, gregs, G, unch⟩ := step_lcall (ret := e.state.readReg64 (x 30)) mo.ctx mo.pc
-    (by decide) i5716 (fun j hj => by
+    (by decide) i1012 (fun j hj => by
       simp only [F18, beq_iff_eq] at hj
       exact Or.inl hj) admR callee
     (fun p hp => by
@@ -220,7 +220,7 @@ theorem child_root (he : LevelLeaf.entry m a) (A : Adm e m a) (hmode : (LevelLea
       · rw [spu]
         have h96 : (e.state.sp - (e.state.sp - BitVec.ofNat 64 96)).toNat = 96 := by bv_omega
         rw [h96]; exact (bound he).2
-      · rw [pcT, name_at 5760 _ name5760 (local_ne_sha (by decide) A.placed)]; simp [names]
+      · rw [pcT, name_at 1056 _ name1056 (local_ne_sha (by decide) A.placed)]; simp [names]
     have gc : Good e (LevelLeaf.readable m a) (LevelLeaf.writable m a) names (Bnd m a) evs := by
       refine Good.of_callee (k := 96) (Bc := Bc) inner gR gW gC gS ?_ ?_
         (fun c hc => hc) r.1 (by rw [callee_sp, spu]) hroom hBc

@@ -100,8 +100,8 @@ private theorem c_36 (s : RegisterMachine) (profile : DecodeProfile s) :
   ssz_decode32 (0x4093303#32) in s under profile
 
 private theorem c_3a (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_serialize_size s 0x3a (.base (.scalar ⟨.branch .ltu 5 6 0x78, 4⟩)) := by
-  ssz_decode32 (0x662ec63#32) in s under profile
+    SszDecodeAt Image.ssz_serialize_size s 0x3a (.base (.scalar ⟨.branch .ltu 5 6 0x7a, 4⟩)) := by
+  ssz_decode32 (0x662ed63#32) in s under profile
 
 private theorem c_3e (s : RegisterMachine) (profile : DecodeProfile s) :
     SszDecodeAt Image.ssz_serialize_size s 0x3e (.base (.scalar ⟨.addi 9 21 0x60, 4⟩)) := by
@@ -172,12 +172,12 @@ private theorem c_78 (s : RegisterMachine) (profile : DecodeProfile s) :
   ssz_decode32 (0x62b823#32) in s under profile
 
 private theorem c_7c (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_serialize_size s 0x7c (.base (.scalar ⟨.auipc 5 0x2000, 4⟩)) := by
-  ssz_decode32 (0x2297#32) in s under profile
+    SszDecodeAt Image.ssz_serialize_size s 0x7c (.base (.scalar ⟨.auipc 5 0x1000, 4⟩)) := by
+  ssz_decode32 (0x1297#32) in s under profile
 
 private theorem c_80 (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_serialize_size s 0x80 (.base (.scalar ⟨.addi 5 5 0xfffffffffffff8b4, 4⟩)) := by
-  ssz_decode32 (0x8b428293#32) in s under profile
+    SszDecodeAt Image.ssz_serialize_size s 0x80 (.base (.scalar ⟨.addi 5 5 0xfffffffffffffc6c, 4⟩)) := by
+  ssz_decode32 (0xc6c28293#32) in s under profile
 
 private theorem c_84 (s : RegisterMachine) (profile : DecodeProfile s) :
     SszDecodeAt Image.ssz_serialize_size s 0x84 (.base (.scalar ⟨.store .double 5 9 0x28, 4⟩)) := by
@@ -228,24 +228,24 @@ private theorem c_a0 (s : RegisterMachine) (profile : DecodeProfile s) :
   ssz_decode16 (0x1014#16) in s under profile
 
 private theorem c_a2 (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_serialize_size s 0xa2 (.base (.jal 1 0xfffffffffffffc2e)) := by
-  ssz_decode32 (0xc2fff0ef#32) in s under profile
+    SszDecodeAt Image.ssz_serialize_size s 0xa2 (.base (.jal 1 0xfffffffffffffbfe)) := by
+  ssz_decode32 (0xbffff0ef#32) in s under profile
 
 private theorem c_a6 (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_serialize_size s 0xa6 (.base (.scalar ⟨.load .double 5 2 0x20, 2⟩)) := by
-  ssz_decode16 (0x7282#16) in s under profile
+    SszDecodeAt Image.ssz_serialize_size s 0xa6 (.base (.scalar ⟨.branch .ne 10 0 0x10, 2⟩)) := by
+  ssz_decode16 (0xe901#16) in s under profile
 
 private theorem c_a8 (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_serialize_size s 0xa8 (.base (.scalar ⟨.addi 5 5 0x18, 2⟩)) := by
-  ssz_decode16 (0x2e1#16) in s under profile
+    SszDecodeAt Image.ssz_serialize_size s 0xa8 (.base (.scalar ⟨.load .double 5 2 0x20, 2⟩)) := by
+  ssz_decode16 (0x7282#16) in s under profile
 
 private theorem c_aa (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_serialize_size s 0xaa (.base (.scalar ⟨.store .double 5 20 0x0, 4⟩)) := by
-  ssz_decode32 (0x5a3023#32) in s under profile
+    SszDecodeAt Image.ssz_serialize_size s 0xaa (.base (.scalar ⟨.addi 5 5 0x18, 2⟩)) := by
+  ssz_decode16 (0x2e1#16) in s under profile
 
-private theorem c_ae (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_serialize_size s 0xae (.base (.scalar ⟨.addi 10 0 0x0, 2⟩)) := by
-  ssz_decode16 (0x4501#16) in s under profile
+private theorem c_ac (s : RegisterMachine) (profile : DecodeProfile s) :
+    SszDecodeAt Image.ssz_serialize_size s 0xac (.base (.scalar ⟨.store .double 5 20 0x0, 4⟩)) := by
+  ssz_decode32 (0x5a3023#32) in s under profile
 
 def ssz_serialize_size_part0 : List (Nat × Op) := [
   (0x0, .base (.scalar ⟨.addi 2 2 0xffffffffffffff70, 2⟩)),
@@ -271,7 +271,7 @@ def ssz_serialize_size_part0 : List (Nat × Op) := [
   (0x30, .base (.scalar ⟨.add 18 18 5, 2⟩)),
   (0x32, .base (.scalar ⟨.load .double 5 21 0x0, 4⟩)),
   (0x36, .base (.scalar ⟨.load .double 6 18 0x40, 4⟩)),
-  (0x3a, .base (.scalar ⟨.branch .ltu 5 6 0x78, 4⟩)),
+  (0x3a, .base (.scalar ⟨.branch .ltu 5 6 0x7a, 4⟩)),
   (0x3e, .base (.scalar ⟨.addi 9 21 0x60, 4⟩)),
   (0x42, .base (.scalar ⟨.load .double 5 10 0x8, 4⟩)),
   (0x46, .base (.scalar ⟨.add 5 5 10, 2⟩)),
@@ -289,8 +289,8 @@ def ssz_serialize_size_part0 : List (Nat × Op) := [
   (0x70, .base (.scalar ⟨.store .double 6 5 0x8, 4⟩)),
   (0x74, .base (.scalar ⟨.addi 6 0 0x40, 4⟩)),
   (0x78, .base (.scalar ⟨.store .double 6 5 0x10, 4⟩)),
-  (0x7c, .base (.scalar ⟨.auipc 5 0x2000, 4⟩)),
-  (0x80, .base (.scalar ⟨.addi 5 5 0xfffffffffffff8b4, 4⟩)),
+  (0x7c, .base (.scalar ⟨.auipc 5 0x1000, 4⟩)),
+  (0x80, .base (.scalar ⟨.addi 5 5 0xfffffffffffffc6c, 4⟩)),
   (0x84, .base (.scalar ⟨.store .double 5 9 0x28, 4⟩)),
   (0x88, .base (.scalar ⟨.store .double 19 2 0x0, 2⟩)),
   (0x8a, .base (.scalar ⟨.store .double 19 2 0x8, 2⟩)),
@@ -303,17 +303,17 @@ def ssz_serialize_size_part0 : List (Nat × Op) := [
   (0x9c, .base (.scalar ⟨.add 11 0 18, 2⟩)),
   (0x9e, .base (.scalar ⟨.add 12 0 2, 2⟩)),
   (0xa0, .base (.scalar ⟨.addi 13 2 0x20, 2⟩)),
-  (0xa2, .base (.jal 1 0xfffffffffffffc2e)),
-  (0xa6, .base (.scalar ⟨.load .double 5 2 0x20, 2⟩)),
-  (0xa8, .base (.scalar ⟨.addi 5 5 0x18, 2⟩)),
-  (0xaa, .base (.scalar ⟨.store .double 5 20 0x0, 4⟩)),
-  (0xae, .base (.scalar ⟨.addi 10 0 0x0, 2⟩))
+  (0xa2, .base (.jal 1 0xfffffffffffffbfe)),
+  (0xa6, .base (.scalar ⟨.branch .ne 10 0 0x10, 2⟩)),
+  (0xa8, .base (.scalar ⟨.load .double 5 2 0x20, 2⟩)),
+  (0xaa, .base (.scalar ⟨.addi 5 5 0x18, 2⟩)),
+  (0xac, .base (.scalar ⟨.store .double 5 20 0x0, 4⟩))
 ]
 
 theorem ssz_serialize_size_decode0 (s : RegisterMachine) (profile : DecodeProfile s) :
     ∀ p ∈ ssz_serialize_size_part0, SszDecodeAt Image.ssz_serialize_size s p.1 p.2 := by
   simp only [ssz_serialize_size_part0, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff,
     implies_true, and_true]
-  exact ⟨c_0 s profile, c_2 s profile, c_4 s profile, c_6 s profile, c_8 s profile, c_a s profile, c_c s profile, c_e s profile, c_10 s profile, c_12 s profile, c_14 s profile, c_16 s profile, c_18 s profile, c_1a s profile, c_1c s profile, c_1e s profile, c_22 s profile, c_24 s profile, c_28 s profile, c_2c s profile, c_30 s profile, c_32 s profile, c_36 s profile, c_3a s profile, c_3e s profile, c_42 s profile, c_46 s profile, c_48 s profile, c_4c s profile, c_50 s profile, c_52 s profile, c_56 s profile, c_5a s profile, c_5e s profile, c_62 s profile, c_66 s profile, c_6a s profile, c_6e s profile, c_70 s profile, c_74 s profile, c_78 s profile, c_7c s profile, c_80 s profile, c_84 s profile, c_88 s profile, c_8a s profile, c_8c s profile, c_90 s profile, c_94 s profile, c_96 s profile, c_98 s profile, c_9a s profile, c_9c s profile, c_9e s profile, c_a0 s profile, c_a2 s profile, c_a6 s profile, c_a8 s profile, c_aa s profile, c_ae s profile⟩
+  exact ⟨c_0 s profile, c_2 s profile, c_4 s profile, c_6 s profile, c_8 s profile, c_a s profile, c_c s profile, c_e s profile, c_10 s profile, c_12 s profile, c_14 s profile, c_16 s profile, c_18 s profile, c_1a s profile, c_1c s profile, c_1e s profile, c_22 s profile, c_24 s profile, c_28 s profile, c_2c s profile, c_30 s profile, c_32 s profile, c_36 s profile, c_3a s profile, c_3e s profile, c_42 s profile, c_46 s profile, c_48 s profile, c_4c s profile, c_50 s profile, c_52 s profile, c_56 s profile, c_5a s profile, c_5e s profile, c_62 s profile, c_66 s profile, c_6a s profile, c_6e s profile, c_70 s profile, c_74 s profile, c_78 s profile, c_7c s profile, c_80 s profile, c_84 s profile, c_88 s profile, c_8a s profile, c_8c s profile, c_90 s profile, c_94 s profile, c_96 s profile, c_98 s profile, c_9a s profile, c_9c s profile, c_9e s profile, c_a0 s profile, c_a2 s profile, c_a6 s profile, c_a8 s profile, c_aa s profile, c_ac s profile⟩
 
 end Ssz.RISCV64.Decode

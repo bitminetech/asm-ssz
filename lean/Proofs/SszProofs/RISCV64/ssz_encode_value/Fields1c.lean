@@ -57,8 +57,8 @@ theorem P1_le (k : Nat) : (P1 C v k).size ≤ encodedLength C.m C.a := by
 
 /-- One field of pass 1. -/
 theorem iterP1 {n : Nat} (hn : (fsOf C).length = n) {k : Nat} (hk : k < (fsOf C).length) :
-    RunG C 0x17a (viewP1 C v n k) (fun e m' => Inv C e m' (P1 C v k) (holes1 C k))
-      0x17a (viewP1 C v n (k + 1)) (fun e m' => Inv C e m' (P1 C v (k + 1)) (holes1 C (k + 1)))
+    RunG C 0xdd0 (viewP1 C v n k) (fun e m' => Inv C e m' (P1 C v k) (holes1 C k))
+      0xdd0 (viewP1 C v n (k + 1)) (fun e m' => Inv C e m' (P1 C v (k + 1)) (holes1 C (k + 1)))
       (step1 C v k) := by
   subst hn
   obtain ⟨hlen, hcount, h59⟩ := fields_facts IH hBl hBb href hb
@@ -80,21 +80,21 @@ theorem iterP1 {n : Nat} (hn : (fsOf C).length = n) {k : Nat} (hk : k < (fsOf C)
     have hP : P1 C v (k + 1) = P1 C v k ++ holeBytes 4 := by rw [hsucc]; unfold fixedStep; rw [if_pos hv]
     have hsz : (P1 C v (k + 1)).size = (P1 C v k).size + 4 := by
       rw [hP, ByteArray.size_append]; rfl
-    have S := (((pre.trans (G.brF at_18e (by omega) (by decide)
+    have S := (((pre.trans (G.brF at_194 (by omega) (by decide)
         (vx := fun _ _ => ofN ((fld C k).flags % 2)) (vy := fun _ _ => 0) (fun _ _ _ => by simp [viewP1a, upd])
         (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
         (fun _ _ _ => by simp only [Branch.taken, beq_eq_false_iff_ne, hf1]; decide))).trans
-      (G.ld at_192 (by omega) (by decide) (by decide) (vb := ofN C.a.cursor)
+      (G.ld at_198 (by omega) (by decide) (by decide) (vb := ofN C.a.cursor)
         (val := fun _ _ => ofN (out C.m C.a + (P1 C v k).size))
         (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
         (fun _ _ _ => cur_al href) (fun e m' g => by rw [add0]; exact g.canRCur)
         (fun e m' g mem I => by rw [add0]; exact I.cur64 g) (fun e m' g => by rw [add0]; exact g.qCurR))).trans
-      (G.addi at_196 (by omega) (by decide) (by decide) (v := fun _ _ => ofN (out C.m C.a + (P1 C v k).size))
+      (G.addi at_19c (by omega) (by decide) (by decide) (v := fun _ _ => ofN (out C.m C.a + (P1 C v k).size))
         (val := fun _ _ => ofN (out C.m C.a + (P1 C v (k + 1)).size)) (fun _ _ _ => by simp [upd])
         (fun _ _ _ => by rw [hsz]; addrEq))).trans
-      (G.sd at_198 (by omega) (by decide) (vb := ofN C.a.cursor)
+      (G.sd at_19e (by omega) (by decide) (vb := ofN C.a.cursor)
         (vr := fun _ _ => ofN (out C.m C.a + (P1 C v (k + 1)).size))
-        (M' := fun e m' => Inv C e m' (P1 C v (k + 1)) (holes1 C (k + 1))) (N' := 0x19c)
+        (M' := fun e m' => Inv C e m' (P1 C v (k + 1)) (holes1 C (k + 1))) (N' := 0xdf2)
         (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
         (fun _ _ _ => by simp [upd]) (fun _ _ _ => cur_al href) (fun e m' g => by rw [add0]; exact g.canWCur)
         (fun e m' g mem I => by
@@ -107,11 +107,11 @@ theorem iterP1 {n : Nat} (hn : (fsOf C).length = n) {k : Nat} (hk : k < (fsOf C)
           · obtain ⟨j, hj, h1, h2, h3⟩ := h; exact ⟨j, by omega, h1, h2, h3⟩
           · simp only [hP]; exact ByteArray.getElem_append_left hi')
         (fun e m' g => by rw [add0]; exact g.qCurW))
-    have S2 := ((S.trans (G.jump at_19c (by omega) (by decide) (T := 0x1ca) (by decide))).trans
-      (G.addi at_1ca (by omega) (by decide) (by decide) (v := fun _ _ => ofN k) (val := fun _ _ => ofN (k + 1))
+    have S2 := ((S.trans (G.jump at_1a2 (by omega) (by decide) (T := 0xe24) (by decide))).trans
+      (G.addi at_1d4 (by omega) (by decide) (by decide) (v := fun _ _ => ofN k) (val := fun _ _ => ofN (k + 1))
         (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
         (fun _ _ _ => by addrEq))).trans
-      (G.jump at_1cc (by omega) (by decide) (T := 0x17a) (by decide))
+      (G.jump at_1d6 (by omega) (by decide) (T := 0xdd0) (by decide))
     refine (RunG.mono S2 (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) ?_ (fun _ _ _ _ h => h)).le ?_
     · intro e m' _; unfold viewP1 coreL; wk
     · unfold step1; rw [if_pos hv]
@@ -150,31 +150,31 @@ theorem iterP1 {n : Nat} (hn : (fsOf C).length = n) {k : Nat} (hk : k < (fsOf C)
         have hb' : (D C.m C.a).base = C.a.desc := rfl
         unfold Descriptor.nodeAddr nodeStride; omega
       rw [hctxn, ← BitVec.ofNat_add, e1]
-    have S := (((pre.trans (G.brT at_18e (by omega) (by decide) (T := 0x19e)
+    have S := (((pre.trans (G.brT at_194 (by omega) (by decide) (T := 0xdf4)
         (vx := fun _ _ => ofN ((fld C k).flags % 2)) (vy := fun _ _ => 0) (fun _ _ _ => by simp [viewP1a, upd])
         (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
         (fun _ _ _ => by simp [Branch.taken, hf0]) (by decide))).trans
-      (G.ldp at_19e (by omega) (by decide) (by decide) (vb := ofN (fa0 C + 32 * k)) (x := fa0 C + 32 * k + 8)
+      (G.ldp at_1a4 (by omega) (by decide) (by decide) (vb := ofN (fa0 C + 32 * k)) (x := fa0 C + 32 * k + 8)
         (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]) (by addrEq)
         (by omega) (by omega) hpub8 Inv.any)).trans
-      (G.add at_1a2 (by omega) (by decide) (by decide) (vx := fun _ _ => ofN (u64At C.m (fa0 C + 32 * k + 8)))
+      (G.add at_1a8 (by omega) (by decide) (by decide) (vx := fun _ _ => ofN (u64At C.m (fa0 C + 32 * k + 8)))
         (vy := fun _ _ => ofN v) (val := fun _ _ => ofN (v + (fld C k).memOffset)) (fun _ _ _ => by simp [upd])
         (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
         (fun _ _ _ => by rw [hmo, Nat.add_comm, BitVec.ofNat_add]))).trans
-      (G.ldp at_1a4 (by omega) (by decide) (by decide) (vb := ofN (fa0 C + 32 * k)) (x := fa0 C + 32 * k + 0)
-        (N' := 0x1a8) (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply])
+      (G.ldp at_1aa (by omega) (by decide) (by decide) (vb := ofN (fa0 C + 32 * k)) (x := fa0 C + 32 * k + 0)
+        (N' := 0xdfe) (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply])
         (by rw [add0]; rfl) (by omega) (by omega) hpub0 Inv.any)
-    have S2 := (((S.trans (G.ldp at_1a8 (by omega) (by decide) (by decide) (vb := ofN C.a.ctx) (x := C.a.ctx + 0)
+    have S2 := (((S.trans (G.ldp at_1ae (by omega) (by decide) (by decide) (vb := ofN C.a.ctx) (x := C.a.ctx + 0)
         (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
         (by rw [add0]; rfl) (by omega) (by omega) (ctx_pub href (k := 0) (by omega)) Inv.any)).trans
-      (G.li at_1ac (by omega) (by decide) (by decide))).trans
-      (G.mul at_1b0 (by omega) (by decide) (by decide) (vx := fun _ _ => ofN (u64At C.m (fa0 C + 32 * k + 0)))
+      (G.li at_1b2 (by omega) (by decide) (by decide))).trans
+      (G.mul at_1b6 (by omega) (by decide) (by decide) (vx := fun _ _ => ofN (u64At C.m (fa0 C + 32 * k + 0)))
         (vy := fun _ _ => 0x48)
         (val := fun _ _ => ofN ((fld C k).node * 72)) (fun _ _ _ => by simp (config := {decide := true}) [upd, Function.update_apply])
         (fun _ _ _ => by simp [upd]) (fun _ _ _ => by rw [toNat_of (ssz_child_level.u64_lt _ _), hnd]; rfl))).trans
-      (G.add at_1b4 (by omega) (by decide) (by decide) (vx := fun _ _ => ofN ((fld C k).node * 72))
+      (G.add at_1ba (by omega) (by decide) (by decide) (vx := fun _ _ => ofN ((fld C k).node * 72))
         (vy := fun _ _ => ofN (u64At C.m (C.a.ctx + 0))) (val := fun _ _ => ofN ((D C.m C.a).nodeAddr (fld C k).node))
-        (N' := 0x1b6) (fun _ _ _ => by simp [upd])
+        (N' := 0xe0c) (fun _ _ _ => by simp [upd])
         (fun _ _ _ => by simp (config := {decide := true}) [upd, Function.update_apply]) (fun _ _ _ => hNA))
     have S3 := S2.trans (serG IH hBl hBb call1b6 (t := fieldSlot v (fld C k)) hpc
       ⟨show v + (fld C k).memOffset < 2 ^ 64 by omega, show v < 2 ^ 64 by omega, show 0 < 2 ^ 64 by decide⟩
@@ -184,11 +184,11 @@ theorem iterP1 {n : Nat} (hn : (fsOf C).length = n) {k : Nat} (hk : k < (fsOf C)
       (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
       (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
       (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]) (by decide))
-    have S4 := (S3.trans (G.addi at_1ca (by omega) (by decide) (by decide) (v := fun _ _ => ofN k)
+    have S4 := (S3.trans (G.addi at_1d4 (by omega) (by decide) (by decide) (v := fun _ _ => ofN k)
         (val := fun _ _ => ofN (k + 1))
         (fun _ _ _ => by rw [keepV_of (by decide)]; simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
         (fun _ _ _ => by addrEq))).trans
-      (G.jump at_1cc (by omega) (by decide) (T := 0x17a) (by decide))
+      (G.jump at_1d6 (by omega) (by decide) (T := 0xdd0) (by decide))
     refine (RunG.mono S4 (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) ?_ ?_).le ?_
     · intro e m' _; unfold viewP1 coreL; wk
     · intro e m' g mem I

@@ -238,7 +238,7 @@ theorem take_succ_sum {fs : List TypeField} {k : Nat} (hk : k < fs.length) (w : 
 theorem passPos : PassPos := by
   intro C g h40 k hk st hst
   have hkd := h40.kind
-  obtain ⟨hco0, hN, hE, -⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry C.m C.a g.ent []
+  obtain ⟨hco0, hN, hE⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry C.m C.a g.ent []
   obtain ⟨⟨⟨-, -, -, hpe, -⟩, -⟩, -⟩ := hco0
   induction k generalizing st with
   | zero =>

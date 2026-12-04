@@ -3,8 +3,8 @@ import SszProofs.ARM64.ssz_child_level.Equal
 import SszProofs.Reference.CallSiteLeaf
 
 /-!
-The child path of `ssz_level_leaf` from the CBNZ (5588) through the call of
-`ssz_child_level` (5680): X24 := work + 8, the arguments, the BL and the whole callee
+The child path of `ssz_level_leaf` from the CBNZ (884) through the call of
+`ssz_child_level` (976): X24 := work + 8, the arguments, the BL and the whole callee
 (its `equal`), under `LeafCall.childLevel_call`.
 -/
 
@@ -45,12 +45,12 @@ theorem cl_len (a : LevelLeaf.Args) : (ssz_child_level.argList (LeafCall.clArgs 
 
 /-- The own events from the CBNZ to the first BL. -/
 def c1Tr (base S : BitVec 64) : List Event :=
-  [pev base 5588 S, pev base 5660 S, pev base 5664 S, pev base 5668 S, pev base 5672 S, pev base 5676 S]
+  [pev base 884 S, pev base 956 S, pev base 960 S, pev base 964 S, pev base 968 S, pev base 972 S]
 
 /-- The facts after the call of `ssz_child_level`. -/
 structure ClOut (e : Env) (m : Bytes) (a : LevelLeaf.Args) (f : State) (evs : List Event) : Prop where
   ctx : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) f
-  pc : f.pc = e.base + BitVec.ofNat 64 5684
+  pc : f.pc = e.base + BitVec.ofNat 64 980
   x19 : f.readReg64 (.gpr 19#5) = BitVec.ofNat 64 a.ctx
   x22 : f.readReg64 (.gpr 22#5) = BitVec.ofNat 64 a.work
   x23 : f.readReg64 (.gpr 23#5) = BitVec.ofNat 64 a.out
@@ -88,14 +88,14 @@ theorem child_call (he : LevelLeaf.entry m a) (A : Adm e m a) (hmode : (LevelLea
     have := congrArg BitVec.toNat h
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt m _)] at this
     exact this
-  obtain ⟨u1, s1, c1, j1⟩ := step_cbnz_taken (ret := e.state.readReg64 (x 30)) (d := 5660) c ho.pc (by decide)
-    i5588 (by decide) x9
-  obtain ⟨u2, s2, c2, r2⟩ := step_addi (ret := e.state.readReg64 (x 30)) c1 j1.pc (by decide) i5660 (by decide)
+  obtain ⟨u1, s1, c1, j1⟩ := step_cbnz_taken (ret := e.state.readReg64 (x 30)) (d := 956) c ho.pc (by decide)
+    i884 (by decide) x9
+  obtain ⟨u2, s2, c2, r2⟩ := step_addi (ret := e.state.readReg64 (x 30)) c1 j1.pc (by decide) i956 (by decide)
     (by decide)
-  obtain ⟨u3, s3, c3, r3⟩ := step_mov (ret := e.state.readReg64 (x 30)) c2 r2.pc (by decide) i5664 (by decide) (by decide)
-  obtain ⟨u4, s4, c4, r4⟩ := step_mov (ret := e.state.readReg64 (x 30)) c3 r3.pc (by decide) i5668 (by decide) (by decide)
-  obtain ⟨u5, s5, c5, r5⟩ := step_mov (ret := e.state.readReg64 (x 30)) c4 r4.pc (by decide) i5672 (by decide) (by decide)
-  obtain ⟨t, s6, c6, r6⟩ := step_mov (ret := e.state.readReg64 (x 30)) c5 r5.pc (by decide) i5676 (by decide) (by decide)
+  obtain ⟨u3, s3, c3, r3⟩ := step_mov (ret := e.state.readReg64 (x 30)) c2 r2.pc (by decide) i960 (by decide) (by decide)
+  obtain ⟨u4, s4, c4, r4⟩ := step_mov (ret := e.state.readReg64 (x 30)) c3 r3.pc (by decide) i964 (by decide) (by decide)
+  obtain ⟨u5, s5, c5, r5⟩ := step_mov (ret := e.state.readReg64 (x 30)) c4 r4.pc (by decide) i968 (by decide) (by decide)
+  obtain ⟨t, s6, c6, r6⟩ := step_mov (ret := e.state.readReg64 (x 30)) c5 r5.pc (by decide) i972 (by decide) (by decide)
   -- registers at the BL
   have g2 : ∀ j : BitVec 5, j ≠ 24#5 → u2.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j hj => by
     rw [r2.other _ hj, j1.regs]
@@ -116,7 +116,7 @@ theorem child_call (he : LevelLeaf.entry m a) (A : Adm e m a) (hmode : (LevelLea
   have t3 : t.readReg64 (.gpr 3#5) = BitVec.ofNat 64 (leafChildLevelAt a.work) := by
     rw [r6.val, r5.other _ (by decide), r4.other _ (by decide), r3.other _ (by decide), x24]
   have tsp : t.sp = S0 e.state := c6.sp
-  have tpc : t.pc = e.base + BitVec.ofNat 64 5680 := r6.pc
+  have tpc : t.pc = e.base + BitVec.ofNat 64 976 := r6.pc
   -- the call memory is the entry memory outside the stack
   have tmem : ∀ p, ¬stack e p → t.mem.read8 p = m p := fun p hp => by
     rw [c6.same p (w0_empty r.1 p), m0_byte he A hp]
@@ -125,7 +125,7 @@ theorem child_call (he : LevelLeaf.entry m a) (A : Adm e m a) (hmode : (LevelLea
   obtain ⟨entC, resC, rdC, wrC⟩ := LeafCall.childLevel_call he hmode ha
   generalize hmc : (fun p => t.mem.read8 p) = mc at ha entC resC rdC wrC
   have spu : t.sp = e.state.sp - BitVec.ofNat 64 96 := by rw [tsp, S0_eq]
-  have pcT : t.pc + 0xfffffffffffffe50#64 = e.base + BitVec.ofNat 64 5248 := by rw [tpc]; bv_omega
+  have pcT : t.pc + 0xfffffffffffffe50#64 = e.base + BitVec.ofNat 64 544 := by rw [tpc]; bv_omega
   have keepT : Ssz.ARM64.ssz_verify_merkle_proof.Keep e.state.mem t.mem := (enter_keep _).trans c6.keep
   have admC : ssz_child_level.machine.admissible (calleeEnv e.base e.sha (.bl 0xfffffffffffffe50#64) t 128) mc
       (LeafCall.clArgs a) := by
@@ -139,10 +139,10 @@ theorem child_call (he : LevelLeaf.entry m a) (A : Adm e m a) (hmode : (LevelLea
       exact Or.inl (rdC p hp)
     · intro p hp; rw [hmc] at hp; exact wrC p hp
   have callee := equal_at ssz_child_level.equal entC admC
-  have AC : Admissible 5248 (ssz_child_level.argList (LeafCall.clArgs a)) 128
+  have AC : Admissible 544 (ssz_child_level.argList (LeafCall.clArgs a)) 128
       (ChildLevel.readable mc (LeafCall.clArgs a)) (ChildLevel.writable mc (LeafCall.clArgs a))
       (calleeEnv e.base e.sha (.bl 0xfffffffffffffe50#64) t 128) mc := by
-    have h : Admissible 5248 (ssz_child_level.argList (LeafCall.clArgs a))
+    have h : Admissible 544 (ssz_child_level.argList (LeafCall.clArgs a))
         (ChildLevel.spec.stackBound .arm64 mc (LeafCall.clArgs a))
         (ChildLevel.readable mc (LeafCall.clArgs a)) (ChildLevel.writable mc (LeafCall.clArgs a))
         (calleeEnv e.base e.sha (.bl 0xfffffffffffffe50#64) t 128) mc := admC
@@ -164,7 +164,7 @@ theorem child_call (he : LevelLeaf.entry m a) (A : Adm e m a) (hmode : (LevelLea
     · exact h.elim
     · exact Or.inr ⟨by omega, h.2⟩)
   obtain ⟨f, evs, sg, cf, fpc, fsp, fregs, G, unch⟩ := step_lcall (ret := e.state.readReg64 (x 30)) cW tpc
-    (by decide) i5680 (fun j hj => by
+    (by decide) i976 (fun j hj => by
       simp only [F18, beq_iff_eq] at hj
       exact Or.inl hj) admC callee
     (fun p hp => by
@@ -197,8 +197,8 @@ theorem child_call (he : LevelLeaf.entry m a) (A : Adm e m a) (hmode : (LevelLea
   · rw [fR 24#5 (by decide) (by decide), x24]
   · have d := S0_dist he A
     have g1 : Good e (LevelLeaf.readable m a) (LevelLeaf.writable m a) names (Bnd m a)
-        [pev e.base 5588 (S0 e.state), pev e.base (5660) (S0 e.state), pev e.base 5664 (S0 e.state),
-          pev e.base 5668 (S0 e.state), pev e.base 5672 (S0 e.state), pev e.base 5676 (S0 e.state)] := by
+        [pev e.base 884 (S0 e.state), pev e.base (956) (S0 e.state), pev e.base 960 (S0 e.state),
+          pev e.base 964 (S0 e.state), pev e.base 968 (S0 e.state), pev e.base 972 (S0 e.state)] := by
       apply good_of_own
       intro ev hev
       simp only [List.mem_cons, List.mem_nil_iff, or_false] at hev
@@ -209,7 +209,7 @@ theorem child_call (he : LevelLeaf.entry m a) (A : Adm e m a) (hmode : (LevelLea
       · rw [spu]
         have h96 : (e.state.sp - (e.state.sp - BitVec.ofNat 64 96)).toNat = 96 := by bv_omega
         rw [h96]; exact hb.2
-      · rw [pcT, name_at 5248 _ name5248 (local_ne_sha (by decide) A.placed)]; simp [names]
+      · rw [pcT, name_at 544 _ name544 (local_ne_sha (by decide) A.placed)]; simp [names]
     have gc : Good e (LevelLeaf.readable m a) (LevelLeaf.writable m a) names (Bnd m a) evs := by
       refine Good.of_callee (k := 96) (Bc := 128) inner (fun p hp => G.reads p hp) (fun p hp => G.writes p hp)
         gC gS ?_ ?_ (fun c hc => hc) r.1 (by rw [callee_sp, spu]) hroom hb.1

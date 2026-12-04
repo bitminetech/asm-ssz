@@ -29,8 +29,8 @@ include IH hBl hBb href hb
 
 /-- A fixed field of pass 2: skipped. -/
 theorem iterP2fix {n : Nat} (hn : (fsOf C).length = n) {k : Nat} (hk : k < (fsOf C).length) (hv : ¬fieldVariable (fld C k) = true) :
-    RunG C 0x1d0 (viewP1 C v n k) (fun e m' => Inv C e m' (P2 C v k) (holes2 C k))
-      0x1d0 (viewP1 C v n (k + 1)) (fun e m' => Inv C e m' (P2 C v (k + 1)) (holes2 C (k + 1)))
+    RunG C 0xe2a (viewP1 C v n k) (fun e m' => Inv C e m' (P2 C v k) (holes2 C k))
+      0xe2a (viewP1 C v n (k + 1)) (fun e m' => Inv C e m' (P2 C v (k + 1)) (holes2 C (k + 1)))
       (step2 C v k (writes C.m C.a)) := by
   subst hn
   have sp := span_ge
@@ -42,14 +42,14 @@ theorem iterP2fix {n : Nat} (hn : (fsOf C).length = n) {k : Nat} (hk : k < (fsOf
   have hP : P2 C v (k + 1) = P2 C v k := by
     show varBefore _ _ _ (k + 1) _ = _
     rw [varBefore_succ _ _ _ _ hk, ← fld_eq hk]; unfold varStep; rw [if_neg (by rw [hv0]; decide)]
-  have S := ((pre.trans (G.brT at_1e4 (by omega) (by decide) (T := 0x246)
+  have S := ((pre.trans (G.brT at_1ee (by omega) (by decide) (T := 0xeaa)
       (vx := fun _ _ => ofN ((fld C k).flags % 2)) (vy := fun _ _ => 0) (fun _ _ _ => by simp [viewP1a, upd])
       (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
       (fun _ _ _ => by simp [Branch.taken, hf0]) (by decide))).trans
-    (G.addi at_246 (by omega) (by decide) (by decide) (v := fun _ _ => ofN k) (val := fun _ _ => ofN (k + 1))
+    (G.addi at_25a (by omega) (by decide) (by decide) (v := fun _ _ => ofN k) (val := fun _ _ => ofN (k + 1))
       (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
       (fun _ _ _ => by addrEq))).trans
-    (G.jump at_248 (by omega) (by decide) (T := 0x1d0) (by decide))
+    (G.jump at_25c (by omega) (by decide) (T := 0xe2a) (by decide))
   refine (RunG.mono S (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) ?_ ?_).le ?_
   · intro e m' _; unfold viewP1 coreL; wk
   · intro e m' g mem I

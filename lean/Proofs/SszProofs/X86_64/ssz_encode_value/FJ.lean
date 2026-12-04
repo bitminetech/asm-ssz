@@ -37,15 +37,15 @@ theorem f2_patch {v k : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotRef m
     exact h.ctx_safe 16 (by decide)
   obtain ⟨trB, qB⟩ := path_piece _ u1 l_pH0 pB
   set ub := runPath pH0 u1 with hub
-  have fb : ub.rip = pcAt e.link 549 ∧ Cc.e.eval ub.flags = decide (nv (ctxWrite m a.ctx) = 0#64) ∧
+  have fb : ub.rip = pcAt e.link 591 ∧ Cc.e.eval ub.flags = decide (nv (ctxWrite m a.ctx) = 0#64) ∧
       ub.mem = u1.mem ∧ ub.regs = u1.regs ∧ ub.flags.df = false ∧ ub.ms = none := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
       ev_path [pH0, hub, hb1.live, rip1, hb1.rbx, W, ssz_get_generalized_index.e_sub, df_sub, hb1.df]
     rfl
   have hbb : Base e m a ub := ⟨fb.2.2.2.2.2, fb.2.2.2.2.1, by rw [fb.2.2.2.1]; exact hb1.rsp,
     by rw [fb.2.2.2.1]; exact hb1.rbx, by rw [fb.2.2.2.1]; exact hb1.r12, by rw [fb.2.2.2.1]; exact hb1.r13,
-    by rw [fb.2.2.1]; exact hb1.mem, by rw [fb.2.2.1]; exact hb1.kind⟩
-  have pj := h.jcc_base hbb 549 .e 0x13 2 l_549 570 (by decide) (by rw [ev_offset]; decide) fb.1
+    by rw [fb.2.2.1]; exact hb1.mem, by rw [fb.2.2.1]; exact hb1.kind, by rw [fb.2.2.1]; exact hb1.saved⟩
+  have pj := h.jcc_base hbb 591 .e 0x7 2 l_591 600 (by decide) (by rw [ev_offset]; decide) fb.1
   have rg : ∀ g, g ≠ .rax → g ≠ .rcx → ub.regs.get g = u.regs.get g := fun g n1 n2 => by
     rw [fb.2.2.2.1, regs1 g n1 n2]
   have mb : ub.mem = u.mem := by rw [fb.2.2.1, mem1]
@@ -59,7 +59,7 @@ theorem f2_patch {v k : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotRef m
       exact (h.writes_iff.mp hw) ((nv_eq_iff (u64_lt _ _) (by decide)).mp c0)
     rw [fb.2.1, hz] at pj
     simp only [Bool.false_eq_true, if_false] at pj
-    set uc := {ub with rip := pcAt e.link (549 + 2)} with huc
+    set uc := {ub with rip := pcAt e.link (591 + 2)} with huc
     have CR : ub.mem.readSize .q (nv a.cursor) = nv (out m a + o.size) := by
       rw [mb, h.cursor_read, L.out.1]
     have I64 : ub.mem.readSize .q (nv (R e - 136 + 64)) = nv (out m a) := by
@@ -92,7 +92,7 @@ theorem f2_patch {v k : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotRef m
       rw [h.local_read _ 64 (by decide), L.start]
     have F16u : u.mem.readSize .q (nv ((D m a).fieldAddr ((nd m a).element + k) + 16)) =
         nv (u64At m ((D m a).fieldAddr ((nd m a).element + k) + 16)) := by rw [← mb]; exact F16
-    have fd : ud.rip = pcAt e.link 570 ∧ ud.mem = M' ∧ ud.flags.df = false ∧ ud.ms = none ∧
+    have fd : ud.rip = pcAt e.link 600 ∧ ud.mem = M' ∧ ud.flags.df = false ∧ ud.ms = none ∧
         (∀ g, g ≠ .rax → g ≠ .rdx → g ≠ .rsi → ud.regs.get g = ub.regs.get g) := by
       refine ⟨?_, ?_, ?_, ?_, ?_⟩
       · ev_path [pH1, hud, huc, hbb.live, stIdx1_step']
@@ -114,7 +114,7 @@ theorem f2_patch {v k : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotRef m
       by rw [rd _ (by decide) (by decide) (by decide) (by decide)]; exact hb.rbx,
       by rw [rd _ (by decide) (by decide) (by decide) (by decide)]; exact hb.r12,
       by rw [rd _ (by decide) (by decide) (by decide) (by decide)]; exact hb.r13,
-      by rw [fd.2.1]; exact ok', by rw [lo 32 (by decide)]; exact hb.kind⟩, fd.1,
+      by rw [fd.2.1]; exact ok', by rw [lo 32 (by decide)]; exact hb.kind, by rw [lo 72 (by decide)]; exact hb.saved⟩, fd.1,
       by rw [fd.2.2.2.2 _ (by decide) (by decide) (by decide)]; exact rcxb,
       by rw [rd _ (by decide) (by decide) (by decide) (by decide)]; exact L.rbp,
       by rw [rd _ (by decide) (by decide) (by decide) (by decide)]; exact L.r14,

@@ -54,14 +54,14 @@ abbrev shlV (s : Cpu) : Val := (s.regs.get .rax &&& Size.d.mask) <<<
     Size.d.mask &&& Size.d.mask
 
 /-- `shl %cl, %eax`: registers, RIP, memory, DF. -/
-theorem shlD_regs : (X86.step i332 s).regs = s.regs.set .rax (shlV s) := by
+theorem shlD_regs : (X86.step i340 s).regs = s.regs.set .rax (shlV s) := by
   by_cases hc : Flags.shiftCount Size.d (BitVec.setWidth 8 (s.regs.get .rcx) &&& BitVec.setWidth 8 Size.b.mask) = 0 <;>
   simp [X86.step, Cpu.stopped, live, Cpu.readOperand, Cpu.getReg, Operand.isMem,
       Cpu.writeOperand, Cpu.setReg, Cpu.setRip, Cpu.setFlags, Value.writeView, Value.trunc, Op.lockIllegal,
       Cpu.undefBit, hc, shlV]
 
-theorem shlD_rest : (X86.step i332 s).rip = s.rip + 2#64 ∧ (X86.step i332 s).mem = s.mem ∧
-    (X86.step i332 s).ms = none ∧ (X86.step i332 s).flags.df = s.flags.df := by
+theorem shlD_rest : (X86.step i340 s).rip = s.rip + 2#64 ∧ (X86.step i340 s).mem = s.mem ∧
+    (X86.step i340 s).ms = none ∧ (X86.step i340 s).flags.df = s.flags.df := by
   by_cases hc : Flags.shiftCount Size.d (BitVec.setWidth 8 (s.regs.get .rcx) &&& BitVec.setWidth 8 Size.b.mask) = 0 <;>
   simp [X86.step, Cpu.stopped, live, Cpu.readOperand, Cpu.getReg, Operand.isMem,
       Cpu.writeOperand, Cpu.setReg, Cpu.setRip, Cpu.setFlags, Value.writeView, Value.trunc, Op.lockIllegal,

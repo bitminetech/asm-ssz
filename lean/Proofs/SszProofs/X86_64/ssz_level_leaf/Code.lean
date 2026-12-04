@@ -1,9 +1,9 @@
 import SszProofs.X86_64.ssz_level_root.Code
 
-/-! The instructions of `ssz_level_leaf` as decoded from the image (routine start `0x1570`
+/-! The instructions of `ssz_level_leaf` as decoded from the image (routine start `0x310`
 in `.text`), by straight block. Label 90 is at offset 0x9f. The packed path copies at most
 32 bytes with `rep movsb` at offset 0x6a; the value path calls `ssz_child_level`
-(`0x1470`) at 0x7e and `ssz_level_root` (`0x1620`) at 0x9a. -/
+(`0x210`) at 0x7e and `ssz_level_root` (`0x3c0`) at 0x9a. -/
 namespace Ssz.X86_64.ssz_level_leaf
 open X86 Ssz.X86_64 Machine MerkleRec
 open Ssz.X86_64.ssz_level_root (ld stR stI movR leaI cmpMI zeroD retI)
@@ -60,14 +60,14 @@ abbrev pcAt (link : Link) (j : Nat) : Val := pcOf ll link j
 theorem callC_target (link : Link) :
     pcAt link 0x7e + BitVec.ofNat 64 5 + 0xfffffffffffffe7d = link.base + BitVec.ofNat 64 child_level.offset := by
   unfold pcAt pcOf
-  rw [show ll.offset = 0x1570 from rfl, show child_level.offset = 0x1470 from rfl, BitVec.add_assoc,
+  rw [show ll.offset = 0x310 from rfl, show child_level.offset = 0x210 from rfl, BitVec.add_assoc,
     BitVec.add_assoc]
   rfl
 
 theorem callR_target (link : Link) :
     pcAt link 0x9a + BitVec.ofNat 64 5 + 0x11 = link.base + BitVec.ofNat 64 level_root.offset := by
   unfold pcAt pcOf
-  rw [show ll.offset = 0x1570 from rfl, show level_root.offset = 0x1620 from rfl, BitVec.add_assoc,
+  rw [show ll.offset = 0x310 from rfl, show level_root.offset = 0x3c0 from rfl, BitVec.add_assoc,
     BitVec.add_assoc]
   rfl
 

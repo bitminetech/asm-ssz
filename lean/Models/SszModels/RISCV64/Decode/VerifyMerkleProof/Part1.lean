@@ -108,8 +108,8 @@ private theorem c_11e (s : RegisterMachine) (profile : DecodeProfile s) :
   ssz_decode16 (0x8ac#16) in s under profile
 
 private theorem c_120 (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_verify_merkle_proof s 0x120 (.base (.jal 1 0x890)) := by
-  ssz_decode32 (0x91000ef#32) in s under profile
+    SszDecodeAt Image.ssz_verify_merkle_proof s 0x120 (.base (.jal 1 0x18e0)) := by
+  ssz_decode32 (0xe1010ef#32) in s under profile
 
 private theorem c_124 (s : RegisterMachine) (profile : DecodeProfile s) :
     SszDecodeAt Image.ssz_verify_merkle_proof s 0x124 (.base (.scalar ⟨.addi 9 9 0x20, 4⟩)) := by
@@ -273,7 +273,7 @@ def ssz_verify_merkle_proof_part1 : List (Nat × Op) := [
   (0x118, .base (.scalar ⟨.store .double 17 6 0x18, 4⟩)),
   (0x11c, .base (.scalar ⟨.add 10 0 2, 2⟩)),
   (0x11e, .base (.scalar ⟨.addi 11 2 0x58, 2⟩)),
-  (0x120, .base (.jal 1 0x890)),
+  (0x120, .base (.jal 1 0x18e0)),
   (0x124, .base (.scalar ⟨.addi 9 9 0x20, 4⟩)),
   (0x128, .base (.scalar ⟨.addi 22 22 0x1, 2⟩)),
   (0x12a, .base (.scalar ⟨.jump 0xffffffffffffff54, 2⟩)),

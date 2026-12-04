@@ -42,13 +42,13 @@ theorem u64_congr {M M' : Bytes} {x v : Nat} (h : HoldsU64 M x v)
   ⟨h.1, by rw [Ssz.Proofs.Reference.Frame.u64At_same (m := M) hs]; exact h.2⟩
 
 theorem tgt_bl (base : BitVec 64) (o : Nat) (off : BitVec 64) (h : BitVec.ofNat 64 o + off = 0#64) :
-    base + BitVec.ofNat 64 o + off = base + BitVec.ofNat 64 0 := by
+    base + BitVec.ofNat 64 o + off = base + BitVec.ofNat 64 3632 := by
   rw [BitVec.add_assoc, h]
 
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
-theorem slot_byte (he : entry m a) (A : Adm e m a) {k : Nat} (hk : k < 32) :
+theorem slot_byte (he : EntryK m a) (A : Adm e m a) {k : Nat} (hk : k < 32) :
     ((T0 e).sp + 0x60#64 + BitVec.ofNat 64 k).toNat = (T0 e).sp.toNat + 96 + k ∧
       Contract.stack e ((T0 e).sp + 0x60#64 + BitVec.ofNat 64 k) := by
   obtain ⟨_, tspN, _⟩ := T0_sp he A
@@ -61,7 +61,7 @@ theorem slot_byte (he : entry m a) (A : Adm e m a) {k : Nat} (hk : k < 32) :
   refine ⟨hv, ?_⟩
   unfold Contract.stack; rw [A.stackBytes, hv]; omega
 
-theorem slotW0 (he : entry m a) (A : Adm e m a) : SlotW (T0 e) (WS e m a) := by
+theorem slotW0 (he : EntryK m a) (A : Adm e m a) : SlotW (T0 e) (WS e m a) := by
   obtain ⟨_, tspN, tal⟩ := T0_sp he A
   refine ⟨tal, fun k hk => ?_⟩
   obtain ⟨hv, hs⟩ := slot_byte he A (k := k) (by omega)
@@ -74,7 +74,7 @@ theorem slotW0 (he : entry m a) (A : Adm e m a) : SlotW (T0 e) (WS e m a) := by
     omega
 
 /-- The child slot after `SER_CHILD`. -/
-theorem slot_ser (he : entry m a) (A : Adm e m a) {t u : State} {P B F : BitVec 64}
+theorem slot_ser (he : EntryK m a) (A : Adm e m a) {t u : State} {P B F : BitVec 64}
     (hm : u.mem = ((t.mem.write64 ((T0 e).sp + 0x60#64) P).write64 ((T0 e).sp + 0x68#64) B).write64
       ((T0 e).sp + 0x70#64) F) :
     slotAt (fun p => u.mem.read8 p) (slA e).toNat = ⟨P.toNat, B.toNat, F.toNat⟩ := by
@@ -105,7 +105,7 @@ theorem slot_ser (he : entry m a) (A : Adm e m a) {t u : State} {P B F : BitVec 
     read64_write64_sep _ _ _ _ s2, read64_write64_same, read64_write64_same]
 
 /-- Bytes outside the stack are as they were before `SER_CHILD`. -/
-theorem ser_same (he : entry m a) (A : Adm e m a) {t u : State} {P B F : BitVec 64}
+theorem ser_same (he : EntryK m a) (A : Adm e m a) {t u : State} {P B F : BitVec 64}
     (hm : u.mem = ((t.mem.write64 ((T0 e).sp + 0x60#64) P).write64 ((T0 e).sp + 0x68#64) B).write64
       ((T0 e).sp + 0x70#64) F) {p : Address} (hp : ¬Contract.stack e p) : u.mem.read8 p = t.mem.read8 p := by
   have nw : ∀ c, c + 8 ≤ 32 → ¬Within ((T0 e).sp + 0x60#64 + BitVec.ofNat 64 c) 8 p := by
@@ -131,7 +131,7 @@ theorem ser_same (he : entry m a) (A : Adm e m a) {t u : State} {P B F : BitVec 
     read8_write64_out _ _ _ _ (by rw [a0]; exact nw 0 (by omega))]
 
 /-- The events of `SER_CHILD` before the BL. -/
-theorem serTr_ok (he : entry m a) (A : Adm e m a) (o : Nat) :
+theorem serTr_ok (he : EntryK m a) (A : Adm e m a) (o : Nat) :
     ∀ ev ∈ serTr e.base o (T0 e).sp, OwnOk e (readable m a) (writable m a) (levelStack m a) ev := by
   have l := low0' he A
   have st0 : ∀ c, c + 8 ≤ 32 → ∀ p, Within ((T0 e).sp + 0x60#64 + BitVec.ofNat 64 c) 8 p →

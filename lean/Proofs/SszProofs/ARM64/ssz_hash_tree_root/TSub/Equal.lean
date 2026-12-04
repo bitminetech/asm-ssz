@@ -81,7 +81,7 @@ theorem sub_step (he : SubtreeRoot.entry m a) (adm : subMT.admissible e m a) (ih
   have A := adm_of adm
   obtain ⟨u, sgH, c0, ho⟩ := head he A
   have gH := good_head he A
-  have lenH : (enterTrace e.base 5920 e.state.sp 128 ++ headTr e.base e.state).length = 15 := by
+  have lenH : (enterTrace e.base 1216 e.state.sp 128 ++ headTr e.base e.state).length = 15 := by
     simp [enterTrace, headTr]
   have hsub := steps_sub_leaf cst K (subLv m a)
   have csub : cst.sub = 256 := rfl

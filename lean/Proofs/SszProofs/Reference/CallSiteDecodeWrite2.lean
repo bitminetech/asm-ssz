@@ -41,7 +41,7 @@ theorem write_call (he : DecodeValue.entry m a) (hw1 : DecodeValue.writes m a = 
         DecodeValue.writable m a p) := by
   obtain ⟨_, r0, _, _, v, N, hN64, hNv, hmap, hstep⟩ := DecodeEntry3.write_inside_entry m a he hw1
   obtain ⟨hco, hlev⟩ := top_callOk he h
-  obtain ⟨hco0, hN, hE, _⟩ := callOk_of_entry m a he []
+  obtain ⟨hco0, hN, hE⟩ := callOk_of_entry m a he []
   have hco0' : CallOk (DecodeValue.D m a) (DecodeValue.endAddr m a) (DecodeValue.pos m a)
       (childFuel (DecodeValue.D m a) + 1) (DecodeValue.nodeIndex m a) (DecodeValue.slotRef m a)
       (DecodeValue.scope m a) ⟨DecodeValue.pos m a, DecodeValue.next m a, []⟩ := by

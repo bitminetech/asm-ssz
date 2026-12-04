@@ -68,8 +68,8 @@ theorem iter_sim (w : W m d path rd K) {st : GState} {dd : EthLib.Serialization.
       rw [x11]
       exact loadsOk_append (loadsOk_ps _) (loadsOk_cons_R (step_rd w hk) (loadsOk_cons_P (loadsOk_cons_R node0 (loadsOk_cons_P (loadsOk_cons_P loadsOk_nil)))))
     rw [if_neg basic]
-    have pre_ok : LoadsOk m d path (Ps [6760, 6764] ++ [R 6768 (BitVec.ofNat 64 (path + pathOffset m path + 8 * k)),
-        P 6772, R 6776 l.x11, P 6780, P 6784, P 6788, P 6792]) := by
+    have pre_ok : LoadsOk m d path (Ps [2056, 2060] ++ [R 2064 (BitVec.ofNat 64 (path + pathOffset m path + 8 * k)),
+        P 2068, R 2072 l.x11, P 2076, P 2080, P 2084, P 2088]) := by
       rw [x11]; exact loadsOk_append (loadsOk_ps _) (loadsOk_cons_R (step_rd w hk) (loadsOk_cons_P (loadsOk_cons_R node0 (loadsOk_cons_P (loadsOk_cons_P (loadsOk_cons_P (loadsOk_cons_P loadsOk_nil)))))))
     rw [w.rd _ (step_rd w hk), show u64At m (path + pathOffset m path + 8 * k) = stepAt m path k from rfl,
       bv_toNat _ hslt]

@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_child_level.MEntryOf
 
 /-!
-The call of `ssz_value_level` at 5496 against its contract. The memory at the BL
+The call of `ssz_value_level` at 792 against its contract. The memory at the BL
 (`memBl`) is the contract memory outside the stack and the walk fields of
 `level`, and holds the child slot at SP + 96 (`slot_at`). The reference lemma
 `Frame.calleeFrame` then gives the callee's entry in that memory, its reference

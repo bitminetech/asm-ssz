@@ -1,12 +1,13 @@
 import SszReference.Contract.L0
-import SszReference.Reference.Encode
+import SszReference.Reference.EncodeWalk
 
 /-!
 Contract of `ssz_encode_value(ctx, node, slot, cursor)` (serialization.md).
 
-Role L0. Status `SSZ_OK` always, so the rollback of the state argument
-`cursor` holds trivially. The caller must give the room for the encoding
-when `ctx.write` is 1 (entry condition), so no `BUFFER_TOO_SMALL` path exists.
+Role L0. Status `SSZ_OK`, or `SSZ_RANGE` when an offset of the encoding is 2^32 or
+more; on a refusal the state argument `cursor` is as it was (`Spec.state`). The
+caller must give the room for the encoding when `ctx.write` is 1 (entry condition),
+so no `BUFFER_TOO_SMALL` path exists.
 -/
 namespace Ssz.Contract.EncodeValue
 
@@ -27,20 +28,20 @@ def slotRef (m : Memory) (a : Args) : SlotRef := slotAt m a.slot
 def out (m : Memory) (a : Args) : Nat := cursorOut m a.cursor
 def writes (m : Memory) (a : Args) : Bool := ctxWrite m a.ctx = 1
 
-/-- The encoding length, 0 when the reference refuses. -/
+/-- The bytes the call moves `cursor.out` past when it refuses no offset: the length of
+the walk's bytes (`encodeWalk`), which is the encoding length when the reference accepts. -/
 def encodedLength (m : Memory) (a : Args) : Nat :=
-  match encodeValue (D m a) m (nodeIndex m a) (slotRef m a) with
-  | .ok bytes => bytes.size
-  | .error _ => 0
+  (encodeWalk (D m a) m (nodeIndex m a) (slotRef m a)).size
 
 /-- Caller must.
 - `ctx` is a `Ctx` filled from the valid descriptor at `desc`.
 - `node` is a `TypeNode` of that descriptor and `slot` holds a valid `Value` of it.
 - `cursor` is a 16-byte `Cursor` apart from every input.
-- The value's encoding is shorter than 2^32 bytes (serialization.md): the
-  reference gives it.
-- When `ctx.write` is 1, the encoding's bytes from `cursor.out` lie within the
-  address space and apart from every argument, the descriptor and the value.
+- When `ctx.write` is 1, the reference accepts: no offset of the encoding is 2^32 or
+  more. `ssz_serialize` runs the measure pass first and writes only after it accepts.
+- `cursor.out` plus the length of the walk's bytes is below 2^64.
+- When `ctx.write` is 1, the encoding's bytes from `cursor.out` lie apart from every
+  argument, the descriptor and the value.
 - The type of `node` has at most 12 levels of nested types (the builder's `levels`;
   serialization.md, Type `TypeDescriptor`). -/
 def entry (m : Memory) (a : Args) : Prop :=
@@ -49,7 +50,7 @@ def entry (m : Memory) (a : Args) : Prop :=
   a.cursor % 8 = 0 ∧ Fits a.cursor 16 ∧
   ApartFromShared m a.ctx a.desc a.cursor 16 ∧ Apart a.cursor 16 a.slot 32 ∧
   ApartFromValue (D m a) m (nodeIndex m a) (slotRef m a) a.cursor 16 ∧
-  (∃ bytes, encodeValue (D m a) m (nodeIndex m a) (slotRef m a) = .ok bytes ∧ bytes.size < 2 ^ 32) ∧
+  (writes m a = true → ∃ bytes, encodeValue (D m a) m (nodeIndex m a) (slotRef m a) = .ok bytes) ∧
   out m a + encodedLength m a < 2 ^ 64 ∧
   (writes m a = true →
     ApartFromShared m a.ctx a.desc (out m a) (encodedLength m a) ∧
@@ -67,12 +68,15 @@ def writable (m : Memory) (a : Args) (p : Address) : Prop :=
 
 def state (_ : Memory) (a : Args) (p : Address) : Prop := Within a.cursor 16 p
 
-/-- Reference result: status 0, `cursor.out` moved past the encoding, and the
-encoding written from the old `cursor.out` when `ctx.write` is 1. -/
+/-- Reference result: on acceptance status 0, `cursor.out` moved past the encoding, and
+the encoding written from the old `cursor.out` when `ctx.write` is 1; on a refusal its
+status (`RANGE`), with `cursor` as it was (rollback). -/
 @[irreducible] def result (m : Memory) (a : Args) (status : Nat) (m' : Memory) : Prop :=
-  ∃ bytes, encodeValue (D m a) m (nodeIndex m a) (slotRef m a) = .ok bytes ∧
+  match encodeValue (D m a) m (nodeIndex m a) (slotRef m a) with
+  | .ok bytes =>
     status = Status.OK ∧ HoldsU64 m' a.cursor (out m a + bytes.size) ∧
       (writes m a = true → HoldsBytes m' (out m a) bytes)
+  | .error c => status = c
 
 /-- serialization.md, Limits: 144 bytes for each frame, one frame for each of at
 most 12 levels of nested types. -/
@@ -91,11 +95,19 @@ def spec : Spec Args where
   callees := ["ssz_encode_value"]
   stackBound isa _ _ := stack isa
 
+theorem reference_error_ne (m : Memory) (a : Args) (c : Nat)
+    (h : encodeValue (D m a) m (nodeIndex m a) (slotRef m a) = .error c) : c ≠ Status.BUFFER_TOO_SMALL := by
+  unfold encodeValue at h
+  split at h
+  · exact V010Encode.serialize_error_ne _ _ _ h
+  · simp only [Except.error.injEq] at h; rw [← h]; decide
+
 theorem capacity : spec.CapacityRulesOutTooSmall := by
   intro m a s m' _ _ h
   have h' : result m a s m' := h
   unfold result at h'
-  obtain ⟨_, _, hst, _⟩ := h'
-  rw [hst]; decide
+  cases hr : encodeValue (D m a) m (nodeIndex m a) (slotRef m a) with
+  | ok bytes => rw [hr] at h'; rw [h'.1]; decide
+  | error c => rw [hr] at h'; rw [h']; exact reference_error_ne m a c hr
 
 end Ssz.Contract.EncodeValue

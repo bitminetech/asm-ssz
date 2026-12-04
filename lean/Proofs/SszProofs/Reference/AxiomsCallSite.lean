@@ -70,7 +70,7 @@ The axioms of every call-site lemma (CallSite*.lean). Each must use only `propex
 #print axioms Ssz.Proofs.Reference.CallSite.BuildProofCall.nextState
 #print axioms Ssz.Proofs.Reference.CallSite.EncodeCall.afv_sub
 #print axioms Ssz.Proofs.Reference.CallSite.EncodeCall.encode_call
-#print axioms Ssz.Proofs.Reference.CallSite.EncodeTop.top_bytes
+#print axioms Ssz.Proofs.Reference.CallSite.EncodeTop.top_enc
 #print axioms Ssz.Proofs.Reference.CallSite.EncodeTop.topSlot_eq
 #print axioms Ssz.Proofs.Reference.CallSite.EncodeTop.encodeTop_call
 #print axioms Ssz.Proofs.Reference.CallSite.EncodeTop.topCall_of
@@ -78,6 +78,7 @@ The axioms of every call-site lemma (CallSite*.lean). Each must use only `propex
 #print axioms Ssz.Proofs.Reference.CallSite.EncodeTop.serialize_measure
 #print axioms Ssz.Proofs.Reference.CallSite.EncodeTop.serialize_write
 #print axioms Ssz.Proofs.Reference.CallSite.EncodeTop.serializeSize_call
+#print axioms Ssz.Proofs.Reference.CallSite.EncodeTop.top_len
 #print axioms Ssz.Proofs.Reference.CallSite.HashTreeRootCall.facts
 #print axioms Ssz.Proofs.Reference.CallSite.HashTreeRootCall.layout
 #print axioms Ssz.Proofs.Reference.CallSite.HashTreeRootCall.shared_in

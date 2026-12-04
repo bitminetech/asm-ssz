@@ -14,9 +14,9 @@ open Ssz.X86_64.ssz_level_root (nv nv_add M1 Keep0 Saved)
 abbrev rE (e : Env) : Nat := (e.cpu.regs.get .rsp).toNat
 
 /-- The six call sites. -/
-def CallSite (J : Nat) : Prop := J = 346 ∨ J = 436 ∨ J = 996 ∨ J = 1304 ∨ J = 1534 ∨ J = 1946
+def CallSite (J : Nat) : Prop := J = 352 ∨ J = 442 ∨ J = 1014 ∨ J = 1322 ∨ J = 1552 ∨ J = 1973
 
-theorem callSite_of_mem {J : Nat} (h : J ∈ [346, 436, 996, 1304, 1534, 1946]) : CallSite J := by
+theorem callSite_of_mem {J : Nat} (h : J ∈ [352, 442, 1014, 1322, 1552, 1973]) : CallSite J := by
   simp only [List.mem_cons, List.not_mem_nil, or_false] at h; exact h
 
 /-- The displacement of the `call` at a site: back to offset 0. -/
@@ -26,14 +26,14 @@ def callI (J : Nat) : Instr := ⟨.call (.rel (callD J)), 5⟩
 
 theorem call_facts {J : Nat} (hJ : CallSite J) : listed dv J [callI J] = true ∧
     BitVec.ofNat 64 (dv.offset + J) + BitVec.ofNat 64 5 + callD J = BitVec.ofNat 64 (dv.offset + 0) ∧
-    J + 5 < 2137 ∧ ∃ i, listed dv (J + 5) [i] = true ∧ Crypto.X86_64.isReturn i = false := by
+    J + 5 < 2164 ∧ ∃ i, listed dv (J + 5) [i] = true ∧ Crypto.X86_64.isReturn i = false := by
   rcases hJ with rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨i346_l, by rw [offset_eq]; decide, by decide, i351, i351_l, rfl⟩
-  · exact ⟨i436_l, by rw [offset_eq]; decide, by decide, i441, i441_l, rfl⟩
-  · exact ⟨i996_l, by rw [offset_eq]; decide, by decide, i1001, i1001_l, rfl⟩
-  · exact ⟨i1304_l, by rw [offset_eq]; decide, by decide, i1309, i1309_l, rfl⟩
-  · exact ⟨i1534_l, by rw [offset_eq]; decide, by decide, i1539, i1539_l, rfl⟩
-  · exact ⟨i1946_l, by rw [offset_eq]; decide, by decide, i1951, i1951_l, rfl⟩
+  · exact ⟨i352_l, by rw [offset_eq]; decide, by decide, i357, i357_l, rfl⟩
+  · exact ⟨i442_l, by rw [offset_eq]; decide, by decide, i447, i447_l, rfl⟩
+  · exact ⟨i1014_l, by rw [offset_eq]; decide, by decide, i1019, i1019_l, rfl⟩
+  · exact ⟨i1322_l, by rw [offset_eq]; decide, by decide, i1327, i1327_l, rfl⟩
+  · exact ⟨i1552_l, by rw [offset_eq]; decide, by decide, i1557, i1557_l, rfl⟩
+  · exact ⟨i1973_l, by rw [offset_eq]; decide, by decide, i1978, i1978_l, rfl⟩
 
 theorem calleeName_dv (link : Link) (valid : link.Valid) :
     calleeName link (pcOf dv link 0) = "ssz_decode_value" := by
@@ -45,8 +45,8 @@ theorem calleeName_dv (link : Link) (valid : link.Valid) :
     unfold pcOf at c
     rw [offset_eq] at c
     have h0 := congrArg BitVec.toNat c
-    rw [BitVec.toNat_add, show (BitVec.ofNat 64 (0x590 + 0)).toNat = 0x590 from rfl] at h0
-    have ts : textSize = 0x2918 := rfl
+    rw [BitVec.toNat_add, show (BitVec.ofNat 64 (0x1480 + 0)).toNat = 0x1480 from rfl] at h0
+    have ts : textSize = 0x2990 := rfl
     have is : Crypto.X86_64.image.size = 1200 := ssz_hash_pair.Witness.image_size
     have := (link.base).isLt
     rw [Nat.mod_eq_of_lt (by omega)] at h0

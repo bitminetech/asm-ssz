@@ -76,8 +76,8 @@ structure CallOut (e : Env) (m : Bytes) (a : Args) (o : Nat) (u f : State) (evs 
     | .error c => (f.readReg64 (x 0)).toNat = c ∧ c ≠ 0
     | .ok st'' => f.readReg64 (x 0) = 0#64 ∧ CurAt m a f st''
 
-theorem name1504 :
-    ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 1504)).map (·.name)).getD "?" =
+theorem name5200 :
+    ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 5200)).map (·.name)).getD "?" =
       "ssz_decode_value" := by decide +kernel
 
 theorem apart_sep {x n y k : Nat} (hn : 0 < n) (hk : 0 < k) (hx : x + n ≤ 2 ^ 64) (hy : y + k ≤ 2 ^ 64)
@@ -235,7 +235,7 @@ theorem child_pkg (cs : CallStores) (he : entry m a) {m' : Bytes} {sl j : Nat} {
     obtain ⟨v, N, hacc, ent, res, rd, wr⟩ := Ssz.Proofs.Reference.CallSite.DecodeChild.write_call he hw hs h
     refine ⟨_, ent, fun status m'' hr => ?_, rd, wr⟩
     have hb := res status m'' hr
-    obtain ⟨_, hN, hE, _⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry m a he []
+    obtain ⟨_, hN, hE⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry m a he []
     obtain ⟨hle1, hle2⟩ := acc_le hN hE hacc
     have hj := (Ssz.Proofs.Reference.CallSite.DecodeChild.top_callOk he h).1.1.1.1
     have hk : ∀ st'', kid m a j t sc st' = .ok st'' →

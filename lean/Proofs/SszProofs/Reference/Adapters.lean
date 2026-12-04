@@ -100,24 +100,7 @@ theorem getGeneralizedIndex_tooLarge (desc : Desc) (steps : List Nat) :
         Status.PATH_INTO_MIXIN, Status.PATH_INTO_PACKED, Status.PATH_INTO_GAP, Status.COUNT,
         Status.ROOT_HAS_NO_BRANCH, Status.BRANCH_LENGTH]
 
-/-! ## ssz_serialize, ssz_serialize_size, ssz_hash_tree_root -/
-
-theorem serialize_ok (desc : Desc) (v : Value) (bytes : ByteArray) :
-    Ssz.Reference.serialize desc v = .ok bytes ↔ EthLib.Serialization.Ssz.serialize desc v = .ok bytes :=
-  withCodes_ok _ _
-
-theorem serialize_error (desc : Desc) (v : Value) (c : Nat) :
-    Ssz.Reference.serialize desc v = .error c ↔
-      ∃ e, EthLib.Serialization.Ssz.serialize desc v = .error e ∧ codeOf e = c :=
-  withCodes_error _ _
-
-theorem serializeSize_ok (desc : Desc) (v : Value) (n : Nat) :
-    serializeSize desc v = .ok n ↔
-      ∃ bytes, EthLib.Serialization.Ssz.serialize desc v = .ok bytes ∧ n = 24 + bytes.size := by
-  unfold serializeSize Ssz.Reference.serialize
-  cases h : EthLib.Serialization.Ssz.serialize desc v with
-  | ok b => simp [withCodes, Except.map, eq_comm]
-  | error e => simp [withCodes, Except.map]
+/-! ## ssz_hash_tree_root (`ssz_serialize`: `V010EncodeAgree`) -/
 
 theorem hashTreeRoot_ok (desc : Desc) (v : Value) (root : ByteArray) :
     Ssz.Reference.hashTreeRoot desc v = .ok root ↔ EthLib.Serialization.Ssz.hashTreeRoot desc v = .ok root :=

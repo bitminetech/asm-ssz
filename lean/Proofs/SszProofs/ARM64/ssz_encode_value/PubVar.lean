@@ -27,7 +27,7 @@ set_option maxHeartbeats 4000000
 /-- The head of label 71 after `k` elements, without the footprint. -/
 structure VInvW (e : Env) (m : Bytes) (a : Args) (E c v k : Nat) (u : State) (evs : List Event) : Prop where
   at_ : AtW e m a u evs
-  pc : u.pc = e.base + BitVec.ofNat 64 808
+  pc : u.pc = e.base + BitVec.ofNat 64 4468
   x24 : u.readReg64 (.gpr 24#5) = BitVec.ofNat 64 k
   x25 : u.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr E)
   x26 : u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c
@@ -36,11 +36,11 @@ structure VInvW (e : Env) (m : Bytes) (a : Args) (E c v k : Nat) (u : State) (ev
   cur : HoldsU64 (fun p => u.mem.read8 p) a.cursor (out m a + (nB m a E c v k).size)
   hk : k ≤ c
 
-def v808 (base sp : BitVec 64) : List Event := [pev base 808 sp, pev base 812 sp]
+def v808 (base sp : BitVec 64) : List Event := [pev base 4468 sp, pev base 4472 sp]
 
 def vcallTr (base sp sha : BitVec 64) (W : BitVec 64) (u3 : State) (evs : List Event) : List Event :=
-  serTr base 836 sp ++ (mkEvent sha (.bl bl868) u3 :: evs) ++
-    [aev base 872 sp false (W + 0#64), pev base 876 sp, pev base 880 sp, pev base 884 sp]
+  serTr base 4504 sp ++ (mkEvent sha (.bl bl904) u3 :: evs) ++
+    [aev base 4544 sp false (W + 0#64), pev base 4548 sp, pev base 4552 sp, pev base 4556 sp]
 
 section
 variable {e : Env} {m : Bytes} {a : Args}
@@ -52,13 +52,13 @@ theorem var_step_x (he : entry m a) (A : Adm e m a) {E c v k : Nat} {u : State} 
     ∃ u3 f evs1 t' cb, VInvW e m a E c v (k + 1) t'
         (evs ++ v808 e.base (T0 e).sp ++ offTr e.base (T0 e).sp (Xc a) (Kc a) (Oc m a) (BitVec.ofNat 64 k) (wrc m a) ++
           vcallTr e.base (T0 e).sp e.sha (BitVec.ofNat 64 (walkFrom m k v)) u3 evs1) ∧
-      u3.pc = e.base + BitVec.ofNat 64 868 ∧ u3.sp = (T0 e).sp ∧
+      u3.pc = e.base + BitVec.ofNat 64 4536 ∧ u3.sp = (T0 e).sp ∧
       Ctx e.base e.sha (T0 e) F18 (WS e m a) u3 ∧
       slotAt (cm u3) (slA e).toNat = nestSlot m v k ∧
       HoldsU64 (cm u3) a.cursor (out m a + (nB m a E c v k).size) ∧
       ParentCall m a E (nestSlot m v k) (nP m a E c v k) ∧
-      DWalk e.base e.sha 0 (cE e bl868 u3 E m a).state f evs1 ∧ entry (cm u3) (cA m a e E) ∧
-      Adm (cE e bl868 u3 E m a) (cm u3) (cA m a e E) ∧ encMeasure (cm u3) (cA m a e E) < encMeasure m a ∧
+      DWalk e.base e.sha 0 (cE e bl904 u3 E m a).state f evs1 ∧ entry (cm u3) (cA m a e E) ∧
+      Adm (cE e bl904 u3 E m a) (cm u3) (cA m a e E) ∧ encMeasure (cm u3) (cA m a e E) < encMeasure m a ∧
       Ssz.Reference.encodeValue (descriptorAt m a.desc) m E (nestSlot m v k) = .ok cb ∧
       nB m a E c v (k + 1) = nP m a E c v k ++ cb ∧
       walkFrom m (k + 1) v = walkFrom m k v + u64At m (walkFrom m k v) ∧
@@ -133,11 +133,11 @@ theorem var_step_x (he : entry m a) (A : Adm e m a) {E c v k : Nat} {u : State} 
       Ctx e.base e.sha (T0 e) F18 (WS e m a) u3 ∧
       slotAt (cm u3) (slA e).toNat = nestSlot m v k ∧
       HoldsU64 (cm u3) a.cursor (out m a + (nB m a E c v k).size) ∧
-      DWalk e.base e.sha 0 (cE e bl868 u3 E m a).state f evs1 ∧ entry (cm u3) (cA m a e E) ∧
-      Adm (cE e bl868 u3 E m a) (cm u3) (cA m a e E) ∧ encMeasure (cm u3) (cA m a e E) < encMeasure m a ∧
+      DWalk e.base e.sha 0 (cE e bl904 u3 E m a).state f evs1 ∧ entry (cm u3) (cA m a e E) ∧
+      Adm (cE e bl904 u3 E m a) (cm u3) (cA m a e E) ∧ encMeasure (cm u3) (cA m a e E) < encMeasure m a ∧
       Ssz.Reference.encodeValue (descriptorAt m a.desc) m E (nestSlot m v k) = .ok cb)
     (fun u3 c3 at3 => by
-      have pc3 : u3.pc = e.base + BitVec.ofNat 64 868 := at3.pc
+      have pc3 : u3.pc = e.base + BitVec.ofNat 64 4536 := at3.pc
       have hsl := slot_ser he A at3.mem
       have hsl' : slotAt (fun p => u3.mem.read8 p) (slA e).toNat = nestSlot m v k := by
         rw [hsl, toNat_ofNat_lt hP64]; rfl
@@ -146,8 +146,8 @@ theorem var_step_x (he : entry m a) (A : Adm e m a) {E c v k : Nat} {u : State} 
       have hcur3 : HoldsU64 (fun p => u3.mem.read8 p) a.cursor (out m a + (nP m a E c v k).size) := by
         rw [nP_size hk]; exact cu3
       obtain ⟨f, evs1, cb, sg, cf, cr, _, _, hcb, hw, _, cur', _, _, walk, Cent, adm, hlt1⟩ :=
-        call_x (o := 868) (j := E) (t := nestSlot m v k) (pre := nP m a E c v k)
-          he A (ihyp_all m a) c3 pc3 (by decide) i868 (by rw [pc3]; exact tgt_bl _ 868 _ (by decide))
+        call_x (o := 4536) (j := E) (t := nestSlot m v k) (pre := nP m a E c v k)
+          he A (ihyp_all m a) c3 pc3 (by decide) i4536 (by rw [pc3]; exact tgt_bl _ 4536 _ (by decide))
           (by rw [at3.x0, r2' _ (by decide) (by decide), inv.at_.x19]) at3.x1 at3.x2
           (by rw [at3.x3, r2' _ (by decide) (by decide), inv.at_.x21]) hsl' hcur3 hpar
       exact ⟨f, evs1, sg, cf, cr, cb, by rw [nB_succ, hw], cur', c3, hsl', cu3, walk, Cent, adm, hlt1, hcb⟩)

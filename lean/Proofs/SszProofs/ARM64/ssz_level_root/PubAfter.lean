@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_level_root.PubCallH
 
 /-!
-`after_sub_x`: `after_sub` that also gives the events from 5840 to the return
+`after_sub_x`: `after_sub` that also gives the events from 1136 to the return
 (both paths) and, on the mixin path, the hash call's entry, admissible entry and
 walk. A copy of `after_sub` with more conclusions.
 -/
@@ -22,12 +22,12 @@ variable {e : Env} {m : Bytes} {a : LevelRoot.Args}
 theorem after_sub_x (he : LevelRoot.entry m a) (A : Adm e m a) {u f : State} {evs1 : List Event}
     (c0 : Ctx e.base e.sha (s0 e.state) F18 (Wr e.state (fun _ => False) 0) u) (po : PreOut e.base e.state u)
     (so : SubOut e m a u f evs1) : ∃ fin evs2, FinOut e m a f fin evs2 ∧
-    ((LevelRoot.L m a).mixin = 0 → evs2 = [aev e.base 5840 (S0 e.state) false (rL e.state + 48#64)] ++
-      ([pev e.base 5844 (S0 e.state)] ++ (pev e.base 5884 (S0 e.state) :: leaveTrace e.base 5888 (S0 e.state) 144))) ∧
-    ((LevelRoot.L m a).mixin ≠ 0 → ∃ t g evsH, evs2 = [aev e.base 5840 (S0 e.state) false (rL e.state + 48#64)] ++
-      ([pev e.base 5844 (S0 e.state)] ++ (mixTr e.base (S0 e.state) (rL e.state) ++
-        ((mkEvent e.sha (.bl 0xfffffffffffffb68#64) t :: evsH) ++ (pev e.base 5884 (S0 e.state) :: leaveTrace e.base 5888 (S0 e.state) 144)))) ∧
-      t.pc = e.base + BitVec.ofNat 64 5880 ∧ t.sp = S0 e.state ∧
+    ((LevelRoot.L m a).mixin = 0 → evs2 = [aev e.base 1136 (S0 e.state) false (rL e.state + 48#64)] ++
+      ([pev e.base 1140 (S0 e.state)] ++ (pev e.base 1180 (S0 e.state) :: leaveTrace e.base 1184 (S0 e.state) 144))) ∧
+    ((LevelRoot.L m a).mixin ≠ 0 → ∃ t g evsH, evs2 = [aev e.base 1136 (S0 e.state) false (rL e.state + 48#64)] ++
+      ([pev e.base 1140 (S0 e.state)] ++ (mixTr e.base (S0 e.state) (rL e.state) ++
+        ((mkEvent e.sha (.bl 0xfffffffffffffb68#64) t :: evsH) ++ (pev e.base 1180 (S0 e.state) :: leaveTrace e.base 1184 (S0 e.state) 144)))) ∧
+      t.pc = e.base + BitVec.ofNat 64 1176 ∧ t.sp = S0 e.state ∧
       HashPair.entry (fun p => t.mem.read8 p) (LevelRootCall.hpArgs a (xA e.state)) ∧
       ssz_hash_pair.Adm (calleeEnv e.base e.sha (.bl 0xfffffffffffffb68#64) t 512) (fun p => t.mem.read8 p)
         (LevelRootCall.hpArgs a (xA e.state)) ∧
@@ -41,13 +41,13 @@ theorem after_sub_x (he : LevelRoot.entry m a) (A : Adm e m a) {u f : State} {ev
     (so.kept p hw hs).trans (pre_byte he A c0 hs)
   have ok48 : RdOk (s0 e.state) (Wall e m a) (rL e.state + 48#64) := by
     rw [show (48#64 : BitVec 64) = BitVec.ofNat 64 48 from rfl, rL_add A]; exact level_rd he A (by omega)
-  obtain ⟨f1, s1, c1, r1⟩ := step_ld (ret := e.state.readReg64 (x 30)) so.ctx so.pc (by decide) i5840
+  obtain ⟨f1, s1, c1, r1⟩ := step_ld (ret := e.state.readReg64 (x 30)) so.ctx so.pc (by decide) i1136
     (by decide) (by decide) f20 ok48
   have x9 : f1.readReg64 (.gpr 9#5) = BitVec.ofNat 64 (LevelRoot.L m a).mixin := by
     rw [r1.val, show (48#64 : BitVec 64) = BitVec.ofNat 64 48 from rfl, rL_add A, level_val he A (by omega)]; rfl
   have ml : (LevelRoot.L m a).mixin < 2 ^ 64 := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt m (a.level + 48)
   have own2 : Good e (LevelRoot.readable m a) (LevelRoot.writable m a) names (Bnd m a)
-      [aev e.base 5840 (S0 e.state) false (rL e.state + 48#64), pev e.base 5844 (S0 e.state)] := by
+      [aev e.base 1136 (S0 e.state) false (rL e.state + 48#64), pev e.base 1140 (S0 e.state)] := by
     apply good_of_own
     intro ev hev
     simp only [List.mem_cons, List.mem_nil_iff, or_false] at hev
@@ -55,8 +55,8 @@ theorem after_sub_x (he : LevelRoot.entry m a) (A : Adm e m a) {u f : State} {ev
     · exact ownOk_level he A (k := 48) (by omega)
     · exact ownOk_pev' he A
   by_cases hmix : (LevelRoot.L m a).mixin = 0
-  · obtain ⟨f2, s2, c2, j2⟩ := step_cbz_taken (ret := e.state.readReg64 (x 30)) (d := 5884) c1 r1.pc (by decide)
-      i5844 (by decide) (by rw [x9, hmix])
+  · obtain ⟨f2, s2, c2, j2⟩ := step_cbz_taken (ret := e.state.readReg64 (x 30)) (d := 1180) c1 r1.pc (by decide)
+      i1140 (by decide) (by rw [x9, hmix])
     have m2 : f2.mem = f.mem := by rw [j2.mem, r1.mem]
     have m2' : (fun p => f2.mem.read8 p) = fun p => f.mem.read8 p := by rw [m2]
     obtain ⟨fin, w, ret, x0, g, len, res, kept⟩ := fin_tail he A c2 j2.pc (by rw [m2']; exact so.noMix hmix)
@@ -71,7 +71,7 @@ theorem after_sub_x (he : LevelRoot.entry m a) (A : Adm e m a) {u f : State} {ev
       have := congrArg BitVec.toNat h
       rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt ml] at this
       exact this
-    obtain ⟨f2, s2, c2, j2⟩ := step_cbz_next (ret := e.state.readReg64 (x 30)) c1 r1.pc (by decide) i5844 nz
+    obtain ⟨f2, s2, c2, j2⟩ := step_cbz_next (ret := e.state.readReg64 (x 30)) c1 r1.pc (by decide) i1140 nz
     have m2 : f2.mem = f.mem := by rw [j2.mem, r1.mem]
     have g2 : ∀ j, f2.readReg64 (.gpr j) = f1.readReg64 (.gpr j) := j2.regs
     have ok56 : RdOk (s0 e.state) (Wall e m a) (rL e.state + 56#64) := by

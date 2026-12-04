@@ -7,14 +7,14 @@ namespace Ssz.X86_64.ssz_encode_value
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.EncodeValue Ssz.Contract.L0
 open Crypto.ARM64.Imported (DataAccess)
 
-def copyA (c : Nat) : List (Nat × Instr) := [(c, i96), (c + 4, i100), (c + 8, i104), (c + 12, i108)]
+def copyA (c : Nat) : List (Nat × Instr) := [(c, i104), (c + 4, i108), (c + 8, i112), (c + 12, i116)]
 
 /-- The four sites of `COPY_OUT`. -/
-def CopySite (c : Nat) : Prop := c = 96 ∨ c = 205 ∨ c = 251 ∨ c = 656
+def CopySite (c : Nat) : Prop := c = 104 ∨ c = 213 ∨ c = 259 ∨ c = 698
 
 theorem copy_listed {c : Nat} (hc : CopySite c) : pathListed (copyA c) = true ∧
-    listed ev (c + 17) [⟨.jcc .e 5#64, 2⟩] = true ∧ listed ev (c + 19) [i115] = true ∧
-    listed ev (c + 22) [movsbI] = true ∧ c + 24 < 895 := by
+    listed ev (c + 17) [⟨.jcc .e 5#64, 2⟩] = true ∧ listed ev (c + 19) [i123] = true ∧
+    listed ev (c + 22) [movsbI] = true ∧ c + 24 < 976 := by
   rcases hc with rfl | rfl | rfl | rfl <;> exact ⟨by decide +kernel, by decide +kernel, by decide +kernel,
     by decide +kernel, by decide⟩
 
@@ -108,9 +108,11 @@ theorem copy_out {c : Nat} (hc : CopySite c) (u : Cpu) (hb : Base e m a u) (pc :
   obtain ⟨la, pca, ma, dfa, fza, dia, oth⟩ := fa
   have kind1 : u64At M1.read (R e - 136 + 32) = (nd m a).kind := by
     rw [hM1, h.local_cursor _ 32 (by decide), hb.kind]
+  have saved1 : u64At M1.read (R e - 136 + 72) = out m a := by
+    rw [hM1, h.local_cursor _ 72 (by decide), hb.saved]
   have hba : Base e m a ua := ⟨la, dfa, by rw [oth _ (by decide) (by decide)]; exact hb.rsp,
     by rw [oth _ (by decide) (by decide)]; exact hb.rbx, by rw [oth _ (by decide) (by decide)]; exact hb.r12,
-    by rw [oth _ (by decide) (by decide)]; exact hb.r13, by rw [ma]; exact ok1, by rw [ma]; exact kind1⟩
+    by rw [oth _ (by decide) (by decide)]; exact hb.r13, by rw [ma]; exact ok1, by rw [ma]; exact kind1, by rw [ma]; exact saved1⟩
   have pj := h.jcc_base hba (c + 17) .e 5#64 2 lJ (c + 24) lc (copy_target hc) pca
   rw [fza] at pj
   have cur1 : u64At M1.read a.cursor = T + n := by
@@ -126,11 +128,11 @@ theorem copy_out {c : Nat} (hc : CopySite c) (u : Cpu) (hb : Base e m a u) (pc :
     rw [hz] at pj
     simp only [Bool.false_eq_true, if_false] at pj
     set ub := {ua with rip := pcAt e.link (c + 17 + 2)} with hub
-    have pB : PathOk e m a [(c + 19, i115)] ub := by
+    have pB : PathOk e m a [(c + 19, i123)] ub := by
       have : c + 17 + 2 = c + 19 := by omega
       ev_path [hub, la, this, hba.rsp, h.depth_sub 136 (by decide), SP, h.text_of hba.mem]
     obtain ⟨trB, qB⟩ := path_piece _ ub (by simpa [pathListed] using lC) pB
-    set uc := runPath [(c + 19, i115)] ub with huc
+    set uc := runPath [(c + 19, i123)] ub with huc
     have fc : uc.ms = none ∧ uc.rip = pcAt e.link (c + 22) ∧ uc.mem = M1 ∧ uc.flags = ua.flags ∧
         uc.regs.get .rcx = nv n ∧ (∀ g, g ≠ .rcx → uc.regs.get g = ua.regs.get g) := by
       have e19 : c + 17 + 2 = c + 19 := by omega

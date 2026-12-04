@@ -1,4 +1,5 @@
 import SszProofs.Reference.FrameCodec
+import SszProofs.Reference.FrameCodecWalk
 import SszProofs.Reference.FrameContractRoot
 import SszReference.Contract.ssz_encode_value
 import SszReference.Contract.ssz_decode_value
@@ -43,7 +44,9 @@ theorem args_frame {m m' : Memory} {a : Args} (he : entry m a) (ha : AgreeOn (re
       encodeValue (D m a) m (nodeIndex m a) (slotRef m a) := by
     rw [hi, hr]; exact encodeValue_frame hS _ _ hA.slotSame.value
   refine ⟨hS, hi, hr, u64At_same (sb_sub hc (Nat.le_refl _) (by omega)), hw, he', ?_⟩
-  unfold encodedLength; rw [he']
+  unfold encodedLength
+  rw [hi, hr]
+  exact congrArg ByteArray.size (encodeWalk_frame hA)
 
 /-- The entry holds in `m'` when `m'` agrees with `m` on `readable m a`: the descriptor, the
 `Ctx`, the `sha` header, the zero roots, the slot's 32 bytes, `cursor` and the value's bytes. -/
@@ -61,7 +64,7 @@ theorem entry_frame {m m' : Memory} {a : Args} (he : entry m a) (ha : AgreeOn (r
     (hAV _ _).mpr h7, ?_, ?_, ?_, ?_⟩
   · show SlotValid (D m' a) m' (nodeIndex m' a) (slotRef m' a)
     rw [hi, hr]; exact slotValid_frame_at hA.valid hA.desc hA.slot hA.span
-  · rw [he']; exact h8
+  · rw [hw, he']; exact h8
   · rw [ho, hl]; exact h9
   · rw [hw, ho, hl]
     intro hwt
@@ -126,13 +129,10 @@ theorem entry_frame {m m' : Memory} {a : Args} (he : entry m a) (ha : AgreeOn (r
   have hvr : ∀ p, valueRegion m' a p = valueRegion m a p := by
     intro p; unfold valueRegion; rw [hr, hin, hn]
   have hctx := context_frame hx hsh
-  -- The five named parts move to `m` one by one; the entry never unfolds them.
+  -- The four named parts move to `m` one by one; the entry never unfolds them.
   have hWR : WriteRegion m' a ↔ WriteRegion m a := by
     rw [writeRegion_iff, writeRegion_iff]
     simp only [hr, hp, hn, he', hw, hshp, hin, hvr, href]
-  have hNB : NodeBounds m' a ↔ NodeBounds m a := by
-    rw [nodeBounds_iff, nodeBounds_iff]
-    simp only [hS.node]
   have hWO : WriteOk m' a ↔ WriteOk m a := by
     rw [writeOk_iff, writeOk_iff]
     simp only [hr, hn, hw, href]
@@ -148,20 +148,18 @@ theorem entry_frame {m m' : Memory} {a : Args} (he : entry m a) (ha : AgreeOn (r
   -- enough that matching them puts `if`s on memory values in `whnf`.
   have hnr : ((D m' a).node? (nodeIndex m' a)).getD default = ((D m a).node? (nodeIndex m a)).getD default := by
     rw [hS.node, hi]
-  obtain ⟨_, hnode, h1, h2, h3, h4, hpe, hpf, hform, hASc, hap1, hap2, hpart, hwr, hwf, hlen, hend, hnb, hsc', hwo,
+  obtain ⟨_, hnode, h1, h2, h3, h4, hpe, hpf, hform, hASc, hap1, hap2, hpart, hwr, hwf, hend, hwo,
     hmo, hlv, hwa, hpb, hde⟩ := he
   unfold entry
   refine ⟨hctx, (isNodeAddr_same hS _).mpr hnode, h1, h2, h3, h4, ?_, ?_, ?_, (hAS _ _).mpr hASc, hap1, ?_, ?_,
-    hWR.mpr hwr, ?_, ?_, ?_, hNB.mpr hnb, ?_, hWO.mpr hwo, hMO.mpr hmo, ?_, hWA.mpr hwa, ?_, ?_⟩
+    hWR.mpr hwr, ?_, ?_, hWO.mpr hwo, hMO.mpr hmo, ?_, hWA.mpr hwa, ?_, ?_⟩
   · rw [hp, he']; exact hpe
   · rw [hp, he']; exact hpf
   · rw [hr, hnr]; exact hform
   · rw [hp, he']; exact hap2
   · rw [hr, hn, hnr]; exact hpart
   · rw [descOf_same hS, hi]; exact hwf
-  · rw [hp, he']; exact hlen
   · rw [he']; exact hend
-  · rw [hsc, hnr]; exact hsc'
   · show ((Builder.info (D m' a) (D m' a).fuel (nodeIndex m' a)).map (·.levels)).getD 0 ≤ Builder.maxLevels
     rw [hi, fuel_same hS, info_same hS]; exact hlv
   · unfold nodeOf at hpb ⊢

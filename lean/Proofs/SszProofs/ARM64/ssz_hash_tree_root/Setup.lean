@@ -1,9 +1,9 @@
 import SszProofs.ARM64.ssz_hash_tree_root.Head
 
 /-!
-`ssz_hash_tree_root` from the size check's fall-through (6492) to the BL to
-`ssz_value_level` (6616): SETUP_CTX (the `Ctx` at scratch + 96, the `sha` ByteList at
-scratch + 8, `ctx.zero` := the table at text 8336), the slot at SP + 96, and the
+`ssz_hash_tree_root` from the size check's fall-through (1788) to the BL to
+`ssz_value_level` (1912): SETUP_CTX (the `Ctx` at scratch + 96, the `sha` ByteList at
+scratch + 8, `ctx.zero` := the table at text 8400), the slot at SP + 96, and the
 arguments. Machine level; the memory at the BL is `memB`.
 -/
 
@@ -21,8 +21,8 @@ abbrev cA (s : State) : BitVec 64 := rS s + (0x060#12 : BitVec 12).zeroExtend 64
 abbrev hA (s : State) : BitVec 64 := rS s + (0x008#12 : BitVec 12).zeroExtend 64
 /-- `fields.offset` of the descriptor. -/
 abbrev fOff (s : State) : BitVec 64 := (m0 s).read64 (rT s + 24#64)
-/-- The zero table: the ADR at 6560. -/
-abbrev zA (base : BitVec 64) : BitVec 64 := base + BitVec.ofNat 64 6560 + 0x00000000000006f0#64
+/-- The zero table: the ADR at 1856. -/
+abbrev zA (base : BitVec 64) : BitVec 64 := base + BitVec.ofNat 64 1856 + 0x0000000000001990#64
 /-- The root node's `ssz_size`. -/
 abbrev szz (s : State) : BitVec 64 := (m0 s).read64 (nodeA s + 24#64)
 /-- The slot's form: 2 when `ssz_size` is 0, else 0. -/
@@ -38,21 +38,21 @@ def memB (base : BitVec 64) (s : State) : Arm64.Memory :=
     (S0 s + 0x60#64) (rV s)).write64 (S0 s + 0x68#64) (rV s)).write64 (S0 s + 0x70#64) (formV s))
 
 def setTr (base : BitVec 64) (s : State) : List Event :=
-  [pev base 6492 (S0 s), aev base 6496 (S0 s) false (rT s + 8#64), pev base 6500 (S0 s),
-   aev base 6504 (S0 s) true (cA s + 0#64), aev base 6508 (S0 s) false (rT s + 24#64), pev base 6512 (S0 s),
-   aev base 6516 (S0 s) true (cA s + 8#64), aev base 6520 (S0 s) true (cA s + 16#64),
-   aev base 6524 (S0 s) true (cA s + 24#64), pev base 6528 (S0 s), aev base 6532 (S0 s) true (cA s + 32#64),
-   pev base 6536 (S0 s), aev base 6540 (S0 s) true (hA s + 0#64), pev base 6544 (S0 s),
-   aev base 6548 (S0 s) true (hA s + 8#64), pev base 6552 (S0 s), aev base 6556 (S0 s) true (hA s + 16#64),
-   pev base 6560 (S0 s), aev base 6564 (S0 s) true (cA s + 40#64),
-   aev base 6568 (S0 s) true (S0 s + 0x60#64), aev base 6572 (S0 s) true (S0 s + 0x68#64),
-   aev base 6576 (S0 s) false (nodeA s + 24#64), pev base 6580 (S0 s), pev base 6584 (S0 s),
-   pev base 6588 (S0 s), aev base 6592 (S0 s) true (S0 s + 0x70#64), pev base 6596 (S0 s),
-   pev base 6600 (S0 s), pev base 6604 (S0 s), pev base 6608 (S0 s), pev base 6612 (S0 s)]
+  [pev base 1788 (S0 s), aev base 1792 (S0 s) false (rT s + 8#64), pev base 1796 (S0 s),
+   aev base 1800 (S0 s) true (cA s + 0#64), aev base 1804 (S0 s) false (rT s + 24#64), pev base 1808 (S0 s),
+   aev base 1812 (S0 s) true (cA s + 8#64), aev base 1816 (S0 s) true (cA s + 16#64),
+   aev base 1820 (S0 s) true (cA s + 24#64), pev base 1824 (S0 s), aev base 1828 (S0 s) true (cA s + 32#64),
+   pev base 1832 (S0 s), aev base 1836 (S0 s) true (hA s + 0#64), pev base 1840 (S0 s),
+   aev base 1844 (S0 s) true (hA s + 8#64), pev base 1848 (S0 s), aev base 1852 (S0 s) true (hA s + 16#64),
+   pev base 1856 (S0 s), aev base 1860 (S0 s) true (cA s + 40#64),
+   aev base 1864 (S0 s) true (S0 s + 0x60#64), aev base 1868 (S0 s) true (S0 s + 0x68#64),
+   aev base 1872 (S0 s) false (nodeA s + 24#64), pev base 1876 (S0 s), pev base 1880 (S0 s),
+   pev base 1884 (S0 s), aev base 1888 (S0 s) true (S0 s + 0x70#64), pev base 1892 (S0 s),
+   pev base 1896 (S0 s), pev base 1900 (S0 s), pev base 1904 (S0 s), pev base 1908 (S0 s)]
 
-/-- The state at 6492. -/
+/-- The state at 1788. -/
 structure SetIn (base : BitVec 64) (s u : State) : Prop where
-  pc : u.pc = base + BitVec.ofNat 64 6492
+  pc : u.pc = base + BitVec.ofNat 64 1788
   mem : u.mem = m0 s
   sp : u.sp = S0 s
   x0 : u.readReg64 (.gpr 0#5) = rT s
@@ -63,7 +63,7 @@ structure SetIn (base : BitVec 64) (s u : State) : Prop where
 
 /-- The state at the BL to `ssz_value_level`. -/
 structure SetOut (base : BitVec 64) (s u : State) : Prop where
-  pc : u.pc = base + BitVec.ofNat 64 6616
+  pc : u.pc = base + BitVec.ofNat 64 1912
   mem : u.mem = memB base s
   sp : u.sp = S0 s
   x0 : u.readReg64 (.gpr 0#5) = cA s
@@ -123,44 +123,44 @@ theorem setup_steps {u : State} (c : Ctx base sha (s0 s) F18 W u) (hin : SetIn b
     fun hk p hp => hWs p (within_sub hk (by norm_num) hp)
   have spS : ∀ k : Nat, S0 s + BitVec.ofNat 64 (96 + k) = S0 s + 96#64 + BitVec.ofNat 64 k := fun k => by
     rw [BitVec.add_assoc, BitVec.ofNat_add]
-  -- 6492: x19 := scratch + 96
-  obtain ⟨u1, s1, c1, r1⟩ := hstep_addi (ret := ret) c hin.pc (by decide) i6492 (by decide) (by decide)
+  -- 1788: x19 := scratch + 96
+  obtain ⟨u1, s1, c1, r1⟩ := hstep_addi (ret := ret) c hin.pc (by decide) i1788 (by decide) (by decide)
   have x19_1 : u1.readReg64 (.gpr 19#5) = cA s := by rw [r1.val, hin.x23]
   have x0_1 : u1.readReg64 (.gpr 0#5) = rT s := by rw [r1.other 0#5 (by decide), hin.x0]
-  -- 6496..6504: ctx.nodes
-  obtain ⟨u2, s2, c2, r2⟩ := hstep_ld (ret := ret) c1 r1.pc (by decide) i6496 (by decide) (by decide) x0_1 ok8
-  obtain ⟨u3, s3, c3, r3⟩ := hstep_addr (ret := ret) c2 r2.pc (by decide) i6500 (by decide) (by decide)
+  -- 1792..1800: ctx.nodes
+  obtain ⟨u2, s2, c2, r2⟩ := hstep_ld (ret := ret) c1 r1.pc (by decide) i1792 (by decide) (by decide) x0_1 ok8
+  obtain ⟨u3, s3, c3, r3⟩ := hstep_addr (ret := ret) c2 r2.pc (by decide) i1796 (by decide) (by decide)
   have x9_3 : u3.readReg64 (.gpr 9#5) = rT s + nOff s := by
     rw [r3.val, r2.other 0#5 (by decide), r2.val, x0_1]
   have x19_3 : u3.readReg64 (.gpr 19#5) = cA s := by
     rw [r3.other 19#5 (by decide), r2.other 19#5 (by decide), x19_1]
-  obtain ⟨u4, s4, c4, pc4, m4, g4, _⟩ := hstep_str (ret := ret) c3 r3.pc (by decide) i6504
+  obtain ⟨u4, s4, c4, pc4, m4, g4, _⟩ := hstep_str (ret := ret) c3 r3.pc (by decide) i1800
     (by rw [x19_3, cA_add]; exact cw_scr c3 wsc (by omega))
     (fun p hp => by rw [x19_3, cA_add] at hp; exact scW (by omega) p hp)
   rw [x19_3] at s4
   rw [x19_3, x9_3] at m4
   have x0_4 : u4.readReg64 (.gpr 0#5) = rT s := by rw [g4, r3.other 0#5 (by decide), r2.other 0#5 (by decide), x0_1]
-  -- 6508..6516: ctx.fields
-  obtain ⟨u5, s5, c5, r5⟩ := hstep_ld (ret := ret) c4 pc4 (by decide) i6508 (by decide) (by decide) x0_4 ok24
-  obtain ⟨u6, s6, c6, r6⟩ := hstep_addr (ret := ret) c5 r5.pc (by decide) i6512 (by decide) (by decide)
+  -- 1804..1812: ctx.fields
+  obtain ⟨u5, s5, c5, r5⟩ := hstep_ld (ret := ret) c4 pc4 (by decide) i1804 (by decide) (by decide) x0_4 ok24
+  obtain ⟨u6, s6, c6, r6⟩ := hstep_addr (ret := ret) c5 r5.pc (by decide) i1808 (by decide) (by decide)
   have x9_6 : u6.readReg64 (.gpr 9#5) = rT s + fOff s := by
     rw [r6.val, r5.other 0#5 (by decide), r5.val, x0_4]
   have x19_6 : u6.readReg64 (.gpr 19#5) = cA s := by
     rw [r6.other 19#5 (by decide), r5.other 19#5 (by decide), g4, x19_3]
-  obtain ⟨u7, s7, c7, pc7, m7, g7, _⟩ := hstep_str (ret := ret) c6 r6.pc (by decide) i6516
+  obtain ⟨u7, s7, c7, pc7, m7, g7, _⟩ := hstep_str (ret := ret) c6 r6.pc (by decide) i1812
     (by rw [x19_6, cA_add]; exact cw_scr c6 wsc (by omega))
     (fun p hp => by rw [x19_6, cA_add] at hp; exact scW (by omega) p hp)
   rw [x19_6] at s7
   rw [x19_6, x9_6] at m7
   have x19_7 : u7.readReg64 (.gpr 19#5) = cA s := by rw [g7, x19_6]
-  -- 6520, 6524: ctx.write, ctx.end
-  obtain ⟨u8, s8, c8, pc8, m8, g8, _⟩ := hstep_str (ret := ret) c7 pc7 (by decide) i6520
+  -- 1816, 1820: ctx.write, ctx.end
+  obtain ⟨u8, s8, c8, pc8, m8, g8, _⟩ := hstep_str (ret := ret) c7 pc7 (by decide) i1816
     (by rw [x19_7, cA_add]; exact cw_scr c7 wsc (by omega))
     (fun p hp => by rw [x19_7, cA_add] at hp; exact scW (by omega) p hp)
   rw [x19_7] at s8
   rw [x19_7] at m8
   have x19_8 : u8.readReg64 (.gpr 19#5) = cA s := by rw [g8, x19_7]
-  obtain ⟨u9, s9, c9, pc9, m9, g9, _⟩ := hstep_str (ret := ret) c8 pc8 (by decide) i6524
+  obtain ⟨u9, s9, c9, pc9, m9, g9, _⟩ := hstep_str (ret := ret) c8 pc8 (by decide) i1820
     (by rw [x19_8, cA_add]; exact cw_scr c8 wsc (by omega))
     (fun p hp => by rw [x19_8, cA_add] at hp; exact scW (by omega) p hp)
   rw [x19_8] at s9
@@ -169,47 +169,47 @@ theorem setup_steps {u : State} (c : Ctx base sha (s0 s) F18 W u) (hin : SetIn b
     rw [g9, g8, g7, r6.other 23#5 (by decide), r5.other 23#5 (by decide), g4, r3.other 23#5 (by decide),
       r2.other 23#5 (by decide), r1.other 23#5 (by decide), hin.x23]
   have x19_9 : u9.readReg64 (.gpr 19#5) = cA s := by rw [g9, x19_8]
-  -- 6528, 6532: ctx.sha
-  obtain ⟨u10, s10, c10, r10⟩ := hstep_addi (ret := ret) c9 pc9 (by decide) i6528 (by decide) (by decide)
+  -- 1824, 1828: ctx.sha
+  obtain ⟨u10, s10, c10, r10⟩ := hstep_addi (ret := ret) c9 pc9 (by decide) i1824 (by decide) (by decide)
   have x9_10 : u10.readReg64 (.gpr 9#5) = hA s := by rw [r10.val, x23_9]
   have x19_10 : u10.readReg64 (.gpr 19#5) = cA s := by rw [r10.other 19#5 (by decide), x19_9]
-  obtain ⟨u11, s11, c11, pc11, m11, g11, _⟩ := hstep_str (ret := ret) c10 r10.pc (by decide) i6532
+  obtain ⟨u11, s11, c11, pc11, m11, g11, _⟩ := hstep_str (ret := ret) c10 r10.pc (by decide) i1828
     (by rw [x19_10, cA_add]; exact cw_scr c10 wsc (by omega))
     (fun p hp => by rw [x19_10, cA_add] at hp; exact scW (by omega) p hp)
   rw [x19_10] at s11
   rw [x19_10, x9_10] at m11
   have x9_11 : u11.readReg64 (.gpr 9#5) = hA s := by rw [g11, x9_10]
-  -- 6536..6556: the sha ByteList header
-  obtain ⟨u12, s12, c12, r12⟩ := hstep_movz (ret := ret) c11 pc11 (by decide) i6536 (by decide) (by decide)
+  -- 1832..1852: the sha ByteList header
+  obtain ⟨u12, s12, c12, r12⟩ := hstep_movz (ret := ret) c11 pc11 (by decide) i1832 (by decide) (by decide)
   have x9_12 : u12.readReg64 (.gpr 9#5) = hA s := by rw [r12.other 9#5 (by decide), x9_11]
-  obtain ⟨u13, s13, c13, pc13, m13, g13, _⟩ := hstep_str (ret := ret) c12 r12.pc (by decide) i6540
+  obtain ⟨u13, s13, c13, pc13, m13, g13, _⟩ := hstep_str (ret := ret) c12 r12.pc (by decide) i1836
     (by rw [x9_12, hA_add]; exact cw_scr c12 wsc (by omega))
     (fun p hp => by rw [x9_12, hA_add] at hp; exact scW (by omega) p hp)
   rw [x9_12] at s13
   rw [x9_12, r12.val] at m13
   have x9_13 : u13.readReg64 (.gpr 9#5) = hA s := by rw [g13, x9_12]
-  obtain ⟨u14, s14, c14, r14⟩ := hstep_movz (ret := ret) c13 pc13 (by decide) i6544 (by decide) (by decide)
+  obtain ⟨u14, s14, c14, r14⟩ := hstep_movz (ret := ret) c13 pc13 (by decide) i1840 (by decide) (by decide)
   have x9_14 : u14.readReg64 (.gpr 9#5) = hA s := by rw [r14.other 9#5 (by decide), x9_13]
-  obtain ⟨u15, s15, c15, pc15, m15, g15, _⟩ := hstep_str (ret := ret) c14 r14.pc (by decide) i6548
+  obtain ⟨u15, s15, c15, pc15, m15, g15, _⟩ := hstep_str (ret := ret) c14 r14.pc (by decide) i1844
     (by rw [x9_14, hA_add]; exact cw_scr c14 wsc (by omega))
     (fun p hp => by rw [x9_14, hA_add] at hp; exact scW (by omega) p hp)
   rw [x9_14] at s15
   rw [x9_14, r14.val] at m15
   have x9_15 : u15.readReg64 (.gpr 9#5) = hA s := by rw [g15, x9_14]
-  obtain ⟨u16, s16, c16, r16⟩ := hstep_movz (ret := ret) c15 pc15 (by decide) i6552 (by decide) (by decide)
+  obtain ⟨u16, s16, c16, r16⟩ := hstep_movz (ret := ret) c15 pc15 (by decide) i1848 (by decide) (by decide)
   have x9_16 : u16.readReg64 (.gpr 9#5) = hA s := by rw [r16.other 9#5 (by decide), x9_15]
-  obtain ⟨u17, s17, c17, pc17, m17, g17, _⟩ := hstep_str (ret := ret) c16 r16.pc (by decide) i6556
+  obtain ⟨u17, s17, c17, pc17, m17, g17, _⟩ := hstep_str (ret := ret) c16 r16.pc (by decide) i1852
     (by rw [x9_16, hA_add]; exact cw_scr c16 wsc (by omega))
     (fun p hp => by rw [x9_16, hA_add] at hp; exact scW (by omega) p hp)
   rw [x9_16] at s17
   rw [x9_16, r16.val] at m17
-  -- 6560, 6564: ctx.zero
-  obtain ⟨u18, s18, c18, r18⟩ := hstep_adr (ret := ret) c17 pc17 (by decide) i6560 (by decide) (by decide)
+  -- 1856, 1860: ctx.zero
+  obtain ⟨u18, s18, c18, r18⟩ := hstep_adr (ret := ret) c17 pc17 (by decide) i1856 (by decide) (by decide)
   have x9_18 : u18.readReg64 (.gpr 9#5) = zA base := by rw [r18.val, pc17] <;> rfl
   have x19_18 : u18.readReg64 (.gpr 19#5) = cA s := by
     rw [r18.other 19#5 (by decide), g17, r16.other 19#5 (by decide), g15, r14.other 19#5 (by decide), g13,
       r12.other 19#5 (by decide), g11, x19_10]
-  obtain ⟨u19, s19, c19, pc19, m19, g19, _⟩ := hstep_str (ret := ret) c18 r18.pc (by decide) i6564
+  obtain ⟨u19, s19, c19, pc19, m19, g19, _⟩ := hstep_str (ret := ret) c18 r18.pc (by decide) i1860
     (by rw [x19_18, cA_add]; exact cw_scr c18 wsc (by omega))
     (fun p hp => by rw [x19_18, cA_add] at hp; exact scW (by omega) p hp)
   rw [x19_18] at s19
@@ -224,15 +224,15 @@ theorem setup_steps {u : State} (c : Ctx base sha (s0 s) F18 W u) (hin : SetIn b
   have x21_19 : u19.readReg64 (.gpr 21#5) = rV s := by
     rw [k19 _ (by decide) (by decide), k9 _ (by decide) (by decide), hin.x21]
   have sp19 : u19.sp = S0 s := c19.sp
-  -- 6568, 6572: slot.p, slot.b
-  obtain ⟨u20, s20, c20, pc20, m20, g20, sp20⟩ := hstep_str_sp (ret := ret) c19 pc19 (by decide) i6568
+  -- 1864, 1868: slot.p, slot.b
+  obtain ⟨u20, s20, c20, pc20, m20, g20, sp20⟩ := hstep_str_sp (ret := ret) c19 pc19 (by decide) i1864
     (by rw [sp19]; exact al) (by rw [sp19, slotOffA]; exact cw_slot c19 wsl (by omega))
     (fun p hp => by rw [sp19, slotOffA] at hp; exact slW (by omega) p hp)
   rw [sp19] at s20
   rw [sp19, x21_19] at m20
   have sp20' : u20.sp = S0 s := by rw [sp20, sp19]
   have x21_20 : u20.readReg64 (.gpr 21#5) = rV s := by rw [g20, x21_19]
-  obtain ⟨u21, s21, c21, pc21, m21, g21, sp21⟩ := hstep_str_sp (ret := ret) c20 pc20 (by decide) i6572
+  obtain ⟨u21, s21, c21, pc21, m21, g21, sp21⟩ := hstep_str_sp (ret := ret) c20 pc20 (by decide) i1868
     (by rw [sp20']; exact al) (by rw [sp20', slotOffB]; exact cw_slot c20 wsl (by omega))
     (fun p hp => by rw [sp20', slotOffB] at hp; exact slW (by omega) p hp)
   rw [sp20'] at s21
@@ -240,15 +240,15 @@ theorem setup_steps {u : State} (c : Ctx base sha (s0 s) F18 W u) (hin : SetIn b
   have sp21' : u21.sp = S0 s := by rw [sp21, sp20']
   have x20_21 : u21.readReg64 (.gpr 20#5) = nodeA s := by
     rw [g21, g20, k19 _ (by decide) (by decide), k9 _ (by decide) (by decide), hin.x20]
-  -- 6576..6592: slot.form
-  obtain ⟨u22, s22, c22, r22⟩ := hstep_ld (ret := ret) c21 pc21 (by decide) i6576 (by decide) (by decide) x20_21 okZ
-  obtain ⟨u23, s23, c23, f23⟩ := hstep_cmpi (ret := ret) c22 r22.pc (by decide) i6580
-  obtain ⟨u24, s24, c24, r24⟩ := hstep_cset (ret := ret) c23 f23.pc (by decide) i6584 (by decide) (by decide)
-  obtain ⟨u25, s25, c25, r25⟩ := hstep_lsl1 (ret := ret) c24 r24.pc (by decide) i6588 (by decide) (by decide)
+  -- 1872..1888: slot.form
+  obtain ⟨u22, s22, c22, r22⟩ := hstep_ld (ret := ret) c21 pc21 (by decide) i1872 (by decide) (by decide) x20_21 okZ
+  obtain ⟨u23, s23, c23, f23⟩ := hstep_cmpi (ret := ret) c22 r22.pc (by decide) i1876
+  obtain ⟨u24, s24, c24, r24⟩ := hstep_cset (ret := ret) c23 f23.pc (by decide) i1880 (by decide) (by decide)
+  obtain ⟨u25, s25, c25, r25⟩ := hstep_lsl1 (ret := ret) c24 r24.pc (by decide) i1884 (by decide) (by decide)
   have x11_25 : u25.readReg64 (.gpr 11#5) = formV s := by
     rw [r25.val, r24.val, f23.pstate, r22.val]
   have sp25 : u25.sp = S0 s := c25.sp
-  obtain ⟨u26, s26, c26, pc26, m26, g26, _⟩ := hstep_str_sp (ret := ret) c25 r25.pc (by decide) i6592
+  obtain ⟨u26, s26, c26, pc26, m26, g26, _⟩ := hstep_str_sp (ret := ret) c25 r25.pc (by decide) i1888
     (by rw [sp25]; exact al) (by rw [sp25, slotOffC]; exact cw_slot c25 wsl (by omega))
     (fun p hp => by rw [sp25, slotOffC] at hp; exact slW (by omega) p hp)
   rw [sp25] at s26
@@ -259,12 +259,12 @@ theorem setup_steps {u : State} (c : Ctx base sha (s0 s) F18 W u) (hin : SetIn b
     rw [g26, r25.other j h11, r24.other j h11, f23.regs, r22.other j h10, g21, g20]
   have x23_26 : u26.readReg64 (.gpr 23#5) = rS s := by
     rw [k26 _ (by decide) (by decide), k19 _ (by decide) (by decide), x23_9]
-  -- 6596..6612: the arguments
-  obtain ⟨u27, s27, c27, r27⟩ := hstep_addi (ret := ret) c26 pc26 (by decide) i6596 (by decide) (by decide)
-  obtain ⟨u28, s28, c28, r28⟩ := hstep_mov (ret := ret) c27 r27.pc (by decide) i6600 (by decide) (by decide)
-  obtain ⟨u29, s29, c29, r29⟩ := hstep_mov (ret := ret) c28 r28.pc (by decide) i6604 (by decide) (by decide)
-  obtain ⟨u30, s30, c30, r30⟩ := hstep_addi (ret := ret) c29 r29.pc (by decide) i6608 (by decide) (by decide)
-  obtain ⟨u31, s31, c31, r31⟩ := hstep_mov (ret := ret) c30 r30.pc (by decide) i6612 (by decide) (by decide)
+  -- 1892..1908: the arguments
+  obtain ⟨u27, s27, c27, r27⟩ := hstep_addi (ret := ret) c26 pc26 (by decide) i1892 (by decide) (by decide)
+  obtain ⟨u28, s28, c28, r28⟩ := hstep_mov (ret := ret) c27 r27.pc (by decide) i1896 (by decide) (by decide)
+  obtain ⟨u29, s29, c29, r29⟩ := hstep_mov (ret := ret) c28 r28.pc (by decide) i1900 (by decide) (by decide)
+  obtain ⟨u30, s30, c30, r30⟩ := hstep_addi (ret := ret) c29 r29.pc (by decide) i1904 (by decide) (by decide)
+  obtain ⟨u31, s31, c31, r31⟩ := hstep_mov (ret := ret) c30 r30.pc (by decide) i1908 (by decide) (by decide)
   have k31 : ∀ j : BitVec 5, j.toNat ≠ 0 → j.toNat ≠ 1 → j.toNat ≠ 2 → j.toNat ≠ 3 → j ≠ 24#5 →
       u31.readReg64 (.gpr j) = u26.readReg64 (.gpr j) := by
     intro j h0 h1 h2 h3 h24

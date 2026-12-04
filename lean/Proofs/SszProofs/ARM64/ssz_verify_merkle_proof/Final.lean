@@ -127,13 +127,13 @@ theorem final_run {t : State} (E : MEntry base sha s) (inv : LoopInv base sha s 
   obtain ⟨c0, c1, -⟩ := loop_code
   obtain ⟨d0, d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14, d15, -⟩ := final_code
   have c := inv.ctx
-  -- cmp x24, x20 ; b.hs 8220
+  -- cmp x24, x20 ; b.hs 3516
   obtain ⟨u1, s1, k1, f1⟩ := step_cmp (ret := s.readReg64 (x 30)) c inv.pc (by decide) c0
   have holds : ConditionHolds .CS u1.pstate = true := by
     rw [f1.pstate, ConditionHolds, flags_c, inv.x24, inv.x20,
       Bridge.toNat_ofNat_lt (by have := (cntOf s).isLt; omega)]
     simp
-  obtain ⟨u2, s2, k2, j2⟩ := step_bcond_taken (d := 8220) k1 f1.pc (by decide) c1 (by decide) holds
+  obtain ⟨u2, s2, k2, j2⟩ := step_bcond_taken (d := 3516) k1 f1.pc (by decide) c1 (by decide) holds
   have mem2 : u2.mem = t.mem := by rw [j2.mem, f1.mem]
   have regs2 : ∀ j, u2.readReg64 (.gpr j) = t.readReg64 (.gpr j) := fun j => by rw [j2.regs, f1.regs]
   have spA : ∀ v : State, Ctx base sha s (fun _ => False) v → checkRegSPAligned v .sp = true := fun v cv => by
@@ -256,9 +256,9 @@ theorem final_run {t : State} (E : MEntry base sha s) (inv : LoopInv base sha s 
       rw [(k15.keep _).2]
       exact (canWrite_bytes _ _ _).mp E.validWrite i hi)
     (by intro p hp; rw [x23] at hp; exact ⟨Or.inr hp, notFrame p hp⟩)
-  -- mov x0, #0 ; b 8304
+  -- mov x0, #0 ; b 3600
   obtain ⟨u17, s17, k17, r17⟩ := step_movz k16 pc16 (by decide) d14 (by decide) (by decide)
-  obtain ⟨u18, s18, k18, j18⟩ := step_b (d := 8304) k17 r17.pc (by decide) d15 (by decide)
+  obtain ⟨u18, s18, k18, j18⟩ := step_b (d := 3600) k17 r17.pc (by decide) d15 (by decide)
   obtain ⟨walkL, spF, pcF, regsF, x18F, x0F, memF⟩ := leave_end E.frame k18 j18.pc
   refine ⟨_, ?_, spF, pcF, regsF, x18F, ?_, ?_, ?_⟩
   · have h := (((((((((((((((((s1.trans s2).trans s3).trans s4).trans s5).trans s6).trans s7).trans s8).trans

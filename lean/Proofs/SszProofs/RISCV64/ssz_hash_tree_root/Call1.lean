@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_hash_tree_root.Setup1
 import SszProofs.RISCV64.ssz_value_level.Main
 
-/-! `ssz_hash_tree_root`: the call of `ssz_value_level` at 0x1684 as one segment (`call1`), from
+/-! `ssz_hash_tree_root`: the call of `ssz_value_level` at 0x674 as one segment (`call1`), from
 the callee's `equal`. -/
 
 namespace Ssz.RISCV64.ssz_hash_tree_root
@@ -59,7 +59,7 @@ theorem viewJ_known {s : CPU} (h : ∀ x v, viewJ m a e x = some v → s.reg x =
 
 /-- The call of `ssz_value_level`, as one segment. -/
 theorem call1 (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hbig : ¬scr m a < nScr m a) {s : CPU}
-    (st : St Tr e.base e.cpu 0x1684 (W1 e m a) (viewJ m a e) s) :
+    (st : St Tr e.base e.cpu 0x674 (W1 e m a) (viewJ m a e) s) :
     ∃ out A n cs, Seg e.base e.cpu.mem s 0 out 0 A n cs ∧ (∀ x ∈ A, Q b e m a x) ∧
       n ≤ 1 + 320 ∧ (∀ c ∈ cs, c ∈ spec.callees) ∧
       Post Ssz.Contract.ValueLevel.spec b e (writable m a) m 128 0 (mc1 e m a) (vlArgs m a (sp1 e).toNat) s out ∧

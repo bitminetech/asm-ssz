@@ -23,7 +23,7 @@ section
 variable {b : Nat} {e : Env} {m : Bytes} {a : Args}
 
 /-- The entry state is the start of `pre`. -/
-theorem st0 (ent : entry m a) (adm : Adm b e m a) : St Tr e.base e.cpu 0x1410 [] (view0 a e.cpu) e.cpu := by
+theorem st0 (ent : entry m a) (adm : Adm b e m a) : St Tr e.base e.cpu 0x400 [] (view0 a e.cpu) e.cpu := by
   have F := facts ent adm
   refine ⟨adm.pc, rfl, Ssz.RISCV64.Bytes.Auth.refl _, fun _ _ => rfl, ?_⟩
   intro x v hx

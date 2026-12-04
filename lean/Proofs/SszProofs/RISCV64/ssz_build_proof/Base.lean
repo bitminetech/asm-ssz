@@ -41,7 +41,7 @@ abbrev Q (b : Nat) (e : Env) (m : Bytes) (a : Args) : Access → Prop :=
 /-- Every register but ra, gp, tp, s0 and s11: the code writes no other outside its calls. -/
 def Tr (x : Reg) : Bool := !([1, 3, 4, 8, 27].contains x.toNat)
 
-theorem span_ge : 0x2480 ≤ imageSpan := by
+theorem span_ge : 0x24c0 ≤ imageSpan := by
   unfold imageSpan Image.shaOffset; omega
 
 macro "imgB" : tactic => `(tactic| (have := Ssz.RISCV64.ssz_build_proof.span_ge; omega))

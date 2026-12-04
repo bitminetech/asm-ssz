@@ -235,7 +235,7 @@
       "theorem": "Ssz.ARM64.ssz_hash_tree_root.equal",
       "statement": "Ssz.Contract.HashTreeRoot.spec.Equal .arm64 Ssz.ARM64.ssz_hash_tree_root.stepBound Ssz.ARM64.ssz_hash_tree_root.machineA",
       "status": "proved",
-      "machine": "Ssz.ARM64.ssz_hash_tree_root.machineA (ssz_hash_tree_root/Facts.lean): the shared ARM64 machine at text offset 6416 with e.base.toNat % 8 = 0 added to admissible (.p2align 3 before the zero hash table; SETUP_CTX points ctx.zero at text offset 8336 and the callees ask ctx.zero % 8 = 0); every other field is the shared machine's",
+      "machine": "Ssz.ARM64.ssz_hash_tree_root.machineA (ssz_hash_tree_root/Facts.lean): the shared ARM64 machine at text offset 1712 with e.base.toNat % 8 = 0 added to admissible (.p2align 3 before the zero hash table; SETUP_CTX points ctx.zero at text offset 8400 and the callees ask ctx.zero % 8 = 0); every other field is the shared machine's",
       "descriptor_end": "type + fieldsOffset < 2^64 from the contract entry through Ssz.Proofs.Reference.DescriptorEnd.HashTreeRoot.fields_nowrap",
       "step_bound": "Ssz.ARM64.ssz_hash_tree_root.stepBound = 160 + rootSteps cst K (levelsOf of the root node)",
       "public_trace_status": "not proved (Ssz.ARM64.ssz_level_root.publicTrace does not exist)",
@@ -268,7 +268,7 @@
         "Ssz.ARM64.ssz_build_proof.call_v",
         "Ssz.ARM64.ssz_build_proof.work_steps"
       ],
-      "machine": "Ssz.ARM64.ssz_build_proof.machineA (ssz_build_proof/Facts.lean): the shared ARM64 machine at text offset 7200 with e.base.toNat % 8 = 0 added to admissible",
+      "machine": "Ssz.ARM64.ssz_build_proof.machineA (ssz_build_proof/Facts.lean): the shared ARM64 machine at text offset 2496 with e.base.toNat % 8 = 0 added to admissible",
       "notes": "In progress. Proved: entry, head and checks; the three refusals before SETUP_CTX closed against the contract result (early); SETUP_CTX to label 30 of pass 0 (start); the call setup at every label-30 memory (At30.setup via setup_keep); label 30 and the ssz_value_level call of any pass (call_v); the work block (work_steps). Open: the level loop of both passes, the subtree and child calls, the branch stores, the branch size check, the level induction and equal."
     },
     {

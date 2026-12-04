@@ -12,7 +12,7 @@ open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.EncodeValue Ssz.Contract.L0 
 open Crypto.ARM64.Imported (DataAccess)
 
 /-- The four call sites. -/
-def CallSite (J : Nat) : Prop := J = 488 ∨ J = 617 ∨ J = 732 ∨ J = 853
+def CallSite (J : Nat) : Prop := J = 496 ∨ J = 647 ∨ J = 774 ∨ J = 913
 
 /-- The displacement of the `call` at a site. -/
 def callD (J : Nat) : Val := BitVec.ofNat 64 (2 ^ 64 - (J + 5))
@@ -21,12 +21,12 @@ def callI (J : Nat) : Instr := ⟨.call (.rel (callD J)), 5⟩
 
 theorem call_facts {J : Nat} (hJ : CallSite J) : listed ev J [callI J] = true ∧
     BitVec.ofNat 64 (ev.offset + J) + BitVec.ofNat 64 5 + callD J = BitVec.ofNat 64 (ev.offset + 0) ∧
-    J + 5 < 895 ∧ ∃ i, listed ev (J + 5) [i] = true ∧ Crypto.X86_64.isReturn i = false := by
+    J + 5 < 976 ∧ ∃ i, listed ev (J + 5) [i] = true ∧ Crypto.X86_64.isReturn i = false := by
   rcases hJ with rfl | rfl | rfl | rfl
-  · exact ⟨by decide +kernel, by rw [ev_offset]; decide, by decide, i493, by decide +kernel, rfl⟩
-  · exact ⟨by decide +kernel, by rw [ev_offset]; decide, by decide, i622, by decide +kernel, rfl⟩
-  · exact ⟨by decide +kernel, by rw [ev_offset]; decide, by decide, i737, by decide +kernel, rfl⟩
-  · exact ⟨by decide +kernel, by rw [ev_offset]; decide, by decide, i858, by decide +kernel, rfl⟩
+  · exact ⟨by decide +kernel, by rw [ev_offset]; decide, by decide, i510, by decide +kernel, rfl⟩
+  · exact ⟨by decide +kernel, by rw [ev_offset]; decide, by decide, i661, by decide +kernel, rfl⟩
+  · exact ⟨by decide +kernel, by rw [ev_offset]; decide, by decide, i788, by decide +kernel, rfl⟩
+  · exact ⟨by decide +kernel, by rw [ev_offset]; decide, by decide, i923, by decide +kernel, rfl⟩
 
 /-- The arguments of the child call. -/
 abbrev cargs (e : Env) (m : Bytes) (a : Args) (j : Nat) : Args :=

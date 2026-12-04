@@ -158,8 +158,8 @@ theorem image_range (e : Env) (hb : e.base = base) (hs : e.sha = shaAt) (p : Add
     p.toNat < 0x200000 := by
   unfold image Ssz.Layout.Within at h
   have h1 : e.base.toNat = 0x100000 := by rw [hb]; rfl
-  have h2 : e.sha.toNat = 0x1028B0 := by rw [hs]; rfl
-  have h3 : textBytes = 10416 := rfl
+  have h2 : e.sha.toNat = 0x1028F0 := by rw [hs]; rfl
+  have h3 : textBytes = 10480 := rfl
   omega
 
 theorem adm_gen (off r0 r1 r2 r3 r4 bound : Nat) (args : List Nat) (R W : Address → Prop)

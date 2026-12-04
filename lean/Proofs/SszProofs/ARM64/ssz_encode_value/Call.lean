@@ -29,7 +29,7 @@ theorem ser_call {Args : Type} {spec : Ssz.Contract.Spec Args} {stB : Bytes → 
     (callee : EqualAt spec stB (machine spec d args) (calleeEnv base sha (.bl off) t bytes) mc ac)
     (hW : ∀ p, spec.writable mc ac p ∨ stack (calleeEnv base sha (.bl off) t bytes) p → W p) :
     ∃ f evs, Seg base sha ret t f (mkEvent sha (.bl off) t :: evs) ∧ Ctx base sha s F W f ∧
-      CallRes base o t f ∧
+      CallRes0 base o t f ∧
       spec.Guarantees .arm64 stB (stack (calleeEnv base sha (.bl off) t bytes)) mc ac
         (project (calleeEnv base sha (.bl off) t bytes) f evs) ∧
       (∀ p, ¬spec.writable mc ac p → ¬stack (calleeEnv base sha (.bl off) t bytes) p → f.mem.read8 p = t.mem.read8 p) := by

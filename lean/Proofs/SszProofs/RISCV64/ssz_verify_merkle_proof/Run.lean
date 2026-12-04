@@ -20,7 +20,7 @@ noncomputable def runAcc (base sp : Addr) (a : Args) (g cnt off : Nat) : List Ac
   else if Nat.log2 g = 0 then acc82 base sp a.gindex g
   else if cnt ≠ Nat.log2 g then acc83 base sp a.gindex g a.branch
   else acc3 base sp a g ++ loopAcc base sp.toNat a.branch off g cnt ++
-    (cmpAcc base sp.toNat a.root a.valid ++ exitAcc base sp 0x1c38 true)
+    (cmpAcc base sp.toNat a.root a.valid ++ exitAcc base sp 0xc28 true)
 
 /-- The modeled instruction count of one call. -/
 def runSteps (g cnt : Nat) : Nat :=

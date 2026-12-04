@@ -42,14 +42,14 @@ abbrev mone : BitVec 64 := 0xffffffffffffffff#64
 
 /-- The events of 332 to 396: `Ctx` at `X`, cursor `K` holding `A`, `ctx.write` = `wr`, X10 = `r`. -/
 def bitsTr (base S K X A wr r : BitVec 64) : List Event :=
-  [aev base 332 S false (X + 16#64), aev base 336 S false (K + 0#64), pev base 340 S, pev base 344 S] ++
+  [aev base 3972 S false (X + 16#64), aev base 3976 S false (K + 0#64), pev base 3980 S, pev base 3984 S] ++
     if r = 0#64 then
-      [pev base 348 S, aev base 352 S true (K + 0#64), pev base 356 S] ++
-        (if wr = 0#64 then [] else [pev base 360 S, bev base 364 S true (A + 0#64) 1, pev base 368 S])
+      [pev base 3988 S, aev base 3992 S true (K + 0#64), pev base 3996 S] ++
+        (if wr = 0#64 then [] else [pev base 4000 S, bev base 4004 S true (A + 0#64) 1, pev base 4008 S])
     else
-      [pev base 372 S] ++
-        (if wr = 0#64 then [] else [bev base 376 S false (A + mone) 1, pev base 380 S, pev base 384 S,
-          pev base 388 S, bev base 392 S true (A + mone) 1, pev base 396 S])
+      [pev base 4012 S] ++
+        (if wr = 0#64 then [] else [bev base 4016 S false (A + mone) 1, pev base 4020 S, pev base 4024 S,
+          pev base 4028 S, bev base 4032 S true (A + mone) 1, pev base 4036 S])
 
 theorem one_byte : ((((((1#16 : BitVec 16).zeroExtend 64 <<< 0 : BitVec 64)).truncate 32).zeroExtend 64 :
     BitVec 64).truncate 8) = 1#8 := by decide
@@ -59,7 +59,7 @@ theorem ands7_lt (x : BitVec 64) : (x &&& 7#64).toNat < 8 := by
   exact Nat.lt_of_le_of_lt Nat.and_le_right (by decide)
 
 /-- 332 to 396: the delimiter, then label 90. -/
-theorem bits_tail {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 332)
+theorem bits_tail {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 3972)
     (f9 : F 9 = false) (f10 : F 10 = false) (f11 : F 11 = false) (f12 : F 12 = false) (f13 : F 13 = false)
     {K X A wr cnt : BitVec 64} (h21 : t.readReg64 (.gpr 21#5) = K) (h19 : t.readReg64 (.gpr 19#5) = X)
     (h26 : t.readReg64 (.gpr 26#5) = cnt) (cs : CurS s W K X) (hwr : s.mem.read64 (X + 16#64) = wr)
@@ -70,7 +70,7 @@ theorem bits_tail {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + Bit
       s.mem.canRead (A + mone) 1 = true ∧ s.mem.canWrite (A + mone) 1 = true ∧ W (A + mone) ∧
         ¬Within (K + 0#64) 8 (A + mone)) :
     ∃ u, Seg base sha ret t u (bitsTr base s.sp K X A wr (cnt &&& 7#64)) ∧ Ctx base sha s F W u ∧
-      u.pc = base + BitVec.ofNat 64 888 ∧
+      u.pc = base + BitVec.ofNat 64 4560 ∧
       u.mem.read64 (K + 0#64) = (if cnt &&& 7#64 = 0#64 then A + 1#64 else A) ∧
       (wr ≠ 0#64 → cnt &&& 7#64 = 0#64 → u.mem.read8 (A + 0#64) = 1#8) ∧
       (wr ≠ 0#64 → cnt &&& 7#64 ≠ 0#64 →
@@ -80,18 +80,18 @@ theorem bits_tail {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + Bit
       (∀ j : BitVec 5, j ≠ 9#5 → j ≠ 10#5 → j ≠ 11#5 → j ≠ 12#5 → j ≠ 13#5 →
         u.readReg64 (.gpr j) = t.readReg64 (.gpr j)) := by
   have cur := cs.cur c
-  obtain ⟨u1, s1, c1, r1⟩ := step_ld (ret := ret) c pc (by decide) i332 f11 (by decide) h19 cs.okX
+  obtain ⟨u1, s1, c1, r1⟩ := step_ld (ret := ret) c pc (by decide) i3972 f11 (by decide) h19 cs.okX
   rw [hwr] at r1
-  obtain ⟨u2, s2, c2, r2⟩ := step_ldr (ret := ret) c1 r1.pc (by decide) i336 f9 (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := step_ldr (ret := ret) c1 r1.pc (by decide) i3976 f9 (by decide)
     (by rw [r1.other _ (by decide), h21, r1.mem]; exact cur.1)
   rw [r1.other _ (by decide), h21, r1.mem, hA] at r2
   rw [r1.other _ (by decide), h21] at s2
-  obtain ⟨u3, pc3, s3, c3, mem3, v3, o3, z3⟩ : ∃ u3, u3.pc = base + BitVec.ofNat 64 344 ∧
-      Seg base sha ret u2 u3 [pev base 340 s.sp] ∧ Ctx base sha s F W u3 ∧ u3.mem = u2.mem ∧
+  obtain ⟨u3, pc3, s3, c3, mem3, v3, o3, z3⟩ : ∃ u3, u3.pc = base + BitVec.ofNat 64 3984 ∧
+      Seg base sha ret u2 u3 [pev base 3980 s.sp] ∧ Ctx base sha s F W u3 ∧ u3.mem = u2.mem ∧
       u3.readReg64 (.gpr 10#5) = cnt &&& 7#64 ∧
       (∀ j, j ≠ 10#5 → u3.readReg64 (.gpr j) = u2.readReg64 (.gpr j)) ∧
       u3.pstate.z = ((cnt &&& 7#64) == 0#64) := by
-    obtain ⟨u3, s3, c3, pc3, m3, v3, o3, z3⟩ := step_ands (ret := ret) c2 r2.pc (by decide) i340 f10 (by decide)
+    obtain ⟨u3, s3, c3, pc3, m3, v3, o3, z3⟩ := step_ands (ret := ret) c2 r2.pc (by decide) i3980 f10 (by decide)
     have e26 : u2.readReg64 (.gpr 26#5) = cnt := by rw [r2.other _ (by decide), r1.other _ (by decide), h26]
     rw [e26] at v3 z3
     exact ⟨u3, pc3, s3, c3, m3, v3, o3, z3⟩
@@ -105,11 +105,11 @@ theorem bits_tail {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + Bit
   have pre := s1.trans (s2.trans s3)
   by_cases hr : cnt &&& 7#64 = 0#64
   · -- 344 falls through: a new byte 1
-    obtain ⟨u4, s4, c4, j4⟩ := step_bcond_next (ret := ret) c3 pc3 (by decide) i344
+    obtain ⟨u4, s4, c4, j4⟩ := step_bcond_next (ret := ret) c3 pc3 (by decide) i3984
       (by simp only [ConditionHolds, z3, hr]; rfl)
-    obtain ⟨u5, s5, c5, r5⟩ := step_addi (ret := ret) c4 j4.pc (by decide) i348 f12 (by decide)
+    obtain ⟨u5, s5, c5, r5⟩ := step_addi (ret := ret) c4 j4.pc (by decide) i3988 f12 (by decide)
     have e21' : u5.readReg64 (.gpr 21#5) = K := by rw [r5.other _ (by decide), j4.regs, e21]
-    obtain ⟨u6, s6, c6, pc6, mem6, g6, p6⟩ := step_str (ret := ret) c5 r5.pc (by decide) i352
+    obtain ⟨u6, s6, c6, pc6, mem6, g6, p6⟩ := step_str (ret := ret) c5 r5.pc (by decide) i3992
       (by rw [e21', r5.mem, j4.mem, m3]; exact cur.2.1) (by rw [e21']; exact cur.2.2.1)
     have v12 : u5.readReg64 (.gpr 12#5) = A + 1#64 := by rw [r5.val, j4.regs, e9]; rfl
     rw [e21', v12, r5.mem, j4.mem, m3] at mem6
@@ -119,7 +119,7 @@ theorem bits_tail {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + Bit
       rw [g6, r5.other _ e, j4.regs, g3 j a b d]
     have e11' : u6.readReg64 (.gpr 11#5) = wr := by rw [g6, r5.other _ (by decide), j4.regs, e11]
     by_cases hw : wr = 0#64
-    · obtain ⟨u7, s7, c7, j7⟩ := step_cbz_taken (d := 888) (ret := ret) c6 pc6 (by decide) i356 (by decide)
+    · obtain ⟨u7, s7, c7, j7⟩ := step_cbz_taken (d := 4560) (ret := ret) c6 pc6 (by decide) i3996 (by decide)
         (by rw [e11', hw])
       refine ⟨u7, ?_, c7, j7.pc, ?_, fun h => absurd hw h, fun h => absurd hw h, ?_, ?_⟩
       · have h := pre.trans (s4.trans (s5.trans (s6.trans s7)))
@@ -130,16 +130,16 @@ theorem bits_tail {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + Bit
         rw [j7.mem, mem6, read8_write64_out _ _ _ _ hp]
       · intro j a b d e f
         rw [j7.regs, g6' j a b d e]
-    · obtain ⟨u7, s7, c7, j7⟩ := step_cbz_next (ret := ret) c6 pc6 (by decide) i356 (by rw [e11']; exact hw)
-      obtain ⟨u8, s8, c8, r8⟩ := step_movz32 (ret := ret) c7 j7.pc (by decide) i360 f12 (by decide)
+    · obtain ⟨u7, s7, c7, j7⟩ := step_cbz_next (ret := ret) c6 pc6 (by decide) i3996 (by rw [e11']; exact hw)
+      obtain ⟨u8, s8, c8, r8⟩ := step_movz32 (ret := ret) c7 j7.pc (by decide) i4000 f12 (by decide)
       obtain ⟨w0, inW0, out0⟩ := d0 hw hr
       have e9' : u8.readReg64 (.gpr 9#5) = A := by
         rw [r8.other _ (by decide), j7.regs, g6, r5.other _ (by decide), j4.regs, e9]
-      obtain ⟨u9, s9, c9, pc9, mem9, g9, p9⟩ := step_strb_off (ret := ret) c8 r8.pc (by decide) i364
+      obtain ⟨u9, s9, c9, pc9, mem9, g9, p9⟩ := step_strb_off (ret := ret) c8 r8.pc (by decide) i4004
         (by rw [e9', r8.mem, j7.mem]; rw [← (c6.keep _).2] at w0; exact w0) (by rw [e9']; exact inW0)
       rw [e9', r8.val, one_byte, r8.mem, j7.mem, mem6] at mem9
       rw [e9'] at s9
-      obtain ⟨u10, s10, c10, j10⟩ := step_b (d := 888) (ret := ret) c9 pc9 (by decide) i368 (by decide)
+      obtain ⟨u10, s10, c10, j10⟩ := step_b (d := 4560) (ret := ret) c9 pc9 (by decide) i4008 (by decide)
       refine ⟨u10, ?_, c10, j10.pc, ?_, fun _ _ => ?_, fun _ h => absurd hr h, ?_, ?_⟩
       · have h := pre.trans (s4.trans (s5.trans (s6.trans (s7.trans (s8.trans (s9.trans s10))))))
         simpa only [bitsTr, if_pos hr, if_neg hw, List.cons_append, List.nil_append, List.append_assoc] using h
@@ -155,11 +155,11 @@ theorem bits_tail {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + Bit
       · intro j a b d e f
         rw [j10.regs, g9, r8.other _ e, j7.regs, g6' j a b d e]
   · -- 344 to 372: set bit r of the last byte
-    obtain ⟨u4, s4, c4, j4⟩ := step_bcond_taken (d := 372) (ret := ret) c3 pc3 (by decide) i344 (by decide)
+    obtain ⟨u4, s4, c4, j4⟩ := step_bcond_taken (d := 4012) (ret := ret) c3 pc3 (by decide) i3984 (by decide)
       (by simp only [ConditionHolds, z3]; simp [hr])
     have e11' : u4.readReg64 (.gpr 11#5) = wr := by rw [j4.regs, e11]
     by_cases hw : wr = 0#64
-    · obtain ⟨u5, s5, c5, j5⟩ := step_cbz_taken (d := 888) (ret := ret) c4 j4.pc (by decide) i372 (by decide)
+    · obtain ⟨u5, s5, c5, j5⟩ := step_cbz_taken (d := 4560) (ret := ret) c4 j4.pc (by decide) i4012 (by decide)
         (by rw [e11', hw])
       refine ⟨u5, ?_, c5, j5.pc, ?_, fun h => absurd hw h, fun h => absurd hw h, ?_, ?_⟩
       · have h := pre.trans (s4.trans s5)
@@ -170,20 +170,20 @@ theorem bits_tail {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + Bit
         rw [j5.mem, j4.mem, m3]
       · intro j a b d e f
         rw [j5.regs, j4.regs, g3 j a b d]
-    · obtain ⟨u5, s5, c5, j5⟩ := step_cbz_next (ret := ret) c4 j4.pc (by decide) i372 (by rw [e11']; exact hw)
+    · obtain ⟨u5, s5, c5, j5⟩ := step_cbz_next (ret := ret) c4 j4.pc (by decide) i4012 (by rw [e11']; exact hw)
       obtain ⟨r1', w1', inW1, out1⟩ := d1 hw hr
       have e9' : u5.readReg64 (.gpr 9#5) = A := by rw [j5.regs, j4.regs, e9]
       have m5 : u5.mem = t.mem := by rw [j5.mem, j4.mem, m3]
-      obtain ⟨u6, s6, c6, r6⟩ := step_ldurb (ret := ret) c5 j5.pc (by decide) i376 f12 (by decide)
+      obtain ⟨u6, s6, c6, r6⟩ := step_ldurb (ret := ret) c5 j5.pc (by decide) i4016 f12 (by decide)
         (by rw [e9']; exact (c5.keep _).1 r1')
       rw [e9', m5] at r6
       rw [e9'] at s6
-      obtain ⟨u7, s7, c7, r7⟩ := step_movz32 (ret := ret) c6 r6.pc (by decide) i380 f13 (by decide)
-      obtain ⟨u8, s8, c8, r8⟩ := step_lslv32 (ret := ret) c7 r7.pc (by decide) i384 f13 (by decide)
-      obtain ⟨u9, s9, c9, r9⟩ := step_orr32 (ret := ret) c8 r8.pc (by decide) i388 f12 (by decide)
+      obtain ⟨u7, s7, c7, r7⟩ := step_movz32 (ret := ret) c6 r6.pc (by decide) i4020 f13 (by decide)
+      obtain ⟨u8, s8, c8, r8⟩ := step_lslv32 (ret := ret) c7 r7.pc (by decide) i4024 f13 (by decide)
+      obtain ⟨u9, s9, c9, r9⟩ := step_orr32 (ret := ret) c8 r8.pc (by decide) i4028 f12 (by decide)
       have e9'' : u9.readReg64 (.gpr 9#5) = A := by
         rw [r9.other _ (by decide), r8.other _ (by decide), r7.other _ (by decide), r6.other _ (by decide), e9']
-      obtain ⟨u10, s10, c10, pc10, mem10, g10, p10⟩ := step_sturb (ret := ret) c9 r9.pc (by decide) i392
+      obtain ⟨u10, s10, c10, pc10, mem10, g10, p10⟩ := step_sturb (ret := ret) c9 r9.pc (by decide) i4032
         (by rw [e9'', r9.mem, r8.mem, r7.mem, r6.mem]; rw [← (c5.keep _).2] at w1'; exact w1')
         (by rw [e9'']; exact inW1)
       rw [e9''] at s10 mem10
@@ -202,7 +202,7 @@ theorem bits_tail {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + Bit
         simp only [delimByte, orr32, rw32, ← e12, ← e13]
         rfl
       rw [byte, delimByte_eq _ _ _ (ands7_lt cnt), r9.mem, r8.mem, r7.mem, r6.mem, m5] at mem10
-      obtain ⟨u11, s11, c11, j11⟩ := step_b (d := 888) (ret := ret) c10 pc10 (by decide) i396 (by decide)
+      obtain ⟨u11, s11, c11, j11⟩ := step_b (d := 4560) (ret := ret) c10 pc10 (by decide) i4036 (by decide)
       refine ⟨u11, ?_, c11, j11.pc, ?_, fun _ h => absurd h hr, fun _ _ => ?_, ?_, ?_⟩
       · have h := pre.trans (s4.trans (s5.trans (s6.trans (s7.trans (s8.trans (s9.trans (s10.trans s11)))))))
         simpa only [bitsTr, if_neg hr, if_neg hw, List.cons_append, List.nil_append, List.append_assoc] using h
@@ -260,7 +260,7 @@ theorem ne_last (O nb cnt : BitVec 64) (hpos : cnt &&& 7#64 ≠ 0#64 → 1 ≤ n
     exact ofNat_inj_add O (by omega) (by omega) (by have := hl hr; omega)
 
 /-- 280 to 396: a `BitList` of X26 bits at X27, then label 90. -/
-theorem bitlist_out {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 280)
+theorem bitlist_out {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 3920)
     (f1 : F 1 = false) (f2 : F 2 = false) (f9 : F 9 = false) (f10 : F 10 = false) (f11 : F 11 = false)
     (f12 : F 12 = false) (f13 : F 13 = false) {K X O wr : BitVec 64}
     (h21 : t.readReg64 (.gpr 21#5) = K) (h19 : t.readReg64 (.gpr 19#5) = X) (cs : CurS s W K X)
@@ -276,10 +276,10 @@ theorem bitlist_out {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + B
         s.mem.canWrite (O + (t.readReg64 (.gpr 26#5) + 7#64) >>> 3 + mone) 1 = true ∧
         W (O + (t.readReg64 (.gpr 26#5) + 7#64) >>> 3 + mone) ∧
         ¬Within (K + 0#64) 8 (O + (t.readReg64 (.gpr 26#5) + 7#64) >>> 3 + mone)) :
-    ∃ u, Seg base sha ret t u ([pev base 280 s.sp, pev base 284 s.sp, pev base 288 s.sp] ++
-        copyTr base 292 s.sp K X (t.readReg64 (.gpr 27#5)) O ((t.readReg64 (.gpr 26#5) + 7#64) >>> 3).toNat wr ++
+    ∃ u, Seg base sha ret t u ([pev base 3920 s.sp, pev base 3924 s.sp, pev base 3928 s.sp] ++
+        copyTr base 3932 s.sp K X (t.readReg64 (.gpr 27#5)) O ((t.readReg64 (.gpr 26#5) + 7#64) >>> 3).toNat wr ++
         bitsTr base s.sp K X (O + (t.readReg64 (.gpr 26#5) + 7#64) >>> 3) wr (t.readReg64 (.gpr 26#5) &&& 7#64)) ∧
-      Ctx base sha s F W u ∧ u.pc = base + BitVec.ofNat 64 888 ∧
+      Ctx base sha s F W u ∧ u.pc = base + BitVec.ofNat 64 4560 ∧
       u.mem.read64 (K + 0#64) = (if t.readReg64 (.gpr 26#5) &&& 7#64 = 0#64
         then O + (t.readReg64 (.gpr 26#5) + 7#64) >>> 3 + 1#64 else O + (t.readReg64 (.gpr 26#5) + 7#64) >>> 3) ∧
       (wr ≠ 0#64 → ∀ j, j < ((t.readReg64 (.gpr 26#5) + 7#64) >>> 3).toNat →
@@ -299,9 +299,9 @@ theorem bitlist_out {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + B
   generalize hcnt : t.readReg64 (.gpr 26#5) = cnt at *
   generalize hsrc : t.readReg64 (.gpr 27#5) = src at *
   generalize hnb : (cnt + 7#64) >>> 3 = nb at *
-  obtain ⟨u1, s1, c1, r1⟩ := step_addi (ret := ret) c pc (by decide) i280 f2 (by decide)
-  obtain ⟨u2, s2, c2, r2⟩ := step_lsr (ret := ret) c1 r1.pc (by decide) i284 (by decide) f2 (by decide)
-  obtain ⟨u3, s3, c3, r3⟩ := step_mov (ret := ret) c2 r2.pc (by decide) i288 f1 (by decide)
+  obtain ⟨u1, s1, c1, r1⟩ := step_addi (ret := ret) c pc (by decide) i3920 f2 (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := step_lsr (ret := ret) c1 r1.pc (by decide) i3924 (by decide) f2 (by decide)
+  obtain ⟨u3, s3, c3, r3⟩ := step_mov (ret := ret) c2 r2.pc (by decide) i3928 f1 (by decide)
   have g : ∀ j : BitVec 5, j ≠ 1#5 → j ≠ 2#5 → u3.readReg64 (.gpr j) = t.readReg64 (.gpr j) := fun j a b => by
     rw [r3.other _ a, r2.other _ b, r1.other _ b]
   have n2 : u3.readReg64 (.gpr 2#5) = nb := by

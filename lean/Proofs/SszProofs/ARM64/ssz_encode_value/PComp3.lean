@@ -20,7 +20,7 @@ set_option maxHeartbeats 4000000
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
-theorem comp_all (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {E c v : Nat}
+theorem comp_all (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) {E c v : Nat}
     (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .elems E c v)
     (hs : (nodeRec (D m a) E).sszSize ≠ 0) (hbk : ¬(nodeRec (D m a) E).kind ≤ kindBoolean) (hc64 : c < 2 ^ 64)
     {u : State} {evs : List Event} (inv0 : CInv e m a E c v 0 u evs) :
@@ -38,7 +38,7 @@ theorem wb_comp {E c v : Nat} (hb : encBody (D m a) m (nodeIndex m a) (slotRef m
     Ssz.Proofs.Reference.CallSite.EncodeChild.elems_comp _ hs hbk]
   rfl
 
-theorem comp_jc (he : entry m a) (A : Adm e m a) (ih : IHyp m a) : JComp e m a := by
+theorem comp_jc (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) : JComp e m a := by
   intro E c v u evs h pc x25 x26 x27 hb hs hbk hc64 hm hlen
   have e0 : ePre m a E v 0 = ByteArray.empty := rfl
   have ho := out_fits he
@@ -53,7 +53,7 @@ theorem comp_jc (he : entry m a) (A : Adm e m a) (ih : IHyp m a) : JComp e m a :
   obtain ⟨u1, evs1, inv⟩ := comp_all he A ih hb hs hbk hc64 inv0 c (Nat.le_refl _)
   obtain ⟨u2, s2, c2, j2⟩ := comp_exit (ret := ret e) inv.at_.ctx inv.pc (by rw [inv.x26, Nat.sub_self])
   have hw := wb_comp hb hs hbk
-  have g2 : GoodE e m a [pev e.base 736 (T0 e).sp] := by
+  have g2 : GoodE e m a [pev e.base 4392 (T0 e).sp] := by
     apply good_of_own; simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true,
       and_true]; exact ok_pev (low0' he A)
   refine ⟨u2, _, ⟨inv.at_.seg.trans s2, c2, j2.pc, inv.at_.good.append g2, ?_, ?_, ?_⟩⟩

@@ -87,20 +87,38 @@ variable {m m' : Memory} {a : Ssz.Contract.Serialize.Args} {sl c : Nat}
 abbrev SerSetup (m m' : Memory) (a : Ssz.Contract.Serialize.Args) (sl c : Nat) : Prop :=
   StackSetup m m' a.type a.value a.scratch a.serialized (Ssz.Contract.Serialize.outSize m a) sl c
 
-/-- The measure pass of `ssz_serialize`: `cursor.out = 0`, `ctx.write = 0`. -/
+/-- The walk of the caller's value is shorter than 2^57 bytes: the value ends at or below
+address 2^56 (environment), and the walk is at most as long as the value's extent. -/
+theorem top_len {m : Memory} {type value : Nat} (hv : DescriptorValid m type) (hx : ∃ x, ValueValid m type value x)
+    (hend : value + valueExtent m type value ≤ 2 ^ 56) :
+    ∃ bytes ok, encodeValue (descriptorAt m type) m (descriptorAt m type).root (topSlot (descriptorAt m type) value) =
+        EncodeComposes.verdict ok bytes ∧
+      encodeWalk (descriptorAt m type) m (descriptorAt m type).root (topSlot (descriptorAt m type) value) = bytes ∧
+      bytes.size ≤ 2 ^ 56 := by
+  obtain ⟨bytes, ok, h1, h2, _, h4⟩ := top_enc m type value hv hx
+  exact ⟨bytes, ok, h1, h2, by omega⟩
+
+/-- The measure pass of `ssz_serialize`: `cursor.out = 0`, `ctx.write = 0`. `bytes` are the
+walk's bytes and `ok` the reference's verdict: status 0 and the length when it accepts,
+`RANGE` when it refuses. -/
 theorem serialize_measure (he : Ssz.Contract.Serialize.entry m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
     (hs : SerSetup m m' a sl c) (hc : HoldsU64 m' c 0) (hw0 : ctxWrite m' (a.scratch + scrCtx) = 0) :
-    ∃ bytes, encodeValue (descriptorAt m a.type) m (descriptorAt m a.type).root (topSlot (descriptorAt m a.type) a.value) =
-      .ok bytes ∧ Ssz.Contract.EncodeValue.entry m' (encArgs m a.type a.scratch sl c) ∧
+    ∃ bytes ok, encodeValue (descriptorAt m a.type) m (descriptorAt m a.type).root
+        (topSlot (descriptorAt m a.type) a.value) = EncodeComposes.verdict ok bytes ∧ bytes.size ≤ 2 ^ 56 ∧
+      Ssz.Contract.EncodeValue.entry m' (encArgs m a.type a.scratch sl c) ∧
       (∀ st m'', Ssz.Contract.EncodeValue.result m' (encArgs m a.type a.scratch sl c) st m'' →
-        st = Status.OK ∧ HoldsU64 m'' c bytes.size) := by
-  obtain ⟨bytes, hb, hlt⟩ := top_bytes m a.type a.value he.1.1 he.2.1
-  have T := topCall_of he.1.1 he.1.2 he.2.2.1.1 big hs
-  obtain ⟨e1, e2, _, _⟩ := encodeTop_call T hb hlt hc (by omega) (fun h => by rw [hw0] at h; cases h)
-  exact ⟨bytes, hb, e1, fun st m'' h => by have := e2 st m'' h; rw [Nat.zero_add] at this; exact ⟨this.1, this.2.1⟩⟩
+        (ok = true → st = Status.OK ∧ HoldsU64 m'' c bytes.size) ∧ (ok = false → st = Status.RANGE)) := by
+  obtain ⟨bytes, ok, hb, hwalk, hlt⟩ := top_len he.1.1 he.1.2 he.2.2.2.2.2.2.2.2.2
+  have T := topCall_of he.1.1 he.1.2 he.2.1.1 big hs
+  obtain ⟨e1, e2, _, _⟩ := encodeTop_call T hb hwalk hc (by omega) (fun h => by rw [hw0] at h; cases h)
+    (fun h => by rw [hw0] at h; cases h)
+  refine ⟨bytes, ok, hb, hlt, e1, fun st m'' h => ?_⟩
+  have := e2 st m'' h
+  rw [Nat.zero_add] at this
+  exact ⟨fun hk => ⟨(this.1 hk).1, (this.1 hk).2.1⟩, this.2⟩
 
 /-- The write pass of `ssz_serialize`: `cursor.out = serialized + 24`, `ctx.write = 1`, after
-the size check `24 + len ≤ serialized.size` passed. -/
+the measure pass accepted and the size check `24 + len ≤ serialized.size` passed. -/
 theorem serialize_write (he : Ssz.Contract.Serialize.entry m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
     (hs : SerSetup m m' a sl c) {bytes : ByteArray}
     (hb : encodeValue (descriptorAt m a.type) m (descriptorAt m a.type).root (topSlot (descriptorAt m a.type) a.value) =
@@ -113,14 +131,16 @@ theorem serialize_write (he : Ssz.Contract.Serialize.entry m a) (big : ¬scratch
           (ctxWrite m' (a.scratch + scrCtx) = 1 → HoldsBytes m'' (a.serialized + 24) bytes)) ∧
       (∀ p, Ssz.Contract.EncodeValue.writable m' (encArgs m a.type a.scratch sl c) p →
         Within c 8 p ∨ Ssz.Contract.Serialize.writable m a p) := by
-  obtain ⟨_, ⟨_, _, b', hb', _, hlt'⟩, hsb, s8, s24, sF, hSS, hSI, _⟩ := id he
-  obtain ⟨bytes0, hb0, hlt⟩ := top_bytes m a.type a.value he.1.1 he.2.1
-  rw [hb] at hb0; cases hb0
+  obtain ⟨_, hsb, s8, s24, sF, hSS, hSI, _⟩ := id he
+  obtain ⟨bytes0, ok, hb0, hwalk, _⟩ := top_len he.1.1 he.1.2 he.2.2.2.2.2.2.2.2.2
+  rw [hb] at hb0
+  obtain ⟨hok, hbe⟩ := EncodeComposes.verdict_ok_inj hb0.symm
+  subst hok; subst hbe
   have T := topCall_of he.1.1 he.1.2 hsb.1 big hs
-  have hwa := write_apart he.1.1 hsb.1 big hs (o := a.serialized + 24) (len := bytes.size) (by omega) (by omega)
+  have hwa := write_apart he.1.1 hsb.1 big hs (o := a.serialized + 24) (len := bytes0.size) (by omega) (by omega)
     hSI.1 hSS hSI.2
-  obtain ⟨e1, e2, _, e4⟩ := encodeTop_call T hb hlt hc (by omega) (fun _ => hwa)
-  refine ⟨e1, e2, fun p hp => ?_⟩
+  obtain ⟨e1, e2, _, e4⟩ := encodeTop_call T (ok := true) hb hwalk hc (by omega) (fun _ => rfl) (fun _ => hwa)
+  refine ⟨e1, fun st m'' h => (e2 st m'' h).1 rfl, fun p hp => ?_⟩
   rcases e4 p hp with h | ⟨_, h⟩
   · exact Or.inl h
   · exact Or.inr (Or.inl (within_mono (by omega) (by omega) h))
@@ -132,21 +152,26 @@ end
 section
 variable {m m' : Memory} {a : Ssz.Contract.SerializeSize.Args} {sl c : Nat}
 
-/-- The only call of `ssz_serialize_size`: `cursor.out = 0`, `ctx.write = 0`. -/
+/-- The only call of `ssz_serialize_size`: `cursor.out = 0`, `ctx.write = 0`. `bytes` are the
+walk's bytes and `ok` the reference's verdict. -/
 theorem serializeSize_call (he : Ssz.Contract.SerializeSize.entry m a)
     (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
     (hs : StackSetup m m' a.type a.value a.scratch a.size 8 sl c) (hc : HoldsU64 m' c 0)
     (hw0 : ctxWrite m' (a.scratch + scrCtx) = 0) :
-    ∃ bytes, encodeValue (descriptorAt m a.type) m (descriptorAt m a.type).root (topSlot (descriptorAt m a.type) a.value) =
-      .ok bytes ∧ Ssz.Contract.EncodeValue.entry m' (encArgs m a.type a.scratch sl c) ∧
+    ∃ bytes ok, encodeValue (descriptorAt m a.type) m (descriptorAt m a.type).root
+        (topSlot (descriptorAt m a.type) a.value) = EncodeComposes.verdict ok bytes ∧ bytes.size ≤ 2 ^ 56 ∧
+      Ssz.Contract.EncodeValue.entry m' (encArgs m a.type a.scratch sl c) ∧
       (∀ st m'', Ssz.Contract.EncodeValue.result m' (encArgs m a.type a.scratch sl c) st m'' →
-        st = Status.OK ∧ HoldsU64 m'' c bytes.size) ∧
+        (ok = true → st = Status.OK ∧ HoldsU64 m'' c bytes.size) ∧ (ok = false → st = Status.RANGE)) ∧
       (∀ p, Ssz.Contract.EncodeValue.writable m' (encArgs m a.type a.scratch sl c) p → Within c 8 p) := by
-  obtain ⟨bytes, hb, hlt⟩ := top_bytes m a.type a.value he.1.1 he.2.1
-  have T := topCall_of he.1.1 he.1.2 he.2.2.1.1 big hs
-  obtain ⟨e1, e2, _, e4⟩ := encodeTop_call T hb hlt hc (by omega) (fun h => by rw [hw0] at h; cases h)
-  refine ⟨bytes, hb, e1, fun st m'' h => ?_, fun p hp => ?_⟩
-  · have := e2 st m'' h; rw [Nat.zero_add] at this; exact ⟨this.1, this.2.1⟩
+  obtain ⟨bytes, ok, hb, hwalk, hlt⟩ := top_len he.1.1 he.1.2 he.2.2.2.2.2.2.2.2
+  have T := topCall_of he.1.1 he.1.2 he.2.1.1 big hs
+  obtain ⟨e1, e2, _, e4⟩ := encodeTop_call T hb hwalk hc (by omega) (fun h => by rw [hw0] at h; cases h)
+    (fun h => by rw [hw0] at h; cases h)
+  refine ⟨bytes, ok, hb, hlt, e1, fun st m'' h => ?_, fun p hp => ?_⟩
+  · have := e2 st m'' h
+    rw [Nat.zero_add] at this
+    exact ⟨fun hk => ⟨(this.1 hk).1, (this.1 hk).2.1⟩, this.2⟩
   · rcases e4 p hp with h | ⟨h, _⟩
     · exact h
     · rw [hw0] at h; cases h

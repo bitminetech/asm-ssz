@@ -16,21 +16,47 @@ set_option maxHeartbeats 8000000 in
 theorem var_iter (ih : IH stepB m a) {ee c A k : Nat}
     (hbd : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .elems ee c A)
     (hs : (nodeRec (D m a) ee).sszSize = 0) {u : Cpu} (L : LoopV e m a u ee c A k) (hk : k < c) :
-    ∃ tr t n, ∃ cb : ByteArray, Piece e m a u t tr n ∧ LoopV e m a t ee c A (k + 1) ∧
+    ∃ tr t n, ∃ (cb : ByteArray) (ok : Bool), Piece e m a u t tr n ∧
+      Ssz.Proofs.Reference.CallSite.EncodeChild.ChildOk (D m a) m ee (nestSlot m A k) cb ok ∧
+      nestBefore m (cw m a) ee c A (k + 1) .empty = nestPre m (cw m a) ee c A k .empty ++ cb ∧
       (nestBefore m (cw m a) ee c A (k + 1) .empty).size = (nestBefore m (cw m a) ee c A k .empty).size + cb.size ∧
-      n ≤ 23 + SBF cb.size (lv m a - 1) := by
+      n ≤ 28 + SBF cb.size (lv m a - 1) ∧
+      (((nestBefore m (cw m a) ee c A k .empty).size < 2 ^ 32 ∧ ok = true ∧ LoopV e m a t ee c A (k + 1)) ∨
+       (2 ^ 32 ≤ (nestBefore m (cw m a) ee c A k .empty).size ∧ Refused e m a t 31) ∨
+       ((nestBefore m (cw m a) ee c A k .empty).size < 2 ^ 32 ∧ ok = false ∧ Refused e m a t 31)) := by
   have r := h.rR
   have dsp := h.depth_sub 136 (by decide)
-  obtain ⟨tr1, u1, n1, q1, V, n1le⟩ := h.var_mid hbd hs L hk
-  obtain ⟨tr2, uc, q2, atc, rbpc, locc⟩ := h.var_slot hbd hs V
+  obtain ⟨tr1, u1, n1, q1, vm, n1le⟩ := h.var_mid hbd hs L hk
   have pc0 : PCall m a ee (nestSlot m A k) (nestPre m (cw m a) ee c A k .empty) := .elemVar hbd hs hk
-  obtain ⟨trD, f, kD, cb, qD, kle, hcb, h32, hwalk, hroom, hlvc, elen, aft⟩ :=
-    h.call_run ih (J := 853) (Or.inr (Or.inr (Or.inr rfl))) atc pc0
+  have psz := h.nest_pre_size (ee := ee) (A := A) hk
+  have hsuccG : ∀ cb : ByteArray, encWalk (D m a) m (fuelW m a) ee (nestSlot m A k)
+      (nestPre m (cw m a) ee c A k .empty) = nestPre m (cw m a) ee c A k .empty ++ cb →
+      nestBefore m (cw m a) ee c A (k + 1) .empty = nestPre m (cw m a) ee c A k .empty ++ cb := fun cb hw =>
+    (nest_succ m (cw m a) ee c A k .empty).trans hw
+  rcases vm with ⟨V, hlt⟩ | ⟨Rf, hge⟩
+  swap
+  · obtain ⟨cb0, ok0, hok0, hw0, hroom0, _⟩ := Ssz.Proofs.Reference.CallSite.EncodeChild.child_walk h.entry pc0
+    have hs0 := hsuccG cb0 hw0
+    have sz0 : (nestBefore m (cw m a) ee c A (k + 1) .empty).size = (nestBefore m (cw m a) ee c A k .empty).size + cb0.size := by
+      rw [hs0, ByteArray.size_append, psz]
+    refine ⟨_, _, _, cb0, ok0, q1, hok0, hs0, sz0, by omega, Or.inr (Or.inl ⟨hge, Rf⟩)⟩
+  obtain ⟨tr2, uc, q2, atc, rbpc, locc⟩ := h.var_slot hbd hs V
+  obtain ⟨trD, f, kD, cb, ok, qD, kle, hcb, hwo, hfx, hwalk, hroom, hlvc, elen, cs⟩ :=
+    h.call_run ih (J := 913) (Or.inr (Or.inr (Or.inr rfl))) atc pc0
   have kle' : kD ≤ SBF cb.size (lv m a - 1) := by
     refine Nat.le_trans kle ?_
     unfold stepB SBF; rw [elen]
-    have : lv (mcall e uc 853).read (cargs e m a ee) ≤ lv m a - 1 := by omega
+    have : lv (mcall e uc 913).read (cargs e m a ee) ≤ lv m a - 1 := by omega
     have := Nat.mul_le_mul_right cb.size (Nat.mul_le_mul_left 2 this)
+    omega
+  have hsucc : nestBefore m (cw m a) ee c A (k + 1) .empty = nestPre m (cw m a) ee c A k .empty ++ cb :=
+    hsuccG cb hwalk
+  have hsz : (nestBefore m (cw m a) ee c A (k + 1) .empty).size = (nestBefore m (cw m a) ee c A k .empty).size + cb.size := by
+    rw [hsucc, ByteArray.size_append, psz]
+  rcases cs with ⟨hok, aft⟩ | ⟨hok, Rf⟩
+  swap
+  · refine ⟨_, _, _, cb, ok, ((q1.append q2).append qD), hcb, hsucc, hsz, ?_, Or.inr (Or.inr ⟨hlt, hok, Rf⟩)⟩
+    simp only [List.length_cons, List.length_nil] at n1le ⊢
     omega
   obtain ⟨_, sp8, hstep, hfit⟩ := h.var_span hbd hs hk
   set X := walkFrom m k A with hX
@@ -60,7 +86,7 @@ theorem var_iter (ih : IH stepB m a) {ee c A k : Nat}
   obtain ⟨trC, qC⟩ := path_piece _ f l_pV5 pC'
   set M6 := M5.writeSize .q (nv (R e - 136 + 56)) (nv (k + 1)) with hM6
   set uC := runPath pV5 f with huC
-  have fC : uC.mem = M6 ∧ uC.rip = pcAt e.link 876 ∧ uC.ms = none ∧ uC.flags.df = false ∧
+  have fC : uC.mem = M6 ∧ uC.rip = pcAt e.link 941 ∧ uC.ms = none ∧ uC.flags.df = false ∧
       uC.regs.get .rsp = SP e ∧ uC.regs.get .rbx = nv a.ctx ∧ uC.regs.get .r12 = nv a.node ∧
       uC.regs.get .r13 = nv a.cursor ∧ uC.regs.get .rbp = f.regs.get .rbp := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
@@ -72,14 +98,11 @@ theorem var_iter (ih : IH stepB m a) {ee c A k : Nat}
     intro d hd hn
     rw [hM6, h.local_other _ 56 d (by omega) hd (by omega), hM5, h.local_other _ 48 d (by omega) hd (by omega)]
   have hbC : Base e m a uC := ⟨fC.2.2.1, fC.2.2.2.1, fC.2.2.2.2.1, fC.2.2.2.2.2.1, fC.2.2.2.2.2.2.1,
-    fC.2.2.2.2.2.2.2.1, by rw [fC.1]; exact ok6, by rw [fC.1, lo6 32 (by decide) (by decide)]; exact hbf.kind⟩
-  have pE := h.jmp_base hbC 876 0xffffffffffffffa2 2 l_876 784 (by decide) (by rw [ev_offset]; decide) fC.2.1
-  have hsucc : nestBefore m (cw m a) ee c A (k + 1) .empty = nestPre m (cw m a) ee c A k .empty ++ cb :=
-    (nest_succ m (cw m a) ee c A k .empty).trans hwalk
-  have psz := h.nest_pre_size (ee := ee) (A := A) hk
+    fC.2.2.2.2.2.2.2.1, by rw [fC.1]; exact ok6, by rw [fC.1, lo6 32 (by decide) (by decide)]; exact hbf.kind, by rw [fC.1, lo6 72 (by decide) (by decide)]; exact hbf.saved⟩
+  have pE := h.jmp_base hbC 941 0xffffffffffffff94 2 l_941 835 (by decide) (by rw [ev_offset]; decide) fC.2.1
   have cl : c < 2 ^ 64 := by rw [← L.cnt]; exact u64_lt _ _
-  refine ⟨_, _, _, cb, (((q1.append q2).append qD).append qC).append pE, ⟨hbC.rip _, rfl, ?_, ?_, ?_, ?_, ?_, ?_,
-    by omega⟩, by rw [hsucc, ByteArray.size_append, psz], ?_⟩
+  refine ⟨_, _, _, cb, ok, (((q1.append q2).append qD).append qC).append pE, hcb, hsucc, hsz, ?_,
+    Or.inl ⟨hlt, hok, ⟨hbC.rip _, rfl, ?_, ?_, ?_, ?_, ?_, ?_, by omega⟩⟩⟩
   · show uC.regs.get .rbp = _
     rw [fC.2.2.2.2.2.2.2.2, aft.saved .rbp (by simp [calleeSaved]), rbpc]; exact V.rbp
   · show u64At uC.mem.read _ = _

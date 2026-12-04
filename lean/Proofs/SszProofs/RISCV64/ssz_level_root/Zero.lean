@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_level_root.After
 
-/-! `ssz_level_root` at 0x13c6: the `mixin` load and test, and the path with no length
-mixed in (to 0x13e6). -/
+/-! `ssz_level_root` at 0x3b6: the `mixin` load and test, and the path with no length
+mixed in (to 0x3d6). -/
 
 namespace Ssz.RISCV64.ssz_level_root
 
@@ -45,9 +45,9 @@ theorem lvl_al (ent : entry m a) {k : Nat} (hk : k + 8 ≤ 96) (hk8 : k % 8 = 0)
 
 /-- The load of `mixin`. -/
 theorem mixinLoad (ent : entry m a) (adm : Adm b e m a) (hb : 144 + 576 ≤ b) (h : After1 b e m a s out) :
-    RQ Tr e.base out (Q b e m a) 0x13c6 [] (view1 a (sp1 e)) 0x13ca []
+    RQ Tr e.base out (Q b e m a) 0x3b6 [] (view1 a (sp1 e)) 0x3ba []
       (Function.update (view1 a (sp1 e)) 5 (some (ofN (L m a).mixin)))
-      [.fetch (e.base + ofN 0x13c6) 4, .read (ofN a.level + 0x30) .double] 1 :=
+      [.fetch (e.base + ofN 0x3b6) 4, .read (ofN a.level + 0x30) .double] 1 :=
   q2 (fun _ _ => Footprint.ok_fetch _ _)
     (load at_36 (by imgR) (by decide) rfl (by decide) rfl (lvl_al ent (k := 48) (by omega) rfl)
       (lvl_canRead ent adm h (k := 48) (by omega)) (wk1 ent adm hb h (k := 48) (by omega)))
@@ -59,7 +59,7 @@ theorem pathZero (ent : entry m a) (adm : Adm b e m a) (hb : 144 + 576 ≤ b) (h
     ∃ u A, Seg e.base e.cpu.mem out 0 u 0 A 2 [] ∧ (∀ x ∈ A, Q b e m a x) ∧ AtFin b e m a u := by
   have R := (mixinLoad ent adm hb h).trans (q1 (fun _ _ => Footprint.ok_fetch _ _)
     (brT (c := .eq) (vx := ofN (L m a).mixin) (vy := 0) at_3a (by imgR) (by decide) rfl rfl
-      (by rw [h0]; rfl) (T := 0x13e6) (by decide)))
+      (by rw [h0]; rfl) (T := 0x3d6) (by decide)))
   obtain ⟨u, g, su⟩ := R.1 h.post.placed out (st1 h)
   have P := h.post
   have mu : u.mem = out.mem := su.mem

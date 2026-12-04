@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_child_level.Modes
 
-/-! The variable mode of `ssz_child_level` (offsets 0x1218 to 0x12a6): the walk start,
+/-! The variable mode of `ssz_child_level` (offsets 0x208 to 0x296): the walk start,
 the scan loop over size headers (label 3) against `walkList` and `walkEnd`, the stores of
 the walk fields and of the slot. -/
 
@@ -50,9 +50,9 @@ def viewL (a : Args) (P : Pub) (i v : Nat) : Regs := regsOf ([(6, ofN i), (7, of
 
 /-- The accesses of the scan loop over the header addresses `vs`. -/
 def loopAcc (base : Addr) : List Nat → List Access
-  | [] => [.fetch (base + ofN 0x124e) 4]
-  | v :: vs => [.fetch (base + ofN 0x124e) 4, .fetch (base + ofN 0x1252) 4, .read (ofN v + 0x0) .double,
-      .fetch (base + ofN 0x1256) 2, .fetch (base + ofN 0x1258) 2, .fetch (base + ofN 0x125a) 2] ++ loopAcc base vs
+  | [] => [.fetch (base + ofN 0x23e) 4]
+  | v :: vs => [.fetch (base + ofN 0x23e) 4, .fetch (base + ofN 0x242) 4, .read (ofN v + 0x0) .double,
+      .fetch (base + ofN 0x246) 2, .fetch (base + ofN 0x248) 2, .fetch (base + ofN 0x24a) 2] ++ loopAcc base vs
 
 theorem idx_lt {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P) : P.idx < 2 ^ 64 := by
   rw [← (pubv g).2.1]; exact u64_lt _ _
@@ -60,7 +60,7 @@ theorem idx_lt {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Goo
 /-- The scan loop: from `(i, v)` with `i + k = index`, `k` headers, to `(index, walkEnd)`. -/
 theorem loop {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P) :
     ∀ k i v, i + k = P.idx → (∀ x ∈ walkList m k v, ReadOk m a x) →
-      RQ base e m a 0x124e (W0 e m) (viewL a P i v) 0x125c (W0 e m) (viewL a P P.idx (walkEnd m k v))
+      RQ base e m a 0x23e (W0 e m) (viewL a P i v) 0x24c (W0 e m) (viewL a P P.idx (walkEnd m k v))
         (loopAcc base (walkList m k v)) (5 * k + 1) := by
   have il := idx_lt g
   have IF := inFrame_enterP g
@@ -92,7 +92,7 @@ theorem tk_geu' {x y : Nat} (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) :
 
 /-- From the mode test to the loop head: the walk start `(i0, v0)`. -/
 theorem varHead (base : Addr) (a : Args) (P : Pub) (hm : P.mode = modeVariable) :
-    RunG base a P 0x1218 W0 (fun _ _ => viewM a P) 0x124e W0 (fun _ _ => viewL a P P.i0 P.v0) 9 := by
+    RunG base a P 0x208 W0 (fun _ _ => viewM a P) 0x23e W0 (fun _ _ => viewL a P P.i0 P.v0) 9 := by
   by_cases hc : P.idx < P.wi
   · exact RunG.ofQ (fun e m g => by
       have V := pubv g
@@ -141,7 +141,7 @@ theorem varHead (base : Addr) (a : Args) (P : Pub) (hm : P.mode = modeVariable) 
 
 /-- The scan loop at the public level. -/
 theorem varLoop (base : Addr) (a : Args) (P : Pub) (hm : P.mode = modeVariable) :
-    RunG base a P 0x124e W0 (fun _ _ => viewL a P P.i0 P.v0) 0x125c W0 (fun _ _ => viewL a P P.idx P.sp0)
+    RunG base a P 0x23e W0 (fun _ _ => viewL a P P.i0 P.v0) 0x24c W0 (fun _ _ => viewL a P P.idx P.sp0)
       (5 * P.idx + 1) := by
   refine ⟨loopAcc base P.vs, 5 * (P.idx - P.i0) + 1, by omega, fun e m g => ?_⟩
   have X := pub_var g hm
@@ -154,7 +154,7 @@ theorem varLoop (base : Addr) (a : Args) (P : Pub) (hm : P.mode = modeVariable) 
 
 /-- After the loop: the walk fields, the slot, and a1 := level.a. -/
 theorem varTail (base : Addr) (a : Args) (P : Pub) (hm : P.mode = modeVariable) :
-    RunG base a P 0x125c W0 (fun _ _ => viewL a P P.idx P.sp0) 0x12a6 (Wmid a P) (fun _ _ => viewN a P) 8 := by
+    RunG base a P 0x24c W0 (fun _ _ => viewL a P P.idx P.sp0) 0x296 (Wmid a P) (fun _ _ => viewN a P) 8 := by
   exact RunG.ofQ (fun e m g => by
     have V := pubv g
     have X := pub_var g hm
@@ -210,7 +210,7 @@ theorem varTail (base : Addr) (a : Args) (P : Pub) (hm : P.mode = modeVariable) 
     unfold viewN coreS fixN; rw [X.1]; wk) (le_refl _)
 
 theorem variableMode (base : Addr) (a : Args) (P : Pub) (hm : P.mode = modeVariable) :
-    RunG base a P 0x1218 W0 (fun _ _ => viewM a P) 0x12a6 (Wmid a P) (fun _ _ => viewN a P)
+    RunG base a P 0x208 W0 (fun _ _ => viewM a P) 0x296 (Wmid a P) (fun _ _ => viewN a P)
       (9 + (5 * P.idx + 1) + 8) :=
   ((varHead base a P hm).trans (varLoop base a P hm)).trans (varTail base a P hm)
 

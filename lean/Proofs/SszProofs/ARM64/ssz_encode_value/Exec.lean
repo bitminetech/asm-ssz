@@ -16,6 +16,12 @@ set_option maxRecDepth 100000
 
 variable (prog : Program) (s : State)
 
+theorem exec_cbnz (rt : Reg) (off : BitVec 64) :
+    prog.evalInst (.cbz .W64 true rt off) s =
+      if s.readReg64 rt = 0#64 then s.advancePC else s.setPC (s.pc + off) := by
+  simp only [Program.evalInst, execInstWithSvc, State.readReg, ite_true]
+  by_cases h : s.readReg64 rt = 0#64 <;> simp [h]
+
 theorem trunc32_byte (b : BitVec 8) : (((b.zeroExtend 64).truncate 32).zeroExtend 64 : BitVec 64) = b.zeroExtend 64 := by
   bv_omega
 

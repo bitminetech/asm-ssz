@@ -17,7 +17,7 @@ variable {C : Ctx} {r : BitVec 5 → BitVec 64} {p : PState} {s : State}
 /-- The loop from `1:`, while `fuel` passes suffice. -/
 theorem loop_lands {K : Kc} {rd : BitVec 64 → BitVec 64} (L : Linked C.base C.sha C.mem) :
     ∀ (fuel : Nat) {r : BitVec 5 → BitVec 64} {p : PState} {s : State} {l : Lp},
-      St C 6760 r p s → Live r l → KOk r K → RdOk C rd (loop K rd fuel l).1 →
+      St C 2056 r p s → Live r l → KOk r K → RdOk C rd (loop K rd fuel l).1 →
       (∀ o, (loop K rd fuel l).2 ≠ .fail o ∨ o ≠ 0) → Lands C r s (loop K rd fuel l)
   | 0, _, _, _, _, _, _, _, _, nz => by
     exact absurd rfl ((nz 0).resolve_right (by decide))
@@ -95,33 +95,33 @@ theorem step_str {o : Nat} (h : St C o r p s) (L : Linked C.base C.sha C.mem)
       flags := h.flags }
 
 /-- The prologue: from the entry to `1:`. -/
-theorem pro_lands (h : St C 6704 r p s) (L : Linked C.base C.sha C.mem) {rd : BitVec 64 → BitVec 64}
+theorem pro_lands (h : St C 2000 r p s) (L : Linked C.base C.sha C.mem) {rd : BitVec 64 → BitVec 64}
     (ok : RdOk C rd (proEvs (r 0#5) (r 1#5))) :
-    ∃ t r' p', Seg C.base C.sha C.ret s t (evs C (proEvs (r 0#5) (r 1#5))) ∧ St C 6760 r' p' t ∧
+    ∃ t r' p', Seg C.base C.sha C.ret s t (evs C (proEvs (r 0#5) (r 1#5))) ∧ St C 2056 r' p' t ∧
       Keeps [1, 3, 9, 10, 11, 12, 13, 14, 15] r r' ∧ Live r' (proL rd (r 0#5)) ∧ KOk r' (proK rd (r 0#5) (r 1#5)) := by
-  have a8 := ok.at 6704 (r 0#5 + 8#64) (by simp [proEvs, R])
-  have a24 := ok.at 6712 (r 0#5 + 24#64) (by simp [proEvs, R])
-  have a40 := ok.at 6720 (r 0#5 + 40#64) (by simp [proEvs, R])
-  have b8 := ok.at 6732 (r 1#5 + 8#64) (by simp [proEvs, R])
-  have b16 := ok.at 6740 (r 1#5 + 16#64) (by simp [proEvs, R])
-  obtain ⟨t1, g1, h1⟩ := step_ldrOff h L c6704 (by decide) (by decide) a8.2
-  obtain ⟨t2, g2, h2⟩ := step_addReg h1 L c6708 (by decide) (by decide) (by decide)
-  obtain ⟨t3, g3, h3⟩ := step_ldrOff h2 L c6712 (by decide) (by decide) (by rv; exact a24.2)
+  have a8 := ok.at 2000 (r 0#5 + 8#64) (by simp [proEvs, R])
+  have a24 := ok.at 2008 (r 0#5 + 24#64) (by simp [proEvs, R])
+  have a40 := ok.at 2016 (r 0#5 + 40#64) (by simp [proEvs, R])
+  have b8 := ok.at 2028 (r 1#5 + 8#64) (by simp [proEvs, R])
+  have b16 := ok.at 2036 (r 1#5 + 16#64) (by simp [proEvs, R])
+  obtain ⟨t1, g1, h1⟩ := step_ldrOff h L c2000 (by decide) (by decide) a8.2
+  obtain ⟨t2, g2, h2⟩ := step_addReg h1 L c2004 (by decide) (by decide) (by decide)
+  obtain ⟨t3, g3, h3⟩ := step_ldrOff h2 L c2008 (by decide) (by decide) (by rv; exact a24.2)
   rva at g3 h3
-  obtain ⟨t4, g4, h4⟩ := step_addReg h3 L c6716 (by decide) (by decide) (by decide)
-  obtain ⟨t5, g5, h5⟩ := step_ldrOff h4 L c6720 (by decide) (by decide) (by rv; exact a40.2)
+  obtain ⟨t4, g4, h4⟩ := step_addReg h3 L c2012 (by decide) (by decide) (by decide)
+  obtain ⟨t5, g5, h5⟩ := step_ldrOff h4 L c2016 (by decide) (by decide) (by rv; exact a40.2)
   rva at g5 h5
-  obtain ⟨t6, g6, h6⟩ := step_movz h5 L c6724 (by decide)
-  obtain ⟨t7, g7, h7⟩ := step_madd h6 L c6728 (by decide) (by decide) (by decide) (by decide)
-  obtain ⟨t8, g8, h8⟩ := step_ldrOff h7 L c6732 (by decide) (by decide) (by rv; exact b8.2)
+  obtain ⟨t6, g6, h6⟩ := step_movz h5 L c2020 (by decide)
+  obtain ⟨t7, g7, h7⟩ := step_madd h6 L c2024 (by decide) (by decide) (by decide) (by decide)
+  obtain ⟨t8, g8, h8⟩ := step_ldrOff h7 L c2028 (by decide) (by decide) (by rv; exact b8.2)
   rva at g8 h8
-  obtain ⟨t9, g9, h9⟩ := step_addReg h8 L c6736 (by decide) (by decide) (by decide)
-  obtain ⟨t10, g10, h10⟩ := step_ldrOff h9 L c6740 (by decide) (by decide) (by rv; exact b16.2)
+  obtain ⟨t9, g9, h9⟩ := step_addReg h8 L c2032 (by decide) (by decide) (by decide)
+  obtain ⟨t10, g10, h10⟩ := step_ldrOff h9 L c2036 (by decide) (by decide) (by rv; exact b16.2)
   rva at g10 h10
-  obtain ⟨t11, g11, h11⟩ := step_movz h10 L c6744 (by decide)
-  obtain ⟨t12, g12, h12⟩ := step_movz h11 L c6748 (by decide)
-  obtain ⟨t13, g13, h13⟩ := step_movz h12 L c6752 (by decide)
-  obtain ⟨t14, g14, h14⟩ := step_movz h13 L c6756 (by decide)
+  obtain ⟨t11, g11, h11⟩ := step_movz h10 L c2040 (by decide)
+  obtain ⟨t12, g12, h12⟩ := step_movz h11 L c2044 (by decide)
+  obtain ⟨t13, g13, h13⟩ := step_movz h12 L c2048 (by decide)
+  obtain ⟨t14, g14, h14⟩ := step_movz h13 L c2052 (by decide)
   obtain ⟨r', h14, er⟩ := h14.gen
   refine ⟨t14, r', _, ?_, h14, ?_, ?_, ?_⟩
   · exact g1.trans (g2.trans (g3.trans (g4.trans (g5.trans (g6.trans (g7.trans (g8.trans (g9.trans
@@ -137,27 +137,27 @@ theorem pro_lands (h : St C 6704 r p s) (L : Linked C.base C.sha C.mem) {rd : Bi
   · refine ⟨?_, ?_, ?_, ?_⟩ <;> rw [er] <;> rv
     all_goals simp only [proK, ← a8.1, ← a24.1, ← b8.1, ← b16.1, Nat.zero_mod, BitVec.shiftLeft_zero]
 
-/-- `90:` (offset 7124): the overflow test, the store of the index, the return. -/
-theorem done_walk (h : St C 7124 r p s) (L : Linked C.base C.sha C.mem) (hr : r 30#5 = C.ret)
+/-- `90:` (offset 2420): the overflow test, the store of the index, the return. -/
+theorem done_walk (h : St C 2420 r p s) (L : Linked C.base C.sha C.mem) (hr : r 30#5 = C.ret)
     (perm : C.mem.canWrite (r 2#5) 8 = true) :
     ∃ t, Walk C.base C.sha C.ret s t
         (if r 1#5 = 0#64 then
-          evs C (Ps [7124]) ++ ev C 7128 [⟨true, r 2#5, 8⟩] :: evs C (Ps [7132, 7136])
-        else evs C (Ps [7124, 7180, 7184])) ∧
+          evs C (Ps [2420]) ++ ev C 2424 [⟨true, r 2#5, 8⟩] :: evs C (Ps [2428, 2432])
+        else evs C (Ps [2420, 2476, 2480])) ∧
       t.mem = (if r 1#5 = 0#64 then C.mem.write64 (r 2#5) (r 15#5) else C.mem) ∧ t.sp = C.sp ∧
       t.readReg64 (.gpr 0#5) = (if r 1#5 = 0#64 then 0#64 else 23#64) ∧
       (∀ j : BitVec 5, j ≠ 0#5 → j ≠ 31#5 → t.readReg64 (.gpr j) = r j) := by
   by_cases z : r 1#5 = 0#64
-  · obtain ⟨t1, g1, h1⟩ := step_cbz_no h L c7124 (by decide) (by simp [z])
-    obtain ⟨t2, g2, h2⟩ := step_str h1 L c7128 perm
+  · obtain ⟨t1, g1, h1⟩ := step_cbz_no h L c2420 (by decide) (by simp [z])
+    obtain ⟨t2, g2, h2⟩ := step_str h1 L c2424 perm
     have L' : Linked C.base C.sha (C.mem.write64 (r 2#5) (r 15#5)) := linked_write64 L _ _ perm
     obtain ⟨t3, w, m3, sp3, x0, regs⟩ := exit_walk (C := { C with mem := C.mem.write64 (r 2#5) (r 15#5) })
-      h2 L' c7132 c7136 hr
+      h2 L' c2428 c2432 hr
     simp only [z, ite_true]
     refine ⟨t3, g1.walk (g2.walk w), m3, sp3, ?_, regs⟩
     rw [x0, imm16_ext 0 (by decide)]
-  · obtain ⟨t1, g1, h1⟩ := step_cbz_yes (o' := 7180) h L c7124 (by decide) (by simpa using z) (by decide)
-    obtain ⟨t3, w, m3, sp3, x0, regs⟩ := exit_walk h1 L c7180 c7184 hr
+  · obtain ⟨t1, g1, h1⟩ := step_cbz_yes (o' := 2476) h L c2420 (by decide) (by simpa using z) (by decide)
+    obtain ⟨t3, w, m3, sp3, x0, regs⟩ := exit_walk h1 L c2476 c2480 hr
     simp only [z, ite_false]
     refine ⟨t3, g1.walk w, m3, sp3, ?_, regs⟩
     rw [x0, imm16_ext 23 (by decide)]

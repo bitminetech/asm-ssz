@@ -1,12 +1,12 @@
 import SszProofs.ARM64.ssz_decode_value.PathB5
 
 /-!
-Group (b), the head of a `BitList` part (2096 to 2148): `TRUNCATED`, `EMPTY_ENCODING`
+Group (b), the head of a `BitList` part (5800 to 5856): `TRUNCATED`, `EMPTY_ENCODING`
 (scope 0), the last byte; when it is 0, the zero scan (label 34) refuses with
 `NO_DELIMITER` (every byte 0) or `TRAILING_ZEROS`.
 
 - `bits_part`: the walk of a `BitList` part is `decBitList`.
-- `JDelim`: the continuation at 2152 (label 35, the last byte is not 0).
+- `JDelim`: the continuation at 5860 (label 35, the last byte is not 0).
 - `zscan`: the zero scan loop.
 - `bits_head`: `JDelim → JBits`.
 -/
@@ -33,9 +33,9 @@ theorem bits_part {m : Bytes} {a : Args} {r b : Nat} {stp : DState}
   unfold decPart
   rw [if_neg (by rw [hk]; decide), if_neg (by rw [hk]; decide), if_pos hk]
 
-/-- 2152 (label 35): the last byte `X14` of the encoding is not 0. -/
+/-- 5860 (label 35): the last byte `X14` of the encoding is not 0. -/
 def JDelim (stB : Bytes → Args → Nat) (e : Env) (m : Bytes) (a : Args) : Prop :=
-  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 90 → u.pc = e.base + BitVec.ofNat 64 2152 →
+  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 90 → u.pc = e.base + BitVec.ofNat 64 5860 →
     PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp →
     (nd m a).kind = Ssz.Layout.kindBitList → PartRegs m a u r b → CurAt m a u stp →
     stp.pos + scope m a ≤ endAddr m a → scope m a ≠ 0 →
@@ -55,8 +55,8 @@ theorem byte_rd (he : entry m a) (A : Adm e m a) {u : State} {F : Nat → Bool}
     u.mem.canRead (BitVec.ofNat 64 x) 1 = true ∧ u.mem.read8 (BitVec.ofNat 64 x) = m (BitVec.ofNat 64 x) ∧
       Good e (readable m a) (writable m a) ["ssz_decode_value"] (levelStack m a)
         [bev e.base o (T0 e).sp false (BitVec.ofNat 64 x) 1] := by
-  have e63 : endAddr m a ≤ 2 ^ 63 := by
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he; exact h
+  have e63 : endAddr m a ≤ 2 ^ 56 := by
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he; exact h
   have rq := enc_rdv (m := m) (a := a) (x := x) (by omega) h1 h2
   obtain ⟨vq, cq⟩ := enc_byte he A c rq
   refine ⟨(c.keep _).1 cq, vq, ?_⟩

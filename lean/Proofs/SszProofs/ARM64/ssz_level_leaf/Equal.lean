@@ -32,15 +32,15 @@ variable {e : Env} {m : Bytes} {a : LevelLeaf.Args}
 
 theorem head (he : LevelLeaf.entry m a) (A : Adm e m a) :
     ∃ u, Seg e.base e.sha (e.state.readReg64 (x 30)) e.state u
-        (enterTrace e.base 5536 e.state.sp 96 ++ headTr e.base e.state) ∧
+        (enterTrace e.base 832 e.state.sp 96 ++ headTr e.base e.state) ∧
       Ctx e.base e.sha (s0 e.state) F18 (W0 e.state) u ∧ HeadOut e.base e.state u := by
   have r := room he A
-  have ready : EnterReady e.base e.sha 5536 96 e.state :=
+  have ready : EnterReady e.base e.sha 832 96 e.state :=
     ⟨A.linked, A.running, A.pc, A.spAligned, by decide, by decide, r.1,
       fun k hk => (A.stackPerm _ (frame_byte he A hk)).2⟩
   obtain ⟨_, l7, st7⟩ := enter_run enter_code ready
   obtain ⟨_, pc7, _⟩ := enter_regs e.state 96
-  have pc0 : (s0 e.state).pc = e.base + BitVec.ofNat 64 5564 := by
+  have pc0 : (s0 e.state).pc = e.base + BitVec.ofNat 64 860 := by
     rw [pc7, A.pc]; simp only [pc_next]
   have c0 : Ctx e.base e.sha (s0 e.state) F18 (W0 e.state) (s0 e.state) := Ctx.start l7 st7
   have okM : RdOk (s0 e.state) (W0 e.state) (rL e.state + 0#64) := by
@@ -53,7 +53,7 @@ theorem head (he : LevelLeaf.entry m a) (A : Adm e m a) :
 
 theorem good_head (he : LevelLeaf.entry m a) (A : Adm e m a) :
     Good e (LevelLeaf.readable m a) (LevelLeaf.writable m a) names (Bnd m a)
-      (enterTrace e.base 5536 e.state.sp 96 ++ headTr e.base e.state) := by
+      (enterTrace e.base 832 e.state.sp 96 ++ headTr e.base e.state) := by
   have d := S0_dist he A
   have hF := level_fit he
   refine (good_enter he A).append (good_of_own fun ev hev => ?_)
@@ -70,7 +70,7 @@ theorem leaf_step (he : LevelLeaf.entry m a) (adm : leafM.admissible e m a) (ih 
   have A := adm_of adm
   obtain ⟨u, sgH, c0, ho⟩ := head he A
   have gH := good_head he A
-  have lenH : (enterTrace e.base 5536 e.state.sp 96 ++ headTr e.base e.state).length = 13 := by
+  have lenH : (enterTrace e.base 832 e.state.sp 96 ++ headTr e.base e.state).length = 13 := by
     simp [enterTrace, headTr]
   by_cases hp : (LevelLeaf.L m a).mode = modePacked
   · obtain ⟨fin, evs, w, rt, x0, G, len, res, kept⟩ := packed_path he A hp c0 ho

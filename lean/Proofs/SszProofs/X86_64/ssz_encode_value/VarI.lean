@@ -27,7 +27,7 @@ theorem var_exit {ee c A : Nat} {u : Cpu} (L : LoopV e m a u ee c A c) :
     exact ⟨h.safe_frame false 56 8 (by decide), h.safe_frame false 40 8 (by decide)⟩
   obtain ⟨trA, qA⟩ := path_piece _ u l_pV1 pA
   set ua := runPath pV1 u with hua
-  have fa : ua.rip = pcAt e.link 794 ∧ Cc.ae.eval ua.flags = decide ((nv c).toNat ≤ (nv c).toNat) ∧
+  have fa : ua.rip = pcAt e.link 845 ∧ Cc.ae.eval ua.flags = decide ((nv c).toNat ≤ (nv c).toNat) ∧
       ua.mem = u.mem ∧ ua.regs = u.regs.set .rax (nv c) ∧ ua.flags.df = false ∧ ua.ms = none := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
       ev_path [pV1, hua, hb.live, L.rip, hb.rsp, SP, I56, I40, ssz_get_generalized_index.ae_sub, df_sub, hb.df]
@@ -35,8 +35,8 @@ theorem var_exit {ee c A : Nat} {u : Cpu} (L : LoopV e m a u ee c A c) :
     rw [fa.2.2.2.1, Regs.get_set_ne _ _ _ _ (Ne.symm hg)]
   have hba : Base e m a ua := ⟨fa.2.2.2.2.2, fa.2.2.2.2.1, by rw [ne _ (by decide)]; exact hb.rsp,
     by rw [ne _ (by decide)]; exact hb.rbx, by rw [ne _ (by decide)]; exact hb.r12,
-    by rw [ne _ (by decide)]; exact hb.r13, by rw [fa.2.2.1]; exact hb.mem, by rw [fa.2.2.1]; exact hb.kind⟩
-  have pj := h.jcc_base hba 794 .ae 0x52 2 l_794 878 (by decide) (by rw [ev_offset]; decide) fa.1
+    by rw [ne _ (by decide)]; exact hb.r13, by rw [fa.2.2.1]; exact hb.mem, by rw [fa.2.2.1]; exact hb.kind, by rw [fa.2.2.1]; exact hb.saved⟩
+  have pj := h.jcc_base hba 845 .ae 0x60 2 l_845 943 (by decide) (by rw [ev_offset]; decide) fa.1
   rw [fa.2.1, decide_eq_true (Nat.le_refl _), if_pos rfl] at pj
   refine ⟨_, _, qA.append pj, ⟨hba.rip _, rfl, ?_⟩⟩
   show Out m a ua.mem _

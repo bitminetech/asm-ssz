@@ -17,7 +17,7 @@ open Ssz.RISCV64.FrameMacros (InTop slot savedReg leaveAcc)
 open Ssz.RISCV64.Copy32 (regKeep regSet pcN)
 
 def postAcc (base sp : Addr) : List Access :=
-  [.fetch (base + BitVec.ofNat 64 0x107c) 2] ++ leaveAcc base 0x107e sp
+  [.fetch (base + BitVec.ofNat 64 0x6c) 2] ++ leaveAcc base 0x6e sp
 
 /-- All accesses of one call, given the state at the `crypto_sha256` entry. -/
 def runAcc (e : Env) (m : Bytes) (a : Args) (c : CPU) : List Access :=
@@ -43,7 +43,7 @@ theorem aligned_return (addr : Addr) (even : addr.toNat % 2 = 0) : addr &&& ~~~(
     _ = addr := by rw [ones, BitVec.and_allOnes]
 
 theorem post {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m a) {u : CPU}
-    (auth : Auth e.cpu.mem u.mem) (pc : u.pc = e.base + BitVec.ofNat 64 0x107c)
+    (auth : Auth e.cpu.mem u.mem) (pc : u.pc = e.base + BitVec.ofNat 64 0x6c)
     (r2 : u.reg 2 = e.cpu.reg 2 + -(BitVec.ofNat 64 96))
     (slots : ∀ k, k < 11 → u.mem.read64 (slot (e.cpu.reg 2) k) = e.cpu.reg (savedReg k)) :
     ∃ f, Done e.base u f (postAcc e.base (e.cpu.reg 2)) 14 [] ∧ f.reg 10 = 0 ∧ f.pc = e.cpu.reg 1 ∧
@@ -53,10 +53,10 @@ theorem post {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m a
   have placed := adm.placed
   have sp := span
   have hS : 96 ≤ (e.cpu.reg 2).toNat := by have := F.spLo; omega
-  obtain ⟨t, g, pt, rt, mt⟩ := Ssz.RISCV64.Ops.addi (N := 0x107c) (k := 2) 0 placed auth pc (by omega)
+  obtain ⟨t, g, pt, rt, mt⟩ := Ssz.RISCV64.Ops.addi (N := 0x6c) (k := 2) 0 placed auth pc (by omega)
     (by decide) ssz_hash_pair.Listed.at_6c
   have ux : ∀ x, x ≠ 10 → t.reg x = u.reg x := fun x h => regKeep rt x h
-  obtain ⟨f, gf, pf, r2f, rkf, rxf, mf⟩ := Ssz.RISCV64.FrameMacros.leave (N := 0x107e) (F := 96) (e.cpu.reg 2)
+  obtain ⟨f, gf, pf, r2f, rkf, rxf, mf⟩ := Ssz.RISCV64.FrameMacros.leave (N := 0x6e) (F := 96) (e.cpu.reg 2)
     placed g.auth (pcN pt (by decide)) (by omega) (by decide) (by decide) (by decide) hS F.spA
     (by rw [ux 2 (by decide), r2])
     (by
@@ -91,7 +91,7 @@ theorem post {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m a
 theorem run {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m a) :
     ∃ c f, Done e.base e.cpu f (runAcc e m a c) steps ["crypto_sha256"] ∧
       CallerEntry (shaBase e.base) c (shaMessage m a) 88 ∧
-      c.pc = shaBase e.base ∧ c.reg 1 = e.base + BitVec.ofNat 64 0x107c ∧
+      c.pc = shaBase e.base ∧ c.reg 1 = e.base + BitVec.ofNat 64 0x6c ∧
       c.reg 2 = e.cpu.reg 2 + -(BitVec.ofNat 64 96) ∧ c.reg 10 = BitVec.ofNat 64 (sha m a) ∧
       c.reg 11 = BitVec.ofNat 64 a.out ∧
       f.reg 10 = 0 ∧ f.pc = e.cpu.reg 1 ∧ f.reg 2 = e.cpu.reg 2 ∧

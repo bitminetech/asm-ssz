@@ -2,7 +2,7 @@ import SszProofs.RISCV64.ssz_build_proof.Call
 import SszProofs.RISCV64.ssz_value_level.Main
 import SszProofs.Reference.CallSiteBuildProof2
 
-/-! `ssz_build_proof`: the call of `ssz_value_level` at 0x1946 (each pass), from the state that
+/-! `ssz_build_proof`: the call of `ssz_value_level` at 0x936 (each pass), from the state that
 `slotRun` reaches, as one segment (`call1`). -/
 
 namespace Ssz.RISCV64.ssz_build_proof
@@ -119,7 +119,7 @@ theorem zero_image (adm : Adm b e m a) {M : Memory} (inv : Inv b e m a M) {p : A
 
 /-- The call of `ssz_value_level`, as one segment. -/
 theorem call1 (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hbig : ¬scr m a < nScr m a) {P : Nat}
-    {u s : CPU} (h : At30 b e m a P u) (st : St Tr e.base u 0x1946 (slotWB e m a) (viewV m a e) s) :
+    {u s : CPU} (h : At30 b e m a P u) (st : St Tr e.base u 0x936 (slotWB e m a) (viewV m a e) s) :
     ∃ out A n cs, Seg e.base e.cpu.mem s 0 out 0 A n cs ∧ (∀ x ∈ A, Q b e m a x) ∧
       n ≤ 1 + 320 ∧ (∀ c ∈ cs, c ∈ spec.callees) ∧
       Post Ssz.Contract.ValueLevel.spec b e (writable m a) m 192 0 (fun p => s.mem.read8 p)

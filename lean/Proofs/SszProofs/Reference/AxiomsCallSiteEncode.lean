@@ -70,3 +70,8 @@ open Ssz.Proofs.Reference.CallSite.EncodeChild
 #print axioms fields_count_entry
 #print axioms pass1_offset_entry
 #print axioms pass1_hole_entry
+#print axioms stepC_elems
+#print axioms stepC_fields
+#print axioms callC_ok
+#print axioms value_of_encode
+#print axioms parent_parts

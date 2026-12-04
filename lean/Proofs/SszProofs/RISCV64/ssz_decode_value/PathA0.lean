@@ -92,15 +92,16 @@ theorem Good.ndEq : nd C = nodeAt C.m C.a.node := by
 theorem Good.nodeSome : (D C.m C.a).node? (nodeIndex C.m C.a) = some (nd C) :=
   Ssz.Proofs.Reference.DecodeEntry2.node_of_lt g.node_eq.2
 
-theorem Good.bounds : (nd C).sszSize < 2 ^ 62 ∧ (nd C).valueFixed < 2 ^ 62 := by
-  obtain ⟨h1, -, h3⟩ := (nodeBounds_iff C.m C.a).mp
-    (Ssz.Proofs.Reference.DecodeEntry3.nodeBounds_of_entry C.m C.a g.ent)
-  exact ⟨h1 _ _ g.nodeSome, h3 _ _ g.nodeSome⟩
-
 theorem Good.kindEq : (nd C).kind = u64At C.m C.a.node := by rw [g.ndEq]; rfl
 theorem Good.lengthEq : (nd C).length = u64At C.m (C.a.node + 8) := by rw [g.ndEq]; rfl
 theorem Good.sszEq : (nd C).sszSize = u64At C.m (C.a.node + 24) := by rw [g.ndEq]; rfl
 theorem Good.vfEq : (nd C).valueFixed = u64At C.m (C.a.node + 48) := by rw [g.ndEq]; rfl
+
+theorem Good.bounds : (nd C).sszSize < 2 ^ 64 ∧ (nd C).valueFixed < 2 ^ 64 := by
+  have h1 : (nd C).sszSize < 2 ^ 64 := by rw [g.sszEq]; exact MerkleRec.u64_lt _ _
+  have h2 : (nd C).valueFixed < 2 ^ 64 := by rw [g.vfEq]; exact MerkleRec.u64_lt _ _
+  exact ⟨h1, h2⟩
+
 
 theorem Good.kindLt : (nd C).kind < 2 ^ 64 := by rw [g.kindEq]; exact MerkleRec.u64_lt _ _
 theorem Good.lengthLt : (nd C).length < 2 ^ 64 := by rw [g.lengthEq]; exact MerkleRec.u64_lt _ _
@@ -109,10 +110,10 @@ theorem Good.slotPLt : (sl C).p < 2 ^ 64 := MerkleRec.u64_lt _ _
 theorem Good.slotBLt : (sl C).b < 2 ^ 64 := MerkleRec.u64_lt _ _
 theorem Good.nextLt : next C.m C.a < 2 ^ 64 := Ssz.Proofs.Reference.DecodeEntry3.next_lt _ _
 
-theorem Good.encFacts : pos C.m C.a ≤ endAddr C.m C.a ∧ endAddr C.m C.a - pos C.m C.a < 2 ^ 32 ∧
-    endAddr C.m C.a ≤ 2 ^ 63 := by
-  obtain ⟨_, _, _, _, _, _, h1, _, _, _, _, _, _, _, _, h2, h3, _⟩ := g.ent
-  exact ⟨h1, h2, h3⟩
+theorem Good.encFacts : pos C.m C.a ≤ endAddr C.m C.a ∧ endAddr C.m C.a - pos C.m C.a < 2 ^ 64 ∧
+    endAddr C.m C.a ≤ 2 ^ 56 := by
+  obtain ⟨_, _, _, _, _, _, h1, _, _, _, _, _, _, _, _, h3, _⟩ := g.ent
+  exact ⟨h1, by omega, h3⟩
 
 /-- A word of the node record, in the body's memory. -/
 theorem Good.ndRd {mem : Memory} (F : Frm C mem) {k : Nat} (hk : k + 8 ≤ 72) :
@@ -130,7 +131,7 @@ theorem Good.endRd {mem : Memory} (F : Frm C mem) :
 theorem Good.wrRd {mem : Memory} (F : Frm C mem) :
     mem.read64 (ofN C.a.ctx + ofN 16) = ofN (ctxWrite C.m C.a.ctx) := g.ctxRd F (k := 16) (by decide)
 
-/-! The view words at 0x542. -/
+/-! The view words at 0x11c2. -/
 
 theorem Good.vP' : C.e.cpu.mem.read64 (ofN C.a.slot) = ofN (sl C).p := g.vPEq
 theorem Good.vB' : C.e.cpu.mem.read64 (ofN C.a.slot + ofN 8) = ofN (sl C).b := by
@@ -151,7 +152,9 @@ theorem Good.encROA {x : Nat} (h1 : pos C.m C.a ≤ x) (h2 : x < endAddr C.m C.a
   refine ⟨Or.inr (Or.inr (Or.inr hW)), notW_of (C := C) (p := ofN x) ?_ fun hw hv => ?_⟩
   · intro hc
     obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hce, _⟩ := g.ent
-    unfold Within at hc; unfold Apart at hce; rw [hx] at hc; omega
+    rcases hce with hz | hce
+    · omega
+    · unfold Within at hc; unfold Apart at hce; rw [hx] at hc; omega
   · have hwr := Ssz.Proofs.Reference.DecodeEntry3.writeRegion_of_entry C.m C.a g.ent
     obtain ⟨_, hap, _⟩ := (writeRegion_iff C.m C.a).mp hwr hw
     obtain ⟨_, _, h3, _⟩ := hap _ hv

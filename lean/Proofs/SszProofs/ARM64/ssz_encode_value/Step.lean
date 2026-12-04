@@ -20,7 +20,7 @@ open Ssz.ARM64.ssz_value_level (Ctx pev aev plain_event ctx_write ne_of_free exe
 set_option maxRecDepth 100000
 
 /-- A word of `ssz_encode_value`: none is a relocation. -/
-def Plain (o : Nat) : Prop := o < 920 ∧ o % 4 = 0
+def Plain (o : Nat) : Prop := 3632 ≤ o ∧ o < 4608 ∧ o % 4 = 0
 
 instance (o : Nat) : Decidable (Plain o) := by unfold Plain; infer_instance
 
@@ -28,8 +28,8 @@ variable {base sha ret : BitVec 64} {s : State} {F : Nat → Bool} {W : BitVec 6
 
 theorem plain_facts {o : Nat} (ho : Plain o) :
     o % 4 = 0 ∧ o < textBytes ∧ relocations.any (·.offset == o) = false := by
-  obtain ⟨h2, h3⟩ := ho
-  exact ⟨h3, by have : textBytes = 10416 := rfl; omega, plain_at o h2 h3⟩
+  obtain ⟨h1, h2, h3⟩ := ho
+  exact ⟨h3, by have : textBytes = 10480 := rfl; omega, plain_at o h1 h2 h3⟩
 
 theorem fetch_at {t : State} {o : Nat} {i : Instr} (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 o)
     (ho : Plain o) (code : instrAt o = some i) : (program base sha).fetchMem t.mem t.pc = some i := by
@@ -244,6 +244,28 @@ theorem step_cbz_next {t : State} {o : Nat} {rt : Reg} {off : BitVec 64}
     rw [exec_cbz, if_neg nz]
   have upc : t.advancePC.pc = base + BitVec.ofNat 64 (o + 4) := by rw [advance_pc, pc, pc_next]
   exact ⟨_, step_goto c pc ho code rfl rfl eval upc (Or.inr rfl)⟩
+
+/-- `cbnz` with a zero register: falls through. -/
+theorem step_cbnz_next {t : State} {o : Nat} {rt : Reg} {off : BitVec 64}
+    (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 o) (ho : Plain o)
+    (code : instrAt o = some (.cbz .W64 true rt off)) (zero : t.readReg64 rt = 0#64) :
+    ∃ u, Seg base sha ret t u [pev base o s.sp] ∧ Ctx base sha s F W u ∧ JumpOut base (o + 4) t u := by
+  have eval : (program base sha).evalInst (.cbz .W64 true rt off) t = t.advancePC := by
+    rw [exec_cbnz, if_pos zero]
+  have upc : t.advancePC.pc = base + BitVec.ofNat 64 (o + 4) := by rw [advance_pc, pc, pc_next]
+  exact ⟨_, step_goto c pc ho code rfl rfl eval upc (Or.inr rfl)⟩
+
+/-- `cbnz` with a non zero register: jumps to `d`. -/
+theorem step_cbnz_taken {t : State} {o d : Nat} {rt : Reg} {off : BitVec 64}
+    (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 o) (ho : Plain o)
+    (code : instrAt o = some (.cbz .W64 true rt off)) (hd : BitVec.ofNat 64 o + off = BitVec.ofNat 64 d)
+    (nz : t.readReg64 rt ≠ 0#64) :
+    ∃ u, Seg base sha ret t u [pev base o s.sp] ∧ Ctx base sha s F W u ∧ JumpOut base d t u := by
+  have eval : (program base sha).evalInst (.cbz .W64 true rt off) t = t.setPC (t.pc + off) := by
+    rw [exec_cbnz, if_neg nz]
+  have upc : (t.setPC (t.pc + off)).pc = base + BitVec.ofNat 64 d := by
+    rw [setPC_pc, pc, pc_jump base o d off hd]
+  exact ⟨_, step_goto c pc ho code rfl rfl eval upc (Or.inl (by rw [setPC_pc]))⟩
 
 theorem step_bcond_taken {t : State} {o d : Nat} {cc : CondCode} {off : BitVec 64}
     (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 o) (ho : Plain o)

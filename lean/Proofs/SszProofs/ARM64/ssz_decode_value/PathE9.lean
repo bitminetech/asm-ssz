@@ -215,7 +215,7 @@ theorem pe_fixed_next (he : entry m a) {r b : Nat} {stp : DState}
     rw [h]
   | k + 1, hk, s, h => by
     obtain ⟨k1, k2, k3⟩ := pe_kinds hs
-    obtain ⟨_, hN, hE, _⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry m a he []
+    obtain ⟨_, hN, hE⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry m a he []
     rw [Ssz.Proofs.Reference.DecodeWalk.fixedEntries_succ] at h
     cases h1 : decFixedEntries (kid m a) (nd m a).element k stp.next (en m a).memSize b (en m a).sszSize
         (elemStart (D m a) (nodeIndex m a) r b (scope m a) stp) with

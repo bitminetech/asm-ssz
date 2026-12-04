@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_level_leaf.ChildB
 
-/-! `ssz_level_leaf`, not packed: from 0x134e to the call of `ssz_level_root` at 0x1366. -/
+/-! `ssz_level_leaf`, not packed: from 0x33e to the call of `ssz_level_root` at 0x356. -/
 
 namespace Ssz.RISCV64.ssz_level_leaf
 
@@ -41,7 +41,7 @@ theorem work_notW (ent : entry m a) (hm : (L m a).mode ≠ Ssz.Layout.modePacked
 /-- From the first call's return to the second call. -/
 theorem toRoot (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 96 ≤ b) (hm : (L m a).mode ≠ Ssz.Layout.modePacked)
     (h : AfterC b e m a s out) :
-    ∃ A, RQ Tr e.base out (Q b e m a) 0x134e [] (view1 a (sp1 e)) 0x1366 ([] ++ [(cwA a, cwV (workSize m a.work))])
+    ∃ A, RQ Tr e.base out (Q b e m a) 0x33e [] (view1 a (sp1 e)) 0x356 ([] ++ [(cwA a, cwV (workSize m a.work))])
       (view2 a (sp1 e)) A 8 := by
   have hf : ∀ ad k, Q b e m a (.fetch ad k) := fun _ _ => Footprint.ok_fetch _ _
   obtain ⟨w8, hsz, wF⟩ := work_ge ent hm
@@ -81,8 +81,8 @@ theorem toRoot (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 96 ≤ b) (hm :
     apply Footprint.ok_write
     intro i hi _ _
     rw [hA]; exact work_byte ent hm (k := 104) (by omega) hi
-  have B : RQ Tr e.base out (Q b e m a) 0x134e [] (view1 a (sp1 e)) 0x1352 []
-      (Function.update (view1 a (sp1 e)) 23 (some (ofN a.work + 0x8 + 0x60))) [.fetch (e.base + ofN 0x134e) 4] 1 :=
+  have B : RQ Tr e.base out (Q b e m a) 0x33e [] (view1 a (sp1 e)) 0x342 []
+      (Function.update (view1 a (sp1 e)) 23 (some (ofN a.work + 0x8 + 0x60))) [.fetch (e.base + ofN 0x33e) 4] 1 :=
     q1 hf (addiR at_7e (by imgL) (by decide) rfl (by decide) rfl)
   have C := (((((B.trans
     (q2 hf (load at_82 (by imgL) (by decide) rfl (by decide) rfl al0 crd rv) qr)).trans

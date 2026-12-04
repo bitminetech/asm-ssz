@@ -64,8 +64,8 @@ theorem fields_count (hN : AllValid D) {i v : Nat} {s : SlotRef} (hi : i < D.nod
   · cases h
 
 /-- One field of pass 1 adds the field's fixed-part width `fw`. -/
-theorem fixedStep_size (hN : AllValid D) (hne : D.NoEmptyVector) {i v j : Nat} {s : SlotRef} {bytes : ByteArray}
-    (hsv : SlotValid D m i s) (hp : encodeValue D m i s = .ok bytes) (hb : encBody D m i s = .fields v)
+theorem fixedStep_size (hN : AllValid D) (hne : D.NoEmptyVector) {i v j : Nat} {s : SlotRef}
+    (hsv : SlotValid D m i s) (hb : encBody D m i s = .fields v)
     (hj : j < (fieldRecs D (nodeRec D i)).length) (o : ByteArray) :
     (fixedStep (encWalk D m (fuelC D)) v o ((fieldRecs D (nodeRec D i))[j])).size =
       o.size + EncodeComposes.fw D ((fieldRecs D (nodeRec D i))[j]) := by
@@ -76,9 +76,11 @@ theorem fixedStep_size (hN : AllValid D) (hne : D.NoEmptyVector) {i v j : Nat} {
   · rw [if_pos (by rw [hvar]; simp [h0]), if_pos h0]
     simp [EncodeComposes.holeBytes_size]
   · rw [if_neg (by rw [hvar]; simp [h0]), if_neg h0]
-    obtain ⟨cb, hcb, hw⟩ := fields_ok hN hne hsv hp hb j hj
-    unfold fieldSlot at hcb
-    rw [hw o, ByteArray.size_append, fixed_size hN hne hcn h0 hcb]
+    obtain ⟨cb, ok, ⟨hcb, hw, _, hcw⟩, _⟩ := fields_ok hN hne hsv hb j hj
+    have hsz := fixed_size hN hne hcn h0 (q := v) (value_of_encode hcb)
+    unfold fieldSlot at hcw
+    rw [hcw] at hsz
+    rw [hw o, ByteArray.size_append, hsz]
 
 theorem offset_sum (hN : AllValid D) {i v k : Nat} {s : SlotRef} (hi : i < D.nodesCount)
     (hb : encBody D m i s = .fields v) (hk : k < (fieldRecs D (nodeRec D i)).length) :
@@ -98,8 +100,8 @@ theorem offset_sum (hN : AllValid D) {i v k : Nat} {s : SlotRef} (hi : i < D.nod
   exact key _ heq hk
 
 /-- Pass 1 puts field `k` at its `ssz_offset`. -/
-theorem pass1_offset (hN : AllValid D) (hne : D.NoEmptyVector) {i v k : Nat} {s : SlotRef} {bytes : ByteArray}
-    (hsv : SlotValid D m i s) (hp : encodeValue D m i s = .ok bytes) (hb : encBody D m i s = .fields v)
+theorem pass1_offset (hN : AllValid D) (hne : D.NoEmptyVector) {i v k : Nat} {s : SlotRef}
+    (hsv : SlotValid D m i s) (hb : encBody D m i s = .fields v)
     (hk : k < (fieldRecs D (nodeRec D i)).length) :
     (fixedPre (encWalk D m (fuelC D)) v (fieldRecs D (nodeRec D i)) k .empty).size =
       ((fieldRecs D (nodeRec D i))[k]).sszOffset := by
@@ -108,12 +110,12 @@ theorem pass1_offset (hN : AllValid D) (hne : D.NoEmptyVector) {i v k : Nat} {s 
   rw [fold_sizes _ (EncodeComposes.fw D) _ _ (fun f hf o => ?_)]
   · simp
   · obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp (List.mem_of_mem_take hf)
-    exact fixedStep_size hN hne hsv hp hb hj o
+    exact fixedStep_size hN hne hsv hb hj o
 
 set_option maxHeartbeats 2000000 in
 /-- A variable field's 4-byte hole lies inside pass 1's bytes. -/
-theorem pass1_hole (hN : AllValid D) (hne : D.NoEmptyVector) {i v k : Nat} {s : SlotRef} {bytes : ByteArray}
-    (hsv : SlotValid D m i s) (hp : encodeValue D m i s = .ok bytes) (hb : encBody D m i s = .fields v)
+theorem pass1_hole (hN : AllValid D) (hne : D.NoEmptyVector) {i v k : Nat} {s : SlotRef}
+    (hsv : SlotValid D m i s) (hb : encBody D m i s = .fields v)
     (hk : k < (fieldRecs D (nodeRec D i)).length) (hv : fieldVariable ((fieldRecs D (nodeRec D i))[k]) = true) :
     ((fieldRecs D (nodeRec D i))[k]).sszOffset + 4 ≤
       (encFixedPass (encWalk D m (fuelC D)) v (fieldRecs D (nodeRec D i)) .empty).size := by
@@ -122,8 +124,8 @@ theorem pass1_hole (hN : AllValid D) (hne : D.NoEmptyVector) {i v k : Nat} {s : 
     · simp
     · exact walk_size D m _ _ _ _
   have h1 := fold_at (fixedStep (encWalk D m (fuelC D)) v) hg _ k hk .empty
-  rw [fixedStep_size hN hne hsv hp hb hk] at h1
-  have h2 := pass1_offset hN hne hsv hp hb hk
+  rw [fixedStep_size hN hne hsv hb hk] at h1
+  have h2 := pass1_offset hN hne hsv hb hk
   unfold fixedPre at h2
   rw [h2] at h1
   obtain ⟨c, hcn, hvar⟩ := field_node hN hsv.1 hb hk
@@ -153,7 +155,7 @@ theorem fields_count_entry (he : Ssz.Contract.EncodeValue.entry m a) {v : Nat}
       (nodeRec (descriptorAt m a.desc) (Ei m a)).element +
         (fieldRecs (descriptorAt m a.desc) (nodeRec (descriptorAt m a.desc) (Ei m a))).length ≤
           (descriptorAt m a.desc).fieldsCount := by
-  obtain ⟨hv, hsv, _⟩ := entry_parts he
+  obtain ⟨hv, hsv⟩ := entry_parts he
   exact fields_count hv.2.2.2.2.2.2.2.2.1 hsv.1 hb
 
 theorem pass1_offset_entry (he : Ssz.Contract.EncodeValue.entry m a) {v k : Nat}
@@ -162,8 +164,8 @@ theorem pass1_offset_entry (he : Ssz.Contract.EncodeValue.entry m a) {v k : Nat}
     (fixedPre (encWalk (descriptorAt m a.desc) m (fuelC (descriptorAt m a.desc))) v
         (fieldRecs (descriptorAt m a.desc) (nodeRec (descriptorAt m a.desc) (Ei m a))) k .empty).size =
       ((fieldRecs (descriptorAt m a.desc) (nodeRec (descriptorAt m a.desc) (Ei m a)))[k]).sszOffset := by
-  obtain ⟨hv, hsv, pb, hpb⟩ := entry_parts he
-  exact pass1_offset hv.2.2.2.2.2.2.2.2.1 hv.2.2.2.2.2.2.2.2.2.2.2.1 hsv hpb hb hk
+  obtain ⟨hv, hsv⟩ := entry_parts he
+  exact pass1_offset hv.2.2.2.2.2.2.2.2.1 hv.2.2.2.2.2.2.2.2.2.2.2.1 hsv hb hk
 
 theorem pass1_hole_entry (he : Ssz.Contract.EncodeValue.entry m a) {v k : Nat}
     (hb : encBody (descriptorAt m a.desc) m (Ei m a) (Es m a) = .fields v)
@@ -172,8 +174,8 @@ theorem pass1_hole_entry (he : Ssz.Contract.EncodeValue.entry m a) {v k : Nat}
     ((fieldRecs (descriptorAt m a.desc) (nodeRec (descriptorAt m a.desc) (Ei m a)))[k]).sszOffset + 4 ≤
       (encFixedPass (encWalk (descriptorAt m a.desc) m (fuelC (descriptorAt m a.desc))) v
         (fieldRecs (descriptorAt m a.desc) (nodeRec (descriptorAt m a.desc) (Ei m a))) .empty).size := by
-  obtain ⟨hv, hsv, pb, hpb⟩ := entry_parts he
-  exact pass1_hole hv.2.2.2.2.2.2.2.2.1 hv.2.2.2.2.2.2.2.2.2.2.2.1 hsv hpb hb hk hvar
+  obtain ⟨hv, hsv⟩ := entry_parts he
+  exact pass1_hole hv.2.2.2.2.2.2.2.2.1 hv.2.2.2.2.2.2.2.2.2.2.2.1 hsv hb hk hvar
 
 end
 

@@ -11,7 +11,7 @@ variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
 include h
 
 theorem bits_run {u : Cpu} {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b) (k6 : (nd m a).kind = kindBitList)
-    (P : AtP e m a u 240 r b) :
+    (P : AtP e m a u 248 r b) :
     ∃ tr t n, Piece e m a u t tr n ∧ Done e m a t (W0 m a) ∧ n ≤ 25 + (W0 m a).size := by
   obtain ⟨tr1, t1, p1, hb1, pc1, rdi1, rcx1, fl1, out1⟩ := h.bits_copy hrb k6 P
   have hw := h.w0_bits hrb k6

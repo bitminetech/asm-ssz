@@ -19,12 +19,10 @@ def typedValue (m : Memory) (type value : Nat) : Option (Desc × Value) := do
   let v ← valueOf m type value
   pure (desc, v)
 
-/-- serialization.md, Caller must: "Pass a value whose encoding is shorter than 2^32
-bytes." For a valid value EthLib's `serialize` refuses only an encoding of 2^32 bytes
-or more (`offsetOverflow`), so the condition is that it gives an encoding. -/
-def EncodingFits (m : Memory) (type value : Nat) : Prop :=
-  ∃ desc v bytes, typedValue m type value = some (desc, v) ∧
-    EthLib.Serialization.Ssz.serialize desc v = .ok bytes ∧ bytes.size < 2 ^ 32
+/-- The accessible extent of the caller's value: `mem_size` of the root `TypeNode` for a
+fixed-size type, else its size header. -/
+def valueExtent (m : Memory) (type value : Nat) : Nat :=
+  topExtent (descriptorAt m type) m (descriptorAt m type).root value
 
 /-- serialization.md, Limits: the `scratch` bytes of the root `TypeNode`. -/
 def scratchNeed (m : Memory) (type : Nat) : Nat := (rootNode m type).scratch

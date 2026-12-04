@@ -30,7 +30,7 @@ theorem acc_step (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (F i : Nat) 
     decStep D m c e i s scope st = decStep D m (decWalk D m e F) e i s scope st := by
   obtain ⟨⟨⟨hW, hp0, hb1, hb2, hsc⟩, hF⟩, ⟨r, hr, hrN⟩, hvp, hin, hvn⟩ := h
   obtain ⟨hi, hform, hwf, hpe, hpart⟩ := hW
-  have hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63 := ⟨hb1, hb2⟩
+  have hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56 := ⟨hb1, hb2⟩
   have hn := node_of_lt hi
   unfold needW at hF
   rw [decWalk_succ] at hr
@@ -74,7 +74,7 @@ theorem acc_step (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (F i : Nat) 
       · exact absurd h hpl
       · exact h
     rw [if_neg hpl] at hF
-    have hsc' : scope < 2 ^ 32 := by rcases hsc with h | h <;> omega
+    have hsc' : scope < 2 ^ 64 := by rcases hsc with h | h <;> omega
     by_cases hk : (nodeRec D i).kind = kindContainer
     · simp only [if_pos hk] at hinner ⊢
       rw [fields_acc hN hE hb i hi hwf hk F (by omega) c hc s.p scope hsc
@@ -243,8 +243,8 @@ theorem room_clause (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (F i : Na
 /-! ## `DE_TOP` and the write pass -/
 
 /-- The `DE_TOP` call of an accepted pass at `v` meets `AccOk` with `N = v + size`. -/
-theorem top_acc (m : Memory) (d v start count : Nat) (hv : DescriptorValid m d) (hc : count < 2 ^ 32)
-    (hend : start + count ≤ 2 ^ 63) (st : DState) (size : Nat)
+theorem top_acc (m : Memory) (d v start count : Nat) (hv : DescriptorValid m d) (hc : count < 2 ^ 64)
+    (hend : start + count ≤ 2 ^ 56) (st : DState) (size : Nat)
     (h : deTopWalk (descriptorAt m d) m v start count = .ok (st, size)) :
     AccOk (descriptorAt m d) m (start + count) start v (v + size) (valueFuel (descriptorAt m d))
       (descriptorAt m d).root
@@ -327,7 +327,7 @@ theorem write_pass_room (m : Memory) (a : Contract.Deserialize.Args) (he : Contr
     a.value + size < 2 ^ 64 ∧
       ∃ st, deTopWalk (descriptorAt m a.type) m a.value (a.serialized + byteListOffset m a.serialized)
         (byteListCount m a.serialized) = .ok (st, size) := by
-  obtain ⟨hdv, hbl, _, _, _, hext, _, _, _, _, _, _, hc, hend, _⟩ := he
+  obtain ⟨hdv, hbl, _, _, _, hext, _⟩ := he
   have hr : (descriptorAt m a.type).root < (descriptorAt m a.type).nodesCount := hdv.2.2.2.2.2.2.2.1
   have hroot : Contract.Deserialize.root m a = nodeRec (descriptorAt m a.type) (descriptorAt m a.type).root := by
     simp [Contract.Deserialize.root, rootNode, Descriptor.node?, hr, nodeRec]

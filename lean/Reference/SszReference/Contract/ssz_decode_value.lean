@@ -1,4 +1,5 @@
 import SszReference.Reference.DecodeValue
+import SszReference.Reference.GindexWalk
 import SszReference.Contract.L2
 
 /-!
@@ -65,13 +66,6 @@ from `cursor`, and holds every byte the reference writes. Irreducible: it mentio
     ∀ r, reference m a = .ok r →
       ∀ w ∈ r.writes, ∀ k, k < w.2.size → valueRegion m a (addr (w.1 + k))
 
-/-- Entry part: every node of the descriptor has `ssz_size`, `value_fixed` and (for a
-`Vector`) `length` below 2^62. Irreducible; `nodeBounds_iff` unfolds it. -/
-@[irreducible] def NodeBounds (m : Memory) (a : Args) : Prop :=
-  (∀ j k, (D m a).node? j = some k → k.sszSize < 2 ^ 62) ∧
-  (∀ j k, (D m a).node? j = some k → k.kind = kindVector → k.length < 2 ^ 62) ∧
-  (∀ j k, (D m a).node? j = some k → k.valueFixed < 2 ^ 62)
-
 /-- Entry part: when `ctx.write` is 1, the reference accepts, and `cursor.next` after the
 call is below 2^64 and within the room. Irreducible: it mentions `reference`;
 `writeOk_iff` unfolds it. -/
@@ -79,14 +73,14 @@ call is below 2^64 and within the room. Irreducible: it mentions `reference`;
   writes m a = true → ∃ r, reference m a = .ok r ∧ r.next < 2 ^ 64 ∧
     (if (slotRef m a).form = formPlace then r.next ≤ next m a + a.room else r.next ≤ (slotRef m a).p + a.room)
 
-/-- Entry part: when `ctx.write` is 0, the sums of the measure run stay below 2^63 (fixed
-size) or 2^62 (variable size). Irreducible: its numbers come from memory;
-`measureOk_iff` unfolds it. -/
+/-- Entry part: when `ctx.write` is 0 and the type is variable size, the value start
+(`cursor.next` in place, else `slot.p`) plus `24 + 32 × (ctx.end − cursor.pos)` is below
+2^62, so the size of an accepted value is a u64. Irreducible: its numbers come from
+memory; `measureOk_iff` unfolds it. -/
 @[irreducible] def MeasureOk (m : Memory) (a : Args) : Prop :=
-  writes m a = false →
-    ((nodeOf m a).sszSize ≠ 0 → (slotRef m a).p + (nodeOf m a).memSize < 2 ^ 63) ∧
-    ((nodeOf m a).sszSize = 0 → (if (slotRef m a).form = formPlace then next m a else (slotRef m a).p) + 24 +
-      32 * (endAddr m a - pos m a) < 2 ^ 62)
+  writes m a = false → (nodeOf m a).sszSize = 0 →
+    (if (slotRef m a).form = formPlace then next m a else (slotRef m a).p) + 24 +
+      32 * (endAddr m a - pos m a) < 2 ^ 62
 
 /-- Entry part: when `ctx.write` is 1, the addresses where the call or its children store
 8-byte words are multiples of 8: `slot.p` for a value not in place (its size header and,
@@ -109,12 +103,6 @@ theorem writeRegion_iff (m : Memory) (a : Args) : WriteRegion m a ↔
         ∀ w ∈ r.writes, ∀ k, k < w.2.size → valueRegion m a (addr (w.1 + k))) := by
   unfold WriteRegion; exact Iff.rfl
 
-theorem nodeBounds_iff (m : Memory) (a : Args) : NodeBounds m a ↔
-    (∀ j k, (D m a).node? j = some k → k.sszSize < 2 ^ 62) ∧
-    (∀ j k, (D m a).node? j = some k → k.kind = kindVector → k.length < 2 ^ 62) ∧
-    (∀ j k, (D m a).node? j = some k → k.valueFixed < 2 ^ 62) := by
-  unfold NodeBounds; exact Iff.rfl
-
 theorem writeOk_iff (m : Memory) (a : Args) : WriteOk m a ↔
     (writes m a = true → ∃ r, reference m a = .ok r ∧ r.next < 2 ^ 64 ∧
       (if (slotRef m a).form = formPlace then r.next ≤ next m a + a.room
@@ -122,10 +110,9 @@ theorem writeOk_iff (m : Memory) (a : Args) : WriteOk m a ↔
   unfold WriteOk; exact Iff.rfl
 
 theorem measureOk_iff (m : Memory) (a : Args) : MeasureOk m a ↔
-    (writes m a = false →
-      ((nodeOf m a).sszSize ≠ 0 → (slotRef m a).p + (nodeOf m a).memSize < 2 ^ 63) ∧
-      ((nodeOf m a).sszSize = 0 → (if (slotRef m a).form = formPlace then next m a else (slotRef m a).p) + 24 +
-        32 * (endAddr m a - pos m a) < 2 ^ 62)) := by
+    (writes m a = false → (nodeOf m a).sszSize = 0 →
+      (if (slotRef m a).form = formPlace then next m a else (slotRef m a).p) + 24 +
+        32 * (endAddr m a - pos m a) < 2 ^ 62) := by
   unfold MeasureOk; exact Iff.rfl
 
 theorem writeAligned_iff (m : Memory) (a : Args) : WriteAligned m a ↔
@@ -141,7 +128,8 @@ theorem writeAligned_iff (m : Memory) (a : Args) : WriteAligned m a ↔
 - `node` is a `TypeNode` of that descriptor.
 - `slot` names its value: `SSZ_FORM_PLACE`, or `SSZ_FORM_NESTED` or `SSZ_FORM_TOP`
   for a variable-size type.
-- `cursor` is a 16-byte `Cursor` apart from every input.
+- `cursor` is a 16-byte `Cursor` apart from every input; an empty encoding
+  (`ctx.end = cursor.pos`) has no byte to be apart from.
 - For a value in place of a variable-size type, its `PartRef` lies below the room at
   `cursor.next`: `slot.p + 16 ≤ cursor.next`, as every caller places it (a field's
   `PartRef` is in the fixed part, the parts follow it).
@@ -149,18 +137,11 @@ theorem writeAligned_iff (m : Memory) (a : Args) : WriteAligned m a ↔
   and from `cursor`, and holds every part the value adds (`WriteRegion`).
 - The node's type holds no `ByteVector` or `BitVector` of length 0: its EthLib type
   is well formed (`DescriptorValid` gives the rest of `wellFormed` for every node).
-- The encoding is shorter than 2^32 bytes: `ctx.end − cursor.pos < 2^32`.
-- The encoding lies below address 2^63: `ctx.end ≤ 2^63`.
-- Every node of the descriptor has `ssz_size` below 2^62, every `Vector` node has
-  `length` below 2^62, and every node has `value_fixed` below 2^62 (`NodeBounds`).
-- `slot.scope` is below 2^32, or is the node's `ssz_size` (as every caller passes it: the
-  whole encoding, an offset span, or a fixed-size child's `ssz_size`).
 - When `ctx.write` is 1, the reference accepts, and `cursor.next` after the call is below
   2^64 and within the room (`cursor.next + room` in place, `slot.p + room` otherwise)
-  (`WriteOk`).
-- When `ctx.write` is 0: for a fixed-size type `slot.p + mem_size < 2^63`; for a
-  variable-size type its value start (`cursor.next` in place, else `slot.p`) plus
-  `24 + 32 × (ctx.end − cursor.pos)` is below 2^62 (`MeasureOk`).
+  (`WriteOk`). `ssz_deserialize` runs the measure pass first and gives the measured room.
+- When `ctx.write` is 0, for a variable-size type its value start (`cursor.next` in place,
+  else `slot.p`) plus `24 + 32 × (ctx.end − cursor.pos)` is below 2^62 (`MeasureOk`).
 - The type of `node` has at most 12 levels of nested types (the builder's `levels`;
   serialization.md, Type `TypeDescriptor`).
 - When `ctx.write` is 1, a variable-size value starts at a multiple of 8: `slot.p` for
@@ -169,9 +150,13 @@ theorem writeAligned_iff (m : Memory) (a : Args) : WriteAligned m a ↔
 - For a value in place of a variable-size type, the base of its offset lies at or below its
   `PartRef`: `slot.b ≤ slot.p` (serialization.md, Type `Slot`: the `PartRef` is in-place
   storage inside the value at `b`), so `slot.b ≤ cursor.next`.
-- The descriptor ends below address 2^64: `desc + size < 2^64`.
 
-The five named parts are irreducible: a term whose type `whnf` reaches one of them stops
+Environment (docs/models, Assumptions; the OS establishes it, the L2 entries pass it
+down): no user address reaches 2^56, so
+- the encoding ends at or below address 2^56: `ctx.end ≤ 2^56`;
+- the descriptor ends below address 2^64: `desc + size < 2^64`.
+
+The four named parts are irreducible: a term whose type `whnf` reaches one of them stops
 there, instead of unfolding `reference` or the descriptor readers. -/
 def entry (m : Memory) (a : Args) : Prop :=
   let n := ((D m a).node? (nodeIndex m a)).getD default
@@ -181,13 +166,11 @@ def entry (m : Memory) (a : Args) : Prop :=
   ((slotRef m a).form = formPlace ∨
     (n.sszSize = 0 ∧ ((slotRef m a).form = formNested ∨ (slotRef m a).form = formTop))) ∧
   ApartFromShared m a.ctx a.desc a.cursor 16 ∧ Apart a.cursor 16 a.slot 32 ∧
-  Apart a.cursor 16 (pos m a) (endAddr m a - pos m a) ∧
+  (endAddr m a - pos m a = 0 ∨ Apart a.cursor 16 (pos m a) (endAddr m a - pos m a)) ∧
   ((slotRef m a).form = formPlace → n.sszSize = 0 → (slotRef m a).p + 16 ≤ next m a) ∧
   WriteRegion m a ∧
   (∃ d, (D m a).descOf (nodeIndex m a) = some d ∧ d.wellFormed = .ok ()) ∧
-  endAddr m a - pos m a < 2 ^ 32 ∧ endAddr m a ≤ 2 ^ 63 ∧
-  NodeBounds m a ∧
-  (scope m a < 2 ^ 32 ∨ scope m a = n.sszSize) ∧
+  endAddr m a ≤ 2 ^ 56 ∧
   WriteOk m a ∧ MeasureOk m a ∧
   ((Builder.info (D m a) (D m a).fuel (nodeIndex m a)).map (·.levels)).getD 0 ≤ Builder.maxLevels ∧
   WriteAligned m a ∧
@@ -214,13 +197,29 @@ on a refusal its v0.1.0 status, with `cursor` as it was (rollback). -/
       (writes m a = true → ∀ w ∈ r.writes, HoldsWritten m' w.1 w.2)
   | .error c => status = c
 
+/-- The frame of `ssz_decode_value` (x86-64: return address included). -/
+def dvFrame : Isa → Nat
+  | .x86_64 => 176
+  | .arm64 => 192
+  | .riscv64 => 192
+
+/-- 1 for a variable-size container in place (label 30 calls the same node again as a
+nested value), else 0. -/
+def extra (D : Descriptor) (i : Nat) (s : SlotRef) : Nat :=
+  if s.form = formPlace ∧ (nodeRec D i).sszSize = 0 ∧ (nodeRec D i).kind = kindContainer then 1 else 0
+
+/-- The frames of a call whose type has `l` levels of nested types: at most two calls for
+each level below the first, at least one, plus `e`. -/
+def frames (l e : Nat) : Nat := max (2 * l - 2) 1 + e
+
+/-- The levels of nested types of the call's node (the builder's `levels`). -/
+def levels (m : Memory) (a : Args) : Nat :=
+  ((Builder.info (D m a) (D m a).fuel (nodeIndex m a)).map (·.levels)).getD 0
+
 /-- Stack of `ssz_decode_value`, callees included (serialization.md, `ssz_decode_value`
-Limits): its own frame (176 bytes on x86-64, return address included; 192 bytes on ARM64
-and RISC-V) times at most two calls for each of at most 12 levels of nested types. -/
-def decodeStack : Isa → Nat
-  | .x86_64 => 2 * Builder.maxLevels * 176
-  | .arm64 => 2 * Builder.maxLevels * 192
-  | .riscv64 => 2 * Builder.maxLevels * 192
+Limits): its own frame times the frames of the call. -/
+def decodeStack (isa : Isa) (m : Memory) (a : Args) : Nat :=
+  frames (levels m a) (extra (D m a) (nodeIndex m a) (slotRef m a)) * dvFrame isa
 
 def spec : Spec Args where
   name := "ssz_decode_value"
@@ -232,7 +231,7 @@ def spec : Spec Args where
   sufficient := fun _ _ => True
   secret := fun _ _ _ => False
   callees := ["ssz_decode_value"]
-  stackBound isa _ _ := decodeStack isa
+  stackBound isa m a := decodeStack isa m a
 
 theorem reference_error_ne (m : Memory) (a : Args) (c : Nat) (h : reference m a = .error c) :
     c ≠ Status.BUFFER_TOO_SMALL := by

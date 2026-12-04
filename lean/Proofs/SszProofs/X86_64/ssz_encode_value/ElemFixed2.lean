@@ -24,29 +24,29 @@ theorem elem_iter (ih : IH stepB m a) {ee c A : Nat}
   have dsp := h.depth_sub 136 (by decide)
   set o := elemPre (D m a) (cw m a) ee A k .empty with ho
   -- 0x2ad: compare the count left with 0
-  have pA : PathOk e m a [(685, i685)] u := by
+  have pA : PathOk e m a [(727, i727)] u := by
     ev_path [hb.live, L.rip, hb.rsp, SP, h.text_of hb.mem, dsp, Ssz.X86_64.ssz_get_generalized_index.cmpMI_step]
     exact h.safe_frame false 40 8 (by decide)
-  obtain ⟨trA, qA⟩ := path_piece _ u l_e685 pA
-  set ua := runPath [(685, i685)] u with hua
+  obtain ⟨trA, qA⟩ := path_piece _ u l_e727 pA
+  set ua := runPath [(727, i727)] u with hua
   have cnt := h.local_read u.mem 40 (by decide)
   rw [L.cnt] at cnt
-  have fa : ua.rip = pcAt e.link 691 ∧ Cc.e.eval ua.flags = decide (nv (c - k) = 0#64) ∧ ua.mem = u.mem ∧
+  have fa : ua.rip = pcAt e.link 733 ∧ Cc.e.eval ua.flags = decide (nv (c - k) = 0#64) ∧ ua.mem = u.mem ∧
       ua.regs = u.regs ∧ ua.flags.df = false ∧ ua.ms = none := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
       ev_path [hua, hb.live, L.rip, hb.rsp, SP, cnt, Ssz.X86_64.ssz_get_generalized_index.cmpMI_step,
         ssz_get_generalized_index.e_sub, df_sub, hb.df]
   have hba : Base e m a ua := ⟨fa.2.2.2.2.2, fa.2.2.2.2.1, by rw [fa.2.2.2.1]; exact hb.rsp,
     by rw [fa.2.2.2.1]; exact hb.rbx, by rw [fa.2.2.2.1]; exact hb.r12, by rw [fa.2.2.2.1]; exact hb.r13,
-    by rw [fa.2.2.1]; exact hb.mem, by rw [fa.2.2.1]; exact hb.kind⟩
-  have pj := h.jcc_base hba 691 .e 0xb5 6 l_e691 878 (by decide) (by rw [ev_offset]; decide) fa.1
+    by rw [fa.2.2.1]; exact hb.mem, by rw [fa.2.2.1]; exact hb.kind, by rw [fa.2.2.1]; exact hb.saved⟩
+  have pj := h.jcc_base hba 733 .e 0xcc 6 l_e733 943 (by decide) (by rw [ev_offset]; decide) fa.1
   have ck : c - k < 2 ^ 64 := by rw [← L.cnt]; exact u64_lt _ _
   have hz : decide (nv (c - k) = 0#64) = false := by
     simp only [decide_eq_false_iff_not]; intro c0
     have := (nv_eq_iff (y := 0) (by omega) (by decide)).mp c0; omega
   rw [fa.2.1, hz] at pj
   simp only [Bool.false_eq_true, if_false] at pj
-  set ub := {ua with rip := pcAt e.link (691 + 6)} with hub
+  set ub := {ua with rip := pcAt e.link (733 + 6)} with hub
   have P48 : u.mem.readSize .q (nv (R e - 136 + 48)) = nv (A + k * (nodeRec (D m a) ee).memSize) := by
     rw [h.local_read u.mem 48 (by decide), L.ptr]
   have rbp0 := L.rbp
@@ -68,7 +68,7 @@ theorem elem_iter (ih : IH stepB m a) {ee c A : Nat}
   set M3 := ((u.mem.writeSize .q (nv (R e - 136)) (nv X)).writeSize .q (nv (R e - 136 + 8)) (nv X)).writeSize .q
     (nv (R e - 136 + 16)) 0#64 with hM3
   set uc := runPath pB ub with huc
-  have fc : uc.mem = M3 ∧ uc.rip = pcAt e.link 732 ∧ uc.ms = none ∧ uc.flags.df = false ∧
+  have fc : uc.mem = M3 ∧ uc.rip = pcAt e.link 774 ∧ uc.ms = none ∧ uc.flags.df = false ∧
       uc.regs.get .rsi = nv ((D m a).nodeAddr ee) ∧ uc.regs.get .rdi = nv a.ctx ∧ uc.regs.get .rdx = SP e ∧
       uc.regs.get .rcx = nv a.cursor ∧ uc.regs.get .rsp = SP e ∧ uc.regs.get .rbx = nv a.ctx ∧
       uc.regs.get .r12 = nv a.node ∧ uc.regs.get .r13 = nv a.cursor ∧ uc.regs.get .rbp = u.regs.get .rbp := by
@@ -80,7 +80,7 @@ theorem elem_iter (ih : IH stepB m a) {ee c A : Nat}
   obtain ⟨cb0, _, _, _, hroom0, _⟩ := Ssz.Proofs.Reference.CallSite.EncodeChild.child_walk h.entry pc0
   have olen : o.size ≤ encodedLength m a := by omega
   have r0 := h.rR
-  have atc : AtCall e m a uc 732 ee (elemSlot (D m a) ee A k) o (fun _ => False) := by
+  have atc : AtCall e m a uc 774 ee (elemSlot (D m a) ee A k) o (fun _ => False) := by
     refine ⟨⟨fc.2.2.1, fc.2.2.2.1, fc.2.2.2.2.2.2.2.2.1, fc.2.2.2.2.2.2.2.2.2.1, fc.2.2.2.2.2.2.2.2.2.2.1,
       fc.2.2.2.2.2.2.2.2.2.2.2.1, ?_, ?_⟩, fc.2.1, fc.2.2.2.2.1, fc.2.2.2.2.2.1, fc.2.2.2.2.2.2.1,
       fc.2.2.2.2.2.2.2.1, ?_, ?_, ?_, ?_⟩ <;> rw [fc.1]
@@ -99,7 +99,7 @@ theorem elem_iter (ih : IH stepB m a) {ee c A : Nat}
     · exact outH_of_out <| h.out_frameX (h.out_frameX (h.out_frameX L.out olen _ (by omega) (by omega) _) olen _ (by omega)
         (by omega) _) olen _ (by omega) (by omega) _
   obtain ⟨trD, f, kD, cb, qD, kle, hcb, h32, hwalk, hroom, hlvc, elen, aft⟩ :=
-    h.call_run ih (J := 732) (Or.inr (Or.inr (Or.inl rfl))) atc pc0
+    h.call_run ih (J := 774) (Or.inr (Or.inr (Or.inl rfl))) atc pc0
   have hN := h.allValid
   have hne : (D m a).NoEmptyVector := h.dv.2.2.2.2.2.2.2.2.2.2.2.1
   obtain ⟨nee, hnee⟩ := Ssz.Proofs.Reference.MerkleLinks.node_some _ ee hee
@@ -109,13 +109,13 @@ theorem elem_iter (ih : IH stepB m a) {ee c A : Nat}
   have kle' : kD ≤ SBF cb.size (lv m a - 1) := by
     refine Nat.le_trans kle ?_
     unfold stepB SBF; rw [elen]
-    have : lv (mcall e uc 732).read (cargs e m a ee) ≤ lv m a - 1 := by omega
+    have : lv (mcall e uc 774).read (cargs e m a ee) ≤ lv m a - 1 := by omega
     have := Nat.mul_le_mul_right cb.size (Nat.mul_le_mul_left 2 this)
     omega
   have hbf := aft.base
   have rbpf : f.regs.get .rbp = nv ((D m a).nodeAddr ee) := by
     rw [aft.saved .rbp (by simp [calleeSaved]), fc.2.2.2.2.2.2.2.2.2.2.2.2, rbp0]
-  have l48 : u64At f.mem.read (R e - 136 + 48) = X := by
+  have l56 : u64At f.mem.read (R e - 136 + 48) = X := by
     rw [aft.locals 48 (by omega), fc.1, hM3, ssz_child_level.u64_store_other _ _ _ (by omega) (by omega) (by omega) _,
       ssz_child_level.u64_store_other _ _ _ (by omega) (by omega) (by omega) _,
       ssz_child_level.u64_store_other _ _ _ (by omega) (by omega) (by omega) _, L.ptr]
@@ -124,7 +124,7 @@ theorem elem_iter (ih : IH stepB m a) {ee c A : Nat}
       ssz_child_level.u64_store_other _ _ _ (by omega) (by omega) (by omega) _,
       ssz_child_level.u64_store_other _ _ _ (by omega) (by omega) (by omega) _, L.cnt]
   have F48 := h.local_read f.mem 48 (by decide)
-  rw [l48] at F48
+  rw [l56] at F48
   have F40 := h.local_read f.mem 40 (by decide)
   rw [l40] at F40
   have MS := h.nodeJ_load hbf.mem hee 32 (by decide)
@@ -146,7 +146,7 @@ theorem elem_iter (ih : IH stepB m a) {ee c A : Nat}
       (nv (R e - 136 + 40)) = nv (c - k) := by
     rw [h.local_read _ 40 (by decide), h.local_other _ 48 40 (by omega) (by omega) (by omega), l40]
   set uC := runPath pC f with huC
-  have fC : uC.mem = MC ∧ uC.rip = pcAt e.link 751 ∧ uC.ms = none ∧ uC.flags.df = false ∧
+  have fC : uC.mem = MC ∧ uC.rip = pcAt e.link 802 ∧ uC.ms = none ∧ uC.flags.df = false ∧
       uC.regs.get .rsp = SP e ∧ uC.regs.get .rbx = nv a.ctx ∧ uC.regs.get .r12 = nv a.node ∧
       uC.regs.get .r13 = nv a.cursor ∧ uC.regs.get .rbp = nv ((D m a).nodeAddr ee) := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
@@ -156,8 +156,9 @@ theorem elem_iter (ih : IH stepB m a) {ee c A : Nat}
   have hbC : Base e m a uC := ⟨fC.2.2.1, fC.2.2.2.1, fC.2.2.2.2.1, fC.2.2.2.2.2.1, fC.2.2.2.2.2.2.1,
     fC.2.2.2.2.2.2.2.1, by rw [fC.1]; exact h.memOK_store (h.memOK_store hbf.mem 48 (by decide) _) 40 (by decide) _,
     by rw [fC.1, hMC, h.local_other _ 40 32 (by omega) (by omega) (by omega),
-      h.local_other _ 48 32 (by omega) (by omega) (by omega)]; exact hbf.kind⟩
-  have pE := h.jmp_base hbC 751 0xffffffffffffffbc 2 l_e751 685 (by decide) (by rw [ev_offset]; decide) fC.2.1
+      h.local_other _ 48 32 (by omega) (by omega) (by omega)]; exact hbf.kind, by rw [fC.1, hMC, h.local_other _ 40 72 (by omega) (by omega) (by omega),
+      h.local_other _ 48 72 (by omega) (by omega) (by omega)]; exact hbf.saved⟩
+  have pE := h.jmp_base hbC 802 0xffffffffffffffb3 2 l_e802 727 (by decide) (by rw [ev_offset]; decide) fC.2.1
   have succ : elemPre (D m a) (cw m a) ee A (k + 1) .empty = o ++ cb := by
     rw [h.elemPre_succ]; exact hwalk
   have mm : mem % 18446744073709551616 = mem := Nat.mod_eq_of_lt (by omega)

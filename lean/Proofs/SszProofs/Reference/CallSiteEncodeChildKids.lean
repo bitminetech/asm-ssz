@@ -2,13 +2,14 @@ import SszProofs.Reference.CallSiteEncodeChildRel
 import SszProofs.Reference.ChildFields
 
 /-!
-Call-site lemmas, part 7f: a child value that a reader reads is a child the reference
-encodes, and the walk at the parent's fuel appends exactly that encoding.
+Call-site lemmas, part 7f: a child value that a reader reads has the walk's bytes `cb`
+and the reference's verdict, and the walk at the parent's fuel appends exactly `cb`.
 
 `fuelC D` is the fuel of the recursive calls inside the top call (`valueFuel D` is
-`fuelC D + 1`). `ChildOk D m j t cb`: the reference encodes node `j` at slot `t` as `cb`,
-and the walk with `fuelC D` levels appends `cb` to any walk state. One lemma per slot
-form of a child:
+`fuelC D + 1`). `ChildOk D m j t cb ok`: the reference gives `verdict ok cb` (the bytes
+`cb`, or `RANGE`) for node `j` at slot `t`, the walk with `fuelC D` levels appends `cb`
+to any walk state, the walk with refusals gives `verdict ok` of the same bytes, and the
+walk's bytes at the contract's fuel are `cb`. One lemma per slot form of a child:
 - `fixed_kid`: in-place storage of a fixed-size type (`readFixed`);
 - `part_kid`: a `PartRef` of a variable-size type (`readPart`);
 - `nest_kid`: a nested value with a size header (`readVar`).
@@ -26,9 +27,11 @@ def fuelC (D : Descriptor) : Nat := 4 * D.nodesCount + 7
 
 theorem valueFuel_eq (D : Descriptor) : valueFuel D = fuelC D + 1 := rfl
 
-/-- The reference encodes the child as `cb`, and the walk at `fuelC` appends `cb`. -/
-def ChildOk (D : Descriptor) (m : Memory) (j : Nat) (t : SlotRef) (cb : ByteArray) : Prop :=
-  encodeValue D m j t = .ok cb ∧ ∀ o, encWalk D m (fuelC D) j t o = o ++ cb
+/-- The reference gives `verdict ok cb` for the child, the walk at `fuelC` appends `cb`,
+the walk with refusals gives the same verdict, and the contract's walk gives `cb`. -/
+def ChildOk (D : Descriptor) (m : Memory) (j : Nat) (t : SlotRef) (cb : ByteArray) (ok : Bool) : Prop :=
+  encodeValue D m j t = EncodeComposes.verdict ok cb ∧ (∀ o, encWalk D m (fuelC D) j t o = o ++ cb) ∧
+    (∀ o, encWalkC D m (fuelC D) j t o = EncodeComposes.verdict ok (o ++ cb)) ∧ encodeWalk D m j t = cb
 
 /-! ## The EthLib type at the contract fuel -/
 
@@ -113,12 +116,11 @@ theorem descOf_lift (D : Descriptor) (g j : Nat) (d : Desc) (hg : g ≤ D.fuel) 
   rw [show D.fuel = g + (D.fuel - g) by omega]
   exact key _
 
-theorem encode_of (D : Descriptor) (m : Memory) (j : Nat) (t : SlotRef) (dd : Desc) (x : Value) (cb : ByteArray)
-    (hd : D.descOf j = some dd) (hv : Contract.L0.slotValue D m j t = some x)
-    (hser : EthLib.Serialization.Ssz.serialize dd x = .ok cb) : encodeValue D m j t = .ok cb := by
+theorem encode_of (D : Descriptor) (m : Memory) (j : Nat) (t : SlotRef) (dd : Desc) (x : Value)
+    (hd : D.descOf j = some dd) (hv : Contract.L0.slotValue D m j t = some x) :
+    encodeValue D m j t = V010Encode.serialize dd x := by
   unfold encodeValue
-  rw [hd, hv]
-  exact (withCodes_ok _ _).mpr hser
+  rw [hd, hv]; rfl
 
 /-! ## The three slot forms -/
 
@@ -126,20 +128,26 @@ section
 variable {D : Descriptor} {m : Memory} (hN : AllValid D) (hne : D.NoEmptyVector)
 include hN hne
 
-theorem fixed_kid {r j p q g : Nat} {x : Value} {dd : Desc} {cb : ByteArray}
-    (hr : readFixed D m r j p = some x) (hrl : r ≤ fuelC D) (hd : D.desc g j = some dd) (hg : g ≤ D.fuel)
-    (hser : EthLib.Serialization.Ssz.serialize dd x = .ok cb) : ChildOk D m j ⟨p, q, formPlace⟩ cb := by
+/-- A fixed-size child in place: never refused. -/
+theorem fixed_kid {r j p q g : Nat} {x : Value} {dd : Desc}
+    (hr : readFixed D m r j p = some x) (hrl : r ≤ fuelC D) (hd : D.desc g j = some dd) (hg : g ≤ D.fuel) :
+    ∃ cb, ChildOk D m j ⟨p, q, formPlace⟩ cb true ∧ cb.size = (nodeRec D j).sszSize := by
   obtain ⟨c, hc, hcs⟩ := readFixed_node D m r j p x hr
   obtain ⟨hF, _⟩ := EncodeComposes.all_ok D m hN hne r
-  refine ⟨encode_of D m j _ dd x cb (descOf_lift D g j dd hg hd) ?_ hser,
-    fun o => ((hF j p x g dd hr hd).2 cb hser).2 (fuelC D) hrl q o⟩
+  obtain ⟨_, cb, hser, hsz, hw⟩ := hF j p x g dd hr hd
   have hl := ChildRead.fixed_lift D m r (valueFuel D) j p x (by rw [valueFuel_eq]; omega) hr
-  simp [Contract.L0.slotValue, hc, hcs, hl]
+  have hsv : Contract.L0.slotValue D m j ⟨p, q, formPlace⟩ = some x := by
+    simp [Contract.L0.slotValue, hc, hcs, hl]
+  refine ⟨cb, ⟨?_, fun o => (hw (fuelC D) hrl q o).1, fun o => (hw (fuelC D) hrl q o).2, ?_⟩, hsz⟩
+  · rw [encode_of D m j _ dd x (descOf_lift D g j dd hg hd) hsv, hser.1]
+  · have := (hw (valueFuel D) (by rw [valueFuel_eq]; omega) q .empty).1
+    rw [EncodeComposes.empty_append] at this
+    exact this
 
-theorem part_kid {r j p q g cap : Nat} {x : Value} {dd : Desc} {cb : ByteArray}
+theorem part_kid {r j p q g cap : Nat} {x : Value} {dd : Desc}
     (hr : readPart D m r j (q + partOffset m p) cap (partCount m p) = some x) (hrl : r ≤ fuelC D)
-    (hcap : cap ≤ 2 ^ 64 - (q + partOffset m p)) (hd : D.desc g j = some dd) (hg : g ≤ D.fuel)
-    (hser : EthLib.Serialization.Ssz.serialize dd x = .ok cb) : ChildOk D m j ⟨p, q, formPlace⟩ cb := by
+    (hcap : cap ≤ 2 ^ 64 - (q + partOffset m p)) (hd : D.desc g j = some dd) (hg : g ≤ D.fuel) :
+    ∃ cb ok, ChildOk D m j ⟨p, q, formPlace⟩ cb ok := by
   cases hc : D.node? j with
   | none =>
     cases r with
@@ -148,24 +156,41 @@ theorem part_kid {r j p q g cap : Nat} {x : Value} {dd : Desc} {cb : ByteArray}
   | some c =>
   obtain ⟨hcs, _⟩ := ChildFields.part_kind D m r j _ cap _ x c hc hr
   obtain ⟨_, hP, _⟩ := EncodeComposes.all_ok D m hN hne r
-  refine ⟨encode_of D m j _ dd x cb (descOf_lift D g j dd hg hd) ?_ hser, fun o => ?_⟩
-  · have hl := ChildRead.part_lift D m r (valueFuel D) j _ cap (2 ^ 64 - (q + partOffset m p)) _ x
-      (by rw [valueFuel_eq]; omega) hcap hr
+  obtain ⟨_, cb, ok, hser, _, hw⟩ := hP j _ cap _ x g dd hr hd
+  have hl := ChildRead.part_lift D m r (valueFuel D) j _ cap (2 ^ 64 - (q + partOffset m p)) _ x
+    (by rw [valueFuel_eq]; omega) hcap hr
+  have hsv : Contract.L0.slotValue D m j ⟨p, q, formPlace⟩ = some x := by
     simp [Contract.L0.slotValue, hc, hcs, hl]
-  · have hf : fuelC D = (fuelC D - 1) + 1 := by unfold fuelC; omega
-    rw [hf, EncodeComposes.walk_place_part D m (fuelC D - 1) j p q o (by rw [EncodeComposes.nodeRec_of hc]; exact hcs)]
-    exact (hP j _ cap _ x g dd hr hd).2 cb hser (fuelC D - 1) (by omega) p q o rfl rfl
+  have hcs' : (nodeRec D j).sszSize = 0 := by rw [EncodeComposes.nodeRec_of hc]; exact hcs
+  have hf : fuelC D = (fuelC D - 1) + 1 := by unfold fuelC; omega
+  refine ⟨cb, ok, ?_, fun o => ?_, fun o => ?_, ?_⟩
+  · rw [encode_of D m j _ dd x (descOf_lift D g j dd hg hd) hsv, hser.1]
+  · rw [hf, EncodeComposes.walk_place_part D m (fuelC D - 1) j p q o hcs']
+    exact (hw (fuelC D - 1) (by omega) p q o rfl rfl).1
+  · rw [hf, EncodeComposes.walkC_place_part D m (fuelC D - 1) j p q o hcs']
+    exact (hw (fuelC D - 1) (by omega) p q o rfl rfl).2
+  · unfold encodeWalk
+    rw [valueFuel_eq, EncodeComposes.walk_place_part D m (fuelC D) j p q _ hcs']
+    have := (hw (fuelC D) (by omega) p q .empty rfl rfl).1
+    rw [EncodeComposes.empty_append] at this
+    exact this
 
-theorem nest_kid {r j p g : Nat} {c : TypeNode} {x : Value} {dd : Desc} {cb : ByteArray}
+theorem nest_kid {r j p g : Nat} {c : TypeNode} {x : Value} {dd : Desc}
     (hc : D.node? j = some c) (hcs : c.sszSize = 0) (hvf : c.valueFixed ≤ u64At m p)
-    (hr : readVar D m r j p (u64At m p) = some x) (hrl : r ≤ fuelC D) (hd : D.desc g j = some dd) (hg : g ≤ D.fuel)
-    (hser : EthLib.Serialization.Ssz.serialize dd x = .ok cb) : ChildOk D m j ⟨p, p, formNested⟩ cb := by
+    (hr : readVar D m r j p (u64At m p) = some x) (hrl : r ≤ fuelC D) (hd : D.desc g j = some dd) (hg : g ≤ D.fuel) :
+    ∃ cb ok, ChildOk D m j ⟨p, p, formNested⟩ cb ok := by
   obtain ⟨_, _, hV, _⟩ := EncodeComposes.all_ok D m hN hne r
-  refine ⟨encode_of D m j _ dd x cb (descOf_lift D g j dd hg hd) ?_ hser,
-    fun o => (hV j p _ x g dd hr hd).2 cb hser (fuelC D) hrl p formNested o (by decide)⟩
+  obtain ⟨_, cb, ok, hser, _, hw⟩ := hV j p _ x g dd hr hd
   have hl := ChildRead.var_lift D m r (valueFuel D) j p _ x (by rw [valueFuel_eq]; omega) hr
   have hne' : formNested ≠ formPlace := by decide
-  simp [Contract.L0.slotValue, hc, hcs, hvf, hl, hne']
+  have hsv : Contract.L0.slotValue D m j ⟨p, p, formNested⟩ = some x := by
+    simp [Contract.L0.slotValue, hc, hcs, hvf, hl, hne']
+  refine ⟨cb, ok, ?_, fun o => (hw (fuelC D) hrl p formNested o (by decide)).1,
+    fun o => (hw (fuelC D) hrl p formNested o (by decide)).2, ?_⟩
+  · rw [encode_of D m j _ dd x (descOf_lift D g j dd hg hd) hsv, hser.1]
+  · have := (hw (valueFuel D) (by rw [valueFuel_eq]; omega) p formNested .empty (by decide)).1
+    rw [EncodeComposes.empty_append] at this
+    exact this
 
 end
 

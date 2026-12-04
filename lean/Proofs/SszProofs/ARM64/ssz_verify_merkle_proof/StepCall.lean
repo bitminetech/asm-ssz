@@ -3,7 +3,7 @@ import SszProofs.ARM64.Bridge
 import SszReference.Reference.HashPair
 
 /-!
-The call of `crypto_sha256` at offset 8204 of `ssz_verify_merkle_proof`: the
+The call of `crypto_sha256` at offset 3500 of `ssz_verify_merkle_proof`: the
 relocated BL and the traced callee through asm-crypto's checked theorem
 (`sha_seg_keep`). The input is the 88-byte `ByteList` at `frameOf S + 96`
 (64 bytes at `frameOf S + 120`), the digest goes to the node at
@@ -64,14 +64,14 @@ theorem frame_aligned {S : BitVec 64} (al : S.toNat % 16 = 0) (room : 640 ≤ S.
 
 /-! ## The call -/
 
-/-- The checked footprint of the call at 8204. -/
+/-- The checked footprint of the call at 3500. -/
 def callFoot (sha fp : BitVec 64) : List DataAccess :=
   [⟨false, fp + BitVec.ofNat 64 96, 24⟩, ⟨false, fp + BitVec.ofNat 64 96 + 24#64, 64⟩, ⟨false, sha, 896⟩,
    ⟨false, fp - 416#64, 416⟩, ⟨true, fp - 416#64, 416⟩, ⟨true, fp + BitVec.ofNat 64 184, 32⟩]
 
-/-- The event of the BL at 8204. -/
+/-- The event of the BL at 3500. -/
 def callEv (base sha S : BitVec 64) : Event :=
-  ⟨base + BitVec.ofNat 64 8204, frameOf S - 416#64, callFoot sha (frameOf S), some sha⟩
+  ⟨base + BitVec.ofNat 64 3500, frameOf S - 416#64, callFoot sha (frameOf S), some sha⟩
 
 /-- The 88-byte message at the call: header 88, 24, 64 and the 64 bytes at `fp + 120`. -/
 def callMsg (mem : Arm64.Memory) (fp : BitVec 64) : Crypto.Reference.ByteList :=
@@ -100,7 +100,7 @@ theorem digest_bytes (mem : Arm64.Memory) (a : BitVec 64) (msg : Crypto.Referenc
     exact e
 
 theorem step_call {t : State} (F : Frame sha s) (c : Ctx base sha s W t)
-    (pc : t.pc = base + BitVec.ofNat 64 8204)
+    (pc : t.pc = base + BitVec.ofNat 64 3500)
     (x0 : t.readReg64 (x 0) = frameOf s.sp + BitVec.ofNat 64 96)
     (x1 : t.readReg64 (x 1) = frameOf s.sp + BitVec.ofNat 64 184)
     (h0 : t.mem.read64 (frameOf s.sp + BitVec.ofNat 64 96) = 88#64)
@@ -108,7 +108,7 @@ theorem step_call {t : State} (F : Frame sha s) (c : Ctx base sha s W t)
     (h16 : t.mem.read64 (frameOf s.sp + BitVec.ofNat 64 96 + 16#64) = 64#64) :
     ∃ u evs, Seg base sha ret t u (callEv base sha s.sp :: evs) ∧ evs.length = 6264 ∧
       (∀ ev ∈ evs, (ev.pc - sha).toNat < 896) ∧ Ctx base sha s W u ∧
-      u.pc = base + BitVec.ofNat 64 8208 ∧
+      u.pc = base + BitVec.ofNat 64 3504 ∧
       (∀ j : BitVec 5, 18 ≤ j.toNat → j ≠ 30#5 → u.readReg64 (.gpr j) = t.readReg64 (.gpr j)) ∧
       memBytes u.mem (frameOf s.sp + BitVec.ofNat 64 184) 32 =
         EthLib.Cryptography.Hash.Sha256.hash (memBytes t.mem (frameOf s.sp + BitVec.ofNat 64 120) 64) ∧
@@ -121,11 +121,11 @@ theorem step_call {t : State} (F : Frame sha s) (c : Ctx base sha s W t)
   have o184 := frame_off_toNat room 184 (by omega)
   have lowN := below_toNat room
   -- the BL
-  have reach := c.linked.reach ⟨8204, "crypto_sha256"⟩ (by decide)
+  have reach := c.linked.reach ⟨3500, "crypto_sha256"⟩ (by decide)
   let t1 := (program base sha).evalInst (.bl (sha - t.pc)) t
   have fetched : (program base sha).fetchMem t.mem t.pc = some (.bl (sha - t.pc)) := by
     rw [pc]
-    exact loaded_fetch_of_fetch c.linked.library (fetch_call base sha 8204 (by decide) (by decide) call_site reach)
+    exact loaded_fetch_of_fetch c.linked.library (fetch_call base sha 3500 (by decide) (by decide) call_site reach)
   have e1 : t1 = (t.writeReg64 (.gpr 30#5) (t.pc + 4#64)).setPC (t.pc + (sha - t.pc)) := exec_bl _ _ _
   have mem1 : t1.mem = t.mem := by rw [e1, setPC_mem, mem_writeReg64]
   have sp1 : t1.sp = frameOf s.sp := by rw [e1, setPC_sp, sp_writeReg64_gpr, c.sp]
@@ -133,7 +133,7 @@ theorem step_call {t : State} (F : Frame sha s) (c : Ctx base sha s W t)
   have st1 : t1.status = .Running := by rw [e1, setPC_status, status_writeReg64, c.running]
   have regs1 : ∀ j : BitVec 5, j ≠ 30#5 → t1.readReg64 (.gpr j) = t.readReg64 (.gpr j) := by
     intro j h; rw [e1, setPC_read, read_write_ne _ _ _ _ (by decide) h]
-  have x30_1 : t1.readReg64 (.gpr 30#5) = base + BitVec.ofNat 64 8208 := by
+  have x30_1 : t1.readReg64 (.gpr 30#5) = base + BitVec.ofNat 64 3504 := by
     rw [e1, setPC_read, read_write_eq _ _ _ (by decide), pc, pc_next]
   have x0_1 : t1.readReg64 .x0 = frameOf s.sp + BitVec.ofNat 64 96 := by
     rw [show (Reg.x0 : Reg) = .gpr 0#5 from rfl, regs1 _ (by decide)]; exact x0

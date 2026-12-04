@@ -3,11 +3,11 @@ import SszProofs.ARM64.ssz_decode_value.LeafA3
 import SszProofs.Reference.DecodeRequests
 
 /-!
-Group (e), the `WRITE_PARTREF` macro with any count register (2864, 2980 with `xzr`, 3212),
+Group (e), the `WRITE_PARTREF` macro with any count register (6572, 6688 with `xzr`, 6920),
 and its effect on the walk state.
 
 The macro proof follows group B's `partref_dec` (PathB1.lean), with the count register any
-`Reg` (2996 stores `xzr`); the names here carry the prefix `pe_` so that both files can be
+`Reg` (6704 stores `xzr`); the names here carry the prefix `pe_` so that both files can be
 imported together.
 
 - `PECode c rc rn`: the five words at `c` (part address X`rc`, count `rn`).
@@ -76,16 +76,16 @@ theorem pe_pr_size (o c : Nat) : (partRefBytes o c).size = 16 := by
 
 /-- The five words of `WRITE_PARTREF` at `c`: part address X`rc`, count `rn`. -/
 structure PECode (c : Nat) (rc : BitVec 5) (rn : Reg) : Prop where
-  plain : 1504 ≤ c ∧ c + 20 ≤ 3540 ∧ c % 4 = 0
+  plain : 5200 ≤ c ∧ c + 20 ≤ 7248 ∧ c % 4 = 0
   w0 : instrAt c = some (.ldr .W64 .X64 false (.gpr 16#5) (.Offset (.gpr 19#5) 16#64))
   w1 : instrAt (c + 4) = some (.cbz .W64 false (.gpr 16#5) 16#64)
   w2 : instrAt (c + 8) = some (.addSubShift .W64 .SUB (.gpr 16#5) (.gpr rc) (.gpr 23#5) .LSL 0)
   w3 : instrAt (c + 12) = some (.str .X64 (.gpr 16#5) (.Offset (.gpr 22#5) 0#64))
   w4 : instrAt (c + 16) = some (.str .X64 rn (.Offset (.gpr 22#5) 8#64))
 
-theorem peCode2864 : PECode 2864 28#5 (.gpr 27#5) := ⟨by decide, i2864, i2868, i2872, i2876, i2880⟩
-theorem peCode2980 : PECode 2980 28#5 .xzr := ⟨by decide, i2980, i2984, i2988, i2992, i2996⟩
-theorem peCode3212 : PECode 3212 28#5 (.gpr 27#5) := ⟨by decide, i3212, i3216, i3220, i3224, i3228⟩
+theorem peCode6572 : PECode 6572 28#5 (.gpr 27#5) := ⟨by decide, i6572, i6576, i6580, i6584, i6588⟩
+theorem peCode6688 : PECode 6688 28#5 .xzr := ⟨by decide, i6688, i6692, i6696, i6700, i6704⟩
+theorem peCode6920 : PECode 6920 28#5 (.gpr 27#5) := ⟨by decide, i6920, i6924, i6928, i6932, i6936⟩
 
 theorem pe_plain {c d : Nat} {rc : BitVec 5} {rn : Reg} (cc : PECode c rc rn) (hd : d ≤ 16) (h4 : d % 4 = 0) :
     Plain (c + d) :=

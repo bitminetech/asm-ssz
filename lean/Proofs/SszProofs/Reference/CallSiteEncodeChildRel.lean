@@ -1,4 +1,5 @@
 import SszProofs.Reference.EncodeComposes
+import SszProofs.Reference.EncodeWalkCheck
 
 /-!
 Call-site lemmas, part 7e: the recursive calls of the encode walk, named.
@@ -372,6 +373,171 @@ theorem call_after (hc : ∀ j t o, o.size ≤ (child j t o).size) {i : Nat} {s 
     · unfold varStep; split
       · exact Nat.le_trans (patch_size _ _ _) (hc _ _ _)
       · exact Nat.le_refl _
+
+/-! ## The call sites of an accepted call -/
+
+section
+variable {childC : EncChildC}
+
+theorem partC_elems {n : TypeNode} {r b e c a : Nat} (h : partBody m n r b = .elems e c a) (out : ByteArray) :
+    encPartC D m childC n r b out = encElemsC D m childC e c a out := by
+  unfold partBody at h
+  by_cases h1 : n.kind = kindContainer
+  · rw [if_pos h1] at h; cases h
+  rw [if_neg h1] at h
+  by_cases h4 : n.kind = kindByteList
+  · rw [if_pos h4] at h; cases h
+  rw [if_neg h4] at h
+  by_cases h6 : n.kind = kindBitList
+  · rw [if_pos h6] at h; cases h
+  rw [if_neg h6] at h
+  cases h
+  simp only [encPartC, h1, h4, h6, if_false]
+
+theorem partC_fields {n : TypeNode} {r b v : Nat} (h : partBody m n r b = .fields v) (out : ByteArray) :
+    encPartC D m childC n r b out = encFieldsC D childC n v out := by
+  unfold partBody at h
+  by_cases h1 : n.kind = kindContainer
+  · rw [if_pos h1] at h; cases h
+    simp only [encPartC, h1, if_true]
+  rw [if_neg h1] at h
+  by_cases h4 : n.kind = kindByteList
+  · rw [if_pos h4] at h; cases h
+  rw [if_neg h4] at h
+  by_cases h6 : n.kind = kindBitList
+  · rw [if_pos h6] at h; cases h
+  rw [if_neg h6] at h
+  cases h
+
+theorem stepC_elems {i : Nat} {s : SlotRef} {e c a : Nat} (h : encBody D m i s = .elems e c a) (out : ByteArray) :
+    encStepC D m childC i s out = encElemsC D m childC e c a out := by
+  unfold encBody at h
+  by_cases hf : s.form ≠ formPlace
+  · rw [if_pos hf] at h
+    by_cases hk : (nodeRec D i).kind = kindContainer
+    · rw [if_pos hk] at h; cases h
+    rw [if_neg hk] at h
+    rw [← partC_elems h out]
+    simp [encStepC, hf, hk]
+  rw [if_neg hf] at h
+  have hf' : s.form = formPlace := Decidable.of_not_not hf
+  by_cases hs : (nodeRec D i).sszSize = 0
+  · rw [if_pos hs] at h
+    rw [← partC_elems h out]
+    simp [encStepC, hf', hs]
+  rw [if_neg hs] at h
+  by_cases hk : (nodeRec D i).kind = kindContainer
+  · rw [if_pos hk] at h; cases h
+  rw [if_neg hk] at h
+  by_cases hv : (nodeRec D i).kind = kindVector
+  · rw [if_pos hv] at h; cases h
+    have h2 : (kindVector = kindContainer) ↔ False := by decide
+    simp [encStepC, hf', hs, hv, h2]
+  · rw [if_neg hv] at h; cases h
+
+theorem stepC_fields {i : Nat} {s : SlotRef} {v : Nat} (h : encBody D m i s = .fields v) (out : ByteArray) :
+    encStepC D m childC i s out = encFieldsC D childC (nodeRec D i) v out := by
+  unfold encBody at h
+  by_cases hf : s.form ≠ formPlace
+  · rw [if_pos hf] at h
+    by_cases hk : (nodeRec D i).kind = kindContainer
+    · rw [if_pos hk] at h; cases h
+      simp [encStepC, hf, hk]
+    rw [if_neg hk] at h
+    rw [← partC_fields h out]
+    simp [encStepC, hf, hk]
+  rw [if_neg hf] at h
+  have hf' : s.form = formPlace := Decidable.of_not_not hf
+  by_cases hs : (nodeRec D i).sszSize = 0
+  · rw [if_pos hs] at h
+    rw [← partC_fields h out]
+    simp [encStepC, hf', hs]
+  rw [if_neg hs] at h
+  by_cases hk : (nodeRec D i).kind = kindContainer
+  · rw [if_pos hk] at h; cases h
+    simp [encStepC, hf', hs, hk]
+  rw [if_neg hk] at h
+  by_cases hv : (nodeRec D i).kind = kindVector
+  · rw [if_pos hv] at h; cases h
+  · rw [if_neg hv] at h; cases h
+
+/-- In an accepted call with refusals whose accepted recursive calls give the bytes of
+`child`, every recursive call is made at its walk state `pre` and is accepted. -/
+theorem callC_ok (hag : ∀ j t o r, childC j t o = .ok r → r = child j t o) {i : Nat} {s : SlotRef}
+    {out : ByteArray} {j : Nat} {t : SlotRef} {pre : ByteArray} (h : EncCall D m child i s out j t pre)
+    {r : ByteArray} (hr : encStepC D m childC i s out = .ok r) : ∃ r', childC j t pre = .ok r' := by
+  cases h with
+  | elemFixed hb hs hbk hk =>
+    rename_i c a k
+    rw [stepC_elems hb] at hr
+    simp only [encElemsC, hs, hbk, ne_eq, not_false_eq_true, if_true, if_false] at hr
+    have := EncodeWalk.foldlM_prefix (elemStep D child j a) _ (fun o x o' ho => hag _ _ _ _ ho) _ _ _ hr k
+      (by rw [List.length_range]; exact hk)
+    simp only [List.getElem_range, List.take_range, Nat.min_eq_left (Nat.le_of_lt hk)] at this
+    exact this
+  | elemVar hb hs hk =>
+    rename_i c a k
+    rw [stepC_elems hb] at hr
+    simp only [encElemsC, hs, ne_eq, not_true_eq_false, if_false] at hr
+    have := EncodeWalk.foldlM_prefix (nestStep m child j a out.size) _ (fun o x o' ho => by
+      split at ho
+      · exact hag _ _ _ _ ho
+      · cases ho) _ _ _ hr k (by rw [List.length_range]; exact hk)
+    simp only [List.getElem_range, List.take_range, Nat.min_eq_left (Nat.le_of_lt hk)] at this
+    obtain ⟨o', ho'⟩ := this
+    split at ho'
+    · exact ⟨o', ho'⟩
+    · cases ho'
+  | fieldFixed hb hk hv =>
+    rename_i v k
+    rw [stepC_fields hb] at hr
+    unfold encFieldsC at hr
+    dsimp only at hr
+    split at hr
+    · cases hr
+    · rename_i o1 h1
+      unfold encFixedPassC at h1
+      have := EncodeWalk.foldlM_prefix (fixedStep child v) _ (fun o x o' ho => by
+        unfold fixedStep
+        by_cases hx : fieldVariable x = true
+        · rw [if_pos hx] at ho ⊢; simp only [Except.ok.injEq] at ho; exact ho.symm
+        · rw [if_neg hx] at ho ⊢; exact hag _ _ _ _ ho) _ _ _ h1 k hk
+      rw [if_neg (by rw [hv]; decide)] at this
+      exact this
+  | fieldVar hb hk hv =>
+    rename_i v k
+    rw [stepC_fields hb] at hr
+    unfold encFieldsC at hr
+    dsimp only at hr
+    split at hr
+    · cases hr
+    · rename_i o1 h1
+      have e1 : o1 = encFixedPass child v (fieldRecs D (nodeRec D i)) out := by
+        unfold encFixedPassC at h1
+        unfold encFixedPass
+        refine EncodeWalk.foldlM_ok_eq _ _ (fun o x o' ho => ?_) _ _ _ h1
+        by_cases hx : fieldVariable x = true
+        · rw [if_pos hx] at ho ⊢; simp only [Except.ok.injEq] at ho; exact ho.symm
+        · rw [if_neg hx] at ho ⊢; exact hag _ _ _ _ ho
+      rw [e1] at hr
+      unfold encVarPassC at hr
+      have := EncodeWalk.foldlM_prefix (varStep child v out.size) _ (fun o x o' ho => by
+        unfold varStep
+        by_cases hx : fieldVariable x = true
+        · rw [if_pos hx] at ho ⊢
+          split at ho
+          · exact hag _ _ _ _ ho
+          · cases ho
+        · rw [if_neg hx] at ho ⊢; simp only [Except.ok.injEq] at ho; exact ho.symm) _ _ _ hr k hk
+      rw [if_pos hv] at this
+      obtain ⟨o', ho'⟩ := this
+      split at ho'
+      · unfold varPre varBefore
+        rw [List.getElem?_eq_getElem hk, Option.getD_some]
+        exact ⟨o', ho'⟩
+      · cases ho'
+
+end
 
 end
 

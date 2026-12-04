@@ -35,7 +35,7 @@ def view1 (C : Call) : V := fun e _ => regsOf
 
 def mem0 : Mp := fun e _ mem => mem = e.cpu.mem
 
-theorem listed_enter : ∀ k, k < 11 → localAt (0 + 2 + 2 * k) =
+theorem listed_enter : ∀ k, k < 11 → localAt (0xc50 + 2 + 2 * k) =
     some (.base (.scalar ⟨.store .double (savedReg k) 2 (BitVec.ofNat 64 (144 - 96 + 8 * k)), 2⟩)) := by
   intro k hk
   match k, hk with
@@ -51,7 +51,7 @@ theorem listed_enter : ∀ k, k < 11 → localAt (0 + 2 + 2 * k) =
   | 9, _ => exact at_14
   | 10, _ => exact at_16
 
-theorem span_ge : 0x400 ≤ imageSpan := by
+theorem span_ge : 0x1100 ≤ imageSpan := by
   unfold imageSpan Image.shaOffset; omega
 
 section
@@ -63,7 +63,7 @@ theorem Good.big : 144 ≤ C.sp.toNat ∧ C.sp.toNat % 16 = 0 := by
   rw [g.sp] at h1 h2; exact ⟨by omega, h2⟩
 
 /-- The invariant right after ENTER. -/
-theorem inv_enter : Inv C e m' .empty (fun _ => False) (writes e.cpu.mem (enterWrites e.cpu)) := by
+theorem inv_enter : InvE C e m' .empty (fun _ => False) (writes e.cpu.mem (enterWrites e.cpu)) := by
   have big := g.big
   have hsp := g.sp
   have hB := g.hB
@@ -86,8 +86,8 @@ end
 
 /-- ENTER 48. -/
 theorem enterG (C : Call) :
-    RunG C 0 (view0 C) mem0 0x18 (view1 C) (fun e m' => Inv C e m' .empty (fun _ => False)) 12 := by
-  refine RunG.ofRun (A := enterAcc C.base 0 C.sp) (fun e m' g => ⟨?_, ?_⟩) (le_refl _)
+    RunG C 0xc50 (view0 C) mem0 0xc68 (view1 C) (fun e m' => InvE C e m' .empty (fun _ => False)) 12 := by
+  refine RunG.ofRun (A := enterAcc C.base 0xc50 C.sp) (fun e m' g => ⟨?_, ?_⟩) (le_refl _)
   · intro pl s st
     have big := g.big
     have s2 : s.reg 2 = C.sp := st.known 2 _ rfl
@@ -116,7 +116,7 @@ theorem enterG (C : Call) :
       have hB := g.hB
       refine (g.adm.stackPerm _ ?_).2
       unfold Machine.stack; rw [s2, g.sp]; generalize C.sp = sp at *; bv_omega
-    obtain ⟨t, sg, pt, t2, tx, tm⟩ := Ssz.RISCV64.FrameMacros.enter (F := 144) 0 pl st.auth st.pc
+    obtain ⟨t, sg, pt, t2, tx, tm⟩ := Ssz.RISCV64.FrameMacros.enter (F := 144) 0xc50 pl st.auth st.pc
       (by have := span_ge; omega) (by decide) (by decide) (by decide) (by rw [s2]; omega) (by rw [s2]; exact big.2)
       at_0 listed_enter canW
     rw [s2] at sg
@@ -130,7 +130,7 @@ theorem enterG (C : Call) :
       · subst x2; simp at hx'; rw [t2, s2, ← hx']; rfl
       · rw [Function.update_of_ne x2] at hx'
         rw [tx x x2]; exact st.known x v hx'
-    · show Inv C e m' _ _ _
+    · show InvE C e m' _ _ _
       rw [tm, st.mem, hW]; exact inv_enter g
   · intro x hx
     simp only [enterAcc, List.mem_cons, List.mem_flatMap, List.mem_range'_1] at hx

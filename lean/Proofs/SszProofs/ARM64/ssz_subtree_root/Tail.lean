@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_subtree_root.Start
 
 /-!
-The end of `ssz_subtree_root`: `mov x0, #0` (6376), LEAVE and RET (6380), the
+The end of `ssz_subtree_root`: `mov x0, #0` (1672), LEAVE and RET (1676), the
 guarantees of those events, and `EqualAt` from one known run (`sub_finish`).
 -/
 
@@ -17,14 +17,14 @@ section
 variable {e : Env} {m : Bytes} {a : SubtreeRoot.Args}
 
 /-- The events of the end. -/
-def tailTr (base S : BitVec 64) : List Event := pev base 6376 S :: leaveTrace base 6380 S 128
+def tailTr (base S : BitVec 64) : List Event := pev base 1672 S :: leaveTrace base 1676 S 128
 
 theorem tail (he : SubtreeRoot.entry m a) (A : Adm e m a) {f : State}
-    (c : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) f) (pc : f.pc = e.base + BitVec.ofNat 64 6376) :
+    (c : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) f) (pc : f.pc = e.base + BitVec.ofNat 64 1672) :
     ∃ fin, Walk e.base e.sha (e.state.readReg64 (x 30)) f fin (tailTr e.base (S0 e.state)) ∧
       fin.mem = f.mem ∧ Returned e fin ∧ fin.readReg64 (x 0) = 0#64 := by
   have r := room he A
-  obtain ⟨f1, s1, c1, r1⟩ := step_movz (ret := e.state.readReg64 (x 30)) c pc (by decide) i6376 (by decide)
+  obtain ⟨f1, s1, c1, r1⟩ := step_movz (ret := e.state.readReg64 (x 30)) c pc (by decide) i1672 (by decide)
     (by decide)
   obtain ⟨w, spF, regsF, r18, r0, memF⟩ := leave_ctx leave_code c1 r1.pc (S0_aligned A.spAligned r.1)
     (frame_notW he A (fun p hp => notStack A (Or.inr hp)) (Bnd m a))

@@ -18,7 +18,7 @@ include h
 set_option maxHeartbeats 8000000 in
 /-- 360 to 380: the next entry. -/
 theorem c_next (rs : RegionOffStack e m a) (F : CFacts m a) {s : Cpu} {k : Nat} {st'' : DState}
-    (hc : Core e m a s) (pc : s.rip = pcOf dv e.link 360) (cur : CurAt e m a s st'')
+    (hc : Core e m a s) (pc : s.rip = pcOf dv e.link 366) (cur : CurAt e m a s st'')
     (r15 : s.regs.get .r15 = nv (slotRef m a).b) (hk : k < (nd m a).length)
     (l48 : s.mem.readSize .q (nv (rE e - 168 + 0x48)) = nv ((D m a).nodeAddr (nd m a).element))
     (l50 : s.mem.readSize .q (nv (rE e - 168 + 0x50)) = nv ((nd m a).length - k))
@@ -34,17 +34,17 @@ theorem c_next (rs : RegionOffStack e m a) (F : CFacts m a) {s : Cpu} {k : Nat} 
   have hlen64 : (nd m a).length < 2 ^ 64 := by have := F.lenlt; omega
   -- 360: rsi := [SP + 0x48]
   have st1 := movLoad_step s live .rsi .rsp 0x48#64 5
-  have p1 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 360 i360 i360_l s pc
+  have p1 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 366 i366 i366_l s pc
     live text rfl rfl (by
-      rw [show accessOf i360 s = _ from accessOf_load s 5 .rsi .rsp 0x48#64]
+      rw [show accessOf i366 s = _ from accessOf_load s 5 .rsi .rsp 0x48#64]
       intro acc hacc j hj
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hacc
       subst hacc
       left; rw [rsp]; exact h.stack_local 0x48 (by omega) j hj)
     (by rw [rsp]; exact ds)
-  generalize hs1 : X86.step i360 s = s1 at p1 st1
+  generalize hs1 : X86.step i366 s = s1 at p1 st1
   have l1 : s1.ms = none := by rw [st1]; exact live
-  have rp1 : s1.rip = pcOf dv e.link 365 := by rw [st1]; show s.rip + _ = _; rw [pc, pcOf_next]
+  have rp1 : s1.rip = pcOf dv e.link 371 := by rw [st1]; show s.rip + _ = _; rw [pc, pcOf_next]
   have m1 : s1.mem = s.mem := by rw [st1]
   have g1 : ∀ g, g ≠ .rsi → s1.regs.get g = s.regs.get g := by
     intro g hg; rw [st1]; simp [Regs.get_set_ne _ _ _ _ (Ne.symm hg)]
@@ -53,9 +53,9 @@ theorem c_next (rs : RegionOffStack e m a) (F : CFacts m a) {s : Cpu} {k : Nat} 
   have sp1 : s1.regs.get .rsp = SP e := by rw [g1 .rsp (by decide)]; exact rsp
   -- 365: rax := element.mem_size
   have st2 := movLoad_step s1 l1 .rax .rsi 0x20#64 4
-  have p2 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 365 i365 i365_l s1 rp1
+  have p2 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 371 i371 i371_l s1 rp1
     l1 (by rw [m1]; exact text) rfl rfl (by
-      rw [show accessOf i365 s1 = _ from accessOf_load s1 4 .rax .rsi 0x20#64]
+      rw [show accessOf i371 s1 = _ from accessOf_load s1 4 .rax .rsi 0x20#64]
       intro acc hacc j hj
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hacc
       subst hacc
@@ -64,9 +64,9 @@ theorem c_next (rs : RegionOffStack e m a) (F : CFacts m a) {s : Cpu} {k : Nat} 
       rw [x1, ← BitVec.ofNat_add]
       exact h.node_safe F.hel 32 (by omega) j hj)
     (by rw [sp1]; exact ds)
-  generalize hs2 : X86.step i365 s1 = s2 at p2 st2
+  generalize hs2 : X86.step i371 s1 = s2 at p2 st2
   have l2 : s2.ms = none := by rw [st2]; exact l1
-  have rp2 : s2.rip = pcOf dv e.link 369 := by rw [st2]; show s1.rip + _ = _; rw [rp1, pcOf_next]
+  have rp2 : s2.rip = pcOf dv e.link 375 := by rw [st2]; show s1.rip + _ = _; rw [rp1, pcOf_next]
   have m2 : s2.mem = s.mem := by rw [st2]; exact m1
   have g2 : ∀ g, g ≠ .rsi → g ≠ .rax → s2.regs.get g = s.regs.get g := by
     intro g h1 h2; rw [st2]; simp only [Regs.get_set_ne _ _ _ _ (Ne.symm h2)]; exact g1 g h1
@@ -76,16 +76,16 @@ theorem c_next (rs : RegionOffStack e m a) (F : CFacts m a) {s : Cpu} {k : Nat} 
   have sp2 : s2.regs.get .rsp = SP e := by rw [g2 .rsp (by decide) (by decide)]; exact rsp
   -- 369: [SP + 0x58] += rax
   have st3 := Ssz.X86_64.ssz_encode_value.addMR_step s2 l2 .rsp .rax 0x58#64 5
-  have p3 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 369 i369 i369_l s2 rp2
+  have p3 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 375 i375 i375_l s2 rp2
     l2 (by rw [m2]; exact text) rfl rfl (by
-      rw [show accessOf i369 s2 = _ from Ssz.X86_64.ssz_encode_value.Acc.addMR s2 5 .rsp .rax 0x58#64]
+      rw [show accessOf i375 s2 = _ from Ssz.X86_64.ssz_encode_value.Acc.addMR s2 5 .rsp .rax 0x58#64]
       intro acc hacc j hj
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hacc
       rcases hacc with rfl | rfl <;> (left; rw [sp2]; exact h.stack_local 0x58 (by omega) j hj))
     (by rw [sp2]; exact ds)
-  generalize hs3 : X86.step i369 s2 = s3 at p3 st3
+  generalize hs3 : X86.step i375 s2 = s3 at p3 st3
   have l3 : s3.ms = none := by rw [st3]; exact l2
-  have rp3 : s3.rip = pcOf dv e.link 374 := by rw [st3]; show s2.rip + _ = _; rw [rp2, pcOf_next]
+  have rp3 : s3.rip = pcOf dv e.link 380 := by rw [st3]; show s2.rip + _ = _; rw [rp2, pcOf_next]
   have g3 : ∀ g, s3.regs.get g = s2.regs.get g := by intro g; rw [st3]
   have m3 : s3.mem = s.mem.writeSize .q (nv (rE e - 168 + 0x58))
       (nv ((slotRef m a).p + (k + 1) * (el m a).memSize)) := by
@@ -101,16 +101,16 @@ theorem c_next (rs : RegionOffStack e m a) (F : CFacts m a) {s : Cpu} {k : Nat} 
   have sp3 : s3.regs.get .rsp = SP e := by rw [g3]; exact sp2
   -- 374: [SP + 0x50] -= 1
   have st4 := Ssz.X86_64.ssz_encode_value.decM_step s3 l3 .rsp 0x50#64 5
-  have p4 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 374 i374 i374_l s3 rp3
+  have p4 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 380 i380 i380_l s3 rp3
     l3 t3 rfl rfl (by
-      rw [show accessOf i374 s3 = _ from Ssz.X86_64.ssz_encode_value.Acc.decM s3 5 .rsp 0x50#64]
+      rw [show accessOf i380 s3 = _ from Ssz.X86_64.ssz_encode_value.Acc.decM s3 5 .rsp 0x50#64]
       intro acc hacc j hj
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hacc
       rcases hacc with rfl | rfl <;> (left; rw [sp3]; exact h.stack_local 0x50 (by omega) j hj))
     (by rw [sp3]; exact ds)
-  generalize hs4 : X86.step i374 s3 = s4 at p4 st4
+  generalize hs4 : X86.step i380 s3 = s4 at p4 st4
   have l4 : s4.ms = none := by rw [st4]; exact l3
-  have rp4 : s4.rip = pcOf dv e.link 379 := by rw [st4]; show s3.rip + _ = _; rw [rp3, pcOf_next]
+  have rp4 : s4.rip = pcOf dv e.link 385 := by rw [st4]; show s3.rip + _ = _; rw [rp3, pcOf_next]
   have g4 : ∀ g, s4.regs.get g = s2.regs.get g := by intro g; rw [st4]; exact g3 g
   have m4 : s4.mem = s3.mem.writeSize .q (nv (rE e - 168 + 0x50)) (nv ((nd m a).length - (k + 1))) := by
     rw [st4]
@@ -125,7 +125,7 @@ theorem c_next (rs : RegionOffStack e m a) (F : CFacts m a) {s : Cpu} {k : Nat} 
     rw [m4]; exact (textLoaded_store (h.textApart_stack _ (by omega) (by omega))).mpr t3
   have sp4 : s4.regs.get .rsp = SP e := by rw [g4]; exact sp2
   -- 379: jmp 285
-  have p5 := jmp_piece (m := m) (a := a) 379 0xffffffffffffffa0#64 2 i379_l 285 (by decide)
+  have p5 := jmp_piece (m := m) (a := a) 385 0xffffffffffffffa0#64 2 i385_l 291 (by decide)
     (by rw [offset_eq]; decide) s4 rp4 l4 t4 (by rw [sp4]; exact ds) h.adm.valid
   have P := (((p1.append p2).append p3).append p4).append p5
   have off : ∀ q, ¬stack e q → s4.mem.read q = s.mem.read q := by
@@ -134,7 +134,7 @@ theorem c_next (rs : RegionOffStack e m a) (F : CFacts m a) {s : Cpu} {k : Nat} 
     intro q hq _; rw [F4.2.2.2 q hq, F3.2.2.2 q hq]
   have GU : ∀ g, g ≠ .rsi → g ≠ .rax → s4.regs.get g = s.regs.get g := by
     intro g h1 h2; rw [g4, g2 g h1 h2]
-  have core : Core e m a ({s4 with rip := pcOf dv e.link 285} : Cpu) :=
+  have core : Core e m a ({s4 with rip := pcOf dv e.link 291} : Cpu) :=
     h.core_keep hc l4 (by rw [P.run.df]; exact df) (GU _ (by decide) (by decide)) (GU _ (by decide) (by decide))
       (GU _ (by decide) (by decide)) (GU _ (by decide) (by decide)) t4
       (fun c hc' => by

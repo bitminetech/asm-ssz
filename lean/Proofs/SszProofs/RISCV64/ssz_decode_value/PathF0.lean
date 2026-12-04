@@ -54,7 +54,7 @@ theorem nodeIdx_lt (he : entry C.m C.a) : nodeIndex C.m C.a < (D C.m C.a).nodesC
 /-- A container's field records lie in the descriptor's field table. -/
 theorem fCount (he : entry C.m C.a) (hk : (nd C).kind = kindContainer) :
     (nd C).element + (nd C).length ≤ (D C.m C.a).fieldsCount ∧ 1 ≤ (nd C).length := by
-  obtain ⟨_, hN, _, _⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry C.m C.a he []
+  obtain ⟨_, hN, _⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry C.m C.a he []
   have hi := nodeIdx_lt he
   have hn := Ssz.Proofs.Reference.DecodeEntry2.node_of_lt (D := D C.m C.a) hi
   unfold nd at hk ⊢
@@ -114,7 +114,7 @@ theorem fFacts (he : entry C.m C.a) (hk : (nd C).kind = kindContainer) {k : Nat}
     (fRecs C)[k].node < (D C.m C.a).nodesCount ∧
       fieldVariable (fRecs C)[k] = decide ((nodeRec (D C.m C.a) (fRecs C)[k].node).sszSize = 0) ∧
       (fRecs C)[k].sszOffset = (((fRecs C).take k).map (fw (D C.m C.a))).sum := by
-  obtain ⟨_, hN, _, _⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry C.m C.a he []
+  obtain ⟨_, hN, _⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry C.m C.a he []
   have hi := nodeIdx_lt he
   have hn := Ssz.Proofs.Reference.DecodeEntry2.node_of_lt (D := D C.m C.a) hi
   obtain ⟨fs, hfs, _, hall, _, _⟩ := Ssz.Proofs.Reference.EncodeComposes.container_facts (D C.m C.a) hN _ _ hn hk

@@ -29,6 +29,14 @@ open Ssz.Layout (HoldsU64 HoldsBytes)
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
+/-- The entry condition together with an accepted reference: the case of `step` this proof
+covers (`ok`). -/
+structure EntryK (m : Bytes) (a : Args) : Prop where
+  entry : entry m a
+  ok : ∃ bytes, Ssz.Reference.encodeValue (D m a) m (nodeIndex m a) (slotRef m a) = .ok bytes
+
+instance (m : Bytes) (a : Args) : Coe (EntryK m a) (entry m a) := ⟨EntryK.entry⟩
+
 /-- The walk of the call. -/
 abbrev wb (m : Bytes) (a : Args) : ByteArray :=
   Ssz.Reference.encStep (D m a) m
@@ -42,18 +50,18 @@ def stepBound (m : Bytes) (a : Args) : Nat := 128 * (2 * encMeasure m a * encode
 structure Done (e : Env) (m : Bytes) (a : Args) (u : State) (evs : List Event) : Prop where
   seg : Seg e.base e.sha (ret e) (enterState e.state 144) u evs
   ctx : Ctx e.base e.sha (enterState e.state 144) F18 (Wset e (writable m a)) u
-  pc : u.pc = e.base + BitVec.ofNat 64 888
+  pc : u.pc = e.base + BitVec.ofNat 64 4560
   good : Good e (readable m a) (writable m a) ["ssz_encode_value"] (levelStack m a) evs
   cur : HoldsU64 (fun p => u.mem.read8 p) a.cursor (out m a + (wb m a).size)
   out : writes m a = true → HoldsBytes (fun p => u.mem.read8 p) (out m a) (wb m a)
-  len : evs.length + 15 ≤ stepBound m a
+  len : evs.length + 16 ≤ stepBound m a
 
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
-theorem lv_pos (he : entry m a) : 1 ≤ encMeasure m a := by
-  have hN : Ssz.Proofs.Reference.MerkleSeq.AllValid (D m a) := he.1.1.2.2.2.2.2.2.2.2.1
-  obtain ⟨i, hi, hn⟩ := he.2.1
+theorem lv_pos (he : EntryK m a) : 1 ≤ encMeasure m a := by
+  have hN : Ssz.Proofs.Reference.MerkleSeq.AllValid (D m a) := he.1.1.1.2.2.2.2.2.2.2.2.1
+  obtain ⟨i, hi, hn⟩ := he.1.2.1
   have : nodeIndex m a = i := by
     show (D m a).nodeIndex a.node = i
     rw [hn, Ssz.Proofs.Reference.MerkleLevels.nodeIndex_nodeAddr]
@@ -63,20 +71,21 @@ theorem lv_pos (he : entry m a) : 1 ≤ encMeasure m a := by
   rw [this, hx]
   exact Ssz.Proofs.Reference.CallSite.Bounds.info_levels_pos _ _ _ _ hx
 
-theorem stack144 (he : entry m a) : 144 ≤ levelStack m a := by
+theorem stack144 (he : EntryK m a) : 144 ≤ levelStack m a := by
   have := lv_pos he
   unfold levelStack encStack; omega
 
 /-- The reference encoding is the walk. -/
-theorem enc_walk (he : entry m a) : Ssz.Reference.encodeValue (D m a) m (nodeIndex m a) (slotRef m a) = .ok (wb m a) := by
-  obtain ⟨hx, _, _, _, _, _, _, _, _, _, ⟨pb, hpb, _⟩, _⟩ := he
+theorem enc_walk (he : EntryK m a) : Ssz.Reference.encodeValue (D m a) m (nodeIndex m a) (slotRef m a) = .ok (wb m a) := by
+  obtain ⟨hx, _, _, _, _, _, _, _, _, _, _, _⟩ := he.1
+  obtain ⟨pb, hpb⟩ := he.2
   have hw := Ssz.Proofs.Reference.EncodeComposes.encodeComposes m a.desc _ _ pb hx.1 hpb
   have e1 : Ssz.Reference.encodeWalk (D m a) m (nodeIndex m a) (slotRef m a) = wb m a := by
     unfold Ssz.Reference.encodeWalk
     rw [Ssz.Proofs.Reference.CallSite.EncodeChild.valueFuel_eq]; rfl
   rw [← e1]; unfold D at *; rw [hw]; exact hpb
 
-theorem len_eq (he : entry m a) : encodedLength m a = (wb m a).size := by
+theorem len_eq (he : EntryK m a) : encodedLength m a = (wb m a).size := by
   unfold encodedLength; rw [enc_walk he]
 
 end

@@ -4,7 +4,7 @@ import SszProofs.Reference.MerkleWalkBounds2
 import SszProofs.Reference.LevelWalk
 
 /-! `ssz_level_leaf` on a packed level: the data facts of the leaf, and the code from the
-mode test to the copy loop (0x12f6 to 0x132a). -/
+mode test to the copy loop (0x2e6 to 0x31a). -/
 
 namespace Ssz.RISCV64.ssz_level_leaf
 

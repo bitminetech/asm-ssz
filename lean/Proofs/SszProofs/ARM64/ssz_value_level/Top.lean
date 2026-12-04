@@ -47,26 +47,26 @@ def Gpro (G : Nat → BitVec 64) (d : BitVec 64) : Nat → BitVec 64 :=
   upd (upd (upd (upd (upd (upd G 5 d) 6 0#64) 7 0#64) 4 0#64) 8 0#64) 9 0#64
 
 def trPro (base S L N SL : BitVec 64) : List Event :=
-  [aev base 4832 S false (SL + 0#64), aev base 4836 S false (SL + 8#64), aev base 4840 S false (SL + 16#64),
-    aev base 4844 S false (N + 0#64), aev base 4848 S false (N + 56#64), pev base 4852 S, pev base 4856 S,
-    pev base 4860 S, pev base 4864 S, pev base 4868 S, aev base 4872 S true (L + 40#64),
-    aev base 4876 S true (L + 48#64), aev base 4880 S true (L + 56#64), aev base 4884 S true (L + 32#64),
-    aev base 4888 S true (L + 64#64), aev base 4892 S true (L + 72#64)]
+  [aev base 128 S false (SL + 0#64), aev base 132 S false (SL + 8#64), aev base 136 S false (SL + 16#64),
+    aev base 140 S false (N + 0#64), aev base 144 S false (N + 56#64), pev base 148 S, pev base 152 S,
+    pev base 156 S, pev base 160 S, pev base 164 S, aev base 168 S true (L + 40#64),
+    aev base 172 S true (L + 48#64), aev base 176 S true (L + 56#64), aev base 180 S true (L + 32#64),
+    aev base 184 S true (L + 64#64), aev base 188 S true (L + 72#64)]
 
 /-- The events of the call, from the entry values. -/
 def trV (base S L N C SL p form kind ssz E esz ekd : BitVec 64) : List Event :=
-  trPro base S L N SL ++ pev base 4896 S ::
-  (if form ≠ 0#64 then pev base 4900 S :: pev base 4904 S ::
+  trPro base S L N SL ++ pev base 192 S ::
+  (if form ≠ 0#64 then pev base 196 S :: pev base 200 S ::
       (if kind = 9#64 then tr40 base S L N
-       else [pev base 4908 S, pev base 4912 S, pev base 4916 S] ++ tr20 base S L N C (p + 8#64) kind E esz ekd)
-   else aev base 4920 S false (N + 24#64) :: pev base 4924 S ::
+       else [pev base 204 S, pev base 208 S, pev base 212 S] ++ tr20 base S L N C (p + 8#64) kind E esz ekd)
+   else aev base 216 S false (N + 24#64) :: pev base 220 S ::
     (if ssz = 0#64 then tr20 base S L N C p kind E esz ekd
-     else pev base 4928 S :: pev base 4932 S ::
+     else pev base 224 S :: pev base 228 S ::
       (if kind = 9#64 then tr40 base S L N
-       else pev base 4936 S :: pev base 4940 S ::
+       else pev base 232 S :: pev base 236 S ::
         (if kind = 7#64 then
-          [aev base 4944 S false (N + 16#64), aev base 4948 S false (C + 0#64), pev base 4952 S, pev base 4956 S,
-            aev base 4960 S false (N + 8#64), pev base 4964 S] ++ tr30 base S L E esz ekd
+          [aev base 240 S false (N + 16#64), aev base 244 S false (C + 0#64), pev base 248 S, pev base 252 S,
+            aev base 256 S false (N + 8#64), pev base 260 S] ++ tr30 base S L E esz ekd
          else tr50 base S L))))
 
 def trOf (base : BitVec 64) (s : State) : List Event :=
@@ -110,39 +110,39 @@ variable {base sha : BitVec 64} {s : State}
 theorem ok23 (ok : Ok s) (h : Ok30 s (EA s)) : Ok23 s := ⟨ok.n16, ok.c0, h⟩
 
 /-- The prologue, up to the CBZ on `form`. -/
-theorem pro (c : VC base sha s s) (pc : s.pc = base + BitVec.ofNat 64 4832) (perm : LvPerm s) (ok : Ok s) :
+theorem pro (c : VC base sha s s) (pc : s.pc = base + BitVec.ofNat 64 128) (perm : LvPerm s) (ok : Ok s) :
     ∃ t, Seg base sha (s.readReg64 (.gpr 30#5)) s t (trPro base s.sp (Lv s) (aN s) (aS s)) ∧ VC base sha s t ∧
-      t.pc = base + BitVec.ofNat 64 4896 ∧ LvHolds t.mem (Lv s) (Gpro (fld s.mem (Lv s)) (vDep (vCh s))) ∧
+      t.pc = base + BitVec.ofNat 64 192 ∧ LvHolds t.mem (Lv s) (Gpro (fld s.mem (Lv s)) (vDep (vCh s))) ∧
       t.readReg64 (.gpr 9#5) = vP s ∧ t.readReg64 (.gpr 10#5) = vB s ∧ t.readReg64 (.gpr 11#5) = vForm s ∧
       t.readReg64 (.gpr 12#5) = vKind s := by
-  obtain ⟨u1, s1, c1, r1⟩ := step_ld (ret := s.readReg64 (.gpr 30#5)) c pc (by decide) i4832 rfl (by decide) rfl
+  obtain ⟨u1, s1, c1, r1⟩ := step_ld (ret := s.readReg64 (.gpr 30#5)) c pc (by decide) i128 rfl (by decide) rfl
     ok.sl0
-  obtain ⟨u2, s2, c2, r2⟩ := step_ld c1 r1.pc (by decide) i4836 rfl (by decide) (c1.regs 2#5 rfl) ok.sl8
-  obtain ⟨u3, s3, c3, r3⟩ := step_ld c2 r2.pc (by decide) i4840 rfl (by decide) (c2.regs 2#5 rfl) ok.sl16
-  obtain ⟨u4, s4, c4, r4⟩ := step_ld c3 r3.pc (by decide) i4844 rfl (by decide) (c3.regs 1#5 rfl) ok.n0
-  obtain ⟨u5, s5, c5, r5⟩ := step_ld c4 r4.pc (by decide) i4848 rfl (by decide) (c4.regs 1#5 rfl) ok.n56
-  obtain ⟨u6, s6, c6, r6⟩ := step_subs c5 r5.pc (by decide) i4852 rfl (by decide)
-  obtain ⟨u7, s7, c7, r7⟩ := step_csel c6 r6.pc (by decide) i4856 rfl (by decide)
-  obtain ⟨u8, s8, c8, r8⟩ := step_clz c7 r7.pc (by decide) i4860 rfl (by decide)
-  obtain ⟨u9, s9, c9, r9⟩ := step_movz c8 r8.pc (by decide) i4864 rfl (by decide)
-  obtain ⟨u10, s10, c10, r10⟩ := step_subr c9 r9.pc (by decide) i4868 rfl (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := step_ld c1 r1.pc (by decide) i132 rfl (by decide) (c1.regs 2#5 rfl) ok.sl8
+  obtain ⟨u3, s3, c3, r3⟩ := step_ld c2 r2.pc (by decide) i136 rfl (by decide) (c2.regs 2#5 rfl) ok.sl16
+  obtain ⟨u4, s4, c4, r4⟩ := step_ld c3 r3.pc (by decide) i140 rfl (by decide) (c3.regs 1#5 rfl) ok.n0
+  obtain ⟨u5, s5, c5, r5⟩ := step_ld c4 r4.pc (by decide) i144 rfl (by decide) (c4.regs 1#5 rfl) ok.n56
+  obtain ⟨u6, s6, c6, r6⟩ := step_subs c5 r5.pc (by decide) i148 rfl (by decide)
+  obtain ⟨u7, s7, c7, r7⟩ := step_csel c6 r6.pc (by decide) i152 rfl (by decide)
+  obtain ⟨u8, s8, c8, r8⟩ := step_clz c7 r7.pc (by decide) i156 rfl (by decide)
+  obtain ⟨u9, s9, c9, r9⟩ := step_movz c8 r8.pc (by decide) i160 rfl (by decide)
+  obtain ⟨u10, s10, c10, r10⟩ := step_subr c9 r9.pc (by decide) i164 rfl (by decide)
   have lv0 : LvHolds u10.mem (Lv s) (fld s.mem (Lv s)) := by
     rw [r10.mem, r9.mem, r8.mem, r7.mem, r6.mem, r5.mem, r4.mem, r3.mem, r2.mem, r1.mem]
     intro k _; rfl
   have d13 : u10.readReg64 (.gpr 13#5) = vDep (vCh s) := by
     rw [r10.val, r9.val, r9.other _ (by decide), r8.val, r7.val, r6.pstate, r6.val, r5.val]
     rfl
-  obtain ⟨u11, s11, c11, p11, g11, -, l11⟩ := step_st (k := 5) c10 r10.pc (by decide) i4872 (x3_of c10) rfl
+  obtain ⟨u11, s11, c11, p11, g11, -, l11⟩ := step_st (k := 5) c10 r10.pc (by decide) i168 (x3_of c10) rfl
     (by decide) perm lv0
-  obtain ⟨u12, s12, c12, p12, g12, -, l12⟩ := step_st (k := 6) c11 p11 (by decide) i4876 (x3_of c11) rfl
+  obtain ⟨u12, s12, c12, p12, g12, -, l12⟩ := step_st (k := 6) c11 p11 (by decide) i172 (x3_of c11) rfl
     (by decide) perm l11
-  obtain ⟨u13, s13, c13, p13, g13, -, l13⟩ := step_st (k := 7) c12 p12 (by decide) i4880 (x3_of c12) rfl
+  obtain ⟨u13, s13, c13, p13, g13, -, l13⟩ := step_st (k := 7) c12 p12 (by decide) i176 (x3_of c12) rfl
     (by decide) perm l12
-  obtain ⟨u14, s14, c14, p14, g14, -, l14⟩ := step_st (k := 4) c13 p13 (by decide) i4884 (x3_of c13) rfl
+  obtain ⟨u14, s14, c14, p14, g14, -, l14⟩ := step_st (k := 4) c13 p13 (by decide) i180 (x3_of c13) rfl
     (by decide) perm l13
-  obtain ⟨u15, s15, c15, p15, g15, -, l15⟩ := step_st (k := 8) c14 p14 (by decide) i4888 (x3_of c14) rfl
+  obtain ⟨u15, s15, c15, p15, g15, -, l15⟩ := step_st (k := 8) c14 p14 (by decide) i184 (x3_of c14) rfl
     (by decide) perm l14
-  obtain ⟨u16, s16, c16, p16, g16, -, l16⟩ := step_st (k := 9) c15 p15 (by decide) i4892 (x3_of c15) rfl
+  obtain ⟨u16, s16, c16, p16, g16, -, l16⟩ := step_st (k := 9) c15 p15 (by decide) i188 (x3_of c15) rfl
     (by decide) perm l15
   rw [d13, read_xzr, read_xzr, read_xzr, read_xzr, read_xzr] at l16
   have back : ∀ j : BitVec 5, j ≠ 13#5 → j ≠ 14#5 → u16.readReg64 (.gpr j) = u5.readReg64 (.gpr j) := by

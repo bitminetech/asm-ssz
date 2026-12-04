@@ -28,8 +28,8 @@ theorem grow_step (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (F : Nat) (
     rw [if_pos hpl]; omega
   have hs0 : (nodeRec D i).sszSize = 0 := by omega
   obtain ⟨⟨⟨hi, hform, hwf, hpe, hpart⟩, hp0, hb1, hb2, hsc⟩, hF⟩ := h
-  have hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63 := ⟨hb1, hb2⟩
-  have hsc' : scope < 2 ^ 32 := by rcases hsc with h | h <;> omega
+  have hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56 := ⟨hb1, hb2⟩
+  have hsc' : scope < 2 ^ 64 := by rcases hsc with h | h <;> omega
   have hn := node_of_lt hi
   unfold needW at hF
   rw [decWalk_succ] at hw
@@ -76,8 +76,8 @@ theorem grow_all (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) : ∀ F, Gro
 
 /-- The size `DE_TOP` gives: `mem_size` for a fixed-size root, at most `24 + 32 × count`
 for a variable-size root. -/
-theorem top_size (m : Memory) (d v start count : Nat) (hv : DescriptorValid m d) (hc : count < 2 ^ 32)
-    (hend : start + count ≤ 2 ^ 63) (st : DState) (size : Nat)
+theorem top_size (m : Memory) (d v start count : Nat) (hv : DescriptorValid m d) (hc : count < 2 ^ 64)
+    (hend : start + count ≤ 2 ^ 56) (st : DState) (size : Nat)
     (h : deTopWalk (descriptorAt m d) m v start count = .ok (st, size)) :
     size = (nodeRec (descriptorAt m d) (descriptorAt m d).root).memSize ∨ size ≤ 24 + 32 * count := by
   have hco := top_callOk m d v start count hv hc hend
@@ -122,8 +122,8 @@ theorem top_size (m : Memory) (d v start count : Nat) (hv : DescriptorValid m d)
         · cases h
         · simp only [Except.ok.injEq, Prod.mk.injEq] at h; exact h.2.symm
 
-theorem size_lt (m : Memory) (d v start count : Nat) (hv : DescriptorValid m d) (hc : count < 2 ^ 32)
-    (hend : start + count ≤ 2 ^ 63) (st : DState) (size : Nat)
+theorem size_lt (m : Memory) (d v start count : Nat) (hv : DescriptorValid m d) (hc : count < 2 ^ 64)
+    (hend : start + count ≤ 2 ^ 56) (st : DState) (size : Nat)
     (h : deTopWalk (descriptorAt m d) m v start count = .ok (st, size)) : size < 2 ^ 64 := by
   rcases top_size m d v start count hv hc hend st size h with h1 | h1
   · rw [h1]; exact MerkleWalkBounds.u64At_lt _ _
@@ -134,15 +134,15 @@ theorem measured_size_lt_deserializeSize (m : Memory) (a : Contract.DeserializeS
     (he : Contract.DeserializeSize.entry m a) (st : DState) (size : Nat)
     (h : deTopWalk (descriptorAt m a.type) m 0 (a.serialized + byteListOffset m a.serialized)
       (byteListCount m a.serialized) = .ok (st, size)) : size < 2 ^ 64 := by
-  obtain ⟨hdv, _, _, _, _, _, _, _, _, _, _, hc, hend, _⟩ := he
-  exact size_lt m a.type 0 _ _ hdv hc hend st size h
+  obtain ⟨hdv, _, _, _, _, _, _, _, _, _, hend, _⟩ := he
+  exact size_lt m a.type 0 _ _ hdv (MerkleWalkBounds.u64At_lt _ _) hend st size h
 
 /-- `ssz_deserialize`: the size either pass gives is below 2^64. -/
 theorem measured_size_lt_deserialize (m : Memory) (a : Contract.Deserialize.Args)
     (he : Contract.Deserialize.entry m a) (v : Nat) (st : DState) (size : Nat)
     (h : deTopWalk (descriptorAt m a.type) m v (a.serialized + byteListOffset m a.serialized)
       (byteListCount m a.serialized) = .ok (st, size)) : size < 2 ^ 64 := by
-  obtain ⟨hdv, _, _, _, _, _, _, _, _, _, _, _, hc, hend, _⟩ := he
-  exact size_lt m a.type v _ _ hdv hc hend st size h
+  obtain ⟨hdv, _, _, _, _, _, _, _, _, _, _, hend, _⟩ := he
+  exact size_lt m a.type v _ _ hdv (MerkleWalkBounds.u64At_lt _ _) hend st size h
 
 end Ssz.Proofs.Reference.DecodeEntry2

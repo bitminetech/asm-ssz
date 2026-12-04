@@ -18,7 +18,7 @@ namespace Ssz.ARM64.ssz_level_root
 
 open Ssz.Contract Ssz.ARM64.Contract Ssz.ARM64.MerkleRec
 
-theorem publicTrace : LevelRoot.spec.PublicTrace (machine LevelRoot.spec 5760 rootArgs) :=
+theorem publicTrace : LevelRoot.spec.PublicTrace (machine LevelRoot.spec 1056 rootArgs) :=
   MerkleRec.publicTrace_root_of MerkleRec.qp_all
 
 end Ssz.ARM64.ssz_level_root
@@ -27,7 +27,7 @@ namespace Ssz.ARM64.ssz_subtree_root
 
 open Ssz.Contract Ssz.ARM64.Contract Ssz.ARM64.MerkleRec
 
-theorem publicTrace : SubtreeRoot.spec.PublicTrace (machine SubtreeRoot.spec 5920 subArgs) :=
+theorem publicTrace : SubtreeRoot.spec.PublicTrace (machine SubtreeRoot.spec 1216 subArgs) :=
   MerkleRec.publicTrace_sub_of MerkleRec.qp_all
 
 end Ssz.ARM64.ssz_subtree_root
@@ -36,7 +36,7 @@ namespace Ssz.ARM64.ssz_level_leaf
 
 open Ssz.Contract Ssz.ARM64.Contract Ssz.ARM64.MerkleRec
 
-theorem publicTrace : LevelLeaf.spec.PublicTrace (machine LevelLeaf.spec 5536 leafArgs) :=
+theorem publicTrace : LevelLeaf.spec.PublicTrace (machine LevelLeaf.spec 832 leafArgs) :=
   MerkleRec.publicTrace_leaf_of MerkleRec.qp_all
 
 end Ssz.ARM64.ssz_level_leaf

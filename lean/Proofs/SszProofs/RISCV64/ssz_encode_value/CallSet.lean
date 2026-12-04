@@ -13,7 +13,7 @@ open Ssz.Reference
 open Ssz.RISCV64.Machine (Env Bytes)
 open Ssz.Contract.L0 (slotSpan sharedReads ApartFromShared ApartFromValue)
 open Ssz.Proofs.Reference.Frame
-open Ssz.Proofs.Reference.CallSite.EncodeChild (ParentCall CallFacts child_walk child_slot fuelC)
+open Ssz.Proofs.Reference.CallSite.EncodeChild (ParentCall CallFacts ChildOk child_walk child_slot fuelC)
 open Ssz.Proofs.Reference.CallSite.EncodeCall (ChildSetup childArgs encode_call)
 
 local notation "ofN" => BitVec.ofNat 64
@@ -104,20 +104,24 @@ theorem Good.setup {W : ByteArray} {H : Nat → Prop} {mem : Memory} {t : SlotRe
   · refine ⟨g.cbig I, ?_⟩
     rw [g.outEq, ← I.cur]
 
-/-- The call-site facts of one recursive call whose walk state is `W`. -/
+/-- The call-site facts of one recursive call whose walk state is `W`: the child's bytes `cb`
+and verdict `ok`. -/
 theorem Good.callFacts {W : ByteArray} {H : Nat → Prop} {mem : Memory} {t : SlotRef} {j : Nat}
     (I : SlotM C W H t.p t.b (ofN t.form) e m' mem) (ht : t.p < 2 ^ 64 ∧ t.b < 2 ^ 64 ∧ t.form < 2 ^ 64)
     (hc : ParentCall C.m C.a j t W) :
-    ∃ cb, encodeValue (D C.m C.a) C.m j t = .ok cb ∧ cb.size < 2 ^ 32 ∧
+    ∃ cb ok, ChildOk (D C.m C.a) C.m j t cb ok ∧
       encWalk (D C.m C.a) C.m (fuelC (D C.m C.a)) j t W = W ++ cb ∧ W.size + cb.size ≤ encodedLength C.m C.a ∧
       Ssz.Proofs.Reference.CallSite.Measure.levelsOf (D C.m C.a) j + 1 ≤ levels C.m C.a ∧
+      ((nodeRec (D C.m C.a) j).sszSize ≠ 0 → ok = true) ∧ (writes C.m C.a = true → ok = true) ∧
       SlotAgree C.m m' C.a.desc j t ∧
-      CallFacts m' (fun p => mem.read8 p) C.a j C.sl W cb := by
-  obtain ⟨cb, hcb, h32, hwalk, hroom, hlv⟩ := child_walk g.ref hc
+      CallFacts m' (fun p => mem.read8 p) C.a j C.sl W cb ok := by
+  obtain ⟨cb, ok, hok, hwalk, hroom, hlv, hfx, hwo⟩ := child_walk g.ref hc
   obtain ⟨hcv, hsub⟩ := child_slot g.ref hc
   have hA : SlotAgree C.m m' C.a.desc j t := g.slotAgree.sub j t hcv hsub
-  have hcb' : encodeValue (descriptorAt m' C.a.desc) m' j t = .ok cb := by
-    rw [encodeValue_frame_at hA.valid hA.desc hA.slot hA.span]; exact hcb
+  have hcb' : encodeValue (descriptorAt m' C.a.desc) m' j t = Ssz.Proofs.Reference.EncodeComposes.verdict ok cb := by
+    rw [encodeValue_frame_at hA.valid hA.desc hA.slot hA.span]; exact hok.1
+  have hcw' : encodeWalk (descriptorAt m' C.a.desc) m' j t = cb := by
+    rw [Ssz.Proofs.Reference.EncodeWalk.encodeWalk_frame hA]; exact hok.2.2.2
   have hcv' := slotValid_frame_at hA.valid hA.desc hA.slot hA.span
   have hsub' : ∀ p, slotSpan (descriptorAt m' C.a.desc) m' j t p →
       slotSpan (descriptorAt m' C.a.desc) m' (nodeIndex m' C.a) (slotRef m' C.a) p := by
@@ -130,8 +134,10 @@ theorem Good.callFacts {W : ByteArray} {H : Nat → Prop} {mem : Memory} {t : Sl
     have hS : DescSame (descriptorAt C.m C.a.desc) (descriptorAt m' C.a.desc) := g.same
     rw [g.idx, levelsOf_same hS, levelsOf_same hS]
     omega
-  refine ⟨cb, hcb, h32, hwalk, hroom, hlv, hA,
-    encode_call g.ent (g.setup I ht (Ssz.Proofs.Reference.CallSite.EncodeChild.call_len_pos g.ref hc)) hcv' hsub' hcb' (by rw [g.lenEq]; exact hroom) hjl⟩
+  have hwo' : writes m' C.a = true → ok = true := fun h => hwo (by rw [← g.wrEq]; exact h)
+  exact ⟨cb, ok, hok, hwalk, hroom, hlv, hfx, hwo, hA,
+    encode_call g.ent (g.setup I ht (Ssz.Proofs.Reference.CallSite.EncodeChild.call_len_pos g.ref hc)) hcv' hsub' hcb'
+      hcw' (by rw [g.lenEq]; exact hroom) hjl hwo'⟩
 
 end
 

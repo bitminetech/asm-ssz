@@ -1,5 +1,6 @@
 import SszProofs.Reference.EncodeWalkLink
 import SszProofs.Reference.DecodeWalkLink
+import SszProofs.Reference.EncodeWalkCheck
 
 /-!
 Axioms of the codec walk theorems. Each must use only `propext`,
@@ -36,3 +37,12 @@ open Ssz.Proofs.Reference
 #print axioms DecodeWalk.deserializeWalk_room
 #print axioms DecodeWalk.deserializeWalk_ok
 #print axioms DecodeWalk.result_of_walk_deserialize
+#print axioms EncodeWalk.encWalkC_succ
+#print axioms EncodeWalk.typedValue_some
+#print axioms EncodeWalk.foldlM_ok_eq
+#print axioms EncodeWalk.foldlM_prefix
+#print axioms EncodeWalk.foldlM_error
+#print axioms EncodeWalk.stepC_ok
+#print axioms EncodeWalk.stepC_error
+#print axioms EncodeWalk.encWalkC_ok
+#print axioms EncodeWalk.encWalkC_error

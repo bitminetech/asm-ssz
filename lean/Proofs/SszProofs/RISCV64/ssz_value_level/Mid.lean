@@ -30,14 +30,14 @@ theorem dec_ofN {x : Nat} (hx : x < 2 ^ 64) (h0 : x ≠ 0) : ofN x + 0xfffffffff
   omega
 
 theorem pro2 (base : Addr) (a : Args) (P : Pub) :
-    RunB base a P 0x10b6 (fun _ => []) (viewA a P) 0x10c8 (fun _ => []) (viewD a P) 259 := by
+    RunB base a P 0xa6 (fun _ => []) (viewA a P) 0xb8 (fun _ => []) (viewD a P) 259 := by
   by_cases hb : P.chunks < 2 ^ 64
   swap
   · exact ⟨[], 0, by omega, fun e m g => absurd (pub_lt g).2.2.2.2.1 hb⟩
   by_cases hc : P.chunks = 0
   · refine RunB.ofQ (fun e m g => by
       have L := pub_lt g
-      refine RQ.weaken (q1 (brT (T := 0x10c8) at_16 (by img) (by decide) rfl rfl
+      refine RQ.weaken (q1 (brT (T := 0xb8) at_16 (by img) (by decide) rfl rfl
         (by rw [tk_eq' L.2.2.2.2.1, hc]; simp) (by decide))) ?_
       have hd : levelDepth P.chunks = 0 := by rw [hc]; decide
       unfold viewD viewA fixL; rw [hd]; wk) ?_
@@ -66,7 +66,7 @@ def Wpro (a : Args) (P : Pub) : List (Addr × Addr) :=
 theorem inlv_pro (a : Args) (P : Pub) : InLevel a.level (Wpro a P) := by unfold Wpro; inlv
 
 theorem pro3 (base : Addr) (a : Args) (P : Pub) :
-    RunB base a P 0x10c8 (fun _ => []) (viewD a P) 0x10e0 (fun _ => Wpro a P) (viewD a P) 6 := by
+    RunB base a P 0xb8 (fun _ => []) (viewD a P) 0xd0 (fun _ => Wpro a P) (viewD a P) 6 := by
   refine RunB.congrW (RunB.ofQ (fun e m g => by
     obtain ⟨l1, c1, q1'⟩ := stOk g (k := 40) (by decide) (by decide) rfl
     obtain ⟨l2, c2, q2'⟩ := stOk g (k := 48) (by decide) (by decide) rfl
@@ -89,20 +89,20 @@ def view20 (a : Args) (P : Pub) (t0v : Addr) (t1 : Bytes → Addr) (m : Bytes) :
 
 /-- `form` ≠ `SSZ_FORM_PLACE`, a container: to label 40. -/
 theorem nest9 (base : Addr) (a : Args) (P : Pub) (hf : P.form ≠ 0) (hk : P.kind = 9) :
-    RunB base a P 0x10e0 (fun _ => Wpro a P) (viewD a P) 0x11b6 (fun _ => Wpro a P)
+    RunB base a P 0xd0 (fun _ => Wpro a P) (viewD a P) 0x1a6 (fun _ => Wpro a P)
       (fun _ => regsOf ((5, ofN P.p) :: fixL a)) 3 := by
   exact RunB.ofQ (fun e m g => by
     have L := pub_lt g
     refine RQ.weaken (((q1 (brF at_40 (by img) (by decide) rfl rfl
         (by rw [tk_eq' L.2.1]; simpa using hf))).trans
       (q1 (liR at_44 (by img) (by decide) rfl (by decide)))).trans
-      (q1 (brT (T := 0x11b6) at_46 (by img) (by decide) rfl rfl
+      (q1 (brT (T := 0x1a6) at_46 (by img) (by decide) rfl rfl
         (by rw [tk_eq' L.2.2.1, hk]; simp) (by decide)))) ?_
     unfold viewD fixL; wk) (le_refl _)
 
 /-- `form` ≠ `SSZ_FORM_PLACE`, not a container: label 20 with the `PartRef` at `p + 8`. -/
 theorem nestP (base : Addr) (a : Args) (P : Pub) (hf : P.form ≠ 0) (hk : P.kind ≠ 9) :
-    RunB base a P 0x10e0 (fun _ => Wpro a P) (viewD a P) 0x111a (fun _ => Wpro a P)
+    RunB base a P 0xd0 (fun _ => Wpro a P) (viewD a P) 0x10a (fun _ => Wpro a P)
       (view20 a P (ofN P.p + 0x8) (fun _ => ofN P.p)) 6 := by
   exact RunB.ofQ (fun e m g => by
     have L := pub_lt g
@@ -113,52 +113,52 @@ theorem nestP (base : Addr) (a : Args) (P : Pub) (hf : P.form ≠ 0) (hk : P.kin
         (by rw [tk_eq' L.2.2.1]; simpa using hk)))).trans
       (q1 (mvR at_4a (by img) (by decide) rfl (by decide) rfl))).trans
       ((q1 (addiR at_4c (by img) (by decide) rfl (by decide) rfl)).trans
-      (q1 (jumpR (T := 0x111a) at_4e (by img) (by decide) (by decide))))) ?_
+      (q1 (jumpR (T := 0x10a) at_4e (by img) (by decide) (by decide))))) ?_
     unfold view20 viewD fixL; wk) (le_refl _)
 
 /-- Label 10: the `ssz_size` load and its test. -/
 theorem place0 (base : Addr) (a : Args) (P : Pub) (hf : P.form = 0) (hs : P.ssz = 0) :
-    RunB base a P 0x10e0 (fun _ => Wpro a P) (viewD a P) 0x111a (fun _ => Wpro a P)
+    RunB base a P 0xd0 (fun _ => Wpro a P) (viewD a P) 0x10a (fun _ => Wpro a P)
       (view20 a P (ofN P.p) (fun m => ofN (slotB m a.slot))) 3 := by
   exact RunB.ofQ (fun e m g => by
     have L := pub_lt g
     have V := pubv g
     obtain ⟨l1, c1, v1, q1'⟩ := ldOk g g.safe.node24 (inlv_pro a P) (ofN_add _ _)
-    refine RQ.weaken (((q1 (brT (T := 0x10f0) at_40 (by img) (by decide) rfl rfl
+    refine RQ.weaken (((q1 (brT (T := 0xe0) at_40 (by img) (by decide) rfl rfl
         (by rw [tk_eq' L.2.1, hf]; simp) (by decide))).trans
       (q2 (load at_50 (by img) (by decide) rfl (by decide) rfl l1 c1 (v1.trans (by rw [V.2.2.2.1]))) q1')).trans
-      (q1 (brT (T := 0x111a) at_54 (by img) (by decide) rfl rfl
+      (q1 (brT (T := 0x10a) at_54 (by img) (by decide) rfl rfl
         (by rw [tk_eq' L.2.2.2.1, hs]; simp) (by decide)))) ?_
     unfold view20 viewD fixL; wk) (le_refl _)
 
 /-- Label 10, a fixed-size container: to label 40. -/
 theorem place9 (base : Addr) (a : Args) (P : Pub) (hf : P.form = 0) (hs : P.ssz ≠ 0) (hk : P.kind = 9) :
-    RunB base a P 0x10e0 (fun _ => Wpro a P) (viewD a P) 0x11b6 (fun _ => Wpro a P)
+    RunB base a P 0xd0 (fun _ => Wpro a P) (viewD a P) 0x1a6 (fun _ => Wpro a P)
       (fun _ => regsOf ((5, ofN P.p) :: fixL a)) 5 := by
   exact RunB.ofQ (fun e m g => by
     have L := pub_lt g
     have V := pubv g
     obtain ⟨l1, c1, v1, q1'⟩ := ldOk g g.safe.node24 (inlv_pro a P) (ofN_add _ _)
-    refine RQ.weaken (((((q1 (brT (T := 0x10f0) at_40 (by img) (by decide) rfl rfl
+    refine RQ.weaken (((((q1 (brT (T := 0xe0) at_40 (by img) (by decide) rfl rfl
         (by rw [tk_eq' L.2.1, hf]; simp) (by decide))).trans
       (q2 (load at_50 (by img) (by decide) rfl (by decide) rfl l1 c1 (v1.trans (by rw [V.2.2.2.1]))) q1')).trans
       (q1 (brF at_54 (by img) (by decide) rfl rfl
         (by rw [tk_eq' L.2.2.2.1]; simpa using hs)))).trans
       (q1 (liR at_58 (by img) (by decide) rfl (by decide)))).trans
-      (q1 (brT (T := 0x11b6) at_5a (by img) (by decide) rfl rfl
+      (q1 (brT (T := 0x1a6) at_5a (by img) (by decide) rfl rfl
         (by rw [tk_eq' L.2.2.1, hk]; simp) (by decide)))) ?_
     unfold viewD fixL; wk) (le_refl _)
 
 /-- Label 10, a fixed-size type that is neither a container nor a vector: to label 50. -/
 theorem placeB (base : Addr) (a : Args) (P : Pub) (hf : P.form = 0) (hs : P.ssz ≠ 0) (hk : P.kind ≠ 9)
     (hv : P.kind ≠ 7) :
-    RunB base a P 0x10e0 (fun _ => Wpro a P) (viewD a P) 0x11cc (fun _ => Wpro a P)
+    RunB base a P 0xd0 (fun _ => Wpro a P) (viewD a P) 0x1bc (fun _ => Wpro a P)
       (fun _ => regsOf ((29, ofN P.ssz) :: (5, ofN P.p) :: fixL a)) 7 := by
   exact RunB.ofQ (fun e m g => by
     have L := pub_lt g
     have V := pubv g
     obtain ⟨l1, c1, v1, q1'⟩ := ldOk g g.safe.node24 (inlv_pro a P) (ofN_add _ _)
-    refine RQ.weaken (((((((q1 (brT (T := 0x10f0) at_40 (by img) (by decide) rfl rfl
+    refine RQ.weaken (((((((q1 (brT (T := 0xe0) at_40 (by img) (by decide) rfl rfl
         (by rw [tk_eq' L.2.1, hf]; simp) (by decide))).trans
       (q2 (load at_50 (by img) (by decide) rfl (by decide) rfl l1 c1 (v1.trans (by rw [V.2.2.2.1]))) q1')).trans
       (q1 (brF at_54 (by img) (by decide) rfl rfl
@@ -167,7 +167,7 @@ theorem placeB (base : Addr) (a : Args) (P : Pub) (hf : P.form = 0) (hs : P.ssz 
       (q1 (brF at_5a (by img) (by decide) rfl rfl
         (by rw [tk_eq' L.2.2.1]; simpa using hk)))).trans
       (q1 (liR at_5e (by img) (by decide) rfl (by decide)))).trans
-      (q1 (brT (T := 0x11cc) at_60 (by img) (by decide) rfl rfl
+      (q1 (brT (T := 0x1bc) at_60 (by img) (by decide) rfl rfl
         (by rw [tk_ne' L.2.2.1]; simpa using hv) (by decide)))) ?_
     unfold viewD fixL; wk) (le_refl _)
 
@@ -179,7 +179,7 @@ theorem ea_eq {nodes elem : Nat} (he : elem < 2 ^ 64) :
 
 /-- Label 10, a fixed-size vector: the element node, to label 30. -/
 theorem placeV (base : Addr) (a : Args) (P : Pub) (hf : P.form = 0) (hs : P.ssz ≠ 0) (hv : P.kind = 7) :
-    RunB base a P 0x10e0 (fun _ => Wpro a P) (viewD a P) 0x1172 (fun _ => Wpro a P)
+    RunB base a P 0xd0 (fun _ => Wpro a P) (viewD a P) 0x162 (fun _ => Wpro a P)
       (view30 a P (fun m => u64At m (a.node + 8)) (fun _ => ofN P.p)) 14 := by
   exact RunB.ofQ (fun e m g => by
     have L := pub_lt g
@@ -189,7 +189,7 @@ theorem placeV (base : Addr) (a : Args) (P : Pub) (hf : P.form = 0) (hs : P.ssz 
     obtain ⟨l2, c2, v2, q2'⟩ := ldOk g g.safe.node16 hW (ofN_add _ _)
     obtain ⟨l3, c3, v3, q3'⟩ := ldOk g g.safe.ctx0 hW (add0 _)
     obtain ⟨l4, c4, v4, q4'⟩ := ldOk g g.safe.node8 hW (ofN_add _ _)
-    have run : RQ base e m a 0x10e0 (Wpro a P) (viewD a P m) _ _ _ _ _ := (((((((((q1 (brT (T := 0x10f0) at_40 (by img) (by decide) rfl rfl
+    have run : RQ base e m a 0xd0 (Wpro a P) (viewD a P m) _ _ _ _ _ := (((((((((q1 (brT (T := 0xe0) at_40 (by img) (by decide) rfl rfl
         (by rw [tk_eq' L.2.1, hf]; simp) (by decide))).trans
       (q2 (load at_50 (by img) (by decide) rfl (by decide) rfl l1 c1 (v1.trans (by rw [V.2.2.2.1]))) q1')).trans
       (q1 (brF at_54 (by img) (by decide) rfl rfl
@@ -206,7 +206,7 @@ theorem placeV (base : Addr) (a : Args) (P : Pub) (hf : P.form = 0) (hs : P.ssz 
       ((q1 (mulR at_70 (by img) (by decide) rfl (by decide) rfl rfl)).trans
       (q1 (addR at_74 (by img) (by decide) rfl (by decide) rfl rfl))))))
     refine RQ.weaken (run.trans ((q2 (load at_76 (by img) (by decide) rfl (by decide) rfl l4 c4 v4) q4').trans
-      (q1 (jumpR (T := 0x1172) at_78 (by img) (by decide) (by decide))))) ?_
+      (q1 (jumpR (T := 0x162) at_78 (by img) (by decide) (by decide))))) ?_
     unfold view30 viewD fixL
     apply regsOf_weaken
     simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]

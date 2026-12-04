@@ -82,7 +82,7 @@ theorem Good.dFacts (h30 : Is30 C) (hk : (nd C).kind = kindContainer) : DFacts C
     · exact absurd hk h
   have hst : stA C = st0 C := by unfold stA; rw [if_neg (by rw [hpl.1]; decide)]
   have hend : endAddr C.m C.a ≤ 2 ^ 63 := by
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := g.ent; exact h
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := g.ent; omega
   have hpe : pos C.m C.a ≤ endAddr C.m C.a := by
     obtain ⟨_, _, _, _, _, _, h, _⟩ := g.ent; exact h
   refine ⟨hpl.1, hpl.2, hst, by unfold rA; rw [if_neg (by rw [hpl.1]; decide)],

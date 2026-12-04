@@ -26,7 +26,7 @@ abbrev ePre (m : Bytes) (a : Args) (E v k : Nat) : ByteArray :=
 /-- The head of label 65 after `k` elements. -/
 structure CInv (e : Env) (m : Bytes) (a : Args) (E c v k : Nat) (u : State) (evs : List Event) : Prop where
   at_ : At e m a u evs
-  pc : u.pc = e.base + BitVec.ofNat 64 736
+  pc : u.pc = e.base + BitVec.ofNat 64 4392
   x25 : u.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr E)
   x26 : u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (c - k)
   x27 : u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (v + k * (nodeRec (D m a) E).memSize)
@@ -43,7 +43,7 @@ section
 variable {e : Env} {m : Bytes} {a : Args}
 
 /-- Bytes of the encoding before `n` at a later state: as before a child call. -/
-theorem old_bytes (he : entry m a) (A : Adm e m a) {t u f : State} {P B F : BitVec 64} {pre : ByteArray} {cbs : Nat}
+theorem old_bytes (he : EntryK m a) (A : Adm e m a) {t u f : State} {P B F : BitVec 64} {pre : ByteArray} {cbs : Nat}
     (hm : u.mem = ((t.mem.write64 ((T0 e).sp + 0x60#64) P).write64 ((T0 e).sp + 0x68#64) B).write64
       ((T0 e).sp + 0x70#64) F)
     (hroom : pre.size + cbs ≤ encodedLength m a) (hw : writes m a = true)
@@ -64,7 +64,7 @@ theorem old_bytes (he : entry m a) (A : Adm e m a) {t u f : State} {P B F : BitV
     (fun ⟨_, hc⟩ => by unfold Ssz.Layout.Within at hc; rw [toNat_ofNat_lt (by omega)] at hc; omega)
     (fun ⟨hs, _⟩ => ns hs), ser_same he A hm ns]
 
-theorem cur_ser (he : entry m a) (A : Adm e m a) {t u : State} {P B F : BitVec 64} {v : Nat}
+theorem cur_ser (he : EntryK m a) (A : Adm e m a) {t u : State} {P B F : BitVec 64} {v : Nat}
     (hm : u.mem = ((t.mem.write64 ((T0 e).sp + 0x60#64) P).write64 ((T0 e).sp + 0x68#64) B).write64
       ((T0 e).sp + 0x70#64) F)
     (h : HoldsU64 (fun p => t.mem.read8 p) a.cursor v) : HoldsU64 (fun p => u.mem.read8 p) a.cursor v := by

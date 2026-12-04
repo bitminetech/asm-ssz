@@ -19,10 +19,10 @@ one statement per path group, so that the groups can be proved apart.
 - `CurAt m a u st`: the cursor words are `st.pos` and `st.next`, and in write mode the
   stores of `st` hold.
 - The labels, each a continuation (`Done` from every state at the label that meets its
-  condition): `J1580` (after the prologue), `J20` (1772, fixed vector), `J30` (1872, a part),
-  `J31` (1956, a part that is not a container), `J50` (2808, a vector or list part),
-  `J40` (2320, a container), `J288` (3344, accepted, before the nested size store).
-- The groups: `PathPro` (ENTER and the prologue to 1580), `PathA` (the dispatch at 1580 and
+  condition): `J5276` (after the prologue), `J20` (5472, fixed vector), `J30` (5572, a part),
+  `J31` (5656, a part that is not a container), `J50` (6516, a vector or list part),
+  `J40` (6028, a container), `J288` (7052, accepted, before the nested size store).
+- The groups: `PathPro` (ENTER and the prologue to 5276), `PathA` (the dispatch at 5276 and
   the fixed size leaf with its byte copy), `PathB` (ByteList and BitList), `PathC` (the
   fixed vector loop), `PathD` (the container part with its self call), `PathE` (lists of
   fixed elements, the offset table checks, the nested element loop), `PathF` (container
@@ -114,10 +114,10 @@ structure PartRegs (m : Bytes) (a : Args) (u : State) (r b : Nat) : Prop where
 section
 variable (stB : Bytes → Args → Nat) (e : Env) (m : Bytes) (a : Args)
 
-/-- 1580, after the prologue: X22 = `slot.p`, X23 = `slot.b`, X9 = `slot.form`, X25 =
+/-- 5276, after the prologue: X22 = `slot.p`, X23 = `slot.b`, X9 = `slot.form`, X25 =
 `slot.scope`, X24 = the node's kind; the cursor as at entry. -/
-def J1580 : Prop :=
-  ∀ u evs, Core e m a u evs → evs.length ≤ 16 → u.pc = e.base + BitVec.ofNat 64 1580 →
+def J5276 : Prop :=
+  ∀ u evs, Core e m a u evs → evs.length ≤ 16 → u.pc = e.base + BitVec.ofNat 64 5276 →
     u.readReg64 (.gpr 22#5) = BitVec.ofNat 64 (slotRef m a).p →
     u.readReg64 (.gpr 23#5) = BitVec.ofNat 64 (slotRef m a).b →
     u.readReg64 (.gpr 9#5) = BitVec.ofNat 64 (slotRef m a).form →
@@ -125,48 +125,48 @@ def J1580 : Prop :=
     u.readReg64 (.gpr 24#5) = BitVec.ofNat 64 (nd m a).kind →
     CurAt m a u (st0 m a) → Done e m a stB
 
-/-- 1772 (label 20), a fixed size vector in place; X10 = the node's `ssz_size`. -/
+/-- 5472 (label 20), a fixed size vector in place; X10 = the node's `ssz_size`. -/
 def J20 : Prop :=
-  ∀ u evs, Core e m a u evs → evs.length ≤ 64 → u.pc = e.base + BitVec.ofNat 64 1772 →
+  ∀ u evs, Core e m a u evs → evs.length ≤ 64 → u.pc = e.base + BitVec.ofNat 64 5472 →
     (slotRef m a).form = Ssz.Layout.formPlace → (nd m a).sszSize ≠ 0 →
     (nd m a).kind = Ssz.Layout.kindVector →
     PartRegs m a u (slotRef m a).p (slotRef m a).b →
     u.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (nd m a).sszSize → CurAt m a u (st0 m a) → Done e m a stB
 
-/-- 1872 (label 30), a part: `PartRef` at `r`, offsets from `b`, state `stp`. -/
+/-- 5572 (label 30), a part: `PartRef` at `r`, offsets from `b`, state `stp`. -/
 def J30 : Prop :=
-  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 64 → u.pc = e.base + BitVec.ofNat 64 1872 →
+  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 64 → u.pc = e.base + BitVec.ofNat 64 5572 →
     PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp →
     PartRegs m a u r b → CurAt m a u stp → Done e m a stB
 
-/-- 1956 (label 31), a part that is not a container. -/
+/-- 5656 (label 31), a part that is not a container. -/
 def J31 : Prop :=
-  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 64 → u.pc = e.base + BitVec.ofNat 64 1956 →
+  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 64 → u.pc = e.base + BitVec.ofNat 64 5656 →
     PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp →
     (nd m a).kind ≠ Ssz.Layout.kindContainer →
     PartRegs m a u r b → CurAt m a u stp → Done e m a stB
 
-/-- 2808 (label 50), a vector or list part. -/
+/-- 6516 (label 50), a vector or list part. -/
 def J50 : Prop :=
-  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 64 → u.pc = e.base + BitVec.ofNat 64 2808 →
+  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 64 → u.pc = e.base + BitVec.ofNat 64 6516 →
     PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp →
     (nd m a).kind ≠ Ssz.Layout.kindContainer → (nd m a).kind ≠ Ssz.Layout.kindByteList →
     (nd m a).kind ≠ Ssz.Layout.kindBitList →
     PartRegs m a u r b → CurAt m a u stp → Done e m a stB
 
-/-- 2320 (label 40), a container at `v` with state `stf`: X22 = `v`, X24 = the kind,
+/-- 6028 (label 40), a container at `v` with state `stf`: X22 = `v`, X24 = the kind,
 X25 = the scope. -/
 def J40 : Prop :=
-  ∀ u evs v stf, Core e m a u evs → evs.length ≤ 64 → u.pc = e.base + BitVec.ofNat 64 2320 →
+  ∀ u evs v stf, Core e m a u evs → evs.length ≤ 64 → u.pc = e.base + BitVec.ofNat 64 6028 →
     FieldsAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) v stf →
     u.readReg64 (.gpr 22#5) = BitVec.ofNat 64 v →
     u.readReg64 (.gpr 24#5) = BitVec.ofNat 64 (nd m a).kind →
     u.readReg64 (.gpr 25#5) = BitVec.ofNat 64 (scope m a) →
     CurAt m a u stf → Done e m a stB
 
-/-- 3344 (label 288), accepted with state `st` before `decFinish`. -/
+/-- 7052 (label 288), accepted with state `st` before `decFinish`. -/
 def J288 : Prop :=
-  ∀ u evs st, Core e m a u evs → evs.length + 32 ≤ stB m a → u.pc = e.base + BitVec.ofNat 64 3344 →
+  ∀ u evs st, Core e m a u evs → evs.length + 32 ≤ stB m a → u.pc = e.base + BitVec.ofNat 64 7052 →
     decStep (D m a) m (kid m a) (endAddr m a) (nodeIndex m a) (slotRef m a) (scope m a) (st0 m a) =
       decFinish (slotRef m a) (.ok st) →
     CurAt m a u st → Done e m a stB
@@ -175,14 +175,14 @@ end
 
 /-! ## The path groups -/
 
-/-- ENTER and the prologue (1504 to 1576) to the state at 1580. -/
+/-- ENTER and the prologue (5200 to 5272) to the state at 5276. -/
 def PathPro (stB : Bytes → Args → Nat) : Prop :=
-  ∀ e m a, entry m a → bmachine.admissible e m a → J1580 stB e m a → Done e m a stB
+  ∀ e m a, entry m a → bmachine.admissible e m a → J5276 stB e m a → Done e m a stB
 
-/-- (a) The dispatch at 1580 and the fixed size leaf with its byte copy (label 10). -/
+/-- (a) The dispatch at 5276 and the fixed size leaf with its byte copy (label 10). -/
 def PathA (stB : Bytes → Args → Nat) : Prop :=
   ∀ e m a, entry m a → bmachine.admissible e m a →
-    J20 stB e m a → J30 stB e m a → J40 stB e m a → J288 stB e m a → J1580 stB e m a
+    J20 stB e m a → J30 stB e m a → J40 stB e m a → J288 stB e m a → J5276 stB e m a
 
 /-- (b) ByteList (label 31) and BitList (labels 33 to 36: zero scan, delimiter clear). -/
 def PathB (stB : Bytes → Args → Nat) : Prop :=

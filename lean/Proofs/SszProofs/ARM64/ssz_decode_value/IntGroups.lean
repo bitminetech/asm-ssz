@@ -39,12 +39,12 @@ theorem path_dN : PathDN stB := by
   intro e m a he adm ih j31 j288 u evs r b stp core hl pc hP pr cur
   have A : Adm e m a := adm
   have klt : (nd m a).kind < 2 ^ 64 := by rw [nd, (node_of he).2.2]; exact u64_lt m _
-  obtain ⟨u1, q1, c1, f1⟩ := step_cmpi (ret := ret e) core.ctx pc (by decide) i1872
-  have core1 := core.ext q1 c1 (good_pev1 A 1872) (fun j _ => f1.regs j) (fun p _ => by rw [f1.mem])
+  obtain ⟨u1, q1, c1, f1⟩ := step_cmpi (ret := ret e) core.ctx pc (by decide) i5572
+  have core1 := core.ext q1 c1 (good_pev1 A 5572) (fun j _ => f1.regs j) (fun p _ => by rw [f1.mem])
   by_cases hk : (nd m a).kind = Ssz.Layout.kindContainer
-  · obtain ⟨u2, q2, c2, j2⟩ := step_bcond_next (ret := ret e) c1 f1.pc (by decide) i1876
+  · obtain ⟨u2, q2, c2, j2⟩ := step_bcond_next (ret := ret e) c1 f1.pc (by decide) i5576
       (by rw [f1.pstate, ne_iff', pr.x24, hk]; decide)
-    have core2 := core1.ext q2 c2 (good_pev1 A 1876) (fun j _ => j2.regs j) (fun p _ => by rw [j2.mem])
+    have core2 := core1.ext q2 c2 (good_pev1 A 5576) (fun j _ => j2.regs j) (fun p _ => by rw [j2.mem])
     have kk : ∀ j, u2.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j => by rw [j2.regs, f1.regs]
     rcases hP with ⟨_, hk', _⟩ | ⟨hpl, hs0, rfl, rfl, rfl⟩
     · exact absurd hk hk'
@@ -52,12 +52,12 @@ theorem path_dN : PathDN stB := by
         (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) j2.pc
         ⟨by rw [kk]; exact pr.x22, by rw [kk]; exact pr.x23, by rw [kk]; exact pr.x24, by rw [kk]; exact pr.x25⟩
         (g_cur cur (by rw [j2.mem, f1.mem]))
-  · obtain ⟨u2, q2, c2, j2⟩ := step_bcond_taken (ret := ret e) (d := 1956) c1 f1.pc (by decide) i1876 (by decide)
+  · obtain ⟨u2, q2, c2, j2⟩ := step_bcond_taken (ret := ret e) (d := 5656) c1 f1.pc (by decide) i5576 (by decide)
       (by rw [f1.pstate, ne_iff', pr.x24]
           simp only [Bool.not_eq_true', decide_eq_false_iff_not]
           intro h
           exact hk ((ofNat_eq_iff klt (by decide)).mp h))
-    have core2 := core1.ext q2 c2 (good_pev1 A 1876) (fun j _ => j2.regs j) (fun p _ => by rw [j2.mem])
+    have core2 := core1.ext q2 c2 (good_pev1 A 5576) (fun j _ => j2.regs j) (fun p _ => by rw [j2.mem])
     have kk : ∀ j, u2.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j => by rw [j2.regs, f1.regs]
     exact j31 u2 _ r b stp core2 (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
       j2.pc hP hk ⟨by rw [kk]; exact pr.x22, by rw [kk]; exact pr.x23, by rw [kk]; exact pr.x24,

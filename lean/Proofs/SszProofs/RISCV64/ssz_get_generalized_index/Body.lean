@@ -11,7 +11,7 @@ open Ssz.Reference
 open Ssz.RISCV64.SailRun (Placed imageSpan)
 open Ssz.RISCV64.ssz_get_generalized_index.Listed
 
-theorem span_ge : 0x2480 ≤ imageSpan := by unfold imageSpan Image.shaOffset; omega
+theorem span_ge : 0x24c0 ≤ imageSpan := by unfold imageSpan Image.shaOffset; omega
 
 macro "img" : tactic => `(tactic| exact Nat.le_trans (by decide) span_ge)
 
@@ -31,9 +31,9 @@ theorem geu_true {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) (h : b ≤ a) :
 theorem exit_at (P : Pub) {N : Nat} {R : Regs} {c : Nat} {imm : Addr}
     (l1 : localAt N = some (.base (.scalar ⟨.addi 10 0 (BitVec.ofNat 64 c), 2⟩)))
     (l2 : localAt (N + 2) = some (.base (.scalar ⟨.jump imm, 2⟩)))
-    (ht : BitVec.ofNat 64 (N + 2) + imm = BitVec.ofNat 64 0x1860) (hN : N + 4 ≤ 0x2480) (even : N % 2 = 0)
+    (ht : BitVec.ofNat 64 (N + 2) + imm = BitVec.ofNat 64 0x850) (hN : N + 4 ≤ 0x24c0) (even : N % 2 = 0)
     (h0 : R 0 = some 0) :
-    RunB P N R 0x1860 (regsOf [(10, BitVec.ofNat 64 c)]) 2 := by
+    RunB P N R 0x850 (regsOf [(10, BitVec.ofNat 64 c)]) 2 := by
   refine RunB.of (((addiR l1 (Nat.le_trans (by omega) span_ge) even rfl (by decide) h0).trans
     (jumpR l2 (Nat.le_trans (by omega) span_ge) (by omega) ht)).weaken ?_) (by omega)
   apply regsOf_weaken
@@ -97,7 +97,7 @@ theorem u64_lt (m : Crypto.Baseline.Memory) (a : Nat) : u64At m a < 2 ^ 64 :=
 
 /-- From the loop head before step `k < count`: the step is in a4 at `bnez a3`. -/
 theorem head_seg {P : Pub} (hg : Good P) (k : Nat) (st : GState) (hk : k < P.cnt) :
-    RunB P 0x1714 (headR P k st) 0x1720
+    RunB P 0x704 (headR P k st) 0x710
       (vw P k [(14, BitVec.ofNat 64 (stepAt P k)), (7, naddr P st.node), (10, BitVec.ofNat 64 st.index),
         (13, b2 st.packed), (18, b2 st.over)]) 4 := by
   have F := hg.p0F
@@ -113,10 +113,10 @@ theorem head_seg {P : Pub} (hg : Good P) (k : Nat) (st : GState) (hk : k < P.cnt
 
 /-- `bnez a3` taken: the path is inside a byte or bit leaf. -/
 theorem packed_exit {P : Pub} (hg : Good P) (k : Nat) (st : GState) (hk : k < P.cnt) (hp : st.packed = true) :
-    RunB P 0x1714 (headR P k st) 0x1860 (regsOf [(10, BitVec.ofNat 64 18)]) 7 := by
+    RunB P 0x704 (headR P k st) 0x850 (regsOf [(10, BitVec.ofNat 64 18)]) 7 := by
   refine ((head_seg hg k st hk).trans (RunB.of (brT at_50 (by img) (by decide) rfl rfl
     (by rw [hp]; rfl) (by decide)) (le_refl _))).trans
-    (exit_at P (N := 0x184a) at_17a at_17c (by decide) (by decide) (by decide) rfl)
+    (exit_at P (N := 0x83a) at_17a at_17c (by decide) (by decide) (by decide) rfl)
 
 /-- The kind of the current node. -/
 def kindOf (P : Pub) (st : GState) : Nat := (nodeRec P.D st.node).kind
@@ -128,7 +128,7 @@ def viewK (P : Pub) (k : Nat) (st : GState) : Regs :=
 
 theorem pre_kind {P : Pub} (hg : Good P) (k : Nat) (st : GState) (hk : k < P.cnt) (hp : st.packed = false)
     (hi : st.node < P.D.nodesCount) :
-    RunB P 0x1714 (headR P k st) 0x172a
+    RunB P 0x704 (headR P k st) 0x71a
       (vw P k [(9, BitVec.ofNat 64 2), (15, BitVec.ofNat 64 (kindOf P st)), (14, BitVec.ofNat 64 (stepAt P k)),
         (7, naddr P st.node), (10, BitVec.ofNat 64 st.index), (13, 0), (18, b2 st.over)]) 7 := by
   refine (head_seg hg k st hk).trans (RunB.of (c := 3) (Run.weaken (((brF at_50 (by img) (by decide) rfl rfl
@@ -141,14 +141,14 @@ theorem pre_kind {P : Pub} (hg : Good P) (k : Nat) (st : GState) (hk : k < P.cnt
 /-- A basic type has no parts. -/
 theorem basic_exit {P : Pub} (hg : Good P) (k : Nat) (st : GState) (hk : k < P.cnt) (hp : st.packed = false)
     (hi : st.node < P.D.nodesCount) (hb : kindOf P st ≤ 2) :
-    RunB P 0x1714 (headR P k st) 0x1860 (regsOf [(10, BitVec.ofNat 64 18)]) 10 :=
+    RunB P 0x704 (headR P k st) 0x850 (regsOf [(10, BitVec.ofNat 64 18)]) 10 :=
   ((pre_kind hg k st hk hp hi).trans (RunB.of (brT at_5a (by img) (by decide) rfl rfl
     (geu_true (by decide) (u64_lt _ _) hb) (by decide)) (le_refl _))).trans
-    (exit_at P (N := 0x184a) at_17a at_17c (by decide) (by decide) (by decide) rfl)
+    (exit_at P (N := 0x83a) at_17a at_17c (by decide) (by decide) (by decide) rfl)
 
 theorem kind_seg {P : Pub} (hg : Good P) (k : Nat) (st : GState) (hk : k < P.cnt) (hp : st.packed = false)
     (hi : st.node < P.D.nodesCount) (hb : ¬kindOf P st ≤ 2) :
-    RunB P 0x1714 (headR P k st) 0x172e (viewK P k st) 8 :=
+    RunB P 0x704 (headR P k st) 0x71e (viewK P k st) 8 :=
   (pre_kind hg k st hk hp hi).trans (RunB.of (Run.weaken (brF at_5a (by img) (by decide) rfl rfl
     (geu_false (a := 2) (b := kindOf P st) (by decide) (u64_lt _ _) (by omega))) (by unfold viewK vw; wk)) (le_refl _))
 

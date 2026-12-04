@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_decode_value.PathB0
 
 /-! Group B: the `PartRef` store (`WRITE_PARTREF`: `sub a6, x, s5; sd a6, 0(s4); sd y, 8(s4)`),
-`ROUND8`, the label 30 head to 0x662, and facts of an accepted part. -/
+`ROUND8`, the label 30 head to 0x12e6, and facts of an accepted part. -/
 
 namespace Ssz.RISCV64.ssz_decode_value
 
@@ -81,7 +81,7 @@ theorem Good.pr2 (hw : writes C.m C.a = true) {mem : Memory} {p n : Nat} {ws : L
 
 end
 
-/-! ## Label 30 to 0x662 -/
+/-! ## Label 30 to 0x12e6 -/
 
 /-- `cursor.next` at label 30, with no `DState` around it (`whnf` of `stA` evaluates its `if`
 on the slot's form from memory; every state below is built from `sB`). -/
@@ -96,7 +96,7 @@ theorem stA_eq (C : Call) : stA C = sB C := by
 /-- The memory at label 30. -/
 def MA (C : Call) (mem : Memory) : Prop := Frm C mem ∧ Cur C (sB C) mem
 
-/-- At 0x662: `t5 = 4`. -/
+/-- At 0x12e6: `t5 = 4`. -/
 def U2 (C : Call) : Regs := Function.update (Function.update (V30 C) 30 (some 9)) 30 (some 4)
 
 theorem stA_pos (C : Call) : (stA C).pos = pos C.m C.a := by
@@ -109,15 +109,15 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-theorem bHead (hk : (nd C).kind ≠ kindContainer) : RunC C 0x624 (V30 C) (MA C) 0x662 (U2 C) (MA C) 3 := by
+theorem bHead (hk : (nd C).kind ≠ kindContainer) : RunC C 0x12a8 (V30 C) (MA C) 0x12e6 (U2 C) (MA C) 3 := by
   have hsp := span_ge
-  have R1 := RunC.f1 (C := C) (ssz_encode_value.E.li (R := V30 C) (M := MA C) at_124 (by omega) (by decide)
+  have R1 := RunC.f1 (C := C) (ssz_encode_value.E.li (R := V30 C) (M := MA C) at_128 (by omega) (by decide)
     (by decide))
-  have R2 := RunC.snoc R1 (RunC.f1 (ssz_encode_value.E.brT (T := 0x660) (vx := ofN (nd C).kind) (vy := ofN 9)
-    at_126 (by omega) (by decide) rfl rfl
+  have R2 := RunC.snoc R1 (RunC.f1 (ssz_encode_value.E.brT (T := 0x12e4) (vx := ofN (nd C).kind) (vy := ofN 9)
+    at_12a (by omega) (by decide) rfl rfl
     (by rw [tk_ne g.kindLt (by decide)]; simp only [Bool.not_eq_true', decide_eq_false_iff_not]; exact hk)
     (pcAdd (k := 0x3a) rfl)))
-  exact RunC.snoc R2 (RunC.f1 (ssz_encode_value.E.li at_160 (by omega) (by decide) (by decide)))
+  exact RunC.snoc R2 (RunC.f1 (ssz_encode_value.E.li at_164 (by omega) (by decide) (by decide)))
 
 /-- An accepted inner walk ends with `cursor.next` below 2^64. -/
 theorem Good.okNext {st : DState} (h : inner C = .ok st) : st.next < 2 ^ 64 := by

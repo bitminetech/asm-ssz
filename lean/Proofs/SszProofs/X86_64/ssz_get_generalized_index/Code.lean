@@ -4,7 +4,7 @@ import SszProofs.X86_64.ssz_get_generalized_index.Steps
 
 /-! The instructions of `ssz_get_generalized_index` as decoded from the image, cut
 into straight segments and the jumps between them. Offsets are from the routine
-start (`0x1a10` in `.text`); each name gives the offset of its first byte. -/
+start (`0x7b0` in `.text`); each name gives the offset of its first byte. -/
 namespace Ssz.X86_64.ssz_get_generalized_index
 open X86 Ssz.X86_64
 

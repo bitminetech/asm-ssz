@@ -58,7 +58,7 @@ theorem footprint {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm 
   have w2 : e.base.toNat + imageSpan ≤ 0x100000000 := adm.placed.window.2
   have shaN := sha_toNat w2
   have sp := span
-  have imgSize : Crypto.RISCV64.image.size + 0x2480 = imageSpan := by unfold imageSpan Image.shaOffset; omega
+  have imgSize : Crypto.RISCV64.image.size + 0x24c0 = imageSpan := by unfold imageSpan Image.shaOffset; omega
   have topStack : ∀ k, k < 12 → ∀ i, i < 8 → Machine.stack bound e (slot (e.cpu.reg 2) k + BitVec.ofNat 64 i) :=
     fun k hk i hi => stack_of_top (Ssz.RISCV64.FrameMacros.slot_top _ hk hi (by omega))
   have rd : ∀ (x n : Nat) (q : Addr), x + n ≤ 2 ^ 64 → (x ≤ q.toNat ∧ q.toNat + 8 ≤ x + n) →
@@ -128,22 +128,22 @@ theorem footprint {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm 
         rw [toNat_ofNat_of (by omega)] at this
         exact .inl ⟨by omega, by omega⟩
   have nil : ∀ x ∈ ([] : List Access), Ok bound e (readable m a) (writable m a) x := List.forall_mem_nil _
-  have hEnter : ∀ x ∈ Ssz.RISCV64.FrameMacros.enterAcc e.base 0x1010 (e.cpu.reg 2),
+  have hEnter : ∀ x ∈ Ssz.RISCV64.FrameMacros.enterAcc e.base 0x0 (e.cpu.reg 2),
       Ok bound e (readable m a) (writable m a) x := by
     simp only [Ssz.RISCV64.FrameMacros.enterAcc, List.forall_mem_cons, List.forall_mem_flatMap, List.mem_range'_1]
     exact ⟨ok_fetch _ _, fun k hk => ⟨ok_fetch _ _, slotW k (by omega), nil⟩⟩
-  have hLeave : ∀ x ∈ Ssz.RISCV64.FrameMacros.leaveAcc e.base 0x107e (e.cpu.reg 2),
+  have hLeave : ∀ x ∈ Ssz.RISCV64.FrameMacros.leaveAcc e.base 0x6e (e.cpu.reg 2),
       Ok bound e (readable m a) (writable m a) x := by
     simp only [Ssz.RISCV64.FrameMacros.leaveAcc, List.forall_mem_append, List.forall_mem_cons,
       List.forall_mem_flatMap, List.mem_range'_1]
     exact ⟨fun k hk => ⟨ok_fetch _ _, slotR k (by omega), nil⟩, ok_fetch _ _, ok_fetch _ _, nil⟩
-  have hCopy1 : ∀ x ∈ Ssz.RISCV64.Copy32.copyAcc e.base 0x1030 (BitVec.ofNat 64 a.left)
+  have hCopy1 : ∀ x ∈ Ssz.RISCV64.Copy32.copyAcc e.base 0x20 (BitVec.ofNat 64 a.left)
       (BitVec.ofNat 64 (sha m a) + 24), Ok bound e (readable m a) (writable m a) x := by
     simp only [Ssz.RISCV64.Copy32.copyAcc, List.forall_mem_cons]
     exact ⟨ok_fetch _ _, lR 0 (by decide), ok_fetch _ _, lR 8 (by decide), ok_fetch _ _, w1 0 (by decide),
       ok_fetch _ _, w1 8 (by decide), ok_fetch _ _, lR 16 (by decide), ok_fetch _ _, lR 24 (by decide),
       ok_fetch _ _, w1 16 (by decide), ok_fetch _ _, w1 24 (by decide), nil⟩
-  have hCopy2 : ∀ x ∈ Ssz.RISCV64.Copy32.copyAcc e.base 0x1054 (BitVec.ofNat 64 a.right)
+  have hCopy2 : ∀ x ∈ Ssz.RISCV64.Copy32.copyAcc e.base 0x44 (BitVec.ofNat 64 a.right)
       (BitVec.ofNat 64 (sha m a) + 24 + 32), Ok bound e (readable m a) (writable m a) x := by
     simp only [Ssz.RISCV64.Copy32.copyAcc, List.forall_mem_cons]
     exact ⟨ok_fetch _ _, rR 0 (by decide), ok_fetch _ _, rR 8 (by decide), ok_fetch _ _, w2' 0 (by decide),

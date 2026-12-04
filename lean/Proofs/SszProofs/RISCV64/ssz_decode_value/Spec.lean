@@ -8,12 +8,16 @@ The routine calls itself (`DE_CHILD`, six call sites). A call uses one 192-byte 
 (`ENTER 96`), and its children use the rest of its stack. The reference measure
 `decRank` (`frames`) counts the frames of a call, the call itself included, so a call
 of rank `r` needs `192 × r` bytes of stack, and a child call has a smaller rank
-(`CallSite.DecodeBounds.call_frames`).
+(`CallSite.DecodeBounds.call_frames`). The contract's stack bound of a call is exactly
+`192 × rank` (`DecodeValue.decodeStack`, per call).
 
 So the proof is against the machine with stack bound `B` for every `B` with
 `192 × rank ≤ B ≤ 4608` (`DecAt`, `DecAll`). A child call at `sp − 192` gets the bound
-`B − 192`, whose region lies inside the parent's. The contract machine is the one with
-`B = 4608` (`DecodeValue.decodeStack .riscv64`).
+`B − 192`, whose region lies inside the parent's. The step proves `DecAt` at the tight
+bound `B = 192 × rank` (`DecStep`: the stack use is at most `B`, which is the contract's
+bound); `decAt_mono` moves it to every larger bound, since a run that stays inside the
+smaller stack region cannot touch the bytes between the two regions (they are apart from
+the readable and writable bytes). The contract machine is the one with `B = 4608`.
 
 `DecStep` is the one step of the recursion: `DecAt` at one entry from `DecAt` at every
 entry of a smaller rank. `decAll_of_step` and `equal_of_step` close the induction, so
@@ -37,10 +41,9 @@ def args (a : Args) : List Nat := [a.ctx, a.node, a.slot, a.cursor]
 /-- One frame: ENTER 96. -/
 def frameBytes : Nat := 192
 
-/-- The contract machine's stack bound: 24 frames. -/
+/-- The contract machine's stack bound: 24 frames, the most any entry takes
+(`rank_fits`; the contract's `stackBound` is per call). -/
 def bound : Nat := 4608
-
-theorem bound_eq : bound = decodeStack .riscv64 := rfl
 
 /-- The general machine with stack bound `B`. -/
 def machineB (B : Nat) : Ssz.Contract.Machine Args :=
@@ -54,6 +57,12 @@ abbrev AdmB (B : Nat) (e : Env) (m : Bytes) (a : Args) : Prop :=
 
 /-- The recursion measure of a call: its frames (the reference `decRank`). -/
 def rank (m : Bytes) (a : Args) : Nat := decRank (D m a) (nodeIndex m a) (slotRef m a)
+
+/-- The contract's stack bound of a call is `192 × rank`. -/
+theorem stackBound_eq (m : Bytes) (a : Args) : spec.stackBound .riscv64 m a = frameBytes * rank m a := by
+  show frames (levels m a) (extra (D m a) (nodeIndex m a) (slotRef m a)) * dvFrame .riscv64 = _
+  unfold rank decRank frameBytes
+  rw [Nat.mul_comm]; rfl
 
 /-- The step bound of a call of rank `r`. -/
 def stepsFor (r : Nat) : Nat := 2 ^ (72 * (r + 1))
@@ -72,10 +81,102 @@ def DecBelow (r : Nat) : Prop :=
 def DecAll : Prop :=
   ∀ B m a, entry m a → frameBytes * rank m a ≤ B → B ≤ bound → DecAt B m a
 
-/-- **The step of the recursion**: `DecAt` at one entry and bound, given `DecAt` at every
-entry of a smaller rank (the child calls). This is what the path lemmas prove. -/
+/-- **The step of the recursion**: `DecAt` at one entry and its tight bound
+`B = 192 × rank` (the contract's stack bound), given `DecAt` at every entry of a smaller
+rank (the child calls). This is what the path lemmas prove. -/
 def DecStep : Prop :=
-  ∀ B m a, entry m a → frameBytes * rank m a ≤ B → B ≤ bound → DecBelow (rank m a) → DecAt B m a
+  ∀ B m a, entry m a → B = frameBytes * rank m a → DecBelow (rank m a) → DecAt B m a
+
+/-! ## Larger stack bounds -/
+
+theorem stack_mono {B' B : Nat} (h : B' ≤ B) {e : Env} {p : Machine.Address} (hp : Machine.stack B' e p) :
+    Machine.stack B e p := ⟨hp.1, Nat.le_trans hp.2 h⟩
+
+theorem dataBytes_mono {B' B : Nat} (h : ∀ (e : Env) (p : Machine.Address), ¬Machine.stack B e p → ¬Machine.stack B' e p) (e : Env)
+    (pick : Crypto.RISCV64.Access → Bool) (trace : List Ssz.RISCV64.Event) {p : Machine.Address}
+    (hp : p ∈ Machine.dataBytes B e pick trace) : p ∈ Machine.dataBytes B' e pick trace := by
+  simp only [Machine.dataBytes, List.mem_filter, Bool.and_eq_true, decide_eq_true_eq] at hp ⊢
+  exact ⟨hp.1, h e p hp.2.1, hp.2.2⟩
+
+theorem stackUse_eq {B' B : Nat} (hle : B' ≤ B) (e : Env) (trace : List Ssz.RISCV64.Event)
+    (h : ∀ p ∈ (Machine.accesses trace).flatMap Machine.Access.bytes, Machine.stack B e p → Machine.stack B' e p) :
+    Machine.stackUse B e trace = Machine.stackUse B' e trace := by
+  unfold Machine.stackUse
+  generalize (Machine.accesses trace).flatMap Machine.Access.bytes = l at h
+  suffices ∀ a, (∀ p ∈ l, Machine.stack B e p → Machine.stack B' e p) →
+      l.foldl (fun acc p => if Machine.stack B e p then max acc (e.cpu.reg 2 - p).toNat else acc) a =
+      l.foldl (fun acc p => if Machine.stack B' e p then max acc (e.cpu.reg 2 - p).toNat else acc) a from
+    this 0 h
+  induction l with
+  | nil => intro a _; rfl
+  | cons p l ih =>
+    intro a hl
+    have hp := hl p (List.mem_cons_self ..)
+    have hiff : Machine.stack B e p ↔ Machine.stack B' e p := ⟨hp, stack_mono hle⟩
+    simp only [List.foldl_cons]
+    have : (if Machine.stack B e p then max a (e.cpu.reg 2 - p).toNat else a) =
+        (if Machine.stack B' e p then max a (e.cpu.reg 2 - p).toNat else a) := by
+      simp only [hiff]
+    rw [this]
+    exact ih _ (fun q hq => hl q (List.mem_cons_of_mem _ hq))
+
+/-- **A larger stack bound**: `DecAt` at a bound `B'` gives `DecAt` at every larger bound `B`.
+The machine at `B` admits the entry at `B'`; the run is the same; a stack byte of the larger
+region that is not in the smaller one would be a data access of the run at `B'`, so a
+readable or writable byte, but the larger region is apart from those. -/
+theorem decAt_mono {B' B : Nat} {m : Bytes} {a : Args} (h : DecAt B' m a) (hle : B' ≤ B) : DecAt B m a := by
+  intro e adm
+  have adm0 : AdmB B e m a := adm
+  have adm' : (machineB B').admissible e m a :=
+    { adm0 with
+      stackRAM := ⟨by have := adm0.stackRAM.1; omega, adm0.stackRAM.2⟩
+      stackApart := fun p hp => adm0.stackApart p (stack_mono hle hp)
+      stackPerm := fun p hp => adm0.stackPerm p (stack_mono hle hp) }
+  obtain ⟨⟨f, run', hex'⟩, hg⟩ := h e adm'
+  obtain ⟨fuel, trace, hrun, hsail, hagree, -⟩ := hex'
+  refine ⟨⟨f, Machine.project B e f.cpu trace, fuel, trace, hrun, hsail, hagree, rfl⟩, ?_⟩
+  intro f2 run2 hex2
+  obtain ⟨fuel2, trace2, hrun2, hsail2, hagree2, hr2⟩ := hex2
+  have hex' : (machineB B').exec e f2 (Machine.project B' e f2.cpu trace2) :=
+    ⟨fuel2, trace2, hrun2, hsail2, hagree2, rfl⟩
+  obtain ⟨hG, hRet⟩ := hg f2 _ hex'
+  refine ⟨?_, hRet⟩
+  subst hr2
+  have hnot : ∀ (e : Env) (p : Machine.Address), ¬Machine.stack B e p → ¬Machine.stack B' e p := fun e p hn hs => hn (stack_mono hle hs)
+  have hno : ∀ p ∈ (Machine.accesses trace2).flatMap Machine.Access.bytes,
+      Machine.stack B e p → Machine.stack B' e p := by
+    intro p hp hs
+    by_contra hs'
+    obtain ⟨x, hx, hpx⟩ := List.mem_flatMap.mp hp
+    have hap := adm0.stackApart p hs
+    cases hxk : x with
+    | fetch a n => subst hxk; simp [Machine.Access.bytes] at hpx
+    | read a w =>
+      subst hxk
+      have hm : p ∈ Machine.dataBytes B' e Machine.Access.isRead trace2 := by
+        simp only [Machine.dataBytes, List.mem_filter, List.mem_flatMap, Bool.and_eq_true, decide_eq_true_eq]
+        exact ⟨⟨x, ⟨hx, by simp [Machine.Access.isRead]⟩, hpx⟩, hs', hap.1⟩
+      rcases hG.reads p hm with hr | hw
+      · exact hap.2.1 hr
+      · exact hap.2.2 hw
+    | write a w =>
+      subst hxk
+      have hm : p ∈ Machine.dataBytes B' e Machine.Access.isWrite trace2 := by
+        simp only [Machine.dataBytes, List.mem_filter, List.mem_flatMap, Bool.and_eq_true, decide_eq_true_eq]
+        exact ⟨⟨x, ⟨hx, by simp [Machine.Access.isWrite]⟩, hpx⟩, hs', hap.1⟩
+      exact hap.2.2 (hG.writes p hm)
+  exact
+    { result := hG.result
+      writes := fun p hp => hG.writes p (dataBytes_mono hnot e _ trace2 hp)
+      reads := fun p hp => hG.reads p (dataBytes_mono hnot e _ trace2 hp)
+      unchanged := fun p hw hs => hG.unchanged p hw (fun hs' => hs (stack_mono hle hs'))
+      rollback := hG.rollback
+      calls := hG.calls
+      stack := by
+        show Machine.stackUse B e trace2 ≤ _
+        rw [stackUse_eq hle e trace2 hno]
+        exact hG.stack
+      steps := hG.steps }
 
 /-! ## The closing argument -/
 
@@ -88,18 +189,19 @@ theorem decAll_of_step (h : DecStep) : DecAll := by
   | zero => intro B m a hr; omega
   | succ n ih =>
     intro B m a hr he hB hb
-    exact h B m a he hB hb fun B' m' a' hr' => ih B' m' a' (by omega)
+    exact decAt_mono (h (frameBytes * rank m a) m a he rfl fun B' m' a' hr' => ih B' m' a' (by omega)) hB
 
-/-- Every entry's frames fit the contract's bound. -/
+/-- Every entry's frames fit the contract machine's bound (at most 12 levels, one extra frame). -/
 theorem rank_fits {m : Bytes} {a : Args} (he : entry m a) : frameBytes * rank m a ≤ bound := by
-  have h := Ssz.Proofs.Reference.CallSite.DecodeBounds.dv_stack_spec .riscv64 he
-  have e1 : spec.stackBound .riscv64 m a = bound := rfl
-  rw [e1] at h
-  unfold decStack at h
-  have e2 : dvFrame .riscv64 = frameBytes := rfl
+  have hl : Ssz.Proofs.Reference.CallSite.Measure.levelsOf (D m a) (nodeIndex m a) ≤ Ssz.Layout.Builder.maxLevels :=
+    (Ssz.Proofs.Reference.CallSite.EncodeLevels.dec_levels he).2
+  have h := Ssz.Proofs.Reference.CallSite.DecodeBounds.dv_stack .riscv64 hl
+    (e := extra (D m a) (nodeIndex m a) (slotRef m a)) (by unfold extra; split <;> omega)
+  unfold Ssz.Proofs.Reference.CallSite.DecodeBounds.decStack at h
+  have e2 : dvFrame .riscv64 = 192 := rfl
   rw [e2] at h
-  unfold rank decRank
-  rw [Nat.mul_comm]; exact h
+  unfold rank decRank bound frameBytes
+  omega
 
 /-- **`equal` from the step.** -/
 theorem equal_of_step (h : DecStep) : spec.Equal .riscv64 stepBound machine := by

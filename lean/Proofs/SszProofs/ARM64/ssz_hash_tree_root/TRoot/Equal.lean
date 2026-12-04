@@ -21,7 +21,7 @@ variable {e : Env} {m : Bytes} {a : LevelRoot.Args}
 /-- The ENTER events and the prologue, towards the guarantees. -/
 theorem good_head (he : LevelRoot.entry m a) (A : Adm e m a) :
     Good e (LevelRoot.readable m a) (LevelRoot.writable m a) names (Bnd m a)
-      (enterTrace e.base 5760 e.state.sp 144 ++ preTr e.base e.state) := by
+      (enterTrace e.base 1056 e.state.sp 144 ++ preTr e.base e.state) := by
   have d := S0_dist he A
   have r := room he A
   have fp : e.state.sp + (0 - BitVec.ofNat 64 144) = S0 e.state := (S0_eq' _).symm

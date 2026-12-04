@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_level_root.MixSteps
 
 /-!
-`ssz_level_root`: the BL to `ssz_hash_pair` (5880) and the whole callee, from
+`ssz_level_root`: the BL to `ssz_hash_pair` (1176) and the whole callee, from
 `ssz_hash_pair.equal`, when a length is mixed in.
 -/
 

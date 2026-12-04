@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_child_level.Pre
 
-/-! The fixed and fields modes of `ssz_child_level` (offsets 0x1218 to 0x12a6): the slot of
+/-! The fixed and fields modes of `ssz_child_level` (offsets 0x208 to 0x296): the slot of
 the child at the call's `sp` and the child's node in a1. -/
 
 namespace Ssz.RISCV64.ssz_child_level
@@ -152,7 +152,7 @@ theorem shl5 (x : Nat) : ofN x <<< (5 : Nat) = ofN (32 * x) := by
 /-! ## Fixed mode -/
 
 theorem fixed (base : Addr) (a : Args) (P : Pub) (hm : P.mode = modeFixed) :
-    RunG base a P 0x1218 W0 (fun _ _ => viewM a P) 0x12a6 (Wmid a P) (fun _ _ => viewN a P) 10 := by
+    RunG base a P 0x208 W0 (fun _ _ => viewM a P) 0x296 (Wmid a P) (fun _ _ => viewN a P) 10 := by
   exact RunG.ofQ (fun e m g => by
     have V := pubv g
     have X := pub_fixed g hm
@@ -195,7 +195,7 @@ theorem shlv (x y z : Nat) : (ofN x + ofN y) <<< (5 : BitVec 6).toNat + ofN z = 
 /-! ## Fields mode -/
 
 theorem fields (base : Addr) (a : Args) (P : Pub) (h1 : P.mode ≠ modeFixed) (h2 : P.mode ≠ modeVariable) :
-    RunG base a P 0x1218 W0 (fun _ _ => viewM a P) 0x12a6 (Wmid a P) (fun _ _ => viewN a P) 20 := by
+    RunG base a P 0x208 W0 (fun _ _ => viewM a P) 0x296 (Wmid a P) (fun _ _ => viewN a P) 20 := by
   exact RunG.ofQ (fun e m g => by
     have V := pubv g
     have X := pub_fields g h1 h2

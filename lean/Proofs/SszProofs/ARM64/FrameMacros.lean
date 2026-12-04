@@ -213,7 +213,7 @@ theorem enter_run {base sha : BitVec 64} {o size : Nat} {s : State}
   have fpAligned : fp.toNat % 16 = 0 := by
     rw [← hfp]; exact aligned_sub _ _ ready.spAligned ready.sizeAligned ready.room
   have al : s.spAligned = true := spAligned_of_toNat s ready.spAligned
-  have ts : textBytes = 10416 := rfl
+  have ts : textBytes = 10480 := rfl
   have inT := code.inText
   have al4 := code.aligned
   -- step 1: stp x29, x30, [sp, #-size]!
@@ -471,7 +471,7 @@ theorem leave_run {base sha : BitVec 64} {o size : Nat} {u : State}
       (leaveState u size).status = .Running := by
   have r : ∀ c, c + 8 ≤ 96 → u.mem.canRead (u.sp + BitVec.ofNat 64 c) 8 = true := fun c hc =>
     canRead_range u.mem u.sp 96 c 8 hc ready.readable
-  have ts : textBytes = 10416 := rfl
+  have ts : textBytes = 10480 := rfl
   have inT := code.inText
   have al4 := code.aligned
   have al : u.spAligned = true := spAligned_of_toNat u ready.spAligned

@@ -18,11 +18,11 @@ include h
 
 set_option maxHeartbeats 4000000 in
 /-- 392 to 435: the child slot and the arguments of the `contPart` call. -/
-theorem d_setup (rs : RegionOffStack e m a) {u : Cpu} (hc : Core e m a u) (pc : u.rip = pcOf dv e.link 392)
+theorem d_setup (rs : RegionOffStack e m a) {u : Cpu} (hc : Core e m a u) (pc : u.rip = pcOf dv e.link 398)
     (cur : CurAt e m a u (st0 m a)) (rbp : u.regs.get .rbp = nv (scope m a))
     (top : TopCall m a (nodeIndex m a) ⟨next m a, next m a, formNested⟩ (scope m a) (st0 m a)) :
     ∃ tr v, DPiece e m a u v tr 10 ∧
-      CallAt e m a v 436 (nodeIndex m a) ⟨next m a, next m a, formNested⟩ (scope m a) (st0 m a) ∧
+      CallAt e m a v 442 (nodeIndex m a) ⟨next m a, next m a, formNested⟩ (scope m a) (st0 m a) ∧
       v.mem.readSize .q (nv (rE e - 168 + 0x48)) = nv (next m a) ∧
       v.regs.get .r14 = u.regs.get .r14 ∧ v.regs.get .r15 = u.regs.get .r15 := by
   have ds := h.dsp
@@ -36,18 +36,18 @@ theorem d_setup (rs : RegionOffStack e m a) {u : Cpu} (hc : Core e m a u) (pc : 
   have hs64 : scope m a < 2 ^ 64 := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _
   -- 392: r8 := [cursor + 8]
   have st1 := movLoad_step u live .r8 .r13 0x8#64 4
-  have p1 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 392 i392 i392_l u pc
+  have p1 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 398 i398 i398_l u pc
     live text rfl rfl (by
-      rw [show accessOf i392 u = _ from accessOf_load u 4 .r8 .r13 0x8#64]
+      rw [show accessOf i398 u = _ from accessOf_load u 4 .r8 .r13 0x8#64]
       intro acc hacc j hj
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hacc
       subst hacc
       right; right
       exact allowed_rd (Or.inl (by rw [r13]; exact h.cursor_readable _ (h.cursor_byte 8 j (Or.inr rfl) hj))))
     (by rw [rsp]; exact ds)
-  generalize hs1 : X86.step i392 u = s1 at p1 st1
+  generalize hs1 : X86.step i398 u = s1 at p1 st1
   have l1 : s1.ms = none := by rw [st1]; exact live
-  have rp1 : s1.rip = pcOf dv e.link 396 := by rw [st1]; show u.rip + _ = _; rw [pc, pcOf_next]
+  have rp1 : s1.rip = pcOf dv e.link 402 := by rw [st1]; show u.rip + _ = _; rw [pc, pcOf_next]
   have m1 : s1.mem = u.mem := by rw [st1]
   have g1 : ∀ g, g ≠ .r8 → s1.regs.get g = u.regs.get g := by
     intro g hg; rw [st1]; simp [Regs.get_set_ne _ _ _ _ (Ne.symm hg)]
@@ -59,17 +59,17 @@ theorem d_setup (rs : RegionOffStack e m a) {u : Cpu} (hc : Core e m a u) (pc : 
   have sp1 : s1.regs.get .rsp = SP e := by rw [g1 _ (by decide)]; exact rsp
   -- 396: [SP + 0x48] := r8
   have st2 := movStore_step s1 l1 .r8 .rsp 0x48#64 5
-  have p2 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 396 i396 i396_l s1 rp1
+  have p2 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 402 i402 i402_l s1 rp1
     l1 (by rw [m1]; exact text) rfl rfl (by
-      rw [show accessOf i396 s1 = _ from accessOf_store s1 5 .rsp .r8 0x48#64]
+      rw [show accessOf i402 s1 = _ from accessOf_store s1 5 .rsp .r8 0x48#64]
       intro acc hacc j hj
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hacc
       subst hacc
       left; rw [sp1]; exact h.stack_local 0x48 (by omega) j hj)
     (by rw [sp1]; exact ds)
-  generalize hs2 : X86.step i396 s1 = s2 at p2 st2
+  generalize hs2 : X86.step i402 s1 = s2 at p2 st2
   have l2 : s2.ms = none := by rw [st2]; exact l1
-  have rp2 : s2.rip = pcOf dv e.link 401 := by rw [st2]; show s1.rip + _ = _; rw [rp1, pcOf_next]
+  have rp2 : s2.rip = pcOf dv e.link 407 := by rw [st2]; show s1.rip + _ = _; rw [rp1, pcOf_next]
   have g2 : ∀ g, s2.regs.get g = s1.regs.get g := by intro g; rw [st2]
   have m2 : s2.mem = s1.mem.writeSize .q (nv (rE e - 168 + 0x48)) (nv (next m a)) := by
     rw [st2]; show s1.mem.writeSize .q (s1.regs.get .rsp + 0x48#64) (s1.regs.get .r8) = _
@@ -78,18 +78,18 @@ theorem d_setup (rs : RegionOffStack e m a) {u : Cpu} (hc : Core e m a u) (pc : 
   have sp2 : s2.regs.get .rsp = SP e := by rw [g2]; exact sp1
   -- 401: [SP] := r8
   have st3 := movStore_step s2 l2 .r8 .rsp 0x0#64 4
-  have p3 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 401 i401 i401_l s2 rp2
+  have p3 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 407 i407 i407_l s2 rp2
     l2 (by rw [m2]; exact (textLoaded_store (h.textApart_stack _ (by omega) (by omega))).mpr (by rw [m1]; exact text))
     rfl rfl (by
-      rw [show accessOf i401 s2 = _ from accessOf_store s2 4 .rsp .r8 0x0#64]
+      rw [show accessOf i407 s2 = _ from accessOf_store s2 4 .rsp .r8 0x0#64]
       intro acc hacc j hj
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hacc
       subst hacc
       left; rw [sp2]; exact h.stack_local 0x0 (by omega) j hj)
     (by rw [sp2]; exact ds)
-  generalize hs3 : X86.step i401 s2 = s3 at p3 st3
+  generalize hs3 : X86.step i407 s2 = s3 at p3 st3
   have l3 : s3.ms = none := by rw [st3]; exact l2
-  have rp3 : s3.rip = pcOf dv e.link 405 := by rw [st3]; show s2.rip + _ = _; rw [rp2, pcOf_next]
+  have rp3 : s3.rip = pcOf dv e.link 411 := by rw [st3]; show s2.rip + _ = _; rw [rp2, pcOf_next]
   have g3 : ∀ g, s3.regs.get g = s2.regs.get g := by intro g; rw [st3]
   have m3 : s3.mem = s2.mem.writeSize .q (nv (rE e - 168 + 0x0)) (nv (next m a)) := by
     rw [st3]; show s2.mem.writeSize .q (s2.regs.get .rsp + 0x0#64) (s2.regs.get .r8) = _
@@ -101,17 +101,17 @@ theorem d_setup (rs : RegionOffStack e m a) {u : Cpu} (hc : Core e m a u) (pc : 
     rw [m2]; exact (textLoaded_store (h.textApart_stack _ (by omega) (by omega))).mpr (by rw [m1]; exact text)
   -- 405: [SP + 8] := r8
   have st4 := movStore_step s3 l3 .r8 .rsp 0x8#64 5
-  have p4 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 405 i405 i405_l s3 rp3
+  have p4 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 411 i411 i411_l s3 rp3
     l3 t3 rfl rfl (by
-      rw [show accessOf i405 s3 = _ from accessOf_store s3 5 .rsp .r8 0x8#64]
+      rw [show accessOf i411 s3 = _ from accessOf_store s3 5 .rsp .r8 0x8#64]
       intro acc hacc j hj
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hacc
       subst hacc
       left; rw [sp3]; exact h.stack_local 0x8 (by omega) j hj)
     (by rw [sp3]; exact ds)
-  generalize hs4 : X86.step i405 s3 = s4 at p4 st4
+  generalize hs4 : X86.step i411 s3 = s4 at p4 st4
   have l4 : s4.ms = none := by rw [st4]; exact l3
-  have rp4 : s4.rip = pcOf dv e.link 410 := by rw [st4]; show s3.rip + _ = _; rw [rp3, pcOf_next]
+  have rp4 : s4.rip = pcOf dv e.link 416 := by rw [st4]; show s3.rip + _ = _; rw [rp3, pcOf_next]
   have g4 : ∀ g, s4.regs.get g = s3.regs.get g := by intro g; rw [st4]
   have m4 : s4.mem = s3.mem.writeSize .q (nv (rE e - 168 + 0x8)) (nv (next m a)) := by
     rw [st4]; show s3.mem.writeSize .q (s3.regs.get .rsp + 0x8#64) (s3.regs.get .r8) = _
@@ -122,17 +122,17 @@ theorem d_setup (rs : RegionOffStack e m a) {u : Cpu} (hc : Core e m a u) (pc : 
     rw [m4]; exact (textLoaded_store (h.textApart_stack _ (by omega) (by omega))).mpr t3
   -- 410: [SP + 0x10] := 1
   have st5 := stImm_step s4 l4 .rsp 0x10#64 0x1#64 9
-  have p5 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 410 i410 i410_l s4 rp4
+  have p5 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 416 i416 i416_l s4 rp4
     l4 t4 rfl rfl (by
-      rw [show accessOf i410 s4 = _ from accessOf_stImm s4 9 .rsp 0x10#64 0x1#64]
+      rw [show accessOf i416 s4 = _ from accessOf_stImm s4 9 .rsp 0x10#64 0x1#64]
       intro acc hacc j hj
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hacc
       subst hacc
       left; rw [sp4]; exact h.stack_local 0x10 (by omega) j hj)
     (by rw [sp4]; exact ds)
-  generalize hs5 : X86.step i410 s4 = s5 at p5 st5
+  generalize hs5 : X86.step i416 s4 = s5 at p5 st5
   have l5 : s5.ms = none := by rw [st5]; exact l4
-  have rp5 : s5.rip = pcOf dv e.link 419 := by rw [st5]; show s4.rip + _ = _; rw [rp4, pcOf_next]
+  have rp5 : s5.rip = pcOf dv e.link 425 := by rw [st5]; show s4.rip + _ = _; rw [rp4, pcOf_next]
   have g5 : ∀ g, s5.regs.get g = s4.regs.get g := by intro g; rw [st5]
   have m5 : s5.mem = s4.mem.writeSize .q (nv (rE e - 168 + 0x10)) (nv 1) := by
     rw [st5]; show s4.mem.writeSize .q (s4.regs.get .rsp + 0x10#64) 0x1#64 = _
@@ -143,17 +143,17 @@ theorem d_setup (rs : RegionOffStack e m a) {u : Cpu} (hc : Core e m a u) (pc : 
     rw [m5]; exact (textLoaded_store (h.textApart_stack _ (by omega) (by omega))).mpr t4
   -- 419: [SP + 0x18] := rbp
   have st6 := movStore_step s5 l5 .rbp .rsp 0x18#64 5
-  have p6 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 419 i419 i419_l s5 rp5
+  have p6 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 425 i425 i425_l s5 rp5
     l5 t5 rfl rfl (by
-      rw [show accessOf i419 s5 = _ from accessOf_store s5 5 .rsp .rbp 0x18#64]
+      rw [show accessOf i425 s5 = _ from accessOf_store s5 5 .rsp .rbp 0x18#64]
       intro acc hacc j hj
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hacc
       subst hacc
       left; rw [sp5]; exact h.stack_local 0x18 (by omega) j hj)
     (by rw [sp5]; exact ds)
-  generalize hs6 : X86.step i419 s5 = s6 at p6 st6
+  generalize hs6 : X86.step i425 s5 = s6 at p6 st6
   have l6 : s6.ms = none := by rw [st6]; exact l5
-  have rp6 : s6.rip = pcOf dv e.link 424 := by rw [st6]; show s5.rip + _ = _; rw [rp5, pcOf_next]
+  have rp6 : s6.rip = pcOf dv e.link 430 := by rw [st6]; show s5.rip + _ = _; rw [rp5, pcOf_next]
   have g6 : ∀ g, s6.regs.get g = s5.regs.get g := by intro g; rw [st6]
   have G5 : ∀ g, g ≠ .r8 → s5.regs.get g = u.regs.get g := by
     intro g hg; rw [g5, g4, g3, g2, g1 g hg]
@@ -166,50 +166,50 @@ theorem d_setup (rs : RegionOffStack e m a) {u : Cpu} (hc : Core e m a u) (pc : 
     rw [m6]; exact (textLoaded_store (h.textApart_stack _ (by omega) (by omega))).mpr t5
   -- 424 to 433: the arguments
   have st7 := movReg_step s6 l6 .rsi .r12 3
-  have p7 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 424 i424 i424_l s6 rp6
-    l6 t6 rfl rfl (by rw [show accessOf i424 s6 = _ from accessOf_movReg s6 3 .rsi .r12]; exact safeAcc_nil _ _)
+  have p7 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 430 i430 i430_l s6 rp6
+    l6 t6 rfl rfl (by rw [show accessOf i430 s6 = _ from accessOf_movReg s6 3 .rsi .r12]; exact safeAcc_nil _ _)
     (by rw [sp6]; exact ds)
-  generalize hs7 : X86.step i424 s6 = s7 at p7 st7
+  generalize hs7 : X86.step i430 s6 = s7 at p7 st7
   have l7 : s7.ms = none := by rw [st7]; exact l6
-  have rp7 : s7.rip = pcOf dv e.link 427 := by rw [st7]; show s6.rip + _ = _; rw [rp6, pcOf_next]
+  have rp7 : s7.rip = pcOf dv e.link 433 := by rw [st7]; show s6.rip + _ = _; rw [rp6, pcOf_next]
   have mm7 : s7.mem = s6.mem := by rw [st7]
   have g7 : ∀ g, g ≠ .rsi → s7.regs.get g = s6.regs.get g := by
     intro g hg; rw [st7]; simp [Regs.get_set_ne _ _ _ _ (Ne.symm hg)]
   have x7 : s7.regs.get .rsi = s6.regs.get .r12 := by rw [st7]; simp
   have sp7 : s7.regs.get .rsp = SP e := by rw [g7 _ (by decide)]; exact sp6
   have st8 := movReg_step s7 l7 .rdi .rbx 3
-  have p8 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 427 i427 i427_l s7 rp7
+  have p8 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 433 i433 i433_l s7 rp7
     l7 (by rw [mm7]; exact t6) rfl rfl
-    (by rw [show accessOf i427 s7 = _ from accessOf_movReg s7 3 .rdi .rbx]; exact safeAcc_nil _ _)
+    (by rw [show accessOf i433 s7 = _ from accessOf_movReg s7 3 .rdi .rbx]; exact safeAcc_nil _ _)
     (by rw [sp7]; exact ds)
-  generalize hs8 : X86.step i427 s7 = s8 at p8 st8
+  generalize hs8 : X86.step i433 s7 = s8 at p8 st8
   have l8 : s8.ms = none := by rw [st8]; exact l7
-  have rp8 : s8.rip = pcOf dv e.link 430 := by rw [st8]; show s7.rip + _ = _; rw [rp7, pcOf_next]
+  have rp8 : s8.rip = pcOf dv e.link 436 := by rw [st8]; show s7.rip + _ = _; rw [rp7, pcOf_next]
   have mm8 : s8.mem = s6.mem := by rw [st8]; exact mm7
   have g8 : ∀ g, g ≠ .rdi → s8.regs.get g = s7.regs.get g := by
     intro g hg; rw [st8]; simp [Regs.get_set_ne _ _ _ _ (Ne.symm hg)]
   have x8 : s8.regs.get .rdi = s7.regs.get .rbx := by rw [st8]; simp
   have sp8 : s8.regs.get .rsp = SP e := by rw [g8 _ (by decide)]; exact sp7
   have st9 := movReg_step s8 l8 .rdx .rsp 3
-  have p9 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 430 i430 i430_l s8 rp8
+  have p9 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 436 i436 i436_l s8 rp8
     l8 (by rw [mm8]; exact t6) rfl rfl
-    (by rw [show accessOf i430 s8 = _ from accessOf_movReg s8 3 .rdx .rsp]; exact safeAcc_nil _ _)
+    (by rw [show accessOf i436 s8 = _ from accessOf_movReg s8 3 .rdx .rsp]; exact safeAcc_nil _ _)
     (by rw [sp8]; exact ds)
-  generalize hs9 : X86.step i430 s8 = s9 at p9 st9
+  generalize hs9 : X86.step i436 s8 = s9 at p9 st9
   have l9 : s9.ms = none := by rw [st9]; exact l8
-  have rp9 : s9.rip = pcOf dv e.link 433 := by rw [st9]; show s8.rip + _ = _; rw [rp8, pcOf_next]
+  have rp9 : s9.rip = pcOf dv e.link 439 := by rw [st9]; show s8.rip + _ = _; rw [rp8, pcOf_next]
   have mm9 : s9.mem = s6.mem := by rw [st9]; exact mm8
   have g9 : ∀ g, g ≠ .rdx → s9.regs.get g = s8.regs.get g := by
     intro g hg; rw [st9]; simp [Regs.get_set_ne _ _ _ _ (Ne.symm hg)]
   have x9 : s9.regs.get .rdx = s8.regs.get .rsp := by rw [st9]; simp
   have sp9 : s9.regs.get .rsp = SP e := by rw [g9 _ (by decide)]; exact sp8
   have st10 := movReg_step s9 l9 .rcx .r13 3
-  have p10 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 433 i433 i433_l s9 rp9
+  have p10 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 439 i439 i439_l s9 rp9
     l9 (by rw [mm9]; exact t6) rfl rfl
-    (by rw [show accessOf i433 s9 = _ from accessOf_movReg s9 3 .rcx .r13]; exact safeAcc_nil _ _)
+    (by rw [show accessOf i439 s9 = _ from accessOf_movReg s9 3 .rcx .r13]; exact safeAcc_nil _ _)
     (by rw [sp9]; exact ds)
-  generalize hs10 : X86.step i433 s9 = v at p10 st10
-  have rp10 : v.rip = pcOf dv e.link 436 := by rw [st10]; show s9.rip + _ = _; rw [rp9, pcOf_next]
+  generalize hs10 : X86.step i439 s9 = v at p10 st10
+  have rp10 : v.rip = pcOf dv e.link 442 := by rw [st10]; show s9.rip + _ = _; rw [rp9, pcOf_next]
   have mm10 : v.mem = s6.mem := by rw [st10]; exact mm9
   have g10 : ∀ g, g ≠ .rcx → v.regs.get g = s9.regs.get g := by
     intro g hg; rw [st10]; simp [Regs.get_set_ne _ _ _ _ (Ne.symm hg)]

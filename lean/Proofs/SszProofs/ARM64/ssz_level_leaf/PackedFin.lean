@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_level_leaf.PackedRef
 import SszProofs.ARM64.Copy32
 
 /-!
-The packed path of `ssz_level_leaf` from the CBNZ (5588) to its return: `out` zeroed,
+The packed path of `ssz_level_leaf` from the CBNZ (884) to its return: `out` zeroed,
 the copy loop, LEAVE; its events, the contract result and the unchanged bytes.
 The stretch writes only `out` (`Wp`).
 -/
@@ -86,7 +86,7 @@ theorem packed_path (he : LevelLeaf.entry m a) (A : Adm e m a) (hp : (LevelLeaf.
     rw [show rL e.state + 0#64 = rL e.state + BitVec.ofNat 64 0 from rfl, rL_add A 0]
     exact level_val he A (by omega)
   have x9 : u.readReg64 (.gpr 9#5) = 0#64 := by rw [ho.x9, hv, Nat.add_zero, hm]
-  obtain ⟨u1, s1, c1, j1⟩ := step_cbnz_next (ret := e.state.readReg64 (x 30)) cP ho.pc (by decide) i5588 x9
+  obtain ⟨u1, s1, c1, j1⟩ := step_cbnz_next (ret := e.state.readReg64 (x 30)) cP ho.pc (by decide) i884 x9
   -- the reads before the loop
   have lvRd : ∀ k, k + 8 ≤ 64 → RdOk (s0 e.state) (Wp e a) (BitVec.ofNat 64 a.level + BitVec.ofNat 64 k) := by
     intro k hk
@@ -138,7 +138,7 @@ theorem packed_path (he : LevelLeaf.entry m a) (A : Adm e m a) (hp : (LevelLeaf.
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, hVO, _⟩ := id he
   refine ⟨fin, _, (s1.trans (s2.trans sL)).walk wT, rt, x0, ?_, ?_, ?_, ?_⟩
   · have g1 : Good e (LevelLeaf.readable m a) (LevelLeaf.writable m a) names (Bnd m a)
-        [pev e.base 5588 (S0 e.state)] :=
+        [pev e.base 884 (S0 e.state)] :=
       good_of_own fun ev hev => by simp only [List.mem_singleton] at hev; subst hev; exact ownOk_pev d
     have g2 : Good e (LevelLeaf.readable m a) (LevelLeaf.writable m a) names (Bnd m a)
         (packTr e.base (S0 e.state) (BitVec.ofNat 64 a.level) (BitVec.ofNat 64 a.index) (BitVec.ofNat 64 a.out)) := by

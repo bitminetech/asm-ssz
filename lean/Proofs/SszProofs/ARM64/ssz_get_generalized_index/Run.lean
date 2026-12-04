@@ -24,20 +24,20 @@ def WalkResult (m : Crypto.Baseline.Memory) (a : Args) (status : Nat) (after : C
 
 theorem exit_any {C : Ctx} {o : Nat} {r : BitVec 5 → BitVec 64} {p : PState} {s : State} (h : St C o r p s)
     (L : Linked C.base C.sha C.mem) (hr : r 30#5 = C.ret)
-    (ho : o = 7140 ∨ o = 7148 ∨ o = 7156 ∨ o = 7164 ∨ o = 7172) :
+    (ho : o = 2436 ∨ o = 2444 ∨ o = 2452 ∨ o = 2460 ∨ o = 2468) :
     ∃ t, Walk C.base C.sha C.ret s t (evs C (Ps [o, o + 4])) ∧ t.mem = C.mem ∧ t.sp = C.sp ∧
       t.readReg64 (.gpr 0#5) = failStatus o ∧
       (∀ j : BitVec 5, j ≠ 0#5 → j ≠ 31#5 → t.readReg64 (.gpr j) = r j) := by
   rcases ho with rfl | rfl | rfl | rfl | rfl
-  · obtain ⟨t, w, m3, sp3, x0, rg⟩ := exit_walk h L c7140 c7144 hr
+  · obtain ⟨t, w, m3, sp3, x0, rg⟩ := exit_walk h L c2436 c2440 hr
     exact ⟨t, w, m3, sp3, by rw [x0]; rfl, rg⟩
-  · obtain ⟨t, w, m3, sp3, x0, rg⟩ := exit_walk h L c7148 c7152 hr
+  · obtain ⟨t, w, m3, sp3, x0, rg⟩ := exit_walk h L c2444 c2448 hr
     exact ⟨t, w, m3, sp3, by rw [x0]; rfl, rg⟩
-  · obtain ⟨t, w, m3, sp3, x0, rg⟩ := exit_walk h L c7156 c7160 hr
+  · obtain ⟨t, w, m3, sp3, x0, rg⟩ := exit_walk h L c2452 c2456 hr
     exact ⟨t, w, m3, sp3, by rw [x0]; rfl, rg⟩
-  · obtain ⟨t, w, m3, sp3, x0, rg⟩ := exit_walk h L c7164 c7168 hr
+  · obtain ⟨t, w, m3, sp3, x0, rg⟩ := exit_walk h L c2460 c2464 hr
     exact ⟨t, w, m3, sp3, by rw [x0]; rfl, rg⟩
-  · obtain ⟨t, w, m3, sp3, x0, rg⟩ := exit_walk h L c7172 c7176 hr
+  · obtain ⟨t, w, m3, sp3, x0, rg⟩ := exit_walk h L c2468 c2472 hr
     exact ⟨t, w, m3, sp3, by rw [x0]; rfl, rg⟩
 
 set_option maxHeartbeats 3000000 in
@@ -49,7 +49,7 @@ theorem call {e : Env} {m : Crypto.Baseline.Memory} {a : Args} (he : entry m a) 
   let C := ctxOf e
   have L : Linked C.base C.sha C.mem := adm.linked
   let r0 : BitVec 5 → BitVec 64 := fun j => e.state.regs.read j
-  have h0 : St C 6704 r0 e.state.pstate e.state :=
+  have h0 : St C 2000 r0 e.state.pstate e.state :=
     ⟨adm.running, adm.pc, rfl, rfl, fun _ => rfl, rfl⟩
   have r00 : r0 0#5 = BitVec.ofNat 64 a.type := reg adm 0 (by decide)
   have r01 : r0 1#5 = BitVec.ofNat 64 a.path := reg adm 1 (by decide)

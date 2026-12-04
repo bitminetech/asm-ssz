@@ -26,7 +26,7 @@ theorem image_of {e : Env} {p : Addr} (lo : e.base.toNat ≤ p.toNat) (hi : p.to
   unfold Machine.image; bv_omega
 
 theorem sha_toNat {e : Env} (w : e.base.toNat + imageSpan ≤ 0x100000000) :
-    (shaBase e.base).toNat = e.base.toNat + 0x2480 := by
+    (shaBase e.base).toNat = e.base.toNat + 0x24c0 := by
   have := span
   unfold shaBase Image.shaOffset; bv_omega
 
@@ -36,7 +36,7 @@ theorem stack_of_top {e : Env} {p : Addr} (h : InTop (e.cpu.reg 2) p) : Machine.
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 4000000 in
 theorem call_entry {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m a) {c : CPU}
-    (auth : Auth e.cpu.mem c.mem) (pc : c.pc = shaBase e.base) (r1 : c.reg 1 = e.base + BitVec.ofNat 64 0x107c)
+    (auth : Auth e.cpu.mem c.mem) (pc : c.pc = shaBase e.base) (r1 : c.reg 1 = e.base + BitVec.ofNat 64 0x6c)
     (r2 : c.reg 2 = e.cpu.reg 2 + -(BitVec.ofNat 64 96))
     (r10 : c.reg 10 = BitVec.ofNat 64 (sha m a)) (r11 : c.reg 11 = BitVec.ofNat 64 a.out)
     (memOut : ∀ p, ¬InTop (e.cpu.reg 2) p → ¬Within (sha m a + 24) 64 p → c.mem.read8 p = m p)
@@ -68,7 +68,7 @@ theorem call_entry {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm
   have apOS := F.apOS
   unfold StackOut at stS stO
   unfold Apart at apOS
-  have imgSize : Crypto.RISCV64.image.size + 0x2480 = imageSpan := by unfold imageSpan Image.shaOffset; omega
+  have imgSize : Crypto.RISCV64.image.size + 0x24c0 = imageSpan := by unfold imageSpan Image.shaOffset; omega
   have inStack : ∀ p, (callerStack c).Contains p → Machine.stack bound e p := by
     intro p hp
     unfold Crypto.Baseline.Region.Contains callerStack at hp
@@ -184,7 +184,7 @@ theorem call_entry {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm
       apply (Crypto.ARM64.Imported.allPerm_true_iff _ _ _ _).mpr
       intro i hi
       have ce := codeEnd_le
-      have := (Crypto.ARM64.Imported.allPerm_true_iff _ (·.x) _ _).mp placed.exec (0x2480 + i) (by omega)
+      have := (Crypto.ARM64.Imported.allPerm_true_iff _ (·.x) _ _).mp placed.exec (0x24c0 + i) (by omega)
       rw [Ssz.RISCV64.SailRun.sha_address]
       exact this
     imageReadOnly := by

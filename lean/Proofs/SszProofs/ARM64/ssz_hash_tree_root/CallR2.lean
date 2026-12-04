@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_hash_tree_root.CallR1
 import SszProofs.ARM64.ssz_hash_tree_root.TDefs
 
 /-!
-`ssz_hash_tree_root`: the BL to `ssz_level_root` (6652) and the whole callee, from the
+`ssz_hash_tree_root`: the BL to `ssz_level_root` (1948) and the whole callee, from the
 callee's `EqualAt` under the tight bound `rootT` (`RootTight`) and
 `HashTreeRootCall.levelRoot_call`.
 
@@ -32,7 +32,7 @@ abbrev lvTop (m : Bytes) (a : Args) : Nat := levelsOf (descriptorAt m a.type) (d
 /-- The facts after the call of `ssz_level_root`. -/
 structure ROut (e : Env) (m : Bytes) (a : Args) (u g : State) (evs : List Event) : Prop where
   ctx : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) g
-  pc : g.pc = e.base + BitVec.ofNat 64 6656
+  pc : g.pc = e.base + BitVec.ofNat 64 1952
   good : Good e (readable m a) (writable m a) spec.callees 4960 (mkEvent e.sha (.bl 0xfffffffffffffc84#64) u :: evs)
   steps : evs.length ≤ rootSteps cst K (lvTop m a)
   res : result m a Status.OK (fun p => g.mem.read8 p)
@@ -85,7 +85,7 @@ theorem call_r (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch
   have hT := rootT_12 hl12
   have usp : u.sp = S0 e.state := by rw [R.mo.sp, R.vo.sp]
   have spu : u.sp = e.state.sp - BitVec.ofNat 64 128 := by rw [usp, S0_eq]
-  have pcT : u.pc + 0xfffffffffffffc84#64 = e.base + BitVec.ofNat 64 5760 := by rw [R.mo.pc]; bv_omega
+  have pcT : u.pc + 0xfffffffffffffc84#64 = e.base + BitVec.ofNat 64 1056 := by rw [R.mo.pc]; bv_omega
   have keepT : Ssz.ARM64.ssz_verify_merkle_proof.Keep e.state.mem u.mem := (enter_keep _).trans c.keep
   have zeroW : ∀ p, Ssz.Layout.Within (ctxZero (fun p => u.mem.read8 p) (HashTreeRootCall.ctxOf a)) (65 * 32) p →
       Ssz.Layout.Within e.base.toNat textBytes p := by
@@ -93,7 +93,7 @@ theorem call_r (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch
     rw [zero_frame (setup_b he A big hfo) (agree_r he A big R), show HashTreeRootCall.ctxOf a = a.scratch + 96 from rfl,
       ctxZero_b he A big] at hp
     unfold Ssz.Layout.Within at hp ⊢
-    have tb : textBytes = 10416 := rfl
+    have tb : textBytes = 10480 := rfl
     omega
   have x0 : u.readReg64 (.gpr 0#5) = BitVec.ofNat 64 (HashTreeRootCall.lrArgs m a).ctx := by
     rw [R.mo.x0, cA, reg2 A, show ((0x060#12 : BitVec 12).zeroExtend 64) = BitVec.ofNat 64 96 from rfl, ofNat_add64]; rfl
@@ -130,7 +130,7 @@ theorem call_r (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch
     omega
   have inner : Inner (calleeEnv e.base e.sha (.bl 0xfffffffffffffc84#64) u Bc) e :=
     ⟨rfl, rfl, fun p hp => by have := cstack p hp; rw [stack_iff A]; omega⟩
-  obtain ⟨g, evs', sg, cg, gpc, gsp, gregs, G, unch⟩ := hstep_lcall (ret := ret) c R.mo.pc (by decide) i6652
+  obtain ⟨g, evs', sg, cg, gpc, gsp, gregs, G, unch⟩ := hstep_lcall (ret := ret) c R.mo.pc (by decide) i1948
     (fun j hj => by
       simp only [F18, beq_iff_eq] at hj
       exact Or.inl hj) admR callee
@@ -138,11 +138,11 @@ theorem call_r (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch
       rcases hp with h | h
       · rw [rootSpecT_writable] at h; exact Or.inl (wrR p h)
       · exact Or.inr (Or.inl (cstack p h)))
-  have AC : Admissible 5760 (rootArgs (HashTreeRootCall.lrArgs m a)) Bc
+  have AC : Admissible 1056 (rootArgs (HashTreeRootCall.lrArgs m a)) Bc
       (LevelRoot.readable (fun p => u.mem.read8 p) (HashTreeRootCall.lrArgs m a))
       (LevelRoot.writable (fun p => u.mem.read8 p) (HashTreeRootCall.lrArgs m a))
       (calleeEnv e.base e.sha (.bl 0xfffffffffffffc84#64) u Bc) (fun p => u.mem.read8 p) := by
-    have h : Admissible 5760 (rootArgs (HashTreeRootCall.lrArgs m a))
+    have h : Admissible 1056 (rootArgs (HashTreeRootCall.lrArgs m a))
         (rootSpecT.stackBound .arm64 (fun p => u.mem.read8 p) (HashTreeRootCall.lrArgs m a))
         (rootSpecT.readable (fun p => u.mem.read8 p) (HashTreeRootCall.lrArgs m a))
         (rootSpecT.writable (fun p => u.mem.read8 p) (HashTreeRootCall.lrArgs m a))
@@ -177,7 +177,7 @@ theorem call_r (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch
       · rw [spu]
         have h128 : (e.state.sp - (e.state.sp - BitVec.ofNat 64 128)).toNat = 128 := by bv_omega
         rw [h128]; omega
-      · rw [pcT, name_at 5760 _ name5760 (local_ne_sha (by decide) A.placed)]; simp [spec]
+      · rw [pcT, name_at 1056 _ name1056 (local_ne_sha (by decide) A.placed)]; simp [spec]
     have gc : Good e (readable m a) (writable m a) spec.callees 4960 evs' := by
       refine Good.of_calleeI (k := 128) (Bc := Bc) inner gR gW gC gS ?_ ?_ names_sub r.1 (by rw [callee_sp, spu])
         hroom hBc

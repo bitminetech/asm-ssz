@@ -21,7 +21,7 @@ set_option maxHeartbeats 4000000
 
 /-- The ten words of `COPY_OUT` at `c`. -/
 structure CopyCode (c : Nat) : Prop where
-  plain : c + 40 ≤ 920 ∧ c % 4 = 0
+  plain : 3632 ≤ c ∧ c + 40 ≤ 4608 ∧ c % 4 = 0
   w0 : instrAt c = some (.ldr .W64 .X64 false (.gpr 9#5) (.Offset (.gpr 21#5) 0#64))
   w1 : instrAt (c + 4) = some (.addSubShift .W64 .ADD (.gpr 10#5) (.gpr 9#5) (.gpr 2#5) .LSL 0)
   w2 : instrAt (c + 8) = some (.str .X64 (.gpr 10#5) (.Offset (.gpr 21#5) 0#64))
@@ -33,10 +33,10 @@ structure CopyCode (c : Nat) : Prop where
   w8 : instrAt (c + 32) = some (.addSubImm .W64 .SUB (.gpr 2#5) (.gpr 2#5) 1#12 false)
   w9 : instrAt (c + 36) = some (.b 0xfffffffffffffff0#64)
 
-theorem copyCode112 : CopyCode 112 := ⟨by decide, i112, i116, i120, i124, i128, i132, i136, i140, i144, i148⟩
-theorem copyCode228 : CopyCode 228 := ⟨by decide, i228, i232, i236, i240, i244, i248, i252, i256, i260, i264⟩
-theorem copyCode292 : CopyCode 292 := ⟨by decide, i292, i296, i300, i304, i308, i312, i316, i320, i324, i328⟩
-theorem copyCode692 : CopyCode 692 := ⟨by decide, i692, i696, i700, i704, i708, i712, i716, i720, i724, i728⟩
+theorem copyCode112 : CopyCode 3752 := ⟨by decide, i3752, i3756, i3760, i3764, i3768, i3772, i3776, i3780, i3784, i3788⟩
+theorem copyCode228 : CopyCode 3868 := ⟨by decide, i3868, i3872, i3876, i3880, i3884, i3888, i3892, i3896, i3900, i3904⟩
+theorem copyCode292 : CopyCode 3932 := ⟨by decide, i3932, i3936, i3940, i3944, i3948, i3952, i3956, i3960, i3964, i3968⟩
+theorem copyCode692 : CopyCode 4348 := ⟨by decide, i4348, i4352, i4356, i4360, i4364, i4368, i4372, i4376, i4380, i4384⟩
 
 /-- The events of the byte loop with `k` bytes left after `i` copied. -/
 def byteTr (base : BitVec 64) (c : Nat) (S src dst : BitVec 64) : Nat → Nat → List Event
@@ -53,7 +53,7 @@ theorem byteTr_length (base : BitVec 64) (c : Nat) (S src dst : BitVec 64) :
     omega
 
 theorem plain_of {c d : Nat} (cc : CopyCode c) (hd : d ≤ 36) (h4 : d % 4 = 0) : Plain (c + d) :=
-  ⟨by have := cc.plain.1; omega, by have := cc.plain.2; omega⟩
+  ⟨by have := cc.plain.1; omega, by have := cc.plain.2.1; omega, by have := cc.plain.2.2; omega⟩
 
 theorem pc_add (base : BitVec 64) (c d : Nat) :
     base + BitVec.ofNat 64 c + BitVec.ofNat 64 d = base + BitVec.ofNat 64 (c + d) := by
@@ -76,7 +76,7 @@ theorem add_succ (a : BitVec 64) (i : Nat) : a + BitVec.ofNat 64 i + 1#64 = a + 
 
 theorem trunc8 (b : BitVec 8) : (b.zeroExtend 64).truncate 8 = b := by bv_omega
 
-theorem back16 {c : Nat} (h : c + 40 ≤ 920) :
+theorem back16 {c : Nat} (h : c + 40 ≤ 4608) :
     BitVec.ofNat 64 (c + 36) + 0xfffffffffffffff0#64 = BitVec.ofNat 64 (c + 20) := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]
@@ -108,7 +108,7 @@ theorem byte_loop {c : Nat} (cc : CopyCode c) {src dst : BitVec 64} (f1 : F 1 = 
       fun j _ _ _ _ => j1.regs j⟩
   | succ k ih =>
     intro t i c0 pc h2 hk h1 h9 ok apart
-    have p0 := plain_of cc (d := 20) (by omega) (by omega)
+    have p0 := plain_of cc (d := 3652) (by omega) (by omega)
     obtain ⟨u1, s1, c1, j1⟩ := step_cbz_next (ret := ret) c0 pc p0 cc.w5 (by rw [h2]; exact ofNat_succ_ne k hk)
     obtain ⟨r0, w0, W0⟩ := ok 0 (by omega)
     rw [Nat.add_zero] at r0 w0 W0
@@ -126,7 +126,7 @@ theorem byte_loop {c : Nat} (cc : CopyCode c) {src dst : BitVec 64} (f1 : F 1 = 
     obtain ⟨u4, s4, c4, r4⟩ := step_subi (o := c + 32) (ret := ret) c3 pc3 (plain_of (d := 32) cc (by omega) (by omega))
       cc.w8 f2 (by decide)
     obtain ⟨u5, s5, c5, j5⟩ := step_b (o := c + 36) (d := c + 20) (ret := ret) c4 r4.pc
-      (plain_of (d := 36) cc (by omega) (by omega)) cc.w9 (back16 cc.plain.1)
+      (plain_of (d := 36) cc (by omega) (by omega)) cc.w9 (back16 cc.plain.2.1)
     -- the state at label 97 again
     have e1 : u5.readReg64 (.gpr 1#5) = src + BitVec.ofNat 64 (i + 1) := by
       rw [j5.regs, r4.other _ (by decide), o3 _ (by decide), r2.val2, j1.regs, h1, add_succ]

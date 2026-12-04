@@ -93,7 +93,7 @@ def view2 (e : Env) : Regs := regsOf [(0, 0), (2, sp1 e)]
 
 /-- After `ssz_level_root` returns: to LEAVE with status 0. -/
 theorem pathOk (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hbig : ¬scr m a < nScr m a) {s out t out2 : CPU}
-    (h : After1 b e m a s out) (st : St Tr e.base out 0x16a0 (W2 m a) (viewK m a e) t)
+    (h : After1 b e m a s out) (st : St Tr e.base out 0x690 (W2 m a) (viewK m a e) t)
     (P2 : Post Ssz.Contract.LevelRoot.spec b e (writable m a) m 128 (b - 128) (mc2 m a out) (lrArgs m a) t out2)
     (hres : result m a 0 (fun p => out2.mem.read8 p)) :
     ∃ u A, Seg e.base e.cpu.mem out2 0 u 0 A 2 [] ∧ (∀ x ∈ A, Q b e m a x) ∧ AtL b e m a 0 u := by
@@ -103,7 +103,7 @@ theorem pathOk (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hbig : ¬
   have sF := F.sF
   have P := h.post
   have K := viewK_known st.known
-  have st2 : St Tr e.base out2 0x16a4 [] (view2 e) out2 := by
+  have st2 : St Tr e.base out2 0x694 [] (view2 e) out2 := by
     refine ⟨?_, rfl, Ssz.RISCV64.Bytes.Auth.refl _, fun _ _ => rfl, ?_⟩
     · rw [P2.pc, st.pc, show (4#64 : Addr) = ofN 4 from rfl, Ssz.RISCV64.Ops.pc_add]
     · intro x v hx
@@ -111,10 +111,10 @@ theorem pathOk (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hbig : ¬
         simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
         exact ⟨⟨by decide, by simp [CPU.reg]⟩, ⟨by decide, congrArg some (P2.sp.trans K.1)⟩⟩) x v hx
       simpa using this
-  have C0 : RQ Tr e.base out2 (Q b e m a) 0x16a4 [] (view2 e) 0x16a4 [] (view2 e) [] 0 :=
+  have C0 : RQ Tr e.base out2 (Q b e m a) 0x694 [] (view2 e) 0x694 [] (view2 e) [] 0 :=
     ⟨Run.refl _ _ _, fun x hx => absurd hx List.not_mem_nil⟩
   have R := (C0.trans (q1 (fun _ _ => Footprint.ok_fetch _ _) (liR at_c4 (by imgH) (by decide) rfl (by decide)))).trans
-    (q1 (fun _ _ => Footprint.ok_fetch _ _) (jumpR at_c6 (by imgH) (by decide) (T := 0x16aa) (by decide)))
+    (q1 (fun _ _ => Footprint.ok_fetch _ _) (jumpR at_c6 (by imgH) (by decide) (T := 0x69a) (by decide)))
   obtain ⟨u, g, su⟩ := R.1 P2.placed out2 st2
   have mu : u.mem = out2.mem := su.mem
   have r8 : out2.reg 8 = e.cpu.reg 8 := by

@@ -45,7 +45,7 @@ variable (SB : Bytes → Args → Nat) (e : Env) (m : Bytes) (a : Args)
 
 /-- 486 (label 31) with a budget of 96 steps. -/
 def J486P : Prop :=
-  ∀ u n r b stp, Reach e m a u n → n ≤ 96 → Core e m a u → u.rip = pcOf dv e.link 486 →
+  ∀ u n r b stp, Reach e m a u n → n ≤ 96 → Core e m a u → u.rip = pcOf dv e.link 492 →
     PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp →
     (nd m a).kind ≠ kindContainer →
     u.regs.get .r14 = nv r → u.regs.get .r15 = nv b → u.regs.get .rbp = nv (scope m a) →

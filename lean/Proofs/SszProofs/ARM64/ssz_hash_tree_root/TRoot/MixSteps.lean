@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_hash_tree_root.TDefs
 import SszProofs.ARM64.ssz_hash_tree_root.TRoot.MixSetup
 
 /-!
-`ssz_level_root` from 5848 to the BL to `ssz_hash_pair` (5880): `length` to
+`ssz_level_root` from 1144 to the BL to `ssz_hash_pair` (1176): `length` to
 SP + 112, zeros to SP + 120 to SP + 144, and the arguments
 `(ctx, out, SP + 112, out)`.
 -/
@@ -15,12 +15,12 @@ open Ssz.ARM64.ssz_verify_merkle_proof (RegOut pc_next)
 set_option maxRecDepth 100000
 set_option maxHeartbeats 1000000
 
-/-- The events from 5848 to 5876. -/
+/-- The events from 1144 to 1172. -/
 def mixTr (base S L : BitVec 64) : List Event :=
-  [aev base 5848 S false (L + 56#64), aev base 5852 S true (S + 112#64), aev base 5856 S true (S + 120#64),
-   pairEv base 5860 S true (S + 128#64), pev base 5864 S, pev base 5868 S, pev base 5872 S, pev base 5876 S]
+  [aev base 1144 S false (L + 56#64), aev base 1148 S true (S + 112#64), aev base 1152 S true (S + 120#64),
+   pairEv base 1156 S true (S + 128#64), pev base 1160 S, pev base 1164 S, pev base 1168 S, pev base 1172 S]
 
-/-- The memory at the BL from the memory `M` at 5848, with `length` `v`. -/
+/-- The memory at the BL from the memory `M` at 1144, with `length` `v`. -/
 def mixMem (M : Arm64.Memory) (S v : BitVec 64) : Arm64.Memory :=
   (((M.write64 (S + 112#64) v).write64 (S + 120#64) 0#64).write64 (S + 128#64) 0#64).write64 (S + 128#64 + 8#64) 0#64
 
@@ -34,7 +34,7 @@ theorem mixMem_eq (M : Arm64.Memory) (S v : BitVec 64) :
   rw [e3, e1, e2]
 
 structure MixOut (base : BitVec 64) (S C L O v : BitVec 64) (M : Arm64.Memory) (t : State) : Prop where
-  pc : t.pc = base + BitVec.ofNat 64 5880
+  pc : t.pc = base + BitVec.ofNat 64 1176
   mem : t.mem = mixMem M S v
   sp : t.sp = S
   x0 : t.readReg64 (.gpr 0#5) = C
@@ -45,7 +45,7 @@ structure MixOut (base : BitVec 64) (S C L O v : BitVec 64) (M : Arm64.Memory) (
 variable {base sha ret : BitVec 64} {s : State} {W : BitVec 64 → Prop}
 
 theorem mix_steps {t : State} {C L O : BitVec 64} (c : Ctx base sha s F18 W t)
-    (pc : t.pc = base + BitVec.ofNat 64 5848)
+    (pc : t.pc = base + BitVec.ofNat 64 1144)
     (h19 : t.readReg64 (.gpr 19#5) = C) (h20 : t.readReg64 (.gpr 20#5) = L) (h22 : t.readReg64 (.gpr 22#5) = O)
     (al : s.sp.toNat % 16 = 0) (okLen : RdOk s W (L + 56#64))
     (w : ∀ i, i < 32 → t.mem.canWrite (s.sp + 112#64 + BitVec.ofNat 64 i) 1 = true)
@@ -53,7 +53,7 @@ theorem mix_steps {t : State} {C L O : BitVec 64} (c : Ctx base sha s F18 W t)
     ∃ u, Seg base sha ret t u (mixTr base s.sp L) ∧ Ctx base sha s F18 W u ∧
       MixOut base s.sp C L O (s.mem.read64 (L + 56#64)) t.mem u := by
   have tsp : t.sp = s.sp := c.sp
-  obtain ⟨u1, s1, c1, r1⟩ := step_ld (ret := ret) c pc (by decide) i5848 (by decide) (by decide) h20 okLen
+  obtain ⟨u1, s1, c1, r1⟩ := step_ld (ret := ret) c pc (by decide) i1144 (by decide) (by decide) h20 okLen
   have w8 : ∀ k, k + 8 ≤ 32 → u1.mem.canWrite (s.sp + 112#64 + BitVec.ofNat 64 k) 8 = true := fun k hk => by
     rw [r1.mem]; exact canWrite_range _ _ 32 k 8 hk w
   have reg : ∀ j : Nat, j + 8 ≤ 32 → ∀ p, Within (s.sp + 112#64 + BitVec.ofNat 64 j) 8 p → W p := by
@@ -66,11 +66,11 @@ theorem mix_steps {t : State} {C L O : BitVec 64} (c : Ctx base sha s F18 W t)
     omega
   have sp1 : u1.sp = s.sp := c1.sp
   have a112 : u1.sp + 112#64 = s.sp + 112#64 + BitVec.ofNat 64 0 := by rw [sp1]; simp
-  obtain ⟨u2, s2, c2, pc2, m2, g2, sp2⟩ := step_str_sp (ret := ret) c1 r1.pc (by decide) i5852 (by rw [sp1]; exact al)
+  obtain ⟨u2, s2, c2, pc2, m2, g2, sp2⟩ := step_str_sp (ret := ret) c1 r1.pc (by decide) i1148 (by rw [sp1]; exact al)
     (by rw [a112]; exact w8 0 (by omega)) (fun p hp => reg 0 (by omega) p (by rw [← a112]; exact hp))
   have a120 : u2.sp + 120#64 = s.sp + 112#64 + BitVec.ofNat 64 8 := by
     rw [sp2, sp1, BitVec.add_assoc]; rfl
-  obtain ⟨u3, s3, c3, pc3, m3, g3, sp3⟩ := step_str_sp (ret := ret) c2 pc2 (by decide) i5856
+  obtain ⟨u3, s3, c3, pc3, m3, g3, sp3⟩ := step_str_sp (ret := ret) c2 pc2 (by decide) i1152
     (by rw [sp2, sp1]; exact al)
     (by rw [a120, m2, canWrite_write64]; exact w8 8 (by omega))
     (fun p hp => reg 8 (by omega) p (by rw [← a120]; exact hp))
@@ -78,7 +78,7 @@ theorem mix_steps {t : State} {C L O : BitVec 64} (c : Ctx base sha s F18 W t)
     rw [readReg64_sp, sp3, sp2, sp1, BitVec.add_assoc]; rfl
   have a136 : u3.readReg64 .sp + 128#64 + 8#64 = s.sp + 112#64 + BitVec.ofNat 64 24 := by
     rw [a128, BitVec.add_assoc]; rfl
-  obtain ⟨u4, s4, c4, pc4, m4, g4, sp4⟩ := step_stp (ret := ret) c3 pc3 (by decide) i5860
+  obtain ⟨u4, s4, c4, pc4, m4, g4, sp4⟩ := step_stp (ret := ret) c3 pc3 (by decide) i1156
     (spAligned_of_toNat u3 (by rw [sp3, sp2, sp1]; exact al))
     (by rw [a128, m3, m2, canWrite_write64, canWrite_write64]; exact w8 16 (by omega))
     (by rw [a136, m3, m2, canWrite_write64, canWrite_write64]; exact w8 24 (by omega))
@@ -86,10 +86,10 @@ theorem mix_steps {t : State} {C L O : BitVec 64} (c : Ctx base sha s F18 W t)
       rcases hp with hp | hp
       · exact reg 16 (by omega) p (by rw [← a128]; exact hp)
       · exact reg 24 (by omega) p (by rw [← a136]; exact hp))
-  obtain ⟨u5, s5, c5, r5⟩ := step_mov (ret := ret) c4 pc4 (by decide) i5864 (by decide) (by decide)
-  obtain ⟨u6, s6, c6, r6⟩ := step_mov (ret := ret) c5 r5.pc (by decide) i5868 (by decide) (by decide)
-  obtain ⟨u7, s7, c7, r7⟩ := step_addi (ret := ret) c6 r6.pc (by decide) i5872 (by decide) (by decide)
-  obtain ⟨u8, s8, c8, r8⟩ := step_mov (ret := ret) c7 r7.pc (by decide) i5876 (by decide) (by decide)
+  obtain ⟨u5, s5, c5, r5⟩ := step_mov (ret := ret) c4 pc4 (by decide) i1160 (by decide) (by decide)
+  obtain ⟨u6, s6, c6, r6⟩ := step_mov (ret := ret) c5 r5.pc (by decide) i1164 (by decide) (by decide)
+  obtain ⟨u7, s7, c7, r7⟩ := step_addi (ret := ret) c6 r6.pc (by decide) i1168 (by decide) (by decide)
+  obtain ⟨u8, s8, c8, r8⟩ := step_mov (ret := ret) c7 r7.pc (by decide) i1172 (by decide) (by decide)
   have g4' : ∀ j : BitVec 5, j ≠ 10#5 → u4.readReg64 (.gpr j) = t.readReg64 (.gpr j) := fun j hj => by
     rw [g4, g3, g2, r1.other _ hj]
   refine ⟨u8, ?_, c8, ⟨r8.pc, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩

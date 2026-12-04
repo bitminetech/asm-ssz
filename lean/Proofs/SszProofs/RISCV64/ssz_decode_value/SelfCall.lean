@@ -49,7 +49,7 @@ theorem Good.childRank {mc : Bytes} {j sl room : Nat} {t : SlotRef} {sc : Nat} {
     rank mc (childArgs C.m C.a j sl room) + 1 ≤ rank C.m C.a := by
   obtain ⟨hx, _⟩ := id g.ent
   obtain ⟨hS, hi, hr, _⟩ := Ssz.Proofs.Reference.CallSite.DecodeChild.child_nums (j := j) (room := room) hx hs
-  obtain ⟨hco, hN, hE, _⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry C.m C.a g.ent []
+  obtain ⟨hco, hN, hE⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry C.m C.a g.ent []
   have hco' : Ssz.Proofs.Reference.DecodeEntry2.CallOk (D C.m C.a) (endAddr C.m C.a) (pos C.m C.a)
       (Ssz.Proofs.Reference.CallSite.DecodeChild.childFuel (D C.m C.a) + 1) (nodeIndex C.m C.a) (slotRef C.m C.a)
       (scope C.m C.a) ⟨pos C.m C.a, next C.m C.a, []⟩ := by

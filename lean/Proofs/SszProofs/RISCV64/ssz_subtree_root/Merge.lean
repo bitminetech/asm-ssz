@@ -49,13 +49,13 @@ def viewT (e : Env) (m : Bytes) (a : Args) (k j : Nat) : Regs :=
 
 theorem mergeTest (adm : Adm b e m a) (hb : 128 ≤ b) {u : CPU} {k j : Nat} (M : MemOk b e m a u.mem)
     (hjs : u.mem.read64 (sp1 e + 0x18) = ofN j) :
-    ∃ A, RQ Tr e.base u (Q b e m a) 0x14ca [] (regsOf (cv e m a ++ [(24, ofN k)])) 0x14d4 []
+    ∃ A, RQ Tr e.base u (Q b e m a) 0x4ba [] (regsOf (cv e m a ++ [(24, ofN k)])) 0x4c4 []
       (viewT e m a k j) A 3 := by
   have big : 128 ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
   have hf : ∀ ad k, Q b e m a (.fetch ad k) := fun ad k => Footprint.ok_fetch ad k
-  have B : RQ Tr e.base u (Q b e m a) 0x14ca [] (regsOf (cv e m a ++ [(24, ofN k)])) 0x14cc []
+  have B : RQ Tr e.base u (Q b e m a) 0x4ba [] (regsOf (cv e m a ++ [(24, ofN k)])) 0x4bc []
       (Function.update (regsOf (cv e m a ++ [(24, ofN k)])) 6 (some (ofN j)))
-      [.fetch (e.base + ofN 0x14ca) 2, .read (sp1 e + 0x18) .double] 1 :=
+      [.fetch (e.base + ofN 0x4ba) 2, .read (sp1 e + 0x18) .double] 1 :=
     q2 hf (load at_ba (by imgS) (by decide) rfl (by decide) rfl (loc_al adm.spAligned big 0x18 (by decide) (by decide))
       (loc_perm adm hb M.auth 0x18 (by decide)).1 hjs) (loc_q adm hb 0x18 (by decide)).1
   have C := (B.trans (q1 hf (aluR at_bc (by imgS) (by decide) rfl (by decide) rfl rfl))).trans

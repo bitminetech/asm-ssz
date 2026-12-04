@@ -137,7 +137,7 @@ theorem ev_call (room : 640 ≤ s.sp.toNat) (base : BitVec 64) : EvGood sha s (c
     simp only [callEv]; rw [this]; decide
 
 theorem ev_enter (room : 640 ≤ s.sp.toNat) (base : BitVec 64) :
-    ∀ ev ∈ enterTrace base 7968 s.sp 224, EvGood sha s ev := by
+    ∀ ev ∈ enterTrace base 3264 s.sp 224, EvGood sha s ev := by
   simp only [enterTrace, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
   refine ⟨⟨?_, ?_, Or.inl rfl⟩, ⟨fun _ h => by simp [plainEvent] at h, low_fp s.sp, Or.inl rfl⟩, ?_, ?_, ?_, ?_, ?_⟩
   · intro acc h
@@ -149,7 +149,7 @@ theorem ev_enter (room : 640 ≤ s.sp.toNat) (base : BitVec 64) :
   all_goals exact ev_pairEvent _ _ _ (acc_stack room true _ 8 (by omega)) (acc_stack2 room true _ 8 8 (by omega))
 
 theorem ev_leave (room : 640 ≤ s.sp.toNat) (base : BitVec 64) :
-    ∀ ev ∈ leaveTrace base 8304 (frameOf s.sp) 224, EvGood sha s ev := by
+    ∀ ev ∈ leaveTrace base 3600 (frameOf s.sp) 224, EvGood sha s ev := by
   simp only [leaveTrace, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ⟨fun _ h => by simp [plainEvent] at h, ?_, Or.inl rfl⟩⟩
   rotate_left 5

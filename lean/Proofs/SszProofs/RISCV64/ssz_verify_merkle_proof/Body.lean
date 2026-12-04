@@ -20,7 +20,7 @@ open Ssz.RISCV64.Copy32 (regKeep regSet pcN)
 /-- The public state of the loop's `crypto_sha256` entry. -/
 def ShaCond (base : Addr) (S : Nat) (c : CPU) : Prop :=
   CallerEntry (shaBase base) c (shaMsg c S) 88 ∧ c.pc = shaBase base ∧
-    c.reg 1 = base + BitVec.ofNat 64 0x1bf4 ∧ c.reg 2 = fr S 0 ∧ c.reg 10 = fr S 0 ∧ c.reg 11 = fr S 88
+    c.reg 1 = base + BitVec.ofNat 64 0xbe4 ∧ c.reg 2 = fr S 0 ∧ c.reg 10 = fr S 0 ∧ c.reg 11 = fr S 88
 
 open Classical in
 /-- The access trace of one loop call of `crypto_sha256`: the same for every such
@@ -83,8 +83,8 @@ theorem root_of_digest (mem : Memory) (m' : Bytes) (hm : ∀ p, mem.read8 p = m'
     rw [BitVec.ofNat_add]
 
 def postAcc (base : Addr) : List Access :=
-  [.fetch (base + BitVec.ofNat 64 0x1bf4) 4, .fetch (base + BitVec.ofNat 64 0x1bf8) 2,
-   .fetch (base + BitVec.ofNat 64 0x1bfa) 2]
+  [.fetch (base + BitVec.ofNat 64 0xbe4) 4, .fetch (base + BitVec.ofNat 64 0xbe8) 2,
+   .fetch (base + BitVec.ofNat 64 0xbea) 2]
 
 noncomputable def bodyAcc (base : Addr) (S : Nat) (s1 : Addr) (b : Bool) : List Access :=
   preBodyAcc base S s1 b ++ shaT base S ++ postAcc base
@@ -176,11 +176,11 @@ theorem body {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m a
     rw [hL, hR]
     cases bitOf (gindexAt m a.gindex) i <;> rfl
   -- addi s1, s1, 32; addi s6, s6, 1; j 3b
-  obtain ⟨t1, g1, p1, r1, m1⟩ := Ssz.RISCV64.Ops.addi (N := 0x1bf4) (k := 4) 0 placed gsha.auth
+  obtain ⟨t1, g1, p1, r1, m1⟩ := Ssz.RISCV64.Ops.addi (N := 0xbe4) (k := 4) 0 placed gsha.auth
     (result.pc.trans c1) (by omega) (by decide) Listed.at_124
-  obtain ⟨t2, g2, p2, r2, m2⟩ := Ssz.RISCV64.Ops.addi (N := 0x1bf8) (k := 2) 0 placed g1.auth
+  obtain ⟨t2, g2, p2, r2, m2⟩ := Ssz.RISCV64.Ops.addi (N := 0xbe8) (k := 2) 0 placed g1.auth
     (pcN p1 (by decide)) (by omega) (by decide) Listed.at_128
-  obtain ⟨t3, g3, p3, r3, m3⟩ := Ops2.jump (N := 0x1bfa) (k := 2) (M := 0x1b4e) 0 placed g2.auth
+  obtain ⟨t3, g3, p3, r3, m3⟩ := Ops2.jump (N := 0xbea) (k := 2) (M := 0xb3e) 0 placed g2.auth
     (pcN p2 (by decide)) (by omega) (by decide) Listed.at_12a (by decide)
   have kk : ∀ x, x ≠ 9 → x ≠ 22 → t3.reg x = u.reg x := by
     intro x h9 h22; rw [r3, regKeep r2 x h22, regKeep r1 x h9]

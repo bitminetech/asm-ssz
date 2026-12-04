@@ -21,14 +21,14 @@ set_option maxHeartbeats 4000000
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
-theorem comp_step (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {E c v k : Nat} {u : State} {evs : List Event}
+theorem comp_step (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) {E c v k : Nat} {u : State} {evs : List Event}
     (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .elems E c v)
     (hs : (nodeRec (D m a) E).sszSize ≠ 0) (hbk : ¬(nodeRec (D m a) E).kind ≤ kindBoolean) (hc64 : c < 2 ^ 64)
     (inv : CInv e m a E c v k u evs) (hk : k < c) :
     ∃ u' evs', CInv e m a E c v (k + 1) u' evs' := by
   have l := low0' he A
   have hE := elem_lt he hb
-  obtain ⟨hlt, sp⟩ := Ssz.Proofs.Reference.CallSite.EncodeChild.elems_comp_in he.1.1 (slotValid he) (enc_walk he)
+  obtain ⟨hlt, sp⟩ := Ssz.Proofs.Reference.CallSite.EncodeChild.elems_comp_in he.1.1.1 (slotValid he) (enc_walk he)
     hb hs hbk hk
   have hlt' : v + k * (nodeRec (D m a) E).memSize + (nodeRec (D m a) E).memSize < 2 ^ 64 := hlt
   obtain ⟨okM, vM, fM⟩ := efld he A hE 32 (by omega)
@@ -39,24 +39,24 @@ theorem comp_step (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {E c v k : Na
     (child := cw m a) (out := ByteArray.empty) hb hs hbk hk
   obtain ⟨u', f, evs', t', sg, ct', Q, ats, tm, cs⟩ := comp_iter (ret := ret e) inv.at_.ctx inv.pc (slotW0 he A)
     rfl rfl rfl rfl rfl rfl rfl rfl inv.x25 okM nz
-    (Q := fun u' f evs' => ∃ cb : ByteArray, GoodE e m a (mkEvent e.sha (.bl bl772) u' :: evs') ∧
+    (Q := fun u' f evs' => ∃ cb : ByteArray, GoodE e m a (mkEvent e.sha (.bl bl796) u' :: evs') ∧
       evs'.length ≤ 128 * (2 * (encMeasure m a - 1) * cb.size + 1) ∧ 1 ≤ cb.size ∧
       ePre m a E v (k + 1) = ePre m a E v k ++ cb ∧
       (ePre m a E v k).size + cb.size ≤ encodedLength m a ∧
       HoldsU64 (fun p => f.mem.read8 p) a.cursor (out m a + (ePre m a E v k).size + cb.size) ∧
       (writes m a = true → HoldsBytes (fun p => f.mem.read8 p) (out m a) (ePre m a E v k ++ cb)))
     (fun u1 c1 at1 => by
-      have pc1 : u1.pc = e.base + BitVec.ofNat 64 772 := at1.pc
+      have pc1 : u1.pc = e.base + BitVec.ofNat 64 4428 := at1.pc
       have hsl := slot_ser he A at1.mem
       rw [inv.x27] at hsl
       obtain ⟨f, evs1, cb, sg, cf, cr, g, st, hcb, hw, hroom, cur', bytes', unch⟩ :=
-        call_at (o := 772) (j := E) (t := elemSlot (descriptorAt m a.desc) E v k) (pre := ePre m a E v k)
-          he A ih c1 pc1 (by decide) i772 (by rw [pc1]; exact tgt_bl _ 772 _ (by decide))
+        call_at (o := 4428) (j := E) (t := elemSlot (descriptorAt m a.desc) E v k) (pre := ePre m a E v k)
+          he A ih c1 pc1 (by decide) i4428 (by rw [pc1]; exact tgt_bl _ 4428 _ (by decide))
           (by rw [at1.x0, inv.at_.x19]) at1.x1 at1.x2 (by rw [at1.x3, inv.at_.x21])
           (by rw [hsl, toNat_ofNat_lt (by omega)]; rfl) (cur_ser he A at1.mem inv.cur) hpre
       have hcs : cb.size = (nodeRec (D m a) E).sszSize := by
         obtain ⟨en, hen⟩ := Ssz.Proofs.Reference.MerkleLinks.node_some _ E hE
-        have := Ssz.Proofs.Reference.CallSite.EncodeChild.fixed_size (allValid he) he.1.1.2.2.2.2.2.2.2.2.2.2.2.1
+        have := Ssz.Proofs.Reference.CallSite.EncodeChild.fixed_size (allValid he) he.1.1.1.2.2.2.2.2.2.2.2.2.2.2.1
           hen (by rw [← Ssz.Proofs.Reference.EncodeComposes.nodeRec_of hen]; exact hs) hcb
         rw [this, ← Ssz.Proofs.Reference.EncodeComposes.nodeRec_of hen]
       refine ⟨f, evs1, sg, cf, cr, cb, g, st, by omega, by rw [ePre_succ, hw], hroom, cur', fun hwr => ?_⟩
@@ -64,14 +64,14 @@ theorem comp_step (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {E c v k : Na
       · exact old_bytes he A at1.mem hroom hwr unch (inv.out hwr)
       · exact bytes' hwr)
   obtain ⟨cb, g1, st1, cb1, hpre1, hroom1, cur1, out1⟩ := Q
-  have gm : GoodE e m a ([pev e.base 736 (T0 e).sp] ++ serTr e.base 740 (T0 e).sp ++
-      (mkEvent e.sha (.bl bl772) u' :: evs') ++
-      [aev e.base 776 (T0 e).sp false (BitVec.ofNat 64 ((D m a).nodeAddr E) + 32#64), pev e.base 780 (T0 e).sp,
-        pev e.base 784 (T0 e).sp, pev e.base 788 (T0 e).sp]) := by
+  have gm : GoodE e m a ([pev e.base 4392 (T0 e).sp] ++ serTr e.base 4396 (T0 e).sp ++
+      (mkEvent e.sha (.bl bl796) u' :: evs') ++
+      [aev e.base 4436 (T0 e).sp false (BitVec.ofNat 64 ((D m a).nodeAddr E) + 32#64), pev e.base 4440 (T0 e).sp,
+        pev e.base 4444 (T0 e).sp, pev e.base 4448 (T0 e).sp]) := by
     refine ((Good.append ?_ ?_).append g1).append ?_
     · apply good_of_own; simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true,
         and_true]; exact ok_pev l
-    · exact good_of_own (serTr_ok he A 740)
+    · exact good_of_own (serTr_ok he A 4396)
     · apply good_of_own
       simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
       exact ⟨ok_rd l fM, ok_pev l, ok_pev l, ok_pev l⟩

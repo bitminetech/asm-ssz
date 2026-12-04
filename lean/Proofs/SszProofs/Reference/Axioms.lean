@@ -1,4 +1,5 @@
 import SszProofs.Reference.Adapters
+import SszProofs.Reference.V010EncodeAgree
 import SszProofs.Reference.Composition
 import SszReference.Contract.ssz_hash_pair
 import SszReference.Contract.ssz_verify_merkle_proof
@@ -37,9 +38,8 @@ import SszProofs.Reference.VerifyWalk
 #print axioms Ssz.Proofs.Reference.verifyMerkleProof_error
 #print axioms Ssz.Proofs.Reference.getGeneralizedIndex_ok
 #print axioms Ssz.Proofs.Reference.getGeneralizedIndex_tooLarge
-#print axioms Ssz.Proofs.Reference.serialize_ok
-#print axioms Ssz.Proofs.Reference.serialize_error
-#print axioms Ssz.Proofs.Reference.serializeSize_ok
+#print axioms Ssz.Proofs.Reference.serialize_agrees
+#print axioms Ssz.Proofs.Reference.serializeSize_agrees
 #print axioms Ssz.Proofs.Reference.hashTreeRoot_ok
 #print axioms Ssz.Proofs.Reference.hashTreeRoot_error
 #print axioms Ssz.Proofs.Reference.buildProof_preserves

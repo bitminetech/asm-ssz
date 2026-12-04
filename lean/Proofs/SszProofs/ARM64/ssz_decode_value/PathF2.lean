@@ -68,7 +68,7 @@ theorem ffacts (he : entry m a) (hk : (nd m a).kind = Ssz.Layout.kindContainer) 
     (fsl m a)[k].node < (D m a).nodesCount ∧
       fieldVariable (fsl m a)[k] = decide ((nodeRec (D m a) (fsl m a)[k].node).sszSize = 0) ∧
       (fsl m a)[k].sszOffset = (((fsl m a).take k).map (fw (D m a))).sum := by
-  obtain ⟨_, hN, _, _⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry m a he []
+  obtain ⟨_, hN, _⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry m a he []
   have hi := (node_of he).1
   have hn := Ssz.Proofs.Reference.DecodeEntry2.node_of_lt (D := D m a) hi
   obtain ⟨fs, hfs, _, hall, _, _⟩ := Ssz.Proofs.Reference.EncodeComposes.container_facts (D m a) hN _ _ hn hk

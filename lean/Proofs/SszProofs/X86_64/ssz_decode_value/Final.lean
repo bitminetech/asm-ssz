@@ -9,14 +9,14 @@ open Ssz.X86_64.ssz_level_root (nv nv_add M1 Keep0 Saved leave_df)
 open Crypto.ARM64.Imported (DataAccess)
 
 theorem enter_listed : listed dv 0 (enterCode 0x78 4) = true := by decide +kernel
-theorem leave_listed : listed dv 2122 (leaveCode 0x78 4) = true := by decide +kernel
+theorem leave_listed : listed dv 2149 (leaveCode 0x78 4) = true := by decide +kernel
 
 /-- A state at label 299 (offset 2122). -/
 structure Exit (e : Env) (g : Cpu) : Prop where
   live : g.ms = none
   text : TextLoaded e.link g.mem
   df : g.flags.df = false
-  rip : g.rip = pcOf dv e.link 2122
+  rip : g.rip = pcOf dv e.link 2149
   rsp : g.regs.get .rsp = SP e
   saved : Saved e g.mem
 
@@ -33,7 +33,7 @@ theorem slot_addr (c : Nat) (hc : c ≤ 48) :
 
 /-- From label 299 to the `ret`: 7 instructions; RAX and memory kept. -/
 theorem post {f : Cpu} (hf : Exit e f) :
-    ∃ tr W, DPiece e m a f W tr 7 ∧ W.ms = none ∧ W.rip = pcOf dv e.link 2136 ∧ W.flags.df = false ∧
+    ∃ tr W, DPiece e m a f W tr 7 ∧ W.ms = none ∧ W.rip = pcOf dv e.link 2163 ∧ W.flags.df = false ∧
       W.regs.get .rsp = e.cpu.regs.get .rsp ∧ (∀ g ∈ calleeSaved, W.regs.get g = e.cpu.regs.get g) ∧
       W.regs.get .rax = f.regs.get .rax ∧ W.mem = f.mem := by
   have room := h.room; have := h.big
@@ -81,7 +81,7 @@ theorem post {f : Cpu} (hf : Exit e f) :
     · exact d 24 (by omega)
     · exact d 32 (by omega)
     · exact d 40 (by omega)
-  obtain ⟨tr2, p2⟩ := block_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 2122
+  obtain ⟨tr2, p2⟩ := block_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 2149
     (leaveCode 0x78 4) leave_listed f hf.rip (leave_straight f hf.live _ _ _ hf.text) (leave_plain _ _) safe dep
   refine ⟨_, _, p2, lw, by rw [pw, hf.rip, pcOf_next], by rw [leave_df f hf.live, hf.df], ?_, ?_,
     by rw [gw .rax (by simp)], mw⟩

@@ -62,7 +62,7 @@ theorem merge_turn_two (Q : L2 e₁ e₂ m₁ m₂ a s1₁ s1₂) {t₁ t₂ : S
     merge_turn_x P.he₂ P.A₂ Q.hz₂ Q.c1₂ Q.so₂ M₂ hj (by rw [P.dp]; exact hjd) hb hk
   rw [P.hN] at en₂ ad₂
   have ne : t7₁.pc + 0xfffffffffffffa50#64 ≠ e₁.sha := by
-    have h : t7₁.pc + 0xfffffffffffffa50#64 = e₁.base + BitVec.ofNat 64 4704 := by rw [pc₁]; bv_omega
+    have h : t7₁.pc + 0xfffffffffffffa50#64 = e₁.base + BitVec.ofNat 64 0 := by rw [pc₁]; bv_omega
     rw [h]; exact local_ne_sha (by decide) P.A₁.placed
   refine ⟨u₁, u₂, _, _, sg₁, sg₂, N₁, N₂, ?_, LvEq.keep lv lk₁ lk₂⟩
   rw [← P.S0, ← P.hb]

@@ -1,6 +1,6 @@
 import SszProofs.X86_64.ssz_level_root.Code
 
-/-! The instructions of `ssz_subtree_root` as decoded from the image (routine start `0x16c0`
+/-! The instructions of `ssz_subtree_root` as decoded from the image (routine start `0x460`
 in `.text`), by straight block, with the labels of the frontier loop:
 - 0x00 ENTER 0x48; 0x0e pre block (range copied to RSP, RSP + 8; `out` at RSP + 0x10), `jb` at 0x38;
 - 0x3a zero path (`lo ≥ count`: `out` := zero root of `depth`), `jmp` to label 90 at 0x6a;

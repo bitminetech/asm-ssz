@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_decode_value.Setup
 
-/-! Label 288 (0xc12..0xc7a): an accepted call. A nested value in write mode gets its size
+/-! Label 288 (0x18a2..0x190a): an accepted call. A nested value in write mode gets its size
 at its start (`sd (next − p), 0(p)`); then a0 := 0 and the jump to LEAVE (`tail288`).
 
 The size store needs (`SizeOk`): the value start `p` a multiple of 8 (the contract entry

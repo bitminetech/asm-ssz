@@ -109,9 +109,9 @@ theorem write_pass_c7 (m : Memory) (a : Contract.Deserialize.Args) (he : Contrac
             a.value + (nodeRec (descriptorAt m a.type) (descriptorAt m a.type).root).memSize else 0, []⟩ = .ok r ∧
         r.next ≤ a.value + size := by
   have hent := he
-  obtain ⟨hdv, _, _, _, _, _, _, _, _, _, _, _, hc, hend, _⟩ := he
+  obtain ⟨hdv, _, _, _, _, _, _, _, _, _, _, hend, _⟩ := he
   obtain ⟨hlt, st, hst⟩ := write_pass_room m a hent st0 size h0 hroom
-  have hacc := top_acc m a.type a.value _ _ hdv hc hend st size hst
+  have hacc := top_acc m a.type a.value _ _ hdv (MerkleWalkBounds.u64At_lt _ _) hend st size hst
   obtain ⟨hco, ⟨r, hr, hrN⟩, _, hin, _⟩ := hacc
   refine ⟨hlt, r, hr, ?_⟩
   rcases hrN with hs | h'

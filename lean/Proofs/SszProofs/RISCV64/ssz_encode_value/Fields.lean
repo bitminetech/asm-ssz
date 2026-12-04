@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_encode_value.Fields2d
 
-/-! Label 40 of `ssz_encode_value` as a whole (0x162 to label 90): the setup, pass 1,
+/-! Label 40 of `ssz_encode_value` as a whole (0xdb8 to label 90): the setup, pass 1,
 pass 2. The result is the walk's `encFields`, the call's whole result. -/
 
 namespace Ssz.RISCV64.ssz_encode_value
@@ -38,8 +38,8 @@ variable {C : Call} (IH : IHyp C) (hBl : frameBytes * levels C.m C.a ≤ C.B) (h
 include IH hBl hBb href hb
 
 theorem loopP1 {n : Nat} (hn : (fsOf C).length = n) : ∀ d k, n - k = d → k ≤ n →
-    RunG C 0x17a (viewP1 C v n k) (fun e m' => Inv C e m' (P1 C v k) (holes1 C k))
-      0x1ce (viewP1 C v n n) (fun e m' => Inv C e m' (P1 C v n) (holes1 C n)) (stepsP1 C v k n) := by
+    RunG C 0xdd0 (viewP1 C v n k) (fun e m' => Inv C e m' (P1 C v k) (holes1 C k))
+      0xe28 (viewP1 C v n n) (fun e m' => Inv C e m' (P1 C v n) (holes1 C n)) (stepsP1 C v k n) := by
   have sp := span_ge
   obtain ⟨hlen, hcount, h59⟩ := fields_facts IH hBl hBb href hb
   rw [hn] at hlen
@@ -49,7 +49,7 @@ theorem loopP1 {n : Nat} (hn : (fsOf C).length = n) : ∀ d k, n - k = d → k �
     intro k hd hk
     have hk' : k = n := by omega
     subst hk'
-    refine (G.brT at_17a (by omega) (by decide) (T := 0x1ce) (vx := fun _ _ => ofN k)
+    refine (G.brT at_180 (by omega) (by decide) (T := 0xe28) (vx := fun _ _ => ofN k)
       (vy := fun _ _ => ofN k) (fun _ _ _ => rfl) (fun _ _ _ => rfl)
       (fun _ _ _ => geu_true (le_refl _) (by omega)) (by decide)).le ?_
     unfold stepsP1; rw [Nat.sub_self]; rfl
@@ -63,8 +63,8 @@ theorem loopP1 {n : Nat} (hn : (fsOf C).length = n) : ∀ d k, n - k = d → k �
     omega
 
 theorem loopP2 {n : Nat} (hn : (fsOf C).length = n) : ∀ d k, n - k = d → k ≤ n →
-    RunG C 0x1d0 (viewP1 C v n k) (fun e m' => Inv C e m' (P2 C v k) (holes2 C k))
-      0x310 (viewP1 C v n n) (fun e m' => Inv C e m' (P2 C v n) (holes2 C n))
+    RunG C 0xe2a (viewP1 C v n k) (fun e m' => Inv C e m' (P2 C v k) (holes2 C k))
+      0xf80 (viewP1 C v n n) (fun e m' => Inv C e m' (P2 C v n) (holes2 C n))
       (stepsP2 C v k n (writes C.m C.a)) := by
   have sp := span_ge
   obtain ⟨hlen, hcount, h59⟩ := fields_facts IH hBl hBb href hb
@@ -75,15 +75,15 @@ theorem loopP2 {n : Nat} (hn : (fsOf C).length = n) : ∀ d k, n - k = d → k �
     intro k hd hk
     have hk' : k = n := by omega
     subst hk'
-    refine (G.brT at_1d0 (by omega) (by decide) (T := 0x310) (vx := fun _ _ => ofN k)
+    refine (G.brT at_1da (by omega) (by decide) (T := 0xf80) (vx := fun _ _ => ofN k)
       (vy := fun _ _ => ofN k) (fun _ _ _ => rfl) (fun _ _ _ => rfl)
       (fun _ _ _ => geu_true (le_refl _) (by omega)) (by decide)).le ?_
     unfold stepsP2; rw [Nat.sub_self]; rfl
   | succ d ih =>
     intro k hd hk
     have hkc : k < (fsOf C).length := by omega
-    have S : RunG C 0x1d0 (viewP1 C v n k) (fun e m' => Inv C e m' (P2 C v k) (holes2 C k))
-        0x1d0 (viewP1 C v n (k + 1))
+    have S : RunG C 0xe2a (viewP1 C v n k) (fun e m' => Inv C e m' (P2 C v k) (holes2 C k))
+        0xe2a (viewP1 C v n (k + 1))
         (fun e m' => Inv C e m' (P2 C v (k + 1)) (holes2 C (k + 1))) (step2 C v k (writes C.m C.a)) := by
       by_cases hv : fieldVariable (fld C k) = true
       · exact iterP2var IH hBl hBb href hb hn hkc hv
@@ -96,8 +96,8 @@ theorem loopP2 {n : Nat} (hn : (fsOf C).length = n) : ∀ d k, n - k = d → k �
 
 /-- Label 40 from its setup to label 90. -/
 theorem body40 :
-    RunG C 0x162 (view40 C v) (fun e m' => Inv C e m' .empty (fun _ => False))
-      0x310 (viewEnd C) (fun e m' => Inv C e m' (Wfin C) (fun _ => False)) (steps40 C v) := by
+    RunG C 0xdb8 (view40 C v) (fun e m' => Inv C e m' .empty (fun _ => False))
+      0xf80 (viewEnd C) (fun e m' => Inv C e m' (Wfin C) (fun _ => False)) (steps40 C v) := by
   have sp := span_ge
   obtain ⟨hlen, hcount, h59⟩ := fields_facts IH hBl hBb href hb
   obtain ⟨n, hN⟩ : ∃ n, (fsOf C).length = n := ⟨_, rfl⟩
@@ -115,29 +115,29 @@ theorem body40 :
   have hfa0 : ofN (C.a.desc + (D C.m C.a).fieldsOffset) + ofN (32 * (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).element)
       = ofN (fa0 C) := by
     rw [← BitVec.ofNat_add]; congr 1
-  have S1 := (((G.ldp at_162 (by omega) (by decide) (by decide) (C := C) (R := view40 C v)
+  have S1 := (((G.ldp at_168 (by omega) (by decide) (by decide) (C := C) (R := view40 C v)
       (M := fun e m' => Inv C e m' .empty (fun _ => False)) (vb := ofN C.a.node) (x := C.a.node + 16)
       (fun _ _ _ => rfl) (by addrEq) (by omega) (by omega) hpub16 Inv.any).trans
-    (G.ldp at_166 (by omega) (by decide) (by decide) (vb := ofN C.a.ctx) (x := C.a.ctx + 8)
+    (G.ldp at_16c (by omega) (by decide) (by decide) (vb := ofN C.a.ctx) (x := C.a.ctx + 8)
       (fun _ _ _ => by simp (config := {decide := true}) [upd, Function.update_apply]; rfl) (by addrEq)
       (by have := ctx_facts href; omega) (by have := ctx_facts href; omega) (ctx_pub href (k := 8) (by omega))
       Inv.any)).trans
-    (G.slli at_16a (by omega) (by decide) (by decide) (vx := fun _ _ => ofN (u64At C.m (C.a.node + 16)))
+    (G.slli at_170 (by omega) (by decide) (by decide) (vx := fun _ _ => ofN (u64At C.m (C.a.node + 16)))
       (val := fun _ _ => ofN (32 * (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).element))
       (fun _ _ _ => by simp (config := {decide := true}) [upd, Function.update_apply])
       (fun _ _ _ => by rw [hel]; exact ofN_shl5 (by omega)))).trans
-    (G.add at_16c (by omega) (by decide) (by decide) (vx := fun _ _ => ofN (u64At C.m (C.a.ctx + 8)))
+    (G.add at_172 (by omega) (by decide) (by decide) (vx := fun _ _ => ofN (u64At C.m (C.a.ctx + 8)))
       (vy := fun _ _ => ofN (32 * (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).element)) (val := fun _ _ => ofN (fa0 C))
-      (N' := 0x170) (fun _ _ _ => by simp (config := {decide := true}) [upd, Function.update_apply])
+      (N' := 0xdc6) (fun _ _ _ => by simp (config := {decide := true}) [upd, Function.update_apply])
       (fun _ _ _ => by simp [upd]) (fun _ _ _ => by rw [hcf]; exact hfa0))
-  have S2 := ((S1.trans (G.ldp at_170 (by omega) (by decide) (by decide) (vb := ofN C.a.node) (x := C.a.node + 8)
+  have S2 := ((S1.trans (G.ldp at_176 (by omega) (by decide) (by decide) (vb := ofN C.a.node) (x := C.a.node + 8)
       (fun _ _ _ => by simp (config := {decide := true}) [upd, Function.update_apply]; rfl) (by addrEq)
       (by omega) (by omega) hpub8 Inv.any)).trans
-    (G.ld at_174 (by omega) (by decide) (by decide) (vb := ofN C.a.cursor) (val := fun _ _ => ofN (out C.m C.a))
+    (G.ld at_17a (by omega) (by decide) (by decide) (vb := ofN C.a.cursor) (val := fun _ _ => ofN (out C.m C.a))
       (fun _ _ _ => by simp (config := {decide := true}) [upd, Function.update_apply]; rfl)
       (fun _ _ _ => cur_al href) (fun e m' g => by rw [add0]; exact g.canRCur)
       (fun e m' g mem I => by rw [add0, I.cur64 g]; simp) (fun e m' g => by rw [add0]; exact g.qCurR))).trans
-    (G.li at_178 (by omega) (by decide) (by decide) (N' := 0x17a))
+    (G.li at_17e (by omega) (by decide) (by decide) (N' := 0xdd0))
   have L1 := loopP1 IH hBl hBb href hb hN _ 0 rfl (by omega)
   have L2 := loopP2 IH hBl hBb href hb hN _ 0 rfl (by omega)
   have hP0 : P1 C v 0 = .empty := rfl
@@ -158,7 +158,7 @@ theorem body40 :
       and_intros <;> first | decide |
         (simp (config := {decide := true}) [upd, Function.update_apply] <;> first | rfl | rw [hln]))
     (fun e m' g mem I => by rw [hP0]; exact I.holes fun i h => h.elim)).trans L1
-  have T2 := (RunG.mono (T.trans (G.li at_1ce (by omega) (by decide) (by decide) (N' := 0x1d0)))
+  have T2 := (RunG.mono (T.trans (G.li at_1d8 (by omega) (by decide) (by decide) (N' := 0xe2a)))
     (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) (fun e m' _ => by unfold viewP1 coreL; wk)
     (fun e m' g mem I => by
       rw [hP12] at I

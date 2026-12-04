@@ -41,15 +41,15 @@ theorem merge_end_x (he : SubtreeRoot.entry m a) (A : Adm e m a)
   have hs1 : s1.sp = S0 e.state := c1.sp
   have al : (S0 e.state).toNat % 16 = 0 := S0_aligned A.spAligned r.1
   have sp0 : t.sp = S0 e.state := M.ctx.sp.trans hs1
-  obtain ⟨u1, s1', c1', r1⟩ := step_ldr_sp (ret := e.state.readReg64 (x 30)) M.ctx M.pc (by decide) i6132 (by decide)
+  obtain ⟨u1, s1', c1', r1⟩ := step_ldr_sp (ret := e.state.readReg64 (x 30)) M.ctx M.pc (by decide) i1428 (by decide)
     (by decide) (by rw [sp0]; exact al)
     (by rw [sp0]; exact frame_rd he A ((enter_keep _).trans (Ctx.trans c1 M.ctx fl18).keep) (c := 120) (by omega))
   rw [sp0, M.j] at r1
   rw [sp0] at s1'
-  obtain ⟨u2, s2, c2, r2⟩ := step_lsrv (ret := e.state.readReg64 (x 30)) c1' r1.pc (by decide) i6136 (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := step_lsrv (ret := e.state.readReg64 (x 30)) c1' r1.pc (by decide) i1432 (by decide)
     (by decide)
   rw [r1.val, r1.other _ (by decide), M.x26, shr_ofNat hj] at r2
-  obtain ⟨u, s3, c3, j3⟩ := step_tbz_taken (ret := e.state.readReg64 (x 30)) (d := 6180) c2 r2.pc (by decide) i6140
+  obtain ⟨u, s3, c3, j3⟩ := step_tbz_taken (ret := e.state.readReg64 (x 30)) (d := 1476) c2 r2.pc (by decide) i1436
     (by decide) (by rw [r2.val, bit_ofNat hj, hb])
   have mu : u.mem = t.mem := by rw [j3.mem, r2.mem, r1.mem]
   refine ⟨u, ?_, ⟨c3, j3.pc, ?_, by rw [mu]; exact M.j, inv_of_same he M.inv (fun p _ => by rw [mu])
@@ -76,11 +76,11 @@ theorem store_part_x (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a <
   obtain ⟨f1, f2, f3, f4⟩ := slot_fit he hj
   have hd := dp_le he
   have hsz : sz m a = workSize m a.work := rfl
-  obtain ⟨u1, s1', c1', r1⟩ := step_ldr_sp (ret := e.state.readReg64 (x 30)) M.ctx M.pc (by decide) i6180 (by decide)
+  obtain ⟨u1, s1', c1', r1⟩ := step_ldr_sp (ret := e.state.readReg64 (x 30)) M.ctx M.pc (by decide) i1476 (by decide)
     (by decide) (by rw [sp0]; exact al) (by rw [sp0]; exact frame_rd he A (kOf M.ctx) (c := 120) (by omega))
   rw [sp0, M.j] at r1
   rw [sp0] at s1'
-  obtain ⟨u2, s2, c2, r2⟩ := step_addl (ret := e.state.readReg64 (x 30)) c1' r1.pc (by decide) i6184 (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := step_addl (ret := e.state.readReg64 (x 30)) c1' r1.pc (by decide) i1480 (by decide)
     (by decide) (by decide)
   have x10 : u2.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (slot a j) := by
     rw [r2.val, r1.val, r1.other _ (by decide), (regs_of so M.ctx).x27, add_shl5]
@@ -88,7 +88,7 @@ theorem store_part_x (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a <
     unfold subtreeSlotAt; congr 1
   have wk : ∀ p, Ssz.Layout.Within a.work (sz m a) p → SubtreeRoot.writable m a p := fun p hp => Or.inr (Or.inl hp)
   obtain ⟨u3, s3, c3, p3, m3, o3⟩ := copy_seg (ret := e.state.readReg64 (x 30)) c2 r2.pc (by decide) (by decide)
-    (by decide) (by decide) i6188 i6192 i6196 i6200 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) i1484 i1488 i1492 i1496 (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (regs_of so c2).x28 x10
     (fun i hi => perm_rd A (kOf c2) (Or.inr (wk _ (by
       have := within_offset_nat (a := hN m a) (n := 32) (by omega) hi
@@ -100,9 +100,9 @@ theorem store_part_x (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a <
       rw [within_nat_iff (by omega)] at hp
       unfold Ssz.Layout.Within at hp ⊢; omega)))
   rw [r2.mem, r1.mem] at m3
-  obtain ⟨u4, s4, c4, r4⟩ := step_addi (ret := e.state.readReg64 (x 30)) c3 p3 (by decide) i6204 (by decide)
+  obtain ⟨u4, s4, c4, r4⟩ := step_addi (ret := e.state.readReg64 (x 30)) c3 p3 (by decide) i1500 (by decide)
     (by decide)
-  obtain ⟨u, s5, c5, j5⟩ := step_b (ret := e.state.readReg64 (x 30)) (d := 6088) c4 r4.pc (by decide) i6208
+  obtain ⟨u, s5, c5, j5⟩ := step_b (ret := e.state.readReg64 (x 30)) (d := 1384) c4 r4.pc (by decide) i1504
     (by decide)
   have mu : u.mem = copyMem t.mem (BitVec.ofNat 64 (hN m a)) (BitVec.ofNat 64 (slot a j)) := by
     rw [j5.mem, r4.mem, m3]

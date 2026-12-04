@@ -2,15 +2,15 @@ import SszProofs.ARM64.ssz_decode_value.PathF5
 import SszProofs.Reference.DecodeBounds2Grow
 
 /-!
-Group (f), pass 1, a fixed field (2420 to 2488, then 2492, 2496): `DE_CHILD` of the field's
-node in place at `v + mem_offset`, offsets from `v`, scope its `ssz_size` (BL at 2484, the
+Group (f), pass 1, a fixed field (6128 to 6196, then 6200, 6204): `DE_CHILD` of the field's
+node in place at `v + mem_offset`, offsets from `v`, scope its `ssz_size` (BL at 6192, the
 oracle `CallF`), a refusal to 280.
 
 - `fix_child`: the walk side: the child consumes exactly `ssz_size` bytes and leaves
   `cursor.pos ≤ ctx.end`.
 - `nodes_T0`, `node_rec`: the `nodes` word of the `Ctx` and a node record word.
-- `fix_setup`: 2420 to 2480 (the slot at `S0 + 96`, X0 to X3).
-- `iter_fix`: 2360 to 2496.
+- `fix_setup`: 6128 to 6188 (the slot at `S0 + 96`, X0 to X3).
+- `iter_fix`: 6068 to 6204.
 -/
 
 namespace Ssz.ARM64.ssz_decode_value
@@ -39,7 +39,7 @@ theorem fix_child (he : entry m a) {v : Nat} {stf : DState}
     (hw : kid m a (fsl m a)[k].node ⟨v + (fsl m a)[k].memOffset, v, Ssz.Layout.formPlace⟩
       (nodeRec (D m a) (fsl m a)[k].node).sszSize st = .ok st'') :
     st''.pos = st.pos + fw (D m a) (fsl m a)[k] ∧ st''.pos ≤ endAddr m a := by
-  obtain ⟨hco, hN, hE, _⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry m a he []
+  obtain ⟨hco, hN, hE⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry m a he []
   rw [Ssz.Proofs.Reference.CallSite.DecodeChild.valueFuel_eq] at hco
   have dc : DecCall (D m a) m (endAddr m a) (childFuel (D m a)) (nodeIndex m a) (slotRef m a) (scope m a)
       (st0 m a) _ _ _ st := DecCall.fixedField v stf hF k hkl hfv st hpass

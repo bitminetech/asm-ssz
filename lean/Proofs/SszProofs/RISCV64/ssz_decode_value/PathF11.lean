@@ -2,7 +2,7 @@ import SszProofs.RISCV64.ssz_decode_value.PathF5
 import SszProofs.RISCV64.ssz_decode_value.PathF10
 import SszProofs.RISCV64.ssz_decode_value.PathE1
 
-/-! Group F, the `NEXT_END` macro (at 0x870 in label 47, at 0x8fa in label 49): from s10 =
+/-! Group F, the `NEXT_END` macro (at 0x14fc in label 47, at 0x1586 in label 49): from s10 =
 the record of a variable field `i`, t0 = the record of the next variable field `j` (0 when
 none) and t1 = its offset in the encoding (the scope when none). 25 instructions plus 6 per
 fixed field skipped.
@@ -60,11 +60,11 @@ structure NE (N : Nat) : Prop where
   i72 : localAt (N + 72) = some (.base (.scalar ⟨.addi 5 0 0x0, 2⟩))
   i74 : localAt (N + 74) = some (.base (.scalar ⟨.add 6 0 23, 2⟩))
 
-theorem ne870 : NE 0x870 := ⟨at_370, at_372, at_376, at_37a, at_37e, at_382, at_386, at_38a, at_38c, at_390,
-  at_392, at_394, at_398, at_39c, at_39e, at_3a2, at_3a6, at_3a8, at_3ac, at_3b0, at_3b2, at_3b6, at_3b8, at_3ba⟩
+theorem ne870 : NE 0x14fc := ⟨at_37c, at_37e, at_382, at_386, at_38a, at_38e, at_392, at_396, at_398, at_39c,
+  at_39e, at_3a0, at_3a4, at_3a8, at_3aa, at_3ae, at_3b2, at_3b4, at_3b8, at_3bc, at_3be, at_3c2, at_3c4, at_3c6⟩
 
-theorem ne8fa : NE 0x8fa := ⟨at_3fa, at_3fc, at_400, at_404, at_408, at_40c, at_410, at_414, at_416, at_41a,
-  at_41c, at_41e, at_422, at_426, at_428, at_42c, at_430, at_432, at_436, at_43a, at_43c, at_440, at_442, at_444⟩
+theorem ne8fa : NE 0x1586 := ⟨at_406, at_408, at_40c, at_410, at_414, at_418, at_41c, at_420, at_422, at_426,
+  at_428, at_42a, at_42e, at_432, at_434, at_438, at_43c, at_43e, at_442, at_446, at_448, at_44c, at_44e, at_450⟩
 
 /-- The registers in the loop: t0 = `a`, t2 = `t2`, the temporaries dropped. -/
 def nlv (R : Regs) (a t2 : Addr) : Regs := fun x =>

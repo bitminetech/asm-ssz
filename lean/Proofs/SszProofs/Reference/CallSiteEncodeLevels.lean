@@ -108,10 +108,10 @@ are on element and field nodes too, so `elem_levels_lt` and `field_levels_lt` lo
 def decMeasure (m : Memory) (a : DecodeValue.Args) : Nat := levelsOf (DecodeValue.D m a) (DecodeValue.nodeIndex m a)
 
 /-- For every entry, `1 ≤ ℓ ≤ 12`. The calls take at most two frames for each level, within
-the contract's `stackBound` (`DecodeValue.decodeStack`; `CallSite.DecodeBounds.dv_stack`). -/
+the contract's `stackBound` (`DecodeValue.decodeStack`; `CallSite.DecodeBounds.dv_stack_spec`). -/
 theorem dec_levels {m : Memory} {a : DecodeValue.Args} (he : DecodeValue.entry m a) :
     1 ≤ decMeasure m a ∧ decMeasure m a ≤ Builder.maxLevels := by
-  obtain ⟨hx, hnode, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hlv, _⟩ := he
+  obtain ⟨hx, hnode, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hlv, _⟩ := he
   refine ⟨?_, hlv⟩
   obtain ⟨_, _, _, _, _, _, _, _, hN, _⟩ := hx.1
   obtain ⟨k, hk, hka⟩ := hnode

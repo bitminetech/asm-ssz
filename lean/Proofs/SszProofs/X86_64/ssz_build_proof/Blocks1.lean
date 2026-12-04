@@ -11,10 +11,10 @@ open Crypto.ARM64.Imported (DataAccess)
 theorem ctxB_plain : ∀ i ∈ ctxB, Crypto.X86_64.isReturn i = false ∧ isCall i = false := plain_of _ (by decide)
 
 /-- The RIP-relative `lea` at 160. -/
-def leaZ : Instr := ⟨.lea .q .rax {disp := 0x431, ripRel := true}, 7⟩
+def leaZ : Instr := ⟨.lea .q .rax {disp := 0x1709, ripRel := true}, 7⟩
 
 theorem leaZ_step (s : Cpu) (live : s.ms = none) :
-    X86.step leaZ s = {s with regs := s.regs.set .rax (s.rip + BitVec.ofNat 64 7 + 0x431), rip := s.rip + BitVec.ofNat 64 7} := by
+    X86.step leaZ s = {s with regs := s.regs.set .rax (s.rip + BitVec.ofNat 64 7 + 0x1709), rip := s.rip + BitVec.ofNat 64 7} := by
   simp [leaZ, X86.step, Cpu.stopped, live, Ea.offset, Cpu.setReg, Cpu.setRip, Value.writeView, Op.lockIllegal]
 
 /-- SETUP_CTX: the `nodes` word, the memory after its store, the `fields` word. -/
@@ -29,7 +29,7 @@ def ctxM (s : Cpu) : Mem :=
     (s.regs.get .rcx + 0x60 + 0x18) 0).writeSize .q (s.regs.get .rcx + 0x60 + 0x20) (s.regs.get .rcx + 8)).writeSize .q
     (s.regs.get .rcx + 8 + 0) 0x58).writeSize .q (s.regs.get .rcx + 8 + 8) 0x18).writeSize .q
     (s.regs.get .rcx + 8 + 0x10) 0x40).writeSize .q (s.regs.get .rcx + 0x60 + 0x28)
-    (s.rip + BitVec.ofNat 64 72 + BitVec.ofNat 64 7 + 0x431)).writeSize .q (s.regs.get .rsp + 0x38) 0
+    (s.rip + BitVec.ofNat 64 72 + BitVec.ofNat 64 7 + 0x1709)).writeSize .q (s.regs.get .rsp + 0x38) 0
 
 theorem ctxB_eq : ctxB = [⟨.lea .q .rbx {base := some .rcx, disp := 0x60}, 4⟩,
   ⟨.mov .q (.reg .rax) (.mem {base := some .rdi, disp := 0x8}), 4⟩,

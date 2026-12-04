@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_encode_value.Elems60
 
-/-! Label 40 of `ssz_encode_value`, pass 1 (offsets 0x17a to 0x1cc): each field of the
+/-! Label 40 of `ssz_encode_value`, pass 1 (offsets 0xdd0 to 0xe26): each field of the
 container at `v` in declaration order; a variable-size field leaves a 4-byte hole for its
 offset, any other field is encoded in place by a recursive call. The loop state after `k`
 fields is the reference's `fixedPre … k`. -/

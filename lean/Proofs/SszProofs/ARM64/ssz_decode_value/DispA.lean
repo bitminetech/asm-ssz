@@ -1,13 +1,13 @@
 import SszProofs.ARM64.ssz_decode_value.Disp
 
 /-!
-Group (a), the dispatch at 1580 for a value in place (`slot.form = SSZ_FORM_PLACE`):
-1580 `cbz x9` to 1616, `ssz_size` to X10, then 1620 to label 30 (variable size), 1628 to
-label 40 (container), 1636 to label 20 (vector), else 1640 (label 10, the leaf).
+Group (a), the dispatch at 5276 for a value in place (`slot.form = SSZ_FORM_PLACE`):
+5276 `cbz x9` to 5312, `ssz_size` to X10, then 5316 to label 30 (variable size), 5324 to
+label 40 (container), 5332 to label 20 (vector), else 5336 (label 10, the leaf).
 
-- `JLeaf`: the continuation at 1640.
+- `JLeaf`: the continuation at 5336.
 - `CurAt.mem_eq`, `kind_lt`.
-- `disp_place`: from the state at 1580 with a place slot, `Done` by `J30`, `J40`, `J20`,
+- `disp_place`: from the state at 5276 with a place slot, `Done` by `J30`, `J40`, `J20`,
   `JLeaf`.
 -/
 
@@ -23,9 +23,9 @@ open Ssz.Proofs.Reference.CallSite.DecodeRel (FieldsAt PartAt)
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
-/-- 1640 (label 10), the fixed size leaf: X10 = `ssz_size`. -/
+/-- 5336 (label 10), the fixed size leaf: X10 = `ssz_size`. -/
 def JLeaf (stB : Bytes → Args → Nat) (e : Env) (m : Bytes) (a : Args) : Prop :=
-  ∀ u evs, Core e m a u evs → evs.length ≤ 64 → u.pc = e.base + BitVec.ofNat 64 1640 →
+  ∀ u evs, Core e m a u evs → evs.length ≤ 64 → u.pc = e.base + BitVec.ofNat 64 5336 →
     (slotRef m a).form = Ssz.Layout.formPlace → (nd m a).sszSize ≠ 0 →
     (nd m a).kind ≠ Ssz.Layout.kindContainer → (nd m a).kind ≠ Ssz.Layout.kindVector →
     PartRegs m a u (slotRef m a).p (slotRef m a).b →
@@ -54,15 +54,15 @@ theorem partRegs_keep {u v : State} {r b : Nat} (h : ∀ j, j ≠ 10#5 → v.rea
 
 theorem disp_place (he : entry m a) (A : Adm e m a) (j20 : J20 stB e m a) (j30 : J30 stB e m a)
     (j40 : J40 stB e m a) (jl : JLeaf stB e m a) {u : State} {evs : List Event} (core : Core e m a u evs)
-    (hl : evs.length ≤ 16) (pc : u.pc = e.base + BitVec.ofNat 64 1580)
+    (hl : evs.length ≤ 16) (pc : u.pc = e.base + BitVec.ofNat 64 5276)
     (pr : PartRegs m a u (slotRef m a).p (slotRef m a).b)
     (r9 : u.readReg64 (.gpr 9#5) = BitVec.ofNat 64 (slotRef m a).form)
     (cur : CurAt m a u (st0 m a)) (hpl : (slotRef m a).form = Ssz.Layout.formPlace) : Done e m a stB := by
   have klt := kind_lt he
-  obtain ⟨u1, s1, c1, j1⟩ := step_cbz_taken (ret := ret e) (d := 1616) core.ctx pc (by decide) i1580 (by decide)
+  obtain ⟨u1, s1, c1, j1⟩ := step_cbz_taken (ret := ret e) (d := 5312) core.ctx pc (by decide) i5276 (by decide)
     (by rw [r9, hpl]; rfl)
-  obtain ⟨ok, val, g2⟩ := node_word he A (c := 24) (by omega) 1616
-  obtain ⟨u2, s2, c2, r2⟩ := step_ld (ret := ret e) c1 j1.pc (by decide) i1616 rfl (by decide)
+  obtain ⟨ok, val, g2⟩ := node_word he A (c := 24) (by omega) 5312
+  obtain ⟨u2, s2, c2, r2⟩ := step_ld (ret := ret e) c1 j1.pc (by decide) i5312 rfl (by decide)
     (by rw [j1.regs]; exact core.x20) ok
   have hs : u2.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (nd m a).sszSize := by
     rw [r2.val, val, nd, (node_of he).2.2]; rfl
@@ -72,17 +72,17 @@ theorem disp_place (he : entry m a) (A : Adm e m a) (j20 : J20 stB e m a) (j30 :
   have sslt : (nd m a).sszSize < 2 ^ 64 := by rw [nd, (node_of he).2.2]; exact u64_lt m _
   by_cases hz : (nd m a).sszSize = 0
   · -- label 30, a part in place
-    obtain ⟨u3, s3, c3, j3⟩ := step_cbz_taken (ret := ret e) (d := 1872) c2 r2.pc (by decide) i1620 (by decide)
+    obtain ⟨u3, s3, c3, j3⟩ := step_cbz_taken (ret := ret e) (d := 5572) c2 r2.pc (by decide) i5316 (by decide)
       (by rw [hs, hz])
     have k3 : ∀ j, j ≠ 10#5 → u3.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j hj => by rw [j3.regs, k2 j hj]
     have core3 := core.ext (s1.trans (s2.trans s3)) c3
-      ((good_pev1 A 1580).append (g2.append (good_pev1 A 1620))) (keep_regs k3)
+      ((good_pev1 A 5276).append (g2.append (good_pev1 A 5316))) (keep_regs k3)
       (fun p _ => by rw [j3.mem, m2])
     exact j30 u3 _ _ _ _ core3 (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
       j3.pc (Or.inr ⟨hpl, hz, rfl, rfl, rfl⟩) (partRegs_keep k3 pr) (cur.mem_eq (by rw [j3.mem, m2]))
-  · obtain ⟨u3, s3, c3, j3⟩ := step_cbz_next (ret := ret e) c2 r2.pc (by decide) i1620
+  · obtain ⟨u3, s3, c3, j3⟩ := step_cbz_next (ret := ret e) c2 r2.pc (by decide) i5316
       (by rw [hs]; intro h; exact hz ((ofNat_eq_iff sslt (by decide)).mp h))
-    obtain ⟨u4, s4, c4, f4⟩ := step_cmpi (ret := ret e) c3 j3.pc (by decide) i1624
+    obtain ⟨u4, s4, c4, f4⟩ := step_cmpi (ret := ret e) c3 j3.pc (by decide) i5320
     have k4 : ∀ j, j ≠ 10#5 → u4.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j hj => by
       rw [f4.regs, j3.regs, k2 j hj]
     have m4 : u4.mem = u.mem := by rw [f4.mem, j3.mem, m2]
@@ -90,21 +90,21 @@ theorem disp_place (he : entry m a) (A : Adm e m a) (j20 : J20 stB e m a) (j30 :
       rw [j3.regs, k2 _ (by decide)]; exact pr.x24
     have hs4 : u4.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (nd m a).sszSize := by rw [f4.regs, j3.regs, hs]
     by_cases hk9 : (nd m a).kind = Ssz.Layout.kindContainer
-    · obtain ⟨u5, s5, c5, j5⟩ := step_bcond_taken (ret := ret e) (d := 2320) c4 f4.pc (by decide) i1628 (by decide)
+    · obtain ⟨u5, s5, c5, j5⟩ := step_bcond_taken (ret := ret e) (d := 6028) c4 f4.pc (by decide) i5324 (by decide)
         (by rw [f4.pstate, eq_iff', x24, hk9]; rfl)
       have k5 : ∀ j, j ≠ 10#5 → u5.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j hj => by
         rw [j5.regs, k4 j hj]
       have core5 := core.ext (s1.trans (s2.trans (s3.trans (s4.trans s5)))) c5
-        ((good_pev1 A 1580).append (g2.append ((good_pev1 A 1620).append ((good_pev1 A 1624).append
-          (good_pev1 A 1628))))) (keep_regs k5) (fun p _ => by rw [j5.mem, m4])
+        ((good_pev1 A 5276).append (g2.append ((good_pev1 A 5316).append ((good_pev1 A 5320).append
+          (good_pev1 A 5324))))) (keep_regs k5) (fun p _ => by rw [j5.mem, m4])
       exact j40 u5 _ _ _ core5 (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
         j5.pc ⟨hk9, rfl, Or.inr ⟨hpl, hz, rfl⟩⟩ (by rw [k5 _ (by decide)]; exact pr.x22)
         (by rw [k5 _ (by decide)]; exact pr.x24) (by rw [k5 _ (by decide)]; exact pr.x25)
         (cur.mem_eq (by rw [j5.mem, m4]))
-    · obtain ⟨u5, s5, c5, j5⟩ := step_bcond_next (ret := ret e) c4 f4.pc (by decide) i1628
+    · obtain ⟨u5, s5, c5, j5⟩ := step_bcond_next (ret := ret e) c4 f4.pc (by decide) i5324
         (by rw [f4.pstate, eq_iff', x24]; simp only [decide_eq_false_iff_not]; intro h
             exact hk9 ((ofNat_eq_iff klt (by decide)).mp h))
-      obtain ⟨u6, s6, c6, f6⟩ := step_cmpi (ret := ret e) c5 j5.pc (by decide) i1632
+      obtain ⟨u6, s6, c6, f6⟩ := step_cmpi (ret := ret e) c5 j5.pc (by decide) i5328
       have k6 : ∀ j, j ≠ 10#5 → u6.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j hj => by
         rw [f6.regs, j5.regs, k4 j hj]
       have m6 : u6.mem = u.mem := by rw [f6.mem, j5.mem, m4]
@@ -112,24 +112,24 @@ theorem disp_place (he : entry m a) (A : Adm e m a) (j20 : J20 stB e m a) (j30 :
         rw [j5.regs, f4.regs]; exact x24
       have hs6 : u6.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (nd m a).sszSize := by rw [f6.regs, j5.regs, hs4]
       by_cases hk7 : (nd m a).kind = Ssz.Layout.kindVector
-      · obtain ⟨u7, s7, c7, j7⟩ := step_bcond_taken (ret := ret e) (d := 1772) c6 f6.pc (by decide) i1636
+      · obtain ⟨u7, s7, c7, j7⟩ := step_bcond_taken (ret := ret e) (d := 5472) c6 f6.pc (by decide) i5332
           (by decide) (by rw [f6.pstate, eq_iff', x24', hk7]; rfl)
         have k7 : ∀ j, j ≠ 10#5 → u7.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j hj => by
           rw [j7.regs, k6 j hj]
         have core7 := core.ext (s1.trans (s2.trans (s3.trans (s4.trans (s5.trans (s6.trans s7)))))) c7
-          ((good_pev1 A 1580).append (g2.append ((good_pev1 A 1620).append ((good_pev1 A 1624).append
-            ((good_pev1 A 1628).append ((good_pev1 A 1632).append (good_pev1 A 1636)))))))
+          ((good_pev1 A 5276).append (g2.append ((good_pev1 A 5316).append ((good_pev1 A 5320).append
+            ((good_pev1 A 5324).append ((good_pev1 A 5328).append (good_pev1 A 5332)))))))
           (keep_regs k7) (fun p _ => by rw [j7.mem, m6])
         exact j20 u7 _ core7 (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
           j7.pc hpl hz hk7 (partRegs_keep k7 pr) (by rw [j7.regs, hs6]) (cur.mem_eq (by rw [j7.mem, m6]))
-      · obtain ⟨u7, s7, c7, j7⟩ := step_bcond_next (ret := ret e) c6 f6.pc (by decide) i1636
+      · obtain ⟨u7, s7, c7, j7⟩ := step_bcond_next (ret := ret e) c6 f6.pc (by decide) i5332
           (by rw [f6.pstate, eq_iff', x24']; simp only [decide_eq_false_iff_not]; intro h
               exact hk7 ((ofNat_eq_iff klt (by decide)).mp h))
         have k7 : ∀ j, j ≠ 10#5 → u7.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j hj => by
           rw [j7.regs, k6 j hj]
         have core7 := core.ext (s1.trans (s2.trans (s3.trans (s4.trans (s5.trans (s6.trans s7)))))) c7
-          ((good_pev1 A 1580).append (g2.append ((good_pev1 A 1620).append ((good_pev1 A 1624).append
-            ((good_pev1 A 1628).append ((good_pev1 A 1632).append (good_pev1 A 1636)))))))
+          ((good_pev1 A 5276).append (g2.append ((good_pev1 A 5316).append ((good_pev1 A 5320).append
+            ((good_pev1 A 5324).append ((good_pev1 A 5328).append (good_pev1 A 5332)))))))
           (keep_regs k7) (fun p _ => by rw [j7.mem, m6])
         exact jl u7 _ core7 (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
           j7.pc hpl hz hk9 hk7 (partRegs_keep k7 pr) (by rw [j7.regs, hs6]) (cur.mem_eq (by rw [j7.mem, m6]))

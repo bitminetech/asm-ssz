@@ -17,7 +17,7 @@ open Ssz.Contract Ssz.ARM64.Contract Ssz.Proofs.Reference.CallSite.Measure Ssz.P
 
 /-- `ssz_subtree_root` against its contract, from the two other steps. -/
 theorem equal_sub_of (subStep : SubStep) (leafStep : LeafStep) :
-    SubtreeRoot.spec.Equal .arm64 stSub (machine SubtreeRoot.spec 5920 subArgs) := by
+    SubtreeRoot.spec.Equal .arm64 stSub (machine SubtreeRoot.spec 1216 subArgs) := by
   intro e m a he adm
   have hB := (sub_stack .arm64 he).2
   exact equalAt_lift (B := fun m a => subStack .arm64 (subLv m a)) adm hB names_sub_sub (Nat.le_refl _)
@@ -25,7 +25,7 @@ theorem equal_sub_of (subStep : SubStep) (leafStep : LeafStep) :
 
 /-- `ssz_level_leaf` against its contract, from the two other steps. -/
 theorem equal_leaf_of (subStep : SubStep) (leafStep : LeafStep) :
-    LevelLeaf.spec.Equal .arm64 stLeaf (machine LevelLeaf.spec 5536 leafArgs) := by
+    LevelLeaf.spec.Equal .arm64 stLeaf (machine LevelLeaf.spec 832 leafArgs) := by
   intro e m a he adm
   have hB := (leaf_stack .arm64 he).2
   exact equalAt_lift (B := fun m a => leafStack .arm64 (leafLv m a)) adm hB names_sub_leaf (Nat.le_refl _)
@@ -38,7 +38,7 @@ namespace Ssz.ARM64.ssz_level_root
 open Ssz.Contract Ssz.ARM64.Contract
 
 /-- `ssz_level_root` meets its contract on ARM64. -/
-theorem equal : LevelRoot.spec.Equal .arm64 MerkleRec.stRoot (machine LevelRoot.spec 5760 MerkleRec.rootArgs) :=
+theorem equal : LevelRoot.spec.Equal .arm64 MerkleRec.stRoot (machine LevelRoot.spec 1056 MerkleRec.rootArgs) :=
   MerkleRec.equal_root_of Ssz.ARM64.ssz_subtree_root.subStep Ssz.ARM64.ssz_level_leaf.leafStep
 
 end Ssz.ARM64.ssz_level_root
@@ -48,7 +48,7 @@ namespace Ssz.ARM64.ssz_subtree_root
 open Ssz.Contract Ssz.ARM64.Contract
 
 /-- `ssz_subtree_root` meets its contract on ARM64. -/
-theorem equal : SubtreeRoot.spec.Equal .arm64 MerkleRec.stSub (machine SubtreeRoot.spec 5920 MerkleRec.subArgs) :=
+theorem equal : SubtreeRoot.spec.Equal .arm64 MerkleRec.stSub (machine SubtreeRoot.spec 1216 MerkleRec.subArgs) :=
   MerkleRec.equal_sub_of subStep Ssz.ARM64.ssz_level_leaf.leafStep
 
 end Ssz.ARM64.ssz_subtree_root
@@ -58,7 +58,7 @@ namespace Ssz.ARM64.ssz_level_leaf
 open Ssz.Contract Ssz.ARM64.Contract
 
 /-- `ssz_level_leaf` meets its contract on ARM64. -/
-theorem equal : LevelLeaf.spec.Equal .arm64 MerkleRec.stLeaf (machine LevelLeaf.spec 5536 MerkleRec.leafArgs) :=
+theorem equal : LevelLeaf.spec.Equal .arm64 MerkleRec.stLeaf (machine LevelLeaf.spec 832 MerkleRec.leafArgs) :=
   MerkleRec.equal_leaf_of Ssz.ARM64.ssz_subtree_root.subStep leafStep
 
 end Ssz.ARM64.ssz_level_leaf

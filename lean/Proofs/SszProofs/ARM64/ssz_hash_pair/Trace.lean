@@ -23,31 +23,31 @@ def callFootprint (sha buf out fp : BitVec 64) : List DataAccess :=
 public values: SP, the four arguments and the `sha` ByteList address. -/
 def bodyTrace (base sha sp ctx left right out buf : BitVec 64) : List Event :=
   let fp := sp + (0 - BitVec.ofNat 64 96)
-  enterTrace base 4704 sp 96 ++
-  [⟨base + BitVec.ofNat 64 4732, fp, [⟨false, ctx + 32#64, 8⟩], none⟩,
-   plainEvent (base + BitVec.ofNat 64 4736) fp] ++
-  copyTrace base 4740 fp left (buf + 24#64) ++
-  [plainEvent (base + BitVec.ofNat 64 4756) fp] ++
-  copyTrace base 4760 fp right (buf + 24#64 + 32#64) ++
-  [plainEvent (base + BitVec.ofNat 64 4776) fp, plainEvent (base + BitVec.ofNat 64 4780) fp,
-   ⟨base + BitVec.ofNat 64 4784, fp - 416#64, callFootprint sha buf out fp, some sha⟩]
+  enterTrace base 0 sp 96 ++
+  [⟨base + BitVec.ofNat 64 28, fp, [⟨false, ctx + 32#64, 8⟩], none⟩,
+   plainEvent (base + BitVec.ofNat 64 32) fp] ++
+  copyTrace base 36 fp left (buf + 24#64) ++
+  [plainEvent (base + BitVec.ofNat 64 52) fp] ++
+  copyTrace base 56 fp right (buf + 24#64 + 32#64) ++
+  [plainEvent (base + BitVec.ofNat 64 72) fp, plainEvent (base + BitVec.ofNat 64 76) fp,
+   ⟨base + BitVec.ofNat 64 80, fp - 416#64, callFootprint sha buf out fp, some sha⟩]
 
 /-- The events after `crypto_sha256` returns: `mov x0, #0`, LEAVE and RET. -/
 def tailTrace (base sp : BitVec 64) : List Event :=
-  plainEvent (base + BitVec.ofNat 64 4788) (sp + (0 - BitVec.ofNat 64 96)) ::
-    leaveTrace base 4792 (sp + (0 - BitVec.ofNat 64 96)) 96
+  plainEvent (base + BitVec.ofNat 64 84) (sp + (0 - BitVec.ofNat 64 96)) ::
+    leaveTrace base 88 (sp + (0 - BitVec.ofNat 64 96)) 96
 
 theorem body_seg {base sha ret : BitVec 64} {s : State} {buf : BitVec 64} (e : Entry base sha s buf) :
     ∃ t, (∀ u evs, RetSeg base sha t u evs → Seg base sha ret s u (bodyTrace base sha s.sp (s.readReg64 (x 0))
         (s.readReg64 (x 1)) (s.readReg64 (x 2)) (s.readReg64 (x 3)) buf ++ evs)) ∧ AtCall base sha s buf t ∧
       t.readReg64 (x 18) = s.readReg64 (x 18) := by
-  have ts : textBytes = 10416 := rfl
-  have ready : EnterReady base sha 4704 96 s :=
+  have ts : textBytes = 10480 := rfl
+  have ready : EnterReady base sha 0 96 s :=
     ⟨e.linked, e.running, e.pc, e.spAligned, by decide, by decide, by have := e.spRoom; omega, e.frameWrite⟩
   obtain ⟨run7, l7, st7⟩ := enter_run enter_code ready
   obtain ⟨sp7, pc7, _, x29_7, regs7, mem7⟩ := enter_regs s 96
   let s7 := enterState s 96
-  have pc7' : s7.pc = base + BitVec.ofNat 64 4732 := by
+  have pc7' : s7.pc = base + BitVec.ofNat 64 28 := by
     show (enterState s 96).pc = _
     rw [pc7, e.pc]; simp only [pc_step]
   obtain ⟨code8, code9, code14, code19, code20, code22⟩ := body_code
@@ -62,7 +62,7 @@ theorem body_seg {base sha ret : BitVec 64} {s : State} {buf : BitVec 64} (e : E
   have f8 : s8.mem = s7.mem ∧ s8.sp = s7.sp ∧ s8.status = s7.status ∧ s8.pc = s7.pc + 4#64 :=
     simple_facts s7 9#5 _
   have run8 : Run (program base sha) 1 s7 s8 := by
-    refine run_cons l7 st7 pc7' (by decide) (by decide) (plain 4732 (by simp)) code8 ?_
+    refine run_cons l7 st7 pc7' (by decide) (by decide) (plain 28 (by simp)) code8 ?_
     rw [exec_ldr_off _ _ _ _ _ rfl ctx8]; exact .refl _
   have x9_8 : s8.readReg64 (x 9) = buf := by
     show ((s7.writeReg64 (x 9) _).advancePC).readReg64 (x 9) = _
@@ -71,10 +71,10 @@ theorem body_seg {base sha ret : BitVec 64} {s : State} {buf : BitVec 64} (e : E
   let s9 := (s8.writeReg64 (x 10) (s8.readReg64 (x 9) + (24#12 : BitVec 12).zeroExtend 64)).advancePC
   have f9 : s9.mem = s8.mem ∧ s9.sp = s8.sp ∧ s9.status = s8.status ∧ s9.pc = s8.pc + 4#64 :=
     simple_facts s8 10#5 _
-  have pc8 : s8.pc = base + BitVec.ofNat 64 4736 := by rw [f8.2.2.2, pc7', pc_step]
+  have pc8 : s8.pc = base + BitVec.ofNat 64 32 := by rw [f8.2.2.2, pc7', pc_step]
   have run9 : Run (program base sha) 1 s8 s9 := by
     refine run_cons (by rw [f8.1]; exact l7) (by rw [f8.2.2.1]; exact st7) pc8 (by decide) (by decide)
-      (plain 4736 (by simp)) code9 ?_
+      (plain 32 (by simp)) code9 ?_
     rw [exec_add_imm]; exact .refl _
   have x10_9 : s9.readReg64 (.gpr 10#5) = buf + 24#64 := by
     show ((s8.writeReg64 (x 10) _).advancePC).readReg64 (x 10) = _
@@ -88,7 +88,7 @@ theorem body_seg {base sha ret : BitVec 64} {s : State} {buf : BitVec 64} (e : E
   have mem9 : s9.mem = s7.mem := by rw [f9.1, f8.1]
   have sp9 : s9.sp = fpOf s := by rw [f9.2.1, f8.2.1]; exact sp7
   have st9 : s9.status = .Running := by rw [f9.2.2.1, f8.2.2.1]; exact st7
-  have pc9 : s9.pc = base + BitVec.ofNat 64 4740 := by rw [f9.2.2.2, pc8, pc_step]
+  have pc9 : s9.pc = base + BitVec.ofNat 64 36 := by rw [f9.2.2.2, pc8, pc_step]
   -- COPY32 left into buf + 24
   have x1_9 : s9.readReg64 (.gpr 1#5) = s.readReg64 (x 1) := by
     rw [keep89 _ (by decide) (by decide)]; exact regs7 1#5 (by decide)
@@ -104,7 +104,7 @@ theorem body_seg {base sha ret : BitVec 64} {s : State} {buf : BitVec 64} (e : E
     copy32_run copy_left (by rw [mem9]; exact l7) st9 pc9 leftR bufW ap1
   let s13 := copyState s9 1#5 10#5
   -- add x11, x10, #32
-  have pc13' : s13.pc = base + BitVec.ofNat 64 4756 := by
+  have pc13' : s13.pc = base + BitVec.ofNat 64 52 := by
     show (copyState s9 1#5 10#5).pc = _
     rw [pc13, pc9]; simp only [pc_step]
   let s14 := (s13.writeReg64 (x 11) (s13.readReg64 (x 10) + (32#12 : BitVec 12).zeroExtend 64)).advancePC
@@ -115,7 +115,7 @@ theorem body_seg {base sha ret : BitVec 64} {s : State} {buf : BitVec 64} (e : E
     rw [mem13]; apply copyMem_linked _ _ _ (by rw [mem9]; exact l7)
     intro k hk; exact bufW k hk
   have run14 : Run (program base sha) 1 s13 s14 := by
-    refine run_cons l13 st13 pc13' (by decide) (by decide) (plain 4756 (by simp)) code14 ?_
+    refine run_cons l13 st13 pc13' (by decide) (by decide) (plain 52 (by simp)) code14 ?_
     rw [exec_add_imm]; exact .refl _
   have x11_14 : s14.readReg64 (x 11) = buf + 24#64 + 32#64 := by
     show ((s13.writeReg64 (x 11) _).advancePC).readReg64 (x 11) = _
@@ -131,7 +131,7 @@ theorem body_seg {base sha ret : BitVec 64} {s : State} {buf : BitVec 64} (e : E
     rw [mem13, mem9, x1_9, show s9.readReg64 (.gpr 10#5) = buf + 24#64 from x10_9]
   have sp14 : s14.sp = fpOf s := by rw [f14.2.1]; show (copyState s9 1#5 10#5).sp = _; rw [sp13, sp9]
   have st14 : s14.status = .Running := by rw [f14.2.2.1]; exact st13
-  have pc14 : s14.pc = base + BitVec.ofNat 64 4760 := by rw [f14.2.2.2, pc13', pc_step]
+  have pc14 : s14.pc = base + BitVec.ofNat 64 56 := by rw [f14.2.2.2, pc13', pc_step]
   -- COPY32 right into buf + 56
   have x2_14 : s14.readReg64 (.gpr 2#5) = s.readReg64 (x 2) := by
     rw [keep14 _ (by decide)]; show (copyState s9 1#5 10#5).readReg64 _ = _
@@ -155,7 +155,7 @@ theorem body_seg {base sha ret : BitVec 64} {s : State} {buf : BitVec 64} (e : E
   have l14 : Linked base sha s14.mem := by rw [f14.1]; exact l13
   obtain ⟨run18, mem18, sp18, st18, pc18, regs18⟩ := copy32_run copy_right l14 st14 pc14 rightR bufW2 ap2
   let s18 := copyState s14 2#5 11#5
-  have pc18' : s18.pc = base + BitVec.ofNat 64 4776 := by
+  have pc18' : s18.pc = base + BitVec.ofNat 64 72 := by
     show (copyState s14 2#5 11#5).pc = _
     rw [pc18, pc14]; simp only [pc_step]
   have l18 : Linked base sha s18.mem := by
@@ -166,22 +166,22 @@ theorem body_seg {base sha ret : BitVec 64} {s : State} {buf : BitVec 64} (e : E
   have f19 : s19.mem = s18.mem ∧ s19.sp = s18.sp ∧ s19.status = s18.status ∧ s19.pc = s18.pc + 4#64 :=
     simple_facts s18 0#5 _
   have run19 : Run (program base sha) 1 s18 s19 := by
-    refine run_cons l18 st18 pc18' (by decide) (by decide) (plain 4776 (by simp)) code19 ?_
+    refine run_cons l18 st18 pc18' (by decide) (by decide) (plain 72 (by simp)) code19 ?_
     rw [exec_mov_reg]; exact .refl _
   let s20 := (s19.writeReg64 (x 1) (s19.readReg64 (x 3))).advancePC
   have f20 : s20.mem = s19.mem ∧ s20.sp = s19.sp ∧ s20.status = s19.status ∧ s20.pc = s19.pc + 4#64 :=
     simple_facts s19 1#5 _
-  have pc19 : s19.pc = base + BitVec.ofNat 64 4780 := by rw [f19.2.2.2, pc18', pc_step]
+  have pc19 : s19.pc = base + BitVec.ofNat 64 76 := by rw [f19.2.2.2, pc18', pc_step]
   have run20 : Run (program base sha) 1 s19 s20 := by
     refine run_cons (by rw [f19.1]; exact l18) (by rw [f19.2.2.1]; exact st18) pc19 (by decide) (by decide)
-      (plain 4780 (by simp)) code20 ?_
+      (plain 76 (by simp)) code20 ?_
     rw [exec_mov_reg]; exact .refl _
-  have pc20 : s20.pc = base + BitVec.ofNat 64 4784 := by rw [f20.2.2.2, pc19, pc_step]
+  have pc20 : s20.pc = base + BitVec.ofNat 64 80 := by rw [f20.2.2.2, pc19, pc_step]
   -- bl crypto_sha256
-  have reach := e.linked.reach ⟨4784, "crypto_sha256"⟩ (by decide)
+  have reach := e.linked.reach ⟨80, "crypto_sha256"⟩ (by decide)
   let s21 := (program base sha).evalInst (.bl (sha - s20.pc)) s20
   have run21 : Run (program base sha) 1 s20 s21 :=
-    .single (step_call (o := 4784) (by rw [f20.1, f19.1]; exact l18) (by rw [f20.2.2.1, f19.2.2.1]; exact st18)
+    .single (step_call (o := 80) (by rw [f20.1, f19.1]; exact l18) (by rw [f20.2.2.1, f19.2.2.1]; exact st18)
       pc20 (by decide) (by decide) call_site reach)
   -- registers back to s
   have back18 : ∀ j : BitVec 5, j ≠ 16#5 → j ≠ 17#5 → j ≠ 11#5 → j ≠ 9#5 → j ≠ 10#5 →
@@ -211,50 +211,50 @@ theorem body_seg {base sha ret : BitVec 64} {s : State} {buf : BitVec 64} (e : E
   -- the traced segments
   have seg7 := enter_seg (ret := ret) enter_code ready
   have seg8 : Seg base sha ret s7 s8
-      [⟨base + BitVec.ofNat 64 4732, fpOf s, [⟨false, s.readReg64 (x 0) + 32#64, 8⟩], none⟩] := by
+      [⟨base + BitVec.ofNat 64 28, fpOf s, [⟨false, s.readReg64 (x 0) + 32#64, 8⟩], none⟩] := by
     have h := seg_plain (ret := ret) (u := s8) (evs := []) l7 st7 pc7' (by decide) (by decide)
-      (plain 4732 (by simp)) code8 rfl (by rw [exec_ldr_off _ _ _ _ _ rfl ctx8]; exact Seg.nil _)
+      (plain 28 (by simp)) code8 rfl (by rw [exec_ldr_off _ _ _ _ _ rfl ctx8]; exact Seg.nil _)
     have ev : mkEvent sha (.ldr .W64 .X64 false (x 9) (.Offset (x 0) 32#64)) s7 =
-        ⟨base + BitVec.ofNat 64 4732, fpOf s, [⟨false, s.readReg64 (x 0) + 32#64, 8⟩], none⟩ := by
+        ⟨base + BitVec.ofNat 64 28, fpOf s, [⟨false, s.readReg64 (x 0) + 32#64, 8⟩], none⟩ := by
       simp only [mkEvent, accessesOf, lowOf, targetOf, dataAccesses, evalAddrMode, MemWidth.bytes, pc7', x0_7]
       rw [sp7]
     rw [ev] at h
     exact h
-  have seg9 : Seg base sha ret s8 s9 [plainEvent (base + BitVec.ofNat 64 4736) (fpOf s)] := by
+  have seg9 : Seg base sha ret s8 s9 [plainEvent (base + BitVec.ofNat 64 32) (fpOf s)] := by
     have h := seg_plain (ret := ret) (u := s9) (evs := []) (by rw [f8.1]; exact l7) (by rw [f8.2.2.1]; exact st7)
-      pc8 (by decide) (by decide) (plain 4736 (by simp)) code9 rfl (by rw [exec_add_imm]; exact Seg.nil _)
+      pc8 (by decide) (by decide) (plain 32 (by simp)) code9 rfl (by rw [exec_add_imm]; exact Seg.nil _)
     have ev : mkEvent sha (.addSubImm .W64 .ADD (x 10) (x 9) 24#12 false) s8 =
-        plainEvent (base + BitVec.ofNat 64 4736) (fpOf s) := by
+        plainEvent (base + BitVec.ofNat 64 32) (fpOf s) := by
       simp only [mkEvent, accessesOf, lowOf, targetOf, dataAccesses, plainEvent, pc8, f8.2.1]
       rw [sp7]
     rw [ev] at h
     exact h
   have seg13 := copy32_seg (ret := ret) copy_left (by rw [mem9]; exact l7) st9 pc9 leftR bufW ap1
-  have seg14 : Seg base sha ret s13 s14 [plainEvent (base + BitVec.ofNat 64 4756) (fpOf s)] := by
+  have seg14 : Seg base sha ret s13 s14 [plainEvent (base + BitVec.ofNat 64 52) (fpOf s)] := by
     have h := seg_plain (ret := ret) (u := s14) (evs := []) l13 st13 pc13' (by decide) (by decide)
-      (plain 4756 (by simp)) code14 rfl (by rw [exec_add_imm]; exact Seg.nil _)
+      (plain 52 (by simp)) code14 rfl (by rw [exec_add_imm]; exact Seg.nil _)
     have ev : mkEvent sha (.addSubImm .W64 .ADD (x 11) (x 10) 32#12 false) s13 =
-        plainEvent (base + BitVec.ofNat 64 4756) (fpOf s) := by
+        plainEvent (base + BitVec.ofNat 64 52) (fpOf s) := by
       simp only [mkEvent, accessesOf, lowOf, targetOf, dataAccesses, plainEvent, pc13']
       rfl
     rw [ev] at h
     exact h
   have seg18 := copy32_seg (ret := ret) copy_right l14 st14 pc14 rightR bufW2 ap2
   have sp18' : s18.sp = fpOf s := by show (copyState s14 2#5 11#5).sp = _; rw [sp18, sp14]
-  have seg19 : Seg base sha ret s18 s19 [plainEvent (base + BitVec.ofNat 64 4776) (fpOf s)] := by
+  have seg19 : Seg base sha ret s18 s19 [plainEvent (base + BitVec.ofNat 64 72) (fpOf s)] := by
     have h := seg_plain (ret := ret) (u := s19) (evs := []) l18 st18 pc18' (by decide) (by decide)
-      (plain 4776 (by simp)) code19 rfl (by rw [exec_mov_reg]; exact Seg.nil _)
+      (plain 72 (by simp)) code19 rfl (by rw [exec_mov_reg]; exact Seg.nil _)
     have ev : mkEvent sha (.logicalShift .W64 .ORR (x 0) .xzr (x 9) .LSL 0) s18 =
-        plainEvent (base + BitVec.ofNat 64 4776) (fpOf s) := by
+        plainEvent (base + BitVec.ofNat 64 72) (fpOf s) := by
       simp only [mkEvent, accessesOf, lowOf, targetOf, dataAccesses, plainEvent, pc18', sp18']
     rw [ev] at h
     exact h
-  have seg20 : Seg base sha ret s19 s20 [plainEvent (base + BitVec.ofNat 64 4780) (fpOf s)] := by
+  have seg20 : Seg base sha ret s19 s20 [plainEvent (base + BitVec.ofNat 64 76) (fpOf s)] := by
     have h := seg_plain (ret := ret) (u := s20) (evs := []) (by rw [f19.1]; exact l18)
       (by rw [f19.2.2.1]; exact st18) pc19 (by decide) (by decide)
-      (plain 4780 (by simp)) code20 rfl (by rw [exec_mov_reg]; exact Seg.nil _)
+      (plain 76 (by simp)) code20 rfl (by rw [exec_mov_reg]; exact Seg.nil _)
     have ev : mkEvent sha (.logicalShift .W64 .ORR (x 1) .xzr (x 3) .LSL 0) s19 =
-        plainEvent (base + BitVec.ofNat 64 4780) (fpOf s) := by
+        plainEvent (base + BitVec.ofNat 64 76) (fpOf s) := by
       simp only [mkEvent, accessesOf, lowOf, targetOf, dataAccesses, plainEvent, pc19, f19.2.1, sp18']
     rw [ev] at h
     exact h
@@ -310,7 +310,7 @@ theorem body_seg {base sha ret : BitVec 64} {s : State} {buf : BitVec 64} (e : E
   have fetched20 : (program base sha).fetchMem s20.mem s20.pc = some (.bl (sha - s20.pc)) := by
     rw [pc20]
     exact loaded_fetch_of_fetch (by rw [f20.1, f19.1]; exact l18.library)
-      (fetch_call base sha 4784 (by decide) (by decide) call_site reach)
+      (fetch_call base sha 80 (by decide) (by decide) call_site reach)
   have mem20 : s20.mem = s21.mem := by
     show _ = ((program base sha).evalInst _ s20).mem
     rw [exec_bl, setPC_mem, mem_writeReg64]
@@ -329,12 +329,12 @@ theorem body_seg {base sha ret : BitVec 64} {s : State} {buf : BitVec 64} (e : E
     rw [show (16#64 : BitVec 64) = BitVec.ofNat 64 16 from rfl, h]
     exact e.count
   have seg21 : ∀ u evs, RetSeg base sha s21 u evs → Seg base sha ret s20 u
-      (⟨base + BitVec.ofNat 64 4784, fpOf s - 416#64, callFootprint sha buf (s.readReg64 (x 3)) (fpOf s),
+      (⟨base + BitVec.ofNat 64 80, fpOf s - 416#64, callFootprint sha buf (s.readReg64 (x 3)) (fpOf s),
         some sha⟩ :: evs) := by
     intro u evs callee
     have h := Seg.call (ret := ret) st20 fetched20 rfl callee
     have ev : mkEvent sha (.bl (sha - s20.pc)) s20 =
-        ⟨base + BitVec.ofNat 64 4784, fpOf s - 416#64, callFootprint sha buf (s.readReg64 (x 3)) (fpOf s),
+        ⟨base + BitVec.ofNat 64 80, fpOf s - 416#64, callFootprint sha buf (s.readReg64 (x 3)) (fpOf s),
           some sha⟩ := by
       simp only [mkEvent, accessesOf, lowOf, targetOf, hsha, if_true, shaFootprint, inputPayload,
         entryStack, callFootprint]
@@ -373,16 +373,16 @@ theorem hash_pair_walk {base sha : BitVec 64} {s : State} {buf : BitVec 64} (e :
     sha_seg entry at21.linked
   rw [msgSize, shaSteps_64] at len22
   obtain ⟨_, _, _, _, _, code22⟩ := body_code
-  have pc22 : t22.pc = base + BitVec.ofNat 64 4788 := by rw [ret.pc]; exact at21.x30
+  have pc22 : t22.pc = base + BitVec.ofNat 64 84 := by rw [ret.pc]; exact at21.x30
   let t23 := (t22.writeReg64 (x 0) ((0#16 : BitVec 16).zeroExtend 64)).advancePC
   have f23 : t23.mem = t22.mem ∧ t23.sp = t22.sp ∧ t23.status = t22.status ∧ t23.pc = t22.pc + 4#64 :=
     simple_facts t22 0#5 _
   have sp22 : t22.sp = fpOf s := by rw [ret.sp, at21.sp]
-  have seg23 : Seg base sha (s.readReg64 (x 30)) t22 t23 [plainEvent (base + BitVec.ofNat 64 4788) (fpOf s)] := by
+  have seg23 : Seg base sha (s.readReg64 (x 30)) t22 t23 [plainEvent (base + BitVec.ofNat 64 84) (fpOf s)] := by
     have h := seg_plain (ret := s.readReg64 (x 30)) (u := t23) (evs := []) ret.linked ret.running pc22
-      (by decide) (by decide) (body_plain 4788 (by simp)) code22 rfl (by rw [exec_movz]; exact Seg.nil _)
+      (by decide) (by decide) (body_plain 84 (by simp)) code22 rfl (by rw [exec_movz]; exact Seg.nil _)
     have ev : mkEvent sha (.moveWide .W64 .MOVZ (x 0) 0#16 0) t22 =
-        plainEvent (base + BitVec.ofNat 64 4788) (fpOf s) := by
+        plainEvent (base + BitVec.ofNat 64 84) (fpOf s) := by
       simp only [mkEvent, accessesOf, lowOf, targetOf, dataAccesses, plainEvent, pc22, sp22]
     rw [ev] at h
     exact h
@@ -404,7 +404,7 @@ theorem hash_pair_walk {base sha : BitVec 64} {s : State} {buf : BitVec 64} (e :
       cell_canRead cellsSame (within_offset (fpOf s) k 96 hk (by omega)), at21.mem, bodyMem]
     exact copyMem_canRead _ _ _ _ _ (copyMem_canRead _ _ _ _ _ (enter_canRead _ _ _ _ _ (e.frameRead k hk)))
   have sp23 : t23.sp = fpOf s := by rw [f23.2.1, sp22]
-  have lready : LeaveReady base sha 4792 t23 :=
+  have lready : LeaveReady base sha 88 t23 :=
     ⟨by rw [f23.1]; exact ret.linked, by rw [f23.2.2.1]; exact ret.running,
       by rw [f23.2.2.2, pc22, pc_step], by rw [sp23]; exact fpA, frameRead23⟩
   have walkL := leave_walk (ret := s.readReg64 (x 30)) leave_code lready (by rw [sp23]; exact slots23.2.1)

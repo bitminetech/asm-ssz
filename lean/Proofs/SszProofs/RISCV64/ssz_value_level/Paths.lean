@@ -14,7 +14,7 @@ local notation "ofN" => BitVec.ofNat 64
 
 /-- The prologue: entry to the form test. -/
 theorem pro (base : Addr) (a : Args) (P : Pub) :
-    RunB base a P 0x10a0 (fun _ => []) (fun _ => regsOf (fixL a)) 0x10e0 (fun _ => Wpro a P) (viewD a P) 271 :=
+    RunB base a P 0x90 (fun _ => []) (fun _ => regsOf (fixL a)) 0xd0 (fun _ => Wpro a P) (viewD a P) 271 :=
   ((pro1 base a P).trans (pro2 base a P)).trans (pro3 base a P)
 
 /-- The stores of label 40. -/

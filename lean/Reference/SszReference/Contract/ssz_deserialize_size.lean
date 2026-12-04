@@ -26,13 +26,10 @@ def encoding (m : Memory) (a : Args) : ByteArray := byteListBytes m a.serialized
 - `serialized` holds a valid `ByteList` header; its bytes may be anything.
 - `scratch` has its `size` field set.
 - `size` (8 bytes) and `scratch` are apart from each other and from the inputs.
-- The used bytes of `serialized` end below 2^64: the call stores their end address
-  (`Ctx.end`) as a u64.
-- The encoding is shorter than 2^32 bytes.
-- The encoding lies below address 2^63 (its end address is at most 2^63).
-- Every node of the descriptor has `ssz_size` below 2^62.
-- Every `Vector` node of the descriptor has `length` below 2^62.
-- Every node of the descriptor has `value_fixed` below 2^62.
+
+Environment (docs/models, Assumptions; the OS establishes it): no user address reaches
+2^56, so
+- the used bytes of `serialized` end at or below address 2^56;
 - `type` ends below address 2^64. -/
 def entry (m : Memory) (a : Args) : Prop :=
   DescriptorValid m a.type ∧ ByteListHeader m a.serialized ∧ ScratchBuffer m a.scratch ∧
@@ -41,12 +38,7 @@ def entry (m : Memory) (a : Args) : Prop :=
   Apart a.size 8 a.serialized (byteListSize m a.serialized) ∧
   Apart a.scratch (scratchSize m a.scratch) a.type (D m a).size ∧
   Apart a.scratch (scratchSize m a.scratch) a.serialized (byteListSize m a.serialized) ∧
-  a.serialized + byteListOffset m a.serialized + byteListCount m a.serialized < 2 ^ 64 ∧
-  byteListCount m a.serialized < 2 ^ 32 ∧
-  a.serialized + byteListOffset m a.serialized + byteListCount m a.serialized ≤ 2 ^ 63 ∧
-  (∀ j k, (D m a).node? j = some k → k.sszSize < 2 ^ 62) ∧
-  (∀ j k, (D m a).node? j = some k → k.kind = kindVector → k.length < 2 ^ 62) ∧
-  (∀ j k, (D m a).node? j = some k → k.valueFixed < 2 ^ 62) ∧
+  a.serialized + byteListOffset m a.serialized + byteListCount m a.serialized ≤ 2 ^ 56 ∧
   a.type + (D m a).size < 2 ^ 64
 
 def readable (m : Memory) (a : Args) (p : Address) : Prop :=

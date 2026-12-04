@@ -1,15 +1,15 @@
 import SszProofs.ARM64.ssz_decode_value.PathE2
 
 /-!
-Group (e), label 60 for a `Vector` (3012 to 3060), and the tools of the offset table.
+Group (e), label 60 for a `Vector` (6720 to 6768), and the tools of the offset table.
 
-- `cc_iff'`, `cs_iff'`, `ne_tst`: the flag tests `lo`, `hs` and `tst`.
+- `ne_tst`: the flag test `tst` (`cc_iff'` and `cs_iff'` are in `Disp`).
 - `pe_u32`: a 32-bit load is the `u32At` of the same bytes; `pe_word`: a u32 of the
   encoding at any state of the body (read permission, value, guarantee).
 - `pe_var_err`: a refusal of `varTable` is the walk's verdict.
 - `pe_cur`, `pe_end`: the loads of `cursor.pos` and `ctx.end`.
-- `pe_vec`: from 3012 for a `Vector` of variable size elements: `SCOPE_TOO_SMALL` (3024),
-  `TRUNCATED` (3044), `FIRST_OFFSET` (3056), else `PE3152` with `count = length`.
+- `pe_vec`: from 6720 for a `Vector` of variable size elements: `SCOPE_TOO_SMALL` (6728),
+  `TRUNCATED` (6752), `FIRST_OFFSET` (6764), else `PE6860` with `count = length`.
 -/
 
 namespace Ssz.ARM64.ssz_decode_value
@@ -24,15 +24,6 @@ open Ssz.Proofs.Reference.CallSite.DecodeRel (PartAt varTable)
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
-
-theorem cc_iff' (a b : BitVec 64) : ConditionHolds .CC (subFlags a b) = decide (a.toNat < b.toNat) := by
-  simp only [ConditionHolds, flags_c]
-  by_cases h : b.toNat ≤ a.toNat
-  · rw [decide_eq_true h, decide_eq_false (by omega)]; rfl
-  · rw [decide_eq_false h, decide_eq_true (by omega)]; rfl
-
-theorem cs_iff' (a b : BitVec 64) : ConditionHolds .CS (subFlags a b) = decide (b.toNat ≤ a.toNat) := by
-  simp only [ConditionHolds, flags_c]
 
 theorem ne_tst (v : BitVec 64) : ConditionHolds .NE (tstFlags v) = !(v == 0#64) := rfl
 
@@ -61,8 +52,8 @@ theorem pe_addr4 {w : Bool} {a p : BitVec 64} (hp : p ∈ DataAccess.addresses �
 section
 variable {stB : Bytes → Args → Nat} {e : Env} {m : Bytes} {a : Args}
 
-theorem pe_e63 (he : entry m a) : endAddr m a ≤ 2 ^ 63 := by
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he; exact h
+theorem pe_e63 (he : entry m a) : endAddr m a ≤ 2 ^ 56 := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he; exact h
 
 /-- A u32 of the encoding, at any state of the body. -/
 theorem pe_word (he : entry m a) (A : Adm e m a) {u : State} (c : Ctx e.base e.sha (T0 e) F18 (WS e m a) u)
@@ -145,17 +136,15 @@ theorem pe_shl2 {x : Nat} (h : 4 * x < 2 ^ 64) : BitVec.ofNat 64 x <<< 2 = BitVe
   rw [BitVec.toNat_shiftLeft, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.shiftLeft_eq, Nat.mod_eq_of_lt h1, h2]
 
 theorem pe_vlen (he : entry m a) (hk7 : (nd m a).kind = Ssz.Layout.kindVector) :
-    (nd m a).length < 2 ^ 62 ∧ (nd m a).length ≠ 0 := by
+    (nd m a).length < 2 ^ 64 ∧ (nd m a).length ≠ 0 := by
   have hi := (node_of he).1
   have hn := Ssz.Proofs.Reference.DecodeEntry2.node_of_lt hi
-  obtain ⟨_, _, hE, _⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry m a he []
-  refine ⟨?_, hE _ hi _ hn hk7⟩
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, nb, _⟩ := he
-  exact ((nodeBounds_iff m a).mp nb).2.1 _ _ hn hk7
+  obtain ⟨_, _, hE⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry m a he []
+  exact ⟨Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _, hE _ hi _ hn hk7⟩
 
-theorem pe_vec (hB : ∀ m a, 2 ^ 72 ≤ stB m a) (he : entry m a) (A : Adm e m a) (j3152 : PE3152 stB e m a)
+theorem pe_vec (hB : ∀ m a, 2 ^ 72 ≤ stB m a) (he : entry m a) (A : Adm e m a) (j6860 : PE6860 stB e m a)
     {u : State} {evs : List Event} {r b : Nat} {stp : DState} (core : Core e m a u evs) (hl : evs.length ≤ 100)
-    (pc : u.pc = e.base + BitVec.ofNat 64 3012) (pe : PEAt m a u r b stp) (hes : (en m a).sszSize = 0)
+    (pc : u.pc = e.base + BitVec.ofNat 64 6720) (pe : PEAt m a u r b stp) (hes : (en m a).sszSize = 0)
     (hk7 : (nd m a).kind = Ssz.Layout.kindVector) : Done e m a stB := by
   have hB := hB m a
   have hne : ¬((nd m a).kind ≠ Ssz.Layout.kindVector ∧ scope m a = 0) := fun h => h.1 hk7
@@ -163,77 +152,82 @@ theorem pe_vec (hB : ∀ m a, 2 ^ 72 ≤ stB m a) (he : entry m a) (A : Adm e m 
   obtain ⟨lnl, ln0⟩ := pe_vlen he hk7
   have e63 := pe_e63 he
   have ppe : pos m a ≤ endAddr m a := he.2.2.2.2.2.2.1
-  -- 3012: X27 = length
-  obtain ⟨ok1, val1, g1⟩ := node_word he A (c := 8) (by omega) 3012
-  obtain ⟨u1, s1, c1, r1⟩ := step_ld (ret := ret e) core.ctx pc (by decide) i3012 rfl (by decide) core.x20 ok1
+  -- 6720: X27 = length
+  obtain ⟨ok1, val1, g1⟩ := node_word he A (c := 8) (by omega) 6720
+  obtain ⟨u1, s1, c1, r1⟩ := step_ld (ret := ret e) core.ctx pc (by decide) i6720 rfl (by decide) core.x20 ok1
   have core1 := core.reg s1 c1 g1 r1
   have v27 : u1.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (nd m a).length := by
     rw [r1.val, val1, nd, (node_of he).2.2]; rfl
   have pe1 := pe.keep (fun j hj => r1.other _ (pe_free hj (by decide))) r1.mem
-  -- 3016: X10 = 4 length
-  obtain ⟨u2, s2, c2, r2⟩ := step_lslb (ret := ret e) (k := 2) c1 r1.pc (by decide) i3016 (by decide) (by decide)
-    rfl (by decide)
-  have core2 := core1.reg s2 c2 (good_pev1 A 3016) r2
-  have v10 : u2.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (4 * (nd m a).length) := by
-    rw [r2.val, v27]; exact pe_shl2 (by omega)
-  have pe2 := pe1.keep (fun j hj => r2.other _ (pe_free hj (by decide))) r2.mem
-  -- 3020, 3024: SCOPE_TOO_SMALL
-  obtain ⟨u3, s3, c3, f3⟩ := step_cmp (ret := ret e) c2 r2.pc (by decide) i3020
-  have core3 := core2.flag s3 c3 (good_pev1 A 3020) f3
-  have pe3 := pe2.keep (fun j _ => f3.regs j) f3.mem
-  have cc3 : ConditionHolds .CC u3.pstate = decide (scope m a < 4 * (nd m a).length) := by
-    have s64 : scope m a < 2 ^ 64 := by omega
-    have l64 : 4 * (nd m a).length < 2 ^ 64 := by omega
-    rw [f3.pstate, cc_iff', pe2.regs.x25, v10, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt s64,
-      Nat.mod_eq_of_lt l64]
+  -- 6724, 6728: SCOPE_TOO_SMALL (scope / 4 against length)
+  obtain ⟨u2, s2, c2, f2⟩ := step_cmp_lsr (ret := ret e) (k := 2) c1 r1.pc (by decide) i6724 (by decide)
+  have core2 := core1.flag s2 c2 (good_pev1 A 6724) f2
+  have pe2 := pe1.keep (fun j _ => f2.regs j) f2.mem
+  have hi2 : ConditionHolds .HI u2.pstate = decide (scope m a / 4 < (nd m a).length) := by
+    rw [f2.pstate, hi_iff', v27, pe1.regs.x25, pe_lsr2 scl, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
+      Nat.mod_eq_of_lt lnl, Nat.mod_eq_of_lt (show scope m a / 4 < 2 ^ 64 by omega)]
   by_cases hsm : scope m a < 4 * (nd m a).length
-  · obtain ⟨u4, s4, c4, j4⟩ := step_bcond_taken (ret := ret e) (d := 3460) c3 f3.pc (by decide) i3024
-      (by decide) (by rw [cc3]; simp [hsm])
-    have core4 := core3.jump s4 c4 (good_pev1 A 3024) j4
-    exact done_err A core4 j4.pc (c := 3) (by simp [refusals]) (pe_var_err pe hes hne
+  · obtain ⟨u3, s3, c3, j3⟩ := step_bcond_taken (ret := ret e) (d := 7168) c2 f2.pc (by decide) i6728
+      (by decide) (by rw [hi2]; simp [(Ssz.Proofs.Reference.DecodeBounds2.table4_cmp _ _).mp hsm])
+    have core3 := core2.jump s3 c3 (good_pev1 A 6728) j3
+    exact done_err A core3 j3.pc (c := 3) (by simp [refusals]) (pe_var_err pe hes hne
       (by unfold varTable; dsimp only; rw [if_pos hk7, if_pos hsm]; try rfl))
       (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-  obtain ⟨u4, s4, c4, j4⟩ := step_bcond_next (ret := ret e) c3 f3.pc (by decide) i3024 (by rw [cc3]; simp [hsm])
-  have core4 := core3.jump s4 c4 (good_pev1 A 3024) j4
-  have pe4 := pe3.keep (fun j _ => j4.regs j) j4.mem
-  -- 3028: X11 = pos
-  obtain ⟨u5, s5, c5, r5, g5⟩ := pe_cur he A core4 pe4 j4.pc (by decide) i3028 rfl (by decide)
+  obtain ⟨u3, s3, c3, j3⟩ := step_bcond_next (ret := ret e) c2 f2.pc (by decide) i6728
+    (by rw [hi2]; simp [(Ssz.Proofs.Reference.DecodeBounds2.table4_cmp _ _).not.mp hsm])
+  have core3 := core2.jump s3 c3 (good_pev1 A 6728) j3
+  have pe3 := pe2.keep (fun j _ => j3.regs j) j3.mem
+  have hfits := Ssz.Proofs.Reference.DecodeBounds2.table4_fits (pos m a) (endAddr m a) (scope m a)
+    (nd m a).length e63 scl hsm
+  -- 6732: X10 = 4 length
+  obtain ⟨u4, s4, c4, r4⟩ := step_lslb (ret := ret e) (k := 2) c3 j3.pc (by decide) i6732 (by decide) (by decide)
+    rfl (by decide)
+  have core4 := core3.reg s4 c4 (good_pev1 A 6732) r4
+  have v10 : u4.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (4 * (nd m a).length) := by
+    rw [r4.val, j3.regs, f2.regs, v27]; exact pe_shl2 hfits.1
+  have pe4 := pe3.keep (fun j hj => r4.other _ (pe_free hj (by decide))) r4.mem
+  -- 6736: X11 = pos
+  obtain ⟨u5, s5, c5, r5, g5⟩ := pe_cur he A core4 pe4 r4.pc (by decide) i6736 rfl (by decide)
   have core5 := core4.reg s5 c5 g5 r5
   have pe5 := pe4.keep (fun j hj => r5.other _ (pe_free hj (by decide))) r5.mem
-  -- 3032: X12 = pos + 4 length
-  obtain ⟨u6, s6, c6, r6⟩ := step_addr (ret := ret e) c5 r5.pc (by decide) i3032 rfl (by decide)
-  have core6 := core5.reg s6 c6 (good_pev1 A 3032) r6
-  have nw : pos m a + 4 * (nd m a).length < 2 ^ 64 := by omega
-  have v12 : u6.readReg64 (.gpr 12#5) = BitVec.ofNat 64 (pos m a + 4 * (nd m a).length) := by
-    rw [r6.val, r5.val, r5.other 10#5 (by decide), j4.regs, f3.regs, v10, ofNat_add]
+  -- 6740: X13 = end
+  obtain ⟨u6, s6, c6, r6, g6⟩ := pe_end he A core5 r5.pc (by decide) i6740 rfl (by decide)
+  have core6 := core5.reg s6 c6 g6 r6
   have pe6 := pe5.keep (fun j hj => r6.other _ (pe_free hj (by decide))) r6.mem
-  -- 3036: X13 = end
-  obtain ⟨u7, s7, c7, r7, g7⟩ := pe_end he A core6 r6.pc (by decide) i3036 rfl (by decide)
-  have core7 := core6.reg s7 c7 g7 r7
+  -- 6744: X12 = bytes left
+  obtain ⟨u7, s7, c7, r7⟩ := step_subr (ret := ret e) c6 r6.pc (by decide) i6744 rfl (by decide)
+  have core7 := core6.reg s7 c7 (good_pev1 A 6744) r7
+  have v12 : u7.readReg64 (.gpr 12#5) = BitVec.ofNat 64 (endAddr m a - pos m a) := by
+    rw [r7.val, r6.val, r6.other 11#5 (by decide), r5.val, ofNat_sub64 ppe (by omega)]
   have pe7 := pe6.keep (fun j hj => r7.other _ (pe_free hj (by decide))) r7.mem
-  -- 3040, 3044: TRUNCATED
-  obtain ⟨u8, s8, c8, f8⟩ := step_cmp (ret := ret e) c7 r7.pc (by decide) i3040
-  have core8 := core7.flag s8 c8 (good_pev1 A 3040) f8
+  -- 6748, 6752: TRUNCATED
+  obtain ⟨u8, s8, c8, f8⟩ := step_cmp (ret := ret e) c7 r7.pc (by decide) i6748
+  have core8 := core7.flag s8 c8 (good_pev1 A 6748) f8
   have pe8 := pe7.keep (fun j _ => f8.regs j) f8.mem
-  have hi8 : ConditionHolds .HI u8.pstate = decide (endAddr m a < pos m a + 4 * (nd m a).length) := by
-    have e64 : endAddr m a < 2 ^ 64 := by omega
-    rw [f8.pstate, hi_iff', r7.other 12#5 (by decide), v12, r7.val, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
-      Nat.mod_eq_of_lt nw, Nat.mod_eq_of_lt e64]
-  by_cases htr : endAddr m a < pos m a + 4 * (nd m a).length
-  · obtain ⟨u9, s9, c9, j9⟩ := step_bcond_taken (ret := ret e) (d := 3396) c8 f8.pc (by decide) i3044
-      (by decide) (by rw [hi8]; simp [htr])
-    have core9 := core8.jump s9 c9 (good_pev1 A 3044) j9
+  have x10_7 : u7.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (4 * (nd m a).length) := by
+    rw [r7.other 10#5 (by decide), r6.other 10#5 (by decide), r5.other 10#5 (by decide)]; exact v10
+  have lo8 : ConditionHolds .CC u8.pstate = decide (endAddr m a - pos m a < 4 * (nd m a).length) := by
+    rw [f8.pstate, cc_iff', v12, x10_7, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
+      Nat.mod_eq_of_lt (show endAddr m a - pos m a < 2 ^ 64 by omega), Nat.mod_eq_of_lt hfits.1]
+  by_cases htr : endAddr m a - pos m a < 4 * (nd m a).length
+  · obtain ⟨u9, s9, c9, j9⟩ := step_bcond_taken (ret := ret e) (d := 7104) c8 f8.pc (by decide) i6752
+      (by decide) (by rw [lo8]; simp [htr])
+    have core9 := core8.jump s9 c9 (good_pev1 A 6752) j9
     exact done_err A core9 j9.pc (c := 5) (by simp [refusals]) (pe_var_err pe hes hne
-      (by unfold varTable; dsimp only; rw [if_pos hk7, if_neg hsm, if_pos htr]; try rfl))
+      (by unfold varTable; dsimp only; rw [if_pos hk7, if_neg hsm,
+        if_pos ((Ssz.Proofs.Reference.DecodeBounds2.cmp_left _ _ _ ppe).mpr htr)]; try rfl))
       (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-  obtain ⟨u9, s9, c9, j9⟩ := step_bcond_next (ret := ret e) c8 f8.pc (by decide) i3044 (by rw [hi8]; simp [htr])
-  have core9 := core8.jump s9 c9 (good_pev1 A 3044) j9
+  have htr' : ¬ endAddr m a < pos m a + 4 * (nd m a).length :=
+    (Ssz.Proofs.Reference.DecodeBounds2.cmp_left _ _ _ ppe).not.mpr htr
+  have nw : pos m a + 4 * (nd m a).length < 2 ^ 64 := hfits.2 htr'
+  obtain ⟨u9, s9, c9, j9⟩ := step_bcond_next (ret := ret e) c8 f8.pc (by decide) i6752 (by rw [lo8]; simp [htr])
+  have core9 := core8.jump s9 c9 (good_pev1 A 6752) j9
   have pe9 := pe8.keep (fun j _ => j9.regs j) j9.mem
-  -- 3048: X14 = the first offset
+  -- 6756: X14 = the first offset
   have x11 : u9.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (pos m a) := by
     rw [j9.regs, f8.regs, r7.other 11#5 (by decide), r6.other 11#5 (by decide), r5.val]
-  obtain ⟨rd10, vw10, g10⟩ := pe_word he A c9 (x := pos m a) (le_refl _) (by omega) 3048
-  obtain ⟨u10, s10, c10, r10⟩ := step_ldrw_off (ret := ret e) c9 j9.pc (by decide) i3048 rfl (by decide)
+  obtain ⟨rd10, vw10, g10⟩ := pe_word he A c9 (x := pos m a) (le_refl _) (by omega) 6756
+  obtain ⟨u10, s10, c10, r10⟩ := step_ldrw_off (ret := ret e) c9 j9.pc (by decide) i6756 rfl (by decide)
     (by rw [x11, BitVec.add_zero]; exact rd10)
   rw [x11, BitVec.add_zero] at s10 r10
   have core10 := core9.reg s10 c10 g10 r10
@@ -241,37 +235,36 @@ theorem pe_vec (hB : ∀ m a, 2 ^ 72 ≤ stB m a) (he : entry m a) (A : Adm e m 
   have v14 : u10.readReg64 (.gpr 14#5) = BitVec.ofNat 64 (u32At m (pos m a)) := by
     rw [r10.val]; exact vw10
   have ul := Ssz.Proofs.Reference.DecodeEntry2.u32_lt m (pos m a)
-  -- 3052, 3056: FIRST_OFFSET
-  obtain ⟨u11, s11, c11, f11⟩ := step_cmp (ret := ret e) c10 r10.pc (by decide) i3052
-  have core11 := core10.flag s11 c11 (good_pev1 A 3052) f11
+  -- 6760, 6764: FIRST_OFFSET
+  obtain ⟨u11, s11, c11, f11⟩ := step_cmp (ret := ret e) c10 r10.pc (by decide) i6760
+  have core11 := core10.flag s11 c11 (good_pev1 A 6760) f11
   have pe11 := pe10.keep (fun j _ => f11.regs j) f11.mem
   have x10' : u10.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (4 * (nd m a).length) := by
-    rw [r10.other 10#5 (by decide), j9.regs, f8.regs, r7.other 10#5 (by decide), r6.other 10#5 (by decide),
-      r5.other 10#5 (by decide), j4.regs, f3.regs, v10]
+    rw [r10.other 10#5 (by decide), j9.regs, f8.regs]; exact x10_7
   have ne11 : ConditionHolds .NE u11.pstate = !decide (u32At m (pos m a) = 4 * (nd m a).length) := by
     rw [f11.pstate, ne_iff', v14, x10']
     congr 1
     exact decide_eq_decide.mpr (ofNat_eq_iff (by omega) (by omega))
   by_cases hfo : u32At m (pos m a) ≠ 4 * (nd m a).length
-  · obtain ⟨u12, s12, c12, j12⟩ := step_bcond_taken (ret := ret e) (d := 3468) c11 f11.pc (by decide) i3056
+  · obtain ⟨u12, s12, c12, j12⟩ := step_bcond_taken (ret := ret e) (d := 7176) c11 f11.pc (by decide) i6764
       (by decide) (by rw [ne11]; simp [hfo])
-    have core12 := core11.jump s12 c12 (good_pev1 A 3056) j12
+    have core12 := core11.jump s12 c12 (good_pev1 A 6764) j12
     exact done_err A core12 j12.pc (c := 7) (by simp [refusals]) (pe_var_err pe hes hne
-      (by unfold varTable; dsimp only; rw [if_pos hk7, if_neg hsm, if_neg htr, if_pos hfo]; try rfl))
+      (by unfold varTable; dsimp only; rw [if_pos hk7, if_neg hsm, if_neg htr', if_pos hfo]; try rfl))
       (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-  obtain ⟨u12, s12, c12, j12⟩ := step_bcond_next (ret := ret e) c11 f11.pc (by decide) i3056
+  obtain ⟨u12, s12, c12, j12⟩ := step_bcond_next (ret := ret e) c11 f11.pc (by decide) i6764
     (by rw [ne11]; simp only [Classical.not_not] at hfo; simp [hfo])
-  have core12 := core11.jump s12 c12 (good_pev1 A 3056) j12
+  have core12 := core11.jump s12 c12 (good_pev1 A 6764) j12
   have pe12 := pe11.keep (fun j _ => j12.regs j) j12.mem
-  -- 3060: to label 64
-  obtain ⟨u13, s13, c13, j13⟩ := step_b (ret := ret e) (d := 3152) c12 j12.pc (by decide) i3060 (by decide)
-  have core13 := core12.jump s13 c13 (good_pev1 A 3060) j13
-  exact j3152 u13 _ r b stp (nd m a).length core13
+  -- 6768: to label 64
+  obtain ⟨u13, s13, c13, j13⟩ := step_b (ret := ret e) (d := 6860) c12 j12.pc (by decide) i6768 (by decide)
+  have core13 := core12.jump s13 c13 (good_pev1 A 6768) j13
+  exact j6860 u13 _ r b stp (nd m a).length core13
     (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) j13.pc
     (pe12.keep (fun j _ => j13.regs j) j13.mem) hes hne
-    (by unfold varTable; dsimp only; rw [if_pos hk7, if_neg hsm, if_neg htr, if_neg hfo])
+    (by unfold varTable; dsimp only; rw [if_pos hk7, if_neg hsm, if_neg htr', if_neg hfo])
     (by rw [j13.regs, j12.regs, f11.regs, r10.other 27#5 (by decide), j9.regs, f8.regs, r7.other 27#5 (by decide),
-      r6.other 27#5 (by decide), r5.other 27#5 (by decide), j4.regs, f3.regs, r2.other 27#5 (by decide), v27])
+      r6.other 27#5 (by decide), r5.other 27#5 (by decide), r4.other 27#5 (by decide), j3.regs, f2.regs, v27])
     (by rw [j13.regs, j12.regs, f11.regs, r10.other 11#5 (by decide), x11])
 
 end

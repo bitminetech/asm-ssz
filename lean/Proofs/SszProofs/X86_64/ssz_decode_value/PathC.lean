@@ -27,28 +27,28 @@ theorem c_exit (j1967 : J1967 stepBound e m a) (F : CFacts m a) (hsc : scope m a
   obtain ⟨r1, r2, r3, _⟩ := h.rE_facts
   have hc := L.core
   have st1 := Ssz.X86_64.ssz_get_generalized_index.cmpMI_step u hc.fr.live .rsp 0x50#64 0x0#64 6
-  have p1 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 285 i285 i285_l u L.rip
+  have p1 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 291 i291 i291_l u L.rip
     hc.fr.live hc.fr.text rfl rfl (by
-      rw [show accessOf i285 u = _ from Ssz.X86_64.ssz_decode_value.accessOf_cmpMI .rsp 0x50#64 0x0#64 6 u]
+      rw [show accessOf i291 u = _ from Ssz.X86_64.ssz_decode_value.accessOf_cmpMI .rsp 0x50#64 0x0#64 6 u]
       intro acc hacc j hj
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hacc
       subst hacc
       left; rw [hc.fr.rsp]; exact h.stack_local 0x50 (by omega) j hj)
     (by rw [hc.fr.rsp]; exact ds)
-  generalize hs1 : X86.step i285 u = s1 at p1 st1
+  generalize hs1 : X86.step i291 u = s1 at p1 st1
   have l1 : s1.ms = none := by rw [st1]; exact hc.fr.live
-  have rp1 : s1.rip = pcOf dv e.link 291 := by rw [st1]; show u.rip + _ = _; rw [L.rip, pcOf_next]
+  have rp1 : s1.rip = pcOf dv e.link 297 := by rw [st1]; show u.rip + _ = _; rw [L.rip, pcOf_next]
   have hold : Cc.e.eval s1.flags = true := by
     rw [st1]
     show Cc.e.eval (Flags.sub .q (u.mem.readSize .q (u.regs.get .rsp + 0x50#64)) 0x0#64 u.flags) = _
     rw [e_sub, hc.fr.rsp, h.sp_add, L.l50, Nat.sub_self]
     rfl
-  have pj := jcc_taken_piece (m := m) (a := a) 291 .e 0x686#64 6 i291_l 1967 (by decide) (by rw [offset_eq]; rfl)
+  have pj := jcc_taken_piece (m := m) (a := a) 297 .e 0x69b#64 6 i297_l 1994 (by decide) (by rw [offset_eq]; rfl)
     s1 rp1 l1 (by rw [st1]; exact hc.fr.text) hold
     (by rw [st1]; show (_ + 8 - u.regs.get .rsp).toNat ≤ _; rw [hc.fr.rsp]; exact ds) h.adm.valid
   have R := (hr.append p1).append pj
-  have hm : ({s1 with rip := pcOf dv e.link 1967} : Cpu).mem = u.mem := by show s1.mem = _; rw [st1]
-  have hg : ∀ g, ({s1 with rip := pcOf dv e.link 1967} : Cpu).regs.get g = u.regs.get g := by
+  have hm : ({s1 with rip := pcOf dv e.link 1994} : Cpu).mem = u.mem := by show s1.mem = _; rw [st1]
+  have hg : ∀ g, ({s1 with rip := pcOf dv e.link 1994} : Cpu).regs.get g = u.regs.get g := by
     intro g; show s1.regs.get g = _; rw [st1]
   have hstep : decStep (D m a) m (kid m a) (endAddr m a) (nodeIndex m a) (slotRef m a) (scope m a) (st0 m a) =
       decFinish (slotRef m a) (.ok st) := by

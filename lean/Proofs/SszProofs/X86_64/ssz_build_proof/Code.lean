@@ -3,13 +3,13 @@ import SszProofs.X86_64.MerkleRecMachines
 import SszProofs.X86_64.ssz_level_root.Code
 import SszReference.Contract.ssz_build_proof
 
-/-! The instructions of `ssz_build_proof` as decoded from the image (routine start `0x1c20`
+/-! The instructions of `ssz_build_proof` as decoded from the image (routine start `0x9c0`
 in `.text`, size `0x33e`), by straight block, with offsets from the routine start.
 
 Labels: 30 = 184, 31 = 275, 33 = 376, 35 = 443, 36 = 482, 38 = 621, 70 = 713, 79 = 768,
 80 = 772, 81 = 779, 82 = 786, 83 = 793, 84 = 800, 85 = 807, 99 = 812 (LEAVE 128), `ret` at 829.
 Calls: `ssz_value_level` at 241, `ssz_subtree_root` at 433 and 611, `ssz_child_level` at 680.
-The `lea` at 160 is RIP-relative: it names the zero hash table at text offset `0x20f8`. -/
+The `lea` at 160 is RIP-relative: it names the zero hash table at text offset `0x2170`. -/
 namespace Ssz.X86_64.ssz_build_proof
 open X86 Ssz.X86_64 Machine MerkleRec
 
@@ -51,7 +51,7 @@ def ctxB : List Instr := [
   ⟨.mov .q (.mem {base := some .rax, disp := 0x0}) (.imm 0x58), 7⟩,
   ⟨.mov .q (.mem {base := some .rax, disp := 0x8}) (.imm 0x18), 8⟩,
   ⟨.mov .q (.mem {base := some .rax, disp := 0x10}) (.imm 0x40), 8⟩,
-  ⟨.lea .q .rax {disp := 0x431, ripRel := true}, 7⟩,
+  ⟨.lea .q .rax {disp := 0x1709, ripRel := true}, 7⟩,
   ⟨.mov .q (.mem {base := some .rbx, disp := 0x28}) (.reg .rax), 4⟩,
   ⟨.bitcnt .bsr .q .rbp (.reg .r15), 4⟩,
   ⟨.mov .q (.mem {base := some .rsp, disp := 0x38}) (.imm 0x0), 9⟩]
@@ -375,36 +375,36 @@ theorem j84_target (link : Link) : pcAt link 805 + BitVec.ofNat 64 2 + 0x5 = pcA
 theorem callV_target (link : Link) :
     pcAt link 241 + BitVec.ofNat 64 5 + 0xfffffffffffff5ca = link.base + BitVec.ofNat 64 value_level.offset := by
   unfold pcAt pcOf
-  rw [show bp.offset = 0x1c20 from rfl, show value_level.offset = 0x12e0 from rfl, BitVec.add_assoc,
+  rw [show bp.offset = 0x9c0 from rfl, show value_level.offset = 0x80 from rfl, BitVec.add_assoc,
     BitVec.add_assoc]
   rfl
 
 theorem callS1_target (link : Link) :
     pcAt link 433 + BitVec.ofNat 64 5 + 0xfffffffffffff8ea = link.base + BitVec.ofNat 64 subtree_root.offset := by
   unfold pcAt pcOf
-  rw [show bp.offset = 0x1c20 from rfl, show subtree_root.offset = 0x16c0 from rfl, BitVec.add_assoc,
+  rw [show bp.offset = 0x9c0 from rfl, show subtree_root.offset = 0x460 from rfl, BitVec.add_assoc,
     BitVec.add_assoc]
   rfl
 
 theorem callS2_target (link : Link) :
     pcAt link 611 + BitVec.ofNat 64 5 + 0xfffffffffffff838 = link.base + BitVec.ofNat 64 subtree_root.offset := by
   unfold pcAt pcOf
-  rw [show bp.offset = 0x1c20 from rfl, show subtree_root.offset = 0x16c0 from rfl, BitVec.add_assoc,
+  rw [show bp.offset = 0x9c0 from rfl, show subtree_root.offset = 0x460 from rfl, BitVec.add_assoc,
     BitVec.add_assoc]
   rfl
 
 theorem callC_target (link : Link) :
     pcAt link 680 + BitVec.ofNat 64 5 + 0xfffffffffffff5a3 = link.base + BitVec.ofNat 64 child_level.offset := by
   unfold pcAt pcOf
-  rw [show bp.offset = 0x1c20 from rfl, show child_level.offset = 0x1470 from rfl, BitVec.add_assoc,
+  rw [show bp.offset = 0x9c0 from rfl, show child_level.offset = 0x210 from rfl, BitVec.add_assoc,
     BitVec.add_assoc]
   rfl
 
 /-- The RIP-relative `lea` at 160 names the zero hash table. -/
 theorem zero_addr (link : Link) :
-    pcAt link 160 + BitVec.ofNat 64 7 + 0x431 = link.base + BitVec.ofNat 64 zeroHashesOffset := by
+    pcAt link 160 + BitVec.ofNat 64 7 + 0x1709 = link.base + BitVec.ofNat 64 zeroHashesOffset := by
   unfold pcAt pcOf
-  rw [show bp.offset = 0x1c20 from rfl, show zeroHashesOffset = 0x20f8 from rfl, BitVec.add_assoc,
+  rw [show bp.offset = 0x9c0 from rfl, show zeroHashesOffset = 0x2170 from rfl, BitVec.add_assoc,
     BitVec.add_assoc]
   rfl
 

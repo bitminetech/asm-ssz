@@ -2,9 +2,9 @@ import SszProofs.ARM64.ssz_hash_tree_root.TDefs
 import SszProofs.ARM64.ssz_hash_tree_root.TSub.LeafCall
 
 /-!
-The leaf loop of `ssz_subtree_root`, first part of a turn: from the loop head (6088,
-`LSt`) with `k < m` through the arguments (6096 to 6120) and the leaf call (6124) to the
-merge loop head (6132, `MSt` with `j = 0`).
+The leaf loop of `ssz_subtree_root`, first part of a turn: from the loop head (1384,
+`LSt`) with `k < m` through the arguments (1392 to 1416) and the leaf call (1420) to the
+merge loop head (1428, `MSt` with `j = 0`).
 -/
 
 namespace Ssz.ARM64.ssz_subtree_root.T
@@ -42,7 +42,7 @@ theorem regs_of {e : Env} {m : Bytes} {a : SubtreeRoot.Args} {s1 t : State} {W :
 structure LSt (e : Env) (m : Bytes) (a : SubtreeRoot.Args) (s1 t : State) (k : Nat) (Fr : Frontier)
     (hv : ByteArray) : Prop where
   ctx : Ctx e.base e.sha s1 FL (Wall e m a) t
-  pc : t.pc = e.base + BitVec.ofNat 64 6088
+  pc : t.pc = e.base + BitVec.ofNat 64 1384
   x26 : t.readReg64 (.gpr 26#5) = BitVec.ofNat 64 k
   inv : Inv e m a t Fr
   h : rootAt (fun p => t.mem.read8 p) (hN m a) = hv
@@ -51,16 +51,16 @@ structure LSt (e : Env) (m : Bytes) (a : SubtreeRoot.Args) (s1 t : State) (k : N
 structure MSt (e : Env) (m : Bytes) (a : SubtreeRoot.Args) (s1 t : State) (k j : Nat) (Fr : Frontier)
     (hc : ByteArray) : Prop where
   ctx : Ctx e.base e.sha s1 FL (Wall e m a) t
-  pc : t.pc = e.base + BitVec.ofNat 64 6132
+  pc : t.pc = e.base + BitVec.ofNat 64 1428
   x26 : t.readReg64 (.gpr 26#5) = BitVec.ofNat 64 k
   j : t.mem.read64 (S0 e.state + 120#64) = BitVec.ofNat 64 j
   inv : Inv e m a t Fr
   h : rootAt (fun p => t.mem.read8 p) (hN m a) = hc
 
-/-- The events of 6088 to 6120. -/
+/-- The events of 1384 to 1416. -/
 def preTr (base S : BitVec 64) : List Event :=
-  [pev base 6088 S, pev base 6092 S, pev base 6096 S, aev base 6100 S true (S + 96#64), pev base 6104 S,
-   pev base 6108 S, pev base 6112 S, aev base 6116 S false (S + 112#64), pev base 6120 S]
+  [pev base 1384 S, pev base 1388 S, pev base 1392 S, aev base 1396 S true (S + 96#64), pev base 1400 S,
+   pev base 1404 S, pev base 1408 S, aev base 1412 S false (S + 112#64), pev base 1416 S]
 
 section
 variable {e : Env} {m : Bytes} {a : SubtreeRoot.Args}
@@ -99,19 +99,19 @@ theorem turn_a (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < cnt m
   have hlk : lo m a + k < cnt m a := Ssz.Proofs.Reference.MerkleWalkBounds.subtree_index_lt _ _ _ _ hk
   have cntL := cnt_lt m a
   have tsp : t.sp = S0 e.state := L.ctx.sp.trans hs1
-  -- 6088, 6092
-  obtain ⟨u1, s1', c1', r1⟩ := step_cmp (ret := e.state.readReg64 (x 30)) L.ctx L.pc (by decide) i6088
-  obtain ⟨u2, s2, c2, j2⟩ := step_bcond_next (ret := e.state.readReg64 (x 30)) c1' r1.pc (by decide) i6092
+  -- 1384, 1388
+  obtain ⟨u1, s1', c1', r1⟩ := step_cmp (ret := e.state.readReg64 (x 30)) L.ctx L.pc (by decide) i1384
+  obtain ⟨u2, s2, c2, j2⟩ := step_bcond_next (ret := e.state.readReg64 (x 30)) c1' r1.pc (by decide) i1388
     (by rw [r1.pstate, L.x26, R.x25, cs_ofNat (by omega) mmL]; simpa using hk)
-  -- 6096: x10 := lo + k
-  obtain ⟨u3, s3, c3, r3⟩ := step_addr (ret := e.state.readReg64 (x 30)) c2 j2.pc (by decide) i6096 (by decide)
+  -- 1392: x10 := lo + k
+  obtain ⟨u3, s3, c3, r3⟩ := step_addr (ret := e.state.readReg64 (x 30)) c2 j2.pc (by decide) i1392 (by decide)
     (by decide)
   have x10 : u3.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (lo m a + k) := by
     rw [r3.val, j2.regs, j2.regs, r1.regs, r1.regs, R.x21, L.x26, ← BitVec.ofNat_add]
-  -- 6100: str x10, [sp, #96]
+  -- 1396: str x10, [sp, #96]
   have k3 : Keep e.state.mem u3.mem := (enter_keep _).trans (Ctx.trans c1 c3 fl18).keep
   have sp3 : u3.sp = S0 e.state := c3.sp.trans hs1
-  obtain ⟨u4, s4, c4, p4, m4, o4, sp4⟩ := step_str_sp (ret := e.state.readReg64 (x 30)) c3 r3.pc (by decide) i6100
+  obtain ⟨u4, s4, c4, p4, m4, o4, sp4⟩ := step_str_sp (ret := e.state.readReg64 (x 30)) c3 r3.pc (by decide) i1396
     (by rw [sp3]; exact S0_aligned A.spAligned r.1)
     (by rw [sp3]; exact frame_wr he A k3 (c := 96) (by omega))
     (fun p hp => by rw [sp3] at hp; exact Or.inr (Or.inr (local_within (c := 96) (by omega) (by omega) hp)))
@@ -120,18 +120,18 @@ theorem turn_a (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < cnt m
   have m3 : u3.mem = t.mem := by rw [r3.mem, j2.mem, r1.mem]
   rw [m3] at m4
   have I4 : Inv e m a u4 Fr := inv_local he A hz L.inv (c := 96) (Or.inl rfl) m4
-  -- 6104 .. 6120
-  obtain ⟨u5, s5, c5, r5⟩ := step_mov (ret := e.state.readReg64 (x 30)) c4 p4 (by decide) i6104 (by decide) (by decide)
-  obtain ⟨u6, s6, c6, r6⟩ := step_mov (ret := e.state.readReg64 (x 30)) c5 r5.pc (by decide) i6108 (by decide) (by decide)
-  obtain ⟨u7, s7, c7, r7⟩ := step_addi (ret := e.state.readReg64 (x 30)) c6 r6.pc (by decide) i6112 (by decide) (by decide)
+  -- 1400 .. 1416
+  obtain ⟨u5, s5, c5, r5⟩ := step_mov (ret := e.state.readReg64 (x 30)) c4 p4 (by decide) i1400 (by decide) (by decide)
+  obtain ⟨u6, s6, c6, r6⟩ := step_mov (ret := e.state.readReg64 (x 30)) c5 r5.pc (by decide) i1404 (by decide) (by decide)
+  obtain ⟨u7, s7, c7, r7⟩ := step_addi (ret := e.state.readReg64 (x 30)) c6 r6.pc (by decide) i1408 (by decide) (by decide)
   have sp7 : u7.sp = S0 e.state := c7.sp.trans hs1
   have m7 : u7.mem = u4.mem := by rw [r7.mem, r6.mem, r5.mem]
-  obtain ⟨u8, s8, c8, r8⟩ := step_ldr_sp (ret := e.state.readReg64 (x 30)) c7 r7.pc (by decide) i6116 (by decide)
+  obtain ⟨u8, s8, c8, r8⟩ := step_ldr_sp (ret := e.state.readReg64 (x 30)) c7 r7.pc (by decide) i1412 (by decide)
     (by decide) (by rw [sp7]; exact S0_aligned A.spAligned r.1)
     (by rw [sp7]; exact frame_rd he A ((enter_keep _).trans (Ctx.trans c1 c7 fl18).keep) (c := 112) (by omega))
   rw [sp7, m7, I4.l112] at r8
   rw [sp7] at s8
-  obtain ⟨u9, s9, c9, r9⟩ := step_mov (ret := e.state.readReg64 (x 30)) c8 r8.pc (by decide) i6120 (by decide) (by decide)
+  obtain ⟨u9, s9, c9, r9⟩ := step_mov (ret := e.state.readReg64 (x 30)) c8 r8.pc (by decide) i1416 (by decide) (by decide)
   have m9 : u9.mem = u4.mem := by rw [r9.mem, r8.mem, m7]
   have R9 := regs_of so c9
   have I9 : Inv e m a u9 Fr := inv_of_same he I4 (fun p _ => by rw [m9]) (by
@@ -149,11 +149,11 @@ theorem turn_a (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < cnt m
     (by rw [r9.other _ (by decide), r8.val])
     (by rw [r9.val]; exact (regs_of so c8).x28)
     hx I9
-  -- 6128: str xzr, [sp, #120]
+  -- 1424: str xzr, [sp, #120]
   have spg : g.sp = S0 e.state := lo'.ctx.sp.trans hs1
   have kg : Keep e.state.mem g.mem := (enter_keep _).trans (Ctx.trans c1 lo'.ctx fl18).keep
   obtain ⟨u, s10, c10, p10, m10, o10, sp10⟩ := step_str_sp (ret := e.state.readReg64 (x 30)) lo'.ctx lo'.pc
-    (by decide) i6128 (by rw [spg]; exact S0_aligned A.spAligned r.1)
+    (by decide) i1424 (by rw [spg]; exact S0_aligned A.spAligned r.1)
     (by rw [spg]; exact frame_wr he A kg (c := 120) (by omega))
     (fun p hp => by rw [spg] at hp; exact Or.inr (Or.inr (local_within (c := 120) (by omega) (by omega) hp)))
   rw [spg, show g.readReg64 .xzr = 0#64 from rfl] at m10
@@ -181,7 +181,7 @@ theorem turn_a (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < cnt m
     have g1 := good_preTr he A
     have g2 := lo'.good
     have g3 : Good e (SubtreeRoot.readable m a) (SubtreeRoot.writable m a) names (Bnd m a)
-        [aev e.base 6128 (S0 e.state) true (S0 e.state + 120#64)] :=
+        [aev e.base 1424 (S0 e.state) true (S0 e.state + 120#64)] :=
       good_of_own fun ev hev => by
         simp only [List.mem_cons, List.mem_nil_iff, or_false] at hev; subst hev
         exact ownOk_frame he A (c := 120) (by omega)

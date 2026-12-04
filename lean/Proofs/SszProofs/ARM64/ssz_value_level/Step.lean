@@ -25,7 +25,7 @@ open Ssz.ARM64.ssz_verify_merkle_proof (Keep keep_write64 RegOut regOut_write Fl
 set_option maxRecDepth 100000
 
 /-- A word of `ssz_value_level` or `ssz_child_level`: none is a relocation. -/
-def Plain (o : Nat) : Prop := 4832 ≤ o ∧ o < 5532 ∧ o % 4 = 0
+def Plain (o : Nat) : Prop := 128 ≤ o ∧ o < 828 ∧ o % 4 = 0
 
 instance (o : Nat) : Decidable (Plain o) := by unfold Plain; infer_instance
 
@@ -61,7 +61,7 @@ theorem Ctx.regsOnly {t u : State} (c : Ctx base sha s F W t) (mem : u.mem = t.m
 theorem plain_facts {o : Nat} (ho : Plain o) :
     o % 4 = 0 ∧ o < textBytes ∧ relocations.any (·.offset == o) = false := by
   obtain ⟨h1, h2, h3⟩ := ho
-  exact ⟨h3, by have : textBytes = 10416 := rfl; omega, plain_at o h1 (by omega) h3⟩
+  exact ⟨h3, by have : textBytes = 10480 := rfl; omega, plain_at o h1 (by omega) h3⟩
 
 theorem fetch_at {t : State} {o : Nat} {i : Instr} (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 o)
     (ho : Plain o) (code : instrAt o = some i) : (program base sha).fetchMem t.mem t.pc = some i := by

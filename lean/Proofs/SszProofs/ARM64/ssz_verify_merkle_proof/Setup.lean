@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_verify_merkle_proof.Final
 
 /-!
-The setup of the loop of `ssz_verify_merkle_proof`, offsets 8032 to 8096:
+The setup of the loop of `ssz_verify_merkle_proof`, offsets 3328 to 3392:
 the first branch node address in X19, `root` and `valid` in X22 and X23, the
 leaf copied into the node at `frameOf S + 184`, the `ByteList` header 88, 24,
 64 at `frameOf S + 96`, and level 0 in X24. It ends in `LoopInv 0`.
@@ -37,7 +37,7 @@ theorem hdr_region (E : MEntry base sha s) (c : Nat) (hc : c + 8 ≤ 24) (p : Bi
   exact ⟨Or.inl this.1, this.2⟩
 
 theorem setup_run {t : State} (E : MEntry base sha s) (c : Ctx base sha s (fun _ => False) t)
-    (pc : t.pc = base + BitVec.ofNat 64 8032) (x20 : t.readReg64 (x 20) = cntOf s)
+    (pc : t.pc = base + BitVec.ofNat 64 3328) (x20 : t.readReg64 (x 20) = cntOf s)
     (x21 : t.readReg64 (x 21) = gOf s)
     (args : ∀ j : BitVec 5, j.toNat < 5 → t.readReg64 (.gpr j) = s.readReg64 (.gpr j)) :
     ∃ u, Seg base sha (s.readReg64 (x 30)) t u (setupTrace base s.sp (argL s) (argB s)) ∧

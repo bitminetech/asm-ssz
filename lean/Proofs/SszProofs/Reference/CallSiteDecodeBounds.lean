@@ -22,10 +22,10 @@ Stack: `decStack isa ℓ e = frames ℓ e × dvFrame isa`.
   or a variable-size root at `SSZ_FORM_TOP`) and at most 12 levels, so at most 22 frames:
   `l2Frame + 22 × dvFrame` = 4384 (ARM64), 4000 (x86-64), 4384 (RISC-V), exactly
   `L2.deserializeStack` (`top_stack`).
-- The contract of `ssz_decode_value` takes `DecodeValue.decodeStack` (24 frames: 4224 on
-  x86-64, 4608 on ARM64 and RISC-V; serialization.md, Limits). Every entry fits, the worst
-  (a variable-size container in place with 12 levels, 23 frames: 4048, 4416) included
-  (`dv_stack`, `dv_stack_spec`).
+- The contract of `ssz_decode_value` takes the same number for its own call:
+  `DecodeValue.decodeStack isa m a` is `decStack` of the entry's levels and `extra`
+  (`dv_stack_spec`; serialization.md, Limits). It is at most 24 frames (`dv_stack`): the
+  worst entry, a variable-size container in place with 12 levels, takes 23.
 -/
 
 namespace Ssz.Proofs.Reference.CallSite.DecodeBounds
@@ -34,24 +34,13 @@ open Crypto.Baseline Ssz.Layout Ssz.Reference Ssz.Contract Ssz.Proofs.Reference.
   Ssz.Proofs.Reference.DecodeComposes Ssz.Proofs.Reference.DecodeEntry2 Ssz.Proofs.Reference.CallSite.Measure
   Ssz.Proofs.Reference.CallSite.EncodeLevels Ssz.Proofs.Reference.CallSite.DecodeRel
 
-/-- The frame of `ssz_decode_value`. -/
-def dvFrame : Isa → Nat
-  | .x86_64 => 176
-  | .arm64 => 192
-  | .riscv64 => 192
+export Ssz.Contract.DecodeValue (dvFrame extra frames)
 
 /-- The frame of `ssz_deserialize` and `ssz_deserialize_size`. -/
 def l2Frame : Isa → Nat
   | .x86_64 => 128
   | .arm64 => 160
   | .riscv64 => 160
-
-/-- 1 for a variable-size container in place, else 0. -/
-def extra (D : Descriptor) (i : Nat) (s : SlotRef) : Nat :=
-  if s.form = formPlace ∧ (nodeRec D i).sszSize = 0 ∧ (nodeRec D i).kind = kindContainer then 1 else 0
-
-/-- The frames of a call with `l` levels. -/
-def frames (l e : Nat) : Nat := max (2 * l - 2) 1 + e
 
 def decStack (isa : Isa) (l e : Nat) : Nat := frames l e * dvFrame isa
 
@@ -114,25 +103,19 @@ theorem stack_call (isa : Isa) {l e l' e' : Nat} (h : 1 + frames l' e' ≤ frame
   rw [Nat.add_mul, Nat.one_mul] at this
   exact this
 
-theorem decodeStack_eq (isa : Isa) : DecodeValue.decodeStack isa = 24 * dvFrame isa := by
-  cases isa <;> rfl
-
-/-- Every call with at most 12 levels fits the contract's bound. -/
+/-- Every call with at most 12 levels takes at most 24 frames. -/
 theorem dv_stack (isa : Isa) {l e : Nat} (hl : l ≤ Builder.maxLevels) (he1 : e ≤ 1) :
-    decStack isa l e ≤ DecodeValue.decodeStack isa := by
-  rw [decodeStack_eq]
+    decStack isa l e ≤ 24 * dvFrame isa := by
   unfold decStack frames
   have hm : Builder.maxLevels = 12 := rfl
   have hf : max (2 * l - 2) 1 + e ≤ 24 := by omega
   exact Nat.mul_le_mul_right _ hf
 
-/-- The same for an entry of the contract, its stack as `stackBound` states it. -/
-theorem dv_stack_spec (isa : Isa) {m : Memory} {a : DecodeValue.Args} (he : DecodeValue.entry m a) :
-    decStack isa (levelsOf (DecodeValue.D m a) (DecodeValue.nodeIndex m a))
-      (extra (DecodeValue.D m a) (DecodeValue.nodeIndex m a) (DecodeValue.slotRef m a)) ≤
-      DecodeValue.spec.stackBound isa m a := by
-  have hl := (dec_levels he).2
-  exact dv_stack isa hl (by unfold extra; split <;> omega)
+/-- The contract's `stackBound` of an entry is the stack of its own call. -/
+theorem dv_stack_spec (isa : Isa) (m : Memory) (a : DecodeValue.Args) :
+    DecodeValue.spec.stackBound isa m a =
+      decStack isa (levelsOf (DecodeValue.D m a) (DecodeValue.nodeIndex m a))
+        (extra (DecodeValue.D m a) (DecodeValue.nodeIndex m a) (DecodeValue.slotRef m a)) := rfl
 
 /-- From an L2 entry: its frame plus the root call's frames (`e = 0`, at most 12 levels)
 is at most `L2.deserializeStack`, with equality at 12 levels. -/

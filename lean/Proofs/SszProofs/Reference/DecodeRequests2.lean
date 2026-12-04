@@ -274,7 +274,7 @@ theorem child_err (m : Memory) (a : Contract.DecodeValue.Args) (j : Nat) (t : Sl
       (CallSite.DecodeChild.childFuel (Contract.DecodeValue.D m a)) j t sc st' = .error c) :
     c ≠ 0 ∧ c < 2 ^ 64 := by
   obtain ⟨hco, _⟩ := CallSite.DecodeChild.top_callOk he h
-  obtain ⟨_, hN, hE, _⟩ := callOk_of_entry m a he []
+  obtain ⟨_, hN, hE⟩ := callOk_of_entry m a he []
   exact callOk_err hN hE _ j t sc st' c hco hw
 
 
@@ -1073,7 +1073,7 @@ attribute [local irreducible] Contract.DecodeValue.valueRegion fieldRecs varSpan
 theorem top_fresh (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.DecodeValue.entry m a)
     {j : Nat} {t : SlotRef} {sc : Nat} {st' : DState} (h : CallSite.DecodeChild.TopCall m a j t sc st') :
     ∀ x, lastStore st'.writes x ≠ none → Fresh (Contract.DecodeValue.D m a) j t st' x := by
-  obtain ⟨hco0, hN, hE, _⟩ := callOk_of_entry m a he []
+  obtain ⟨hco0, hN, hE⟩ := callOk_of_entry m a he []
   have hco0' : CallOk (Contract.DecodeValue.D m a) (Contract.DecodeValue.endAddr m a) (Contract.DecodeValue.pos m a)
       (CallSite.DecodeChild.childFuel (Contract.DecodeValue.D m a) + 1) (Contract.DecodeValue.nodeIndex m a)
       (Contract.DecodeValue.slotRef m a) (Contract.DecodeValue.scope m a)
@@ -1106,7 +1106,7 @@ theorem write_call_fresh {m m' : Memory} {a : Contract.DecodeValue.Args} {j sl :
   rintro (hc | ⟨_, hvc⟩)
   · exact hcur hc
   · obtain ⟨hco, _⟩ := CallSite.DecodeChild.top_callOk he h
-    obtain ⟨_, hN, hE, _⟩ := callOk_of_entry m a he []
+    obtain ⟨_, hN, hE⟩ := callOk_of_entry m a he []
     obtain ⟨hctx, _⟩ := id he
     obtain ⟨_, ⟨r, hr, hrN⟩, _, h4, _⟩ := hacc
     have hle1 : t.form = formPlace → (nodeRec (Contract.DecodeValue.D m a) j).sszSize = 0 → st'.next ≤ N := by
@@ -1172,7 +1172,7 @@ theorem storesRegion_call {m : Memory} {a : Contract.DecodeValue.Args} (he : Con
     (si : StoresRegion m a st') : StoresRegion m a st'' := by
   intro hw x y hx
   obtain ⟨_, _, _, _, v, N, hN64, _, hmap, hstep⟩ := write_inside_entry m a he hw
-  obtain ⟨_, hN, hE, _⟩ := callOk_of_entry m a he []
+  obtain ⟨_, hN, hE⟩ := callOk_of_entry m a he []
   have hacc := CallSite.DecodeRel.call_acc hN hE hstep h
   obtain ⟨_, hreg, st2, hw2, _, ws, hws, hin⟩ := room_clause hN hE _ j t sc st' hacc hN64
   have e2 : st2 = st'' := by
@@ -1194,12 +1194,17 @@ theorem storesRegion_call {m : Memory} {a : Contract.DecodeValue.Args} (he : Con
 
 theorem u64At_lt (m : Memory) (a : Nat) : u64At m a < 2 ^ 64 := MerklePacked.readLE_lt m 8 a
 
-/-- **RISC-V `KidFit`.** Both modes: the numbers of a child call of the top step (slot
-`p`, `b`, form, scope, and the walk state's `pos`, `next`) are below 2^64. -/
+/-- **RISC-V `KidFit`.** Both modes: the slot `b`, the form, the scope and the walk state's
+`pos` of a child call of the top step are below 2^64. The slot `p` and the walk state's
+`next` are below 2^64 in write mode and, in measure mode, for a child of a variable-size
+type. In measure mode the slot `p` and `cursor.next` of a child of a fixed-size type are
+the walk's numbers modulo 2^64 (no address is formed from them). -/
 theorem top_fit (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.DecodeValue.entry m a)
     {j : Nat} {t : SlotRef} {sc : Nat} {st' : DState} (h : CallSite.DecodeChild.TopCall m a j t sc st') :
-    (t.p < 2 ^ 64 ∧ t.b < 2 ^ 64 ∧ t.form < 2 ^ 64 ∧ sc < 2 ^ 64) ∧ (st'.pos < 2 ^ 64 ∧ st'.next < 2 ^ 64) := by
-  obtain ⟨hco0, hN, hE, hDB⟩ := callOk_of_entry m a he []
+    (t.b < 2 ^ 64 ∧ t.form < 2 ^ 64 ∧ sc < 2 ^ 64) ∧ st'.pos < 2 ^ 64 ∧
+      ((Contract.DecodeValue.writes m a = true ∨ (nodeRec (Contract.DecodeValue.D m a) j).sszSize = 0) →
+        t.p < 2 ^ 64 ∧ st'.next < 2 ^ 64) := by
+  obtain ⟨hco0, hN, hE⟩ := callOk_of_entry m a he []
   have hco0' : CallOk (Contract.DecodeValue.D m a) (Contract.DecodeValue.endAddr m a) (Contract.DecodeValue.pos m a)
       (CallSite.DecodeChild.childFuel (Contract.DecodeValue.D m a) + 1) (Contract.DecodeValue.nodeIndex m a)
       (Contract.DecodeValue.slotRef m a) (Contract.DecodeValue.scope m a)
@@ -1211,30 +1216,32 @@ theorem top_fit (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.Deco
   have hsc : sc < 2 ^ 64 := by
     rcases hco.1.2.2.2.2 with h1 | h1
     · omega
-    · have := hDB.1 j _ (node_of_lt hj); omega
+    · rw [h1]; exact ssz_lt _ _
   have tp : (Contract.DecodeValue.slotRef m a).p < 2 ^ 64 := u64At_lt _ _
   have tb : (Contract.DecodeValue.slotRef m a).b < 2 ^ 64 := u64At_lt _ _
   have tn : Contract.DecodeValue.next m a < 2 ^ 64 := u64At_lt _ _
   -- the child's own bounds: `MB` (measure mode) or `AccOk` (write mode)
-  have G1 : (nodeRec (Contract.DecodeValue.D m a) j).sszSize ≠ 0 → t.p < 2 ^ 64 := by
-    intro hs
+  have G1 : Contract.DecodeValue.writes m a = true →
+      (nodeRec (Contract.DecodeValue.D m a) j).sszSize ≠ 0 → t.p < 2 ^ 64 := by
+    intro hw hs
     have hpl : t.form = formPlace := by
       rcases hco.1.1.2.1 with h1 | ⟨h1, _⟩
       · exact h1
       · exact absurd h1 hs
-    cases hw : Contract.DecodeValue.writes m a with
-    | false =>
-      have hmb := (CallSite.DecodeChild.top_mok he hw h).2
-      unfold MB at hmb
-      rw [if_pos hs] at hmb
-      omega
-    | true =>
-      obtain ⟨_, _, _, _, v, N, hN64, _, _, hstep⟩ := write_inside_entry m a he hw
-      obtain ⟨_, _, _, hin, _⟩ := CallSite.DecodeRel.call_acc hN hE hstep h
-      have h1 := MerkleWalkBounds.node_mem_pos _ hN j _ (node_of_lt hj) hs
-      unfold inPlaceOf at hin
-      rw [if_pos hpl, if_pos hs] at hin
-      omega
+    obtain ⟨_, _, _, _, v, N, hN64, _, _, hstep⟩ := write_inside_entry m a he hw
+    obtain ⟨_, _, _, hin, _⟩ := CallSite.DecodeRel.call_acc hN hE hstep h
+    have h1 := MerkleWalkBounds.node_mem_pos _ hN j _ (node_of_lt hj) hs
+    unfold inPlaceOf at hin
+    rw [if_pos hpl, if_pos hs] at hin
+    omega
+  -- a child of a fixed-size type: only write mode is left
+  have W1 : ∀ {q : Prop}, (nodeRec (Contract.DecodeValue.D m a) j).sszSize ≠ 0 →
+      (Contract.DecodeValue.writes m a = true → q) →
+      (Contract.DecodeValue.writes m a = true ∨ (nodeRec (Contract.DecodeValue.D m a) j).sszSize = 0) → q := by
+    intro q hs hq hor
+    rcases hor with hw | h0
+    · exact hq hw
+    · exact absurd h0 hs
   have G2 : (nodeRec (Contract.DecodeValue.D m a) j).sszSize = 0 →
       (nodeRec (Contract.DecodeValue.D m a) (Contract.DecodeValue.nodeIndex m a)).sszSize = 0 →
       t.p < 2 ^ 64 ∧ (t.form = formPlace → st'.next < 2 ^ 64) := by
@@ -1276,10 +1283,10 @@ theorem top_fit (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.Deco
     have hnx := fixed_next hN hE _ _ _ hes _ _
       (fun l hl s0 hs0 => CallSite.DecodeRel.call_ok hN hE hco0' (CallSite.DecodeRel.DecCall.vec hpl hs hk hv hsc' l hl s0 hs0))
       k (by omega) _ hpre
-    refine ⟨⟨G1 hes, tb, hform _ (Or.inl rfl), hsc⟩, hpos, ?_⟩
+    refine ⟨⟨tb, hform _ (Or.inl rfl), hsc⟩, hpos, W1 hes (fun hw => ⟨G1 hw hes, ?_⟩)⟩
     rw [hnx]; exact tn
   | contPart hpl hs hk =>
-    exact ⟨⟨tn, tn, hform _ (Or.inr rfl), hsc⟩, hpos, tn⟩
+    exact ⟨⟨tn, hform _ (Or.inr rfl), hsc⟩, hpos, fun _ => ⟨tn, tn⟩⟩
   | fixedField v st0 hF k hkl hfv _ hpre =>
     have hi := hco0.1.1.1
     have hwf := hco0.1.1.2.2.1
@@ -1295,12 +1302,14 @@ theorem top_fit (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.Deco
       (fun l hl hv s0 hs0 => CallSite.DecodeRel.call_ok hN hE hco0' (CallSite.DecodeRel.DecCall.fixedField v st0 hF l hl hv s0 hs0))
       k (by omega) _ hpre
     obtain ⟨_, hvp, hc⟩ := hF
-    have hnx : st0.next < 2 ^ 64 := by
+    have hnx : Contract.DecodeValue.writes m a = true → st0.next < 2 ^ 64 := by
+      intro hw
       rcases hc with ⟨hpl, rfl⟩ | ⟨_, _, rfl⟩
-      · have := nest_fit m a he hpl; exact this
+      · have := nest_fit m a he hpl (Or.inl hw); exact this
       · exact tn
-    refine ⟨⟨G1 (hfix k hkl hfv), by rw [hvp]; exact tp, hform _ (Or.inl rfl), hsc⟩, hpos, ?_⟩
-    rw [hp1.1]; exact hnx
+    refine ⟨⟨by rw [hvp]; exact tp, hform _ (Or.inl rfl), hsc⟩, hpos,
+      W1 (hfix k hkl hfv) (fun hw => ⟨G1 hw (hfix k hkl hfv), ?_⟩)⟩
+    rw [hp1.1]; exact hnx hw
   | varField v st0 st1 hF hpass f0 rest hfl hfirst hchk k hkl _ hpre =>
     have hi := hco0.1.1.1
     have hwf := hco0.1.1.2.2.1
@@ -1317,7 +1326,7 @@ theorem top_fit (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.Deco
         (varSpans m st0.pos (Contract.DecodeValue.scope m a) (f0 :: rest))[k].1.node).sszSize = 0 := by
       rw [varSpans_fst m _ _ _ k hkl]; exact hk0
     have hg := G2 hj0 hi0
-    exact ⟨⟨hg.1, by rw [hF.2.1]; exact tp, hform _ (Or.inl rfl), hsc⟩, hpos, hg.2 rfl⟩
+    exact ⟨⟨by rw [hF.2.1]; exact tp, hform _ (Or.inl rfl), hsc⟩, hpos, fun _ => ⟨hg.1, hg.2 rfl⟩⟩
   | elemFixed r b st0 hP hk1 hk2 hk3 hes hsc0 hdiv hlen k hkl _ hpre =>
     obtain ⟨hs0, hn0⟩ := part_next hN hco0' hP hk1 hk2 hk3
     have hnx := fixed_next hN hE _ _ _ hes _ _
@@ -1327,45 +1336,27 @@ theorem top_fit (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.Deco
       rcases hP with ⟨_, _, _, rfl, _⟩ | ⟨_, _, _, rfl, _⟩
       · exact tp
       · exact tb
-    refine ⟨⟨G1 hes, hb, hform _ (Or.inl rfl), hsc⟩, hpos, ?_⟩
+    refine ⟨⟨hb, hform _ (Or.inl rfl), hsc⟩, hpos, W1 hes (fun hw => ⟨G1 hw hes, ?_⟩)⟩
     rw [hnx]
-    cases hw : Contract.DecodeValue.writes m a with
-    | false =>
-      have hmb := (mok_of_entry m a he hw []).1.2
-      unfold MB at hmb
-      rw [if_neg (by omega)] at hmb
-      have hsc32 : Contract.DecodeValue.scope m a < 2 ^ 32 := by
-        rcases hco0.1.2.2.2.2 with h1 | h1
-        · exact h1
-        · exact absurd (h1.trans hs0) hsc0
-      have hmul := (DecodeBounds2.mul_nowrap _ hN _ _ (node_of_lt hco.1.1.1) hes _ hsc32).2
-      show st0.next + roundUp8 (_ * _) < 2 ^ 64
-      by_cases hpl : (Contract.DecodeValue.slotRef m a).form = formPlace
-      · rw [if_pos hpl] at hmb hn0
-        dsimp only at hmb hn0
-        omega
-      · rw [if_neg hpl] at hmb hn0
-        omega
-    | true =>
-      obtain ⟨hvf, r1, hr1, h64, _⟩ := write_inside_entry m a he hw
-      have hcf : CallSite.DecodeChild.childFuel (Contract.DecodeValue.D m a) =
-          4 * (Contract.DecodeValue.D m a).nodesCount + 7 := by
-        have := CallSite.DecodeChild.valueFuel_eq (Contract.DecodeValue.D m a); omega
-      rw [← hcf, decWalk_succ, CallSite.DecodeRel.step_part hP,
-        CallSite.DecodeRel.part_elems _ hk1 hk2 hk3] at hr1
-      unfold decElems at hr1
-      dsimp only at hr1
-      rw [if_pos hes, if_neg hsc0, if_neg (by simp [hdiv]), if_neg (Nat.not_lt.mpr hlen)] at hr1
-      obtain ⟨r0, hr0, _, hrn⟩ := finish_inv _ _ _ hr1
-      have h2 := fixed_next hN hE _ _ _ hes _ _
-        (fun l hl s0 hs0 => CallSite.DecodeRel.call_ok hN hE hco0'
-      (CallSite.DecodeRel.DecCall.elemFixed r b st0 hP hk1 hk2 hk3 hes hsc0 hdiv hlen l hl s0 hs0)) _ (Nat.le_refl _) r0 hr0
-      have h3 : r0.next = (CallSite.DecodeRel.elemStart _ _ r b _ st0).next := h2
-      rw [← h3, ← hrn]; exact h64
+    obtain ⟨hvf, r1, hr1, h64, _⟩ := write_inside_entry m a he hw
+    have hcf : CallSite.DecodeChild.childFuel (Contract.DecodeValue.D m a) =
+        4 * (Contract.DecodeValue.D m a).nodesCount + 7 := by
+      have := CallSite.DecodeChild.valueFuel_eq (Contract.DecodeValue.D m a); omega
+    rw [← hcf, decWalk_succ, CallSite.DecodeRel.step_part hP,
+      CallSite.DecodeRel.part_elems _ hk1 hk2 hk3] at hr1
+    unfold decElems at hr1
+    dsimp only at hr1
+    rw [if_pos hes, if_neg hsc0, if_neg (by simp [hdiv]), if_neg (Nat.not_lt.mpr hlen)] at hr1
+    obtain ⟨r0, hr0, _, hrn⟩ := finish_inv _ _ _ hr1
+    have h2 := fixed_next hN hE _ _ _ hes _ _
+      (fun l hl s0 hs0 => CallSite.DecodeRel.call_ok hN hE hco0'
+    (CallSite.DecodeRel.DecCall.elemFixed r b st0 hP hk1 hk2 hk3 hes hsc0 hdiv hlen l hl s0 hs0)) _ (Nat.le_refl _) r0 hr0
+    have h3 : r0.next = (CallSite.DecodeRel.elemStart _ _ r b _ st0).next := h2
+    rw [← h3, ← hrn]; exact h64
   | elemNested r b st0 hP hk1 hk2 hk3 hes hne count htab hchk k hkl _ hpre =>
     have hs0 := (part_next hN hco0' hP hk1 hk2 hk3).1
     have := G2 hes hs0
-    exact ⟨⟨this.1, this.1, hform _ (Or.inr rfl), hsc⟩, hpos, this.1⟩
+    exact ⟨⟨this.1, hform _ (Or.inr rfl), hsc⟩, hpos, fun _ => ⟨this.1, this.1⟩⟩
 
 end
 

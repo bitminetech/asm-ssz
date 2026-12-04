@@ -105,18 +105,18 @@ end RunP
 /-! ## Label outcomes with per-state runs -/
 
 def OutcomeP (C : Call) (N : Nat) (R : Regs) (M : Memory → Prop) (v : Except Nat DState) (k : Nat) : Prop :=
-  (∀ st, v = .ok st → RunP C N R M 0xc12 (viewOk C) (fun mem => Frm C mem ∧ Cur C st mem) k) ∧
-  (∀ c, v = .error c → c < 2 ^ 64 ∧ RunP C N R M 0xc6e (viewErr C c) (Frm C) k)
+  (∀ st, v = .ok st → RunP C N R M 0x18a2 (viewOk C) (fun mem => Frm C mem ∧ Cur C st mem) k) ∧
+  (∀ c, v = .error c → c < 2 ^ 64 ∧ RunP C N R M 0x18fe (viewErr C c) (Frm C) k)
 
 theorem OutcomeP.ofC {C : Call} {N : Nat} {R : Regs} {M : Memory → Prop} {v : Except Nat DState} {k : Nat}
     (h : Outcome C N R M v k) : OutcomeP C N R M v k :=
   ⟨fun st hs => RunP.ofC (h.1 st hs), fun c hc => ⟨(h.2 c hc).1, RunP.ofC (h.2 c hc).2⟩⟩
 
 def Out20P (C : Call) (k : Nat) : Prop :=
-  OutcomeP C 0x5dc (V20 C) (fun mem => Frm C mem ∧ Cur C (st0 C) mem) (vec20 C) k
+  OutcomeP C 0x1260 (V20 C) (fun mem => Frm C mem ∧ Cur C (st0 C) mem) (vec20 C) k
 
 def Out30P (C : Call) (k : Nat) : Prop :=
-  OutcomeP C 0x624 (V30 C) (fun mem => Frm C mem ∧ Cur C (stA C) mem)
+  OutcomeP C 0x12a8 (V30 C) (fun mem => Frm C mem ∧ Cur C (stA C) mem)
     (decPart (D C.m C.a) C.m (childOf C) (nodeIndex C.m C.a) (nd C) (rA C) (bA C) (scope C.m C.a)
       (endAddr C.m C.a) (stA C)) k
 

@@ -1,4 +1,5 @@
 import SszProofs.Reference.DecodeComposesContainer
+import SszProofs.Reference.EncodeComposesSize
 
 /-!
 `DecodeComposes`: the images of a variable-size value from its part (a nested or top
@@ -16,29 +17,8 @@ header and its `PartRef`. -/
 theorem var_vf24 (hN : MerkleSeq.AllValid D) (i : Nat) (n : TypeNode) (hn : D.node? i = some n)
     (hs : n.sszSize = 0)
     (hk : n.kind = kindByteList ∨ n.kind = kindBitList ∨ n.kind = kindVector ∨ n.kind = kindList) :
-    n.valueFixed = 24 := by
-  obtain ⟨n', info, hn', hi, hs', _, _, hvf, _⟩ := hN i (MerkleReaders.node_lt hn)
-  rw [hn] at hn'; cases hn'
-  have hi' : Builder.info D (D.nodesCount + 1) i = some info := hi
-  rw [info_succ D _ i n hn] at hi'
-  rw [hvf]
-  rcases hk with hk | hk | hk | hk
-  · rw [if_neg (by rw [hk]; decide), if_neg (by rw [hk]; decide), if_neg (by rw [hk]; decide), if_pos hk] at hi'
-    cases hi'; rfl
-  · rw [if_neg (by rw [hk]; decide), if_neg (by rw [hk]; decide), if_neg (by rw [hk]; decide),
-      if_neg (by rw [hk]; decide), if_neg (by rw [hk]; decide), if_pos hk] at hi'
-    cases hi'; rfl
-  all_goals
-    obtain ⟨k1, k2, k3, k4, k5, k6⟩ := ChildBuild.kind_ne_basic (k := n.kind) (by omega)
-    rw [if_neg k1, if_neg k2, if_neg k3, if_neg k4, if_neg k5, if_neg k6, if_pos (by omega)] at hi'
-    simp only [bind, Option.bind_eq_some_iff] at hi'
-    obtain ⟨en, _, x, _, hx⟩ := hi'
-    split at hx
-    · cases hx
-      simp only [Builder.finish] at hs' ⊢
-      rw [← hs']
-      simp [hs]
-    · cases hx; rfl
+    n.valueFixed = 24 :=
+  Ssz.Proofs.Reference.EncodeComposes.var_vf24 hN i n hn hs hk
 
 theorem imgP_of_imgV (i : Nat) (n : TypeNode) (hn : D.node? i = some n) (hk : n.kind = kindContainer)
     (hs : n.sszSize = 0) (v : Value) (img : Image) (h : ImgV D i v img) : ImgP D i v (img, 1) := by

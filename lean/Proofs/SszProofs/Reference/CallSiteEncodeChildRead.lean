@@ -1,10 +1,9 @@
 import SszProofs.Reference.CallSiteEncodeChildKids
 
 /-!
-Call-site lemmas, part 7g: the children of a value that a reader reads and EthLib
-encodes. For each parent read that leads to recursive calls, each child is read one
-level of fuel down, its EthLib type is the parent's element or field type, and EthLib
-encodes it (the parent's encoding is built from the children's encodings):
+Call-site lemmas, part 7g: the children of a value that a reader reads. For each
+parent read that leads to recursive calls, each child is read one level of fuel down
+and its EthLib type is the parent's element or field type:
 - `fixed_vector_kids`: the elements of a fixed-size vector in place;
 - `fixed_container_kids`: the fields of a fixed-size container in place;
 - `part_elem_kids`: the elements of a list or vector in a part, in place or nested;
@@ -23,12 +22,11 @@ open Crypto.Baseline Ssz.Layout Ssz.Reference Ssz.Proofs.Reference.MerkleSeq Ssz
 section
 variable {D : Descriptor} {m : Memory}
 
-theorem fixed_vector_kids {r g i p : Nat} {n : TypeNode} {x : Value} {d : Desc} {bytes : ByteArray}
+theorem fixed_vector_kids {r g i p : Nat} {n : TypeNode} {x : Value} {d : Desc}
     (hn : D.node? i = some n) (hk : n.kind = kindVector)
-    (hr : readFixed D m (r + 1) i p = some x) (hd : D.desc (g + 1) i = some d)
-    (hser : EthLib.Serialization.Ssz.serialize d x = .ok bytes) :
-    ∀ k, k < n.length → ∃ y ed cb, readFixed D m r n.element (p + k * (nodeRec D n.element).memSize) = some y ∧
-      D.desc g n.element = some ed ∧ EthLib.Serialization.Ssz.serialize ed y = .ok cb := by
+    (hr : readFixed D m (r + 1) i p = some x) (hd : D.desc (g + 1) i = some d) :
+    ∀ k, k < n.length → ∃ y ed, readFixed D m r n.element (p + k * (nodeRec D n.element).memSize) = some y ∧
+      D.desc g n.element = some ed := by
   intro k hkl
   obtain ⟨kb, ku, kbv, kbl, kbt, kbtl⟩ := ChildBuild.kind_ne_basic (Or.inl hk)
   rw [readFixed_succ D m r i p n hn] at hr
@@ -42,21 +40,17 @@ theorem fixed_vector_kids {r g i p : Nat} {n : TypeNode} {x : Value} {d : Desc} 
   rw [desc_succ D g i n hn, if_neg ku, if_neg kb, if_neg kbv, if_neg kbl, if_neg kbt, if_neg kbtl, if_pos hk,
     Option.map_eq_some_iff] at hd
   obtain ⟨ed, hed, rfl⟩ := hd
-  obtain ⟨parts, hpe, _⟩ := EncodeComposes.ser_vector _ _ _ _ hser
-  obtain ⟨hpl, hpget⟩ := EncodeComposes.serializeEach_inv _ _ _ hpe
   obtain ⟨hvl, hvget⟩ := option_mapM_spec _ _ vs hvs
   simp only [List.length_range] at hvl
   have hrk := hvget k (by simpa using hkl) (by omega)
   simp only [List.getElem_range] at hrk
-  exact ⟨vs[k], ed, parts[k], by rw [EncodeComposes.nodeRec_of hen]; exact hrk, hed, hpget k (by omega) (by omega)⟩
+  exact ⟨vs[k], ed, by rw [EncodeComposes.nodeRec_of hen]; exact hrk, hed⟩
 
-theorem fixed_container_kids {r g i p : Nat} {n : TypeNode} {x : Value} {d : Desc} {bytes : ByteArray}
+theorem fixed_container_kids {r g i p : Nat} {n : TypeNode} {x : Value} {d : Desc}
     (hn : D.node? i = some n) (hk : n.kind = kindContainer)
-    (hr : readFixed D m (r + 1) i p = some x) (hd : D.desc (g + 1) i = some d)
-    (hser : EthLib.Serialization.Ssz.serialize d x = .ok bytes) :
-    ∃ fs, D.fieldsOf n = some fs ∧ ∀ k (h : k < fs.length), ∃ y dk cb,
-      readFixed D m r fs[k].node (p + fs[k].memOffset) = some y ∧ D.desc g fs[k].node = some dk ∧
-        EthLib.Serialization.Ssz.serialize dk y = .ok cb := by
+    (hr : readFixed D m (r + 1) i p = some x) (hd : D.desc (g + 1) i = some d) :
+    ∃ fs, D.fieldsOf n = some fs ∧ ∀ k (h : k < fs.length), ∃ y dk,
+      readFixed D m r fs[k].node (p + fs[k].memOffset) = some y ∧ D.desc g fs[k].node = some dk := by
   obtain ⟨kb, ku, kbv, kbl, kbt, kbtl⟩ := ChildBuild.kind_ne_basic (Or.inr (Or.inr hk))
   have kv : n.kind ≠ kindVector := by rw [hk]; decide
   have kl : n.kind ≠ kindList := by rw [hk]; decide
@@ -71,18 +65,14 @@ theorem fixed_container_kids {r g i p : Nat} {n : TypeNode} {x : Value} {d : Des
   rw [desc_succ D g i n hn, if_neg ku, if_neg kb, if_neg kbv, if_neg kbl, if_neg kbt, if_neg kbtl, if_neg kv,
     if_neg kl, if_pos hk, hfs, Option.bind_some, Option.map_eq_some_iff] at hd
   obtain ⟨ds, hds, rfl⟩ := hd
-  obtain ⟨parts, hpf, _⟩ := EncodeComposes.ser_container _ _ _ _ hser
-  obtain ⟨hpl, hdl, hpget⟩ := EncodeComposes.serializeFields_inv _ _ _ hpf
   obtain ⟨hvl, hvget⟩ := option_mapM_spec _ _ vs hvs
   obtain ⟨hdl', hdget⟩ := option_mapM_spec _ _ ds hds
-  refine ⟨fs, rfl, fun k h => ⟨vs[k]'(by omega), ds[k]'(by omega), parts[k]'(by omega), hvget k h _, hdget k h _,
-    hpget k (by omega) (by omega) (by omega)⟩⟩
+  exact ⟨fs, rfl, fun k h => ⟨vs[k]'(by omega), ds[k]'(by omega), hvget k h _, hdget k h _⟩⟩
 
-theorem part_elem_kids {r g i a cap cnt : Nat} {n : TypeNode} {x : Value} {d : Desc} {bytes : ByteArray}
+theorem part_elem_kids {r g i a cap cnt : Nat} {n : TypeNode} {x : Value} {d : Desc}
     (hn : D.node? i = some n) (hk : n.kind = kindList ∨ n.kind = kindVector)
-    (hr : readPart D m (r + 1) i a cap cnt = some x) (hd : D.desc (g + 1) i = some d)
-    (hser : EthLib.Serialization.Ssz.serialize d x = .ok bytes) :
-    ∃ ed, D.desc g n.element = some ed ∧ ∀ k, k < cnt → ∃ y cb, EthLib.Serialization.Ssz.serialize ed y = .ok cb ∧
+    (hr : readPart D m (r + 1) i a cap cnt = some x) (hd : D.desc (g + 1) i = some d) :
+    ∃ ed, D.desc g n.element = some ed ∧ ∀ k, k < cnt → ∃ y,
       ((nodeRec D n.element).sszSize ≠ 0 →
         readFixed D m r n.element (a + k * (nodeRec D n.element).memSize) = some y) ∧
       ((nodeRec D n.element).sszSize = 0 → ∃ r', r' < r ∧
@@ -102,16 +92,6 @@ theorem part_elem_kids {r g i a cap cnt : Nat} {n : TypeNode} {x : Value} {d : D
       obtain ⟨ed, hed, rfl⟩ := hd
       exact ⟨ed, hed, Or.inr rfl⟩
   obtain ⟨ed, hed, hdk⟩ := hdd
-  have hsq : ∀ vs : List Value, EthLib.Serialization.Ssz.serialize d (.seq vs) = .ok bytes →
-      ∃ parts : List ByteArray, parts.length = vs.length ∧ ∀ k (h₁ : k < vs.length) (h₂ : k < parts.length),
-        EthLib.Serialization.Ssz.serialize ed vs[k] = .ok parts[k] := by
-    intro vs h
-    have : ∃ parts, serializeEach ed vs = .ok parts := by
-      rcases hdk with rfl | rfl
-      · obtain ⟨parts, hp, _⟩ := EncodeComposes.ser_list _ _ _ _ h; exact ⟨parts, hp⟩
-      · obtain ⟨parts, hp, _⟩ := EncodeComposes.ser_vector _ _ _ _ h; exact ⟨parts, hp⟩
-    obtain ⟨parts, hp⟩ := this
-    exact ⟨parts, EncodeComposes.serializeEach_inv _ _ _ hp⟩
   refine ⟨ed, hed, ?_⟩
   intro k hkc
   cases hen : D.node? n.element with
@@ -130,27 +110,23 @@ theorem part_elem_kids {r g i a cap cnt : Nat} {n : TypeNode} {x : Value} {d : D
     obtain ⟨vs, hvs, rfl⟩ := hr
     obtain ⟨hvl, hvget⟩ := option_mapM_spec _ _ vs hvs
     simp only [List.length_range] at hvl
-    obtain ⟨parts, hpl, hpget⟩ := hsq vs hser
     have hrk := hvget k (by simpa using hkc) (by omega)
     simp only [List.getElem_range] at hrk
-    exact ⟨vs[k], parts[k]'(by omega), hpget k (by omega) (by omega), fun _ => hrk, fun h0 => absurd h0 hes⟩
+    exact ⟨vs[k], fun _ => hrk, fun h0 => absurd h0 hes⟩
   · rename_i hes
     rw [Option.map_eq_some_iff] at hr
     obtain ⟨vs, hvs, rfl⟩ := hr
     obtain ⟨hvl, hget⟩ := seq_get D m cnt r n.element a cap vs hvs
-    obtain ⟨parts, hpl, hpget⟩ := hsq vs hser
     obtain ⟨r', hr', cap', hy⟩ := hget k (by omega)
     obtain ⟨r'', n', hr'', hn', _, _, hvf, _, hvar⟩ := ChildRead.nested_facts D m _ _ _ _ _ _ hy
     rw [hen] at hn'; cases hn'
-    exact ⟨vs[k], parts[k]'(by omega), hpget k (by omega) (by omega), fun h0 => absurd (by omega) h0,
-      fun _ => ⟨r'', by omega, hvar, hvf⟩⟩
+    exact ⟨vs[k], fun h0 => absurd (by omega) h0, fun _ => ⟨r'', by omega, hvar, hvf⟩⟩
 
-theorem var_field_kids {r g i v s : Nat} {n : TypeNode} {x : Value} {d : Desc} {bytes : ByteArray}
+theorem var_field_kids {r g i v s : Nat} {n : TypeNode} {x : Value} {d : Desc}
     (hn : D.node? i = some n) (hco : n.kind = kindContainer)
-    (hr : readVar D m (r + 1) i v s = some x) (hd : D.desc (g + 1) i = some d)
-    (hser : EthLib.Serialization.Ssz.serialize d x = .ok bytes) (hfit : v + s < 2 ^ 64) :
-    ∃ fs, D.fieldsOf n = some fs ∧ ∀ k (h : k < fs.length), ∃ y dk cb,
-      D.desc g fs[k].node = some dk ∧ EthLib.Serialization.Ssz.serialize dk y = .ok cb ∧
+    (hr : readVar D m (r + 1) i v s = some x) (hd : D.desc (g + 1) i = some d) (hfit : v + s < 2 ^ 64) :
+    ∃ fs, D.fieldsOf n = some fs ∧ ∀ k (h : k < fs.length), ∃ y dk,
+      D.desc g fs[k].node = some dk ∧
       ((nodeRec D fs[k].node).sszSize ≠ 0 → readFixed D m r fs[k].node (v + fs[k].memOffset) = some y) ∧
       ((nodeRec D fs[k].node).sszSize = 0 → ∃ cap, cap ≤ 2 ^ 64 - (v + partOffset m (v + fs[k].memOffset)) ∧
         readPart D m r fs[k].node (v + partOffset m (v + fs[k].memOffset)) cap (partCount m (v + fs[k].memOffset)) =
@@ -167,16 +143,13 @@ theorem var_field_kids {r g i v s : Nat} {n : TypeNode} {x : Value} {d : Desc} {
   rw [desc_succ D g i n hn, if_neg ku, if_neg kb, if_neg kbv, if_neg kbl, if_neg kbt, if_neg kbtl, if_neg kv,
     if_neg kl, if_pos hco, hfs, Option.bind_some, Option.map_eq_some_iff] at hd
   obtain ⟨ds, hds, rfl⟩ := hd
-  obtain ⟨parts, hpf, _⟩ := EncodeComposes.ser_container _ _ _ _ hser
-  obtain ⟨hpl, hdl, hpget⟩ := EncodeComposes.serializeFields_inv _ _ _ hpf
   obtain ⟨hvl, hvget⟩ := option_mapM_spec _ _ vs hvs
   obtain ⟨hdl', hdget⟩ := option_mapM_spec _ _ ds hds
   simp only [List.length_zip, List.length_range, Nat.min_self] at hvl
   refine ⟨fs, hfs, fun k hkf => ?_⟩
   have hG := hvget k (by simp; omega) (by omega)
   simp only [List.getElem_zip, List.getElem_range] at hG
-  refine ⟨vs[k]'(by omega), ds[k]'(by omega), parts[k]'(by omega), hdget k hkf _,
-    hpget k (by omega) (by omega) (by omega), ?_⟩
+  refine ⟨vs[k]'(by omega), ds[k]'(by omega), hdget k hkf _, ?_⟩
   cases hc : D.node? fs[k].node with
   | none => rw [hc] at hG; cases hG
   | some c =>

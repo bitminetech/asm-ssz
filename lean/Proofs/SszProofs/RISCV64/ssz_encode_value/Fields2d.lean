@@ -28,8 +28,8 @@ include IH hBl hBb href hb
 
 /-- A variable field of pass 2. -/
 theorem iterP2var {n : Nat} (hn : (fsOf C).length = n) {k : Nat} (hk : k < (fsOf C).length) (hv : fieldVariable (fld C k) = true) :
-    RunG C 0x1d0 (viewP1 C v n k) (fun e m' => Inv C e m' (P2 C v k) (holes2 C k))
-      0x1d0 (viewP1 C v n (k + 1)) (fun e m' => Inv C e m' (P2 C v (k + 1)) (holes2 C (k + 1)))
+    RunG C 0xe2a (viewP1 C v n k) (fun e m' => Inv C e m' (P2 C v k) (holes2 C k))
+      0xe2a (viewP1 C v n (k + 1)) (fun e m' => Inv C e m' (P2 C v (k + 1)) (holes2 C (k + 1)))
       (step2 C v k (writes C.m C.a)) := by
   subst hn
   have sp := span_ge
@@ -57,18 +57,18 @@ theorem iterP2var {n : Nat} (hn : (fsOf C).length = n) {k : Nat} (hk : k < (fsOf
       subst this; exact absurd ⟨h2, h3⟩ hn
   have hholes : ∀ i, (fld C k).sszOffset ≤ i → i < (fld C k).sszOffset + 4 → holes2 C k i :=
     fun i h1 h2 => ⟨k, le_refl _, hk, hv, h1, h2⟩
-  have L1 := (pre.trans (G.brF at_1e4 (by omega) (by decide)
+  have L1 := (pre.trans (G.brF at_1ee (by omega) (by decide)
       (vx := fun _ _ => ofN ((fld C k).flags % 2)) (vy := fun _ _ => 0) (fun _ _ _ => by simp [viewP1a, upd])
       (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
       (fun _ _ _ => by simp only [Branch.taken, beq_eq_false_iff_ne, hf1]; decide))).trans
-    (G.ldp at_1e8 (by omega) (by decide) (by decide) (vb := ofN C.a.ctx) (x := C.a.ctx + 16) (N' := 0x1ec)
+    (G.ldp at_202 (by omega) (by decide) (by decide) (vb := ofN C.a.ctx) (x := C.a.ctx + 16) (N' := 0xe56)
       (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
       (by addrEq) (by have := ctx_facts href; omega) (by have := ctx_facts href; omega)
       (ctx_pub href (k := 16) (by omega)) Inv.any)
   cases hw : writes C.m C.a
   · -- measure mode: no offset
     rw [hw] at hwv
-    have S := (RunG.mono (L1.trans (G.brT at_1ec (by omega) (by decide) (T := 0x21a)
+    have S := (RunG.mono (L1.trans (G.brT at_206 (by omega) (by decide) (T := 0xe7c)
         (vx := fun _ _ => ofN (ctxWrite C.m C.a.ctx)) (vy := fun _ _ => 0) (fun _ _ _ => by simp [upd]; rfl)
         (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
         (fun _ _ _ => by simp [hwv, Branch.taken]) (by decide)))
@@ -87,7 +87,7 @@ theorem iterP2var {n : Nat} (hn : (fsOf C).length = n) {k : Nat} (hk : k < (fsOf
       obtain ⟨h8, hf, ho, hoa, hnf, hfa, hff⟩ := desc_layout href
       have := fieldAddr_k C k
       unfold Descriptor.fieldAddr fieldStride D at *; simp only [descriptorAt] at *; constructor <;> omega
-    have L2 := ((L1.trans (G.brF at_1ec (by omega) (by decide)
+    have L2 := ((L1.trans (G.brF at_206 (by omega) (by decide)
         (vx := fun _ _ => ofN (ctxWrite C.m C.a.ctx)) (vy := fun _ _ => 0) (fun _ _ _ => by simp [upd]; rfl)
         (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
         (fun _ _ _ => by simp [hwv, Branch.taken]))).trans
@@ -96,16 +96,16 @@ theorem iterP2var {n : Nat} (hn : (fsOf C).length = n) {k : Nat} (hk : k < (fsOf
         (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
         (fun _ _ _ => cur_al href) (fun e m' g => by rw [add0]; exact g.canRCur)
         (fun e m' g mem I => by rw [add0]; exact I.cur64 g) (fun e m' g => by rw [add0]; exact g.qCurR))).trans
-      (G.sub at_1f4 (by omega) (by decide) (by decide) (N' := 0x1f8)
+      (G.sub at_1f4 (by omega) (by decide) (by decide) (N' := 0xe5a)
         (vx := fun _ _ => ofN (out C.m C.a + (P2 C v k).size)) (vy := fun _ _ => ofN (out C.m C.a))
         (val := fun _ _ => ofN (P2 C v k).size)
         (fun _ _ _ => by simp [upd]) (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
         (fun _ _ _ => ofN_sub_add _ _))
-    have L3 := ((L2.trans (G.ldp at_1f8 (by omega) (by decide) (by decide) (vb := ofN (fa0 C + 32 * k))
+    have L3 := ((L2.trans (G.ldp at_20a (by omega) (by decide) (by decide) (vb := ofN (fa0 C + 32 * k))
         (x := fa0 C + 32 * k + 16)
         (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply])
         (by addrEq) (by omega) (by omega) hpub16 Inv.any)).trans
-      (G.add at_1fc (by omega) (by decide) (by decide) (N' := 0x1fe)
+      (G.add at_20e (by omega) (by decide) (by decide) (N' := 0xe60)
         (vx := fun _ _ => ofN (u64At C.m (fa0 C + 32 * k + 16))) (vy := fun _ _ => ofN (out C.m C.a))
         (val := fun _ _ => ofN (out C.m C.a + (fld C k).sszOffset)) (fun _ _ _ => by simp [upd])
         (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)

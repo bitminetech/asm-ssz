@@ -36,13 +36,13 @@ def OkPath (s : State) : Prop := gOf s ≠ 0#64 ∧ depthOf s ≠ 0 ∧ cntOf s 
 argument registers, and the index, `offset` and `count` that it reads. -/
 def ownTraceOf (base sha S L B G R V g off cnt : BitVec 64) : List Event :=
   if g = 0#64 then
-    preTrace base S G ++ [plainEv base 8284 S, plainEv base 8288 S] ++ leaveTrace base 8304 (frameOf S) 224
+    preTrace base S G ++ [plainEv base 3580 S, plainEv base 3584 S] ++ leaveTrace base 3600 (frameOf S) 224
   else if Nat.log2 g.toNat = 0 then
-    preTrace base S G ++ depthTrace base S ++ [plainEv base 8292 S, plainEv base 8296 S] ++
-      leaveTrace base 8304 (frameOf S) 224
+    preTrace base S G ++ depthTrace base S ++ [plainEv base 3588 S, plainEv base 3592 S] ++
+      leaveTrace base 3600 (frameOf S) 224
   else if cnt ≠ BitVec.ofNat 64 (Nat.log2 g.toNat) then
-    preTrace base S G ++ depthTrace base S ++ countTrace base S B ++ [plainEv base 8300 S] ++
-      leaveTrace base 8304 (frameOf S) 224
+    preTrace base S G ++ depthTrace base S ++ countTrace base S B ++ [plainEv base 3596 S] ++
+      leaveTrace base 3600 (frameOf S) 224
   else
     preTrace base S G ++ depthTrace base S ++ countTrace base S B ++ setupTrace base S L B ++
       loopTrace base sha S B off g 0 cnt.toNat ++ finalTrace base S R V
@@ -69,8 +69,8 @@ def Outcome (s f : State) : Prop :=
 
 theorem pre_run (E : MEntry base sha s) :
     ∃ t, Seg base sha (s.readReg64 (x 30)) s t
-        (enterTrace base 7968 s.sp 224 ++ [oneEv base 7996 s.sp false (argG s + 0#64)]) ∧
-      Ctx base sha s (fun _ => False) t ∧ t.pc = base + BitVec.ofNat 64 8000 ∧ t.readReg64 (x 21) = gOf s ∧
+        (enterTrace base 3264 s.sp 224 ++ [oneEv base 3292 s.sp false (argG s + 0#64)]) ∧
+      Ctx base sha s (fun _ => False) t ∧ t.pc = base + BitVec.ofNat 64 3296 ∧ t.readReg64 (x 21) = gOf s ∧
       ∀ j : BitVec 5, j ≠ 21#5 → j ≠ 29#5 → t.readReg64 (.gpr j) = s.readReg64 (.gpr j) := by
   obtain ⟨seg0, c0, pc0, regs0⟩ := enter_start (ret := s.readReg64 (x 30)) (W := fun _ => False) E.frame
     E.linked E.running E.pc
@@ -85,13 +85,13 @@ theorem pre_run (E : MEntry base sha s) :
   · intro j h21 h29
     rw [r1.other j h21, regs0 j h29]
 
-/-- MOV X0, #code, B 8304, LEAVE and RET. -/
+/-- MOV X0, #code, B 3600, LEAVE and RET. -/
 theorem exit_b {t : State} {W : BitVec 64 → Prop} {o : Nat} {imm : BitVec 16} {off : BitVec 64}
     (E : MEntry base sha s) (c : Ctx base sha s W t) (pc : t.pc = base + BitVec.ofNat 64 o) (ho : Plain o)
     (ho4 : Plain (o + 4)) (code : instrAt o = some (.moveWide .W64 .MOVZ (x 0) imm 0))
-    (codeB : instrAt (o + 4) = some (.b off)) (hd : BitVec.ofNat 64 (o + 4) + off = BitVec.ofNat 64 8304) :
+    (codeB : instrAt (o + 4) = some (.b off)) (hd : BitVec.ofNat 64 (o + 4) + off = BitVec.ofNat 64 3600) :
     ∃ f, Walk base sha (s.readReg64 (x 30)) t f
-        ([plainEv base o s.sp, plainEv base (o + 4) s.sp] ++ leaveTrace base 8304 (frameOf s.sp) 224) ∧
+        ([plainEv base o s.sp, plainEv base (o + 4) s.sp] ++ leaveTrace base 3600 (frameOf s.sp) 224) ∧
       Done s f (imm.zeroExtend 64) W := by
   obtain ⟨u1, s1, k1, r1⟩ := step_movz (ret := s.readReg64 (x 30)) c pc ho code (by decide) (by decide)
   obtain ⟨u2, s2, k2, j2⟩ := step_b k1 r1.pc ho4 codeB hd
@@ -100,12 +100,12 @@ theorem exit_b {t : State} {W : BitVec 64 → Prop} {o : Nat} {imm : BitVec 16} 
   · rw [x0, x, j2.regs, r1.val]
   · intro p h1 h2; rw [mem]; exact k2.same p h1 h2
 
-/-- MOV X0, #code at 8300, LEAVE and RET. -/
+/-- MOV X0, #code at 3596, LEAVE and RET. -/
 theorem exit_fall {t : State} {W : BitVec 64 → Prop} {imm : BitVec 16}
-    (E : MEntry base sha s) (c : Ctx base sha s W t) (pc : t.pc = base + BitVec.ofNat 64 8300)
-    (code : instrAt 8300 = some (.moveWide .W64 .MOVZ (x 0) imm 0)) :
+    (E : MEntry base sha s) (c : Ctx base sha s W t) (pc : t.pc = base + BitVec.ofNat 64 3596)
+    (code : instrAt 3596 = some (.moveWide .W64 .MOVZ (x 0) imm 0)) :
     ∃ f, Walk base sha (s.readReg64 (x 30)) t f
-        ([plainEv base 8300 s.sp] ++ leaveTrace base 8304 (frameOf s.sp) 224) ∧
+        ([plainEv base 3596 s.sp] ++ leaveTrace base 3600 (frameOf s.sp) 224) ∧
       Done s f (imm.zeroExtend 64) W := by
   obtain ⟨u1, s1, k1, r1⟩ := step_movz (ret := s.readReg64 (x 30)) c pc (by decide) code (by decide) (by decide)
   obtain ⟨walk, sp, pcF, regs, x18, x0, mem⟩ := leave_end E.frame k1 r1.pc
@@ -123,14 +123,14 @@ def PathRun (base sha : BitVec 64) (s : State) (own : List Event) (calls : Nat) 
     evs.length = own.length + calls * 6264 ∧ P f
 
 theorem path_zero (E : MEntry base sha s) (hg : gOf s = 0#64) :
-    PathRun base sha s (preTrace base s.sp (argG s) ++ [plainEv base 8284 s.sp, plainEv base 8288 s.sp] ++
-      leaveTrace base 8304 (frameOf s.sp) 224) 0 (fun f => Done s f 24#64 (fun _ => False)) := by
+    PathRun base sha s (preTrace base s.sp (argG s) ++ [plainEv base 3580 s.sp, plainEv base 3584 s.sp] ++
+      leaveTrace base 3600 (frameOf s.sp) 224) 0 (fun f => Done s f 24#64 (fun _ => False)) := by
   obtain ⟨-, c1, -⟩ := check_code
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, f16, f17, -⟩ := final_code
   obtain ⟨t1, s1, k1, pc1, x21_1, -⟩ := pre_run E
-  obtain ⟨t2, s2, k2, j2⟩ := step_cbz_taken (d := 8284) k1 pc1 (by decide) c1 (by decide)
+  obtain ⟨t2, s2, k2, j2⟩ := step_cbz_taken (d := 3580) k1 pc1 (by decide) c1 (by decide)
     (by rw [x21_1]; exact hg)
-  obtain ⟨f, walk, done⟩ := exit_b (o := 8284) E k2 j2.pc (by decide) (by decide) f16 f17 (by decide)
+  obtain ⟨f, walk, done⟩ := exit_b (o := 3580) E k2 j2.pc (by decide) (by decide) f16 f17 (by decide)
   have w := (s1.trans s2).walk walk
   refine ⟨f, _, w, ?_, ?_, done⟩
   · simp only [preTrace, List.append_assoc, List.singleton_append, List.cons_append, List.nil_append]

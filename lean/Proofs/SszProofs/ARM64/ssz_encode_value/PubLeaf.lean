@@ -20,11 +20,11 @@ set_option maxHeartbeats 4000000
 
 /-- The events of the leaf path, after ENTER. -/
 def leafTr (base sp : BitVec 64) (a : Args) (src O : BitVec 64) (n : Nat) (wr : BitVec 64) : List Event :=
-  proTr base sp (BitVec.ofNat 64 a.node) (BitVec.ofNat 64 a.slot) ++
-    ([pev base 56 sp, aev base 80 sp false (BitVec.ofNat 64 a.node + 24#64),
-      pev base 84 sp, pev base 88 sp, pev base 92 sp] ++
-    ([pev base 96 sp, pev base 100 sp] ++
-    ([pev base 104 sp, pev base 108 sp] ++ copyTr base 112 sp (Kc a) (Xc a) src O n wr ++ [pev base 152 sp])))
+  proTr base sp (BitVec.ofNat 64 a.node) (BitVec.ofNat 64 a.slot) (BitVec.ofNat 64 a.cursor) ++
+    ([pev base 3696 sp, aev base 3720 sp false (BitVec.ofNat 64 a.node + 24#64),
+      pev base 3724 sp, pev base 3728 sp, pev base 3732 sp] ++
+    ([pev base 3736 sp, pev base 3740 sp] ++
+    ([pev base 3744 sp, pev base 3748 sp] ++ copyTr base 3752 sp (Kc a) (Xc a) src O n wr ++ [pev base 3792 sp])))
 
 section
 variable {e : Env} {m : Bytes} {a : Args}
@@ -47,8 +47,8 @@ theorem leaf_x (he : entry m a) (A : Adm e m a) (hf : (slotRef m a).form = formP
   obtain ⟨u2, s2, c2, t2⟩ := at96 (ret := ret e) c1 pc1
   have n7 : u1.readReg64 (.gpr 24#5) ≠ 7#64 := by
     rw [r1 _ (by decide), x24]; exact lt64 _ n_lt_k 7 hv (by decide)
-  have pc2 : u2.pc = e.base + BitVec.ofNat 64 104 := by have := t2.pc; rw [if_neg n7] at this; exact this
-  have m2 : u2.mem = (T0 e).mem := by rw [t2.mem, mem1, mem0]
+  have pc2 : u2.pc = e.base + BitVec.ofNat 64 3744 := by have := t2.pc; rw [if_neg n7] at this; exact this
+  have m2 : u2.mem = M1 e m a := by rw [t2.mem, mem1, mem0]
   have r2 : ∀ j : BitVec 5, j ≠ 10#5 → u2.readReg64 (.gpr j) = u0.readReg64 (.gpr j) := fun j hj => by
     rw [t2.regs, r1 _ hj]
   have cs := curS he A

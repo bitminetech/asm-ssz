@@ -3,7 +3,7 @@ import SszProofs.ARM64.ssz_hash_tree_root.TRoot.Post
 import SszProofs.ARM64.MerkleRecBytes
 
 /-!
-`ssz_level_root` at the BL to `ssz_hash_pair` (5880): the memory there meets
+`ssz_level_root` at the BL to `ssz_hash_pair` (1176): the memory there meets
 `CallSite.MixSetup`. The run before it wrote only stack bytes and the callee's
 bytes, so the `Ctx`, the `sha` header and `out` are as the subtree call left them.
 -/

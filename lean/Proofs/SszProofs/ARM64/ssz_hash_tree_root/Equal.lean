@@ -3,7 +3,7 @@ import SszProofs.Reference.DescriptorEnd
 
 /-!
 `ssz_hash_tree_root` on ARM64 against its contract `Ssz.Contract.HashTreeRoot.spec`
-under `machineA`: the shared ARM64 machine at text offset 6416 whose admissible entries
+under `machineA`: the shared ARM64 machine at text offset 1712 whose admissible entries
 also load the text at a multiple of 8 (`.p2align 3` before the zero hash table, which
 SETUP_CTX passes as `ctx.zero`).
 
@@ -35,7 +35,7 @@ theorem run_all (he : entry m a) (A : Adm e m a) (b8 : e.base.toNat % 8 = 0)
     ∃ fn L, Rest e m a (stepBound m a) e.state fn L := by
   obtain ⟨u, sgH, c0, ho⟩ := head_all (ret := ret e) he A
   have G0 := (good_enter A).append (good_head he A)
-  have l0 : (enterTrace e.base 6416 e.state.sp 128 ++ headTr e.base e.state).length = 18 := by
+  have l0 : (enterTrace e.base 1712 e.state.sp 128 ++ headTr e.base e.state).length = 18 := by
     simp only [List.length_append, List.length_cons, List.length_nil, enterTrace, headTr]
   by_cases sm : scratchSize m a.scratch < (rootNode m a.type).scratch
   · obtain ⟨fn, L, R⟩ := small_path he A sm c0 ho

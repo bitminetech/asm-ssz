@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_decode_value.Head
 
-/-! The setup (0x518..0x542) and the whole head (0x500..0x542, `headC`). -/
+/-! The setup (0x1198..0x11c2) and the whole head (0x1180..0x11c2, `headC`). -/
 
 namespace Ssz.RISCV64.ssz_decode_value
 
@@ -32,7 +32,7 @@ theorem RunC.snoc {N N1 N2 : Nat} {R R1 R2 : Regs} {M M1 M2 : Memory → Prop} {
     (h1 : RunC C N R M N1 R1 M1 k) (h2 : RunC C N1 R1 M1 N2 R2 M2 1) : RunC C N R M N2 R2 M2 (k + 1) :=
   h1.trans h2
 
-theorem setupC : RunC C 0x518 (Function.update (viewIn C) 2 (some (sp1 C))) (HM C []) 0x542 (view0 C)
+theorem setupC : RunC C 0x1198 (Function.update (viewIn C) 2 (some (sp1 C))) (HM C []) 0x11c2 (view0 C)
     (fun mem => Frm C mem ∧ Cur C (st0 C) mem) 14 := by
   have hs := span_ge
   have c0 : ∀ mem l, HM C l mem → mem.read64 (ofN C.a.cursor + 0x0) = C.e.cpu.mem.read64 (cur C) :=

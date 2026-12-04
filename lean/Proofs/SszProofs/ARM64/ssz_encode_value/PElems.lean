@@ -20,26 +20,26 @@ set_option maxHeartbeats 4000000
 
 /-- Label 65 onwards: composite elements. -/
 def JComp (e : Env) (m : Bytes) (a : Args) : Prop :=
-  ∀ (E c v : Nat) (u : State) (evs : List Event), At e m a u evs → u.pc = e.base + BitVec.ofNat 64 736 →
+  ∀ (E c v : Nat) (u : State) (evs : List Event), At e m a u evs → u.pc = e.base + BitVec.ofNat 64 4392 →
     u.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr E) → u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c →
     u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 v →
     encBody (D m a) m (nodeIndex m a) (slotRef m a) = .elems E c v →
     (nodeRec (D m a) E).sszSize ≠ 0 → ¬(nodeRec (D m a) E).kind ≤ kindBoolean → c < 2 ^ 64 →
-    u.mem = (T0 e).mem → evs.length ≤ 50 → ∃ u' evs', Done e m a u' evs'
+    u.mem = M1 e m a → evs.length ≤ 50 → ∃ u' evs', Done e m a u' evs'
 
 /-- Label 70 onwards: variable-size elements. -/
 def JVar (e : Env) (m : Bytes) (a : Args) : Prop :=
-  ∀ (E c v : Nat) (u : State) (evs : List Event), At e m a u evs → u.pc = e.base + BitVec.ofNat 64 792 →
+  ∀ (E c v : Nat) (u : State) (evs : List Event), At e m a u evs → u.pc = e.base + BitVec.ofNat 64 4452 →
     u.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr E) → u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c →
     u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 v →
     encBody (D m a) m (nodeIndex m a) (slotRef m a) = .elems E c v →
     (nodeRec (D m a) E).sszSize = 0 → c < 2 ^ 64 →
-    u.mem = (T0 e).mem → evs.length ≤ 50 → ∃ u' evs', Done e m a u' evs'
+    u.mem = M1 e m a → evs.length ≤ 50 → ∃ u' evs', Done e m a u' evs'
 
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
-theorem elem_lt (he : entry m a) {E c v : Nat}
+theorem elem_lt (he : EntryK m a) {E c v : Nat}
     (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .elems E c v) : E < (D m a).nodesCount := by
   obtain ⟨hE, hk⟩ := Ssz.Proofs.Reference.CallSite.EncodeChild.elems_kind (slotValid he) hb
   obtain ⟨en, hen⟩ := Ssz.Proofs.Reference.CallSite.EncodeChild.elem_node (allValid he) (node_some he) hk
@@ -47,7 +47,7 @@ theorem elem_lt (he : entry m a) {E c v : Nat}
   exact Ssz.Proofs.Reference.MerkleReaders.node_lt hen
 
 /-- A field of record `E` of the descriptor. -/
-theorem efld (he : entry m a) (A : Adm e m a) {E : Nat} (hE : E < (D m a).nodesCount) (c : Nat) (hc : c + 8 ≤ 72) :
+theorem efld (he : EntryK m a) (A : Adm e m a) {E : Nat} (hE : E < (D m a).nodesCount) (c : Nat) (hc : c + 8 ≤ 72) :
     RdOk (T0 e) (WS e m a) (BitVec.ofNat 64 ((D m a).nodeAddr E) + BitVec.ofNat 64 c) ∧
       (T0 e).mem.read64 (BitVec.ofNat 64 ((D m a).nodeAddr E) + BitVec.ofNat 64 c) =
         BitVec.ofNat 64 (u64At m ((D m a).nodeAddr E + c)) ∧
@@ -66,7 +66,7 @@ theorem wb_packed {E c v : Nat} (hb : encBody (D m a) m (nodeIndex m a) (slotRef
   simp only [hs, hk, ne_eq, not_false_eq_true, if_true]
   exact Ssz.Proofs.Reference.EncodeComposes.empty_append _
 
-theorem elems_done (he : entry m a) (A : Adm e m a) (jc : JComp e m a) (jv : JVar e m a) : J60 e m a := by
+theorem elems_done (he : EntryK m a) (A : Adm e m a) (jc : JComp e m a) (jv : JVar e m a) : J60 e m a := by
   intro E c v u evs h pc x25 x26 x27 hb hc64 hm hlen
   have hE := elem_lt he hb
   obtain ⟨okS, vS, fS⟩ := efld he A hE 24 (by omega)
@@ -82,8 +82,8 @@ theorem elems_done (he : entry m a) (A : Adm e m a) (jc : JComp e m a) (jv : JVa
   obtain ⟨z, nz⟩ := label60 (ret := ret e) h.ctx pc rfl rfl x25 okS okK
   by_cases hs : (nodeRec (D m a) E).sszSize = 0
   · obtain ⟨u1, s1, c1, pc1, m1, r1⟩ := z (by rw [vS', hs])
-    have g1 : GoodE e m a [aev e.base 664 (T0 e).sp false (BitVec.ofNat 64 ((D m a).nodeAddr E) + 24#64),
-        pev e.base 668 (T0 e).sp] := by
+    have g1 : GoodE e m a [aev e.base 4320 (T0 e).sp false (BitVec.ofNat 64 ((D m a).nodeAddr E) + 24#64),
+        pev e.base 4324 (T0 e).sp] := by
       apply good_of_own
       simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
       exact ⟨ok_rd l fS, ok_pev l⟩
@@ -92,9 +92,9 @@ theorem elems_done (he : entry m a) (A : Adm e m a) (jc : JComp e m a) (jv : JVa
       (by rw [r1 _ (by decide), x27]) hb hs hc64 (by rw [m1, hm]) (by simp; omega)
   · obtain ⟨u1, s1, c1, pc1, m1, x10, r1⟩ := nz (by rw [vS']; exact lt64 _ sz_lt 0 hs (by decide))
     rw [vK', toNat_ofNat_lt kd_lt] at pc1
-    have g1 : GoodE e m a [aev e.base 664 (T0 e).sp false (BitVec.ofNat 64 ((D m a).nodeAddr E) + 24#64),
-        pev e.base 668 (T0 e).sp, aev e.base 672 (T0 e).sp false (BitVec.ofNat 64 ((D m a).nodeAddr E) + 0#64),
-        pev e.base 676 (T0 e).sp, pev e.base 680 (T0 e).sp] := by
+    have g1 : GoodE e m a [aev e.base 4320 (T0 e).sp false (BitVec.ofNat 64 ((D m a).nodeAddr E) + 24#64),
+        pev e.base 4324 (T0 e).sp, aev e.base 4328 (T0 e).sp false (BitVec.ofNat 64 ((D m a).nodeAddr E) + 0#64),
+        pev e.base 4332 (T0 e).sp, pev e.base 4336 (T0 e).sp] := by
       apply good_of_own
       simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
       exact ⟨ok_rd l fS, ok_pev l, ok_rd l fK, ok_pev l, ok_pev l⟩
@@ -102,14 +102,14 @@ theorem elems_done (he : entry m a) (A : Adm e m a) (jc : JComp e m a) (jv : JVa
       (by rcases hj with rfl | rfl | rfl <;> decide))
     by_cases hk : (nodeRec (D m a) E).kind ≤ kindBoolean
     · rw [if_neg (by unfold kindBoolean at hk; omega)] at pc1
-      obtain ⟨hlt, sp⟩ := Ssz.Proofs.Reference.CallSite.EncodeChild.elems_basic_in he.1.1 (slotValid he) hb hs hk
+      obtain ⟨hlt, sp⟩ := Ssz.Proofs.Reference.CallSite.EncodeChild.elems_basic_in he.1.1.1 (slotValid he) hb hs hk
       obtain ⟨sf, sr⟩ := span_rdv sp
       have hlt' : v + c * (nodeRec (D m a) E).sszSize < 2 ^ 64 := hlt
       have hw := wb_packed hb hs hk
       have hkk : c * (nodeRec (D m a) E).sszSize ≤ encodedLength m a := by
         rw [len_eq he, hw, Ssz.Layout.bytesAt_size]
       have so := srcOk he A sf sr hkk
-      have m1' : u1.mem = (T0 e).mem := by rw [m1, hm]
+      have m1' : u1.mem = M1 e m a := by rw [m1, hm]
       have x27' : u1.readReg64 (.gpr 27#5) = BitVec.ofNat 64 v := by rw [r1 _ (by decide) (by decide), x27]
       have nmul : u1.readReg64 (.gpr 26#5) * u1.readReg64 (.gpr 10#5) =
           BitVec.ofNat 64 (c * (nodeRec (D m a) E).sszSize) := by
@@ -122,9 +122,9 @@ theorem elems_done (he : entry m a) (A : Adm e m a) (jc : JComp e m a) (jv : JVa
         (by rw [m1']; exact wr_T0 he A) ((curS he A).cur c1) (by rw [x27', nmul, nt]; exact so)
       rw [x27', nmul, nt] at s2
       rw [x27', nmul] at post
-      have g2 : GoodE e m a ([pev e.base 684 (T0 e).sp, pev e.base 688 (T0 e).sp] ++
-          copyTr e.base 692 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 v) (Oc m a) (c * (nodeRec (D m a) E).sszSize)
-            (wrc m a) ++ [pev e.base 732 (T0 e).sp]) := by
+      have g2 : GoodE e m a ([pev e.base 4340 (T0 e).sp, pev e.base 4344 (T0 e).sp] ++
+          copyTr e.base 4348 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 v) (Oc m a) (c * (nodeRec (D m a) E).sszSize)
+            (wrc m a) ++ [pev e.base 4388 (T0 e).sp]) := by
         apply good_of_own
         intro ev hev
         simp only [List.mem_append, List.mem_cons, List.mem_nil_iff, or_false, or_assoc] at hev
@@ -133,7 +133,7 @@ theorem elems_done (he : entry m a) (A : Adm e m a) (jc : JComp e m a) (jv : JVa
           | exact ok_pev l
           | exact copyTr_ok l (cur_w he) (ctxw_fp he) (copy_fp he sf sr hkk) ev hev
       have h2 := steps_ge he
-      have h3 := copyTr_length e.base 692 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 v) (Oc m a)
+      have h3 := copyTr_length e.base 4348 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 v) (Oc m a)
         (c * (nodeRec (D m a) E).sszSize) (wrc m a)
       refine ⟨u2, _, done_copy he A h (s1.trans s2) c2 pc2 (g1.append g2) ?_
         (post.mem_eq (by rw [m1', hm])) hw sf sr⟩

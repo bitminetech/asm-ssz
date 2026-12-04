@@ -48,8 +48,8 @@ theorem leaf_pub : LeafPubStep := by
     rw [reg1 A₁, reg1 A₂]
   have hLs := L_sameL he₁ agree
   have hIs := idx_sameL he₁ agree
-  have hH : enterTrace e₁.base 5536 e₁.state.sp 96 ++ headTr e₁.base e₁.state =
-      enterTrace e₂.base 5536 e₂.state.sp 96 ++ headTr e₂.base e₂.state := by
+  have hH : enterTrace e₁.base 832 e₁.state.sp 96 ++ headTr e₁.base e₁.state =
+      enterTrace e₂.base 832 e₂.state.sp 96 ++ headTr e₂.base e₂.state := by
     rw [hb, hsp, headTr_eq e₂.base hS hL]
   by_cases hp : (LevelLeaf.L m₁ a).mode = modePacked
   · have hp₂ : (LevelLeaf.L m₂ a).mode = modePacked := by rw [hLs]; exact hp
@@ -78,7 +78,7 @@ theorem leaf_pub : LeafPubStep := by
     -- the call of `ssz_child_level`
     · refine SameEv.append (SameEv.of_eq (by rw [hb, hS])) ?_
       have ne : t₁.pc + 0xfffffffffffffe50#64 ≠ e₁.sha := by
-        have h : t₁.pc + 0xfffffffffffffe50#64 = e₁.base + BitVec.ofNat 64 5248 := by rw [tpc₁]; bv_omega
+        have h : t₁.pc + 0xfffffffffffffe50#64 = e₁.base + BitVec.ofNat 64 544 := by rw [tpc₁]; bv_omega
         rw [h]; exact local_ne_sha (by decide) A₁.placed
       refine SameEv.cons2 (show mkEvent e₁.sha (.bl 0xfffffffffffffe50#64) t₁ =
           mkEvent e₂.sha (.bl 0xfffffffffffffe50#64) t₂ by
@@ -88,7 +88,7 @@ theorem leaf_pub : LeafPubStep := by
         hb (by rw [callee_sp, callee_sp, tsp₁, tsp₂, hS]) (rdC_call he₁ A₁ A₂ hsp agree tm₁ tm₂) cw₁ cw₂
     -- the call of `ssz_level_root`
     · have ne : k₁.pc + 0x000000000000002c#64 ≠ e₁.sha := by
-        have h : k₁.pc + 0x000000000000002c#64 = e₁.base + BitVec.ofNat 64 5760 := by rw [mo₁.pc]; bv_omega
+        have h : k₁.pc + 0x000000000000002c#64 = e₁.base + BitVec.ofNat 64 1056 := by rw [mo₁.pc]; bv_omega
         rw [h]; exact local_ne_sha (by decide) A₁.placed
       refine SameEv.cons2 (show mkEvent e₁.sha (.bl 0x000000000000002c#64) k₁ =
           mkEvent e₂.sha (.bl 0x000000000000002c#64) k₂ by

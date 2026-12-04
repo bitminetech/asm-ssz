@@ -19,7 +19,7 @@ variable {e : Env} {m : Bytes} {a : LevelRoot.Args} {ret : BitVec 64}
 
 theorem call_hash_x (he : LevelRoot.entry m a) (A : Adm e m a) (hmix : (LevelRoot.L m a).mixin ≠ 0) {t : State}
     (c : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) t)
-    (pc : t.pc = e.base + BitVec.ofNat 64 5880) (sp : t.sp = S0 e.state)
+    (pc : t.pc = e.base + BitVec.ofNat 64 1176) (sp : t.sp = S0 e.state)
     (h0 : t.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx) (h1 : t.readReg64 (.gpr 1#5) = BitVec.ofNat 64 a.out)
     (h2 : t.readReg64 (.gpr 2#5) = S0 e.state + 112#64) (h3 : t.readReg64 (.gpr 3#5) = BitVec.ofNat 64 a.out)
     (hs : LevelRootCall.MixSetup m (fun p => t.mem.read8 p) a (xA e.state)) :
@@ -35,7 +35,7 @@ theorem call_hash_x (he : LevelRoot.entry m a) (A : Adm e m a) (hmix : (LevelRoo
   obtain ⟨entH, resH, rdH, wrH⟩ := LevelRootCall.hashPair_call he hs hmix
   generalize hmh : (fun p => t.mem.read8 p) = mh at hs entH resH rdH wrH
   have spu : t.sp = e.state.sp - BitVec.ofNat 64 144 := by rw [sp, S0_eq]
-  have pcT : t.pc + 0xfffffffffffffb68#64 = e.base + BitVec.ofNat 64 4704 := by rw [pc]; bv_omega
+  have pcT : t.pc + 0xfffffffffffffb68#64 = e.base + BitVec.ofNat 64 0 := by rw [pc]; bv_omega
   have keepT : Ssz.ARM64.ssz_verify_merkle_proof.Keep e.state.mem t.mem := (enter_keep _).trans c.keep
   have admH : ssz_hash_pair.machine.admissible (calleeEnv e.base e.sha (.bl 0xfffffffffffffb68#64) t 512) mh
       (LevelRootCall.hpArgs a (xA e.state)) := by
@@ -58,11 +58,11 @@ theorem call_hash_x (he : LevelRoot.entry m a) (A : Adm e m a) (hmix : (LevelRoo
       · exact Or.inr (Or.inr h)
     · intro p hp; rw [hmh] at hp; exact wrH p hp
   have callee := equal_at ssz_hash_pair.equal entH admH
-  have AH : Admissible 4704 (ssz_hash_pair.argList (LevelRootCall.hpArgs a (xA e.state))) 512
+  have AH : Admissible 0 (ssz_hash_pair.argList (LevelRootCall.hpArgs a (xA e.state))) 512
       (HashPair.readable mh (LevelRootCall.hpArgs a (xA e.state)))
       (HashPair.writable mh (LevelRootCall.hpArgs a (xA e.state)))
       (calleeEnv e.base e.sha (.bl 0xfffffffffffffb68#64) t 512) mh := by
-    have h : Admissible 4704 (ssz_hash_pair.argList (LevelRootCall.hpArgs a (xA e.state)))
+    have h : Admissible 0 (ssz_hash_pair.argList (LevelRootCall.hpArgs a (xA e.state)))
         (HashPair.spec.stackBound .arm64 mh (LevelRootCall.hpArgs a (xA e.state)))
         (HashPair.readable mh (LevelRootCall.hpArgs a (xA e.state)))
         (HashPair.writable mh (LevelRootCall.hpArgs a (xA e.state)))
@@ -79,7 +79,7 @@ theorem call_hash_x (he : LevelRoot.entry m a) (A : Adm e m a) (hmix : (LevelRoo
     omega
   have inner : Inner (calleeEnv e.base e.sha (.bl 0xfffffffffffffb68#64) t 512) e :=
     ⟨rfl, rfl, fun p hp => by have := cstack p hp; rw [stack_iff A]; omega⟩
-  obtain ⟨g, evs, sg, cg, gpc, gsp, gregs, G, unch, cwalk⟩ := step_lcall_x (ret := ret) c pc (by decide) i5880
+  obtain ⟨g, evs, sg, cg, gpc, gsp, gregs, G, unch, cwalk⟩ := step_lcall_x (ret := ret) c pc (by decide) i1176
     (fun j hj => by
       simp only [F18, beq_iff_eq] at hj
       exact Or.inl hj) admH callee
@@ -106,7 +106,7 @@ theorem call_hash_x (he : LevelRoot.entry m a) (A : Adm e m a) (hmix : (LevelRoo
       · rw [spu]
         have h144 : (e.state.sp - (e.state.sp - BitVec.ofNat 64 144)).toNat = 144 := by bv_omega
         rw [h144]; omega
-      · rw [pcT, name_at 4704 _ name4704 (local_ne_sha (by decide) A.placed)]; simp [names]
+      · rw [pcT, name_at 0 _ name0 (local_ne_sha (by decide) A.placed)]; simp [names]
     have gc : Good e (LevelRoot.readable m a) (LevelRoot.writable m a) names (Bnd m a) evs := by
       refine Good.of_callee (k := 144) (Bc := 512) inner (fun p hp => G.reads p hp) (fun p hp => G.writes p hp)
         gC gS ?_ ?_ (fun c hc => hc) r.1 (by rw [callee_sp, spu]) hroom (by omega)

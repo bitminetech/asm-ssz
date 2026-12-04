@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_decode_value.Ref
 
-/-! The head of a call: ENTER 96 (0x500..0x518) and the setup (0x518..0x542), from the
+/-! The head of a call: ENTER 96 (0x1180..0x1198) and the setup (0x1198..0x11c2), from the
 entry state to the body start with `Frm` and the entry walk state (`head`).
 
 The memory of the head (`HM`): every byte outside the stack as at entry, the saved
@@ -37,7 +37,7 @@ def HM (C : Call) (l : List (Nat × Addr)) (mem : Memory) : Prop :=
   (∀ k < 11, mem.read64 (slot (sp0 C) k) = C.e.cpu.reg (savedReg k)) ∧
   (∀ jv ∈ l, mem.read64 (sp1 C + ofN jv.1) = jv.2)
 
-theorem listed_enter : ∀ k, k < 11 → localAt (0x500 + 2 + 2 * k) =
+theorem listed_enter : ∀ k, k < 11 → localAt (0x1180 + 2 + 2 * k) =
     some (.base (.scalar ⟨.store .double (savedReg k) 2 (BitVec.ofNat 64 (192 - 96 + 8 * k)), 2⟩)) := by
   intro k hk
   match k, hk with
@@ -76,7 +76,7 @@ theorem Good.viewIn : ∀ x v, viewIn C x = some v → C.e.cpu.reg x = v := by
       ⟨by decide, congrArg some r10⟩, ⟨by decide, congrArg some r11⟩, ⟨by decide, congrArg some r12⟩,
       ⟨by decide, congrArg some r13⟩⟩
 
-theorem Good.pc0 : C.e.cpu.pc = C.e.base + ofN 0x500 := g.adm.pc
+theorem Good.pc0 : C.e.cpu.pc = C.e.base + ofN 0x1180 := g.adm.pc
 
 theorem Good.notTop {p : Addr} (h : ¬Machine.stack C.B C.e p) : ¬InTop (sp0 C) p := by
   intro ht; apply h
@@ -194,10 +194,10 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-/-- ENTER 96: 0x500 → 0x518. -/
-theorem enterC : RunC C 0x500 (viewIn C) (fun mem => mem = C.e.cpu.mem) 0x518
+/-- ENTER 96: 0x1180 → 0x1198. -/
+theorem enterC : RunC C 0x1180 (viewIn C) (fun mem => mem = C.e.cpu.mem) 0x1198
     (Function.update (viewIn C) 2 (some (sp1 C))) (HM C []) 12 := by
-  refine ⟨enterAcc C.e.base 0x500 (sp0 C), 12, [], le_refl _, fun x hx => by simp at hx, ?_, ?_⟩
+  refine ⟨enterAcc C.e.base 0x1180 (sp0 C), 12, [], le_refl _, fun x hx => by simp at hx, ?_, ?_⟩
   · intro x hx
     simp only [enterAcc, List.mem_cons, List.mem_flatMap, List.mem_range'_1] at hx
     rcases hx with rfl | ⟨k, hk, hx⟩
@@ -238,7 +238,7 @@ theorem enterC : RunC C 0x500 (viewIn C) (fun mem => mem = C.e.cpu.mem) 0x518
         omega
       rw [e, toNat_ofN_small (by omega)]
       omega
-    obtain ⟨t, sg, pt, t2, tx, tm⟩ := FrameMacros.enter (N := 0x500) (F := 192) 0 pl st.auth st.pc
+    obtain ⟨t, sg, pt, t2, tx, tm⟩ := FrameMacros.enter (N := 0x1180) (F := 192) 0 pl st.auth st.pc
       (by have := span_ge; omega) (by decide) (by decide) (by decide) (by rw [s2]; omega)
       (by rw [s2]; exact g.spAl) at_0 listed_enter canW
     rw [s2] at sg

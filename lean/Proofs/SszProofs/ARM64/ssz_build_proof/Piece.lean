@@ -61,8 +61,8 @@ theorem perm8 (A : Adm e m a) {t : State} {W : BitVec 64 → Prop} (c : Ctx e.ba
     intro k hk
     rw [m0_eq, enter_canWrite, Ssz.ARM64.ssz_hash_tree_root.ofNat_add64]
     exact ⟨enter_canRead _ _ _ _ 1 (A.writePerm _ (hw k hk)).1, (A.writePerm _ (hw k hk)).2⟩
-  have h1 := canRead_range t.mem (BitVec.ofNat 64 N) 8 0 8 (le_refl _) fun k hk => (c.keep _).1 (q k hk).1
-  have h2 := canWrite_range t.mem (BitVec.ofNat 64 N) 8 0 8 (le_refl _) fun k hk => (c.keep _).2 (q k hk).2
+  have h1 := canRead_range t.mem (BitVec.ofNat 64 N) 8 0 8 (le_refl _) fun k hk => by rw [(c.keep _).1]; exact (q k hk).1
+  have h2 := canWrite_range t.mem (BitVec.ofNat 64 N) 8 0 8 (le_refl _) fun k hk => by rw [(c.keep _).2]; exact (q k hk).2
   rw [Ssz.ARM64.ssz_hash_tree_root.ofNat_add64, Nat.add_zero] at h1 h2
   exact ⟨h1, h2⟩
 
@@ -78,7 +78,7 @@ theorem refuse_wall (A : Adm e m a) {v : State} (cv : Ctx e.base e.sha (s0 e.sta
     {o : Nat} {imm : BitVec 16} {off : BitVec 64}
     (pc : v.pc = e.base + BitVec.ofNat 64 o) (ho : HPlain o) (hb : HPlain (o + 4))
     (i0 : instrAt o = some (.moveWide .W64 .MOVZ (.gpr 0#5) imm 0)) (i1 : instrAt (o + 4) = some (.b off))
-    (hd : BitVec.ofNat 64 (o + 4) + off = BitVec.ofNat 64 7936)
+    (hd : BitVec.ofNat 64 (o + 4) + off = BitVec.ofNat 64 3232)
     (hres : result m a (imm.zeroExtend 64).toNat (fun p => v.mem.read8 p)) :
     ∃ fn L, Rest e m a 9 v fn L := by
   obtain ⟨fn, w, out⟩ := tail_status cv pc ho hb i0 i1 hd (al0 A)

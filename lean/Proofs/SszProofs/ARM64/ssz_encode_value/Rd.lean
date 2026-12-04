@@ -58,13 +58,13 @@ theorem rdv_apart {w n : Nat} (sh : ApartFromShared m a.ctx a.desc w n) (sl : Ss
   · exact apart_nw sl h
   · exact va p h
 
-theorem rdv_cursor (he : entry m a) {p : Address} (h : RdV m a p) : ¬Ssz.Layout.Within a.cursor 16 p := by
-  obtain ⟨_, _, _, _, _, _, _, cS, cSl, cV, _⟩ := he
+theorem rdv_cursor (he : EntryK m a) {p : Address} (h : RdV m a p) : ¬Ssz.Layout.Within a.cursor 16 p := by
+  obtain ⟨_, _, _, _, _, _, _, cS, cSl, cV, _⟩ := he.1
   exact rdv_apart cS cSl cV h
 
-theorem rdv_not_writable (he : entry m a) {p : Address} (h : RdV m a p) : ¬writable m a p := by
+theorem rdv_not_writable (he : EntryK m a) {p : Address} (h : RdV m a p) : ¬writable m a p := by
   have hc := rdv_cursor he h
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hw, _⟩ := he
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hw, _⟩ := he.1
   rintro (hp | ⟨hwr, hp⟩)
   · exact hc (by unfold Ssz.Layout.Within at hp ⊢; omega)
   · obtain ⟨w1, w2, _, w4⟩ := hw hwr
@@ -73,13 +73,13 @@ theorem rdv_not_writable (he : entry m a) {p : Address} (h : RdV m a p) : ¬writ
 theorem rdv_not_stack (A : Adm e m a) {p : Address} (h : RdV m a p) : ¬Contract.stack e p :=
   fun hs => (A.stackApart p hs).2.1 (rdv_readable h)
 
-theorem rdv_not_w (he : entry m a) (A : Adm e m a) {p : Address} (h : RdV m a p) : ¬WS e m a p := by
+theorem rdv_not_w (he : EntryK m a) (A : Adm e m a) {p : Address} (h : RdV m a p) : ¬WS e m a p := by
   rintro (hw | ⟨hs, _⟩)
   · exact rdv_not_writable he h hw
   · exact rdv_not_stack A h hs
 
 /-- A byte outside the stack keeps its entry value after ENTER. -/
-theorem read8_T0' (he : entry m a) (A : Adm e m a) {p : Address} (hs : ¬Contract.stack e p) :
+theorem read8_T0' (he : EntryK m a) (A : Adm e m a) {p : Address} (hs : ¬Contract.stack e p) :
     (T0 e).mem.read8 p = m p := by
   have h1 := stack144 he
   rw [(enter_regs e.state 144).2.2.2.2.2, enter_outside _ _ _ _ ?_, A.memory]
@@ -91,7 +91,7 @@ theorem read8_T0' (he : entry m a) (A : Adm e m a) {p : Address} (hs : ¬Contrac
   constructor <;> bv_omega
 
 /-- A u64 outside the stack keeps its entry value after ENTER. -/
-theorem rd64_T0 (he : entry m a) (A : Adm e m a) {x : Nat} (hx : x + 8 ≤ 2 ^ 64)
+theorem rd64_T0 (he : EntryK m a) (A : Adm e m a) {x : Nat} (hx : x + 8 ≤ 2 ^ 64)
     (hs : ∀ q, Ssz.Layout.Within x 8 q → ¬Contract.stack e q) :
     (T0 e).mem.read64 (BitVec.ofNat 64 x) = BitVec.ofNat 64 (u64At m x) := by
   rw [u64At_read64 m e.state.mem A.memory x, BitVec.ofNat_toNat, BitVec.setWidth_eq]
@@ -101,7 +101,7 @@ theorem rd64_T0 (he : entry m a) (A : Adm e m a) {x : Nat} (hx : x + 8 ≤ 2 ^ 6
   rw [read8_T0' he A (hs _ hq), A.memory]
 
 /-- A load of `RdV` bytes. -/
-theorem rdok (he : entry m a) (A : Adm e m a) {x : Nat} (hx : x + 8 ≤ 2 ^ 64)
+theorem rdok (he : EntryK m a) (A : Adm e m a) {x : Nat} (hx : x + 8 ≤ 2 ^ 64)
     (h : ∀ q, Ssz.Layout.Within x 8 q → RdV m a q) : RdOk (T0 e) (WS e m a) (BitVec.ofNat 64 x) := by
   refine ⟨fun i hi => ?_, fun p hp => ?_⟩
   · rw [(enter_regs e.state 144).2.2.2.2.2]
@@ -109,7 +109,7 @@ theorem rdok (he : entry m a) (A : Adm e m a) {x : Nat} (hx : x + 8 ≤ 2 ^ 64)
   · rw [within_nat_iff hx] at hp
     exact rdv_not_w he A (h p hp)
 
-theorem rd_val0 (he : entry m a) (A : Adm e m a) {x : Nat} (hx : x + 8 ≤ 2 ^ 64)
+theorem rd_val0 (he : EntryK m a) (A : Adm e m a) {x : Nat} (hx : x + 8 ≤ 2 ^ 64)
     (h : ∀ q, Ssz.Layout.Within x 8 q → RdV m a q) :
     (T0 e).mem.read64 (BitVec.ofNat 64 x) = BitVec.ofNat 64 (u64At m x) :=
   rd64_T0 he A hx fun q hq => rdv_not_stack A (h q hq)
@@ -119,7 +119,7 @@ theorem rd_fp {x : Nat} (hx : x + 8 ≤ 2 ^ 64) (h : ∀ q, Ssz.Layout.Within x 
   rw [within_nat_iff hx] at hp; exact Or.inl (rdv_readable (h p hp))
 
 /-- A load of `RdV` bytes: `RdOk`, its value, its footprint. -/
-theorem rd3 (he : entry m a) (A : Adm e m a) {x : Nat} (hx : x + 8 ≤ 2 ^ 64)
+theorem rd3 (he : EntryK m a) (A : Adm e m a) {x : Nat} (hx : x + 8 ≤ 2 ^ 64)
     (h : ∀ q, Ssz.Layout.Within x 8 q → RdV m a q) :
     RdOk (T0 e) (WS e m a) (BitVec.ofNat 64 x) ∧
       (T0 e).mem.read64 (BitVec.ofNat 64 x) = BitVec.ofNat 64 (u64At m x) ∧

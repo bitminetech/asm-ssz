@@ -1,12 +1,12 @@
 import SszProofs.Reference.DecodeBounds2
 
 /-!
-Every call the decode walk makes meets the new entry bounds.
+Every call the decode walk makes meets the entry bounds.
 
 `WEntry2` is `WEntry` with the bounds of the decode contracts at the level of the walk:
 `pos0 ≤ cursor.pos` for the start `pos0` of the encoding the first call sees,
-`ctx.end − pos0 < 2^32`, `ctx.end ≤ 2^63`, and a scope below 2^32 or equal to the node's
-`ssz_size`. `CallOk` adds the walk fuel the call needs.
+`ctx.end ≤ 2^56` (so `ctx.end − pos0 < 2^57`), and a scope that is a u64 (below 2^64, or
+the node's `ssz_size`, a u64 field). `CallOk` adds the walk fuel the call needs.
 
 - `step_congr`: a call meeting `CallOk` gives the same result with any child function
   that agrees with the walk on the calls meeting `CallOk` one level down. So the step
@@ -25,10 +25,10 @@ open Crypto.Baseline Ssz.Layout Ssz.Reference EthLib.Serialization.Ssz
 
 variable {D : Descriptor} {m : Memory} {e pos0 : Nat}
 
-/-- The walk-level entry of `ssz_decode_value` with the new bounds. -/
+/-- The walk-level entry of `ssz_decode_value` with its bounds. -/
 def WEntry2 (D : Descriptor) (e pos0 i : Nat) (s : SlotRef) (scope : Nat) (st : DState) : Prop :=
-  WEntry D e i s st ∧ pos0 ≤ st.pos ∧ e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63 ∧
-    (scope < 2 ^ 32 ∨ scope = (nodeRec D i).sszSize)
+  WEntry D e i s st ∧ pos0 ≤ st.pos ∧ e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56 ∧
+    (scope < 2 ^ 64 ∨ scope = (nodeRec D i).sszSize)
 
 /-- A call meeting `WEntry2` with enough walk fuel. -/
 def CallOk (D : Descriptor) (e pos0 F i : Nat) (s : SlotRef) (scope : Nat) (st : DState) : Prop :=
@@ -84,7 +84,7 @@ theorem foldlM_congr {α : Type} (I : DState → Prop) (f g : DState → α → 
       exact foldlM_congr I f g rest st1 (h2 st1 hg) (fun st y hy hI' => hs st y (by simp [hy]) hI')
 
 /-- Labels 20 and 52: entries in place. -/
-theorem fixedEntries_congr (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63)
+theorem fixedEntries_congr (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56)
     (i : Nat) (n : TypeNode) (hn : D.node? i = some n) (hk : n.kind = kindVector ∨ n.kind = kindList)
     (hwf : ∃ dd, D.descOf i = some dd ∧ dd.wellFormed = .ok ()) (hes : (nodeRec D n.element).sszSize ≠ 0)
     (F : Nat) (hF : 2 * (D.nodesCount - i) ≤ F + 1) (c : DecChild) (hc : Agree D m e pos0 F c)
@@ -102,17 +102,17 @@ theorem fixedEntries_congr (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (h
   exact ⟨hc _ _ _ _ hcall, fun st' hw => acc_pos hN hE _ _ _ _ _ _ hcall hw⟩
 
 /-- Label 67: nested entries, each scope a difference of u32 offsets (or of the scope). -/
-theorem nestedEntries_congr (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63)
+theorem nestedEntries_congr (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56)
     (i : Nat) (n : TypeNode) (hn : D.node? i = some n) (hk : n.kind = kindVector ∨ n.kind = kindList)
     (hwf : ∃ dd, D.descOf i = some dd ∧ dd.wellFormed = .ok ()) (hes : (nodeRec D n.element).sszSize = 0)
     (F : Nat) (hF : 2 * (D.nodesCount - i) ≤ F + 1) (c : DecChild) (hc : Agree D m e pos0 F c)
-    (t scope count : Nat) (hsc : scope < 2 ^ 32) (st : DState) (hI : pos0 ≤ st.pos ∧ st.pos ≤ e) :
+    (t scope count : Nat) (hsc : scope < 2 ^ 64) (st : DState) (hI : pos0 ≤ st.pos ∧ st.pos ≤ e) :
     decNestedEntries m c n.element t scope count st = decNestedEntries m (decWalk D m e F) n.element t scope count st := by
   obtain ⟨hlt, hel⟩ := elem_order hN hn hk
   unfold decNestedEntries
   refine (foldlM_congr (fun st => pos0 ≤ st.pos ∧ st.pos ≤ e) _ _ _ st hI ?_).1
   intro st k _ hI'
-  have hsc' : (if k + 1 < count then u32At m (t + 4 * (k + 1)) else scope) - u32At m (t + 4 * k) < 2 ^ 32 := by
+  have hsc' : (if k + 1 < count then u32At m (t + 4 * (k + 1)) else scope) - u32At m (t + 4 * k) < 2 ^ 64 := by
     have := u32_lt m (t + 4 * (k + 1)); split <;> omega
   have hcall : CallOk D e pos0 F n.element ⟨st.next, st.next, formNested⟩
       ((if k + 1 < count then u32At m (t + 4 * (k + 1)) else scope) - u32At m (t + 4 * k)) st :=
@@ -122,11 +122,11 @@ theorem nestedEntries_congr (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (
   exact ⟨hc _ _ _ _ hcall, fun st' hw => acc_pos hN hE _ _ _ _ _ _ hcall hw⟩
 
 /-- Labels 60 to 67: the table checks give `cursor.pos + 4 × count ≤ ctx.end`. -/
-theorem varEntries_congr (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63)
+theorem varEntries_congr (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56)
     (i : Nat) (n : TypeNode) (hn : D.node? i = some n) (hk : n.kind = kindVector ∨ n.kind = kindList)
     (hwf : ∃ dd, D.descOf i = some dd ∧ dd.wellFormed = .ok ()) (hes : (nodeRec D n.element).sszSize = 0)
     (F : Nat) (hF : 2 * (D.nodesCount - i) ≤ F + 1) (c : DecChild) (hc : Agree D m e pos0 F c)
-    (r b scope : Nat) (hsc : scope < 2 ^ 32) (st : DState) (hI : pos0 ≤ st.pos ∧ st.pos ≤ e) :
+    (r b scope : Nat) (hsc : scope < 2 ^ 64) (st : DState) (hI : pos0 ≤ st.pos ∧ st.pos ≤ e) :
     decVarEntries m c n r b scope e st = decVarEntries m (decWalk D m e F) n r b scope e st := by
   unfold decVarEntries
   dsimp only
@@ -145,11 +145,11 @@ theorem varEntries_congr (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb 
         ⟨by simp only [DState.store]; omega, by simp only [DState.store]; omega⟩
 
 /-- Label 30: a part. A container in place decodes again as a nested value. -/
-theorem part_congr (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63)
+theorem part_congr (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56)
     (i : Nat) (hi : i < D.nodesCount) (hwf : ∃ dd, D.descOf i = some dd ∧ dd.wellFormed = .ok ())
     (hs : (nodeRec D i).sszSize = 0) (F : Nat) (hF : 2 * (D.nodesCount - i) ≤ F + 1)
     (hFc : (nodeRec D i).kind = kindContainer → 2 * (D.nodesCount - i) ≤ F)
-    (c : DecChild) (hc : Agree D m e pos0 F c) (r b scope : Nat) (hsc : scope < 2 ^ 32) (st : DState)
+    (c : DecChild) (hc : Agree D m e pos0 F c) (r b scope : Nat) (hsc : scope < 2 ^ 64) (st : DState)
     (hI : pos0 ≤ st.pos ∧ st.pos ≤ e) :
     decPart D m c i (nodeRec D i) r b scope e st = decPart D m (decWalk D m e F) i (nodeRec D i) r b scope e st := by
   have hn := node_of_lt hi
@@ -217,7 +217,7 @@ theorem varSpans_mem (m : Memory) (enc scope : Nat) : ∀ (l : List TypeField) (
     · obtain ⟨h1, h2⟩ := varSpans_mem m enc scope rest x h
       exact ⟨by simp [h1], h2⟩
 
-theorem fixedPass_congr (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63)
+theorem fixedPass_congr (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56)
     (i : Nat) (n : TypeNode) (hn : D.node? i = some n) (hk : n.kind = kindContainer)
     (hwf : ∃ dd, D.descOf i = some dd ∧ dd.wellFormed = .ok ()) (fs : List TypeField) (hfs : D.fieldsOf n = some fs)
     (hff : ∀ f ∈ fs, i < f.node ∧ f.node < D.nodesCount ∧ (fieldVariable f = true ↔ (nodeRec D f.node).sszSize = 0))
@@ -249,13 +249,13 @@ theorem fixedPass_congr (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb :
     have h2 := next_ge_of_walk D m hN hE e F f.node _ _ s' st'' hcall.1.1 rfl hcall.2 hw
     omega
 
-theorem bodies_congr (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63)
+theorem bodies_congr (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56)
     (i : Nat) (n : TypeNode) (hn : D.node? i = some n) (hk : n.kind = kindContainer)
     (hwf : ∃ dd, D.descOf i = some dd ∧ dd.wellFormed = .ok ()) (fs : List TypeField) (hfs : D.fieldsOf n = some fs)
     (hff : ∀ f ∈ fs, i < f.node ∧ f.node < D.nodesCount ∧ (fieldVariable f = true ↔ (nodeRec D f.node).sszSize = 0))
     (F : Nat) (hF : 2 * (D.nodesCount - i) ≤ F + 1) (c : DecChild) (hc : Agree D m e pos0 F c) (v : Nat)
     (spans : List (TypeField × Nat × Nat))
-    (hsp : ∀ x ∈ spans, x.1 ∈ fs ∧ fieldVariable x.1 = true ∧ x.2.2 - x.2.1 < 2 ^ 32)
+    (hsp : ∀ x ∈ spans, x.1 ∈ fs ∧ fieldVariable x.1 = true ∧ x.2.2 - x.2.1 < 2 ^ 64)
     (st : DState) (hI : pos0 ≤ st.pos ∧ st.pos ≤ e ∧ v + n.valueFixed ≤ st.next) :
     decBodies c v spans st = decBodies (decWalk D m e F) v spans st := by
   unfold decBodies
@@ -276,11 +276,11 @@ theorem bodies_congr (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e 
   exact ⟨h1.1, h1.2, by omega⟩
 
 /-- Label 40: a container at `v`. -/
-theorem fields_congr (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63)
+theorem fields_congr (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56)
     (i : Nat) (hi : i < D.nodesCount) (hwf : ∃ dd, D.descOf i = some dd ∧ dd.wellFormed = .ok ())
     (hk : (nodeRec D i).kind = kindContainer) (F : Nat) (hF : 2 * (D.nodesCount - i) ≤ F + 1)
     (c : DecChild) (hc : Agree D m e pos0 F c) (v scope : Nat)
-    (hsc : scope < 2 ^ 32 ∨ scope = (nodeRec D i).sszSize) (st : DState) (hI : pos0 ≤ st.pos ∧ st.pos ≤ e)
+    (hsc : scope < 2 ^ 64 ∨ scope = (nodeRec D i).sszSize) (st : DState) (hI : pos0 ≤ st.pos ∧ st.pos ≤ e)
     (hvf : (nodeRec D i).sszSize = 0 → v + (nodeRec D i).valueFixed ≤ st.next) :
     decFields D m c (nodeRec D i) v scope e st = decFields D m (decWalk D m e F) (nodeRec D i) v scope e st := by
   have hn := node_of_lt hi
@@ -314,7 +314,7 @@ theorem fields_congr (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e 
         refine ⟨k, hk', ?_⟩
         rw [hkk]
         exact (hff f0 hf0'.1).2.2.mp hf0'.2
-      have hsc' : scope < 2 ^ 32 := by rcases hsc with h | h <;> omega
+      have hsc' : scope < 2 ^ 64 := by rcases hsc with h | h <;> omega
       split
       · rfl
       · cases hcs : checkSpans (varSpans m st.pos scope (f0 :: rest)) with
@@ -337,7 +337,7 @@ theorem step_congr (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (F i : Nat
     decStep D m c e i s scope st = decStep D m (decWalk D m e F) e i s scope st := by
   obtain ⟨⟨hW, hp0, hb1, hb2, hsc⟩, hF⟩ := h
   obtain ⟨hi, hform, hwf, hpe, hpart⟩ := hW
-  have hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63 := ⟨hb1, hb2⟩
+  have hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56 := ⟨hb1, hb2⟩
   have hn := node_of_lt hi
   unfold needW at hF
   unfold decStep
@@ -370,7 +370,7 @@ theorem step_congr (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (F i : Nat
       · exact absurd h hpl
       · exact h
     rw [if_neg hpl] at hF
-    have hsc' : scope < 2 ^ 32 := by rcases hsc with h | h <;> omega
+    have hsc' : scope < 2 ^ 64 := by rcases hsc with h | h <;> omega
     by_cases hk : (nodeRec D i).kind = kindContainer
     · simp only [if_pos hk]
       rw [fields_congr hN hE hb i hi hwf hk F (by omega) c hc s.p scope hsc

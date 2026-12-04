@@ -129,7 +129,7 @@ theorem whole (base : Addr) (a : Args) (P : Pub) :
       (∀ x ∈ A, Q e m a x) ∧ ∃ t, Done base e.cpu t A n ["ssz_value_level"] ∧ Ends e m a P t := by
   obtain ⟨A1, n1, hn1, H1⟩ := toCall base a P
   obtain ⟨Wc, -, ⟨Ac, nc, hnc, Hc⟩, -⟩ := ssz_value_level.res base (calleeB a P) P.vp
-  refine ⟨A1 ++ (.fetch (base + ofN 0x12ac) 4 :: Ac) ++ finAcc base P.sp, n1 + (1 + nc) + 14, by omega,
+  refine ⟨A1 ++ (.fetch (base + ofN 0x29c) 4 :: Ac) ++ finAcc base P.sp, n1 + (1 + nc) + 14, by omega,
     fun e m g => ?_⟩
   have hb := g.base
   have F := facts g.ent g.adm
@@ -137,14 +137,14 @@ theorem whole (base : Addr) (a : Args) (P : Pub) :
   have adm := g.adm
   have placed : Placed base e.cpu.mem := hb ▸ adm.placed
   obtain ⟨R1, Q1⟩ := H1 e m g
-  have st0 : St Tr base e.cpu 0x11f0 [] (view0 a e.cpu) e.cpu :=
+  have st0 : St Tr base e.cpu 0x1e0 [] (view0 a e.cpu) e.cpu :=
     ⟨by rw [adm.pc, hb]; rfl, rfl, Ssz.RISCV64.Bytes.Auth.refl _, fun _ _ => rfl, known0 F⟩
   obtain ⟨s, segA, stJ⟩ := R1 placed e.cpu st0
   have listed : localAt (s.pc - base).toNat = some jalOp := stJ.listed (by decide) Listed.at_bc
   have perms : (jalOp.accesses s).all (Access.permitted e.cpu.mem) = true := by
     show [Access.fetch s.pc 4].all _ = true
     rw [stJ.pc]
-    simp [Ssz.RISCV64.Ops.fetch_ok placed (N := 0x12ac) (w := 4) (by have := span_ge; omega) (by decide)]
+    simp [Ssz.RISCV64.Ops.fetch_ok placed (N := 0x29c) (w := 4) (by have := span_ge; omega) (by decide)]
   have CF := callee_frame g
   have eqC : MachineL.EqualAt Ssz.Contract.ValueLevel.spec .riscv64 ssz_value_level.stepBound
       (MachineL.machine Image.ssz_value_level ssz_value_level.args ssz_value_level.bound
@@ -159,15 +159,15 @@ theorem whole (base : Addr) (a : Args) (P : Pub) :
   have hu := Ssz.RISCV64.runWith_unique hrun rc
   simp only [Prod.mk.injEq] at hu
   obtain ⟨rfl, rfl⟩ := hu
-  have hjpc : (jalOp.step s).pc = base + ofN 0x10a0 := by rw [jal_pc, stJ.pc, BitVec.add_assoc, pcv]
-  have segC' : Seg base e.cpu.mem s 0 out 0 (.fetch (base + ofN 0x12ac) 4 :: Ac) (1 + nc) ["ssz_value_level"] := by
+  have hjpc : (jalOp.step s).pc = base + ofN 0x90 := by rw [jal_pc, stJ.pc, BitVec.add_assoc, pcv]
+  have segC' : Seg base e.cpu.mem s 0 out 0 (.fetch (base + ofN 0x29c) 4 :: Ac) (1 + nc) ["ssz_value_level"] := by
     refine segC.cast ?_ (by rw [lenc]) ?_
     · show [Access.fetch s.pc 4] ++ trace.flatMap (·.1) = _
       rw [stJ.pc, accc]; rfl
     · rw [hjpc, callee_name]
       have : Machine.calls base trace = [] := callc
       rw [this]
-  have hpc30 : out.pc = base + ofN 0x12b0 := by
+  have hpc30 : out.pc = base + ofN 0x2a0 := by
     rw [opc, jal_reg, if_neg (by decide), if_pos rfl, stJ.pc, show (4#64 : Addr) = ofN 4 from rfl,
       Ssz.RISCV64.Ops.pc_add]
   have k2 : s.reg 2 = P.sp + -(ofN 128) := stJ.known 2 (P.sp + -(ofN 128)) rfl

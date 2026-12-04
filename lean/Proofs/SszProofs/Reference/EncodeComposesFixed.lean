@@ -6,9 +6,12 @@ import SszProofs.Reference.EncodeComposesNodes
 The induction statements of `EncodeComposes`, one per value reader, and the step
 for in-place values of fixed-size types.
 
-Each statement says, for a value the reader reads at fuel `r` and the node's EthLib
-type `d`: whether `d` is fixed-size, and that whenever EthLib encodes the value as
-`bytes`, the walk with at least as much fuel appends exactly `bytes`.
+Each statement gives, for a value the reader reads at fuel `r` and the node's EthLib
+type `d`: whether `d` is fixed-size; the bytes `bytes` that the walk with at least as
+much fuel appends; the verdict of the v0.1.0 encoder, `bytes` or `RANGE`, with `bytes`
+the layout with no offset check (`Enc d v ok bytes`); the same verdict for the walk with its refusals (`encWalkC`); and
+a bound of `bytes.size` by the memory the value takes. A value of a fixed-size type is
+never refused.
 -/
 namespace Ssz.Proofs.Reference.EncodeComposes
 
@@ -19,37 +22,47 @@ open Crypto.Baseline Ssz.Layout Ssz.Reference EthLib.Serialization.Ssz
 /-- In-place values of fixed-size types. -/
 def FixedE (D : Descriptor) (m : Memory) (r : Nat) : Prop :=
   ∀ i p v g d, readFixed D m r i p = some v → D.desc g i = some d →
-    d.isFixed = true ∧ ∀ bytes, EthLib.Serialization.Ssz.serialize d v = .ok bytes →
+    d.isFixed = true ∧ ∃ bytes, Enc d v true bytes ∧
       bytes.size = (nodeRec D i).sszSize ∧
-        ∀ f, r ≤ f → ∀ q out, encWalk D m f i ⟨p, q, formPlace⟩ out = out ++ bytes
+        ∀ f, r ≤ f → ∀ q out, encWalk D m f i ⟨p, q, formPlace⟩ out = out ++ bytes ∧
+          encWalkC D m f i ⟨p, q, formPlace⟩ out = .ok (out ++ bytes)
 
 /-- Parts of variable-size types. -/
 def PartE (D : Descriptor) (m : Memory) (r : Nat) : Prop :=
   ∀ i a cap cnt v g d, readPart D m r i a cap cnt = some v → D.desc g i = some d →
-    d.isFixed = false ∧ ∀ bytes, EthLib.Serialization.Ssz.serialize d v = .ok bytes →
+    d.isFixed = false ∧ ∃ bytes ok, Enc d v ok bytes ∧ bytes.size ≤ cap + 1 ∧
       ∀ f, r ≤ f + 1 → ∀ ref b out, a = b + partOffset m ref → cnt = partCount m ref →
-        encPart D m (encWalk D m f) (nodeRec D i) ref b out = out ++ bytes
+        encPart D m (encWalk D m f) (nodeRec D i) ref b out = out ++ bytes ∧
+          encPartC D m (encWalkC D m f) (nodeRec D i) ref b out = verdict ok (out ++ bytes)
 
 /-- Values of variable-size types with a size header. -/
 def VarE (D : Descriptor) (m : Memory) (r : Nat) : Prop :=
   ∀ i v s x g d, readVar D m r i v s = some x → D.desc g i = some d →
-    d.isFixed = false ∧ ∀ bytes, EthLib.Serialization.Ssz.serialize d x = .ok bytes →
-      ∀ f, r ≤ f → ∀ q form out, form ≠ formPlace → encWalk D m f i ⟨v, q, form⟩ out = out ++ bytes
+    d.isFixed = false ∧ ∃ bytes ok, Enc d x ok bytes ∧
+      bytes.size + 7 ≤ s ∧
+      ∀ f, r ≤ f → ∀ q form out, form ≠ formPlace →
+        encWalk D m f i ⟨v, q, form⟩ out = out ++ bytes ∧
+          encWalkC D m f i ⟨v, q, form⟩ out = verdict ok (out ++ bytes)
 
 /-- Nested values. -/
 def NestedE (D : Descriptor) (m : Memory) (r : Nat) : Prop :=
-  ∀ i v cap x s, readNested D m r i v cap = some (x, s) → s = u64At m v ∧
+  ∀ i v cap x s, readNested D m r i v cap = some (x, s) → s = u64At m v ∧ s ≤ cap ∧
     ∀ g d, D.desc g i = some d → d.isFixed = false ∧
-      ∀ bytes, EthLib.Serialization.Ssz.serialize d x = .ok bytes →
-        ∀ f, r ≤ f + 1 → ∀ out, encWalk D m f i ⟨v, v, formNested⟩ out = out ++ bytes
+      ∃ bytes ok, Enc d x ok bytes ∧ bytes.size + 7 ≤ s ∧
+        ∀ f, r ≤ f + 1 → ∀ out,
+          encWalk D m f i ⟨v, v, formNested⟩ out = out ++ bytes ∧
+            encWalkC D m f i ⟨v, v, formNested⟩ out = verdict ok (out ++ bytes)
 
 /-- Consecutive nested values, stepped by their size headers. -/
 def SeqE (D : Descriptor) (m : Memory) (r : Nat) : Prop :=
   ∀ e a cap cnt vs, readNestedSeq D m r e a cap cnt = some vs → vs.length = cnt ∧
-    ∀ g d, D.desc g e = some d → ∀ k (h : k < vs.length), d.isFixed = false ∧
-      ∀ bytes, EthLib.Serialization.Ssz.serialize d vs[k] = .ok bytes →
+    ∀ g d, D.desc g e = some d → ∃ (parts : List ByteArray) (oks : List Bool),
+      parts.length = cnt ∧ oks.length = cnt ∧ (parts.map fun p => p.size + 7).sum ≤ cap ∧
+      ∀ k (h₁ : k < vs.length) (h₂ : k < parts.length) (h₃ : k < oks.length), d.isFixed = false ∧
+        Enc d vs[k] oks[k] parts[k] ∧
         ∀ f, r ≤ f + 1 → ∀ out,
-          encWalk D m f e ⟨walkFrom m k a, walkFrom m k a, formNested⟩ out = out ++ bytes
+          encWalk D m f e ⟨walkFrom m k a, walkFrom m k a, formNested⟩ out = out ++ parts[k] ∧
+            encWalkC D m f e ⟨walkFrom m k a, walkFrom m k a, formNested⟩ out = verdict oks[k] (out ++ parts[k])
 
 /-! ## Walk steps in place -/
 
@@ -70,6 +83,24 @@ theorem walk_container (D : Descriptor) (m : Memory) (f i p q : Nat) (out : Byte
     (hs : (nodeRec D i).sszSize ≠ 0) (hc : (nodeRec D i).kind = kindContainer) :
     encWalk D m (f + 1) i ⟨p, q, formPlace⟩ out = encFields D (encWalk D m f) (nodeRec D i) p out := by
   simp [encWalk, encStep, hs, hc]
+
+theorem walkC_bytes (D : Descriptor) (m : Memory) (f i p q : Nat) (out : ByteArray)
+    (hs : (nodeRec D i).sszSize ≠ 0) (hc : (nodeRec D i).kind ≠ kindContainer)
+    (hv : (nodeRec D i).kind ≠ kindVector) :
+    encWalkC D m (f + 1) i ⟨p, q, formPlace⟩ out = .ok (out ++ bytesAt m p (nodeRec D i).sszSize) := by
+  simp [encWalkC, encStepC, hs, hc, hv]
+
+theorem walkC_vector (D : Descriptor) (m : Memory) (f i p q : Nat) (out : ByteArray)
+    (hs : (nodeRec D i).sszSize ≠ 0) (hv : (nodeRec D i).kind = kindVector) :
+    encWalkC D m (f + 1) i ⟨p, q, formPlace⟩ out =
+      encElemsC D m (encWalkC D m f) (nodeRec D i).element (nodeRec D i).length p out := by
+  have h2 : (kindVector = kindContainer) ↔ False := by decide
+  simp [encWalkC, encStepC, hs, hv, h2]
+
+theorem walkC_container (D : Descriptor) (m : Memory) (f i p q : Nat) (out : ByteArray)
+    (hs : (nodeRec D i).sszSize ≠ 0) (hc : (nodeRec D i).kind = kindContainer) :
+    encWalkC D m (f + 1) i ⟨p, q, formPlace⟩ out = encFieldsC D (encWalkC D m f) (nodeRec D i) p out := by
+  simp [encWalkC, encStepC, hs, hc]
 
 /-- A valid node of kind at most `Boolean` is basic. -/
 theorem basic_of_le (D : Descriptor) (hN : AllValid D) (j : Nat) (en : TypeNode) (hn : D.node? j = some en)
@@ -108,17 +139,22 @@ theorem fixed_step (D : Descriptor) (m : Memory) (hN : AllValid D) (hne : D.NoEm
   split at hr
   · cases hr
   rename_i hs
+  -- a kind whose bytes are copied as they are
+  have hleaf : ∀ bytes, bytes = bytesAt m p n.sszSize → n.kind ≠ kindContainer → n.kind ≠ kindVector →
+      ∀ f, r + 1 ≤ f → ∀ q out, encWalk D m f i ⟨p, q, formPlace⟩ out = out ++ bytes ∧
+        encWalkC D m f i ⟨p, q, formPlace⟩ out = .ok (out ++ bytes) := by
+    intro bytes hb hc hv f hf q out
+    obtain ⟨f, rfl⟩ : ∃ f', f = f' + 1 := ⟨f - 1, by omega⟩
+    rw [walk_bytes D m f i p q out (by rw [hrec]; exact hs) (by rw [hrec]; exact hc) (by rw [hrec]; exact hv),
+      walkC_bytes D m f i p q out (by rw [hrec]; exact hs) (by rw [hrec]; exact hc) (by rw [hrec]; exact hv),
+      hrec, hb]
+    exact ⟨rfl, rfl⟩
   by_cases hb : Descriptor.isBasicKind n.kind = true
   · obtain ⟨hser, _, _, hbas, _⟩ := basic_read D m hN (r + 1) (g + 1) i p n v d hn hb hr0 hd0
-    refine ⟨isFixed_of_basic d hbas, fun bytes hb' => ?_⟩
-    rw [hser] at hb'; cases hb'
-    refine ⟨by rw [bytesAt_size, hrec], ?_⟩
-    intro f hf q out
-    obtain ⟨f, rfl⟩ : ∃ f', f = f' + 1 := ⟨f - 1, by omega⟩
     have hbk : n.kind = kindUint ∨ n.kind = kindBoolean := by
       simpa [Descriptor.isBasicKind] using hb
-    rw [walk_bytes D m f i p q out (by rw [hrec]; exact hs) (by rw [hrec]; rcases hbk with h | h <;> rw [h] <;> decide)
-      (by rw [hrec]; rcases hbk with h | h <;> rw [h] <;> decide), hrec]
+    exact ⟨isFixed_of_basic d hbas, _, enc_basic d v _ hbas hser, by rw [bytesAt_size, hrec],
+      hleaf _ rfl (by rcases hbk with h | h <;> rw [h] <;> decide) (by rcases hbk with h | h <;> rw [h] <;> decide)⟩
   have hu : n.kind ≠ kindUint := fun h => hb (by simp [Descriptor.isBasicKind, h])
   have hbo : n.kind ≠ kindBoolean := fun h => hb (by simp [Descriptor.isBasicKind, h])
   rw [if_neg hu, if_neg hbo] at hr
@@ -129,14 +165,8 @@ theorem fixed_step (D : Descriptor) (m : Memory) (hN : AllValid D) (hne : D.NoEm
     rw [if_neg hu, if_neg hbo, if_pos hk] at hd
     cases hd
     obtain ⟨hsz, _, _⟩ := node_byteVector (hN i (node_lt hn)) hn hk
-    refine ⟨rfl, fun bytes hb' => ?_⟩
-    have := ser_byteVector _ _ _ hb'
-    subst this
-    refine ⟨by rw [bytesAt_size, hrec, hsz], ?_⟩
-    intro f hf q out
-    obtain ⟨f, rfl⟩ : ∃ f', f = f' + 1 := ⟨f - 1, by omega⟩
-    rw [walk_bytes D m f i p q out (by rw [hrec]; exact hs) (by rw [hrec, hk]; decide) (by rw [hrec, hk]; decide),
-      hrec, hsz]
+    exact ⟨rfl, _, enc_byteVector _ _ (bytesAt_size _ _ _), by rw [bytesAt_size, hrec, hsz],
+      hleaf _ (by rw [hsz]) (by rw [hk]; decide) (by rw [hk]; decide)⟩
   split at hr
   · -- BitVector
     rename_i hbv hk
@@ -147,15 +177,15 @@ theorem fixed_step (D : Descriptor) (m : Memory) (hN : AllValid D) (hne : D.NoEm
       rw [if_neg hu, if_neg hbo, if_neg hbv, if_neg hbl, if_pos hk] at hd
       cases hd
       obtain ⟨hsz, _⟩ := node_bitVector (hN i (node_lt hn)) hn hk
-      refine ⟨rfl, fun bytes hb' => ?_⟩
-      have := ser_bitVector _ _ _ hb'
-      rw [bitsOf, packBits_unpack _ _ (bytesAt_size _ _ _) hpad] at this
-      subst this
-      refine ⟨by rw [bytesAt_size, hrec, hsz], ?_⟩
-      intro f hf q out
-      obtain ⟨f, rfl⟩ : ∃ f', f = f' + 1 := ⟨f - 1, by omega⟩
-      rw [walk_bytes D m f i p q out (by rw [hrec]; exact hs) (by rw [hrec, hk]; decide) (by rw [hrec, hk]; decide),
-        hrec, hsz]
+      have hbytes : Enc (.bitVector n.length)
+          (.bits (bitsOf (bytesAt m p ((n.length + 7) / 8)) n.length)) true
+          (bytesAt m p ((n.length + 7) / 8)) := by
+        have := enc_bitVector n.length (bitsOf (bytesAt m p ((n.length + 7) / 8)) n.length)
+          (by rw [bitsOf, unpack_size])
+        rw [bitsOf, packBits_unpack _ _ (bytesAt_size _ _ _) hpad] at this
+        exact this
+      exact ⟨rfl, _, hbytes, by rw [bytesAt_size, hrec, hsz],
+        hleaf _ (by rw [hsz]) (by rw [hk]; decide) (by rw [hk]; decide)⟩
     · cases hr
   split at hr
   · -- Vector in place
@@ -178,50 +208,65 @@ theorem fixed_step (D : Descriptor) (m : Memory) (hN : AllValid D) (hne : D.NoEm
       have := hvget k (by simp; omega) h
       simp only [List.getElem_range] at this
       exact this
+    have hre : nodeRec D n.element = en := nodeRec_of hen
     have hie := fun k (h : k < vs.length) => ih n.element _ vs[k] g ed (hread k h) hed
     have hfix : ed.isFixed = true := (hie 0 (by omega)).1
-    refine ⟨by rw [isFixed_vector]; exact hfix, fun bytes hb' => ?_⟩
-    obtain ⟨parts, hpe, hpa⟩ := ser_vector _ _ _ _ hb'
-    obtain ⟨hpl, hpget⟩ := serializeEach_inv _ _ _ hpe
-    have hbytes := assembleSequence_eq _ _ _ hpa
-    rw [hfix] at hbytes
-    have hre : nodeRec D n.element = en := nodeRec_of hen
-    by_cases hbk : en.kind ≤ kindBoolean
-    · have hb2 := basic_of_le D hN _ en hen hbk
-      have hparts : parts = (List.range n.length).map fun k => bytesAt m (p + k * en.sszSize) en.sszSize := by
-        apply List.ext_getElem
-        · simp [hpl, hvl]
-        · intro k h₁ h₂
-          obtain ⟨hser, hms, _⟩ := basic_read D m hN r g n.element (p + k * en.memSize) en vs[k] ed hen hb2
-            (hread k (by omega)) hed
-          have := hpget k (by omega) h₁
-          rw [hser] at this
-          injection this with h'
-          rw [← h', hms]; simp
-      rw [hparts, seqLayout_true, concat_parts, empty_append] at hbytes
-      subst hbytes
-      refine ⟨by rw [bytesAt_size, hrec, hvsz], ?_⟩
-      intro f hf q out
+    obtain ⟨parts, hpl, hpk⟩ := exists_list (fun k (b : ByteArray) => ∀ h : k < vs.length,
+        Enc ed vs[k] true b ∧ b.size = en.sszSize ∧
+          ∀ f, r ≤ f → ∀ q out, encWalk D m f n.element ⟨p + k * en.memSize, q, formPlace⟩ out = out ++ b ∧
+            encWalkC D m f n.element ⟨p + k * en.memSize, q, formPlace⟩ out = .ok (out ++ b)) vs.length
+      (fun k hk' => by
+        obtain ⟨_, b, h1, h2, h3⟩ := hie k hk'
+        exact ⟨b, fun _ => ⟨h1, by rw [h2, hre], h3⟩⟩)
+    have hsizes : ∀ x ∈ parts, x.size = en.sszSize := by
+      intro x hx
+      obtain ⟨k, hk1, rfl⟩ := List.mem_iff_getElem.mp hx
+      exact (hpk k hk1 (by omega)).2.1
+    have hser : Enc (.vector ed n.length) (.seq vs) true (seqLayout true parts) := by
+      have := enc_vector ed n.length vs parts (List.replicate vs.length true) (by omega) hpl (by simp)
+        (fun k h₁ h₂ h₃ => by
+          rw [List.getElem_replicate]; exact (hpk k h₂ h₁).1)
+      rw [hfix, all_replicate_true, Bool.and_true, offsetsOk_inline _ _ (by
+        intro x hx; simp only [List.mem_map] at hx; obtain ⟨_, _, rfl⟩ := hx; rfl)] at this
+      exact this
+    refine ⟨by rw [isFixed_vector]; exact hfix, seqLayout true parts, hser, ?_, ?_⟩
+    · rw [seqLayout_true, foldl_concat_size en.sszSize parts _ hsizes, hrec, hvsz, hpl, hvl]
+      simp
+    · intro f hf q out
       obtain ⟨f, rfl⟩ : ∃ f', f = f' + 1 := ⟨f - 1, by omega⟩
-      rw [walk_vector D m f i p q out (by rw [hrec]; exact hs) (by rw [hrec]; exact hk), hrec,
-        elems_basic D m _ _ _ _ _ (by rw [hre]; exact hes) (by rw [hre]; exact hbk), hre]
-    · rw [seqLayout_true] at hbytes
-      subst hbytes
-      have hsizes : ∀ x ∈ parts, x.size = en.sszSize := by
-        intro x hx
-        obtain ⟨k, hk1, rfl⟩ := List.mem_iff_getElem.mp hx
-        have := ((hie k (by omega)).2 _ (hpget k (by omega) hk1)).1
-        rw [this, hre]
-      refine ⟨?_, ?_⟩
-      · rw [foldl_concat_size en.sszSize parts _ hsizes, hrec, hvsz, hpl, hvl]; simp [Nat.mul_comm]
-      · intro f hf q out
-        obtain ⟨f, rfl⟩ : ∃ f', f = f' + 1 := ⟨f - 1, by omega⟩
-        rw [walk_vector D m f i p q out (by rw [hrec]; exact hs) (by rw [hrec]; exact hk), hrec,
-          elems_composite D m _ _ _ _ _ parts (by rw [hpl, hvl]) (by rw [hre]; exact hes) (by rw [hre]; exact hbk),
-          seqLayout_true]
-        intro k hk1 o
-        rw [hre]
-        exact ((hie k (by omega)).2 _ (hpget k (by omega) (by omega))).2 f (by omega) _ o
+      rw [walk_vector D m f i p q out (by rw [hrec]; exact hs) (by rw [hrec]; exact hk),
+        walkC_vector D m f i p q out (by rw [hrec]; exact hs) (by rw [hrec]; exact hk), hrec]
+      by_cases hbk : en.kind ≤ kindBoolean
+      · have hb2 := basic_of_le D hN _ en hen hbk
+        have hparts : parts = (List.range n.length).map fun k => bytesAt m (p + k * en.sszSize) en.sszSize := by
+          apply List.ext_getElem
+          · simp [hpl, hvl]
+          · intro k h₁ h₂
+            obtain ⟨hser', hms, _, hbas, _⟩ := basic_read D m hN r g n.element (p + k * en.memSize) en vs[k] ed hen
+              hb2 (hread k (by omega)) hed
+            have h1 := (hpk k h₁ (by omega)).1.1
+            rw [vser_basic ed _ _ hbas hser', verdict_true] at h1
+            injection h1 with h'
+            rw [← h', hms]; simp
+        rw [elems_basic D m _ _ _ _ _ (by rw [hre]; exact hes) (by rw [hre]; exact hbk),
+          elemsC_basic D m _ _ _ _ _ (by rw [hre]; exact hes) (by rw [hre]; exact hbk), hre,
+          hparts, seqLayout_true, concat_parts, empty_append]
+        exact ⟨rfl, rfl⟩
+      · have hch : ∀ k, k < n.length → ∀ o,
+            encWalkC D m f n.element ⟨p + k * (nodeRec D n.element).memSize,
+              p + k * (nodeRec D n.element).memSize, formPlace⟩ o =
+            .ok (encWalk D m f n.element ⟨p + k * (nodeRec D n.element).memSize,
+              p + k * (nodeRec D n.element).memSize, formPlace⟩ o) := by
+          intro k hk1 o
+          rw [hre]
+          obtain ⟨h1, h2⟩ := (hpk k (by omega) (by omega)).2.2 f (by omega) (p + k * en.memSize) o
+          rw [h1, h2]
+        rw [elemsC_composite D m (encWalk D m f) _ _ _ _ _ (by rw [hre]; exact hes) (by rw [hre]; exact hbk) hch,
+          elems_composite D m _ _ _ _ _ parts (by rw [hpl, hvl]) (by rw [hre]; exact hes) (by rw [hre]; exact hbk)]
+        · exact ⟨rfl, rfl⟩
+        · intro k hk1 o
+          rw [hre]
+          exact ((hpk k (by omega) (by omega)).2.2 f (by omega) _ o).1
   split at hr
   · -- Container in place
     rename_i hbv hbt hvec hk
@@ -237,21 +282,23 @@ theorem fixed_step (D : Descriptor) (m : Memory) (hN : AllValid D) (hne : D.NoEm
     obtain ⟨hvl, hvget⟩ := option_mapM_spec _ _ vs hvs
     obtain ⟨hdl, hdget⟩ := option_mapM_spec _ _ ds hds
     have hie : ∀ k (h₁ : k < fs.length) (h₂ : k < vs.length) (h₃ : k < ds.length),
-        ds[k].isFixed = true ∧ ∀ bytes, EthLib.Serialization.Ssz.serialize ds[k] vs[k] = .ok bytes →
+        ds[k].isFixed = true ∧ ∃ bytes, Enc ds[k] vs[k] true bytes ∧
           bytes.size = (nodeRec D fs[k].node).sszSize ∧
-            ∀ f, r ≤ f → ∀ q out, encWalk D m f fs[k].node ⟨p + fs[k].memOffset, q, formPlace⟩ out = out ++ bytes :=
+            ∀ f, r ≤ f → ∀ q out, encWalk D m f fs[k].node ⟨p + fs[k].memOffset, q, formPlace⟩ out = out ++ bytes ∧
+              encWalkC D m f fs[k].node ⟨p + fs[k].memOffset, q, formPlace⟩ out = .ok (out ++ bytes) :=
       fun k h₁ h₂ h₃ => ih _ _ _ g _ (hvget k h₁ h₂) (hdget k h₁ h₃)
     have hcs : ∀ k (h₁ : k < fs.length), (nodeRec D fs[k].node).sszSize ≠ 0 := by
       intro k h₁
       obtain ⟨c, hc, hcs⟩ := readFixed_node D m r _ _ _ (hvget k h₁ (by omega))
       rw [nodeRec_of hc]; exact hcs
-    refine ⟨isFixed_container_true _ _ (fun x hx => ?_), fun bytes hb' => ?_⟩
-    · obtain ⟨k, hk1, rfl⟩ := List.mem_iff_getElem.mp hx
-      exact (hie k (by omega) (by omega) hk1).1
-    obtain ⟨parts, hpf, hpa⟩ := ser_container _ _ _ _ hb'
-    obtain ⟨hpl, _, hpget⟩ := serializeFields_inv _ _ _ hpf
-    have hbytes := assembleStruct_eq _ _ _ hpa
-    subst hbytes
+    obtain ⟨parts, hpl, hpk⟩ := exists_list (fun k (b : ByteArray) => ∀ (h₁ : k < fs.length) (h₂ : k < vs.length)
+        (h₃ : k < ds.length), Enc ds[k] vs[k] true b ∧
+          b.size = (nodeRec D fs[k].node).sszSize ∧
+          ∀ f, r ≤ f → ∀ q out, encWalk D m f fs[k].node ⟨p + fs[k].memOffset, q, formPlace⟩ out = out ++ b ∧
+            encWalkC D m f fs[k].node ⟨p + fs[k].memOffset, q, formPlace⟩ out = .ok (out ++ b)) fs.length
+      (fun k hk' => by
+        obtain ⟨_, b, h⟩ := hie k hk' (by omega) (by omega)
+        exact ⟨b, fun _ _ _ => h⟩)
     generalize hsl : List.zipWith Prod.mk (ds.map Desc.isFixed) parts = sl
     have hsll : sl.length = fs.length := by rw [← hsl]; simp; omega
     have hslk : ∀ k (h₁ : k < sl.length), sl[k] = (true, parts[k]'(by rw [← hsl] at h₁; simp at h₁; omega)) := by
@@ -259,8 +306,11 @@ theorem fixed_step (D : Descriptor) (m : Memory) (hN : AllValid D) (hne : D.NoEm
       subst hsl
       simp only [List.getElem_zipWith, List.getElem_map]
       rw [(hie k (by simp at h₁; omega) (by simp at h₁; omega) (by simp at h₁; omega)).1]
+    have hinl : ∀ x ∈ sl, x.1 = true := by
+      intro x hx
+      obtain ⟨k, hk1, rfl⟩ := List.mem_iff_getElem.mp hx; rw [hslk k hk1]
     have hpsz : ∀ k (h₁ : k < fs.length) (h₂ : k < parts.length), parts[k].size = (nodeRec D fs[k].node).sszSize :=
-      fun k h₁ h₂ => ((hie k h₁ (by omega) (by omega)).2 _ (hpget k (by omega) h₂ (by omega))).1
+      fun k h₁ h₂ => (hpk k h₂ h₁ (by omega) (by omega)).2.1
     have hhw : ∀ k, k ≤ fs.length → headWidth (sl.take k) = ((fs.take k).map (fw D)).sum := by
       intro k hk1
       apply hw_sum
@@ -271,22 +321,47 @@ theorem fixed_step (D : Descriptor) (m : Memory) (hN : AllValid D) (hne : D.NoEm
         rw [hslk j (by omega)]
         simp only [if_true, fw, headOf]
         rw [if_neg (hcs j (by omega)), hpsz j (by omega) (by omega)]
-    refine ⟨?_, ?_⟩
-    · rw [ByteArray.size_append, headZ_size, bodies_size, bw_inline sl (fun x hx => by
-        obtain ⟨k, hk1, rfl⟩ := List.mem_iff_getElem.mp hx; rw [hslk k hk1]), hrec,
+    have hser : Enc (.container (fieldNames n.length) ds) (.seq vs) true
+        (headZ sl.length (headWidth sl) sl ++ bodiesOfFrom sl .empty) := by
+      have := enc_container (fieldNames n.length) ds vs parts (List.replicate vs.length true)
+        (by omega) (by omega) (by simp) (fun k h₀ h₁ h₂ h₃ => by
+          rw [List.getElem_replicate]; exact (hpk k h₂ (by omega) h₁ h₀).1)
+      rw [hsl, all_replicate_true, Bool.and_true, offsetsOk_inline _ _ hinl] at this
+      exact this
+    refine ⟨isFixed_container_true _ _ (fun x hx => ?_), _, hser, ?_, ?_⟩
+    · obtain ⟨k, hk1, rfl⟩ := List.mem_iff_getElem.mp hx
+      exact (hie k (by omega) (by omega) hk1).1
+    · rw [ByteArray.size_append, headZ_size, bodies_size, bw_inline sl hinl, hrec,
         hsum (fun k h => hcs k h), ← List.take_length (l := fs), ← hhw _ (Nat.le_refl _), ← hsll,
         List.take_length]
       simp
     · intro f hf q out
       obtain ⟨f, rfl⟩ : ∃ f', f = f' + 1 := ⟨f - 1, by omega⟩
-      rw [walk_container D m f i p q out (by rw [hrec]; exact hs) (by rw [hrec]; exact hk), hrec,
-        fields_eq D _ n p out fs (fieldRecs_eq D n fs hfs) sl hsll]
-      intro k h₁ h₂
-      obtain ⟨c, hc, _, hvar, hoff⟩ := hrecs k h₁
-      have hc0 : c.sszSize ≠ 0 := by have := hcs k h₁; rwa [nodeRec_of hc] at this
-      refine ⟨by rw [hvar, hslk k h₂]; simp [hc0], fun o => ?_, by rw [hoff, hhw k (by omega)]⟩
-      rw [hslk k h₂]
-      exact ((hie k h₁ (by omega) (by omega)).2 _ (hpget k (by omega) (by omega) (by omega))).2 f (by omega) _ o
+      have hfr := fieldRecs_eq D n fs hfs
+      have htot : encFields D (encWalk D m f) n p out =
+          out ++ (headZ sl.length (headWidth sl) sl ++ bodiesOfFrom sl .empty) := by
+        rw [fields_eq D _ n p out fs hfr sl hsll]
+        intro k h₁ h₂
+        obtain ⟨c, hc, _, hvar, hoff⟩ := hrecs k h₁
+        have hc0 : c.sszSize ≠ 0 := by have := hcs k h₁; rwa [nodeRec_of hc] at this
+        refine ⟨by rw [hvar, hslk k h₂]; simp [hc0], fun o => ?_, by rw [hoff, hhw k (by omega)]⟩
+        rw [hslk k h₂]
+        exact ((hpk k (by omega) h₁ (by omega) (by omega)).2.2 f (by omega) _ o).1
+      rw [walk_container D m f i p q out (by rw [hrec]; exact hs) (by rw [hrec]; exact hk),
+        walkC_container D m f i p q out (by rw [hrec]; exact hs) (by rw [hrec]; exact hk), hrec,
+        fieldsC_fixed D (encWalk D m f) _ n p out (by
+          intro x hx
+          rw [hfr] at hx
+          obtain ⟨k, hk1, rfl⟩ := List.mem_iff_getElem.mp hx
+          obtain ⟨c, hc, _, hvar, _⟩ := hrecs k hk1
+          have hc0 : c.sszSize ≠ 0 := by have := hcs k hk1; rwa [nodeRec_of hc] at this
+          rw [hvar]; simp [hc0]) (by
+          intro x hx o
+          rw [hfr] at hx
+          obtain ⟨k, hk1, rfl⟩ := List.mem_iff_getElem.mp hx
+          obtain ⟨h1, h2⟩ := (hpk k (by omega) hk1 (by omega) (by omega)).2.2 f (by omega) p o
+          rw [h1, h2]), htot]
+      exact ⟨rfl, rfl⟩
   · cases hr
 
 end Ssz.Proofs.Reference.EncodeComposes

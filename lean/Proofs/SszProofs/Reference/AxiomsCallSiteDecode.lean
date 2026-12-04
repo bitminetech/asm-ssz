@@ -43,7 +43,6 @@ open Ssz.Proofs.Reference.CallSite
 #print axioms DecodeBounds.call_frames
 #print axioms DecodeBounds.stack_call
 #print axioms DecodeBounds.dv_stack
-#print axioms DecodeBounds.decodeStack_eq
 #print axioms DecodeBounds.dv_stack_spec
 #print axioms DecodeBounds.top_stack
 #print axioms DecodeBounds.top_stack_exact

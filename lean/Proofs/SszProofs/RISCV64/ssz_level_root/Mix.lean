@@ -2,8 +2,8 @@ import SszProofs.RISCV64.ssz_level_root.MixPre
 import SszProofs.RISCV64.ssz_hash_pair.Main
 import SszProofs.RISCV64.MerkleRecBytes
 
-/-! `ssz_level_root` with a length mixed in: the call of `ssz_hash_pair` at 0x13e2 through its
-`equal`, to the state at 0x13e6. -/
+/-! `ssz_level_root` with a length mixed in: the call of `ssz_hash_pair` at 0x3d2 through its
+`equal`, to the state at 0x3d6. -/
 
 namespace Ssz.RISCV64.ssz_level_root
 

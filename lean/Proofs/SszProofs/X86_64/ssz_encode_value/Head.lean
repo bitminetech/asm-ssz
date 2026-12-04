@@ -21,6 +21,8 @@ structure Base (e : Env) (m : Bytes) (a : Args) (u : Cpu) : Prop where
   r13 : u.regs.get .r13 = nv a.cursor
   mem : MemOK e m a u.mem
   kind : u64At u.mem.read (R e - 136 + 32) = (nd m a).kind
+  /-- Local 72: `cursor.out` at entry, kept for a refusal (label 280). -/
+  saved : u64At u.mem.read (R e - 136 + 72) = out m a
 
 namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)

@@ -3,10 +3,10 @@ import SszProofs.ARM64.ssz_hash_tree_root.Tail
 import SszProofs.ARM64.ssz_value_level.Mid
 
 /-!
-`ssz_build_proof`: the index checks and the size check (7268 to 7292) and the status
-ends. `checks`: from the head to label 82 (index word 0, 7908), label 81 (index word 1,
-7900), label 80 (`scratch.size` below the root node's `scratch`, 7892) or SETUP_CTX
-(7296). `tail_status`: MOV X0, #imm; B 90f; LEAVE 96 (label 90 = 7936).
+`ssz_build_proof`: the index checks and the size check (2564 to 2588) and the status
+ends. `checks`: from the head to label 82 (index word 0, 3204), label 81 (index word 1,
+3196), label 80 (`scratch.size` below the root node's `scratch`, 3188) or SETUP_CTX
+(2592). `tail_status`: MOV X0, #imm; B 90f; LEAVE 96 (label 90 = 3232).
 -/
 
 namespace Ssz.ARM64.ssz_build_proof
@@ -26,11 +26,11 @@ abbrev needW (s : State) : BitVec 64 := (m0 s).read64 (nodeA s + 64#64)
 variable {base sha ret : BitVec 64} {s : State} {W : BitVec 64 → Prop}
 
 /-- LEAVE 96 at label 90. -/
-theorem tail_end {u : State} (c : Ctx base sha (s0 s) F18 W u) (pc : u.pc = base + BitVec.ofNat 64 7936)
+theorem tail_end {u : State} (c : Ctx base sha (s0 s) F18 W u) (pc : u.pc = base + BitVec.ofNat 64 3232)
     (al : (S0 s).toNat % 16 = 0)
     (frameOut : ∀ p, Within (s.sp + (0 - BitVec.ofNat 64 192)) 96 p → ¬W p)
     (perm : ∀ k, k < 96 → s.mem.canRead (s.sp + (0 - BitVec.ofNat 64 192) + BitVec.ofNat 64 k) 1 = true) :
-    ∃ f, Walk base sha (s.readReg64 (x 30)) u f (leaveTrace base 7936 (S0 s) 192) ∧
+    ∃ f, Walk base sha (s.readReg64 (x 30)) u f (leaveTrace base 3232 (S0 s) 192) ∧
       EndOut s u f (u.readReg64 (x 0)) := by
   obtain ⟨w, sp, regs, r18, r0, mem⟩ := leave_ctx leave_code c pc al frameOut perm rfl
   exact ⟨_, w, ⟨sp, regs, r18, r0, mem, w.2⟩⟩
@@ -39,14 +39,14 @@ theorem tail_end {u : State} (c : Ctx base sha (s0 s) F18 W u) (pc : u.pc = base
 theorem tail_status {u : State} {o : Nat} {imm : BitVec 16} {off : BitVec 64}
     (c : Ctx base sha (s0 s) F18 W u) (pc : u.pc = base + BitVec.ofNat 64 o) (ho : HPlain o) (hb : HPlain (o + 4))
     (i0 : instrAt o = some (.moveWide .W64 .MOVZ (.gpr 0#5) imm 0)) (i1 : instrAt (o + 4) = some (.b off))
-    (hd : BitVec.ofNat 64 (o + 4) + off = BitVec.ofNat 64 7936) (al : (S0 s).toNat % 16 = 0)
+    (hd : BitVec.ofNat 64 (o + 4) + off = BitVec.ofNat 64 3232) (al : (S0 s).toNat % 16 = 0)
     (frameOut : ∀ p, Within (s.sp + (0 - BitVec.ofNat 64 192)) 96 p → ¬W p)
     (perm : ∀ k, k < 96 → s.mem.canRead (s.sp + (0 - BitVec.ofNat 64 192) + BitVec.ofNat 64 k) 1 = true) :
     ∃ f, Walk base sha (s.readReg64 (x 30)) u f
-      ([pev base o (S0 s), pev base (o + 4) (S0 s)] ++ leaveTrace base 7936 (S0 s) 192) ∧
+      ([pev base o (S0 s), pev base (o + 4) (S0 s)] ++ leaveTrace base 3232 (S0 s) 192) ∧
       EndOut s u f (imm.zeroExtend 64) := by
   obtain ⟨u1, s1, c1, r1⟩ := hstep_movz (ret := s.readReg64 (x 30)) c pc ho i0 (by decide) (by decide)
-  obtain ⟨u2, s2, c2, j2⟩ := hstep_b (ret := s.readReg64 (x 30)) (d := 7936) c1 r1.pc hb i1 hd
+  obtain ⟨u2, s2, c2, j2⟩ := hstep_b (ret := s.readReg64 (x 30)) (d := 3232) c1 r1.pc hb i1 hd
   obtain ⟨f, w, out⟩ := tail_end c2 j2.pc al frameOut perm
   refine ⟨f, ?_, ⟨out.sp, out.regs, out.x18, ?_, by rw [out.mem, j2.mem, r1.mem], out.pc⟩⟩
   · have h := s1.walk (s2.walk w)
@@ -56,17 +56,17 @@ theorem tail_status {u : State} {o : Nat} {imm : BitVec 16} {off : BitVec 64}
 
 /-- An event of the checks. -/
 def ChkEv (base : BitVec 64) (s : State) (ev : Event) : Prop :=
-  (∃ o, ev = pev base o (S0 s)) ∨ ev = aev base 7280 (S0 s) false (rS s + 0#64) ∨
-    ev = aev base 7284 (S0 s) false (nodeA s + 64#64)
+  (∃ o, ev = pev base o (S0 s)) ∨ ev = aev base 2576 (S0 s) false (rS s + 0#64) ∨
+    ev = aev base 2580 (S0 s) false (nodeA s + 64#64)
 
 /-- Where the checks go. -/
 def ChkEnd (base : BitVec 64) (s v : State) : Prop :=
-  (gW s = 0#64 ∧ v.pc = base + BitVec.ofNat 64 7908) ∨
-  (gW s ≠ 0#64 ∧ gW s = 1#64 ∧ v.pc = base + BitVec.ofNat 64 7900) ∨
+  (gW s = 0#64 ∧ v.pc = base + BitVec.ofNat 64 3204) ∨
+  (gW s ≠ 0#64 ∧ gW s = 1#64 ∧ v.pc = base + BitVec.ofNat 64 3196) ∨
   (gW s ≠ 0#64 ∧ gW s ≠ 1#64 ∧ ConditionHolds .CC (subFlags (szW s) (needW s)) = true ∧
-    v.pc = base + BitVec.ofNat 64 7892) ∨
+    v.pc = base + BitVec.ofNat 64 3188) ∨
   (gW s ≠ 0#64 ∧ gW s ≠ 1#64 ∧ ConditionHolds .CC (subFlags (szW s) (needW s)) = false ∧
-    v.pc = base + BitVec.ofNat 64 7296)
+    v.pc = base + BitVec.ofNat 64 2592)
 
 theorem checks {u : State} (c : Ctx base sha (s0 s) F18 W u) (ho : HeadOut base s u)
     (okS : RdOk (s0 s) W (rS s + 0#64)) (okN : RdOk (s0 s) W (nodeA s + 64#64)) :
@@ -74,18 +74,18 @@ theorem checks {u : State} (c : Ctx base sha (s0 s) F18 W u) (ho : HeadOut base 
       (∀ j : BitVec 5, j ≠ 9#5 → j ≠ 10#5 → v.readReg64 (.gpr j) = u.readReg64 (.gpr j)) ∧
       L.length ≤ 7 ∧ (∀ ev ∈ L, ChkEv base s ev) ∧ ChkEnd base s v := by
   by_cases h0 : gW s = 0#64
-  · obtain ⟨u1, s1, c1, j1⟩ := hstep_cbz_taken (ret := ret) (d := 7908) c ho.pc (by decide) i7268 (by decide)
+  · obtain ⟨u1, s1, c1, j1⟩ := hstep_cbz_taken (ret := ret) (d := 3204) c ho.pc (by decide) i2564 (by decide)
       (by rw [ho.x24]; exact h0)
     refine ⟨u1, _, s1, c1, by rw [j1.mem, ho.mem], fun j _ _ => j1.regs j, by simp, ?_, Or.inl ⟨h0, j1.pc⟩⟩
     intro ev hev
     simp only [List.mem_singleton] at hev
     exact Or.inl ⟨_, hev⟩
-  obtain ⟨u1, s1, c1, j1⟩ := hstep_cbz_next (ret := ret) c ho.pc (by decide) i7268 (by rw [ho.x24]; exact h0)
-  obtain ⟨u2, s2, c2, f2⟩ := hstep_cmpi (ret := ret) c1 j1.pc (by decide) i7272
+  obtain ⟨u1, s1, c1, j1⟩ := hstep_cbz_next (ret := ret) c ho.pc (by decide) i2564 (by rw [ho.x24]; exact h0)
+  obtain ⟨u2, s2, c2, f2⟩ := hstep_cmpi (ret := ret) c1 j1.pc (by decide) i2568
   have x24 : u1.readReg64 (.gpr 24#5) = gW s := by rw [j1.regs, ho.x24]
   have m2 : u2.mem = m0 s := by rw [f2.mem, j1.mem, ho.mem]
   by_cases h1 : gW s = 1#64
-  · obtain ⟨u3, s3, c3, j3⟩ := hstep_bcond_taken (ret := ret) (d := 7900) c2 f2.pc (by decide) i7276 (by decide)
+  · obtain ⟨u3, s3, c3, j3⟩ := hstep_bcond_taken (ret := ret) (d := 3196) c2 f2.pc (by decide) i2572 (by decide)
       (by rw [f2.pstate, Ssz.ARM64.ssz_value_level.eq_iff, x24, h1]; rfl)
     have h := s1.trans (s2.trans s3)
     refine ⟨u3, _, h, c3, by rw [j3.mem, m2], fun j _ _ => by rw [j3.regs, f2.regs, j1.regs], by simp, ?_,
@@ -93,22 +93,22 @@ theorem checks {u : State} (c : Ctx base sha (s0 s) F18 W u) (ho : HeadOut base 
     intro ev hev
     simp only [List.cons_append, List.nil_append, List.mem_cons, List.mem_nil_iff, or_false] at hev
     rcases hev with rfl | rfl | rfl <;> exact Or.inl ⟨_, rfl⟩
-  obtain ⟨u3, s3, c3, j3⟩ := hstep_bcond_next (ret := ret) c2 f2.pc (by decide) i7276
+  obtain ⟨u3, s3, c3, j3⟩ := hstep_bcond_next (ret := ret) c2 f2.pc (by decide) i2572
     (by rw [f2.pstate, Ssz.ARM64.ssz_value_level.eq_iff, x24]; exact decide_eq_false (by
       intro h; exact h1 (by rw [h]; rfl)))
   have x23 : u3.readReg64 (.gpr 23#5) = rS s := by rw [j3.regs, f2.regs, j1.regs, ho.x23]
-  obtain ⟨u4, s4, c4, r4⟩ := hstep_ld (ret := ret) c3 j3.pc (by decide) i7280 (by decide) (by decide) x23 okS
+  obtain ⟨u4, s4, c4, r4⟩ := hstep_ld (ret := ret) c3 j3.pc (by decide) i2576 (by decide) (by decide) x23 okS
   have x25 : u4.readReg64 (.gpr 25#5) = nodeA s := by rw [r4.other _ (by decide), j3.regs, f2.regs, j1.regs, ho.x25]
-  obtain ⟨u5, s5, c5, r5⟩ := hstep_ld (ret := ret) c4 r4.pc (by decide) i7284 (by decide) (by decide) x25 okN
-  obtain ⟨u6, s6, c6, f6⟩ := hstep_cmp (ret := ret) c5 r5.pc (by decide) i7288
+  obtain ⟨u5, s5, c5, r5⟩ := hstep_ld (ret := ret) c4 r4.pc (by decide) i2580 (by decide) (by decide) x25 okN
+  obtain ⟨u6, s6, c6, f6⟩ := hstep_cmp (ret := ret) c5 r5.pc (by decide) i2584
   have fl : u6.pstate = subFlags (szW s) (needW s) := by rw [f6.pstate, r5.other _ (by decide), r4.val, r5.val]
   have m6 : u6.mem = m0 s := by rw [f6.mem, r5.mem, r4.mem, j3.mem, m2]
   have g6 : ∀ j : BitVec 5, j ≠ 9#5 → j ≠ 10#5 → u6.readReg64 (.gpr j) = u.readReg64 (.gpr j) := by
     intro j h9 h10
     rw [f6.regs, r5.other _ h10, r4.other _ h9, j3.regs, f2.regs, j1.regs]
-  have hev : ∀ L, (L = [pev base 7268 (S0 s), pev base 7272 (S0 s), pev base 7276 (S0 s),
-      aev base 7280 (S0 s) false (rS s + 0#64), aev base 7284 (S0 s) false (nodeA s + 64#64),
-      pev base 7288 (S0 s), pev base 7292 (S0 s)]) → ∀ ev ∈ L, ChkEv base s ev := by
+  have hev : ∀ L, (L = [pev base 2564 (S0 s), pev base 2568 (S0 s), pev base 2572 (S0 s),
+      aev base 2576 (S0 s) false (rS s + 0#64), aev base 2580 (S0 s) false (nodeA s + 64#64),
+      pev base 2584 (S0 s), pev base 2588 (S0 s)]) → ∀ ev ∈ L, ChkEv base s ev := by
     rintro L rfl ev hev
     simp only [List.mem_cons, List.mem_nil_iff, or_false] at hev
     rcases hev with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -120,13 +120,13 @@ theorem checks {u : State} (c : Ctx base sha (s0 s) F18 W u) (ho : HeadOut base 
     · exact Or.inl ⟨_, rfl⟩
     · exact Or.inl ⟨_, rfl⟩
   by_cases hc : ConditionHolds .CC (subFlags (szW s) (needW s)) = true
-  · obtain ⟨u7, s7, c7, j7⟩ := hstep_bcond_taken (ret := ret) (d := 7892) c6 f6.pc (by decide) i7292 (by decide)
+  · obtain ⟨u7, s7, c7, j7⟩ := hstep_bcond_taken (ret := ret) (d := 3188) c6 f6.pc (by decide) i2588 (by decide)
       (by rw [fl]; exact hc)
     have h := s1.trans (s2.trans (s3.trans (s4.trans (s5.trans (s6.trans s7)))))
     simp only [List.cons_append, List.nil_append] at h
     refine ⟨u7, _, h, c7, by rw [j7.mem, m6], fun j h9 h10 => by rw [j7.regs, g6 j h9 h10], by simp,
       hev _ rfl, Or.inr (Or.inr (Or.inl ⟨h0, h1, hc, j7.pc⟩))⟩
-  · obtain ⟨u7, s7, c7, j7⟩ := hstep_bcond_next (ret := ret) c6 f6.pc (by decide) i7292
+  · obtain ⟨u7, s7, c7, j7⟩ := hstep_bcond_next (ret := ret) c6 f6.pc (by decide) i2588
       (by rw [fl]; simpa using hc)
     have h := s1.trans (s2.trans (s3.trans (s4.trans (s5.trans (s6.trans s7)))))
     simp only [List.cons_append, List.nil_append] at h

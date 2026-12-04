@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_hash_tree_root.Pre
 
-/-! `ssz_hash_tree_root` after the scratch check (offsets 0x161e to the `jal` at 0x1684):
+/-! `ssz_hash_tree_root` after the scratch check (offsets 0x60e to the `jal` at 0x674):
 SETUP_CTX fills the `Ctx` at `scratch + 96` and the `sha` header at `scratch + 8`, TOP_SLOT
 writes the slot at the new `sp`, and the arguments of `ssz_value_level`. -/
 
@@ -30,7 +30,7 @@ theorem big_scr {m : Bytes} {a : Args} (hv : DescriptorValid m a.type) (h : ¬sc
   omega
 
 /-- The zero table address that `lla` computes. -/
-def zv (base : Addr) : Addr := base + ofN 0x165c + 0x0 + 0x604
+def zv (base : Addr) : Addr := base + ofN 0x64c + 0x1000 + 0x64c
 
 /-- The form word of the slot. -/
 def fv (m : Bytes) (a : Args) : Addr :=

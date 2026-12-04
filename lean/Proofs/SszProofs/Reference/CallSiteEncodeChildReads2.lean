@@ -46,33 +46,32 @@ theorem inSpan_sub {D : Descriptor} {i : Nat} {s : SlotRef} {x n n' : Nat} (h : 
   ⟨by have := h.1; omega, fun q hq => h.2 q (by unfold Within at hq ⊢; omega)⟩
 
 theorem entry_parts (he : Ssz.Contract.EncodeValue.entry m a) :
-    DescriptorValid m a.desc ∧ SlotValid (descriptorAt m a.desc) m (Ei m a) (Es m a) ∧
-      ∃ pb, encodeValue (descriptorAt m a.desc) m (Ei m a) (Es m a) = .ok pb := by
-  obtain ⟨hx, _, _, _, hsv, _, _, _, _, _, ⟨pb, hpb, _⟩, _⟩ := id he
-  exact ⟨hx.1, hsv, pb, hpb⟩
+    DescriptorValid m a.desc ∧ SlotValid (descriptorAt m a.desc) m (Ei m a) (Es m a) := by
+  obtain ⟨hx, _, _, _, hsv, _⟩ := id he
+  exact ⟨hx.1, hsv⟩
 
 theorem ref_top_reads (he : Ssz.Contract.EncodeValue.entry m a) (hf : (Es m a).form ≠ formPlace)
     (hk : (nodeRec (descriptorAt m a.desc) (Ei m a)).kind ≠ kindContainer) : InReads m a ((Es m a).p + 8) 16 := by
-  obtain ⟨hv, hsv, _⟩ := entry_parts he
+  obtain ⟨hv, hsv⟩ := entry_parts he
   exact reads_of_span (ref_top hv.2.2.2.2.2.2.2.2.1 hsv hf hk)
 
 theorem ref_place_reads (he : Ssz.Contract.EncodeValue.entry m a) (hf : (Es m a).form = formPlace)
     (hs : (nodeRec (descriptorAt m a.desc) (Ei m a)).sszSize = 0) : InReads m a (Es m a).p 16 := by
-  obtain ⟨_, hsv, _⟩ := entry_parts he
+  obtain ⟨_, hsv⟩ := entry_parts he
   exact reads_of_span (ref_place hsv hf hs)
 
 theorem part_byteList_reads (he : Ssz.Contract.EncodeValue.entry m a) {r b : Nat}
     (hrb : PartAt (Es m a) (nodeRec (descriptorAt m a.desc) (Ei m a)) r b)
     (hk : (nodeRec (descriptorAt m a.desc) (Ei m a)).kind = kindByteList) :
     InReads m a (b + partOffset m r) (partCount m r) := by
-  obtain ⟨hv, hsv, _⟩ := entry_parts he
+  obtain ⟨hv, hsv⟩ := entry_parts he
   exact reads_of_span (part_byteList hv.2.2.2.2.2.2.2.2.1 hsv hrb hk)
 
 theorem part_bitList_reads (he : Ssz.Contract.EncodeValue.entry m a) {r b : Nat}
     (hrb : PartAt (Es m a) (nodeRec (descriptorAt m a.desc) (Ei m a)) r b)
     (hk : (nodeRec (descriptorAt m a.desc) (Ei m a)).kind = kindBitList) :
     InReads m a (b + partOffset m r) ((partCount m r + 7) / 8) := by
-  obtain ⟨hv, hsv, _⟩ := entry_parts he
+  obtain ⟨hv, hsv⟩ := entry_parts he
   exact reads_of_span (part_bitList hv.2.2.2.2.2.2.2.2.1 hsv hrb hk)
 
 theorem elems_basic_reads (he : Ssz.Contract.EncodeValue.entry m a) {e c v : Nat}
@@ -81,7 +80,7 @@ theorem elems_basic_reads (he : Ssz.Contract.EncodeValue.entry m a) {e c v : Nat
     (hk : (nodeRec (descriptorAt m a.desc) e).kind ≤ kindBoolean) :
     v + c * (nodeRec (descriptorAt m a.desc) e).sszSize < 2 ^ 64 ∧
       InReads m a v (c * (nodeRec (descriptorAt m a.desc) e).sszSize) := by
-  obtain ⟨hv, hsv, _⟩ := entry_parts he
+  obtain ⟨hv, hsv⟩ := entry_parts he
   obtain ⟨h1, h2⟩ := elems_basic_in hv hsv hb hs hk
   exact ⟨h1, reads_of_span h2⟩
 
@@ -91,8 +90,8 @@ theorem elems_comp_reads (he : Ssz.Contract.EncodeValue.entry m a) {e c v k : Na
     (hbk : ¬(nodeRec (descriptorAt m a.desc) e).kind ≤ kindBoolean) (hk : k < c) :
     v + k * (nodeRec (descriptorAt m a.desc) e).memSize + (nodeRec (descriptorAt m a.desc) e).memSize < 2 ^ 64 ∧
       InReads m a (v + k * (nodeRec (descriptorAt m a.desc) e).memSize) (nodeRec (descriptorAt m a.desc) e).memSize := by
-  obtain ⟨hv, hsv, pb, hpb⟩ := entry_parts he
-  obtain ⟨h1, h2⟩ := elems_comp_in hv hsv hpb hb hs hbk hk
+  obtain ⟨hv, hsv⟩ := entry_parts he
+  obtain ⟨h1, h2⟩ := elems_comp_in hv hsv hb hs hbk hk
   exact ⟨h1, reads_of_span h2⟩
 
 theorem elems_var_reads (he : Ssz.Contract.EncodeValue.entry m a) {e c v k : Nat}
@@ -102,8 +101,8 @@ theorem elems_var_reads (he : Ssz.Contract.EncodeValue.entry m a) {e c v k : Nat
       InReads m a (walkFrom m k v) (u64At m (walkFrom m k v)) ∧
       walkFrom m (k + 1) v = walkFrom m k v + u64At m (walkFrom m k v) ∧
       walkFrom m k v + u64At m (walkFrom m k v) < 2 ^ 64 := by
-  obtain ⟨hv, hsv, pb, hpb⟩ := entry_parts he
-  obtain ⟨h8, h2, h3, h4⟩ := elems_var_in hv hsv hpb hb hs hk
+  obtain ⟨hv, hsv⟩ := entry_parts he
+  obtain ⟨h8, h2, h3, h4⟩ := elems_var_in hv hsv hb hs hk
   exact ⟨h8, reads_of_span (inSpan_sub h2 h8), reads_of_span h2, h3, h4⟩
 
 theorem fields_reads (he : Ssz.Contract.EncodeValue.entry m a) {v k : Nat}
@@ -118,8 +117,8 @@ theorem fields_reads (he : Ssz.Contract.EncodeValue.entry m a) {v k : Nat}
           ((fieldRecs (descriptorAt m a.desc) (nodeRec (descriptorAt m a.desc) (Ei m a)))[k]).node).memSize) ∧
     (fieldVariable ((fieldRecs (descriptorAt m a.desc) (nodeRec (descriptorAt m a.desc) (Ei m a)))[k]) = true →
       InReads m a (v + ((fieldRecs (descriptorAt m a.desc) (nodeRec (descriptorAt m a.desc) (Ei m a)))[k]).memOffset) 16) := by
-  obtain ⟨hv, hsv, pb, hpb⟩ := entry_parts he
-  obtain ⟨h1, h2⟩ := fields_in hv hsv hpb hb hk
+  obtain ⟨hv, hsv⟩ := entry_parts he
+  obtain ⟨h1, h2⟩ := fields_in hv hsv hb hk
   exact ⟨fun h => ⟨(h1 h).1, reads_of_span (h1 h).2⟩, fun h => reads_of_span (h2 h)⟩
 
 end

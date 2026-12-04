@@ -40,25 +40,25 @@ variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
 include h
 
 /-- 381 and 386: the kind loaded into RCX and compared with `Container`. -/
-theorem d_head {u : Cpu} (hc : Core e m a u) (pc : u.rip = pcOf dv e.link 381) :
-    ∃ tr s, DPiece e m a u s tr 2 ∧ s.ms = none ∧ s.rip = pcOf dv e.link 390 ∧ s.mem = u.mem ∧
+theorem d_head {u : Cpu} (hc : Core e m a u) (pc : u.rip = pcOf dv e.link 387) :
+    ∃ tr s, DPiece e m a u s tr 2 ∧ s.ms = none ∧ s.rip = pcOf dv e.link 396 ∧ s.mem = u.mem ∧
       (∀ g, g ≠ .rcx → s.regs.get g = u.regs.get g) ∧ s.regs.get .rcx = nv (nd m a).kind ∧
       Cc.ne.eval s.flags = !decide (nv (nd m a).kind = (9 : Val)) := by
   have ds := h.dsp
   obtain ⟨⟨live, text, _, rsp, _, _, _, _⟩, _, _, _, _, kind⟩ := hc
   -- 381: rcx := [SP + 0x40]
   have st1 := movLoad_step u live .rcx .rsp 0x40#64 5
-  have p1 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 381 i381 i381_l u pc
+  have p1 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 387 i387 i387_l u pc
     live text rfl rfl (by
-      rw [show accessOf i381 u = _ from accessOf_load u 5 .rcx .rsp 0x40#64]
+      rw [show accessOf i387 u = _ from accessOf_load u 5 .rcx .rsp 0x40#64]
       intro acc hacc j hj
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hacc
       subst hacc
       left; rw [rsp]; exact h.stack_local 0x40 (by omega) j hj)
     (by rw [rsp]; exact ds)
-  generalize hs1 : X86.step i381 u = s1 at p1 st1
+  generalize hs1 : X86.step i387 u = s1 at p1 st1
   have l1 : s1.ms = none := by rw [st1]; exact live
-  have r1 : s1.rip = pcOf dv e.link 386 := by rw [st1]; show u.rip + _ = _; rw [pc, pcOf_next]
+  have r1 : s1.rip = pcOf dv e.link 392 := by rw [st1]; show u.rip + _ = _; rw [pc, pcOf_next]
   have m1 : s1.mem = u.mem := by rw [st1]
   have x1 : s1.regs.get .rcx = nv (nd m a).kind := by rw [st1]; simp only [Regs.get_set_same, rsp]; exact kind
   have g1 : ∀ g, g ≠ .rcx → s1.regs.get g = u.regs.get g := by
@@ -66,11 +66,11 @@ theorem d_head {u : Cpu} (hc : Core e m a u) (pc : u.rip = pcOf dv e.link 381) :
   have sp1 : s1.regs.get .rsp = SP e := by rw [g1 _ (by decide)]; exact rsp
   -- 386: cmp $9, rcx
   have st2 := cmpRegImm_step s1 l1 .rcx 0x9#64 4
-  have p2 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 386 i386 i386_l s1 r1
+  have p2 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 392 i392 i392_l s1 r1
     l1 (by rw [m1]; exact text) rfl rfl (by
-      rw [show accessOf i386 s1 = _ from accessOf_binRegImm s1 4 .cmp .q .rcx 0x9#64]; exact safeAcc_nil _ _)
+      rw [show accessOf i392 s1 = _ from accessOf_binRegImm s1 4 .cmp .q .rcx 0x9#64]; exact safeAcc_nil _ _)
     (by rw [sp1]; exact ds)
-  generalize hs2 : X86.step i386 s1 = s2 at p2 st2
+  generalize hs2 : X86.step i392 s1 = s2 at p2 st2
   refine ⟨_, s2, p1.append p2, by rw [st2]; exact l1, by rw [st2]; show s1.rip + _ = _; rw [r1, pcOf_next],
     by rw [st2]; exact m1, fun g hg => by rw [st2]; exact g1 g hg, by rw [st2]; exact x1, ?_⟩
   rw [st2]

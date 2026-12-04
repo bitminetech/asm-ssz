@@ -61,7 +61,7 @@ variable {m : Crypto.Baseline.Memory} {d path : Nat} {rd : BitVec 64 → BitVec 
 /-- How the loop ends against how the walk ends. -/
 def LoopEnd (res : List MEv × Out) : Except Nat GState → Prop
   | .error c => ∃ o, res.2 = .fail o ∧ failStatus o = BitVec.ofNat 64 c ∧ c < 2 ^ 64 ∧
-    (o = 7140 ∨ o = 7148 ∨ o = 7156 ∨ o = 7164 ∨ o = 7172)
+    (o = 2436 ∨ o = 2444 ∨ o = 2452 ∨ o = 2460 ∨ o = 2468)
   | .ok st => ∃ l, res.2 = .done l ∧ MRel l.x1 l.x15 st.index st.over ∧ st.index < 2 ^ 64
 
 theorem loop_sim (w : W m d path rd K) : ∀ (j fuel : Nat) {st : GState} {dd : EthLib.Serialization.Ssz.Desc}
@@ -74,7 +74,7 @@ theorem loop_sim (w : W m d path rd K) : ∀ (j fuel : Nat) {st : GState} {dd : 
     have hcnt : pathCount m path < 2 ^ 64 := u64_lt _ _
     have fin : K.x13.toNat ≤ l.x14.toNat := by
       rw [w.k13, hl.x14, bv_toNat _ hcnt, bv_toNat _ (by omega)]; omega
-    have hI : iter K rd l = (Ps [6760, 6764], .done l) := by unfold iter; rw [if_pos fin]
+    have hI : iter K rd l = (Ps [2056, 2060], .done l) := by unfold iter; rw [if_pos fin]
     rw [rest_nil m path k (by omega)]
     simp only [loop, hI]
     exact ⟨loadsOk_ps _, l, rfl, hl.rel, hl.idx⟩

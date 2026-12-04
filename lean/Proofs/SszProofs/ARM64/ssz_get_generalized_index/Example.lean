@@ -20,9 +20,9 @@ set_option maxRecDepth 100000
 set_option maxHeartbeats 8000000
 
 def base : BitVec 64 := 0x100000#64
-def shaAt : BitVec 64 := 0x1028B0#64
+def shaAt : BitVec 64 := 0x1028F0#64
 
-def inLib (p : BitVec 64) : Bool := decide ((p - base).toNat < 10416)
+def inLib (p : BitVec 64) : Bool := decide ((p - base).toNat < 10480)
 def inSha (p : BitVec 64) : Bool := decide ((p - shaAt).toNat < 896)
 def inData (p : BitVec 64) : Bool := decide ((0x200000 : Nat) ≤ p.toNat ∧ p.toNat < 0x200208)
 def inStack (p : BitVec 64) : Bool := false
@@ -47,7 +47,7 @@ def perms (p : BitVec 64) : Option Perm :=
 def mem : Arm64.Memory := Memory.ofFn bytes perms
 
 def state : State :=
-  (((({ mem := mem, pc := base + BitVec.ofNat 64 6704, sp := BitVec.ofNat 64 (0x300000 : Nat) } : State).writeReg64
+  (((({ mem := mem, pc := base + BitVec.ofNat 64 2000, sp := BitVec.ofNat 64 (0x300000 : Nat) } : State).writeReg64
     (x 0) (BitVec.ofNat 64 (0x200000 : Nat))).writeReg64 (x 1) (BitVec.ofNat 64 (0x200100 : Nat))).writeReg64 (x 2)
     (BitVec.ofNat 64 (0x200200 : Nat))).writeReg64 (x 30) (BitVec.ofNat 64 (0x400000 : Nat))
 
@@ -72,7 +72,7 @@ theorem rw_perm {p : BitVec 64} (h : perms p = some Perm.rw) :
   simp [Memory.canRead, Memory.canWrite, Memory.allPerm, Memory.allNoLazyFree, perm_mem, lazy_mem, h,
     Perm.rw, Perm.rwx]
 
-theorem lib_length : (program base shaAt).code.length = 10416 := by
+theorem lib_length : (program base shaAt).code.length = 10480 := by
   simp only [program, Program.ofWords, List.length_flatMap, Program.wordToBytesLE, List.length_cons,
     List.length_nil]
   have sum4 : ∀ l : List (BitVec 32), (l.map fun _ => 4).sum = 4 * l.length := by

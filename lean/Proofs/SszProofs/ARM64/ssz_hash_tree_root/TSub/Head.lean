@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_hash_tree_root.TDefs
 import SszProofs.ARM64.ssz_hash_tree_root.TSub.Base
 
 /-!
-`ssz_subtree_root` from its entry to the `b.lo` on `lo < count` (5980): ENTER 32,
+`ssz_subtree_root` from its entry to the `b.lo` on `lo < count` (1276): ENTER 32,
 X19 := ctx, X20 := level, X21 := `range.lo`, X22 := `range.depth`, X23 := work,
 X24 := out, X9 := `level.count`, the flags of `cmp x21, x9`.
 -/
@@ -28,13 +28,13 @@ abbrev W0 (s : State) : BitVec 64 → Prop := Ws s (fun _ => False) 0
 
 /-- The events from ENTER's end to the `b.lo`. -/
 def headTr (base : BitVec 64) (s : State) : List Event :=
-  [pev base 5948 (S0 s), pev base 5952 (S0 s), aev base 5956 (S0 s) false (rR s + 0#64),
-   aev base 5960 (S0 s) false (rR s + 8#64), pev base 5964 (S0 s), pev base 5968 (S0 s),
-   aev base 5972 (S0 s) false (rL s + 8#64), pev base 5976 (S0 s)]
+  [pev base 1244 (S0 s), pev base 1248 (S0 s), aev base 1252 (S0 s) false (rR s + 0#64),
+   aev base 1256 (S0 s) false (rR s + 8#64), pev base 1260 (S0 s), pev base 1264 (S0 s),
+   aev base 1268 (S0 s) false (rL s + 8#64), pev base 1272 (S0 s)]
 
 /-- The state at the `b.lo`. -/
 structure HeadOut (base : BitVec 64) (s u : State) : Prop where
-  pc : u.pc = base + BitVec.ofNat 64 5980
+  pc : u.pc = base + BitVec.ofNat 64 1276
   mem : u.mem = (s0 s).mem
   sp : u.sp = S0 s
   x9 : u.readReg64 (.gpr 9#5) = (s0 s).mem.read64 (rL s + 8#64)
@@ -48,24 +48,24 @@ structure HeadOut (base : BitVec 64) (s u : State) : Prop where
 
 variable {base sha ret : BitVec 64} {s : State} {W : BitVec 64 → Prop}
 
-theorem pre (c : Ctx base sha (s0 s) F18 W (s0 s)) (pc : (s0 s).pc = base + BitVec.ofNat 64 5948)
+theorem pre (c : Ctx base sha (s0 s) F18 W (s0 s)) (pc : (s0 s).pc = base + BitVec.ofNat 64 1244)
     (okLo : RdOk (s0 s) W (rR s + 0#64)) (okDp : RdOk (s0 s) W (rR s + 8#64)) (okC : RdOk (s0 s) W (rL s + 8#64)) :
     ∃ u, Seg base sha ret (s0 s) u (headTr base s) ∧ Ctx base sha (s0 s) F18 W u ∧ HeadOut base s u := by
   have ne : ∀ j : BitVec 5, j ≠ 29#5 → (s0 s).readReg64 (.gpr j) = s.readReg64 (.gpr j) := s0_reg s
-  obtain ⟨u1, s1, c1, r1⟩ := step_mov (ret := ret) c pc (by decide) i5948 (by decide) (by decide)
-  obtain ⟨u2, s2, c2, r2⟩ := step_mov (ret := ret) c1 r1.pc (by decide) i5952 (by decide) (by decide)
+  obtain ⟨u1, s1, c1, r1⟩ := step_mov (ret := ret) c pc (by decide) i1244 (by decide) (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := step_mov (ret := ret) c1 r1.pc (by decide) i1248 (by decide) (by decide)
   have x2 : u2.readReg64 (.gpr 2#5) = rR s := by
     rw [r2.other _ (by decide), r1.other _ (by decide), ne _ (by decide)]
-  obtain ⟨u3, s3, c3, r3⟩ := step_ld (ret := ret) c2 r2.pc (by decide) i5956 (by decide) (by decide) x2 okLo
-  obtain ⟨u4, s4, c4, r4⟩ := step_ld (ret := ret) c3 r3.pc (by decide) i5960 (by decide) (by decide)
+  obtain ⟨u3, s3, c3, r3⟩ := step_ld (ret := ret) c2 r2.pc (by decide) i1252 (by decide) (by decide) x2 okLo
+  obtain ⟨u4, s4, c4, r4⟩ := step_ld (ret := ret) c3 r3.pc (by decide) i1256 (by decide) (by decide)
     (by rw [r3.other _ (by decide), x2]) okDp
-  obtain ⟨u5, s5, c5, r5⟩ := step_mov (ret := ret) c4 r4.pc (by decide) i5964 (by decide) (by decide)
-  obtain ⟨u6, s6, c6, r6⟩ := step_mov (ret := ret) c5 r5.pc (by decide) i5968 (by decide) (by decide)
+  obtain ⟨u5, s5, c5, r5⟩ := step_mov (ret := ret) c4 r4.pc (by decide) i1260 (by decide) (by decide)
+  obtain ⟨u6, s6, c6, r6⟩ := step_mov (ret := ret) c5 r5.pc (by decide) i1264 (by decide) (by decide)
   have x20 : u6.readReg64 (.gpr 20#5) = rL s := by
     rw [r6.other _ (by decide), r5.other _ (by decide), r4.other _ (by decide), r3.other _ (by decide), r2.val,
       r1.other _ (by decide), ne _ (by decide)]
-  obtain ⟨u7, s7, c7, r7⟩ := step_ld (ret := ret) c6 r6.pc (by decide) i5972 (by decide) (by decide) x20 okC
-  obtain ⟨u8, s8, c8, r8⟩ := step_cmp (ret := ret) c7 r7.pc (by decide) i5976
+  obtain ⟨u7, s7, c7, r7⟩ := step_ld (ret := ret) c6 r6.pc (by decide) i1268 (by decide) (by decide) x20 okC
+  obtain ⟨u8, s8, c8, r8⟩ := step_cmp (ret := ret) c7 r7.pc (by decide) i1272
   have x21 : u7.readReg64 (.gpr 21#5) = (s0 s).mem.read64 (rR s + 0#64) := by
     rw [r7.other _ (by decide), r6.other _ (by decide), r5.other _ (by decide), r4.other _ (by decide), r3.val]
   refine ⟨u8, ?_, c8, ⟨r8.pc, ?_, c8.sp, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩

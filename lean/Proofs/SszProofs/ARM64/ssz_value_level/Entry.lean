@@ -23,11 +23,11 @@ set_option maxHeartbeats 4000000
 /-- Argument registers in ABI order. -/
 def argList (a : Args) : List Nat := [a.ctx, a.node, a.slot, a.level]
 
-/-- The ARM64 machine of `ssz_value_level`: text offset 4832. -/
-def machine : Ssz.Contract.Machine Args := Ssz.ARM64.Contract.machine spec 4832 argList
+/-- The ARM64 machine of `ssz_value_level`: text offset 128. -/
+def machine : Ssz.Contract.Machine Args := Ssz.ARM64.Contract.machine spec 128 argList
 
 abbrev Adm (e : Env) (m : Crypto.Baseline.Memory) (a : Args) : Prop :=
-  Admissible 4832 (argList a) 0 (readable m a) (writable m a) e m
+  Admissible 128 (argList a) 0 (readable m a) (writable m a) e m
 
 theorem adm_of {e : Env} {m : Crypto.Baseline.Memory} {a : Args} (h : machine.admissible e m a) : Adm e m a := h
 

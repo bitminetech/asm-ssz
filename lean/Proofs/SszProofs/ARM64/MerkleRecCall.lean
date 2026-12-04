@@ -280,15 +280,15 @@ theorem name_at (d : Nat) (n : String)
     Ssz.ARM64.Contract.calleeName e (e.base + BitVec.ofNat 64 d) = n := by
   rw [calleeName_at e d hs, h]
 
-theorem name5920 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 5920)).map (·.name)).getD "?" =
+theorem name1216 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 1216)).map (·.name)).getD "?" =
     "ssz_subtree_root" := by decide +kernel
-theorem name5760 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 5760)).map (·.name)).getD "?" =
+theorem name1056 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 1056)).map (·.name)).getD "?" =
     "ssz_level_root" := by decide +kernel
-theorem name5536 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 5536)).map (·.name)).getD "?" =
+theorem name832 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 832)).map (·.name)).getD "?" =
     "ssz_level_leaf" := by decide +kernel
-theorem name4704 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 4704)).map (·.name)).getD "?" =
+theorem name0 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 0)).map (·.name)).getD "?" =
     "ssz_hash_pair" := by decide +kernel
-theorem name5248 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 5248)).map (·.name)).getD "?" =
+theorem name544 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 544)).map (·.name)).getD "?" =
     "ssz_child_level" := by decide +kernel
 
 end Ssz.ARM64.MerkleRec

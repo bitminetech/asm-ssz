@@ -1,6 +1,6 @@
 import SszProofs.X86_64.ssz_build_proof.LoopBase
 import SszProofs.X86_64.ssz_subtree_root.Steps
-import SszProofs.X86_64.ssz_encode_value.Steps
+import SszProofs.X86_64.MerkleSteps
 
 /-! Step lemmas for the instruction forms of the level loop of `ssz_build_proof` that no
 shared file covers: `dec` of a register, `xor` of an immediate, `lea` with scale 2, `sub`

@@ -1,9 +1,9 @@
 import SszProofs.ARM64.ssz_build_proof.Piece
 
 /-!
-`ssz_build_proof` label 31 (7460 to 7472): `t` := `D − used`; `t` = 0 ends the pass (label
-70, 7832); else the level's `mixin` picks the mixin turn (7476) or the tree (label 35,
-7584). `seg31`. Also the steps that keep `Cr`: a register step off X19..X28
+`ssz_build_proof` label 31 (2756 to 2768): `t` := `D − used`; `t` = 0 ends the pass (label
+70, 3128); else the level's `mixin` picks the mixin turn (2772) or the tree (label 35,
+2880). `seg31`. Also the steps that keep `Cr`: a register step off X19..X28
 (`Cr.regOut`) and a jump (`Cr.jump`).
 -/
 
@@ -31,7 +31,7 @@ theorem ofNat_sub64 {x y : Nat} (hy : y ≤ x) (hx : x < 2 ^ 64) :
 theorem ofNat_eq0 {x : Nat} (hx : x < 2 ^ 64) : BitVec.ofNat 64 x = 0#64 ↔ x = 0 := by
   constructor
   · intro h; have := congrArg BitVec.toNat h; rw [toNat_ofNat_lt hx] at this; simpa using this
-  · intro h; rw [h]; rfl
+  · intro h; rw [h]
 
 /-- A level word: the load of `lv + k`. -/
 theorem lv_read (t : State) (lv k : Nat) :
@@ -66,7 +66,7 @@ theorem lv_perm (he : entry m a) (A : Adm e m a) {P lv w i : Nat} {s : SlotRef} 
     t.mem.canRead (BitVec.ofNat 64 (lv + k)) 8 = true ∧
       ∀ base o, OK e m a (aev base o (S0 e.state) false (BitVec.ofNat 64 (lv + k))) := by
   obtain ⟨l1, l2, l3⟩ := st_fit c.st
-  have wg := LevelState.work_ge he c.st
+  have wg := work_ge he c.st
   have hf := (scr_fit he).1
   refine ⟨(perm8 A c.ctx (scr_hi he (by omega) (by omega))).1, fun base o => ok_rdw A (by omega) fun p hp => ?_⟩
   right; unfold scratchBytes; unfold Ssz.Layout.Within at hp ⊢; omega
@@ -75,30 +75,30 @@ theorem lv_perm (he : entry m a) (A : Adm e m a) {P lv w i : Nat} {s : SlotRef} 
 theorem seg31 (he : entry m a) (A : Adm e m a) (h0 : index m a ≠ 0) {P lv w i : Nat} {s : SlotRef} {used : Nat}
     {acc : List ByteArray} {t : State} (h : At31 e m a P lv w i s used acc t) :
     (used = dN m a ∧ ∃ u, Piece e m a 2 t u ∧ Cr e m a P lv w i s used acc u ∧
-        u.pc = e.base + BitVec.ofNat 64 7832) ∨
+        u.pc = e.base + BitVec.ofNat 64 3128) ∨
       (used < dN m a ∧ (refL m a i s).mixin = 0 ∧ ∃ u, Piece e m a 4 t u ∧ Cr e m a P lv w i s used acc u ∧
-        u.pc = e.base + BitVec.ofNat 64 7584) ∨
+        u.pc = e.base + BitVec.ofNat 64 2880) ∨
       (used < dN m a ∧ (refL m a i s).mixin ≠ 0 ∧ ∃ u, Piece e m a 4 t u ∧ Cr e m a P lv w i s used acc u ∧
-        u.pc = e.base + BitVec.ofNat 64 7476 ∧ u.readReg64 (.gpr 9#5) = BitVec.ofNat 64 (dN m a - used)) := by
+        u.pc = e.base + BitVec.ofNat 64 2772 ∧ u.readReg64 (.gpr 9#5) = BitVec.ofNat 64 (dN m a - used)) := by
   have c := h.cr
   have dl := dN_lt h0
   have ul := c.usedLe
-  obtain ⟨u1, s1, c1, r1⟩ := hstep_subr (ret := ret e) c.ctx h.pc (by decide) i7460 (by decide) (by decide)
+  obtain ⟨u1, s1, c1, r1⟩ := hstep_subr (ret := ret e) c.ctx h.pc (by decide) i2756 (by decide) (by decide)
   have cr1 := Cr.regOut he A c c1 r1 (by decide)
   have x9 : u1.readReg64 (.gpr 9#5) = BitVec.ofNat 64 (dN m a - used) := by
     rw [r1.val, c.x26, c.x27, dW_val he A h0, ofNat_sub64 ul (by omega)]
   have p1 : Piece e m a 1 t u1 := Piece.one s1 (ok_pev A)
   by_cases hu : used = dN m a
-  · obtain ⟨u2, s2, c2, j2⟩ := hstep_cbz_taken (ret := ret e) (d := 7832) c1 r1.pc (by decide) i7464 (by decide)
-      (by rw [x9, hu, Nat.sub_self]; rfl)
+  · obtain ⟨u2, s2, c2, j2⟩ := hstep_cbz_taken (ret := ret e) (d := 3128) c1 r1.pc (by decide) i2760 (by decide)
+      (by rw [x9, hu, Nat.sub_self])
     exact Or.inl ⟨hu, u2, p1.trans (Piece.one s2 (ok_pev A)), Cr.jump he A cr1 c2 j2, j2.pc⟩
   have hlt : used < dN m a := by omega
-  obtain ⟨u2, s2, c2, j2⟩ := hstep_cbz_next (ret := ret e) c1 r1.pc (by decide) i7464
+  obtain ⟨u2, s2, c2, j2⟩ := hstep_cbz_next (ret := ret e) c1 r1.pc (by decide) i2760
     (by rw [x9]; exact fun h => absurd ((ofNat_eq0 (by omega)).mp h) (by omega))
   have cr2 := Cr.jump he A cr1 c2 j2
   have x20 : u2.readReg64 (.gpr 20#5) = BitVec.ofNat 64 lv := cr2.x20
   obtain ⟨pr, okr⟩ := lv_perm he A cr2 (k := 48) (by omega)
-  obtain ⟨u3, s3, c3, r3⟩ := hstep_ldr (ret := ret e) c2 j2.pc (by decide) i7468 (by decide) (by decide)
+  obtain ⟨u3, s3, c3, r3⟩ := hstep_ldr (ret := ret e) c2 j2.pc (by decide) i2764 (by decide) (by decide)
     (by rw [x20, ofNat_add64]; exact pr)
   rw [x20, show (0x30#64 : BitVec 64) = BitVec.ofNat 64 48 from rfl] at s3 r3
   have cr3 := Cr.regOut he A cr2 c3 r3 (by decide)
@@ -109,10 +109,10 @@ theorem seg31 (he : entry m a) (A : Adm e m a) (h0 : index m a ≠ 0) {P lv w i 
   have p3 : Piece e m a 3 t u3 :=
     (p1.trans (Piece.one s2 (ok_pev A))).trans (Piece.one s3 (by rw [ofNat_add64]; exact okr _ _))
   by_cases hm : (refL m a i s).mixin = 0
-  · obtain ⟨u4, s4, c4, j4⟩ := hstep_cbz_taken (ret := ret e) (d := 7584) c3 r3.pc (by decide) i7472 (by decide)
-      (by rw [x10, hm]; rfl)
+  · obtain ⟨u4, s4, c4, j4⟩ := hstep_cbz_taken (ret := ret e) (d := 2880) c3 r3.pc (by decide) i2768 (by decide)
+      (by rw [x10, hm])
     exact Or.inr (Or.inl ⟨hlt, hm, u4, p3.trans (Piece.one s4 (ok_pev A)), Cr.jump he A cr3 c4 j4, j4.pc⟩)
-  · obtain ⟨u4, s4, c4, j4⟩ := hstep_cbz_next (ret := ret e) c3 r3.pc (by decide) i7472
+  · obtain ⟨u4, s4, c4, j4⟩ := hstep_cbz_next (ret := ret e) c3 r3.pc (by decide) i2768
       (by rw [x10]; exact fun h => hm ((ofNat_eq0 ml).mp h))
     refine Or.inr (Or.inr ⟨hlt, hm, u4, p3.trans (Piece.one s4 (ok_pev A)), Cr.jump he A cr3 c4 j4, j4.pc, ?_⟩)
     rw [j4.regs, r3.other 9#5 (by decide), j2.regs, x9]

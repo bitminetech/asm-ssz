@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_build_proof.Fin
 
-/-! `ssz_build_proof` after the scratch check (offsets 0x18ce to 0x1918): SETUP_CTX fills the
+/-! `ssz_build_proof` after the scratch check (offsets 0x8be to 0x908): SETUP_CTX fills the
 `Ctx` at `scratch + 96` and the `sha` header at `scratch + 8`. -/
 
 namespace Ssz.RISCV64.ssz_build_proof
@@ -29,7 +29,7 @@ theorem big_scr {m : Bytes} {a : Args} (hv : DescriptorValid m a.type) (h : ¬sc
   omega
 
 /-- The zero table address that `lla` computes. -/
-def zvB (base : Addr) : Addr := base + ofN 0x190c + 0x0 + 0x354
+def zvB (base : Addr) : Addr := base + ofN 0x8fc + 0x1000 + 0x39c
 
 theorem zvB_eq (base : Addr) : zvB base = ssz_hash_tree_root.zv base := by
   unfold zvB ssz_hash_tree_root.zv; bv_omega
@@ -121,7 +121,7 @@ theorem desc_in (hv : DescriptorValid m a.type) {k : Nat} (hk : k ≤ 40) (hk8 :
 
 set_option maxRecDepth 100000 in
 theorem ctxA (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hbig : ¬scr m a < nScr m a) :
-    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x18ce (enterWrites e.cpu) (viewC m a e) 0x18e6
+    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x8be (enterWrites e.cpu) (viewC m a e) 0x8d6
       (enterWrites e.cpu ++ [(ofN (a.scratch + 96) + 0x0, ofN (a.type + nOff m a)),
         (ofN (a.scratch + 96) + 0x8, ofN (a.type + fOff m a))]) (viewX m a e) A 7 := by
   have F := facts ent adm
@@ -149,7 +149,7 @@ theorem ctxA (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hbig : ¬sc
     (ad := ofN (a.scratch + 96) + 0x0) (by addrEqH)
   obtain ⟨s2a, s2c, s2q⟩ := st_scr ent adm (by omega) (j := 104) (by omega) (by omega) (by omega)
     (ad := ofN (a.scratch + 96) + 0x8) (by addrEqH)
-  have C0 : RQ Tr e.base e.cpu (Q b e m a) 0x18ce (enterWrites e.cpu) (viewC m a e) 0x18ce (enterWrites e.cpu)
+  have C0 : RQ Tr e.base e.cpu (Q b e m a) 0x8be (enterWrites e.cpu) (viewC m a e) 0x8be (enterWrites e.cpu)
       (viewC m a e) [] 0 := ⟨Run.refl _ _ _, fun x hx => absurd hx List.not_mem_nil⟩
   have C := (((((((C0.trans (q1 hf (addiRv at_4e (by imgB) (by decide) rfl (by decide) (v := ofN a.scratch) rfl
       (val := ofN (a.scratch + 96)) (by addrEqH)))).trans
@@ -166,9 +166,9 @@ theorem ctxA (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hbig : ¬sc
 
 set_option maxRecDepth 100000 in
 theorem ctxB (ent : entry m a) (adm : Adm b e m a) (hbig : ¬scr m a < nScr m a) :
-    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x18e6
+    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x8d6
       (enterWrites e.cpu ++ [(ofN (a.scratch + 96) + 0x0, ofN (a.type + nOff m a)),
-        (ofN (a.scratch + 96) + 0x8, ofN (a.type + fOff m a))]) (viewX m a e) 0x1918
+        (ofN (a.scratch + 96) + 0x8, ofN (a.type + fOff m a))]) (viewX m a e) 0x908
       (enterWrites e.cpu ++ scrW e.base m a) (viewX m a e) A 13 := by
   have hv := ent.1.1
   have hs := big_scr hv hbig
@@ -187,9 +187,9 @@ theorem ctxB (ent : entry m a) (adm : Adm b e m a) (hbig : ¬scr m a < nScr m a)
     (ad := ofN (a.scratch + 8) + 0x10) (by addrEqH)
   obtain ⟨s9a, s9c, s9q⟩ := st_scr ent adm (by omega) (j := 136) (by omega) (by omega) (by omega)
     (ad := ofN (a.scratch + 96) + 0x28) (by addrEqH)
-  have C0 : RQ Tr e.base e.cpu (Q b e m a) 0x18e6
+  have C0 : RQ Tr e.base e.cpu (Q b e m a) 0x8d6
       (enterWrites e.cpu ++ [(ofN (a.scratch + 96) + 0x0, ofN (a.type + nOff m a)),
-        (ofN (a.scratch + 96) + 0x8, ofN (a.type + fOff m a))]) (viewX m a e) 0x18e6
+        (ofN (a.scratch + 96) + 0x8, ofN (a.type + fOff m a))]) (viewX m a e) 0x8d6
       (enterWrites e.cpu ++ [(ofN (a.scratch + 96) + 0x0, ofN (a.type + nOff m a)),
         (ofN (a.scratch + 96) + 0x8, ofN (a.type + fOff m a))]) (viewX m a e) [] 0 :=
     ⟨Run.refl _ _ _, fun x hx => absurd hx List.not_mem_nil⟩

@@ -74,15 +74,15 @@ include h
 
 /-- 351: `test %rax, %rax`. -/
 theorem c_test {w : Cpu} (live : w.ms = none) (text : TextLoaded e.link w.mem) (rsp : w.regs.get .rsp = SP e)
-    (pc : w.rip = pcOf dv e.link 351) :
-    ∃ tr s, DPiece e m a w s tr 1 ∧ s.ms = none ∧ s.rip = pcOf dv e.link 354 ∧ s.mem = w.mem ∧
+    (pc : w.rip = pcOf dv e.link 357) :
+    ∃ tr s, DPiece e m a w s tr 1 ∧ s.ms = none ∧ s.rip = pcOf dv e.link 360 ∧ s.mem = w.mem ∧
       (∀ g, s.regs.get g = w.regs.get g) ∧ Cc.ne.eval s.flags = !decide (w.regs.get .rax = 0) := by
   have st1 := testRR_step w live .rax 3
-  have p1 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 351 i351 i351_l w pc
+  have p1 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 357 i357 i357_l w pc
     live text rfl rfl (by
-      rw [show accessOf i351 w = _ from accessOf_binRegReg w 3 .test .q .rax .rax]; exact safeAcc_nil _ _)
+      rw [show accessOf i357 w = _ from accessOf_binRegReg w 3 .test .q .rax .rax]; exact safeAcc_nil _ _)
     (by rw [rsp]; exact h.dsp)
-  generalize hs1 : X86.step i351 w = s1 at p1 st1
+  generalize hs1 : X86.step i357 w = s1 at p1 st1
   refine ⟨_, s1, p1, by rw [st1]; exact live, by rw [st1]; show w.rip + _ = _; rw [pc, pcOf_next],
     by rw [st1], fun g => by rw [st1], ?_⟩
   rw [st1]
@@ -101,7 +101,7 @@ theorem c_iter (rs : RegionOffStack e m a) (ih : IH stepBound m a) (F : CFacts m
   obtain ⟨tr1, v, P1, CA, loc, v15⟩ := h.c_setup rs F hsc L hk
   have R1 := hr.append P1
   obtain ⟨tr2, f, k2, P2, hk2, AC⟩ := h.self_call rs ih (K := 2 ^ (72 * rank m a))
-    (fun m' a' hlt => stepBound_child hlt) (J := 346) (Or.inl rfl) CA (childIn_vec he F hsc hk L.pre)
+    (fun m' a' hlt => stepBound_child hlt) (J := 352) (Or.inl rfl) CA (childIn_vec he F hsc hk L.pre)
   have R2 := R1.append P2
   have fc := AC.core
   obtain ⟨tr3, s3, P3, l3, rp3, m3, g3, f3⟩ := h.c_test fc.fr.live fc.fr.text fc.fr.rsp AC.rip
@@ -116,7 +116,7 @@ theorem c_iter (rs : RegionOffStack e m a) (ih : IH stepBound m a) (F : CFacts m
     have hold : Cc.ne.eval s3.flags = true := by
       rw [f3, hrax]; simp only [Bool.not_eq_true', decide_eq_false_iff_not]
       intro c'; exact hc0 ((nv_eq_lit hc64 (by decide)).mp c')
-    have pj := jcc_taken_piece (m := m) (a := a) 354 .ne 0x6d0#64 6 i354_l 2104 (by decide)
+    have pj := jcc_taken_piece (m := m) (a := a) 360 .ne 0x6e5#64 6 i360_l 2131 (by decide)
       (by rw [offset_eq]; rfl) s3 rp3 l3 (by rw [m3]; exact fc.fr.text) hold
       (by rw [g3, fc.fr.rsp]; exact h.dsp) h.adm.valid
     have R4 := R3.append pj
@@ -125,7 +125,7 @@ theorem c_iter (rs : RegionOffStack e m a) (ih : IH stepBound m a) (F : CFacts m
       · rfl
       · obtain ⟨r', hr'⟩ := kid_ok_of_write he hw top
         rw [hkid] at hr'; cases hr'
-    have c4 : Core e m a {s3 with rip := pcOf dv e.link 2104} :=
+    have c4 : Core e m a {s3 with rip := pcOf dv e.link 2131} :=
       Core.same fc m3 l3 (h.reach_df R4) (g3 _) (g3 _) (g3 _) (g3 _)
     exact refuse_fin h R4 (by omega) c4.fr rfl (by show KeepM e m a s3.mem; rw [m3]; exact hkeep hw0) hc64
       (by show s3.regs.get .rax = _; rw [g3]; exact hrax) (walk_err_of_kid top hkid)
@@ -133,14 +133,14 @@ theorem c_iter (rs : RegionOffStack e m a) (ih : IH stepBound m a) (F : CFacts m
     rw [hkid] at res
     obtain ⟨hrax, curf⟩ := res
     have hold : Cc.ne.eval s3.flags = false := by rw [f3, hrax]; rfl
-    have pf := jcc_fall_piece (m := m) (a := a) 354 .ne 0x6d0#64 6 i354_l s3 rp3 l3 (by rw [m3]; exact fc.fr.text)
+    have pf := jcc_fall_piece (m := m) (a := a) 360 .ne 0x6e5#64 6 i360_l s3 rp3 l3 (by rw [m3]; exact fc.fr.text)
       hold (by rw [g3, fc.fr.rsp]; exact h.dsp)
     have R4 := R3.append pf
-    have c4 : Core e m a {s3 with rip := pcOf dv e.link (354 + 6)} :=
+    have c4 : Core e m a {s3 with rip := pcOf dv e.link (360 + 6)} :=
       Core.same fc m3 l3 (h.reach_df R4) (g3 _) (g3 _) (g3 _) (g3 _)
     -- the locals after the call
     have kept : ∀ c, c = 0x48 ∨ c = 0x50 ∨ c = 0x58 →
-        ({s3 with rip := pcOf dv e.link (354 + 6)} : Cpu).mem.readSize .q (nv (rE e - 168 + c)) =
+        ({s3 with rip := pcOf dv e.link (360 + 6)} : Cpu).mem.readSize .q (nv (rE e - 168 + c)) =
           u.mem.readSize .q (nv (rE e - 168 + c)) := by
       intro c hc
       show s3.mem.readSize .q _ = _
@@ -155,7 +155,7 @@ theorem c_iter (rs : RegionOffStack e m a) (ih : IH stepBound m a) (F : CFacts m
     have pre1 : decFixedEntries (kid m a) (nd m a).element (k + 1) (slotRef m a).p (el m a).memSize (slotRef m a).b
         (el m a).sszSize (st0 m a) = .ok r := by
       rw [fixedEntries_succ, L.pre]; exact hkid
-    obtain ⟨tr5, v5, P5, L5⟩ := h.c_next rs F (s := {s3 with rip := pcOf dv e.link (354 + 6)}) c4 rfl
+    obtain ⟨tr5, v5, P5, L5⟩ := h.c_next rs F (s := {s3 with rip := pcOf dv e.link (360 + 6)}) c4 rfl
       (CurAt.same curf m3)
       (by show s3.regs.get .r15 = _; rw [g3, AC.regs .r15 (by simp [calleeSaved]), v15]; exact L.r15) hk
       (by rw [kept 0x48 (by simp)]; exact L.l48) (by rw [kept 0x50 (by simp)]; exact L.l50)

@@ -64,14 +64,14 @@ theorem holds_set {M : Bytes} {x : Nat} (o : ByteArray) (k : Nat) (v : UInt8)
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
-theorem bit_fit (he : entry m a) {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b)
+theorem bit_fit (he : EntryK m a) {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b)
     (hk : (nd m a).kind = kindBitList) : partCount m r + 7 < 2 ^ 64 := by
   have hn := node_some he
   have hle := Ssz.Proofs.Reference.MerkleWalkBounds.bitList_level_le (D m a) (allValid he) m _ _ (slotValid he) _ hn hk
   rw [Ssz.Proofs.Reference.CallSite.EncodeChild.part_level hn hrb,
     Ssz.Proofs.Reference.MerkleWalkBounds.partLevel_bitList_length _ _ _ _ _ _ hn hk] at hle
   exact (Ssz.Proofs.Reference.MerkleWalkBounds.bits_nowrap _
-    (Ssz.Proofs.Reference.MerkleWalkBounds.bitLengthFits_of_valid m a.desc he.1.1) _ _ hn (Or.inr hk) _ hle).1
+    (Ssz.Proofs.Reference.MerkleWalkBounds.bitLengthFits_of_valid m a.desc he.1.1.1) _ _ hn (Or.inr hk) _ hle).1
 
 theorem wb_bits {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b) (hk : (nd m a).kind = kindBitList) :
     wb m a = markDelimiter (bytesAt m (b + partOffset m r) ((partCount m r + 7) / 8)) (partCount m r) := by
@@ -80,12 +80,12 @@ theorem wb_bits {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b) (hk : (nd 
   rw [if_neg (by rw [hk]; decide), if_neg (by rw [hk]; decide), if_pos hk,
     Ssz.Proofs.Reference.EncodeComposes.empty_append]
 
-theorem not_k (he : entry m a) {p : Address} (hp : ¬Ssz.Layout.Within a.cursor 16 p) :
+theorem not_k (he : EntryK m a) {p : Address} (hp : ¬Ssz.Layout.Within a.cursor 16 p) :
     ¬Within (Kc a + 0#64) 8 p := fun hin => by
   have hf := cur_fits he
   rw [k0, within_nat_iff (by omega)] at hin; exact hp (by unfold Ssz.Layout.Within at hin ⊢; omega)
 
-theorem out_pos (he : entry m a) {j : Nat} (hj : j < encodedLength m a) :
+theorem out_pos (he : EntryK m a) {j : Nat} (hj : j < encodedLength m a) :
     Ssz.Layout.Within (out m a) (encodedLength m a) (Oc m a + BitVec.ofNat 64 j) := by
   have ho := out_fits he
   have := within_offset_nat (a := out m a) (n := encodedLength m a) (k := j) (by omega) hj
@@ -143,7 +143,7 @@ theorem bitsTr_ok {S K X A wr r : BitVec 64} {B : Nat} (hl : (e.state.sp - S).to
 theorem bitsTr_length (base S K X A wr r : BitVec 64) : (bitsTr base S K X A wr r).length ≤ 14 := by
   unfold bitsTr; split <;> split <;> simp
 
-theorem bits_done (he : entry m a) (A : Adm e m a) : JBits e m a := by
+theorem bits_done (he : EntryK m a) (A : Adm e m a) : JBits e m a := by
   intro r b u evs h pc x26 x27 hrb hk hm hlen
   have fit := bit_fit he hrb hk
   obtain ⟨sf, sr⟩ := span_rdv (Ssz.Proofs.Reference.CallSite.EncodeChild.part_bitList (allValid he) (slotValid he)
@@ -199,8 +199,8 @@ theorem bits_done (he : entry m a) (A : Adm e m a) : JBits e m a := by
       exact ⟨w5, w4, Or.inl w1, not_k he w2⟩)
   simp only [x26, x27, nbv, rv, nbT] at s1 k1 b1 d0o d1o o1
   have l := low0' he A
-  have g1 : GoodE e m a ([pev e.base 280 (T0 e).sp, pev e.base 284 (T0 e).sp, pev e.base 288 (T0 e).sp] ++
-      copyTr e.base 292 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 src) (Oc m a) nb (wrc m a) ++
+  have g1 : GoodE e m a ([pev e.base 3920 (T0 e).sp, pev e.base 3924 (T0 e).sp, pev e.base 3928 (T0 e).sp] ++
+      copyTr e.base 3932 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 src) (Oc m a) nb (wrc m a) ++
       bitsTr e.base (T0 e).sp (Kc a) (Xc a) (Oc m a + BitVec.ofNat 64 nb) (wrc m a) (BitVec.ofNat 64 (cnt % 8))) := by
     apply good_of_own
     intro ev hev
@@ -267,12 +267,12 @@ theorem bits_done (he : entry m a) (A : Adm e m a) : JBits e m a := by
           ⟨u.mem.read8 (BitVec.ofNat 64 (src + (nb - 1)))⟩ ||| ⟨1#8 <<< (cnt % 8)⟩
         rw [this]; rfl
   · have h2 := steps_ge he
-    have h3 := copyTr_length e.base 292 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 src) (Oc m a) nb (wrc m a)
+    have h3 := copyTr_length e.base 3932 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 src) (Oc m a) nb (wrc m a)
     have h4 := bitsTr_length e.base (T0 e).sp (Kc a) (Xc a) (Oc m a + BitVec.ofNat 64 nb) (wrc m a)
       (BitVec.ofNat 64 (cnt % 8))
     have h4' := bitsTr_length e.base (T0 e).sp (BitVec.ofNat 64 a.cursor) (BitVec.ofNat 64 a.ctx)
       (Oc m a + BitVec.ofNat 64 nb) (wrc m a) (BitVec.ofNat 64 (cnt % 8))
-    have h3' := copyTr_length e.base 292 (T0 e).sp (BitVec.ofNat 64 a.cursor) (BitVec.ofNat 64 a.ctx)
+    have h3' := copyTr_length e.base 3932 (T0 e).sp (BitVec.ofNat 64 a.cursor) (BitVec.ofNat 64 a.ctx)
       (BitVec.ofNat 64 src) (Oc m a) nb (wrc m a)
     have h5 : nb ≤ encodedLength m a := nbLe
     simp only [List.length_append, List.length_cons, List.length_nil] at h3 h4 h3' h4' ⊢

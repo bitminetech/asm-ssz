@@ -4,7 +4,7 @@ import SszProofs.Reference.DecodeEntry2Top
 
 /-! Group E, tools: the facts of a call at label 50 (its node is a `Vector` or a `List`,
 its element node is a node of the descriptor), the node and cursor words as loads, the
-`divu` and `remu` instructions, and the refusal blocks (`li a0, c; j 0xc6e`). -/
+`divu` and `remu` instructions, and the refusal blocks (`li a0, c; j 0x18fe`). -/
 
 namespace Ssz.RISCV64.ssz_decode_value.PathE
 
@@ -69,7 +69,7 @@ abbrev en (C : Call) : TypeNode := nodeRec (D C.m C.a) (nd C).element
 /-- The element node's record address (`s8` after `NODE`). -/
 def eAddr (C : Call) : Nat := (D C.m C.a).nodeAddr (nd C).element
 
-/-- The view at label 50 after `NODE` (from 0x9c2): s2 node, s4 the `PartRef` address,
+/-- The view at label 50 after `NODE` (from 0x164e): s2 node, s4 the `PartRef` address,
 s5 the offset base, s6 kind, s7 scope, s8 the element node. -/
 def VE (C : Call) : Regs := MerkleRec.regsOf (keep C ++
   [(18, ofN C.a.node), (20, ofN (rA C)), (21, ofN (bA C)), (22, ofN (nd C).kind), (23, ofN (scope C.m C.a)),
@@ -101,7 +101,7 @@ theorem Good.allValidE : Ssz.Proofs.Reference.MerkleSeq.AllValid (D C.m C.a) :=
 /-- The node at label 50 is a `Vector` or a `List`. -/
 theorem Good.seqKindE (h : Is30 C) (k1 : (nd C).kind ≠ kindContainer) (k2 : (nd C).kind ≠ kindByteList)
     (k3 : (nd C).kind ≠ kindBitList) : (nd C).kind = kindVector ∨ (nd C).kind = kindList := by
-  obtain ⟨hco, hN, _, _⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry C.m C.a g.ent []
+  obtain ⟨hco, hN, _⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry C.m C.a g.ent []
   have hco' : Ssz.Proofs.Reference.DecodeEntry2.CallOk (D C.m C.a) (endAddr C.m C.a) (pos C.m C.a)
       (childFuel (D C.m C.a) + 1) (nodeIndex C.m C.a) (slotRef C.m C.a) (scope C.m C.a) (st0 C) := hco
   exact Ssz.Proofs.Reference.CallSite.DecodeRel.part_seq hN hco' ((Good.partAtE g) h) k1 k2 k3
@@ -203,13 +203,13 @@ end
 
 /-! ## Refusals -/
 
-/-- A refusal block `li a0, c; j 0xc6e` at `L` (or `li a0, c` falling through at 0xc6c). -/
+/-- A refusal block `li a0, c; j 0x18fe` at `L` (or `li a0, c` falling through at 0x18fc). -/
 theorem refuse {C : Call} {L : Nat} {R : Regs} {M : Memory → Prop} {c : Nat} {imm : Addr}
     (l1 : localAt L = some (.base (.scalar ⟨.addi 10 0 (ofN c), 2⟩)))
     (l2 : localAt (L + 2) = some (.base (.scalar ⟨.jump imm, 2⟩))) (hL : L + 4 ≤ imageSpan) (ev : L % 2 = 0)
-    (ht : ofN (L + 2) + imm = ofN 0xc6e)
+    (ht : ofN (L + 2) + imm = ofN 0x18fe)
     (hR : ∀ x v, MerkleRec.regsOf (keep C) x = some v → R x = some v) (hM : ∀ mem, M mem → Frm C mem) :
-    RunC C L R M 0xc6e (viewErr C c) (Frm C) 2 := by
+    RunC C L R M 0x18fe (viewErr C c) (Frm C) 2 := by
   have S1 := RunC.f1 (C := C) (ssz_encode_value.E.li (R := R) (M := M) l1 (by omega) ev (by decide))
   have S2 := RunC.snoc S1 (RunC.f1 (ssz_encode_value.E.jump l2 (by omega) (by omega) ht))
   refine S2.mono (fun _ _ h => h) (fun _ h => h) ?_ hM

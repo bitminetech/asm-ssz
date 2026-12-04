@@ -9,12 +9,12 @@ open Crypto.ARM64.Imported (DataAccess)
 
 /-- The slot path from `S` (441 or 570). -/
 def pS (S : Nat) : List (Nat × Instr) :=
-  [(S, i441), (S + 4, i445), (S + 7, i448), (S + 11, i452), (S + 16, i457), (S + 25, i466), (S + 28, i469),
-    (S + 32, i473), (S + 35, i476), (S + 38, i479), (S + 41, i482), (S + 44, i485)]
-theorem ex469 (s : Cpu) : extraAccesses i469 s = [] := by simp [extraAccesses, Crypto.X86_64.operandAccess]
+  [(S, i449), (S + 4, i453), (S + 7, i456), (S + 11, i460), (S + 16, i465), (S + 25, i474), (S + 28, i477),
+    (S + 32, i481), (S + 35, i484), (S + 38, i487), (S + 41, i490), (S + 44, i493)]
+theorem ex469 (s : Cpu) : extraAccesses i477 s = [] := by simp [extraAccesses, Crypto.X86_64.operandAccess]
 
 /-- The slot site: 441 with call 488, or 570 with call 617. -/
-def SlotSite (S : Nat) : Prop := S = 441 ∨ S = 570
+def SlotSite (S : Nat) : Prop := S = 449 ∨ S = 600
 
 theorem l_pS {S : Nat} (hS : SlotSite S) : pathListed (pS S) = true := by
   rcases hS with rfl | rfl <;> decide +kernel
@@ -105,7 +105,7 @@ theorem field_slot {v k S : Nat} (hS : SlotSite S) (hbd : encBody (D m a) m (nod
       (nv (u64At m ((D m a).fieldAddr ((nd m a).element + k) + 8) + v))
     rw [Nat.add_zero] at this; rw [this]
   refine ⟨_, _, qA, ⟨⟨fms, fdf, frsp, frbx, fr12, fr13, by rw [fmem]; exact m3,
-      by rw [loc 32 (by decide) (by decide)]; exact hb.kind⟩, frip, frsi, frdi, frdx, frcx, ?_, ?_, ?_, ?_⟩,
+      by rw [loc 32 (by decide) (by decide)]; exact hb.kind, by rw [loc 72 (by decide) (by decide)]; exact hb.saved⟩, frip, frsi, frdi, frdx, frcx, ?_, ?_, ?_, ?_⟩,
     fsaved, loc⟩
   · show u64At ua.mem.read (R e - 136) = v + (FS m a)[k].memOffset
     rw [fmem, hM3, ssz_child_level.u64_store_other _ _ _ (by omega) (by omega) (by omega) _,

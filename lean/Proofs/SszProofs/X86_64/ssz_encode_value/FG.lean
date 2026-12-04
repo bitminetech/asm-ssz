@@ -10,7 +10,7 @@ open Crypto.ARM64.Imported (DataAccess)
 /-- Pass 2 loop head (offset 509) after `k` fields. -/
 structure LoopF2 (e : Env) (m : Bytes) (a : Args) (u : Cpu) (v k : Nat) : Prop where
   base : Base e m a u
-  rip : u.rip = pcAt e.link 509
+  rip : u.rip = pcAt e.link 526
   rbp : u.regs.get .rbp = nv ((D m a).fieldAddr (nd m a).element)
   r14 : u.regs.get .r14 = nv v
   cnt : u64At u.mem.read (R e - 136 + 40) = (FS m a).length
@@ -19,19 +19,19 @@ structure LoopF2 (e : Env) (m : Bytes) (a : Args) (u : Cpu) (v k : Nat) : Prop w
   out : OutH m a u.mem (varBefore (cw m a) v (FS m a) k .empty) (holes2 (FS m a) k)
   hk : k ≤ (FS m a).length
 
-def pG0 : List (Nat × Instr) := [(500, i500)]
+def pG0 : List (Nat × Instr) := [(517, i517)]
 theorem l_pG0 : pathListed pG0 = true := by decide +kernel
-def pG1 : List (Nat × Instr) := [(509, i509), (514, i514)]
+def pG1 : List (Nat × Instr) := [(526, i526), (531, i531)]
 theorem l_pG1 : pathListed pG1 = true := by decide +kernel
-theorem l_519 : listed ev 519 [i519] = true := by decide +kernel
-def pG2 : List (Nat × Instr) := [(525, i525), (529, i529)]
+theorem l_536 : listed ev 536 [i536] = true := by decide +kernel
+def pG2 : List (Nat × Instr) := [(542, i542), (546, i546)]
 theorem l_pG2 : pathListed pG2 = true := by decide +kernel
-def pG3 : List (Nat × Instr) := [(534, i534)]
+def pG3 : List (Nat × Instr) := [(551, i551)]
 theorem l_pG3 : pathListed pG3 = true := by decide +kernel
-theorem l_542 : listed ev 542 [i542] = true := by decide +kernel
-def pG4 : List (Nat × Instr) := [(622, i622)]
+theorem l_559 : listed ev 559 [i559] = true := by decide +kernel
+def pG4 : List (Nat × Instr) := [(661, i661)]
 theorem l_pG4 : pathListed pG4 = true := by decide +kernel
-theorem l_627 : listed ev 627 [i627] = true := by decide +kernel
+theorem l_666 : listed ev 666 [i666] = true := by decide +kernel
 
 namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
@@ -54,7 +54,7 @@ theorem f1_exit {v : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotRef m a)
     exact ⟨h.safe_frame false 56 8 (by decide), h.safe_frame false 40 8 (by decide)⟩
   obtain ⟨trA, qA⟩ := path_piece _ u l_pF1 pA
   set ua := runPath pF1 u with hua
-  have fa : ua.rip = pcAt e.link 413 ∧ Cc.ae.eval ua.flags = decide ((nv (FS m a).length).toNat ≤ (nv (FS m a).length).toNat) ∧
+  have fa : ua.rip = pcAt e.link 421 ∧ Cc.ae.eval ua.flags = decide ((nv (FS m a).length).toNat ≤ (nv (FS m a).length).toNat) ∧
       ua.mem = u.mem ∧ ua.regs = u.regs.set .rax (nv (FS m a).length) ∧ ua.flags.df = false ∧ ua.ms = none := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
       ev_path [pF1, hua, hb.live, L.rip, hb.rsp, SP, I56, I40, ssz_get_generalized_index.ae_sub, df_sub, hb.df]
@@ -62,10 +62,10 @@ theorem f1_exit {v : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotRef m a)
     rw [fa.2.2.2.1, Regs.get_set_ne _ _ _ _ (Ne.symm hg)]
   have hba : Base e m a ua := ⟨fa.2.2.2.2.2, fa.2.2.2.2.1, by rw [ne _ (by decide)]; exact hb.rsp,
     by rw [ne _ (by decide)]; exact hb.rbx, by rw [ne _ (by decide)]; exact hb.r12,
-    by rw [ne _ (by decide)]; exact hb.r13, by rw [fa.2.2.1]; exact hb.mem, by rw [fa.2.2.1]; exact hb.kind⟩
-  have pj := h.jcc_base hba 413 .ae 0x55 2 l_413 500 (by decide) (by rw [ev_offset]; decide) fa.1
+    by rw [ne _ (by decide)]; exact hb.r13, by rw [fa.2.2.1]; exact hb.mem, by rw [fa.2.2.1]; exact hb.kind, by rw [fa.2.2.1]; exact hb.saved⟩
+  have pj := h.jcc_base hba 421 .ae 0x5e 2 l_421 517 (by decide) (by rw [ev_offset]; decide) fa.1
   rw [fa.2.1, decide_eq_true (Nat.le_refl _), if_pos rfl] at pj
-  set ub := {ua with rip := pcAt e.link 500} with hub
+  set ub := {ua with rip := pcAt e.link 517} with hub
   have pB : PathOk e m a pG0 ub := by
     simp only [pG0]
     ev_path [hba.live, hub, hba.rsp, SP, dsp, h.text_of hba.mem]
@@ -73,7 +73,7 @@ theorem f1_exit {v : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotRef m a)
   obtain ⟨trB, qB⟩ := path_piece _ ub l_pG0 pB
   set uc := runPath pG0 ub with huc
   set M1 := u.mem.writeSize .q (nv (R e - 136 + 56)) 0#64 with hM1
-  have fc : uc.rip = pcAt e.link 509 ∧ uc.mem = M1 ∧ uc.regs = ua.regs ∧ uc.ms = none ∧ uc.flags.df = false := by
+  have fc : uc.rip = pcAt e.link 526 ∧ uc.mem = M1 ∧ uc.regs = ua.regs ∧ uc.ms = none ∧ uc.flags.df = false := by
     refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
       ev_path [pG0, huc, hub, hba.live, hba.rsp, SP, fa.2.2.1, hba.df]
     all_goals rfl
@@ -86,7 +86,7 @@ theorem f1_exit {v : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotRef m a)
   refine ⟨_, _, (qA.append pj).append qB, ⟨⟨fc.2.2.2.1, fc.2.2.2.2, by rw [rg _ (by decide)]; exact hb.rsp,
     by rw [rg _ (by decide)]; exact hb.rbx, by rw [rg _ (by decide)]; exact hb.r12,
     by rw [rg _ (by decide)]; exact hb.r13, by rw [fc.2.1]; exact ok1,
-    by rw [lo 32 (by decide) (by decide)]; exact hb.kind⟩, fc.1, by rw [rg _ (by decide)]; exact L.rbp,
+    by rw [lo 32 (by decide) (by decide)]; exact hb.kind, by rw [lo 72 (by decide) (by decide)]; exact hb.saved⟩, fc.1, by rw [rg _ (by decide)]; exact L.rbp,
     by rw [rg _ (by decide)]; exact L.r14, by rw [lo 40 (by decide) (by decide)]; exact L.cnt,
     by rw [fc.2.1, hM1, h.local_same _ 56 (by decide)]; rfl,
     by rw [lo 64 (by decide) (by decide)]; exact L.start, ?_, Nat.zero_le _⟩⟩

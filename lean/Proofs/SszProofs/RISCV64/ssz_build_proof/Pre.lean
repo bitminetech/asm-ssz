@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_build_proof.Base
 
-/-! `ssz_build_proof` from its entry to the scratch check (offsets 0x1880 to 0x18ca): ENTER 96
+/-! `ssz_build_proof` from its entry to the scratch check (offsets 0x870 to 0x8ba): ENTER 96
 (a 192-byte frame), the argument moves, the index load, ROOT_NODE, the two index tests, the
 loads of the scratch size and of the root node's `scratch`, and the branch `bltu`. -/
 
@@ -27,7 +27,7 @@ def view0 (a : Args) (c : CPU) : Regs :=
     (22, c.reg 22), (23, c.reg 23), (24, c.reg 24), (25, c.reg 25), (26, c.reg 26),
     (10, ofN a.type), (11, ofN a.value), (12, ofN a.gindex), (13, ofN a.scratch), (14, ofN a.branch)]
 
-theorem listed_enter : ∀ k, k < 11 → localAt (0x1880 + 2 + 2 * k) =
+theorem listed_enter : ∀ k, k < 11 → localAt (0x870 + 2 + 2 * k) =
     some (.base (.scalar ⟨.store .double (savedReg k) 2 (BitVec.ofNat 64 (192 - 96 + 8 * k)), 2⟩)) := by
   intro k hk
   match k, hk with
@@ -61,7 +61,7 @@ theorem hsv0 (a : Args) (c0 : CPU) : ∀ s : CPU, (∀ x, Tr x = false → s.reg
 
 /-- The entry state is the start of `pre`. -/
 theorem st0 {b : Nat} {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm b e m a) :
-    St Tr e.base e.cpu 0x1880 [] (view0 a e.cpu) e.cpu := by
+    St Tr e.base e.cpu 0x870 [] (view0 a e.cpu) e.cpu := by
   have F := facts ent adm
   refine ⟨adm.pc, rfl, Ssz.RISCV64.Bytes.Auth.refl _, fun _ _ => rfl, ?_⟩
   intro x v hx
@@ -77,12 +77,12 @@ theorem st0 {b : Nat} {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : 
       ⟨by decide, by rw [← F.r12]; rfl⟩, ⟨by decide, by rw [← F.r13]; rfl⟩, ⟨by decide, by rw [← F.r14]; rfl⟩⟩) x v hx
   simpa using this
 
-/-- The view after ROOT_NODE (offset 0x18b8). -/
+/-- The view after ROOT_NODE (offset 0x8a8). -/
 def viewH (m : Bytes) (a : Args) (e : Env) : Regs :=
   regsOf [(0, 0), (2, sp1 e), (19, ofN a.value), (20, ofN a.branch), (21, ofN a.scratch), (22, ofN (index m a)),
     (10, ofN a.type), (18, ofN (nd m a)), (23, ofN (nd m a))]
 
-/-- The view at the scratch check (offset 0x18ca). -/
+/-- The view at the scratch check (offset 0x8ba). -/
 def viewC (m : Bytes) (a : Args) (e : Env) : Regs :=
   regsOf [(0, 0), (2, sp1 e), (19, ofN a.value), (20, ofN a.branch), (21, ofN a.scratch), (22, ofN (index m a)),
     (10, ofN a.type), (18, ofN (nd m a)), (23, ofN (nd m a)), (5, ofN (scr m a)), (6, ofN (nScr m a))]
@@ -100,7 +100,7 @@ theorem ndv {m : Bytes} {a : Args} :
 set_option maxRecDepth 100000 in
 /-- ENTER to the first index test. -/
 theorem pre {b : Nat} {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) :
-    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x1880 [] (view0 a e.cpu) 0x18b8 (enterWrites e.cpu) (viewH m a e) A 23 := by
+    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x870 [] (view0 a e.cpu) 0x8a8 (enterWrites e.cpu) (viewH m a e) A 23 := by
   have F := facts ent adm
   have hv := ent.1.1
   have big : b ≤ (e.cpu.reg 2).toNat := by have := F.sp; omega
@@ -108,8 +108,8 @@ theorem pre {b : Nat} {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : 
   have canW : ∀ j, 0 < j → j ≤ 96 → e.cpu.mem.canWrite (e.cpu.reg 2 - BitVec.ofNat 64 j) 1 = true := by
     intro j h0 hj
     exact (adm.stackPerm _ (ssz_level_root.stack_below j h0 (by omega) big rfl)).2
-  have E : RQ Tr e.base e.cpu (Q b e m a) 0x1880 [] (view0 a e.cpu) 0x1898 (enterWrites e.cpu)
-      (Function.update (view0 a e.cpu) 2 (some (e.cpu.reg 2 + -(ofN 192)))) (enterAcc e.base 0x1880 (e.cpu.reg 2)) 12 := by
+  have E : RQ Tr e.base e.cpu (Q b e m a) 0x870 [] (view0 a e.cpu) 0x888 (enterWrites e.cpu)
+      (Function.update (view0 a e.cpu) 2 (some (e.cpu.reg 2 + -(ofN 192)))) (enterAcc e.base 0x870 (e.cpu.reg 2)) 12 := by
     refine ⟨enterRun (F := 192) (hsv0 a e.cpu) rfl rfl (by imgB) (by decide) (by decide) (by decide) (by omega) F.spA
       at_0 listed_enter canW, ?_⟩
     intro x hx
@@ -148,35 +148,35 @@ theorem tk0 {m : Bytes} {a : Args} : Branch.taken .eq (ofN (index m a)) 0 = deci
 theorem tk1 {m : Bytes} {a : Args} : Branch.taken .eq (ofN (index m a)) 0x1 = decide (index m a = 1) := by
   rw [ssz_value_level.tk_eq' (x := index m a) (u64_lt m _)]; rfl
 
-/-- Index 0: to `li a0, NOT_A_GINDEX` at 0x1a9e. -/
+/-- Index 0: to `li a0, NOT_A_GINDEX` at 0xa8e. -/
 theorem brZero {b : Nat} {e : Env} {m : Bytes} {a : Args} (h : index m a = 0) :
-    RQ Tr e.base e.cpu (Q b e m a) 0x18b8 (enterWrites e.cpu) (viewH m a e) 0x1a9e (enterWrites e.cpu) (viewH m a e)
-      [.fetch (e.base + ofN 0x18b8) 4] 1 :=
+    RQ Tr e.base e.cpu (Q b e m a) 0x8a8 (enterWrites e.cpu) (viewH m a e) 0xa8e (enterWrites e.cpu) (viewH m a e)
+      [.fetch (e.base + ofN 0x8a8) 4] 1 :=
   q1 (fun _ _ => Footprint.ok_fetch _ _) (brT at_38 (by imgB) (by decide) rfl rfl
     (by rw [tk0]; exact decide_eq_true h) (by decide))
 
 /-- Index not 0: on to the second test. -/
 theorem brZeroF {b : Nat} {e : Env} {m : Bytes} {a : Args} (h : index m a ≠ 0) :
-    RQ Tr e.base e.cpu (Q b e m a) 0x18b8 (enterWrites e.cpu) (viewH m a e) 0x18bc (enterWrites e.cpu) (viewH m a e)
-      [.fetch (e.base + ofN 0x18b8) 4] 1 :=
+    RQ Tr e.base e.cpu (Q b e m a) 0x8a8 (enterWrites e.cpu) (viewH m a e) 0x8ac (enterWrites e.cpu) (viewH m a e)
+      [.fetch (e.base + ofN 0x8a8) 4] 1 :=
   q1 (fun _ _ => Footprint.ok_fetch _ _) (brF at_38 (by imgB) (by decide) rfl rfl
     (by rw [tk0]; exact decide_eq_false h))
 
 /-- The view at the second test. -/
 def viewH1 (m : Bytes) (a : Args) (e : Env) : Regs := Function.update (viewH m a e) 5 (some 0x1)
 
-/-- Index 1: `li t0, 1` and the branch to `li a0, ROOT_HAS_NO_BRANCH` at 0x1a9a. -/
+/-- Index 1: `li t0, 1` and the branch to `li a0, ROOT_HAS_NO_BRANCH` at 0xa8a. -/
 theorem brOne {b : Nat} {e : Env} {m : Bytes} {a : Args} (h : index m a = 1) :
-    RQ Tr e.base e.cpu (Q b e m a) 0x18bc (enterWrites e.cpu) (viewH m a e) 0x1a9a (enterWrites e.cpu) (viewH1 m a e)
-      [.fetch (e.base + ofN 0x18bc) 2, .fetch (e.base + ofN 0x18be) 4] 2 :=
+    RQ Tr e.base e.cpu (Q b e m a) 0x8ac (enterWrites e.cpu) (viewH m a e) 0xa8a (enterWrites e.cpu) (viewH1 m a e)
+      [.fetch (e.base + ofN 0x8ac) 2, .fetch (e.base + ofN 0x8ae) 4] 2 :=
   (q1 (fun _ _ => Footprint.ok_fetch _ _) (liR at_3c (by imgB) (by decide) rfl (by decide))).trans
     (q1 (fun _ _ => Footprint.ok_fetch _ _) (brT at_3e (by imgB) (by decide) rfl rfl
       (by rw [tk1]; exact decide_eq_true h) (by decide)))
 
 /-- Index not 1: `li t0, 1` and on. -/
 theorem brOneF {b : Nat} {e : Env} {m : Bytes} {a : Args} (h : index m a ≠ 1) :
-    RQ Tr e.base e.cpu (Q b e m a) 0x18bc (enterWrites e.cpu) (viewH m a e) 0x18c2 (enterWrites e.cpu) (viewH1 m a e)
-      [.fetch (e.base + ofN 0x18bc) 2, .fetch (e.base + ofN 0x18be) 4] 2 :=
+    RQ Tr e.base e.cpu (Q b e m a) 0x8ac (enterWrites e.cpu) (viewH m a e) 0x8b2 (enterWrites e.cpu) (viewH1 m a e)
+      [.fetch (e.base + ofN 0x8ac) 2, .fetch (e.base + ofN 0x8ae) 4] 2 :=
   (q1 (fun _ _ => Footprint.ok_fetch _ _) (liR at_3c (by imgB) (by decide) rfl (by decide))).trans
     (q1 (fun _ _ => Footprint.ok_fetch _ _) (brF at_3e (by imgB) (by decide) rfl rfl
       (by rw [tk1]; exact decide_eq_false h)))
@@ -184,7 +184,7 @@ theorem brOneF {b : Nat} {e : Env} {m : Bytes} {a : Args} (h : index m a ≠ 1) 
 set_option maxRecDepth 100000 in
 /-- The loads of the scratch check. -/
 theorem ldC {b : Nat} {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) :
-    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x18c2 (enterWrites e.cpu) (viewH1 m a e) 0x18ca (enterWrites e.cpu)
+    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x8b2 (enterWrites e.cpu) (viewH1 m a e) 0x8ba (enterWrites e.cpu)
       (viewC m a e) A 2 := by
   have hv := ent.1.1
   have big : b ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
@@ -194,23 +194,23 @@ theorem ldC {b : Nat} {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : 
     (ad := ofN a.scratch + 0x0) (add0 _)
   obtain ⟨l4, c4, v4, q4'⟩ := ldOk adm (rd_node hv (k := 64) (by omega) rfl)
     (away_stack adm (rd_node hv (k := 64) (by omega) rfl) eS) (ad := ofN (nd m a) + 0x40) (by addrEqH)
-  have C : RQ Tr e.base e.cpu (Q b e m a) 0x18c2 (enterWrites e.cpu) (viewH1 m a e) 0x18ca (enterWrites e.cpu) _ _ 2 :=
+  have C : RQ Tr e.base e.cpu (Q b e m a) 0x8b2 (enterWrites e.cpu) (viewH1 m a e) 0x8ba (enterWrites e.cpu) _ _ 2 :=
     (q2 hf (load at_42 (by imgB) (by decide) rfl (by decide) rfl l3 c3 v3) q3').trans
     (q2 hf (load at_46 (by imgB) (by decide) rfl (by decide) rfl l4 c4 v4) q4')
   exact ⟨_, RQ.weaken C (by unfold viewC scr nScr; wkr)⟩
 
 
-/-- The scratch check fails: to `li a0, BUFFER_TOO_SMALL` at 0x1a96. -/
+/-- The scratch check fails: to `li a0, BUFFER_TOO_SMALL` at 0xa86. -/
 theorem brSmall {b : Nat} {e : Env} {m : Bytes} {a : Args} (h : scr m a < nScr m a) :
-    RQ Tr e.base e.cpu (Q b e m a) 0x18ca (enterWrites e.cpu) (viewC m a e) 0x1a96 (enterWrites e.cpu) (viewC m a e)
-      [.fetch (e.base + ofN 0x18ca) 4] 1 :=
+    RQ Tr e.base e.cpu (Q b e m a) 0x8ba (enterWrites e.cpu) (viewC m a e) 0xa86 (enterWrites e.cpu) (viewC m a e)
+      [.fetch (e.base + ofN 0x8ba) 4] 1 :=
   q1 (fun _ _ => Footprint.ok_fetch _ _) (brT at_4a (by imgB) (by decide) rfl rfl
     (by rw [ssz_value_level.tk_ltu (x := scr m a) (y := nScr m a) (u64_lt m _) (u64_lt m _)]; exact decide_eq_true h) (by decide))
 
-/-- The scratch check passes: on to SETUP_CTX at 0x18ce. -/
+/-- The scratch check passes: on to SETUP_CTX at 0x8be. -/
 theorem brBig {b : Nat} {e : Env} {m : Bytes} {a : Args} (h : ¬scr m a < nScr m a) :
-    RQ Tr e.base e.cpu (Q b e m a) 0x18ca (enterWrites e.cpu) (viewC m a e) 0x18ce (enterWrites e.cpu) (viewC m a e)
-      [.fetch (e.base + ofN 0x18ca) 4] 1 :=
+    RQ Tr e.base e.cpu (Q b e m a) 0x8ba (enterWrites e.cpu) (viewC m a e) 0x8be (enterWrites e.cpu) (viewC m a e)
+      [.fetch (e.base + ofN 0x8ba) 4] 1 :=
   q1 (fun _ _ => Footprint.ok_fetch _ _) (brF at_4a (by imgB) (by decide) rfl rfl
     (by rw [ssz_value_level.tk_ltu (x := scr m a) (y := nScr m a) (u64_lt m _) (u64_lt m _)]; exact decide_eq_false h))
 

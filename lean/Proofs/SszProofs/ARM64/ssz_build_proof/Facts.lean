@@ -9,9 +9,9 @@ import SszReference.Contract.ssz_build_proof
 /-!
 `ssz_build_proof` on ARM64: its machine and entry facts.
 
-The machine `machineA` is the shared ARM64 machine at text offset 7200 with one more
+The machine `machineA` is the shared ARM64 machine at text offset 2496 with one more
 admissibility condition: the load address is a multiple of 8. SETUP_CTX points
-`ctx.zero` at the zero table inside the text (`adr` at 7364, text offset 8336), and the
+`ctx.zero` at the zero table inside the text (`adr` at 2660, text offset 8400), and the
 callees' entries ask `ctx.zero % 8 = 0`; the shared `Admissible` says nothing about the
 alignment of `base`.
 
@@ -30,12 +30,12 @@ set_option maxRecDepth 100000
 /-- The argument registers X0 to X4. -/
 def argList (a : Args) : List Nat := [a.type, a.value, a.gindex, a.scratch, a.branch]
 
-/-- The machine of `ssz_build_proof`: the shared ARM64 machine at text offset 7200,
+/-- The machine of `ssz_build_proof`: the shared ARM64 machine at text offset 2496,
 whose admissible entries also load the text at a multiple of 8. -/
 def machineA : Ssz.Contract.Machine Args where
   Env := Env
   Final := Arm64.State
-  admissible e m a := Admissible 7200 (argList a) (spec.stackBound .arm64 m a) (spec.readable m a)
+  admissible e m a := Admissible 2496 (argList a) (spec.stackBound .arm64 m a) (spec.readable m a)
     (spec.writable m a) e m ∧ e.base.toNat % 8 = 0
   stack := stack
   exec := Exec
@@ -44,7 +44,7 @@ def machineA : Ssz.Contract.Machine Args where
 
 /-- The shared admissible entry with the contract's stack bound 4880. -/
 abbrev Adm (e : Env) (m : Bytes) (a : Args) : Prop :=
-  Admissible 7200 (argList a) 4880 (readable m a) (writable m a) e m
+  Admissible 2496 (argList a) 4880 (readable m a) (writable m a) e m
 
 theorem adm_of {e : Env} {m : Bytes} {a : Args} (h : machineA.admissible e m a) :
     Adm e m a ∧ e.base.toNat % 8 = 0 := h

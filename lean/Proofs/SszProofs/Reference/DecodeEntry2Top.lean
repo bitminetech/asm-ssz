@@ -28,6 +28,9 @@ open Crypto.Baseline Ssz.Layout Ssz.Reference EthLib.Serialization.Ssz
 
 theorem ite_le2 (p : Prop) [Decidable p] : (if p then 1 else 0) ≤ 2 := by split <;> omega
 
+/-- A node's `ssz_size` is a u64. -/
+theorem ssz_lt (D : Descriptor) (j : Nat) : (nodeRec D j).sszSize < 2 ^ 64 := MerkleWalkBounds.u64At_lt _ _
+
 /-- `ssz_decode_value`: the contract entry gives `CallOk` for the call, the cursor's start
 being `pos0`, and the descriptor facts. -/
 theorem callOk_of_entry (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.DecodeValue.entry m a)
@@ -36,27 +39,19 @@ theorem callOk_of_entry (m : Memory) (a : Contract.DecodeValue.Args) (he : Contr
     CallOk D (Contract.DecodeValue.endAddr m a) (Contract.DecodeValue.pos m a) (valueFuel D)
         (Contract.DecodeValue.nodeIndex m a) (Contract.DecodeValue.slotRef m a) (Contract.DecodeValue.scope m a)
         ⟨Contract.DecodeValue.pos m a, Contract.DecodeValue.next m a, w⟩ ∧
-      MerkleSeq.AllValid D ∧ D.NoEmptyVector ∧ DescBounds D := by
+      MerkleSeq.AllValid D ∧ D.NoEmptyVector := by
   intro D
   have hW := wentry_of_entry m a he w
-  obtain ⟨⟨hdv, _⟩, hnode, _, _, _, _, _, _, _, _, _, _, _, _, _, hlen, hend, hnb, hsc, _⟩ := he
-  obtain ⟨hss, hvl, _⟩ := (Contract.DecodeValue.nodeBounds_iff m a).mp hnb
-  have hi := nodeIndex_lt _ _ hnode
-  have hnr : (((Contract.DecodeValue.D m a).node? (Contract.DecodeValue.nodeIndex m a)).getD default) =
-      nodeRec (Contract.DecodeValue.D m a) (Contract.DecodeValue.nodeIndex m a) := by
-    have h : (Contract.DecodeValue.D m a).node? (Contract.DecodeValue.nodeIndex m a) =
-        some (nodeRec (Contract.DecodeValue.D m a) (Contract.DecodeValue.nodeIndex m a)) := by
-      unfold Descriptor.node?; exact if_pos hi
-    rw [h]; rfl
-  rw [hnr] at hsc
-  refine ⟨⟨⟨hW, Nat.le_refl _, hlen, hend, hsc⟩, ?_⟩, allValid_of m _ hdv, noEmpty_of m _ hdv, hss, hvl⟩
+  obtain ⟨⟨hdv, _⟩, hnode, _, _, _, _, _, _, _, _, _, _, _, _, _, hend, _⟩ := he
+  have hsc : Contract.DecodeValue.scope m a < 2 ^ 64 := MerkleWalkBounds.u64At_lt _ _
+  refine ⟨⟨⟨hW, Nat.le_refl _, by omega, hend, Or.inl hsc⟩, ?_⟩, allValid_of m _ hdv, noEmpty_of m _ hdv⟩
   unfold needW
   exact valueFuel_ge _ _ _ (ite_le2 _)
 
-/-- `DE_TOP` for the encoding of `count < 2^32` bytes at `start` with `start + count ≤ 2^63`,
+/-- `DE_TOP` for the encoding of `count` bytes (a u64) at `start` with `start + count ≤ 2^56`,
 any value start `v` (0 in a measure pass). -/
-theorem top_callOk (m : Memory) (d v start count : Nat) (hv : DescriptorValid m d) (hc : count < 2 ^ 32)
-    (hend : start + count ≤ 2 ^ 63) :
+theorem top_callOk (m : Memory) (d v start count : Nat) (hv : DescriptorValid m d) (hc : count < 2 ^ 64)
+    (hend : start + count ≤ 2 ^ 56) :
     let D := descriptorAt m d
     let n := nodeRec D D.root
     CallOk D (start + count) start (valueFuel D) D.root
@@ -66,11 +61,6 @@ theorem top_callOk (m : Memory) (d v start count : Nat) (hv : DescriptorValid m 
   refine ⟨⟨top_entry m d v start count hv, Nat.le_refl _, by omega, hend, Or.inl hc⟩, ?_⟩
   unfold needW
   exact valueFuel_ge _ _ _ (ite_le2 _)
-
-theorem descBounds_of (m : Memory) (d : Nat)
-    (h1 : ∀ j k, (descriptorAt m d).node? j = some k → k.sszSize < 2 ^ 62)
-    (h2 : ∀ j k, (descriptorAt m d).node? j = some k → k.kind = kindVector → k.length < 2 ^ 62) :
-    DescBounds (descriptorAt m d) := ⟨h1, h2⟩
 
 /-- `ssz_deserialize`: both `DE_TOP` calls (measure at 0, write at `value`) meet `CallOk`. -/
 theorem callOk_of_deserialize (m : Memory) (a : Contract.Deserialize.Args) (he : Contract.Deserialize.entry m a)
@@ -82,10 +72,10 @@ theorem callOk_of_deserialize (m : Memory) (a : Contract.Deserialize.Args) (he :
     CallOk D (start + count) start (valueFuel D) D.root
         (if n.sszSize ≠ 0 then ⟨v, v, formPlace⟩ else ⟨v, v, formTop⟩) count
         ⟨start, if n.sszSize ≠ 0 then v + n.memSize else 0, []⟩ ∧
-      MerkleSeq.AllValid D ∧ D.NoEmptyVector ∧ DescBounds D := by
+      MerkleSeq.AllValid D ∧ D.NoEmptyVector := by
   intro D n start count
-  obtain ⟨hdv, _, _, _, _, _, _, _, _, _, _, _, hc, hend, hss, hvl, _⟩ := he
-  exact ⟨top_callOk m a.type v start count hdv hc hend, allValid_of m _ hdv, noEmpty_of m _ hdv, hss, hvl⟩
+  obtain ⟨hdv, _, _, _, _, _, _, _, _, _, _, hend, _⟩ := he
+  exact ⟨top_callOk m a.type v start count hdv (MerkleWalkBounds.u64At_lt _ _) hend, allValid_of m _ hdv, noEmpty_of m _ hdv⟩
 
 /-- `ssz_deserialize_size`: its `DE_TOP` call (value start 0) meets `CallOk`. -/
 theorem callOk_of_deserializeSize (m : Memory) (a : Contract.DeserializeSize.Args)
@@ -97,53 +87,62 @@ theorem callOk_of_deserializeSize (m : Memory) (a : Contract.DeserializeSize.Arg
     CallOk D (start + count) start (valueFuel D) D.root
         (if n.sszSize ≠ 0 then ⟨0, 0, formPlace⟩ else ⟨0, 0, formTop⟩) count
         ⟨start, if n.sszSize ≠ 0 then 0 + n.memSize else 0, []⟩ ∧
-      MerkleSeq.AllValid D ∧ D.NoEmptyVector ∧ DescBounds D := by
+      MerkleSeq.AllValid D ∧ D.NoEmptyVector := by
   intro D n start count
-  obtain ⟨hdv, _, _, _, _, _, _, _, _, _, _, hc, hend, hss, hvl, _⟩ := he
-  exact ⟨top_callOk m a.type 0 start count hdv hc hend, allValid_of m _ hdv, noEmpty_of m _ hdv, hss, hvl⟩
+  obtain ⟨hdv, _, _, _, _, _, _, _, _, _, hend, _⟩ := he
+  exact ⟨top_callOk m a.type 0 start count hdv (MerkleWalkBounds.u64At_lt _ _) hend, allValid_of m _ hdv, noEmpty_of m _ hdv⟩
 
-/-! ## Every call: the new entry conjuncts and the no-wrap bounds -/
+/-! ## Every call: the entry bounds and the compare places -/
 
-/-- A `CallOk` call (so every call the walk makes, `oWalk_eq`) meets the new conjuncts of
-the `ssz_decode_value` entry for its own cursor: `ctx.end − cursor.pos < 2^32`,
-`ctx.end ≤ 2^63`, and its scope below 2^32 or its node's `ssz_size`. -/
+/-- A `CallOk` call (so every call the walk makes, `oWalk_eq`) meets the bounds of the
+`ssz_decode_value` entry for its own cursor: `cursor.pos ≤ ctx.end ≤ 2^56`, and its scope
+is a u64. -/
 theorem child_bounds {D : Descriptor} {e pos0 F i : Nat} {s : SlotRef} {scope : Nat} {st : DState}
-    (h : CallOk D e pos0 F i s scope st) :
-    e - st.pos < 2 ^ 32 ∧ e ≤ 2 ^ 63 ∧ (scope < 2 ^ 32 ∨ scope = (nodeRec D i).sszSize) := by
-  obtain ⟨⟨_, hp0, hb1, hb2, hsc⟩, _⟩ := h
-  exact ⟨by omega, hb2, hsc⟩
+    (h : CallOk D e pos0 F i s scope st) : st.pos ≤ e ∧ e ≤ 2 ^ 56 ∧ scope < 2 ^ 64 := by
+  obtain ⟨⟨⟨_, _, _, hpe, _⟩, _, _, hb2, hsc⟩, _⟩ := h
+  refine ⟨hpe, hb2, ?_⟩
+  rcases hsc with h | h
+  · exact h
+  · rw [h]; exact ssz_lt D i
 
-/-- W1 to W4 for a `CallOk` call of node `i` (record `n`), from its `cursor.pos`:
-- label 10: `pos + ssz_size`;
-- labels 31, 33 (a variable-size node): the scope is below 2^32, `pos + scope`, ROUND8;
+/-- The compare places of a `CallOk` call of node `i`, from its `cursor.pos`. The assembly
+compares a length with `ctx.end − cursor.pos`; the walk's check is the same, and after a
+check passed the sum is below 2^64:
+- label 10: `ssz_size`, then `pos + ssz_size`;
+- labels 31, 33: the scope, then `pos + scope`, ROUND8 of the scope and the bit count;
 - labels 45, 62: `pos + 4` (for every later `pos ≤ ctx.end` too, `offset4_nowrap`);
-- label 60: `4 × length` and, past `SCOPE_TOO_SMALL`, `pos + 4 × length`;
-- label 50: `mem_size × count` with `count = scope / ssz_size` of a fixed-size element, and
-  its ROUND8. -/
-theorem call_nowrap {D : Descriptor} (hN : MerkleSeq.AllValid D) (hB : DescBounds D) {e pos0 F i : Nat}
+- label 60: the scope against `4 × length` as `scope / 4` against `length`, then
+  `4 × length` and `pos + 4 × length`;
+- label 50: `mem_size × count` with `count = scope / ssz_size` of a fixed-size element is
+  at most 8 times the scope. -/
+theorem call_nowrap {D : Descriptor} (hN : MerkleSeq.AllValid D) {e pos0 F i : Nat}
     {s : SlotRef} {scope : Nat} {st : DState} (h : CallOk D e pos0 F i s scope st) :
-    st.pos + (nodeRec D i).sszSize < 2 ^ 64 ∧
-      ((nodeRec D i).sszSize = 0 → scope < 2 ^ 32 ∧ st.pos + scope < 2 ^ 64 ∧ scope + 7 < 2 ^ 64) ∧
-      st.pos + 4 < 2 ^ 64 ∧
-      ((nodeRec D i).kind = kindVector → (nodeRec D i).sszSize = 0 → 4 * (nodeRec D i).length < 2 ^ 64 ∧
-        (¬scope < 4 * (nodeRec D i).length → st.pos + 4 * (nodeRec D i).length < 2 ^ 64)) ∧
-      (((nodeRec D i).kind = kindVector ∨ (nodeRec D i).kind = kindList) → (nodeRec D i).sszSize = 0 →
-        (nodeRec D (nodeRec D i).element).sszSize ≠ 0 →
-        (nodeRec D (nodeRec D i).element).memSize * (scope / (nodeRec D (nodeRec D i).element).sszSize) + 7 <
-          2 ^ 64) := by
-  obtain ⟨⟨⟨hi, _, _, hpe, _⟩, _, _, he, hsc⟩, _⟩ := h
+    ((e < st.pos + (nodeRec D i).sszSize ↔ e - st.pos < (nodeRec D i).sszSize) ∧
+      (¬e < st.pos + (nodeRec D i).sszSize → st.pos + (nodeRec D i).sszSize < 2 ^ 64)) ∧
+    ((e < st.pos + scope ↔ e - st.pos < scope) ∧
+      (¬e < st.pos + scope → st.pos + scope < 2 ^ 64 ∧ scope + 7 < 2 ^ 64 ∧
+        ∀ d, d < 8 → 8 * (scope - 1) < 2 ^ 64 ∧ d + 8 * (scope - 1) + 7 < 2 ^ 64)) ∧
+    st.pos + 4 < 2 ^ 64 ∧
+    ((scope < 4 * (nodeRec D i).length ↔ scope / 4 < (nodeRec D i).length) ∧
+      (¬scope < 4 * (nodeRec D i).length → 4 * (nodeRec D i).length < 2 ^ 64 ∧
+        (e < st.pos + 4 * (nodeRec D i).length ↔ e - st.pos < 4 * (nodeRec D i).length) ∧
+        (¬e < st.pos + 4 * (nodeRec D i).length → st.pos + 4 * (nodeRec D i).length < 2 ^ 64))) ∧
+    (((nodeRec D i).kind = kindVector ∨ (nodeRec D i).kind = kindList) →
+      (nodeRec D (nodeRec D i).element).sszSize ≠ 0 →
+      (nodeRec D (nodeRec D i).element).memSize * (scope / (nodeRec D (nodeRec D i).element).sszSize) ≤
+        8 * scope) := by
+  obtain ⟨hpe, he, hsc⟩ := child_bounds h
+  have hi : i < D.nodesCount := h.1.1.1
   have hn := node_of_lt hi
-  have hs := hB.1 i _ hn
-  refine ⟨label10_nowrap _ _ _ hpe he hs, fun h0 => ?_, offset4_nowrap _ _ hpe he, fun hv h0 => ?_,
-    fun hk h0 hes => ?_⟩
-  · have : scope < 2 ^ 32 := by rcases hsc with h | h <;> omega
-    exact ⟨this, (label31_nowrap _ _ _ hpe he this).1, (label31_nowrap _ _ _ hpe he this).2⟩
-  · have hl := hB.2 i _ hn hv
-    have : scope < 2 ^ 32 := by rcases hsc with h | h <;> omega
-    exact table4_nowrap st.pos e scope _ hpe he hl this
-  · have : scope < 2 ^ 32 := by rcases hsc with h | h <;> omega
-    obtain ⟨hlt, hel⟩ := elem_order hN hn hk
-    exact (mul_nowrap D hN _ _ (node_of_lt hel) hes scope this).1
+  refine ⟨⟨cmp_left _ _ _ hpe, label10_fits _ _ _ he⟩,
+    ⟨cmp_left _ _ _ hpe, fun h1 => ⟨(label31_fits _ _ _ he h1).1, (label31_fits _ _ _ he h1).2,
+      fun d hd => (label33_fits _ _ _ d he h1 hd).2⟩⟩,
+    offset4_nowrap _ _ hpe he,
+    ⟨table4_cmp _ _, fun h1 => ⟨(table4_fits st.pos e scope _ he hsc h1).1, cmp_left _ _ _ hpe,
+      (table4_fits st.pos e scope _ he hsc h1).2⟩⟩,
+    fun hk hes => ?_⟩
+  obtain ⟨hlt, hel⟩ := elem_order hN hn (hk.elim Or.inl Or.inr)
+  exact (mul_le D hN _ _ (node_of_lt hel) hes scope).1
 
 /-! ## Agreement with EthLib -/
 
@@ -245,27 +244,29 @@ theorem decode_agrees_ethlib (m : Memory) (d start count : Nat) (hv : Descriptor
     obtain ⟨w, hw⟩ := hacc.mp ⟨v, hdb⟩
     rw [hsame v w hdb hw]; exact hw
 
-/-- Task 4, `ssz_deserialize`: under the entry the contract reference accepts exactly
-when EthLib `deserialize` accepts the encoding, and on acceptance with the same value. -/
-theorem deserialize_agrees_ethlib (m : Memory) (a : Contract.Deserialize.Args) (he : Contract.Deserialize.entry m a) :
+/-- Task 4, `ssz_deserialize`: under the entry, for an encoding shorter than 2^32 bytes,
+the contract reference accepts exactly when EthLib `deserialize` accepts the encoding, and
+on acceptance with the same value. EthLib refuses every longer encoding. -/
+theorem deserialize_agrees_ethlib (m : Memory) (a : Contract.Deserialize.Args) (he : Contract.Deserialize.entry m a)
+    (hc : byteListCount m a.serialized < 2 ^ 32) :
     ∃ dd, (Contract.Deserialize.D m a).rootDesc = some dd ∧
       ((∃ r, Contract.Deserialize.reference m a = .ok r) ↔
         ∃ v, EthLib.Serialization.Ssz.deserialize dd (Contract.Deserialize.encoding m a) = .ok v) ∧
       ∀ v size, Contract.Deserialize.reference m a = .ok (v, size) →
         EthLib.Serialization.Ssz.deserialize dd (Contract.Deserialize.encoding m a) = .ok v := by
-  obtain ⟨hdv, _, _, _, _, _, _, _, _, _, _, _, hc, _⟩ := he
+  obtain ⟨hdv, _⟩ := he
   unfold Contract.Deserialize.reference
   exact decode_agrees_ethlib m a.type _ _ hdv hc
 
 /-- Task 4, `ssz_deserialize_size`: the same for its reference. -/
 theorem deserializeSize_agrees_ethlib (m : Memory) (a : Contract.DeserializeSize.Args)
-    (he : Contract.DeserializeSize.entry m a) :
+    (he : Contract.DeserializeSize.entry m a) (hc : byteListCount m a.serialized < 2 ^ 32) :
     ∃ dd, (Contract.DeserializeSize.D m a).rootDesc = some dd ∧
       ((∃ r, Contract.DeserializeSize.reference m a = .ok r) ↔
         ∃ v, EthLib.Serialization.Ssz.deserialize dd (Contract.DeserializeSize.encoding m a) = .ok v) ∧
       ∀ v size, Contract.DeserializeSize.reference m a = .ok (v, size) →
         EthLib.Serialization.Ssz.deserialize dd (Contract.DeserializeSize.encoding m a) = .ok v := by
-  obtain ⟨hdv, _, _, _, _, _, _, _, _, _, _, hc, _⟩ := he
+  obtain ⟨hdv, _⟩ := he
   unfold Contract.DeserializeSize.reference
   exact decode_agrees_ethlib m a.type _ _ hdv hc
 

@@ -2,8 +2,8 @@ import SszProofs.ARM64.ssz_hash_tree_root.TDefs
 import SszProofs.ARM64.ssz_hash_tree_root.TSub.Turn1
 
 /-!
-The merge loop of `ssz_subtree_root` (label 21, 6132 to 6176): while bit `j` of `k` is
-1, `h` := hash(frontier[j], h) and `j` += 1 (`merge_turn`); the exit to 6180
+The merge loop of `ssz_subtree_root` (label 21, 1428 to 1472): while bit `j` of `k` is
+1, `h` := hash(frontier[j], h) and `j` += 1 (`merge_turn`); the exit to 1476
 (`merge_end`); the whole loop against `mergeRun` (`merge_loop`).
 -/
 
@@ -25,11 +25,11 @@ theorem shr_ofNat {k j : Nat} (hj : j < 64) :
     BitVec.ofNat 64 k >>> ((BitVec.ofNat 64 j).toNat % 64) = BitVec.ofNat 64 k >>> j := by
   rw [toNat_ofNat_lt (by omega), Nat.mod_eq_of_lt hj]
 
-/-- The merge loop's exit state (6180). -/
+/-- The merge loop's exit state (1476). -/
 structure MEnd (e : Env) (m : Bytes) (a : SubtreeRoot.Args) (s1 t : State) (k j : Nat) (Fr : Frontier)
     (hc : ByteArray) : Prop where
   ctx : Ctx e.base e.sha s1 FL (Wall e m a) t
-  pc : t.pc = e.base + BitVec.ofNat 64 6180
+  pc : t.pc = e.base + BitVec.ofNat 64 1476
   x26 : t.readReg64 (.gpr 26#5) = BitVec.ofNat 64 k
   j : t.mem.read64 (S0 e.state + 120#64) = BitVec.ofNat 64 j
   inv : Inv e m a t Fr
@@ -37,11 +37,11 @@ structure MEnd (e : Env) (m : Bytes) (a : SubtreeRoot.Args) (s1 t : State) (k j 
 
 /-- The own events of one merge turn besides the call. -/
 def mergeTr1 (base S : BitVec 64) : List Event :=
-  [aev base 6132 S false (S + 120#64), pev base 6136 S, pev base 6140 S, pev base 6144 S, pev base 6148 S,
-   pev base 6152 S, pev base 6156 S]
+  [aev base 1428 S false (S + 120#64), pev base 1432 S, pev base 1436 S, pev base 1440 S, pev base 1444 S,
+   pev base 1448 S, pev base 1452 S]
 
 def mergeTr2 (base S : BitVec 64) : List Event :=
-  [aev base 6164 S false (S + 120#64), pev base 6168 S, aev base 6172 S true (S + 120#64), pev base 6176 S]
+  [aev base 1460 S false (S + 120#64), pev base 1464 S, aev base 1468 S true (S + 120#64), pev base 1472 S]
 
 section
 variable {e : Env} {m : Bytes} {a : SubtreeRoot.Args}
@@ -94,23 +94,23 @@ theorem merge_turn (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < c
   have kOf : ∀ {u : State}, Ctx e.base e.sha s1 FL (Wall e m a) u → Keep e.state.mem u.mem :=
     fun c => (enter_keep _).trans (Ctx.trans c1 c fl18).keep
   have al : (S0 e.state).toNat % 16 = 0 := S0_aligned A.spAligned r.1
-  -- 6132: ldr x10, [sp, #120]
-  obtain ⟨u1, s1', c1', r1⟩ := step_ldr_sp (ret := e.state.readReg64 (x 30)) M.ctx M.pc (by decide) i6132 (by decide)
+  -- 1428: ldr x10, [sp, #120]
+  obtain ⟨u1, s1', c1', r1⟩ := step_ldr_sp (ret := e.state.readReg64 (x 30)) M.ctx M.pc (by decide) i1428 (by decide)
     (by decide) (by rw [spOf M.ctx]; exact al) (by rw [spOf M.ctx]; exact frame_rd he A (kOf M.ctx) (c := 120) (by omega))
   rw [spOf M.ctx, M.j] at r1
   rw [spOf M.ctx] at s1'
-  -- 6136: lsr x11, x26, x10; 6140: tbz
-  obtain ⟨u2, s2, c2, r2⟩ := step_lsrv (ret := e.state.readReg64 (x 30)) c1' r1.pc (by decide) i6136 (by decide)
+  -- 1432: lsr x11, x26, x10; 1436: tbz
+  obtain ⟨u2, s2, c2, r2⟩ := step_lsrv (ret := e.state.readReg64 (x 30)) c1' r1.pc (by decide) i1432 (by decide)
     (by decide)
   rw [r1.val, r1.other _ (by decide), M.x26, shr_ofNat hj] at r2
-  obtain ⟨u3, s3, c3, j3⟩ := step_tbz_next (ret := e.state.readReg64 (x 30)) c2 r2.pc (by decide) i6140
+  obtain ⟨u3, s3, c3, j3⟩ := step_tbz_next (ret := e.state.readReg64 (x 30)) c2 r2.pc (by decide) i1436
     (by rw [r2.val, bit_ofNat hj, hb])
-  -- 6144 .. 6156: the arguments
-  obtain ⟨u4, s4, c4, r4⟩ := step_mov (ret := e.state.readReg64 (x 30)) c3 j3.pc (by decide) i6144 (by decide) (by decide)
-  obtain ⟨u5, s5, c5, r5⟩ := step_addl (ret := e.state.readReg64 (x 30)) c4 r4.pc (by decide) i6148 (by decide)
+  -- 1440 .. 1452: the arguments
+  obtain ⟨u4, s4, c4, r4⟩ := step_mov (ret := e.state.readReg64 (x 30)) c3 j3.pc (by decide) i1440 (by decide) (by decide)
+  obtain ⟨u5, s5, c5, r5⟩ := step_addl (ret := e.state.readReg64 (x 30)) c4 r4.pc (by decide) i1444 (by decide)
     (by decide) (by decide)
-  obtain ⟨u6, s6, c6, r6⟩ := step_mov (ret := e.state.readReg64 (x 30)) c5 r5.pc (by decide) i6152 (by decide) (by decide)
-  obtain ⟨u7, s7, c7, r7⟩ := step_mov (ret := e.state.readReg64 (x 30)) c6 r6.pc (by decide) i6156 (by decide) (by decide)
+  obtain ⟨u6, s6, c6, r6⟩ := step_mov (ret := e.state.readReg64 (x 30)) c5 r5.pc (by decide) i1448 (by decide) (by decide)
+  obtain ⟨u7, s7, c7, r7⟩ := step_mov (ret := e.state.readReg64 (x 30)) c6 r6.pc (by decide) i1452 (by decide) (by decide)
   have m7 : u7.mem = t.mem := by rw [r7.mem, r6.mem, r5.mem, r4.mem, j3.mem, r2.mem, r1.mem]
   have I7 : Inv e m a u7 Fr := inv_of_same he M.inv (fun p _ => by rw [m7])
     (by have w := M.inv.walk; rw [← m7] at w; exact w) (fun h => by have w := M.inv.lwz h; rw [← m7] at w; exact w)
@@ -125,10 +125,10 @@ theorem merge_turn (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < c
     rw [r7.other _ (by decide), r6.val]; exact (regs_of so c5).x28
   have x3 : u7.readReg64 (.gpr 3#5) = BitVec.ofNat 64 (hN m a) := by
     rw [r7.val]; exact (regs_of so c6).x28
-  obtain ⟨g, evs, sg, HO⟩ := hash_call (ret := e.state.readReg64 (x 30)) he A hz c1 c7 r7.pc (by decide) i6160
+  obtain ⟨g, evs, sg, HO⟩ := hash_call (ret := e.state.readReg64 (x 30)) he A hz c1 c7 r7.pc (by decide) i1456
     (by rw [r7.pc]; bv_omega) (L := slot a j) (Or.inl ⟨j, hjd, rfl⟩) (Or.inr (Or.inl rfl)) x0 x1 x2 x3 I7
-  -- 6164: ldr x10, [sp, #120]
-  obtain ⟨u8, s8, c8, r8⟩ := step_ldr_sp (ret := e.state.readReg64 (x 30)) HO.ctx HO.pc (by decide) i6164
+  -- 1460: ldr x10, [sp, #120]
+  obtain ⟨u8, s8, c8, r8⟩ := step_ldr_sp (ret := e.state.readReg64 (x 30)) HO.ctx HO.pc (by decide) i1460
     (by decide) (by decide) (by rw [spOf HO.ctx]; exact al)
     (by rw [spOf HO.ctx]; exact frame_rd he A (kOf HO.ctx) (c := 120) (by omega))
   have v8 : g.mem.read64 (S0 e.state + 120#64) = BitVec.ofNat 64 j := by
@@ -137,16 +137,16 @@ theorem merge_turn (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < c
       (within_offset _ i 8 hi (by omega)))
   rw [spOf HO.ctx, v8] at r8
   rw [spOf HO.ctx] at s8
-  -- 6168: add x10, x10, #1; 6172: str x10, [sp, #120]; 6176: b 21b
-  obtain ⟨u9, s9, c9, r9⟩ := step_addi (ret := e.state.readReg64 (x 30)) c8 r8.pc (by decide) i6168 (by decide)
+  -- 1464: add x10, x10, #1; 1468: str x10, [sp, #120]; 1472: b 21b
+  obtain ⟨u9, s9, c9, r9⟩ := step_addi (ret := e.state.readReg64 (x 30)) c8 r8.pc (by decide) i1464 (by decide)
     (by decide)
   rw [r8.val, add_imm (k := 1) _ (by decide)] at r9
-  obtain ⟨u10, s10, c10, p10, m10, o10, _⟩ := step_str_sp (ret := e.state.readReg64 (x 30)) c9 r9.pc (by decide) i6172
+  obtain ⟨u10, s10, c10, p10, m10, o10, _⟩ := step_str_sp (ret := e.state.readReg64 (x 30)) c9 r9.pc (by decide) i1468
     (by rw [spOf c9]; exact al) (by rw [spOf c9]; exact frame_wr he A (kOf c9) (c := 120) (by omega))
     (fun p hp => by rw [spOf c9] at hp; exact Or.inr (Or.inr (local_within (c := 120) (by omega) (by omega) hp)))
   rw [spOf c9, r9.val, r9.mem, r8.mem] at m10
   rw [spOf c9] at s10
-  obtain ⟨u, s11, c11, j11⟩ := step_b (ret := e.state.readReg64 (x 30)) (d := 6132) c10 p10 (by decide) i6176
+  obtain ⟨u, s11, c11, j11⟩ := step_b (ret := e.state.readReg64 (x 30)) (d := 1428) c10 p10 (by decide) i1472
     (by decide)
   have mu : u.mem = g.mem.write64 (S0 e.state + 120#64) (BitVec.ofNat 64 (j + 1)) := by rw [j11.mem, m10]
   refine ⟨u, _, s1'.trans (s2.trans (s3.trans (s4.trans (s5.trans (s6.trans (s7.trans (sg.trans (s8.trans

@@ -3,7 +3,7 @@ import SszProofs.X86_64.Frame
 import SszProofs.X86_64.ssz_value_level.Code
 
 /-! The instructions of `ssz_child_level` as decoded from the image, one listed
-theorem per instruction. Offsets are from the routine start (`0x1470` in `.text`).
+theorem per instruction. Offsets are from the routine start (`0x210` in `.text`).
 Labels of asm/core/x86_64/ssz.s: 2 at 0x4e, 3 at 0x6a, 4 at 0x77, 5 at 0x9a, 9 at 0xd6. -/
 namespace Ssz.X86_64.ssz_child_level
 open X86 Ssz.X86_64

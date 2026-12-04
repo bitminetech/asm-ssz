@@ -5,34 +5,61 @@ namespace Ssz.X86_64.ssz_encode_value
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.EncodeValue Ssz.Contract.L0 Ssz.Reference
 open Crypto.ARM64.Imported (DataAccess)
 
-/-- The state after a recursive call returns. -/
-structure AfterCall (e : Env) (m : Bytes) (a : Args) (u f : Cpu) (J : Nat) (o : ByteArray) (H : Nat → Prop) : Prop where
+/-- The state right after a recursive call returns (before the status test). -/
+structure AfterRet (e : Env) (m : Bytes) (a : Args) (u f : Cpu) (J : Nat) : Prop where
   base : Base e m a f
   rip : f.rip = pcAt e.link (J + 5)
   saved : ∀ g ∈ calleeSaved, f.regs.get g = u.regs.get g
   locals : ∀ d, d + 8 ≤ 144 → u64At f.mem.read (R e - 136 + d) = u64At u.mem.read (R e - 136 + d)
+
+/-- The offset of the instruction after the status check of a call at site `J`
+(`test %rax, %rax` and `jnz` to label 280). -/
+def chk (J : Nat) : Nat := if J = 913 then 10 else 14
+
+/-- The state after a recursive call returned status 0 and the status check fell through. -/
+structure AfterCall (e : Env) (m : Bytes) (a : Args) (u f : Cpu) (J : Nat) (o : ByteArray) (H : Nat → Prop) : Prop where
+  base : Base e m a f
+  rip : f.rip = pcAt e.link (J + chk J)
+  saved : ∀ g ∈ calleeSaved, f.regs.get g = u.regs.get g
+  locals : ∀ d, d + 8 ≤ 144 → u64At f.mem.read (R e - 136 + d) = u64At u.mem.read (R e - 136 + d)
   out : OutH m a f.mem o H
+
+/-- A refusal in flight: at label 280 with the status in `rax`. -/
+structure Refused (e : Env) (m : Bytes) (a : Args) (t : Cpu) (c : Nat) : Prop where
+  base : Base e m a t
+  rip : t.rip = pcAt e.link 952
+  rax : t.regs.get .rax = nv c
+  ne : c ≠ 0
+  lt : c < 2 ^ 64
+
+theorem ne_logic_q (v : Val) (af : Bool) (f : Flags) :
+    Cc.ne.eval (Flags.logic .q v af f) = !decide (v = 0) := by
+  have := ssz_get_generalized_index.e_logic v af f
+  simp only [Cc.eval] at this ⊢
+  rw [this]
 
 namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
 include h
 
 set_option maxHeartbeats 8000000 in
-theorem call_run {SB : Bytes → Args → Nat} (ih : IH SB m a) {u : Cpu} {J j : Nat} (hJ : CallSite J)
+theorem call_ret {SB : Bytes → Args → Nat} (ih : IH SB m a) {u : Cpu} {J j : Nat} (hJ : CallSite J)
     {t : SlotRef} {pre : ByteArray} {H : Nat → Prop} (c : AtCall e m a u J j t pre H) (hc : PCall m a j t pre) :
-    ∃ tr f k cb, Piece e m a u f tr (1 + k) ∧ k ≤ SB (mcall e u J).read (cargs e m a j) ∧
-      encodeValue (D m a) m j t = .ok cb ∧ cb.size < 2 ^ 32 ∧
+    ∃ tr f k cb ok, Piece e m a u f tr (1 + k) ∧ k ≤ SB (mcall e u J).read (cargs e m a j) ∧
+      Ssz.Proofs.Reference.CallSite.EncodeChild.ChildOk (D m a) m j t cb ok ∧
+      (writes m a = true → ok = true) ∧ ((nodeRec (D m a) j).sszSize ≠ 0 → ok = true) ∧
       encWalk (D m a) m (fuelW m a) j t pre = pre ++ cb ∧ pre.size + cb.size ≤ encodedLength m a ∧
       lv (mcall e u J).read (cargs e m a j) + 1 ≤ lv m a ∧
-      encodedLength (mcall e u J).read (cargs e m a j) = cb.size ∧ AfterCall e m a u f J (pre ++ cb) H := by
+      encodedLength (mcall e u J).read (cargs e m a j) = cb.size ∧ AfterRet e m a u f J ∧
+      (ok = true → f.regs.get .rax = 0 ∧ OutH m a f.mem (pre ++ cb) H) ∧
+      (ok = false → f.regs.get .rax = nv 31) := by
   have r := h.rR
   have r2 := h.room
   have hR : R e = (e.cpu.regs.get .rsp).toNat := rfl
   have hb := c.base
-  obtain ⟨b2, cb, hcb, h32, hwalk, hroom, hlv, lj, cf⟩ := h.call_ref c hc
-  obtain ⟨_, _, _, _, hsv, _, _, _, _, _, ⟨pb, hpb, _⟩, _⟩ := id h.entry
+  obtain ⟨b2, cb, ok, hcb, hwo, hfx, hwalk, hroom, hlv, lj, cf⟩ := h.call_ref c hc
   have hj : j < (D m a).nodesCount :=
-    (Ssz.Proofs.Reference.CallSite.EncodeChild.call_slot h.dv hsv hpb hc).1.1
+    (Ssz.Proofs.Reference.CallSite.EncodeChild.child_slot h.entry hc).1.1
   have adm := h.call_admissible hJ c b2 hj lj hlv cf
   have lvc := h.lv_child b2 u J j hb.mem
   have eq := ih _ _ (by rw [lvc]; omega) cf.1
@@ -94,8 +121,7 @@ theorem call_run {SB : Bytes → Args → Nat} (ih : IH SB m a) {u : Cpu} {J j :
   -- the child's output: its result in the caller's terms
   have gres := G.result
   rw [hr] at gres
-  obtain ⟨hu, hbytes⟩ := (cf.2.1 _ _ gres).2
-  -- the callee's length is `cb.size`
+  have gres' := cf.2.1 _ _ gres
   have cur_m : u64At (mcall e u J).read a.cursor = out m a + pre.size := by
     have cuf := h.cursorFits
     have cns : ∀ k < 8, ¬stack e (nv (a.cursor + k)) := fun k hk =>
@@ -105,20 +131,9 @@ theorem call_run {SB : Bytes → Args → Nat} (ih : IH SB m a) {u : Cpu} {J j :
     unfold mcall
     rw [ssz_child_level.u64_store_other _ _ _ (by omega) (by omega) (by omega) _, c.out.1]
   have elen : encodedLength (mcall e u J).read (cargs e m a j) = cb.size := by
-    have gr2 : Ssz.Contract.EncodeValue.result (mcall e u J).read (cargs e m a j) run.status run.after := G.result
-    rw [hr] at gr2
-    unfold Ssz.Contract.EncodeValue.result at gr2
-    obtain ⟨bytes, hbe, _, hu2, _⟩ := gr2
-    have e1 : encodedLength (mcall e u J).read (cargs e m a j) = bytes.size := by
-      unfold encodedLength; rw [hbe]
-    have o1 : out (mcall e u J).read (cargs e m a j) = out m a + pre.size := cur_m
-    have x1 := hu2.2
-    have x2 := hu.2
-    rw [o1] at x1
-    simp only [project] at x1 x2
-    have x3 : (cargs e m a j).cursor = a.cursor := rfl
-    rw [x3] at x1
-    rw [e1]; omega
+    have hpos := Ssz.Proofs.Reference.CallSite.EncodeChild.call_len_pos h.entry hc
+    obtain ⟨hcv, hsub⟩ := Ssz.Proofs.Reference.CallSite.EncodeChild.child_slot h.entry hc
+    exact child_len h.entry (h.child_setup b2 hpos c) hcv hsub hcb.2.2.2
   have stepsle : trace.length ≤ SB (mcall e u J).read (cargs e m a j) := by
     have := G.steps; rw [hr] at this; exact this
   have useb : stackUse (cenvL e m a u J j) (observe (cenvL e m a u J j).cpu (trace.map Prod.snd)) ≤
@@ -128,7 +143,9 @@ theorem call_run {SB : Bytes → Args → Nat} (ih : IH SB m a) {u : Cpu} {J j :
     unfold boundL at this; rw [lvc] at this; exact this
   have dsp := h.depth_sp
   -- the output
-  have outf : OutH m a f.mem (pre ++ cb) H := by
+  have outf : ok = true → OutH m a f.mem (pre ++ cb) H := by
+    intro hok
+    obtain ⟨_, hu, hbytes⟩ := gres'.1 hok
     refine ⟨?_, fun hw => ?_⟩
     · have := hu.2; simp only [project] at this; rw [this, ByteArray.size_append]; omega
     · intro i hni
@@ -161,9 +178,17 @@ theorem call_run {SB : Bytes → Args → Nat} (ih : IH SB m a) {u : Cpu} {J j :
         have := hbytes hw ⟨i.val - pre.size, by omega⟩
         simp only [project, Fin.getElem_fin] at this
         rw [← this, show out m a + pre.size + (i.val - pre.size) = out m a + i.val by omega]
-  refine ⟨(u.rip, callI J) :: trace, f, trace.length, cb, ⟨full, by simp [Nat.add_comm], bal, ?dep, ?safe, ?calls⟩,
-    stepsle, hcb, h32, hwalk, hroom, by rw [lvc]; exact hlv, elen, ⟨⟨fl, Rt.2.2.2, ?rsp, ?rbx, ?r12, ?r13, ?mok, ?kind⟩,
-      by rw [Rt.1, ra], fun g hg => by rw [Rt.2.2.1 g hg, regc g (by rintro rfl; simp [calleeSaved] at hg)], locals, outf⟩⟩
+  have rax0 : ok = true → f.regs.get .rax = 0 := fun hok => by
+    have hs0 : (f.regs.get .rax).toNat = 0 := (gres'.1 hok).1
+    exact BitVec.eq_of_toNat_eq hs0
+  have rax1 : ok = false → f.regs.get .rax = nv 31 := fun hok => by
+    have hs1 : (f.regs.get .rax).toNat = 31 := (gres'.2 hok)
+    exact BitVec.eq_of_toNat_eq (by rw [hs1, nv_toNat (by decide)])
+  refine ⟨(u.rip, callI J) :: trace, f, trace.length, cb, ok, ⟨full, by simp [Nat.add_comm], bal, ?dep, ?safe, ?calls⟩,
+    stepsle, hcb, hwo, hfx, hwalk, hroom, by rw [lvc]; exact hlv, elen, ⟨⟨fl, Rt.2.2.2, ?rsp, ?rbx, ?r12, ?r13, ?mok, ?kind, ?saved⟩,
+      by rw [Rt.1, ra], fun g hg => by rw [Rt.2.2.1 g hg, regc g (by rintro rfl; simp [calleeSaved] at hg)], locals⟩,
+    fun hok => ⟨rax0 hok, outf hok⟩, rax1⟩
+  case saved => rw [locals 72 (by omega)]; exact hb.saved
   case rsp =>
     rw [Rt.2.1, rspc, SP]; apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_add, nv_toNat (by omega), nv_toNat (by omega)]
@@ -249,6 +274,74 @@ theorem call_run {SB : Bytes → Args → Nat} (ih : IH SB m a) {u : Cpu} {J j :
     · rfl
     · have gc := G.calls nm (by rw [hr]; exact hn)
       simpa [specL, spec] using gc
+
+theorem call_check_gen {f : Cpu} (hb : Base e m a f) (tj : Nat) (lt : listed ev tj [i501] = true)
+    (pc : f.rip = pcAt e.link tj) (len : Nat) (d : Val)
+    (lj : listed ev (tj + 3) [⟨.jcc .ne d, len⟩] = true) (T : Nat) (hT : T < 976)
+    (target : BitVec.ofNat 64 (ev.offset + (tj + 3)) + BitVec.ofNat 64 len + d = BitVec.ofNat 64 (ev.offset + T)) :
+    ∃ tr g, Piece e m a f g tr 2 ∧ Base e m a g ∧ g.mem = f.mem ∧ g.regs = f.regs ∧
+      g.rip = pcAt e.link (if f.regs.get .rax = 0 then tj + 3 + len else T) := by
+  have dsp := h.depth_sp
+  have p1 := one_piece (m := m) (a := a) tj i501 lt f pc hb.live (h.text_of hb.mem) rfl rfl
+    (by simp [accessOf_binRegReg, safeAcc_nil]) (by rw [hb.rsp]; exact dsp)
+  have st := Ssz.X86_64.testRR_step f hb.live .rax 3
+  set Z := X86.step i501 f with hZ
+  have lZ : Z.ms = none := by rw [st]; exact hb.live
+  have pZ : Z.rip = pcAt e.link (tj + 3) := by rw [st]; show f.rip + _ = _; rw [pc, pc_next]
+  have mZ : Z.mem = f.mem := by rw [st]
+  have rZ : Z.regs = f.regs := by rw [st]
+  have dZ : Z.flags.df = false := by rw [st]; simp [Ssz.X86_64.df_logic, hb.df]
+  have bZ : Base e m a Z := ⟨lZ, dZ, by rw [rZ]; exact hb.rsp, by rw [rZ]; exact hb.rbx, by rw [rZ]; exact hb.r12,
+    by rw [rZ]; exact hb.r13, by rw [mZ]; exact hb.mem, by rw [mZ]; exact hb.kind, by rw [mZ]; exact hb.saved⟩
+  have p2 := h.jcc_base bZ (tj + 3) .ne d len lj T hT target pZ
+  have ne : Cc.ne.eval Z.flags = !decide (f.regs.get .rax = 0) := by rw [st]; exact ne_logic_q _ _ _
+  rw [ne] at p2
+  refine ⟨_, _, p1.append p2, (bZ.rip _), mZ, rZ, ?_⟩
+  by_cases hc : f.regs.get .rax = 0 <;> simp [hc]
+
+/-- The status check after the call at site `J`. -/
+theorem call_check {J : Nat} (hJ : CallSite J) {f : Cpu} (hb : Base e m a f) (pc : f.rip = pcAt e.link (J + 5)) :
+    ∃ tr g, Piece e m a f g tr 2 ∧ Base e m a g ∧ g.mem = f.mem ∧ g.regs = f.regs ∧
+      g.rip = pcAt e.link (if f.regs.get .rax = 0 then J + chk J else 952) := by
+  rcases hJ with rfl | rfl | rfl | rfl
+  · obtain ⟨tr, g, p, bg, mg, rg, pg⟩ := h.call_check_gen hb 501 (by decide +kernel) pc 6 0x1ba#64
+      (by decide +kernel) 952 (by decide) (by rw [ev_offset]; decide)
+    exact ⟨tr, g, p, bg, mg, rg, by rw [pg]; rfl⟩
+  · obtain ⟨tr, g, p, bg, mg, rg, pg⟩ := h.call_check_gen hb 652 (by decide +kernel) pc 6 0x123#64
+      (by decide +kernel) 952 (by decide) (by rw [ev_offset]; decide)
+    exact ⟨tr, g, p, bg, mg, rg, by rw [pg]; rfl⟩
+  · obtain ⟨tr, g, p, bg, mg, rg, pg⟩ := h.call_check_gen hb 779 (by decide +kernel) pc 6 0xa4#64
+      (by decide +kernel) 952 (by decide) (by rw [ev_offset]; decide)
+    exact ⟨tr, g, p, bg, mg, rg, by rw [pg]; rfl⟩
+  · obtain ⟨tr, g, p, bg, mg, rg, pg⟩ := h.call_check_gen hb 918 (by decide +kernel) pc 2 0x1d#64
+      (by decide +kernel) 952 (by decide) (by rw [ev_offset]; decide)
+    exact ⟨tr, g, p, bg, mg, rg, by rw [pg]; rfl⟩
+
+/-- A recursive call with its status check: the child's verdict `ok` decides whether the
+check falls through (the child accepted) or jumps to label 280 (the child refused with `RANGE`). -/
+theorem call_run {SB : Bytes → Args → Nat} (ih : IH SB m a) {u : Cpu} {J j : Nat} (hJ : CallSite J)
+    {t : SlotRef} {pre : ByteArray} {H : Nat → Prop} (c : AtCall e m a u J j t pre H) (hc : PCall m a j t pre) :
+    ∃ tr f k cb ok, Piece e m a u f tr (3 + k) ∧ k ≤ SB (mcall e u J).read (cargs e m a j) ∧
+      Ssz.Proofs.Reference.CallSite.EncodeChild.ChildOk (D m a) m j t cb ok ∧
+      (writes m a = true → ok = true) ∧ ((nodeRec (D m a) j).sszSize ≠ 0 → ok = true) ∧
+      encWalk (D m a) m (fuelW m a) j t pre = pre ++ cb ∧ pre.size + cb.size ≤ encodedLength m a ∧
+      lv (mcall e u J).read (cargs e m a j) + 1 ≤ lv m a ∧
+      encodedLength (mcall e u J).read (cargs e m a j) = cb.size ∧
+      (ok = true ∧ AfterCall e m a u f J (pre ++ cb) H ∨ ok = false ∧ Refused e m a f 31) := by
+  obtain ⟨tr, f, k, cb, ok, P, kle, hcb, hwo, hfx, hwalk, hroom, hlv, elen, aft, okc, rfc⟩ := h.call_ret ih hJ c hc
+  obtain ⟨tr2, g, P2, bg, mg, rg, pg⟩ := h.call_check hJ aft.base aft.rip
+  refine ⟨_, g, k, cb, ok, (P.append P2).congr rfl (by omega), kle, hcb, hwo, hfx, hwalk, hroom, hlv, elen, ?_⟩
+  cases ok
+  · right
+    refine ⟨rfl, bg, ?_, ?_, by decide, by decide⟩
+    · rw [pg, rfc rfl, if_neg (by decide)]
+    · rw [rg]; exact rfc rfl
+  · left
+    refine ⟨rfl, ⟨bg, ?_, ?_, ?_, ?_⟩⟩
+    · rw [pg, (okc rfl).1, if_pos rfl]
+    · intro x hx; rw [rg]; exact aft.saved x hx
+    · intro d hd; rw [mg]; exact aft.locals d hd
+    · rw [mg]; exact (okc rfl).2
 
 end Setup
 

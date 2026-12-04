@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_child_level.Walk
 
-/-! From the entry of `ssz_child_level` to its `jal ssz_value_level` (offset 0x12ac): the
+/-! From the entry of `ssz_child_level` to its `jal ssz_value_level` (offset 0x29c): the
 prologue, the three modes, and the moves of the callee arguments. -/
 
 namespace Ssz.RISCV64.ssz_child_level
@@ -23,7 +23,7 @@ def callL (a : Args) (P : Pub) : List (Nat × Addr) :=
 def viewJ (a : Args) (P : Pub) : Regs := regsOf (callL a P)
 
 theorem join (base : Addr) (a : Args) (P : Pub) :
-    RunG base a P 0x12a6 (Wmid a P) (fun _ _ => viewN a P) 0x12ac (Wmid a P) (fun _ _ => viewJ a P) 3 := by
+    RunG base a P 0x296 (Wmid a P) (fun _ _ => viewN a P) 0x29c (Wmid a P) (fun _ _ => viewJ a P) 3 := by
   exact RunG.ofQ (fun e m g => by
     refine RQ.weaken (((
       q1 (mvR at_b6 (by img) (by decide) rfl (by decide) rfl)).trans
@@ -35,9 +35,9 @@ theorem join (base : Addr) (a : Args) (P : Pub) :
 def preSteps (P : Pub) : Nat := 18 + (9 + (5 * P.idx + 1) + 8 + 21) + 3
 
 theorem toCall (base : Addr) (a : Args) (P : Pub) :
-    RunG base a P 0x11f0 (fun _ _ => []) (fun e _ => view0 a e.cpu) 0x12ac (Wmid a P) (fun _ _ => viewJ a P)
+    RunG base a P 0x1e0 (fun _ _ => []) (fun e _ => view0 a e.cpu) 0x29c (Wmid a P) (fun _ _ => viewJ a P)
       (preSteps P) := by
-  have mid : RunG base a P 0x1218 W0 (fun _ _ => viewM a P) 0x12a6 (Wmid a P) (fun _ _ => viewN a P)
+  have mid : RunG base a P 0x208 W0 (fun _ _ => viewM a P) 0x296 (Wmid a P) (fun _ _ => viewN a P)
       (9 + (5 * P.idx + 1) + 8 + 21) := by
     by_cases h1 : P.mode = modeFixed
     · exact (fixed base a P h1).mono (by omega)

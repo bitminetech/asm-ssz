@@ -1,8 +1,8 @@
 import SszProofs.RISCV64.ssz_level_leaf.ChildA
 
 /-! `ssz_level_leaf` on a level that is not packed, after the call of `ssz_child_level`
-(offset 0x134e): the child work's size field and the moves to the call of `ssz_level_root`
-at 0x1366. -/
+(offset 0x33e): the child work's size field and the moves to the call of `ssz_level_root`
+at 0x356. -/
 
 namespace Ssz.RISCV64.ssz_level_leaf
 
@@ -25,7 +25,7 @@ local notation "ofN" => BitVec.ofNat 64
 
 /-- The state right after the call of `ssz_child_level`. -/
 structure AfterC (b : Nat) (e : Env) (m : Bytes) (a : Args) (s out : CPU) : Prop where
-  st : St Tr e.base e.cpu 0x134a (enterWrites e.cpu) (viewC a (sp1 e)) s
+  st : St Tr e.base e.cpu 0x33a (enterWrites e.cpu) (viewC a (sp1 e)) s
   post : Post Ssz.Contract.ChildLevel.spec b e (writable m a) m 96 128 (mcOf s) (clArgs a) s out
 
 /-- The view after the first call. -/
@@ -52,7 +52,7 @@ theorem cwV_eq {s : Nat} (h1 : 104 ≤ s) (h2 : s < 2 ^ 64) : cwV s = ofN (s - 1
 section
 variable {b : Nat} {e : Env} {m : Bytes} {a : Args} {s out : CPU}
 
-theorem stC (h : AfterC b e m a s out) : St Tr e.base out 0x134e [] (view1 a (sp1 e)) out := by
+theorem stC (h : AfterC b e m a s out) : St Tr e.base out 0x33e [] (view1 a (sp1 e)) out := by
   have P := h.post
   refine ⟨?_, rfl, Ssz.RISCV64.Bytes.Auth.refl _, fun _ _ => rfl, ?_⟩
   · rw [P.pc, h.st.pc, show (4#64 : Addr) = ofN 4 from rfl, Ssz.RISCV64.Ops.pc_add]

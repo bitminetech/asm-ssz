@@ -22,13 +22,19 @@ open Ssz.Contract.L0 (slotSpan)
 
 local notation "ofN" => BitVec.ofNat 64
 
-structure Inv (C : Call) (e : Env) (m' : Bytes) (W : ByteArray) (H : Nat → Prop) (mem : Memory) : Prop where
+structure InvE (C : Call) (e : Env) (m' : Bytes) (W : ByteArray) (H : Nat → Prop) (mem : Memory) : Prop where
   fr : ∀ k < 11, mem.read64 (slot C.sp k) = e.cpu.reg (savedReg k)
   le : W.size ≤ encodedLength C.m C.a
   cur : u64At (fun p => mem.read8 p) C.a.cursor = out C.m C.a + W.size
   ob : writes C.m C.a = true → ∀ i (h : i < W.size), ¬H i → byteAt (fun p => mem.read8 p) (out C.m C.a + i) = W[i]
   rest : ∀ p, ¬Machine.stack C.B e p → ¬Within C.a.cursor 8 p → ¬(writes C.m C.a = true ∧ Within (out C.m C.a) (encodedLength C.m C.a) p) →
     mem.read8 p = m' p
+
+/-- `InvE` with the word at the call's `sp + 40` holding the entry's `cursor.out`: the
+refusal path (label 280) restores `cursor.out` from it. -/
+structure Inv (C : Call) (e : Env) (m' : Bytes) (W : ByteArray) (H : Nat → Prop) (mem : Memory) : Prop
+    extends InvE C e m' W H mem where
+  loc : mem.read64 (C.spc + ofN 40) = ofN (out C.m C.a)
 
 theorem read64_of {mem : Memory} {m : Bytes} {x : Nat}
     (h : ∀ i < 8, mem.read8 (addr (x + i)) = m (addr (x + i))) : mem.read64 (ofN x) = ofN (u64At m x) := by
@@ -87,18 +93,18 @@ theorem Good.pubApart {p : Crypto.Baseline.Address} (h : pubRead C.m C.a p) (hc 
 variable {W : ByteArray} {H : Nat → Prop} {mem : Memory}
 
 /-- A byte of `pubRead` other than `cursor.out` is the reference's. -/
-theorem Inv.pub (I : Inv C e m' W H mem) {p : Crypto.Baseline.Address} (h : pubRead C.m C.a p)
+theorem InvE.pub (I : InvE C e m' W H mem) {p : Crypto.Baseline.Address} (h : pubRead C.m C.a p)
     (hc : ¬Within C.a.cursor 8 p) : mem.read8 p = C.m p := by
   rw [I.rest p (g.notStack (Or.inl (g.rd h))) hc (g.pubApart h hc), g.agree p h]
 
 /-- A u64 of `pubRead` other than `cursor.out`. -/
-theorem Inv.pub64 (I : Inv C e m' W H mem) {x : Nat}
+theorem InvE.pub64 (I : InvE C e m' W H mem) {x : Nat}
     (h : ∀ i < 8, pubRead C.m C.a (addr (x + i)) ∧ ¬Within C.a.cursor 8 (addr (x + i))) :
     mem.read64 (ofN x) = ofN (u64At C.m x) :=
   read64_of fun i hi => I.pub g (h i hi).1 (h i hi).2
 
 /-- `cursor.out`. -/
-theorem Inv.cur64 (I : Inv C e m' W H mem) : mem.read64 (ofN C.a.cursor) = ofN (out C.m C.a + W.size) := by
+theorem InvE.cur64 (I : InvE C e m' W H mem) : mem.read64 (ofN C.a.cursor) = ofN (out C.m C.a + W.size) := by
   apply BitVec.eq_of_toNat_eq
   rw [← Ssz.RISCV64.ContractBridge.u64At_read64 (fun p => mem.read8 p) mem (fun _ => rfl), I.cur,
     toNat_of (by have := g.outLen; have := I.le; omega)]
@@ -126,9 +132,15 @@ theorem Good.stackSlot {k : Nat} (hk : k < 11) {i : Nat} (hi : i < 8) :
   unfold Machine.stack slot; rw [g.sp] at *
   generalize C.sp = sp at *; bv_omega
 
+theorem Good.stackLoc {i : Nat} (hi : i < 8) : Machine.stack C.B e (C.spc + ofN 40 + ofN i) := by
+  have hB := g.hB
+  have big := g.big
+  unfold Machine.stack Call.spc; rw [g.sp] at *
+  generalize C.sp = sp at *; bv_omega
+
 /-- A store of 8 stack bytes outside the saved-register slots. -/
-theorem Inv.stStack (I : Inv C e m' W H mem) {q v : Addr} (hs : ∀ i < 8, Machine.stack C.B e (q + ofN i))
-    (hf : ∀ k < 11, ∀ i < 8, 8 ≤ (slot C.sp k + ofN i - q).toNat) : Inv C e m' W H (mem.write64 q v) := by
+theorem InvE.stStack (I : InvE C e m' W H mem) {q v : Addr} (hs : ∀ i < 8, Machine.stack C.B e (q + ofN i))
+    (hf : ∀ k < 11, ∀ i < 8, 8 ≤ (slot C.sp k + ofN i - q).toNat) : InvE C e m' W H (mem.write64 q v) := by
   have away : ∀ p, ¬Machine.stack C.B e p → (mem.write64 q v).read8 p = mem.read8 p := by
     intro p hp
     apply Ssz.RISCV64.Bytes.read8_write64_outside
@@ -151,6 +163,23 @@ theorem Inv.stStack (I : Inv C e m' W H mem) {q v : Addr} (hs : ∀ i < 8, Machi
     show (⟨(mem.write64 q v).read8 _⟩ : UInt8) = ⟨mem.read8 _⟩
     rw [away _ (g.notStack (Or.inr (g.outW hw (by
       have := g.outLen; have := I.le; unfold Within addr; rw [toNat_of (by omega)]; omega))))]
+
+/-- A store of 8 stack bytes outside the saved-register slots and the saved `cursor.out`. -/
+theorem Inv.stStack (I : Inv C e m' W H mem) {q v : Addr} (hs : ∀ i < 8, Machine.stack C.B e (q + ofN i))
+    (hf : ∀ k < 11, ∀ i < 8, 8 ≤ (slot C.sp k + ofN i - q).toNat)
+    (hl : ∀ i < 8, 8 ≤ (C.spc + ofN 40 + ofN i - q).toNat) : Inv C e m' W H (mem.write64 q v) :=
+  ⟨I.toInvE.stStack g hs hf, by
+    rw [← I.loc]
+    apply Ssz.RISCV64.Bytes.read64_eq
+    intro i hi
+    exact Ssz.RISCV64.Bytes.read8_write64_outside _ _ _ _ (hl i hi)⟩
+
+/-- The store of `cursor.out` at `sp + 40` that follows ENTER. -/
+theorem InvE.setLoc (I : InvE C e m' W H mem) :
+    Inv C e m' W H (mem.write64 (C.spc + ofN 40) (ofN (out C.m C.a))) := by
+  have big := g.big
+  refine ⟨I.stStack g (fun i hi => g.stackLoc hi) (fun k hk i hi => ?_), Ssz.RISCV64.Bytes.read64_write64 _ _ _⟩
+  unfold slot Call.spc; generalize C.sp = sp at *; bv_omega
 
 end
 
@@ -190,7 +219,7 @@ theorem Inv.stCur (I : Inv C e m' W H mem) {W' : ByteArray} {H' : Nat → Prop}
   have cb := fun i (hi : i < 8) => g.curByte hi
   have ns : ∀ i < 8, ¬Machine.stack C.B e (ofN C.a.cursor + ofN i) := fun i hi =>
     g.notStack (Or.inr (g.curW (cb i hi)))
-  refine ⟨fun k hk => ?_, hle, ?_, ?_, fun p h1 h2 h3 => ?_⟩
+  refine ⟨⟨fun k hk => ?_, hle, ?_, ?_, fun p h1 h2 h3 => ?_⟩, ?_⟩
   · rw [← I.fr k hk]
     apply Ssz.RISCV64.Bytes.read64_eq
     intro i hi
@@ -205,6 +234,11 @@ theorem Inv.stCur (I : Inv C e m' W H mem) {W' : ByteArray} {H' : Nat → Prop}
       (g.outCur hw (g.outByte hi' I.le)))]
   · rw [Ssz.RISCV64.Bytes.read8_write64_outside _ _ _ _ (far (X := fun p => Within C.a.cursor 8 p) cb h2)]
     exact I.rest p h1 h2 h3
+  · rw [← I.loc]
+    apply Ssz.RISCV64.Bytes.read64_eq
+    intro i hi
+    apply Ssz.RISCV64.Bytes.read8_write64_outside
+    exact far (X := fun p => ¬Machine.stack C.B e p) ns (fun h => h (g.stackLoc hi))
 
 /-- A byte store of the walk state at `out + i` (write mode). -/
 theorem Inv.stOut (I : Inv C e m' W H mem) (hw : writes C.m C.a = true) {i : Nat} (hi : i < W.size) :
@@ -213,7 +247,7 @@ theorem Inv.stOut (I : Inv C e m' W H mem) (hw : writes C.m C.a = true) {i : Nat
   have nsO : ¬Machine.stack C.B e (ofN (out C.m C.a + i)) := g.notStack (Or.inr (g.outW hw ob))
   have ncO := g.outCur hw ob
   simp only [Crypto.ARM64.Imported.read8_write8] at *
-  refine ⟨fun k hk => ?_, I.le, ?_, ?_, fun p h1 h2 h3 => ?_⟩
+  refine ⟨⟨fun k hk => ?_, I.le, ?_, ?_, fun p h1 h2 h3 => ?_⟩, ?_⟩
   · rw [← I.fr k hk]
     apply Ssz.RISCV64.Bytes.read64_eq
     intro j hj
@@ -238,6 +272,10 @@ theorem Inv.stOut (I : Inv C e m' W H mem) (hw : writes C.m C.a = true) {i : Nat
       unfold addr at this; rw [toNat_of (by omega), toNat_of (by omega)] at *; omega
   · rw [Crypto.ARM64.Imported.read8_write8, if_neg (fun h => h3 ⟨hw, by rw [h]; exact ob⟩)]
     exact I.rest p h1 h2 h3
+  · rw [← I.loc]
+    apply Ssz.RISCV64.Bytes.read64_eq
+    intro j hj
+    rw [Crypto.ARM64.Imported.read8_write8, if_neg (fun h => nsO (by rw [← h]; exact g.stackLoc hj))]
 
 end
 

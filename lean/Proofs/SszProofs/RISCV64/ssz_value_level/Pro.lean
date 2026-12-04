@@ -80,7 +80,7 @@ theorem pubv {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good 
   exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem pro1 (base : Addr) (a : Args) (P : Pub) :
-    RunB base a P 0x10a0 (fun _ => []) (fun _ => regsOf (fixL a)) 0x10b6 (fun _ => []) (viewA a P) 6 := by
+    RunB base a P 0x90 (fun _ => []) (fun _ => regsOf (fixL a)) 0xa6 (fun _ => []) (viewA a P) 6 := by
   exact RunB.ofQ (fun e m g => by
     have S := g.safe
     obtain ⟨l1, c1, v1, q1'⟩ := ldOk g S.slot0 (InLevel.nil _) (add0 _)
@@ -102,9 +102,9 @@ theorem pro1 (base : Addr) (a : Args) (P : Pub) :
 
 /-- The fetches of the depth loop from its head, `k` iterations. -/
 def loopAcc (base : Addr) : Nat → List Access
-  | 0 => [.fetch (base + ofN 0x10bc) 4]
-  | k + 1 => [.fetch (base + ofN 0x10bc) 4, .fetch (base + ofN 0x10c0) 4, .fetch (base + ofN 0x10c4) 2,
-      .fetch (base + ofN 0x10c6) 2] ++ loopAcc base k
+  | 0 => [.fetch (base + ofN 0xac) 4]
+  | k + 1 => [.fetch (base + ofN 0xac) 4, .fetch (base + ofN 0xb0) 4, .fetch (base + ofN 0xb4) 2,
+      .fetch (base + ofN 0xb6) 2] ++ loopAcc base k
 
 theorem bitLength_succ {x : Nat} (h : x ≠ 0) : bitLength x = bitLength (x / 2) + 1 := by
   unfold bitLength
@@ -122,7 +122,7 @@ theorem bitLength_le : ∀ x, x < 2 ^ 64 → bitLength x ≤ 64 := by
 
 theorem loop {base : Addr} {e : Env} {m : Bytes} {a : Args} {W : List (Addr × Addr)} :
     ∀ x c (R : Regs), x < 2 ^ 64 → R 0 = some 0 → R 29 = some (ofN x) → R 30 = some (ofN c) →
-    RQ base e m a 0x10bc W R 0x10c8 W
+    RQ base e m a 0xac W R 0xb8 W
       (Function.update (Function.update R 29 (some 0)) 30 (some (ofN (c + bitLength x))))
       (loopAcc base (bitLength x)) (4 * bitLength x + 1) := by
   intro x
@@ -131,7 +131,7 @@ theorem loop {base : Addr} {e : Env} {m : Bytes} {a : Args} {W : List (Addr × A
     intro c R hx h0 h29 h30
     by_cases x0 : x = 0
     · subst x0
-      refine RQ.weaken (q1 (brT (T := 0x10c8) at_1c (by img) (by decide) h29 h0 (by decide) (by decide))) ?_
+      refine RQ.weaken (q1 (brT (T := 0xb8) at_1c (by img) (by decide) h29 h0 (by decide) (by decide))) ?_
       intro y v hy
       by_cases e30 : y = 30
       · subst e30; simp [bitLength] at hy; rw [h30, hy]
@@ -139,11 +139,11 @@ theorem loop {base : Addr} {e : Env} {m : Bytes} {a : Args} {W : List (Addr × A
         by_cases e29 : y = 29
         · subst e29; simp at hy; rw [h29, ← hy]
         · rwa [Function.update_of_ne e29] at hy
-    · have step : RQ base e m a 0x10bc W R 0x10bc W _ _ _ := (((q1 (brF at_1c (by img) (by decide) h29 h0
+    · have step : RQ base e m a 0xac W R 0xac W _ _ _ := (((q1 (brF at_1c (by img) (by decide) h29 h0
         (by rw [tk_eq' hx]; simpa using x0))).trans
         (q1 (srliR at_20 (by img) (by decide) rfl (by decide) h29))).trans
         (q1 (addiR at_24 (by img) (by decide) rfl (by decide) (by rw [Function.update_of_ne (by decide)]; exact h30)))).trans
-        (q1 (jumpR (T := 0x10bc) at_26 (by img) (by decide) (by decide)))
+        (q1 (jumpR (T := 0xac) at_26 (by img) (by decide) (by decide)))
       have hs : ofN x >>> (1 : BitVec 6).toNat = ofN (x / 2) := by
         apply BitVec.eq_of_toNat_eq
         rw [BitVec.toNat_ushiftRight, toNat_of hx, toNat_of (by omega)]; rfl

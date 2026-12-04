@@ -46,7 +46,7 @@ structure Cr (e : Env) (m : Bytes) (a : Args) (P lv w i : Nat) (s : SlotRef) (us
   x26 : t.readReg64 (.gpr 26#5) = dW e.state
   x27 : t.readReg64 (.gpr 27#5) = BitVec.ofNat 64 used
   x28 : t.readReg64 (.gpr 28#5) = BitVec.ofNat 64 w
-  keep : AgreeOn (SetKeep m a (e.base.toNat + 8336)) (mC e) (fun p => t.mem.read8 p)
+  keep : AgreeOn (SetKeep m a (e.base.toNat + 8400)) (mC e) (fun p => t.mem.read8 p)
   pass : t.mem.read64 (S0 e.state + BitVec.ofNat 64 152) = BitVec.ofNat 64 P
   p01 : P = 0 ∨ P = 1
   head : P = 1 → Head m a (fun p => t.mem.read8 p)
@@ -55,16 +55,16 @@ structure Cr (e : Env) (m : Bytes) (a : Args) (P lv w i : Nat) (s : SlotRef) (us
   len : P = 1 → acc.length = used
   nodes : P = 1 → Written m a (fun p => t.mem.read8 p) acc
 
-/-- The state at label 31 (7460). -/
+/-- The state at label 31 (2756). -/
 structure At31 (e : Env) (m : Bytes) (a : Args) (P lv w i : Nat) (s : SlotRef) (used : Nat)
     (acc : List ByteArray) (t : State) : Prop where
   cr : Cr e m a P lv w i s used acc t
-  pc : t.pc = e.base + BitVec.ofNat 64 7460
+  pc : t.pc = e.base + BitVec.ofNat 64 2756
 
 /-- The bytes `Cr` reads off the level and the work: `SetKeep`, the pass word, the branch
 header and, in pass 1, the `n` nodes written. -/
 def Prot0 (e : Env) (m : Bytes) (a : Args) (P n : Nat) (p : BitVec 64) : Prop :=
-  SetKeep m a (e.base.toNat + 8336) p ∨ Within (S0 e.state + BitVec.ofNat 64 152) 8 p ∨
+  SetKeep m a (e.base.toNat + 8400) p ∨ Within (S0 e.state + BitVec.ofNat 64 152) 8 p ∨
     Ssz.Layout.Within (a.branch + 8) 16 p ∨
     (P = 1 ∧ Ssz.Layout.Within (a.branch + 24 + 32 * (dN m a - n)) (32 * n) p)
 

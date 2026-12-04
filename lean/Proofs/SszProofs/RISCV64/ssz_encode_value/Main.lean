@@ -52,7 +52,7 @@ theorem known0 : ∀ x v, view0 C e m' x = some v → e.cpu.reg x = v := by
   simpa using this
 
 /-- The accesses of label 90: fetches and reads of the frame. -/
-theorem finQ : ∀ x ∈ (.fetch (C.base + ofN 0x310) 2 :: leaveAcc C.base 0x312 C.sp), Q C e m' x := by
+theorem finQ : ∀ x ∈ (.fetch (C.base + ofN 0xf80) 2 :: leaveAcc C.base 0xf8c C.sp), Q C e m' x := by
   have big := g.big
   have hB := g.hB
   intro x hx
@@ -75,7 +75,7 @@ variable {C : Call} (IH : IHyp C) (hBl : frameBytes * levels C.m C.a ≤ C.B) (h
   (href : entry C.m C.a)
 include IH hBl hBb href
 
-theorem wholeG : RunG C 0 (view0 C) mem0 0x310 (viewEnd C) (fun e m' => Inv C e m' (Wfin C) (fun _ => False))
+theorem wholeG : RunG C 0 (view0 C) mem0 0xf80 (viewEnd C) (fun e m' => Inv C e m' (Wfin C) (fun _ => False))
     (12 + 8 + stepsBody C) :=
   ((enterG C).trans (headG C href)).trans (bodyG IH hBl hBb href)
 
@@ -85,7 +85,7 @@ theorem doneG : ∃ A n cs, n ≤ 34 + stepsBody C ∧ (∀ x ∈ cs, x = "ssz_e
     ∀ e m', Good C e m' → (∀ x ∈ A, Q C e m' x) ∧
       ∃ t, Done C.base e.cpu t A n cs ∧ t.reg 10 = 0 ∧ Ends e t ∧ Inv C e m' (Wfin C) (fun _ => False) t.mem := by
   obtain ⟨A, n, cs, hn, hcs, H⟩ := wholeG IH hBl hBb href
-  refine ⟨A ++ (.fetch (C.base + ofN 0x310) 2 :: leaveAcc C.base 0x312 C.sp), n + 14, cs ++ [], by omega,
+  refine ⟨A ++ (.fetch (C.base + ofN 0xf80) 2 :: leaveAcc C.base 0xf8c C.sp), n + 14, cs ++ [], by omega,
     by simpa using hcs, fun e m' g => ?_⟩
   have pl : Placed C.base e.cpu.mem := g.base ▸ g.adm.placed
   have st0 : E.St C.base e.cpu.mem 0 (view0 C e m') (mem0 e m') e.cpu :=

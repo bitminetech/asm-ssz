@@ -1,5 +1,6 @@
 import SszProofs.X86_64.ssz_encode_value.CallAdm
 import SszProofs.Reference.CallSiteEncodeChildLen
+import SszProofs.Reference.FrameCodecWalk
 
 /-! A recursive call through `LocalCall.call` with the induction hypothesis: the piece from
 the `call` to the instruction after it, and the state there. -/
@@ -29,27 +30,27 @@ theorem levels_node_pos {j : Nat} (hj : j < (D m a).nodesCount) :
   rw [hx]
   exact Ssz.Proofs.Reference.CallSite.Bounds.info_levels_pos _ _ _ _ hx
 
-/-- The reference facts of a call: the child's encoding, the walk after the call, the levels,
-the child slot and the contract facts of the call. -/
+/-- The reference facts of a call: the child's verdict and walk bytes, the walk after the call, the
+levels, the child slot and the contract facts of the call. -/
 theorem call_ref {u : Cpu} {J j : Nat} {t : SlotRef} {pre : ByteArray} {H : Nat → Prop} (c : AtCall e m a u J j t pre H)
     (hc : PCall m a j t pre) :
-    288 ≤ e.bound ∧ ∃ cb, encodeValue (D m a) m j t = .ok cb ∧ cb.size < 2 ^ 32 ∧
+    288 ≤ e.bound ∧ ∃ cb ok, Ssz.Proofs.Reference.CallSite.EncodeChild.ChildOk (D m a) m j t cb ok ∧
+      (writes m a = true → ok = true) ∧ ((nodeRec (D m a) j).sszSize ≠ 0 → ok = true) ∧
       encWalk (D m a) m (fuelW m a) j t pre = pre ++ cb ∧ pre.size + cb.size ≤ encodedLength m a ∧
       Ssz.Proofs.Reference.CallSite.Measure.levelsOf (D m a) j + 1 ≤ lv m a ∧
       1 ≤ Ssz.Proofs.Reference.CallSite.Measure.levelsOf (D m a) j ∧
-      Ssz.Proofs.Reference.CallSite.EncodeChild.CallFacts m (mcall e u J).read a j (R e - 136) pre cb := by
+      Ssz.Proofs.Reference.CallSite.EncodeChild.CallFacts m (mcall e u J).read a j (R e - 136) pre cb ok := by
   have he := h.entry
   have hpos := Ssz.Proofs.Reference.CallSite.EncodeChild.call_len_pos he hc
-  obtain ⟨_, _, _, _, hsv, _, _, _, _, _, ⟨pb, hpb, _⟩, _⟩ := id he
-  obtain ⟨hcv, hsub⟩ := Ssz.Proofs.Reference.CallSite.EncodeChild.call_slot h.dv hsv hpb hc
-  obtain ⟨cb0, _, _, _, _, hlv0⟩ := Ssz.Proofs.Reference.CallSite.EncodeChild.child_walk he hc
+  obtain ⟨hcv, hsub⟩ := Ssz.Proofs.Reference.CallSite.EncodeChild.child_slot he hc
+  obtain ⟨cb0, ok0, _, _, _, hlv0, _⟩ := Ssz.Proofs.Reference.CallSite.EncodeChild.child_walk he hc
   have lj := h.levels_node_pos hcv.1
   have hl2 : 2 ≤ lv m a := Nat.le_trans (Nat.succ_le_succ lj) hlv0
   have b2 : 288 ≤ e.bound := by rw [h.bound]; unfold boundL; omega
   have cs := h.child_setup b2 hpos c
-  obtain ⟨cb, h1, h2, h3, h4, h5, h6⟩ :=
+  obtain ⟨cb, ok, h1, h3, h4, h5, hfx, hwo, h6⟩ :=
     Ssz.Proofs.Reference.CallSite.EncodeChild.encode_call_child he cs hc
-  exact ⟨b2, cb, h1, h2, h3, h4, h5, lj, h6⟩
+  exact ⟨b2, cb, ok, h1, hwo, hfx, h3, h4, h5, lj, h6⟩
 
 theorem nodeAddr_fit {j : Nat} (hj : j < (D m a).nodesCount) : (D m a).nodeAddr j + 72 ≤ 2 ^ 64 := by
   obtain ⟨l0, _, l2, l3⟩ := h.layout
@@ -150,5 +151,31 @@ theorem call_admissible {u : Cpu} {J j : Nat} (hJ : CallSite J) {t : SlotRef} {p
     unfold boundL; rw [h.lv_child b2 u J j hb.mem]
 
 end Setup
+
+
+open Ssz.Proofs.Reference.CallSite.EncodeCall in
+open Ssz.Proofs.Reference.Frame in
+/-- The child's `encodedLength` is the length of its walk bytes. -/
+theorem child_len {m m' : Memory} {a : Args} {j sl o : Nat} {t : SlotRef}
+    (he : Ssz.Contract.EncodeValue.entry m a) (hs : ChildSetup m m' a j t sl o)
+    (hcv : SlotValid (descriptorAt m a.desc) m j t)
+    (hsub : ∀ p, slotSpan (descriptorAt m a.desc) m j t p →
+      slotSpan (descriptorAt m a.desc) m (nodeIndex m a) (slotRef m a) p)
+    {cb : ByteArray} (hcw : encodeWalk (descriptorAt m a.desc) m j t = cb) :
+    encodedLength m' (childArgs m a j sl) = cb.size := by
+  obtain ⟨hx, hnode, h8, hf, hsv, c8, cF, cS, cSl, cV, hwo, hroomP, hw, hlv⟩ := id he
+  have hDm : D m a = descriptorAt m a.desc := rfl
+  rw [hDm] at hsv
+  have hA : SlotAgree m m' a.desc (nodeIndex m a) (slotRef m a) :=
+    ⟨hx.1, hsv, hs.shared.mono fun p hp => Or.inl hp, hs.span⟩
+  have hC : SlotAgree m m' a.desc j t := hA.sub j t hcv hsub
+  have hS := hA.same
+  have hni : nodeIndex m' (childArgs m a j sl) = j := by
+    show (descriptorAt m' a.desc).nodeIndex ((descriptorAt m a.desc).nodeAddr j) = j
+    rw [nodeIndex_same hS, Ssz.Proofs.Reference.MerkleLevels.nodeIndex_nodeAddr]
+  have hsr : slotRef m' (childArgs m a j sl) = t := hs.slot
+  have hD : D m' (childArgs m a j sl) = descriptorAt m' a.desc := rfl
+  unfold encodedLength
+  rw [hni, hsr, hD, encodeWalk_frame hC, hcw]
 
 end Ssz.X86_64.ssz_encode_value

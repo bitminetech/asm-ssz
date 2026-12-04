@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_encode_value.Part
 
-/-! The dispatch of `ssz_encode_value` (from 0x30) to label 90: a container (label 40), a
+/-! The dispatch of `ssz_encode_value` (from 0xc86) to label 90: a container (label 40), a
 part (label 30), a vector (label 20, then 60) or a fixed-size leaf (`COPY_OUT`). -/
 
 namespace Ssz.RISCV64.ssz_encode_value
@@ -52,19 +52,19 @@ def stepsBody (C : Call) : Nat :=
       (slotRef C.m C.a).p
   else 9 + copySteps (writes C.m C.a) (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).sszSize
 
-theorem copy54 : CopyAt 0x54 where
-  l0 := at_54
-  l1 := at_58
-  l2 := at_5c
-  l3 := at_60
-  l4 := at_64
-  l5 := at_68
-  l6 := at_6a
-  l7 := at_6e
-  l8 := at_72
-  l9 := at_74
-  l10 := at_76
-  l11 := at_78
+theorem copy54 : CopyAt 0xcaa where
+  l0 := at_5a
+  l1 := at_5e
+  l2 := at_62
+  l3 := at_66
+  l4 := at_6a
+  l5 := at_6e
+  l6 := at_70
+  l7 := at_74
+  l8 := at_78
+  l9 := at_7a
+  l10 := at_7c
+  l11 := at_7e
   span := by have := span_ge; omega
   even := by decide
   small := by decide
@@ -75,7 +75,7 @@ variable {C : Call} (IH : IHyp C) (hBl : frameBytes * levels C.m C.a ≤ C.B) (h
 include IH hBl hBb href
 
 theorem bodyG :
-    RunG C 0x30 (view2 C) (fun e m' => Inv C e m' .empty (fun _ => False)) 0x310 (viewEnd C)
+    RunG C 0xc86 (view2 C) (fun e m' => Inv C e m' .empty (fun _ => False)) 0xf80 (viewEnd C)
       (fun e m' => Inv C e m' (Wfin C) (fun _ => False)) (stepsBody C) := by
   have sp := span_ge
   have hfit : out C.m C.a + encodedLength C.m C.a < 2 ^ 64 := by
@@ -91,28 +91,28 @@ theorem bodyG :
   have hpubN : ∀ k, k + 8 ≤ 72 → PubNc C.m C.a (C.a.node + k) 8 := fun k hk => by
     rw [(node_eq href).1]; exact node_nc href (node_eq href).2 hk
   by_cases hf : (slotRef C.m C.a).form ≠ formPlace
-  · have L0 := G.brF at_30 (by omega) (by decide) (C := C) (R := view2 C) (N' := 0x34)
+  · have L0 := G.brF at_36 (by omega) (by decide) (C := C) (R := view2 C) (N' := 0xc8a)
       (M := fun e m' => Inv C e m' .empty (fun _ => False)) (vx := fun _ _ => ofN (u64At C.m (C.a.slot + 16)))
       (vy := fun _ _ => ofN 0) (fun _ _ _ => by lk) (fun _ _ _ => by lk)
       (fun _ _ _ => by rw [hform]; exact nt_eq form64 (by decide) hf)
     by_cases hk : (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).kind = kindContainer
     · have hb : encBody (D C.m C.a) C.m (nodeIndex C.m C.a) (slotRef C.m C.a) = .fields (slotRef C.m C.a).p := by
         unfold encBody; rw [if_pos hf, if_pos hk]
-      have S := L0.trans (G.brT at_34 (by omega) (by decide) (T := 0x162)
+      have S := L0.trans (G.brT at_3a (by omega) (by decide) (T := 0xdb8)
         (vx := fun _ _ => ofN (u64At C.m C.a.node)) (vy := fun _ _ => ofN 9) (fun _ _ _ => by lk) (fun _ _ _ => by lk)
         (fun _ _ _ => tk_eq (by rw [hkind]; exact hk)) (by decide))
       refine ((RunG.mono S (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) (fun e m' _ => by unfold view40 view2 coreL; wk)
         (fun _ _ _ _ h => h)).trans (body40 IH hBl hBb href hb)).le ?_
       unfold stepsBody; rw [if_pos hf, if_pos hk]
-    · have S := (((L0.trans (G.brF at_34 (by omega) (by decide)
+    · have S := (((L0.trans (G.brF at_3a (by omega) (by decide)
           (vx := fun _ _ => ofN (u64At C.m C.a.node)) (vy := fun _ _ => ofN 9) (fun _ _ _ => by lk) (fun _ _ _ => by lk)
           (fun _ _ _ => nt_eq (ssz_child_level.u64_lt _ _) (by decide) (by rw [hkind]; exact hk)))).trans
-        (G.mv at_38 (by omega) (by decide) (by decide) (vy := fun _ _ => ofN (u64At C.m C.a.slot))
+        (G.mv at_3e (by omega) (by decide) (by decide) (vy := fun _ _ => ofN (u64At C.m C.a.slot))
           (fun _ _ _ => by lk))).trans
-        (G.addi at_3a (by omega) (by decide) (by decide) (v := fun _ _ => ofN (u64At C.m C.a.slot))
+        (G.addi at_40 (by omega) (by decide) (by decide) (v := fun _ _ => ofN (u64At C.m C.a.slot))
           (val := fun _ _ => ofN (u64At C.m C.a.slot + 8)) (fun _ _ _ => by lk)
           (fun _ _ _ => by rw [BitVec.ofNat_add]; rfl))).trans
-        (G.jump at_3c (by omega) (by decide) (T := 0x96) (by decide))
+        (G.jump at_42 (by omega) (by decide) (T := 0xcec) (by decide))
       have hp : PartAt (slotRef C.m C.a) (nodeRec (D C.m C.a) (nodeIndex C.m C.a))
           ((slotRef C.m C.a).p + 8) (slotRef C.m C.a).p := Or.inl ⟨hf, hk, rfl, rfl⟩
       refine ((RunG.mono S (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h)
@@ -123,14 +123,14 @@ theorem bodyG :
   have hssz := ssz_word href
   have ssz64 : (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).sszSize < 2 ^ 64 := by
     rw [← hssz]; exact ssz_child_level.u64_lt _ _
-  have L0 := (G.brT at_30 (by omega) (by decide) (C := C) (R := view2 C) (T := 0x3e)
+  have L0 := (G.brT at_36 (by omega) (by decide) (C := C) (R := view2 C) (T := 0xc94)
       (M := fun e m' => Inv C e m' .empty (fun _ => False)) (vx := fun _ _ => ofN (u64At C.m (C.a.slot + 16)))
       (vy := fun _ _ => ofN 0) (fun _ _ _ => by lk) (fun _ _ _ => by lk)
       (fun _ _ _ => tk_eq (by rw [hform]; exact hf0)) (by decide)).trans
-    (G.ldp at_3e (by omega) (by decide) (by decide) (vb := ofN C.a.node) (x := C.a.node + 24) (N' := 0x42)
+    (G.ldp at_44 (by omega) (by decide) (by decide) (vb := ofN C.a.node) (x := C.a.node + 24) (N' := 0xc98)
       (fun _ _ _ => by lk) (by addrEq) (by omega) (by omega) (hpubN 24 (by omega)) Inv.any)
   by_cases hs : (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).sszSize = 0
-  · have S := L0.trans (G.brT at_42 (by omega) (by decide) (T := 0x96)
+  · have S := L0.trans (G.brT at_48 (by omega) (by decide) (T := 0xcec)
       (vx := fun _ _ => ofN (u64At C.m (C.a.node + 24))) (vy := fun _ _ => ofN 0) (fun _ _ _ => by lk)
       (fun _ _ _ => by lk) (fun _ _ _ => tk_eq (by rw [hssz]; exact hs)) (by decide))
     have hp : PartAt (slotRef C.m C.a) (nodeRec (D C.m C.a) (nodeIndex C.m C.a))
@@ -139,22 +139,22 @@ theorem bodyG :
       (fun e m' _ => by unfold viewPart view2 coreL; wk) (fun _ _ _ _ h => h)).trans
       (partG IH hBl hBb href hp)).le ?_
     unfold stepsBody; rw [if_neg hf, if_pos hs]
-  have L1 := L0.trans (G.brF at_42 (by omega) (by decide) (N' := 0x46)
+  have L1 := L0.trans (G.brF at_48 (by omega) (by decide) (N' := 0xc9c)
       (vx := fun _ _ => ofN (u64At C.m (C.a.node + 24))) (vy := fun _ _ => ofN 0) (fun _ _ _ => by lk)
       (fun _ _ _ => by lk) (fun _ _ _ => nt_eq (ssz_child_level.u64_lt _ _) (by decide) (by rw [hssz]; exact hs)))
   by_cases hk : (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).kind = kindContainer
   · have hb : encBody (D C.m C.a) C.m (nodeIndex C.m C.a) (slotRef C.m C.a) = .fields (slotRef C.m C.a).p := by
       unfold encBody; rw [if_neg hf, if_neg hs, if_pos hk]
-    have S := L1.trans (G.brT at_46 (by omega) (by decide) (T := 0x162)
+    have S := L1.trans (G.brT at_4c (by omega) (by decide) (T := 0xdb8)
       (vx := fun _ _ => ofN (u64At C.m C.a.node)) (vy := fun _ _ => ofN 9) (fun _ _ _ => by lk) (fun _ _ _ => by lk)
       (fun _ _ _ => tk_eq (by rw [hkind]; exact hk)) (by decide))
     refine ((RunG.mono S (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) (fun e m' _ => by unfold view40 view2 coreL; wk)
       (fun _ _ _ _ h => h)).trans (body40 IH hBl hBb href hb)).le ?_
     unfold stepsBody; rw [if_neg hf, if_neg hs, if_pos hk]
-  have L2 := (L1.trans (G.brF at_46 (by omega) (by decide)
+  have L2 := (L1.trans (G.brF at_4c (by omega) (by decide)
       (vx := fun _ _ => ofN (u64At C.m C.a.node)) (vy := fun _ _ => ofN 9) (fun _ _ _ => by lk) (fun _ _ _ => by lk)
       (fun _ _ _ => nt_eq (ssz_child_level.u64_lt _ _) (by decide) (by rw [hkind]; exact hk)))).trans
-    (G.li at_4a (by omega) (by decide) (by decide) (N' := 0x4c))
+    (G.li at_50 (by omega) (by decide) (by decide) (N' := 0xca2))
   by_cases hv : (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).kind = kindVector
   · -- a vector: its `length` entries from `p` (label 60)
     have hb : encBody (D C.m C.a) C.m (nodeIndex C.m C.a) (slotRef C.m C.a) =
@@ -175,28 +175,28 @@ theorem bodyG :
         have hb' : (D C.m C.a).base = C.a.desc := rfl
         unfold Descriptor.nodeAddr nodeStride; omega
       rw [hctxn, ← BitVec.ofNat_add, e1]
-    have S1 := ((L2.trans (G.brT at_4c (by omega) (by decide) (T := 0x7c)
+    have S1 := ((L2.trans (G.brT at_52 (by omega) (by decide) (T := 0xcd2)
         (vx := fun _ _ => ofN (u64At C.m C.a.node)) (vy := fun _ _ => ofN 7) (fun _ _ _ => by lk)
         (fun _ _ _ => by lk) (fun _ _ _ => tk_eq (by rw [hkind]; exact hv)) (by decide))).trans
-      (G.ldp at_7c (by omega) (by decide) (by decide) (vb := ofN C.a.node) (x := C.a.node + 16)
+      (G.ldp at_82 (by omega) (by decide) (by decide) (vb := ofN C.a.node) (x := C.a.node + 16)
         (fun _ _ _ => by lk) (by addrEq) (by omega) (by omega) (hpubN 16 (by omega)) Inv.any)).trans
-      (G.ldp at_80 (by omega) (by decide) (by decide) (vb := ofN C.a.ctx) (x := C.a.ctx + 0) (N' := 0x84)
+      (G.ldp at_86 (by omega) (by decide) (by decide) (vb := ofN C.a.ctx) (x := C.a.ctx + 0) (N' := 0xcda)
         (fun _ _ _ => by lk) (by rw [add0]; rfl) (by omega) (by omega) (ctx_pub href (k := 0) (by omega)) Inv.any)
-    have S2 := (((S1.trans (G.li at_84 (by omega) (by decide) (by decide) (N' := 0x88))).trans
-      (G.mul at_88 (by omega) (by decide) (by decide) (vx := fun _ _ => ofN (u64At C.m (C.a.node + 16)))
+    have S2 := (((S1.trans (G.li at_8a (by omega) (by decide) (by decide) (N' := 0xcde))).trans
+      (G.mul at_8e (by omega) (by decide) (by decide) (vx := fun _ _ => ofN (u64At C.m (C.a.node + 16)))
         (vy := fun _ _ => 0x48) (val := fun _ _ => ofN ((nodeRec (D C.m C.a) (nodeIndex C.m C.a)).element * 72))
         (fun _ _ _ => by lk) (fun _ _ _ => by lk)
         (fun _ _ _ => by rw [toNat_of (ssz_child_level.u64_lt _ _), hew]; rfl))).trans
-      (G.add at_8c (by omega) (by decide) (by decide)
+      (G.add at_92 (by omega) (by decide) (by decide)
         (vx := fun _ _ => ofN ((nodeRec (D C.m C.a) (nodeIndex C.m C.a)).element * 72))
         (vy := fun _ _ => ofN (u64At C.m (C.a.ctx + 0)))
         (val := fun _ _ => ofN ((D C.m C.a).nodeAddr (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).element))
         (fun _ _ _ => by lk) (fun _ _ _ => by lk) (fun _ _ _ => hNA))).trans
-      (G.ldp at_8e (by omega) (by decide) (by decide) (vb := ofN C.a.node) (x := C.a.node + 8) (N' := 0x92)
+      (G.ldp at_94 (by omega) (by decide) (by decide) (vb := ofN C.a.node) (x := C.a.node + 8) (N' := 0xce8)
         (fun _ _ _ => by lk) (by addrEq) (by omega) (by omega) (hpubN 8 (by omega)) Inv.any)
-    have S3 := (S2.trans (G.mv at_92 (by omega) (by decide) (by decide) (vy := fun _ _ => ofN (u64At C.m C.a.slot))
-        (N' := 0x94) (fun _ _ _ => by lk))).trans
-      (G.jump at_94 (by omega) (by decide) (T := 0x24a) (by decide))
+    have S3 := (S2.trans (G.mv at_98 (by omega) (by decide) (by decide) (vy := fun _ _ => ofN (u64At C.m C.a.slot))
+        (N' := 0xcea) (fun _ _ _ => by lk))).trans
+      (G.jump at_9a (by omega) (by decide) (T := 0xeae) (by decide))
     have e60 : view60 C ((D C.m C.a).nodeAddr (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).element)
         (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).length (slotRef C.m C.a).p = fun e _ =>
           regsOf (coreL C e ++ [(23, ofN ((D C.m C.a).nodeAddr (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).element)),
@@ -211,13 +211,13 @@ theorem bodyG :
     have hsrc := inSpan_pub href hin
     have hlen : ByteArray.empty.size + (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).sszSize ≤ encodedLength C.m C.a := by
       rw [len_fin href, hW, ByteArray.size_append, bytesAt_size]
-    have S1 := ((L2.trans (G.brF at_4c (by omega) (by decide)
+    have S1 := ((L2.trans (G.brF at_52 (by omega) (by decide)
         (vx := fun _ _ => ofN (u64At C.m C.a.node)) (vy := fun _ _ => ofN 7) (fun _ _ _ => by lk)
         (fun _ _ _ => by lk) (fun _ _ _ => nt_eq (ssz_child_level.u64_lt _ _) (by decide) (by rw [hkind]; exact hv)))).trans
-      (G.mv at_50 (by omega) (by decide) (by decide) (vy := fun _ _ => ofN (slotRef C.m C.a).p)
+      (G.mv at_56 (by omega) (by decide) (by decide) (vy := fun _ _ => ofN (slotRef C.m C.a).p)
         (fun _ _ _ => by lk))).trans
-      (G.mv at_52 (by omega) (by decide) (by decide)
-        (vy := fun _ _ => ofN (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).sszSize) (N' := 0x54)
+      (G.mv at_58 (by omega) (by decide) (by decide)
+        (vy := fun _ _ => ofN (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).sszSize) (N' := 0xcaa)
         (fun _ _ _ => by lk; try rw [hssz]))
     have S := (S1.trans (copy_out copy54 (R' := viewEnd C) href (fun _ _ _ => by lk) (fun _ _ _ => by lk)
         (fun _ _ _ => by lk) (fun _ _ _ => by lk) (fun _ _ _ => by lk) (fun _ _ _ => by lk)
@@ -226,7 +226,7 @@ theorem bodyG :
           simp only [coreL, List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> lk)
         hsrc hlen)).trans
-      (G.jump at_7a (by omega) (by decide) (T := 0x310) (by decide))
+      (G.jump at_80 (by omega) (by decide) (T := 0xf80) (by decide))
     refine (RunG.mono S (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) (fun _ _ _ _ _ h => h)
       (fun e m' g mem I => by rw [hW]; exact I)).le ?_
     unfold stepsBody; rw [if_neg hf, if_neg hs, if_neg hk, if_neg hv] <;> omega

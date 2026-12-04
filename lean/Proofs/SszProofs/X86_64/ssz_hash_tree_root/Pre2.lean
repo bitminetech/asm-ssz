@@ -62,7 +62,7 @@ theorem stack_out (p : Val) (hp : stack e p) :
 theorem sp_toNat : (SP e).toNat = (e.cpu.regs.get .rsp).toNat - 88 := by
   have := h.room; unfold SP; rw [toNat_ofNat_lt (by omega)]
 
-theorem zero_nv : pcAt e.link 0x35 + BitVec.ofNat 64 0x48 + BitVec.ofNat 64 7 + 0x764 =
+theorem zero_nv : pcAt e.link 0x35 + BitVec.ofNat 64 0x48 + BitVec.ofNat 64 7 + 0x1a3c =
     nv (e.link.base.toNat + zeroHashesOffset) := by
   rw [pcOf_next, zero_addr]
   have t := h.adm.valid.text

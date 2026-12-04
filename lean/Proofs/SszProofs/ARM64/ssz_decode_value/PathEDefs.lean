@@ -8,9 +8,9 @@ Group (e), labels 50 to 69: the continuations inside the group and the facts of 
 - `pe_seq`: the node at label 50 is a `Vector` or a `List`; `pe_elem`: its element node is
   a node of the descriptor.
 - The continuations (each one gives `Done` from every state at its label):
-  `PE55` (2976, an empty part: the `PartRef` with count 0), `PE2860` (2860, the fixed size
-  elements after the `SCOPE_UNDIVIDED` and `LIMIT` checks), `PE3152` (3152, the offset
-  checks of label 65), `PE3208` (3208, after the offset checks).
+  `PE55` (6684, an empty part: the `PartRef` with count 0), `PE6568` (6568, the fixed size
+  elements after the `SCOPE_UNDIVIDED` and `LIMIT` checks), `PE6860` (6860, the offset
+  checks of label 65), `PE6916` (6916, after the offset checks).
 -/
 
 namespace Ssz.ARM64.ssz_decode_value
@@ -45,34 +45,34 @@ structure PEAt (u : State) (r b : Nat) (stp : DState) : Prop where
   x26 : u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 ((D m a).nodeAddr (nd m a).element)
   cur : CurAt m a u stp
 
-/-- 2976 (label 55): an empty part, its `PartRef` with count 0. -/
+/-- 6684 (label 55): an empty part, its `PartRef` with count 0. -/
 def PE55 : Prop :=
-  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 200 → u.pc = e.base + BitVec.ofNat 64 2976 →
+  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 200 → u.pc = e.base + BitVec.ofNat 64 6684 →
     PEAt m a u r b stp →
     decElems (D m a) m (kid m a) (nd m a) r b (scope m a) (endAddr m a) stp =
       .ok (stp.store (partRefWrite r stp.next b 0)) → Done e m a stB
 
-/-- 2860: `count = scope / ssz_size` fixed size elements, after the checks. -/
-def PE2860 : Prop :=
-  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 200 → u.pc = e.base + BitVec.ofNat 64 2860 →
+/-- 6568: `count = scope / ssz_size` fixed size elements, after the checks. -/
+def PE6568 : Prop :=
+  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 200 → u.pc = e.base + BitVec.ofNat 64 6568 →
     PEAt m a u r b stp → (en m a).sszSize ≠ 0 → scope m a ≠ 0 → scope m a % (en m a).sszSize = 0 →
     scope m a / (en m a).sszSize ≤ (nd m a).length →
     u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (scope m a / (en m a).sszSize) → Done e m a stB
 
-/-- 3152 (label 64): the offset table of `count` entries at `pos`, before the checks of
+/-- 6860 (label 64): the offset table of `count` entries at `pos`, before the checks of
 label 65. -/
-def PE3152 : Prop :=
-  ∀ u evs r b stp count, Core e m a u evs → evs.length ≤ 200 → u.pc = e.base + BitVec.ofNat 64 3152 →
+def PE6860 : Prop :=
+  ∀ u evs r b stp count, Core e m a u evs → evs.length ≤ 200 → u.pc = e.base + BitVec.ofNat 64 6860 →
     PEAt m a u r b stp → (en m a).sszSize = 0 →
     ¬((nd m a).kind ≠ Ssz.Layout.kindVector ∧ scope m a = 0) →
     varTable m (nd m a) (scope m a) (endAddr m a) (pos m a) = .ok count →
     u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 count →
     u.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (pos m a) → Done e m a stB
 
-/-- 3208 (label 67): after the checks of label 65. -/
-def PE3208 : Prop :=
+/-- 6916 (label 67): after the checks of label 65. -/
+def PE6916 : Prop :=
   ∀ u evs r b stp count, Core e m a u evs → evs.length + 64 * count ≤ 2 ^ 71 →
-    u.pc = e.base + BitVec.ofNat 64 3208 →
+    u.pc = e.base + BitVec.ofNat 64 6916 →
     PEAt m a u r b stp → (en m a).sszSize = 0 →
     ¬((nd m a).kind ≠ Ssz.Layout.kindVector ∧ scope m a = 0) →
     varTable m (nd m a) (scope m a) (endAddr m a) (pos m a) = .ok count →
@@ -101,7 +101,7 @@ theorem pe_seq (he : entry m a) {r b : Nat} {stp : DState}
     (hk1 : (nd m a).kind ≠ Ssz.Layout.kindContainer) (hk2 : (nd m a).kind ≠ Ssz.Layout.kindByteList)
     (hk3 : (nd m a).kind ≠ Ssz.Layout.kindBitList) :
     (nd m a).kind = Ssz.Layout.kindVector ∨ (nd m a).kind = Ssz.Layout.kindList := by
-  obtain ⟨hco, hN, _, _⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry m a he []
+  obtain ⟨hco, hN, _⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry m a he []
   rw [Ssz.Proofs.Reference.CallSite.DecodeChild.valueFuel_eq] at hco
   exact Ssz.Proofs.Reference.CallSite.DecodeRel.part_seq hN hco h hk1 hk2 hk3
 

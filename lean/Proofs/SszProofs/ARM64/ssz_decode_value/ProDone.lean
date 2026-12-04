@@ -1,8 +1,8 @@
 import SszProofs.ARM64.ssz_decode_value.ProAt
 
 /-!
-`path_pro : PathPro stB`: ENTER and the prologue (1504 to 1576) reach 1580 with `Core`,
-the registers of `J1580` and the cursor of `st0 m a`.
+`path_pro : PathPro stB`: ENTER and the prologue (5200 to 5272) reach 5276 with `Core`,
+the registers of `J5276` and the cursor of `st0 m a`.
 -/
 
 namespace Ssz.ARM64.ssz_decode_value
@@ -56,7 +56,7 @@ theorem good_pro (he : entry m a) (A : Adm e m a) :
   · exact fw 152 (by omega)
   · rw [n0]; exact rd _ nf nr
 
-/-- A cursor byte at 1580 is the entry byte. -/
+/-- A cursor byte at 5276 is the entry byte. -/
 theorem cur_byte (he : entry m a) (A : Adm e m a) {u : State}
     (same : ∀ p, ¬Within ((T0 e).sp + 128#64) 32 p → u.mem.read8 p = (T0 e).mem.read8 p)
     {i : Nat} (hi : i < 16) :
@@ -70,7 +70,7 @@ theorem cur_byte (he : entry m a) (A : Adm e m a) {u : State}
 
 end
 
-/-- **ENTER and the prologue to 1580.** -/
+/-- **ENTER and the prologue to 5276.** -/
 theorem path_pro (stB : Bytes → Args → Nat) : PathPro stB := by
   intro e m a he adm J
   have A : Adm e m a := adm

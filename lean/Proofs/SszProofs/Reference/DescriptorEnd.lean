@@ -36,11 +36,11 @@ variable {m : Memory} {a : Ssz.Contract.Serialize.Args}
 
 theorem nodes_nowrap (he : Ssz.Contract.Serialize.entry m a) :
     a.type + (descriptorAt m a.type).nodesOffset < 2 ^ 64 :=
-  (offsets_nowrap he.1.1 he.2.2.2.2.2.2.2.2.2).1
+  (offsets_nowrap he.1.1 he.2.2.2.2.2.2.2.2.1).1
 
 theorem fields_nowrap (he : Ssz.Contract.Serialize.entry m a) :
     a.type + (descriptorAt m a.type).fieldsOffset < 2 ^ 64 :=
-  (offsets_nowrap he.1.1 he.2.2.2.2.2.2.2.2.2).2
+  (offsets_nowrap he.1.1 he.2.2.2.2.2.2.2.2.1).2
 
 end Serialize
 
@@ -49,11 +49,11 @@ variable {m : Memory} {a : Ssz.Contract.SerializeSize.Args}
 
 theorem nodes_nowrap (he : Ssz.Contract.SerializeSize.entry m a) :
     a.type + (descriptorAt m a.type).nodesOffset < 2 ^ 64 :=
-  (offsets_nowrap he.1.1 he.2.2.2.2.2.2.2.2).1
+  (offsets_nowrap he.1.1 he.2.2.2.2.2.2.2.1).1
 
 theorem fields_nowrap (he : Ssz.Contract.SerializeSize.entry m a) :
     a.type + (descriptorAt m a.type).fieldsOffset < 2 ^ 64 :=
-  (offsets_nowrap he.1.1 he.2.2.2.2.2.2.2.2).2
+  (offsets_nowrap he.1.1 he.2.2.2.2.2.2.2.1).2
 
 end SerializeSize
 
@@ -62,11 +62,11 @@ variable {m : Memory} {a : Ssz.Contract.Deserialize.Args}
 
 theorem nodes_nowrap (he : Ssz.Contract.Deserialize.entry m a) :
     a.type + (descriptorAt m a.type).nodesOffset < 2 ^ 64 :=
-  (offsets_nowrap he.1 he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2).1
+  (offsets_nowrap he.1 he.2.2.2.2.2.2.2.2.2.2.2.2).1
 
 theorem fields_nowrap (he : Ssz.Contract.Deserialize.entry m a) :
     a.type + (descriptorAt m a.type).fieldsOffset < 2 ^ 64 :=
-  (offsets_nowrap he.1 he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2).2
+  (offsets_nowrap he.1 he.2.2.2.2.2.2.2.2.2.2.2.2).2
 
 end Deserialize
 
@@ -75,11 +75,11 @@ variable {m : Memory} {a : Ssz.Contract.DeserializeSize.Args}
 
 theorem nodes_nowrap (he : Ssz.Contract.DeserializeSize.entry m a) :
     a.type + (descriptorAt m a.type).nodesOffset < 2 ^ 64 :=
-  (offsets_nowrap he.1 he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2).1
+  (offsets_nowrap he.1 he.2.2.2.2.2.2.2.2.2.2.2).1
 
 theorem fields_nowrap (he : Ssz.Contract.DeserializeSize.entry m a) :
     a.type + (descriptorAt m a.type).fieldsOffset < 2 ^ 64 :=
-  (offsets_nowrap he.1 he.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2).2
+  (offsets_nowrap he.1 he.2.2.2.2.2.2.2.2.2.2.2).2
 
 end DeserializeSize
 

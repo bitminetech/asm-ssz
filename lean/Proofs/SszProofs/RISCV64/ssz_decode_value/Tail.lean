@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_decode_value.Done
 
-/-! Label 280 (0xc6e..0xc7a): a refusal restores the cursor from the words saved at entry.
+/-! Label 280 (0x18fe..0x190a): a refusal restores the cursor from the words saved at entry.
 
 `Frm` survives every store to a cursor word (`Frm.curStore`): the frame is stack, the
 cursor is writable, and the two are apart. After the two stores every cursor byte is the
@@ -137,27 +137,27 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-/-- **Label 280**: 0xc6e → 0xc7a, 4 instructions. -/
-theorem tail280 (c : Nat) : RunC C 0xc6e (viewErr C c) (Frm C) 0xc7a (viewEnd C c) (Rst C) 4 := by
+/-- **Label 280**: 0x18fe → 0x190a, 4 instructions. -/
+theorem tail280 (c : Nat) : RunC C 0x18fe (viewErr C c) (Frm C) 0x190a (viewEnd C c) (Rst C) 4 := by
   have hs := span_ge
   have k2 : viewErr C c 2 = some (sp1 C) := rfl
   have k19 : viewErr C c 19 = some (cur C) := rfl
   have k5 : viewErr C c 5 = none := rfl
   have hp0 : ∀ mem, Frm C mem → mem.read64 (sp1 C + 0x20) = C.e.cpu.mem.read64 (cur C) := fun mem F => F.pos0
-  have S1 := Ssz.RISCV64.ssz_encode_value.E.ld (base := C.e.base) (m0 := C.e.cpu.mem) (M := Frm C) at_76e
+  have S1 := Ssz.RISCV64.ssz_encode_value.E.ld (base := C.e.base) (m0 := C.e.cpu.mem) (M := Frm C) at_77e
     (by omega) (by decide) (by decide) k2 (g.slotAl (k := 32) (by decide) (by decide))
     (g.slotR (k := 32) (by decide)) hp0
   have v5 : Function.update (viewErr C c) 5 (some (C.e.cpu.mem.read64 (cur C))) 5 =
       some (C.e.cpu.mem.read64 (cur C)) := Function.update_self _ _ _
   have v19 : Function.update (viewErr C c) 5 (some (C.e.cpu.mem.read64 (cur C))) 19 = some (cur C) := by
     rw [Function.update_of_ne (by decide)]; exact k19
-  have S2 := Ssz.RISCV64.ssz_encode_value.E.sd (base := C.e.base) (m0 := C.e.cpu.mem) (M' := Rst8 C) at_770
+  have S2 := Ssz.RISCV64.ssz_encode_value.E.sd (base := C.e.base) (m0 := C.e.cpu.mem) (M' := Rst8 C) at_780
     (by omega) (by decide) v19 v5 (g.curAl (k := 0) (by decide) (by decide)) (g.curR (k := 0) (by decide) |> fun _ => g.curWr (k := 0) (by decide))
     (fun mem F => rst8 g F)
   have v2 : Function.update (viewErr C c) 5 (some (C.e.cpu.mem.read64 (cur C))) 2 = some (sp1 C) := by
     rw [Function.update_of_ne (by decide)]; exact k2
   have hp1 : ∀ mem, Rst8 C mem → mem.read64 (sp1 C + 0x28) = C.e.cpu.mem.read64 (cur C + 0x8) := fun mem F => F.1.next0
-  have S3 := Ssz.RISCV64.ssz_encode_value.E.ld (base := C.e.base) (m0 := C.e.cpu.mem) (M := Rst8 C) at_774
+  have S3 := Ssz.RISCV64.ssz_encode_value.E.ld (base := C.e.base) (m0 := C.e.cpu.mem) (M := Rst8 C) at_784
     (by omega) (by decide) (by decide) v2 (g.slotAl (k := 40) (by decide) (by decide))
     (g.slotR (k := 40) (by decide)) hp1
   have w5 : Function.update (Function.update (viewErr C c) 5 (some (C.e.cpu.mem.read64 (cur C)))) 5
@@ -165,7 +165,7 @@ theorem tail280 (c : Nat) : RunC C 0xc6e (viewErr C c) (Frm C) 0xc7a (viewEnd C 
   have w19 : Function.update (Function.update (viewErr C c) 5 (some (C.e.cpu.mem.read64 (cur C)))) 5
       (some (C.e.cpu.mem.read64 (cur C + 0x8))) 19 = some (cur C) := by
     rw [Function.update_of_ne (by decide)]; exact v19
-  have S4 := Ssz.RISCV64.ssz_encode_value.E.sd (base := C.e.base) (m0 := C.e.cpu.mem) (M' := Rst C) at_776
+  have S4 := Ssz.RISCV64.ssz_encode_value.E.sd (base := C.e.base) (m0 := C.e.cpu.mem) (M' := Rst C) at_786
     (by omega) (by decide) w19 w5 (g.curAl (k := 8) (by decide) (by decide)) (g.curWr (k := 8) (by decide))
     (fun mem F => rst16 g F)
   have R := ((S1.trans S2).trans S3).trans S4

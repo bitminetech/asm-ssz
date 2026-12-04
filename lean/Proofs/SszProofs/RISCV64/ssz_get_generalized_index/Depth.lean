@@ -47,7 +47,7 @@ theorem shr1 {y : Nat} (h : y < 2 ^ 64) : BitVec.ofNat 64 y >>> (1 : BitVec 6).t
 
 theorem depth_loop (P : Pub) : ∀ (y j : Nat) (R : Regs), R 16 = some (BitVec.ofNat 64 y) →
     R 9 = some (BitVec.ofNat 64 j) → R 0 = some 0 → y < 2 ^ 64 → j + bitlen y < 2 ^ 64 →
-    RunB P 0x1768 R 0x1774
+    RunB P 0x758 R 0x764
       (Function.update (Function.update R 16 (some 0)) 9 (some (BitVec.ofNat 64 (j + bitlen y)))) (4 * bitlen y + 1) := by
   intro y
   induction y using Nat.strongRecOn with

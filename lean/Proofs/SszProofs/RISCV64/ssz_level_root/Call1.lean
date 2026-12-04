@@ -2,7 +2,7 @@ import SszProofs.RISCV64.ssz_level_root.Pre
 import SszProofs.Reference.CallSiteLevelRoot2
 import SszProofs.Reference.SubtreeContract
 
-/-! `ssz_level_root` at its call of `ssz_subtree_root` (offset 0x13c2): the state of the
+/-! `ssz_level_root` at its call of `ssz_subtree_root` (offset 0x3b2): the state of the
 call, the call memory as a `RangeSetup` of the call-site lemma, and the callee's arguments
 in the argument registers. -/
 
@@ -36,7 +36,7 @@ theorem sp1_toNat (big : 144 ≤ (e.cpu.reg 2).toNat) : (sp1 e).toNat = (e.cpu.r
 theorem sp1_eq : sp1 e = e.cpu.reg 2 - ofN 144 := by unfold sp1; bv_omega
 
 /-- The entry state is the start of `pre`. -/
-theorem st0 (ent : entry m a) (adm : Adm b e m a) : St Tr e.base e.cpu 0x1390 [] (view0 a e.cpu) e.cpu := by
+theorem st0 (ent : entry m a) (adm : Adm b e m a) : St Tr e.base e.cpu 0x380 [] (view0 a e.cpu) e.cpu := by
   have F := facts ent adm
   refine ⟨adm.pc, rfl, Ssz.RISCV64.Bytes.Auth.refl _, fun _ _ => rfl, ?_⟩
   intro x v hx
@@ -52,7 +52,7 @@ theorem st0 (ent : entry m a) (adm : Adm b e m a) : St Tr e.base e.cpu 0x1390 []
 /-- The run to the call. -/
 theorem toCall (ent : entry m a) (adm : Adm b e m a) (hb : 144 ≤ b) :
     ∃ s A, Seg e.base e.cpu.mem e.cpu 0 s 0 A 24 [] ∧ (∀ x ∈ A, Q b e m a x) ∧
-      St Tr e.base e.cpu 0x13c2 (W1 e.cpu (L m a).depth) (viewJ a (sp1 e)) s := by
+      St Tr e.base e.cpu 0x3b2 (W1 e.cpu (L m a).depth) (viewJ a (sp1 e)) s := by
   obtain ⟨A, n, hn, R, hq⟩ := pre ent adm hb
   obtain ⟨s, g, st⟩ := R adm.placed e.cpu (st0 ent adm)
   subst hn
@@ -122,7 +122,7 @@ theorem w1_read (c : CPU) (d : Nat) :
 
 /-- The call memory is a `RangeSetup`. -/
 theorem rangeSetup (ent : entry m a) (adm : Adm b e m a) (hb : 144 ≤ b) {s : CPU}
-    (st : St Tr e.base e.cpu 0x13c2 (W1 e.cpu (L m a).depth) (viewJ a (sp1 e)) s) :
+    (st : St Tr e.base e.cpu 0x3b2 (W1 e.cpu (L m a).depth) (viewJ a (sp1 e)) s) :
     RangeSetup m (fun p => s.mem.read8 p) a (sp1 e).toNat := by
   have F := facts ent adm
   have big : b ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega

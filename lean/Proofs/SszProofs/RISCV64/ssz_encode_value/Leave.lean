@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_encode_value.Elems60
 
-/-! Label 90 of `ssz_encode_value` (0x310): `li a0, 0` and LEAVE 48. -/
+/-! Label 90 of `ssz_encode_value` (0xf80): `li a0, 0` and LEAVE 48. -/
 
 namespace Ssz.RISCV64.ssz_encode_value
 
@@ -18,21 +18,21 @@ local notation "ofN" => BitVec.ofNat 64
 
 set_option maxRecDepth 100000
 
-theorem listed_leave : ∀ k, k < 11 → localAt (0x312 + 2 * k) =
+theorem listed_leave : ∀ k, k < 11 → localAt (0xf8c + 2 * k) =
     some (.base (.scalar ⟨.load .double (savedReg k) 2 (BitVec.ofNat 64 (144 - 96 + 8 * k)), 2⟩)) := by
   intro k hk
   match k, hk with
-  | 0, _ => exact at_312
-  | 1, _ => exact at_314
-  | 2, _ => exact at_316
-  | 3, _ => exact at_318
-  | 4, _ => exact at_31a
-  | 5, _ => exact at_31c
-  | 6, _ => exact at_31e
-  | 7, _ => exact at_320
-  | 8, _ => exact at_322
-  | 9, _ => exact at_324
-  | 10, _ => exact at_326
+  | 0, _ => exact at_33c
+  | 1, _ => exact at_33e
+  | 2, _ => exact at_340
+  | 3, _ => exact at_342
+  | 4, _ => exact at_344
+  | 5, _ => exact at_346
+  | 6, _ => exact at_348
+  | 7, _ => exact at_34a
+  | 8, _ => exact at_34c
+  | 9, _ => exact at_34e
+  | 10, _ => exact at_350
 
 theorem aligned_ret (addr : Addr) (even : addr.toNat % 2 = 0) : addr &&& ~~~(1 : Addr) = addr := by
   have bit0 : addr &&& (1 : Addr) = 0 := by
@@ -79,22 +79,22 @@ theorem saved_regs {e : Env} {t : CPU} {M : Memory}
 /-- `li a0, 0` and LEAVE 48 from label 90 to the return. -/
 theorem finish {C : Call} {e : Env} {m' : Bytes} (g : Good C e m') {W : ByteArray} {H : Nat → Prop}
     (pl : Placed C.base e.cpu.mem) {s : CPU}
-    (st : E.St C.base e.cpu.mem 0x310 (viewEnd C e m') (Inv C e m' W H) s) :
-    ∃ t, Done C.base s t (.fetch (C.base + ofN 0x310) 2 :: leaveAcc C.base 0x312 C.sp) 14 [] ∧
+    (st : E.St C.base e.cpu.mem 0xf80 (viewEnd C e m') (Inv C e m' W H) s) :
+    ∃ t, Done C.base s t (.fetch (C.base + ofN 0xf80) 2 :: leaveAcc C.base 0xf8c C.sp) 14 [] ∧
       t.reg 10 = 0 ∧ Ends e t ∧ t.mem = s.mem := by
   have big := g.big
   have hB := g.hB
   have sp := span_ge
-  obtain ⟨u, gu, pu, ru, mu⟩ := Ssz.RISCV64.Ops.addi 0 pl st.auth st.pc (by omega) (by decide) at_310
+  obtain ⟨u, gu, pu, ru, mu⟩ := Ssz.RISCV64.Ops.addi 0 pl st.auth st.pc (by omega) (by decide) at_330
   have u2 : u.reg 2 = C.sp + -(ofN 144) := by
     rw [ru, if_neg (by decide), if_neg (by decide)]; exact st.known 2 _ rfl
   have canR : ∀ j, 0 < j → j ≤ 96 → e.cpu.mem.canRead (C.sp - BitVec.ofNat 64 j) 1 = true := by
     intro j h0 hj
     refine (g.adm.stackPerm _ ?_).1
     unfold Machine.stack; rw [g.sp]; generalize C.sp = sp at *; bv_omega
-  obtain ⟨t, dT, tpc, t2, tk, tx, tm⟩ := Ssz.RISCV64.FrameMacros.leave (N := 0x312) (F := 144) C.sp pl gu.auth
+  obtain ⟨t, dT, tpc, t2, tk, tx, tm⟩ := Ssz.RISCV64.FrameMacros.leave (N := 0xf8c) (F := 144) C.sp pl gu.auth
     (pu.trans (by congr 2)) (by omega) (by decide) (by decide) (by decide) (by omega) big.2 u2 listed_leave
-    at_328 at_32a canR
+    at_352 at_354 canR
   have D0 := gu.done dT
   have hM : ∀ k, k < 11 → u.mem.read64 (slot (e.cpu.reg 2) k) = e.cpu.reg (savedReg k) := by
     intro k hk; rw [mu, g.sp]; exact st.mem.fr k hk

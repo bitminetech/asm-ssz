@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_level_leaf.ChildC
 
-/-! `ssz_level_leaf`, not packed: the call of `ssz_level_root` at 0x1366 on the child level,
-through the induction hypothesis, to the state at 0x136a. -/
+/-! `ssz_level_leaf`, not packed: the call of `ssz_level_root` at 0x356 on the child level,
+through the induction hypothesis, to the state at 0x35a. -/
 
 namespace Ssz.RISCV64.ssz_level_leaf
 

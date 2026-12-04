@@ -89,8 +89,8 @@ variable {e : Env} {m : Bytes} {a : Args}
 
 /-- The events of one whole call that reaches label 90 with `Done`. -/
 def callTr (base sp : BitVec 64) (evs : List Event) : List Event :=
-  enterTrace base 0 sp 144 ++ (evs ++ pev base 888 (sp + (0 - BitVec.ofNat 64 144)) ::
-    leaveTrace base 892 (sp + (0 - BitVec.ofNat 64 144)) 144)
+  enterTrace base 3632 sp 144 ++ (evs ++ pev base 4560 (sp + (0 - BitVec.ofNat 64 144)) ::
+    leaveTrace base 4580 (sp + (0 - BitVec.ofNat 64 144)) 144)
 
 /-- The whole walk of one call from `Done` at label 90. -/
 theorem walk_of_done (he : entry m a) (A : Adm e m a) {u : State} {evs : List Event} (D : Done e m a u evs) :

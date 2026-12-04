@@ -171,7 +171,7 @@ theorem stOk {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good 
     rw [← BitVec.ofNat_add]
     exact hw i hi
 
-theorem span_ge : 0x1280 ≤ Ssz.RISCV64.SailRun.imageSpan := by
+theorem span_ge : 0x270 ≤ Ssz.RISCV64.SailRun.imageSpan := by
   unfold Ssz.RISCV64.SailRun.imageSpan Image.shaOffset; omega
 
 local notation "ofN" => BitVec.ofNat 64

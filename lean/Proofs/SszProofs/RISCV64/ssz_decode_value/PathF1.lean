@@ -38,7 +38,7 @@ def verdF (C : Call) : Except Nat DState :=
 
 /-- Label 40 with per-state runs. -/
 def Out40P (C : Call) (k : Nat) : Prop :=
-  OutcomeP C 0x79c (V40 C) (fun mem => Frm C mem ∧ Cur C (stA C) mem) (verdF C) k
+  OutcomeP C 0x1428 (V40 C) (fun mem => Frm C mem ∧ Cur C (stA C) mem) (verdF C) k
 
 /-- **Group F** with per-state runs. -/
 def GroupFP : Prop := ∀ C, Good C → Is40 C → Out40P C (kL C)
@@ -95,7 +95,7 @@ theorem OutcomeP.weak {N : Nat} {R R1 : Regs} {M M1 : Memory → Prop} {v : Exce
 
 /-- A refusal run gives the outcome of a verdict that is that refusal. -/
 theorem OutcomeP.ofErr {N : Nat} {R : Regs} {M : Memory → Prop} {v : Except Nat DState} {c k : Nat}
-    (hv : v = .error c) (hc : c < 2 ^ 64) (h : RunP C N R M 0xc6e (viewErr C c) (Frm C) k) :
+    (hv : v = .error c) (hc : c < 2 ^ 64) (h : RunP C N R M 0x18fe (viewErr C c) (Frm C) k) :
     OutcomeP C N R M v k := by
   subst hv
   refine ⟨fun st hst => (by cases hst), fun c' hc' => ?_⟩
@@ -103,7 +103,7 @@ theorem OutcomeP.ofErr {N : Nat} {R : Regs} {M : Memory → Prop} {v : Except Na
 
 /-- An accepting run gives the outcome of a verdict that is that acceptance. -/
 theorem OutcomeP.ofOk {N : Nat} {R : Regs} {M : Memory → Prop} {v : Except Nat DState} {st : DState} {k : Nat}
-    (hv : v = .ok st) (h : RunP C N R M 0xc12 (viewOk C) (fun mem => Frm C mem ∧ Cur C st mem) k) :
+    (hv : v = .ok st) (h : RunP C N R M 0x18a2 (viewOk C) (fun mem => Frm C mem ∧ Cur C st mem) k) :
     OutcomeP C N R M v k := by
   subst hv
   refine ⟨fun st' hst => ?_, fun c' hc' => (by cases hc')⟩

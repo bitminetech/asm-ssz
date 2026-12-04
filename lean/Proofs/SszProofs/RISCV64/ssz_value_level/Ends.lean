@@ -31,7 +31,7 @@ macro "inlv" : tactic => `(tactic| (unfold Ssz.RISCV64.ssz_value_level.InLevel; 
 
 theorem fields {base : Addr} {a : Args} {P : Pub} (W : Bytes → List (Addr × Addr))
     (hW : ∀ m, InLevel a.level (W m)) (st : Bytes → Addr) :
-    RunB base a P 0x11b6 W (fun m => regsOf ((5, st m) :: fixL a)) 0x11e6
+    RunB base a P 0x1a6 W (fun m => regsOf ((5, st m) :: fixL a)) 0x1d6
       (fun m => W m ++ [(lv a 0x0, 0x3), (lv a 0x8, ofN (u64At m (a.node + 8))), (lv a 0x10, ofN a.node),
         (lv a 0x18, st m)]) (fun _ => regsOf (fixL a)) 7 := by
   refine RunB.congrW (RunB.ofQ (fun e m g => by
@@ -47,14 +47,14 @@ theorem fields {base : Addr} {a : Args} {P : Pub} (W : Bytes → List (Addr × A
       (q2 (store at_120 (by img) (by decide) rfl rfl l3 c3) q3')).trans
       (q2 (store at_124 (by img) (by decide) rfl rfl l4 c4) q4')).trans
       ((q2 (store at_126 (by img) (by decide) rfl rfl l5 c5) q5').trans
-      (q1 (jumpR (T := 0x11e6) at_12a (by img) (by decide) (by decide))))) ?_
+      (q1 (jumpR (T := 0x1d6) at_12a (by img) (by decide) (by decide))))) ?_
     unfold fixL; wk) (le_refl _)) (by funext m; simp)
 
 /-! ## Label 50: packed bytes -/
 
 theorem packed {base : Addr} {a : Args} {P : Pub} (W : Bytes → List (Addr × Addr))
     (ad ln : Bytes → Addr) :
-    RunB base a P 0x11cc W (fun m => regsOf ((29, ln m) :: (5, ad m) :: fixL a)) 0x11e6
+    RunB base a P 0x1bc W (fun m => regsOf ((29, ln m) :: (5, ad m) :: fixL a)) 0x1d6
       (fun m => W m ++ [(lv a 0x0, 0x0), (lv a 0x10, ad m), (lv a 0x18, ln m),
         (lv a 0x8, (ln m + 0x1f) >>> (5 : BitVec 6).toNat)]) (fun _ => regsOf (fixL a)) 7 := by
   refine RunB.congrW (RunB.ofQ (fun e m g => by
@@ -123,7 +123,7 @@ theorem pub_lt {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Goo
 theorem elems35 {base : Addr} {a : Args} {P : Pub} (W : Bytes → List (Addr × Addr))
     (hW : ∀ m, InLevel a.level (W m)) (cnt : Bytes → Nat) (st : Bytes → Addr)
     (hu : usesElem P.form P.kind P.ssz) (h0 : P.eSsz = 0) :
-    RunB base a P 0x1172 W (view30 a P cnt st) 0x11e6
+    RunB base a P 0x162 W (view30 a P cnt st) 0x1d6
       (fun m => W m ++ [(lv a 0x0, 0x2), (lv a 0x8, ofN (cnt m)), (lv a 0x10, ofN (eAddr P.nodes P.elem)),
         (lv a 0x18, st m), (lv a 0x48, st m)]) (fun _ => regsOf (fixL a)) 9 := by
   refine RunB.congrW (RunB.ofQ (fun e m g => by
@@ -137,7 +137,7 @@ theorem elems35 {base : Addr} {a : Args} {P : Pub} (W : Bytes → List (Addr × 
     obtain ⟨l4, c4, q4'⟩ := stOk g (k := 24) (by decide) (by decide) rfl
     obtain ⟨l5, c5, q5'⟩ := stOk g (k := 72) (by decide) (by decide) rfl
     refine RQ.weaken (((((((q2 (load at_d2 (by img) (by decide) rfl (by decide) rfl l0 c0' v0) q0').trans
-      (q1 (brT (T := 0x11a2) at_d6 (by img) (by decide) rfl rfl
+      (q1 (brT (T := 0x192) at_d6 (by img) (by decide) rfl rfl
         (by rw [tk_eq' (u64_lt _ _), hE, h0]; simp) (by decide)))).trans
       (q1 (liR at_102 (by img) (by decide) rfl (by decide)))).trans
       (q2 (store at_104 (by img) (by decide) rfl rfl l1 c1) q1')).trans
@@ -145,14 +145,14 @@ theorem elems35 {base : Addr} {a : Args} {P : Pub} (W : Bytes → List (Addr × 
       (q2 (store at_10a (by img) (by decide) rfl rfl l3 c3) q3')).trans
       ((q2 (store at_10c (by img) (by decide) rfl rfl l4 c4) q4').trans
       ((q2 (store at_110 (by img) (by decide) rfl rfl l5 c5) q5').trans
-      (q1 (jumpR (T := 0x11e6) at_114 (by img) (by decide) (by decide)))))) ?_
+      (q1 (jumpR (T := 0x1d6) at_114 (by img) (by decide) (by decide)))))) ?_
     unfold fixL; wk) (le_refl _)) (by funext m; simp)
 
 /-- Label 32: fixed-size composite elements. -/
 theorem elems32 {base : Addr} {a : Args} {P : Pub} (W : Bytes → List (Addr × Addr))
     (hW : ∀ m, InLevel a.level (W m)) (cnt : Bytes → Nat) (st : Bytes → Addr)
     (hu : usesElem P.form P.kind P.ssz) (h0 : P.eSsz ≠ 0) (hk : 2 < P.eKind) :
-    RunB base a P 0x1172 W (view30 a P cnt st) 0x11e6
+    RunB base a P 0x162 W (view30 a P cnt st) 0x1d6
       (fun m => W m ++ [(lv a 0x0, 0x1), (lv a 0x8, ofN (cnt m)), (lv a 0x10, ofN (eAddr P.nodes P.elem)),
         (lv a 0x18, st m), (lv a 0x20, ofN (u64At m (eAddr P.nodes P.elem + 32)))])
       (fun _ => regsOf (fixL a)) 13 := by
@@ -177,7 +177,7 @@ theorem elems32 {base : Addr} {a : Args} {P : Pub} (W : Bytes → List (Addr × 
         (by rw [tk_eq' (u64_lt _ _), hE]; simpa using h0)))).trans
       (q2 (load at_da (by img) (by decide) rfl (by decide) rfl la ca va) qa')).trans
       (q1 (liR at_de (by img) (by decide) rfl (by decide)))).trans
-      (q1 (brT (T := 0x118a) at_e0 (by img) (by decide) rfl rfl
+      (q1 (brT (T := 0x17a) at_e0 (by img) (by decide) rfl rfl
         (by rw [tk_ltu' (u64_lt _ _), hK]; simpa using hk) (by decide)))).trans
       (q1 (liR at_ea (by img) (by decide) rfl (by decide)))).trans
       (q2 (store at_ec (by img) (by decide) rfl rfl l1 c1) q1')).trans
@@ -186,14 +186,14 @@ theorem elems32 {base : Addr} {a : Args} {P : Pub} (W : Bytes → List (Addr × 
       ((q2 (store at_f4 (by img) (by decide) rfl rfl l4 c4) q4').trans
       ((q2 (load at_f8 (by img) (by decide) rfl (by decide) rfl lb cb vb) qb').trans
       ((q2 (store at_fc (by img) (by decide) rfl rfl l5 c5) q5').trans
-      (q1 (jumpR (T := 0x11e6) at_100 (by img) (by decide) (by decide))))))))) ?_
+      (q1 (jumpR (T := 0x1d6) at_100 (by img) (by decide) (by decide))))))))) ?_
     unfold fixL; wk) (le_refl _)) (by funext m; simp)
 
 /-- Label 30 to label 50: basic elements, `count × ssz_size` packed bytes. -/
 theorem elemsB {base : Addr} {a : Args} {P : Pub} (W : Bytes → List (Addr × Addr))
     (hW : ∀ m, InLevel a.level (W m)) (cnt : Bytes → Nat) (st : Bytes → Addr)
     (hu : usesElem P.form P.kind P.ssz) (h0 : P.eSsz ≠ 0) (hk : P.eKind ≤ 2) :
-    RunB base a P 0x1172 W (view30 a P cnt st) 0x11cc W
+    RunB base a P 0x162 W (view30 a P cnt st) 0x1bc W
       (fun m => regsOf ((29, ofN ((ofN (cnt m)).toNat * (ofN (u64At m (eAddr P.nodes P.elem + 24))).toNat)) ::
         (5, st m) :: fixL a)) 7 := by
   exact RunB.ofQ (fun e m g => by
@@ -210,7 +210,7 @@ theorem elemsB {base : Addr} {a : Args} {P : Pub} (W : Bytes → List (Addr × A
       (q1 (brF at_e0 (by img) (by decide) rfl rfl
         (by rw [tk_ltu' (u64_lt _ _), hK]; simpa using hk)))).trans
       ((q1 (mulR at_e4 (by img) (by decide) rfl (by decide) rfl rfl)).trans
-      (q1 (jumpR (T := 0x11cc) at_e8 (by img) (by decide) (by decide))))) ?_
+      (q1 (jumpR (T := 0x1bc) at_e8 (by img) (by decide) (by decide))))) ?_
     unfold fixL; wk) (le_refl _)
 
 end Ssz.RISCV64.ssz_value_level

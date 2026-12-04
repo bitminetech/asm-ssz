@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_hash_tree_root.TDefs
 import SszProofs.ARM64.ssz_hash_tree_root.TLeaf.ChildA
 
 /-!
-The child path of `ssz_level_leaf` between its two calls (5684 to 5712): X25 :=
+The child path of `ssz_level_leaf` between its two calls (980 to 1008): X25 :=
 work + 104, the child work's size word := work.size − 104, the arguments of
 `ssz_level_root`.
 -/
@@ -45,7 +45,7 @@ theorem holdsLevel_same {m m' : Bytes} {N : Nat} {l : Level} (h : SameBytes m m'
 /-- The facts at the second BL. -/
 structure MidOut (e : Env) (m : Bytes) (a : LevelLeaf.Args) (t : State) : Prop where
   ctx : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) t
-  pc : t.pc = e.base + BitVec.ofNat 64 5716
+  pc : t.pc = e.base + BitVec.ofNat 64 1012
   x0 : t.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx
   x1 : t.readReg64 (.gpr 1#5) = BitVec.ofNat 64 (leafChildLevelAt a.work)
   x2 : t.readReg64 (.gpr 2#5) = BitVec.ofNat 64 (leafChildWorkAt a.work)
@@ -95,7 +95,7 @@ theorem child_mid (he : LevelLeaf.entry m a) (A : Adm e m a) (hmode : (LevelLeaf
   have wNS : ∀ p, Ssz.Layout.Within a.work sz p → ¬stack e p := fun p hp => notStack A (Or.inr (wW p hp))
   have wbyte : ∀ k, k < sz → Ssz.Layout.Within a.work sz (BitVec.ofNat 64 a.work + BitVec.ofNat 64 k) :=
     fun k hk => within_offset_nat (by omega) hk
-  obtain ⟨f1, s1, c1, r1⟩ := step_addi (ret := e.state.readReg64 (x 30)) co.ctx co.pc (by decide) i5684 (by decide)
+  obtain ⟨f1, s1, c1, r1⟩ := step_addi (ret := e.state.readReg64 (x 30)) co.ctx co.pc (by decide) i980 (by decide)
     (by decide)
   have x25 : f1.readReg64 (.gpr 25#5) = BitVec.ofNat 64 (leafChildWorkAt a.work) := by
     rw [r1.val, co.x24]
@@ -112,7 +112,7 @@ theorem child_mid (he : LevelLeaf.entry m a) (A : Adm e m a) (hmode : (LevelLeaf
     apply (co.ctx.keep _).1
     rw [m0_eq]
     exact enter_canRead _ _ _ _ 1 (A.writePerm _ (wW _ (wbyte i (by omega)))).1
-  obtain ⟨f2, s2, c2, r2⟩ := step_ldr (ret := e.state.readReg64 (x 30)) c1 r1.pc (by decide) i5688 (by decide)
+  obtain ⟨f2, s2, c2, r2⟩ := step_ldr (ret := e.state.readReg64 (x 30)) c1 r1.pc (by decide) i984 (by decide)
     (by decide) canR
   have fword : ∀ i, i < 8 → f.mem.read8 (BitVec.ofNat 64 a.work + BitVec.ofNat 64 i) =
       e.state.mem.read8 (BitVec.ofNat 64 a.work + BitVec.ofNat 64 i) := by
@@ -129,7 +129,7 @@ theorem child_mid (he : LevelLeaf.entry m a) (A : Adm e m a) (hmode : (LevelLeaf
   have v9 : f2.readReg64 (.gpr 9#5) = BitVec.ofNat 64 sz := by
     rw [r2.val, r1.other _ (by decide), co.x22, hA0, r1.mem, read64_congr fword,
       read64_u64At m _ A.memory, wsz0]
-  obtain ⟨f3, s3, c3, r3⟩ := step_subi (ret := e.state.readReg64 (x 30)) c2 r2.pc (by decide) i5692 (by decide)
+  obtain ⟨f3, s3, c3, r3⟩ := step_subi (ret := e.state.readReg64 (x 30)) c2 r2.pc (by decide) i988 (by decide)
     (by decide)
   have v9' : f3.readReg64 (.gpr 9#5) = BitVec.ofNat 64 (leafChildWorkSize sz) := by
     rw [r3.val, v9]
@@ -151,12 +151,12 @@ theorem child_mid (he : LevelLeaf.entry m a) (A : Adm e m a) (hmode : (LevelLeaf
     intro p hp
     rw [ofs, within_nat_iff (by omega)] at hp
     unfold Ssz.Layout.Within at hp ⊢; omega
-  obtain ⟨f4, s4, c4, pc4, m4, g4, _⟩ := step_str (ret := e.state.readReg64 (x 30)) c3 r3.pc (by decide) i5696 canW
+  obtain ⟨f4, s4, c4, pc4, m4, g4, _⟩ := step_str (ret := e.state.readReg64 (x 30)) c3 r3.pc (by decide) i992 canW
     (fun p hp => by rw [x25', hW0] at hp; exact Or.inl (wW p (wIn p hp)))
-  obtain ⟨f5, s5, c5, r5⟩ := step_mov (ret := e.state.readReg64 (x 30)) c4 pc4 (by decide) i5700 (by decide) (by decide)
-  obtain ⟨f6, s6, c6, r6⟩ := step_mov (ret := e.state.readReg64 (x 30)) c5 r5.pc (by decide) i5704 (by decide) (by decide)
-  obtain ⟨f7, s7, c7, r7⟩ := step_mov (ret := e.state.readReg64 (x 30)) c6 r6.pc (by decide) i5708 (by decide) (by decide)
-  obtain ⟨t, s8, c8, r8⟩ := step_mov (ret := e.state.readReg64 (x 30)) c7 r7.pc (by decide) i5712 (by decide) (by decide)
+  obtain ⟨f5, s5, c5, r5⟩ := step_mov (ret := e.state.readReg64 (x 30)) c4 pc4 (by decide) i996 (by decide) (by decide)
+  obtain ⟨f6, s6, c6, r6⟩ := step_mov (ret := e.state.readReg64 (x 30)) c5 r5.pc (by decide) i1000 (by decide) (by decide)
+  obtain ⟨f7, s7, c7, r7⟩ := step_mov (ret := e.state.readReg64 (x 30)) c6 r6.pc (by decide) i1004 (by decide) (by decide)
+  obtain ⟨t, s8, c8, r8⟩ := step_mov (ret := e.state.readReg64 (x 30)) c7 r7.pc (by decide) i1008 (by decide) (by decide)
   have g4' : ∀ j : BitVec 5, j ≠ 9#5 → j ≠ 25#5 → f4.readReg64 (.gpr j) = f.readReg64 (.gpr j) := fun j h9 h25 => by
     rw [g4, r3.other _ h9, r2.other _ h9, r1.other _ h25]
   have tmem : t.mem = f.mem.write64 (BitVec.ofNat 64 a.work + BitVec.ofNat 64 104)

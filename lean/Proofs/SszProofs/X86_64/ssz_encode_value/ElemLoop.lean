@@ -14,22 +14,22 @@ theorem elem_exit {ee c A : Nat} {u : Cpu} (L : LoopE e m a u ee c A c) :
     ∃ tr t, Piece e m a u t tr 2 ∧ Done e m a t (elemPre (D m a) (cw m a) ee A c .empty) := by
   have hb := L.base
   have dsp := h.depth_sub 136 (by decide)
-  have pA : PathOk e m a [(685, i685)] u := by
+  have pA : PathOk e m a [(727, i727)] u := by
     ev_path [hb.live, L.rip, hb.rsp, SP, h.text_of hb.mem, dsp, Ssz.X86_64.ssz_get_generalized_index.cmpMI_step]
     exact h.safe_frame false 40 8 (by decide)
-  obtain ⟨trA, qA⟩ := path_piece _ u l_e685 pA
-  set ua := runPath [(685, i685)] u with hua
+  obtain ⟨trA, qA⟩ := path_piece _ u l_e727 pA
+  set ua := runPath [(727, i727)] u with hua
   have cnt := h.local_read u.mem 40 (by decide)
   rw [L.cnt, Nat.sub_self] at cnt
-  have fa : ua.rip = pcAt e.link 691 ∧ Cc.e.eval ua.flags = true ∧ ua.mem = u.mem ∧
+  have fa : ua.rip = pcAt e.link 733 ∧ Cc.e.eval ua.flags = true ∧ ua.mem = u.mem ∧
       ua.regs = u.regs ∧ ua.flags.df = false ∧ ua.ms = none := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
       ev_path [hua, hb.live, L.rip, hb.rsp, SP, cnt, Ssz.X86_64.ssz_get_generalized_index.cmpMI_step,
         ssz_get_generalized_index.e_sub, df_sub, hb.df]
   have hba : Base e m a ua := ⟨fa.2.2.2.2.2, fa.2.2.2.2.1, by rw [fa.2.2.2.1]; exact hb.rsp,
     by rw [fa.2.2.2.1]; exact hb.rbx, by rw [fa.2.2.2.1]; exact hb.r12, by rw [fa.2.2.2.1]; exact hb.r13,
-    by rw [fa.2.2.1]; exact hb.mem, by rw [fa.2.2.1]; exact hb.kind⟩
-  have pj := h.jcc_base hba 691 .e 0xb5 6 l_e691 878 (by decide) (by rw [ev_offset]; decide) fa.1
+    by rw [fa.2.2.1]; exact hb.mem, by rw [fa.2.2.1]; exact hb.kind, by rw [fa.2.2.1]; exact hb.saved⟩
+  have pj := h.jcc_base hba 733 .e 0xcc 6 l_e733 943 (by decide) (by rw [ev_offset]; decide) fa.1
   rw [fa.2.1, if_pos rfl] at pj
   exact ⟨_, _, qA.append pj, ⟨hba.rip _, rfl, by show Out m a ua.mem _; rw [fa.2.2.1]; exact L.out⟩⟩
 

@@ -17,7 +17,7 @@ How the pinned Sail model executes the linked Linux RV64GC asm-ssz image.
 - ISA semantics and hardware correspondence: trusted at the pinned Sail revision for the used scalar instructions.
 - Added dispatcher cases: each is the pinned `execute` case, checked by an `example` in `Sail.lean`. Every successful asm-crypto retirement is the same retirement under the extended dispatcher (`retireSsz_of_retireScalar`).
 - Board profile: machine mode, compressed instructions, bare translation and disabled PMP, as asm-crypto's `ScalarBoard`. Correspondence to a Linux process is trusted.
-- Load mapping: `ssz_encode_value` at `base` and `crypto_sha256` at `base + 0x2480`. The loader placing these bytes is a caller premise (`Ssz.RISCV64.Loaded`).
+- Load mapping: `ssz_hash_pair` at `base` and `crypto_sha256` at `base + 0x24c0`, after the zero table and 8 padding bytes. The loader placing these bytes is a caller premise (`Ssz.RISCV64.Loaded`).
 - Linked bytes: the [artifact check](../../tests/runner/check_riscv64_ssz_artifacts.py) compares the Lean image with the runner, the bench and a fresh `ld.lld` link, checks the object tables, resolves every relocation and checks the zero table.
 - Listing: the generated [Sail decode certificates](../../lean/Models/SszModels/RISCV64/Decode) prove that Sail decodes every listed offset to its listed instruction and that the listed offsets are all instruction starts.
 - Extraction tools: the Python ELF reader, listing and relocation walk in the [generator](../../tests/runner/generate_riscv64_ssz_image.py) are trusted. The decode certificates recheck the listing.
@@ -30,3 +30,6 @@ How the pinned Sail model executes the linked Linux RV64GC asm-ssz image.
 - Admissible `pc`, `argRegs`, `argFit`, `spAligned`, `raEven`: pc at the function, arguments in a0 onward, sp 16-byte aligned, an even return address: the LP64D caller.
 - Admissible `stackRAM`, `stackApart`, `dataApart`: the stack bound below sp in RAM and apart from the image and the arguments, the writable bytes apart from the image: the caller's memory preparation.
 - Admissible `stackPerm`, `readPerm`, `writePerm`: authority on the stack, readable and writable bytes: the caller and the OS mapping.
+- No byte of an argument, of the stack or of the image has an address of 2^56 or more: the OS, trusted. Linux places user memory below 2^56 (Sv57).
+- Each contract entry states the part of the user address limit that it uses as an end bound of an argument, below 2^64 or at most 2^56: it follows from the limit.
+- Argument pointers carry no tag bits: the caller, trusted.

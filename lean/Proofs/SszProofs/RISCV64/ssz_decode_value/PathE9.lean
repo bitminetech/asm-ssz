@@ -32,7 +32,7 @@ include g
 theorem Good.alignedE (hw : writes C.m C.a = true) :
     ((sl C).form ≠ formPlace → (sl C).p % 8 = 0) ∧
       ((sl C).form = formPlace → (nd C).sszSize = 0 → (sl C).p % 8 = 0 ∧ next C.m C.a % 8 = 0) := by
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hal, -⟩ := g.ent
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, hal, -, -⟩ := g.ent
   have h := (writeAligned_iff C.m C.a).mp hal hw
   rw [(Good.nodeOfEqE g)] at h
   exact h
@@ -99,7 +99,7 @@ omit g in
 /-- Finding E1 is now an entry conjunct (`slot.b ≤ slot.p` in place, variable size). -/
 theorem placeBase_of : PlaceBase := by
   intro C g hp hs _
-  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, hpn, -, -, -, -, -, -, -, -, -, -, hbp, -⟩ := g.ent
+  obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, hpn, -, -, -, -, -, -, -, hbp, -⟩ := g.ent
   have e : ((D C.m C.a).node? (nodeIndex C.m C.a)).getD default = nd C := Good.nodeOfEqE g
   have e' : nodeOf C.m C.a = nd C := Good.nodeOfEqE g
   have h1 := hpn hp (by rw [e]; exact hs)

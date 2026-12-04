@@ -63,28 +63,28 @@ theorem xor_or4 (w0 w1 w2 w3 r0 r1 r2 r3 : Addr) :
   simp only [BitVec.or_eq_zero_iff, BitVec.xor_eq_zero_iff, and_assoc]
 
 def cmpAcc (base : Addr) (S root valid : Nat) : List Access :=
-  [.fetch (base + BitVec.ofNat 64 0x1b4e) 4] ++
-  [.fetch (base + BitVec.ofNat 64 0x1bfc) 2, .read (fr S 88) .double] ++
-  [.fetch (base + BitVec.ofNat 64 0x1bfe) 4, .read (BitVec.ofNat 64 root + 0x0) .double] ++
-  [.fetch (base + BitVec.ofNat 64 0x1c02) 4] ++
-  [.fetch (base + BitVec.ofNat 64 0x1c06) 2, .read (fr S 96) .double] ++
-  [.fetch (base + BitVec.ofNat 64 0x1c08) 4, .read (BitVec.ofNat 64 root + 0x8) .double] ++
-  [.fetch (base + BitVec.ofNat 64 0x1c0c) 4] ++ [.fetch (base + BitVec.ofNat 64 0x1c10) 4] ++
-  [.fetch (base + BitVec.ofNat 64 0x1c14) 2, .read (fr S 104) .double] ++
-  [.fetch (base + BitVec.ofNat 64 0x1c16) 4, .read (BitVec.ofNat 64 root + 0x10) .double] ++
-  [.fetch (base + BitVec.ofNat 64 0x1c1a) 4] ++ [.fetch (base + BitVec.ofNat 64 0x1c1e) 4] ++
-  [.fetch (base + BitVec.ofNat 64 0x1c22) 2, .read (fr S 112) .double] ++
-  [.fetch (base + BitVec.ofNat 64 0x1c24) 4, .read (BitVec.ofNat 64 root + 0x18) .double] ++
-  [.fetch (base + BitVec.ofNat 64 0x1c28) 4] ++ [.fetch (base + BitVec.ofNat 64 0x1c2c) 4] ++
-  [.fetch (base + BitVec.ofNat 64 0x1c30) 4] ++
-  [.fetch (base + BitVec.ofNat 64 0x1c34) 4, .write (BitVec.ofNat 64 valid + 0x0) .double]
+  [.fetch (base + BitVec.ofNat 64 0xb3e) 4] ++
+  [.fetch (base + BitVec.ofNat 64 0xbec) 2, .read (fr S 88) .double] ++
+  [.fetch (base + BitVec.ofNat 64 0xbee) 4, .read (BitVec.ofNat 64 root + 0x0) .double] ++
+  [.fetch (base + BitVec.ofNat 64 0xbf2) 4] ++
+  [.fetch (base + BitVec.ofNat 64 0xbf6) 2, .read (fr S 96) .double] ++
+  [.fetch (base + BitVec.ofNat 64 0xbf8) 4, .read (BitVec.ofNat 64 root + 0x8) .double] ++
+  [.fetch (base + BitVec.ofNat 64 0xbfc) 4] ++ [.fetch (base + BitVec.ofNat 64 0xc00) 4] ++
+  [.fetch (base + BitVec.ofNat 64 0xc04) 2, .read (fr S 104) .double] ++
+  [.fetch (base + BitVec.ofNat 64 0xc06) 4, .read (BitVec.ofNat 64 root + 0x10) .double] ++
+  [.fetch (base + BitVec.ofNat 64 0xc0a) 4] ++ [.fetch (base + BitVec.ofNat 64 0xc0e) 4] ++
+  [.fetch (base + BitVec.ofNat 64 0xc12) 2, .read (fr S 112) .double] ++
+  [.fetch (base + BitVec.ofNat 64 0xc14) 4, .read (BitVec.ofNat 64 root + 0x18) .double] ++
+  [.fetch (base + BitVec.ofNat 64 0xc18) 4] ++ [.fetch (base + BitVec.ofNat 64 0xc1c) 4] ++
+  [.fetch (base + BitVec.ofNat 64 0xc20) 4] ++
+  [.fetch (base + BitVec.ofNat 64 0xc24) 4, .write (BitVec.ofNat 64 valid + 0x0) .double]
 
 set_option maxHeartbeats 8000000 in
 /-- From the loop head at the last level to the return. -/
 theorem compare {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m a) {c : CPU}
     (h : Head e m a (branchCount m a.branch) c) (auth : Auth e.cpu.mem c.mem) :
     ∃ f, Done e.base c f (cmpAcc e.base (e.cpu.reg 2).toNat a.root a.valid ++
-        exitAcc e.base (e.cpu.reg 2) 0x1c38 true) (1 + 17 + 15) [] ∧ Fin e f f ∧
+        exitAcc e.base (e.cpu.reg 2) 0xc28 true) (1 + 17 + 15) [] ∧ Fin e f f ∧
       f.reg 10 = BitVec.ofNat 64 0 ∧
       u64At (fun p => f.mem.read8 p) a.valid =
         (if nodeVal m a (branchCount m a.branch) = rootAt m a.root then 1 else 0) ∧
@@ -100,7 +100,7 @@ theorem compare {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e 
   have rA := F.rA
   have vF := F.vF
   have hc : branchCount m a.branch < 2 ^ 64 := u64At_lt m _
-  obtain ⟨t0, g0, p0, r0, m0⟩ := Ops2.br_t (N := 0x1b4e) (M := 0x1bfc) 0 placed auth h.pc (by omega) (by decide)
+  obtain ⟨t0, g0, p0, r0, m0⟩ := Ops2.br_t (N := 0xb3e) (M := 0xbec) 0 placed auth h.pc (by omega) (by decide)
     Listed.at_7e (by decide) (by simp only [Branch.taken]; rw [h.s6, h.s2]; simp [BitVec.ult])
   -- the eight loads and the folds
   have rootR : ∀ jj : Addr, jj.toNat ≤ 24 → jj.toNat % 8 = 0 → (BitVec.ofNat 64 a.root + jj).toNat % 8 = 0 ∧
@@ -119,7 +119,7 @@ theorem compare {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e 
   have rt0 : t0.reg 20 = BitVec.ofNat 64 a.root := by rw [r0, h.s4]
   have l0 : ∀ j : Addr, BitVec.ofNat 64 a.root + j = BitVec.ofNat 64 a.root + BitVec.ofNat 64 j.toNat := by
     intro j; rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  obtain ⟨t1, g1, p1, r1, m1⟩ := Ssz.RISCV64.Ops.ld (N := 0x1bfc) (k := 2) 0 placed g0.auth p0 (by omega)
+  obtain ⟨t1, g1, p1, r1, m1⟩ := Ssz.RISCV64.Ops.ld (N := 0xbec) (k := 2) 0 placed g0.auth p0 (by omega)
     (by decide) Listed.at_12c (by rw [sp0, fr_lit88 b224 spN]; exact (frRd 88 (by omega) rfl).1)
     (by rw [sp0, fr_lit88 b224 spN]; exact (frRd 88 (by omega) rfl).2)
   rw [sp0, fr_lit88 b224 spN] at g1 r1
@@ -130,78 +130,78 @@ theorem compare {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e 
   have K1 := kp _ _ _ _ r1 (dd 5 (by simp))
   have rl : ∀ k : Nat, BitVec.ofNat 64 a.root + BitVec.ofNat 64 k = BitVec.ofNat 64 (a.root + k) :=
     fun k => (BitVec.ofNat_add _ _).symm
-  obtain ⟨t2, g2, p2, r2, m2⟩ := Ssz.RISCV64.Ops.ld (N := 0x1bfe) (k := 4) 0 placed g1.auth p1 (by omega)
+  obtain ⟨t2, g2, p2, r2, m2⟩ := Ssz.RISCV64.Ops.ld (N := 0xbee) (k := 4) 0 placed g1.auth p1 (by omega)
     (by decide) Listed.at_12e (by rw [K1.2.1, rt0]; exact (rootR 0x0 (by decide) (by decide)).1)
     (by rw [K1.2.1, rt0]; exact (rootR 0x0 (by decide) (by decide)).2)
   rw [K1.2.1, rt0] at g2 r2
   have K2 := kp _ _ _ _ r2 (dd 6 (by simp))
-  obtain ⟨t3, g3, p3, r3, m3⟩ := Ops2.xor (N := 0x1c02) (k := 4) 0 placed g2.auth p2 (by omega) (by decide)
+  obtain ⟨t3, g3, p3, r3, m3⟩ := Ops2.xor (N := 0xbf2) (k := 4) 0 placed g2.auth p2 (by omega) (by decide)
     Listed.at_132
   have K3 := kp _ _ _ _ r3 (dd 5 (by simp))
-  obtain ⟨t4, g4, p4, r4, m4⟩ := Ssz.RISCV64.Ops.ld (N := 0x1c06) (k := 2) 0 placed g3.auth p3 (by omega)
+  obtain ⟨t4, g4, p4, r4, m4⟩ := Ssz.RISCV64.Ops.ld (N := 0xbf6) (k := 2) 0 placed g3.auth p3 (by omega)
     (by decide) Listed.at_136
     (by rw [K3.1, K2.1, K1.1, sp0, fr_lit96 b224 spN]; exact (frRd 96 (by omega) rfl).1)
     (by rw [K3.1, K2.1, K1.1, sp0, fr_lit96 b224 spN]; exact (frRd 96 (by omega) rfl).2)
   rw [K3.1, K2.1, K1.1, sp0, fr_lit96 b224 spN] at g4 r4
   have K4 := kp _ _ _ _ r4 (dd 6 (by simp))
   have R4 : t4.reg 20 = BitVec.ofNat 64 a.root := by rw [K4.2.1, K3.2.1, K2.2.1, K1.2.1, rt0]
-  obtain ⟨t5, g5, p5, r5, m5⟩ := Ssz.RISCV64.Ops.ld (N := 0x1c08) (k := 4) 0 placed g4.auth p4 (by omega)
+  obtain ⟨t5, g5, p5, r5, m5⟩ := Ssz.RISCV64.Ops.ld (N := 0xbf8) (k := 4) 0 placed g4.auth p4 (by omega)
     (by decide) Listed.at_138 (by rw [R4]; exact (rootR 0x8 (by decide) (by decide)).1)
     (by rw [R4]; exact (rootR 0x8 (by decide) (by decide)).2)
   rw [R4] at g5 r5
   have K5 := kp _ _ _ _ r5 (dd 7 (by simp))
-  obtain ⟨t6, g6, p6, r6, m6⟩ := Ops2.xor (N := 0x1c0c) (k := 4) 0 placed g5.auth p5 (by omega) (by decide)
+  obtain ⟨t6, g6, p6, r6, m6⟩ := Ops2.xor (N := 0xbfc) (k := 4) 0 placed g5.auth p5 (by omega) (by decide)
     Listed.at_13c
   have K6 := kp _ _ _ _ r6 (dd 6 (by simp))
-  obtain ⟨t7, g7, p7, r7, m7⟩ := Ops2.or (N := 0x1c10) (k := 4) 0 placed g6.auth p6 (by omega) (by decide)
+  obtain ⟨t7, g7, p7, r7, m7⟩ := Ops2.or (N := 0xc00) (k := 4) 0 placed g6.auth p6 (by omega) (by decide)
     Listed.at_140
   have K7 := kp _ _ _ _ r7 (dd 5 (by simp))
   have S7 : t7.reg 2 = fr (e.cpu.reg 2).toNat 0 := by rw [K7.1, K6.1, K5.1, K4.1, K3.1, K2.1, K1.1, sp0]
-  obtain ⟨t8, g8, p8, r8, m8⟩ := Ssz.RISCV64.Ops.ld (N := 0x1c14) (k := 2) 0 placed g7.auth p7 (by omega)
+  obtain ⟨t8, g8, p8, r8, m8⟩ := Ssz.RISCV64.Ops.ld (N := 0xc04) (k := 2) 0 placed g7.auth p7 (by omega)
     (by decide) Listed.at_144
     (by rw [S7, fr_lit104 b224 spN]; exact (frRd 104 (by omega) rfl).1)
     (by rw [S7, fr_lit104 b224 spN]; exact (frRd 104 (by omega) rfl).2)
   rw [S7, fr_lit104 b224 spN] at g8 r8
   have K8 := kp _ _ _ _ r8 (dd 6 (by simp))
   have R8 : t8.reg 20 = BitVec.ofNat 64 a.root := by rw [K8.2.1, K7.2.1, K6.2.1, K5.2.1, R4]
-  obtain ⟨t9, g9, p9, r9, m9⟩ := Ssz.RISCV64.Ops.ld (N := 0x1c16) (k := 4) 0 placed g8.auth p8 (by omega)
+  obtain ⟨t9, g9, p9, r9, m9⟩ := Ssz.RISCV64.Ops.ld (N := 0xc06) (k := 4) 0 placed g8.auth p8 (by omega)
     (by decide) Listed.at_146 (by rw [R8]; exact (rootR 0x10 (by decide) (by decide)).1)
     (by rw [R8]; exact (rootR 0x10 (by decide) (by decide)).2)
   rw [R8] at g9 r9
   have K9 := kp _ _ _ _ r9 (dd 7 (by simp))
-  obtain ⟨t10, g10, p10, r10, m10⟩ := Ops2.xor (N := 0x1c1a) (k := 4) 0 placed g9.auth p9 (by omega) (by decide)
+  obtain ⟨t10, g10, p10, r10, m10⟩ := Ops2.xor (N := 0xc0a) (k := 4) 0 placed g9.auth p9 (by omega) (by decide)
     Listed.at_14a
   have K10 := kp _ _ _ _ r10 (dd 6 (by simp))
-  obtain ⟨t11, g11, p11, r11, m11⟩ := Ops2.or (N := 0x1c1e) (k := 4) 0 placed g10.auth p10 (by omega) (by decide)
+  obtain ⟨t11, g11, p11, r11, m11⟩ := Ops2.or (N := 0xc0e) (k := 4) 0 placed g10.auth p10 (by omega) (by decide)
     Listed.at_14e
   have K11 := kp _ _ _ _ r11 (dd 5 (by simp))
   have S11 : t11.reg 2 = fr (e.cpu.reg 2).toNat 0 := by rw [K11.1, K10.1, K9.1, K8.1, S7]
-  obtain ⟨t12, g12, p12, r12, m12⟩ := Ssz.RISCV64.Ops.ld (N := 0x1c22) (k := 2) 0 placed g11.auth p11 (by omega)
+  obtain ⟨t12, g12, p12, r12, m12⟩ := Ssz.RISCV64.Ops.ld (N := 0xc12) (k := 2) 0 placed g11.auth p11 (by omega)
     (by decide) Listed.at_152
     (by rw [S11, fr_lit112 b224 spN]; exact (frRd 112 (by omega) rfl).1)
     (by rw [S11, fr_lit112 b224 spN]; exact (frRd 112 (by omega) rfl).2)
   rw [S11, fr_lit112 b224 spN] at g12 r12
   have K12 := kp _ _ _ _ r12 (dd 6 (by simp))
   have R12 : t12.reg 20 = BitVec.ofNat 64 a.root := by rw [K12.2.1, K11.2.1, K10.2.1, K9.2.1, R8]
-  obtain ⟨t13, g13, p13, r13, m13⟩ := Ssz.RISCV64.Ops.ld (N := 0x1c24) (k := 4) 0 placed g12.auth p12 (by omega)
+  obtain ⟨t13, g13, p13, r13, m13⟩ := Ssz.RISCV64.Ops.ld (N := 0xc14) (k := 4) 0 placed g12.auth p12 (by omega)
     (by decide) Listed.at_154 (by rw [R12]; exact (rootR 0x18 (by decide) (by decide)).1)
     (by rw [R12]; exact (rootR 0x18 (by decide) (by decide)).2)
   rw [R12] at g13 r13
   have K13 := kp _ _ _ _ r13 (dd 7 (by simp))
-  obtain ⟨t14, g14, p14, r14, m14⟩ := Ops2.xor (N := 0x1c28) (k := 4) 0 placed g13.auth p13 (by omega) (by decide)
+  obtain ⟨t14, g14, p14, r14, m14⟩ := Ops2.xor (N := 0xc18) (k := 4) 0 placed g13.auth p13 (by omega) (by decide)
     Listed.at_158
   have K14 := kp _ _ _ _ r14 (dd 6 (by simp))
-  obtain ⟨t15, g15, p15, r15, m15⟩ := Ops2.or (N := 0x1c2c) (k := 4) 0 placed g14.auth p14 (by omega) (by decide)
+  obtain ⟨t15, g15, p15, r15, m15⟩ := Ops2.or (N := 0xc1c) (k := 4) 0 placed g14.auth p14 (by omega) (by decide)
     Listed.at_15c
   have K15 := kp _ _ _ _ r15 (dd 5 (by simp))
-  obtain ⟨t16, g16, p16, r16, m16⟩ := Ops2.sltiu (N := 0x1c30) 0 placed g15.auth p15 (by omega) (by decide)
+  obtain ⟨t16, g16, p16, r16, m16⟩ := Ops2.sltiu (N := 0xc20) 0 placed g15.auth p15 (by omega) (by decide)
     Listed.at_160
   have K16 := kp _ _ _ _ r16 (dd 5 (by simp))
   have V16 : t16.reg 21 = BitVec.ofNat 64 a.valid := by
     rw [K16.2.2, K15.2.2, K14.2.2, K13.2.2, K12.2.2, K11.2.2, K10.2.2, K9.2.2, K8.2.2, K7.2.2, K6.2.2, K5.2.2,
       K4.2.2, K3.2.2, K2.2.2, K1.2.2, r0, h.s5]
   have vN : (BitVec.ofNat 64 a.valid).toNat = a.valid := toNat_ofNat_of (by omega)
-  obtain ⟨t17, g17, p17, r17, m17⟩ := Ssz.RISCV64.Ops.sd (N := 0x1c34) (k := 4) 0 placed g16.auth p16 (by omega)
+  obtain ⟨t17, g17, p17, r17, m17⟩ := Ssz.RISCV64.Ops.sd (N := 0xc24) (k := 4) 0 placed g16.auth p16 (by omega)
     (by decide) Listed.at_164 (by rw [V16, add0, vN]; exact F.vA)
     (by
       rw [V16, add0]
@@ -283,7 +283,7 @@ theorem compare {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e 
     · exact h.slots k hk
     · apply Ssz.RISCV64.Bytes.read8_write64_outside
       unfold slot; bv_omega
-  obtain ⟨f, gf, fin, f10⟩ := exitAt (N := 0x1c38) (code := 0) (jump := true) (rel := 0xc) ent adm
+  obtain ⟨f, gf, fin, f10⟩ := exitAt (N := 0xc28) (code := 0) (jump := true) (rel := 0xc) ent adm
     ⟨g17.auth, sp17, slots17, by rw [r17, kall 8 (by decide) (by decide) (by decide), h.r8],
       by rw [r17, kall 27 (by decide) (by decide) (by decide), h.r27]⟩
     (pcN p17 (by decide)) (by omega) (by decide) Listed.at_168 (by decide) (fun _ => Listed.at_16a) (by decide)

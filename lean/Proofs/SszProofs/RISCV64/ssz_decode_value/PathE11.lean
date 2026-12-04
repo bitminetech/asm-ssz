@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_decode_value.PathE10
 
-/-! Group E, fixed-size elements after the checks (0x9e2 → 0xa0e): `WRITE_PARTREF (next,
+/-! Group E, fixed-size elements after the checks (0x166e → 0x169a): `WRITE_PARTREF (next,
 count)`, `cursor.next := next + ROUND8 (mem_size × count)`. The rest is the continuation
 `E52` (loop 52 with its calls). -/
 
@@ -50,15 +50,15 @@ def st52 (C : Call) : DState :=
   { (stA C).store (partRefWrite (rA C) (stA C).next (bA C) (cnt C)) with
     next := (stA C).next + roundUp8 ((en C).memSize * cnt C) }
 
-/-- The view at loop 52 (0xa0e): s9 the count, s10 the first entry. -/
+/-- The view at loop 52 (0x169a): s9 the count, s10 the first entry. -/
 def V52 (C : Call) : Regs := MerkleRec.regsOf (keep C ++
   [(18, ofN C.a.node), (20, ofN (rA C)), (21, ofN (bA C)), (22, ofN (nd C).kind), (23, ofN (scope C.m C.a)),
     (24, ofN (eAddr C)), (25, ofN (cnt C)), (26, ofN (stA C).next)])
 
-/-- **Loop 52** (0xa0e): the fixed-size entries, one call each. -/
+/-- **Loop 52** (0x169a): the fixed-size entries, one call each. -/
 def E52 (C : Call) : Prop :=
   (en C).sszSize ≠ 0 → scope C.m C.a ≠ 0 → scope C.m C.a % (en C).sszSize = 0 → cnt C ≤ (nd C).length →
-    OutcomeP C 0xa0e (V52 C) (fun mem => Frm C mem ∧ Cur C (st52 C) mem) (fixV C) (kL C - 200)
+    OutcomeP C 0x169a (V52 C) (fun mem => Frm C mem ∧ Cur C (st52 C) mem) (fixV C) (kL C - 200)
 
 section
 variable {C : Call} (g : Good C)
@@ -115,10 +115,10 @@ theorem prApart (hP : PartW C) (n : Nat) :
     rwa [Nat.add_sub_cancel' hin.1] at this
   · rw [if_neg hin] at hx; cases hx
 
-/-- 0x9e2 → 0xa0e. -/
+/-- 0x166e → 0x169a. -/
 theorem fixPre (h30 : Is30 C) (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList) (hP : PartW C)
     (hes : (en C).sszSize ≠ 0) (hlim : cnt C ≤ (nd C).length) :
-    RunC C 0x9e2 (VF C) (ME C) 0xa0e (V52 C) (fun mem => Frm C mem ∧ Cur C (st52 C) mem) 12 := by
+    RunC C 0x166e (VF C) (ME C) 0x169a (V52 C) (fun mem => Frm C mem ∧ Cur C (st52 C) mem) 12 := by
   have sp := span_ge
   have hM : ∀ mem, ME C mem → Frm C mem := fun _ h => h.1
   have scl := Good.scopeLtE g h30
@@ -130,28 +130,28 @@ theorem fixPre (h30 : Is30 C) (hs : (nd C).kind = kindVector ∨ (nd C).kind = k
   have msl : (en C).memSize < 2 ^ 64 := by rw [← ms]; exact MerkleRec.u64_lt _ _
   obtain ⟨mw1, mw2⟩ := mw
   have mw1' : (en C).memSize * cnt C + 7 < 2 ^ 64 := mw1
-  -- the tail from 0x9fa, after the `PartRef`
+  -- the tail from 0x1686, after the `PartRef`
   have T : ∀ R : Regs, (∀ x v, V52 C x = some v → R x = some v) → R 24 = some (ofN (eAddr C)) →
       R 25 = some (ofN (cnt C)) → R 26 = some (ofN (stA C).next) → R 19 = some (cur C) →
-      RunC C 0x9fa R (fun mem => Frm C mem ∧ Cur C ((stA C).store (partRefWrite (rA C) (stA C).next (bA C) (cnt C))) mem)
-        0xa0e (V52 C) (fun mem => Frm C mem ∧ Cur C (st52 C) mem) 6 := by
+      RunC C 0x1686 R (fun mem => Frm C mem ∧ Cur C ((stA C).store (partRefWrite (rA C) (stA C).next (bA C) (cnt C))) mem)
+        0x169a (V52 C) (fun mem => Frm C mem ∧ Cur C (st52 C) mem) 6 := by
     intro R hR r24 r25 r26 r19
     have S1 := ldNode g (R := R) (M := fun mem => Frm C mem ∧ Cur C ((stA C).store (partRefWrite (rA C) (stA C).next
-      (bA C) (cnt C))) mem) (j := (nd C).element) (k := 32) at_4fa (by omega) (by decide) (by decide) hel r24 rfl
+      (bA C) (cnt C))) mem) (j := (nd C).element) (k := 32) at_506 (by omega) (by decide) (by decide) hel r24 rfl
       (by decide) (by decide) (fun _ h => h.1)
-    have S2 := RunC.snoc S1 (RunC.f1 (ssz_encode_value.E.mul (val := ofN ((en C).memSize * cnt C)) at_4fe (by omega)
+    have S2 := RunC.snoc S1 (RunC.f1 (ssz_encode_value.E.mul (val := ofN ((en C).memSize * cnt C)) at_50a (by omega)
       (by decide) (by decide) rfl (by rw [Function.update_of_ne (by decide)]; exact r25)
       (by rw [ms, toNat_ofN_small msl, toNat_ofN_small cl])))
-    have S3 := RunC.snoc S2 (RunC.f1 (ssz_encode_value.E.addi (val := ofN ((en C).memSize * cnt C) + 0x7) at_502
+    have S3 := RunC.snoc S2 (RunC.f1 (ssz_encode_value.E.addi (val := ofN ((en C).memSize * cnt C) + 0x7) at_50e
       (by omega) (by decide) (by decide) rfl rfl))
-    have S4 := RunC.snoc S3 (RunC.f1 (ssz_encode_value.E.andi (val := ofN (roundUp8 ((en C).memSize * cnt C))) at_504
+    have S4 := RunC.snoc S3 (RunC.f1 (ssz_encode_value.E.andi (val := ofN (roundUp8 ((en C).memSize * cnt C))) at_510
       (by omega) (by decide) (by decide) rfl (round8 mw1')))
     have S5 := RunC.snoc S4 (RunC.f1 (ssz_encode_value.E.add
-      (val := ofN ((stA C).next + roundUp8 ((en C).memSize * cnt C))) at_508 (by omega) (by decide) (by decide) rfl
+      (val := ofN ((stA C).next + roundUp8 ((en C).memSize * cnt C))) at_514 (by omega) (by decide) (by decide) rfl
       (by rw [Function.update_of_ne (by decide), Function.update_of_ne (by decide), Function.update_of_ne (by decide),
         Function.update_of_ne (by decide)]; exact r26)
       (by rw [← BitVec.ofNat_add, Nat.add_comm])))
-    have S6 := RunC.snoc S5 (RunC.f2 (ssz_encode_value.E.sd (M' := fun mem => Frm C mem ∧ Cur C (st52 C) mem) at_50a
+    have S6 := RunC.snoc S5 (RunC.f2 (ssz_encode_value.E.sd (M' := fun mem => Frm C mem ∧ Cur C (st52 C) mem) at_516
       (by omega) (by decide) (by simp only [Function.update_of_ne (show (19 : Reg) ≠ 7 by decide)]; exact r19) rfl (g.curAl (k := 8) (by decide) (by decide)) (g.curWr (k := 8) (by decide))
       (fun mem h => nextSt g h.1 h.2 (prApart g hP (cnt C)) _))
       (by have := g.qCur (k := 8) (by decide) true; simpa using this))
@@ -161,9 +161,9 @@ theorem fixPre (h30 : Is30 C) (hs : (nd C).kind = kindVector ∨ (nd C).kind = k
     · subst e; have h7 : V52 C 7 = none := rfl; rw [h7] at hx; cases hx
     · simp only [Function.update_of_ne e]
       exact hR x v hx
-  have S1 := ldCur g (R := VF C) (M := ME C) (k := 8) (val := ofN (stA C).next) at_4e2 (by omega) (by decide)
+  have S1 := ldCur g (R := VF C) (M := ME C) (k := 8) (val := ofN (stA C).next) at_4ee (by omega) (by decide)
     (by decide) rfl rfl (by decide) (by decide) (fun mem h => h.2.next)
-  have S2 := RunC.snoc S1 (ldCtx g (k := 16) at_4e6 (by omega) (by decide) (by decide) rfl rfl (by decide)
+  have S2 := RunC.snoc S1 (ldCtx g (k := 16) at_4f2 (by omega) (by decide) (by decide) rfl rfl (by decide)
     (by decide) hM)
   have cw : u64At C.m (C.a.ctx + 16) = ctxWrite C.m C.a.ctx := ctxWrite_eq C
   have cwl : ctxWrite C.m C.a.ctx < 2 ^ 64 := by rw [← cw]; exact MerkleRec.u64_lt _ _
@@ -172,7 +172,7 @@ theorem fixPre (h30 : Is30 C) (hs : (nd C).kind = kindVector ∨ (nd C).kind = k
       cases e : writes C.m C.a
       · rfl
       · rw [g.writes_iff, h0] at e; exact absurd e (by decide)
-    have S3 := RunC.snoc S2 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x9fa) (vy := ofN 0) at_4ea (by omega)
+    have S3 := RunC.snoc S2 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x1686) (vy := ofN 0) at_4f6 (by omega)
       (by decide) rfl rfl (by rw [cw, tk_eq cwl (by decide)] <;> first | omega | simpa using h0) (by decide))))
     have S3' := S3.mono (fun _ _ h => h) (fun _ h => h) (fun _ _ h => h)
       (M0 := fun mem => Frm C mem ∧ Cur C ((stA C).store (partRefWrite (rA C) (stA C).next (bA C) (cnt C))) mem)
@@ -180,17 +180,17 @@ theorem fixPre (h30 : Is30 C) (hs : (nd C).kind = kindVector ∨ (nd C).kind = k
     exact (S3'.trans (T _ (by unfold V52 keep; wkr) rfl rfl rfl rfl)).le (by omega)
   · have hw : writes C.m C.a = true := g.writes_iff.mpr h1
     obtain ⟨r8, hr, hreg, hbc, hc⟩ := hP hw
-    have S3 := RunC.snoc S2 (RunC.zero (RunC.f1 (ssz_encode_value.E.brF (vy := ofN 0) at_4ea (by omega)
+    have S3 := RunC.snoc S2 (RunC.zero (RunC.f1 (ssz_encode_value.E.brF (vy := ofN 0) at_4f6 (by omega)
       (by decide) rfl rfl (by rw [cw, tk_eq cwl (by decide)] <;> first | omega | simp [h1]))))
-    have S4 := RunC.snoc S3 (RunC.f1 (ssz_encode_value.E.sub at_4ee (by omega) (by decide) (by decide) rfl rfl rfl))
+    have S4 := RunC.snoc S3 (RunC.f1 (ssz_encode_value.E.sub at_4fa (by omega) (by decide) (by decide) rfl rfl rfl))
     obtain ⟨a0, w0, q0⟩ := prAcc g hw r8 hr hreg (j := 0) (by decide) (by decide)
     obtain ⟨a8, w8, q8⟩ := prAcc g hw r8 hr hreg (j := 8) (by decide) (by decide)
     have S5 := RunC.snoc S4 (RunC.f2 (ssz_encode_value.E.sd
       (M' := fun mem => ∃ mem0, ME C mem0 ∧ mem = mem0.write64 (ofN (rA C) + 0x0) (ofN (stA C).next - ofN (bA C)))
-      at_4f2 (by omega) (by decide) rfl rfl a0 w0 (fun mem h => ⟨mem, h, rfl⟩)) q0)
+      at_4fe (by omega) (by decide) rfl rfl a0 w0 (fun mem h => ⟨mem, h, rfl⟩)) q0)
     have S6 := RunC.snoc S5 (RunC.f2 (ssz_encode_value.E.sd
       (M' := fun mem => Frm C mem ∧ Cur C ((stA C).store (partRefWrite (rA C) (stA C).next (bA C) (cnt C))) mem)
-      at_4f6 (by omega) (by decide) rfl rfl a8 w8 (fun mem h => by
+      at_502 (by omega) (by decide) rfl rfl a8 w8 (fun mem h => by
         obtain ⟨mem0, ⟨F, cu⟩, rfl⟩ := h
         exact prStore g F cu hw hr hreg hbc hc cl)) q8)
     exact (S6.trans (T _ (by unfold V52 keep; wkr) rfl rfl rfl rfl)).le (by omega)

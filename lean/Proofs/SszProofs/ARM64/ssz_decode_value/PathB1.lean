@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_decode_value.LeafA3
 
 /-!
-Group (b), tools: the `WRITE_PARTREF` macro from `Core` (2004 for a `ByteList`, 2200 for a
+Group (b), tools: the `WRITE_PARTREF` macro from `Core` (5708 for a `ByteList`, 5908 for a
 `BitList`), the byte facts of 8-byte stores, `ROUND8`, and `holds_snoc` (the stores of a walk
 state after one more store).
 
@@ -83,15 +83,15 @@ theorem pr_get (o c j : Nat) (hj : j < 16) :
 
 /-- The five words of `WRITE_PARTREF` at `c`: part address X`rc`, count X`rn`. -/
 structure PartRefCode (c : Nat) (rc rn : BitVec 5) : Prop where
-  plain : 1504 ≤ c ∧ c + 20 ≤ 3540 ∧ c % 4 = 0
+  plain : 5200 ≤ c ∧ c + 20 ≤ 7248 ∧ c % 4 = 0
   w0 : instrAt c = some (.ldr .W64 .X64 false (.gpr 16#5) (.Offset (.gpr 19#5) 16#64))
   w1 : instrAt (c + 4) = some (.cbz .W64 false (.gpr 16#5) 16#64)
   w2 : instrAt (c + 8) = some (.addSubShift .W64 .SUB (.gpr 16#5) (.gpr rc) (.gpr 23#5) .LSL 0)
   w3 : instrAt (c + 12) = some (.str .X64 (.gpr 16#5) (.Offset (.gpr 22#5) 0#64))
   w4 : instrAt (c + 16) = some (.str .X64 (.gpr rn) (.Offset (.gpr 22#5) 8#64))
 
-theorem partRef2004 : PartRefCode 2004 26#5 25#5 := ⟨by decide, i2004, i2008, i2012, i2016, i2020⟩
-theorem partRef2200 : PartRefCode 2200 28#5 26#5 := ⟨by decide, i2200, i2204, i2208, i2212, i2216⟩
+theorem partRef5708 : PartRefCode 5708 26#5 25#5 := ⟨by decide, i5708, i5712, i5716, i5720, i5724⟩
+theorem partRef5908 : PartRefCode 5908 28#5 26#5 := ⟨by decide, i5908, i5912, i5916, i5920, i5924⟩
 
 theorem pplain {c d : Nat} {rc rn : BitVec 5} (cc : PartRefCode c rc rn) (hd : d ≤ 16) (h4 : d % 4 = 0) :
     Plain (c + d) :=

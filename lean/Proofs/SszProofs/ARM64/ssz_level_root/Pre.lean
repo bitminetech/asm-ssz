@@ -3,8 +3,8 @@ import SszProofs.ARM64.MerkleRecStep2
 import SszProofs.ARM64.MerkleRecCall
 
 /-!
-`ssz_level_root` (text 5760) from its entry up to the BL to `ssz_subtree_root`
-(5836): ENTER 48 (a 144-byte frame), X19 to X22 := ctx, level, work, out, the
+`ssz_level_root` (text 1056) from its entry up to the BL to `ssz_subtree_root`
+(1132): ENTER 48 (a 144-byte frame), X19 to X22 := ctx, level, work, out, the
 `Range` (lo 0, depth `level.depth`) at SP + 96, and the arguments of the call.
 
 `s` is the entry state; the stretch after ENTER runs under `Ctx` from the state
@@ -46,14 +46,14 @@ abbrev memBl (s : State) : Arm64.Memory :=
 
 /-- The events from ENTER's end to the BL. -/
 def preTr (base : BitVec 64) (s : State) : List Event :=
-  [pev base 5788 (S0 s), pev base 5792 (S0 s), pev base 5796 (S0 s), pev base 5800 (S0 s),
-   aev base 5804 (S0 s) true (S0 s + 96#64), aev base 5808 (S0 s) false (rL s + 40#64),
-   aev base 5812 (S0 s) true (S0 s + 104#64),
-   pev base 5816 (S0 s), pev base 5820 (S0 s), pev base 5824 (S0 s), pev base 5828 (S0 s), pev base 5832 (S0 s)]
+  [pev base 1084 (S0 s), pev base 1088 (S0 s), pev base 1092 (S0 s), pev base 1096 (S0 s),
+   aev base 1100 (S0 s) true (S0 s + 96#64), aev base 1104 (S0 s) false (rL s + 40#64),
+   aev base 1108 (S0 s) true (S0 s + 104#64),
+   pev base 1112 (S0 s), pev base 1116 (S0 s), pev base 1120 (S0 s), pev base 1124 (S0 s), pev base 1128 (S0 s)]
 
 /-- The state at the BL. -/
 structure PreOut (base : BitVec 64) (s u : State) : Prop where
-  pc : u.pc = base + BitVec.ofNat 64 5836
+  pc : u.pc = base + BitVec.ofNat 64 1132
   mem : u.mem = memBl s
   sp : u.sp = S0 s
   x0 : u.readReg64 (.gpr 0#5) = rC s
@@ -79,44 +79,44 @@ theorem within104 {S p : BitVec 64} (h : Within (S + 104#64) 8 p) : Within (S + 
 
 variable {base sha ret : BitVec 64} {s : State} {Wc : BitVec 64 → Prop} {B : Nat}
 
-theorem pre (c : Ctx base sha (s0 s) F18 (Wr s Wc B) (s0 s)) (pc : (s0 s).pc = base + BitVec.ofNat 64 5788)
+theorem pre (c : Ctx base sha (s0 s) F18 (Wr s Wc B) (s0 s)) (pc : (s0 s).pc = base + BitVec.ofNat 64 1084)
     (al : (S0 s).toNat % 16 = 0)
     (w96 : ∀ i, i < 16 → (s0 s).mem.canWrite (S0 s + 96#64 + BitVec.ofNat 64 i) 1 = true)
     (okD : RdOk (s0 s) (Wr s Wc B) (rL s + 40#64)) :
     ∃ u, Seg base sha ret (s0 s) u (preTr base s) ∧ Ctx base sha (s0 s) F18 (Wr s Wc B) u ∧ PreOut base s u := by
   have ne : ∀ j : BitVec 5, j ≠ 29#5 → (s0 s).readReg64 (.gpr j) = s.readReg64 (.gpr j) := s0_reg s
-  obtain ⟨u1, s1, c1, r1⟩ := step_mov (ret := ret) c pc (by decide) i5788 (by decide) (by decide)
-  obtain ⟨u2, s2, c2, r2⟩ := step_mov (ret := ret) c1 r1.pc (by decide) i5792 (by decide) (by decide)
-  obtain ⟨u3, s3, c3, r3⟩ := step_mov (ret := ret) c2 r2.pc (by decide) i5796 (by decide) (by decide)
-  obtain ⟨u4, s4, c4, r4⟩ := step_mov (ret := ret) c3 r3.pc (by decide) i5800 (by decide) (by decide)
+  obtain ⟨u1, s1, c1, r1⟩ := step_mov (ret := ret) c pc (by decide) i1084 (by decide) (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := step_mov (ret := ret) c1 r1.pc (by decide) i1088 (by decide) (by decide)
+  obtain ⟨u3, s3, c3, r3⟩ := step_mov (ret := ret) c2 r2.pc (by decide) i1092 (by decide) (by decide)
+  obtain ⟨u4, s4, c4, r4⟩ := step_mov (ret := ret) c3 r3.pc (by decide) i1096 (by decide) (by decide)
   have sp4 : u4.sp = S0 s := c4.sp
   have w0 : u4.mem.canWrite (u4.sp + 96#64) 8 = true := by
     rw [sp4]
     have h := canWrite_range u4.mem (S0 s + 96#64) 16 0 8 (by omega) (fun k hk => by
       rw [r4.mem, r3.mem, r2.mem, r1.mem]; exact w96 k hk)
     simpa using h
-  obtain ⟨u5, s5, c5, pc5, m5, g5, sp5⟩ := step_str_sp (ret := ret) c4 r4.pc (by decide) i5804 (by rw [sp4]; exact al)
+  obtain ⟨u5, s5, c5, pc5, m5, g5, sp5⟩ := step_str_sp (ret := ret) c4 r4.pc (by decide) i1100 (by rw [sp4]; exact al)
     w0 (fun p hp => Or.inr (Or.inr (by
       rw [sp4] at hp
       exact within96 hp)))
   have x20_5 : u5.readReg64 (.gpr 20#5) = rL s := by
     rw [g5, r4.other _ (by decide), r3.other _ (by decide), r2.val, r1.other _ (by decide), ne _ (by decide)]
-  obtain ⟨u6, s6, c6, r6⟩ := step_ld (ret := ret) c5 pc5 (by decide) i5808 (by decide) (by decide) x20_5 okD
+  obtain ⟨u6, s6, c6, r6⟩ := step_ld (ret := ret) c5 pc5 (by decide) i1104 (by decide) (by decide) x20_5 okD
   have sp6 : u6.sp = S0 s := c6.sp
   have w8 : u6.mem.canWrite (u6.sp + 104#64) 8 = true := by
     rw [sp6]
     have h := canWrite_range u6.mem (S0 s + 96#64) 16 8 8 (by omega) (fun k hk => by
       rw [r6.mem, m5, canWrite_write64, r4.mem, r3.mem, r2.mem, r1.mem]; exact w96 k hk)
     rwa [BitVec.add_assoc] at h
-  obtain ⟨u7, s7, c7, pc7, m7, g7, sp7⟩ := step_str_sp (ret := ret) c6 r6.pc (by decide) i5812 (by rw [sp6]; exact al)
+  obtain ⟨u7, s7, c7, pc7, m7, g7, sp7⟩ := step_str_sp (ret := ret) c6 r6.pc (by decide) i1108 (by rw [sp6]; exact al)
     w8 (fun p hp => Or.inr (Or.inr (by
       rw [sp6] at hp
       exact within104 hp)))
-  obtain ⟨u8, s8, c8, r8⟩ := step_mov (ret := ret) c7 pc7 (by decide) i5816 (by decide) (by decide)
-  obtain ⟨u9, s9, c9, r9⟩ := step_mov (ret := ret) c8 r8.pc (by decide) i5820 (by decide) (by decide)
-  obtain ⟨u10, s10, c10, r10⟩ := step_addi (ret := ret) c9 r9.pc (by decide) i5824 (by decide) (by decide)
-  obtain ⟨u11, s11, c11, r11⟩ := step_mov (ret := ret) c10 r10.pc (by decide) i5828 (by decide) (by decide)
-  obtain ⟨u12, s12, c12, r12⟩ := step_mov (ret := ret) c11 r11.pc (by decide) i5832 (by decide) (by decide)
+  obtain ⟨u8, s8, c8, r8⟩ := step_mov (ret := ret) c7 pc7 (by decide) i1112 (by decide) (by decide)
+  obtain ⟨u9, s9, c9, r9⟩ := step_mov (ret := ret) c8 r8.pc (by decide) i1116 (by decide) (by decide)
+  obtain ⟨u10, s10, c10, r10⟩ := step_addi (ret := ret) c9 r9.pc (by decide) i1120 (by decide) (by decide)
+  obtain ⟨u11, s11, c11, r11⟩ := step_mov (ret := ret) c10 r10.pc (by decide) i1124 (by decide) (by decide)
+  obtain ⟨u12, s12, c12, r12⟩ := step_mov (ret := ret) c11 r11.pc (by decide) i1128 (by decide) (by decide)
   -- register values at u7
   have g7' : ∀ j : BitVec 5, j ≠ 9#5 → u7.readReg64 (.gpr j) = u4.readReg64 (.gpr j) := fun j hj => by
     rw [g7, r6.other _ hj, g5]

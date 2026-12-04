@@ -2,9 +2,9 @@ import SszProofs.ARM64.ssz_decode_value.SelfCall3
 import SszProofs.ARM64.ssz_decode_value.PathG
 
 /-!
-Group (d), label 30 (1872 to 1952): a part. Not a container: to label 31 (`J31`). A
+Group (d), label 30 (5572 to 5652): a part. Not a container: to label 31 (`J31`). A
 container (a variable-size container in place): the self call as a nested value at
-`cursor.next` (`DE_CHILD` 1884 to 1920), a refusal to 280, else `WRITE_PARTREF` (the
+`cursor.next` (`DE_CHILD` 5584 to 5620), a refusal to 280, else `WRITE_PARTREF` (the
 `PartRef` `(next − b, 1)` at `r` in write mode) and label 288 (`J288`).
 
 - `BaseLe`: finding D1 (contract), carried as a hypothesis: for a variable-size value in

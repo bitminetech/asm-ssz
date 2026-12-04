@@ -46,7 +46,7 @@ theorem accessOf_jcc (c : Cc) (d : Val) (len : Nat) (s : Cpu) : accessOf ⟨.jcc
 theorem accessOf_jmp (d : Val) (len : Nat) (s : Cpu) : accessOf ⟨.jmp (.rel d), len⟩ s = [] := by
   simp [accessOf, Crypto.X86_64.dataAccesses]
 
-theorem pc_canonical (link : Link) (valid : link.Valid) (t : Nat) (ht : t < 2137) :
+theorem pc_canonical (link : Link) (valid : link.Valid) (t : Nat) (ht : t < 2164) :
     canonical (pcOf dv link t) = true :=
   valid.canonicalText _ (by have := routines_end dv member; rw [size_eq] at this; omega)
 
@@ -56,7 +56,7 @@ section
 variable {e : Env} {m : Bytes} {a : Args}
 
 theorem jcc_taken_piece (j : Nat) (c : Cc) (d : Val) (len : Nat)
-    (ok : listed dv j [⟨.jcc c d, len⟩] = true) (T : Nat) (hT : T < 2137)
+    (ok : listed dv j [⟨.jcc c d, len⟩] = true) (T : Nat) (hT : T < 2164)
     (target : BitVec.ofNat 64 (dv.offset + j) + BitVec.ofNat 64 len + d = BitVec.ofNat 64 (dv.offset + T))
     (s : Cpu) (pc : s.rip = pcOf dv e.link j) (live : s.ms = none) (text : TextLoaded e.link s.mem)
     (holds : c.eval s.flags = true) (dep : (e.cpu.regs.get .rsp + 8 - s.regs.get .rsp).toNat ≤ e.bound)
@@ -81,7 +81,7 @@ theorem jcc_fall_piece (j : Nat) (c : Cc) (d : Val) (len : Nat)
   rw [st] at p; exact p
 
 theorem jmp_piece (j : Nat) (d : Val) (len : Nat)
-    (ok : listed dv j [⟨.jmp (.rel d), len⟩] = true) (T : Nat) (hT : T < 2137)
+    (ok : listed dv j [⟨.jmp (.rel d), len⟩] = true) (T : Nat) (hT : T < 2164)
     (target : BitVec.ofNat 64 (dv.offset + j) + BitVec.ofNat 64 len + d = BitVec.ofNat 64 (dv.offset + T))
     (s : Cpu) (pc : s.rip = pcOf dv e.link j) (live : s.ms = none) (text : TextLoaded e.link s.mem)
     (dep : (e.cpu.regs.get .rsp + 8 - s.regs.get .rsp).toNat ≤ e.bound) (valid : e.link.Valid) :

@@ -13,9 +13,12 @@ When `ctx.write` is 0 no store is made; the cursor moves the same way. A refusal
 `.error code`; the assembly then restores the cursor as it was at entry (label 280),
 so a refusal leaves no state.
 
-Every number is a Nat. The assembly keeps them in u64 registers; the contracts'
-entry conditions (`Fits` of the encoding and of the value region) keep each sum
-below 2^64, so no step wraps.
+Every number is a Nat. The assembly keeps them in u64 registers. It compares a length
+with `ctx.end − cursor.pos` before it adds the length to `cursor.pos` (labels 10, 31, 33
+and 60), so no sum on `cursor.pos` wraps. When `ctx.write` is 0 it does not use
+`cursor.next` or a slot address as an address: they are the walk's numbers modulo 2^64,
+and an accepted call ends with `cursor.next` below 2^62 (`MeasureOk`). When `ctx.write`
+is 1 the entry condition `WriteOk` keeps them inside the value region.
 
 One call for node `i`, slot `s` (`p`, `b`, `form`), scope `scope` and `ctx.end` `e`:
 - `form` not 0: `cursor.next := p + value_fixed`; a container reads its fields at

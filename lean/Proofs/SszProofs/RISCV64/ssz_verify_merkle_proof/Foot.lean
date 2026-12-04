@@ -51,11 +51,11 @@ theorem stack_frj (big : 704 ≤ (e.cpu.reg 2).toNat) {k : Nat} (j : Addr) (hk :
     (hi : i < 8) : Machine.stack bound e (fr (e.cpu.reg 2).toNat k + j + BitVec.ofNat 64 i) := by
   unfold Machine.stack bound fr; bv_omega
 
-theorem ok_enter (big : 704 ≤ (e.cpu.reg 2).toNat) : ∀ x ∈ enterAcc e.base 0x1ad0 (e.cpu.reg 2), OkA e m a x := by
+theorem ok_enter (big : 704 ≤ (e.cpu.reg 2).toNat) : ∀ x ∈ enterAcc e.base 0xac0 (e.cpu.reg 2), OkA e m a x := by
   simp only [enterAcc, List.forall_mem_cons, List.forall_mem_flatMap, List.mem_range'_1]
   exact ⟨okF _ _, fun k hk => ⟨okF _ _, okW _ _ fun i hi => .inl (stack_slot big (by omega) hi), ok_nil⟩⟩
 
-theorem ok_leave (big : 704 ≤ (e.cpu.reg 2).toNat) : ∀ x ∈ leaveAcc e.base 0x1c46 (e.cpu.reg 2), OkA e m a x := by
+theorem ok_leave (big : 704 ≤ (e.cpu.reg 2).toNat) : ∀ x ∈ leaveAcc e.base 0xc36 (e.cpu.reg 2), OkA e m a x := by
   simp only [leaveAcc, List.forall_mem_append, List.forall_mem_cons, List.forall_mem_flatMap, List.mem_range'_1]
   exact ⟨fun k hk => ⟨okF _ _, okR _ _ fun i hi => .inl (stack_slot big (by omega) hi), ok_nil⟩, okF _ _, okF _ _,
     ok_nil⟩
@@ -122,7 +122,7 @@ theorem ok_sha (adm : Adm e m a) (big : 704 ≤ (e.cpu.reg 2).toNat) :
       unfold inputPayload; rw [entryC.offsetValue, r10]; rfl
     have pN : (fr (e.cpu.reg 2).toNat 0 + BitVec.ofNat 64 24).toNat = (e.cpu.reg 2).toNat - 224 + 24 := by
       unfold fr; bv_omega
-    have imgSize : Crypto.RISCV64.image.size + 0x2480 = imageSpan := by unfold imageSpan Image.shaOffset; omega
+    have imgSize : Crypto.RISCV64.image.size + 0x24c0 = imageSpan := by unfold imageSpan Image.shaOffset; omega
     have stk : ∀ p : Addr, (e.cpu.reg 2).toNat - 704 ≤ p.toNat → p.toNat < (e.cpu.reg 2).toNat →
         Machine.stack bound e p := fun p h1 h2 => stack_of_nat e p big ⟨h1, h2⟩
     intro x hx

@@ -17,7 +17,7 @@ theorem acc_stIdx4 (b i r : GPR) (len : Nat) (s : Cpu) :
       [⟨true, s.regs.get b + s.regs.get i * 4, 4⟩] :=
   Acc.stIdxD s len b i r .s4
 
-/-- Label 71 between the offset store and the child slot (offset 0x332 = 818 when `J = 818`). -/
+/-- Label 71 between the offset store and the child slot (offset 0x332 = 818 when `J = 878`). -/
 structure MidV (e : Env) (m : Bytes) (a : Args) (u : Cpu) (J ee c A k : Nat) : Prop where
   base : Base e m a u
   rip : u.rip = pcAt e.link J
@@ -29,10 +29,10 @@ structure MidV (e : Env) (m : Bytes) (a : Args) (u : Cpu) (J ee c A k : Nat) : P
   out : OutH m a u.mem (nestPre m (cw m a) ee c A k .empty) (holesV (k + 1) c)
   hk : k < c
 
-theorem l_801 : listed ev 801 [i801] = true := by decide +kernel
-def pV2 : List (Nat × Instr) := [(796, i796)]
+theorem l_873 : listed ev 873 [i873] = true := by decide +kernel
+def pV2 : List (Nat × Instr) := [(868, i868)]
 theorem l_pV2 : pathListed pV2 = true := by decide +kernel
-def pV3 : List (Nat × Instr) := [(803, i803), (807, i807), (812, i812), (815, i815)]
+def pV3 : List (Nat × Instr) := [(875, i875)]
 theorem l_pV3 : pathListed pV3 = true := by decide +kernel
 
 theorem sub_out (o s : Nat) (h : o + s < 2 ^ 64) : nv (o + s) - nv o = nv s := by

@@ -73,7 +73,7 @@ theorem walk_after {u f : State} (he : entry m a) (adm : Adm e m a) (at_ : AtCal
   unfold Ssz.Layout.Within
   rw [toNat_ofNat_lt (by omega)]; omega
 
-theorem calleeName_vl (adm : Adm e m a) : calleeName e (e.base + BitVec.ofNat 64 4832) = "ssz_value_level" := by
+theorem calleeName_vl (adm : Adm e m a) : calleeName e (e.base + BitVec.ofNat 64 128) = "ssz_value_level" := by
   unfold calleeName
   rw [if_neg (hsha_of adm)]
   simp [functions]

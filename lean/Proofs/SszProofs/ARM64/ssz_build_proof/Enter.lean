@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_build_proof.Loop
 
 /-!
 `ssz_build_proof`: from label 30 of any pass to label 31 of its first level (`enter31`):
-the slot (7388 to 7432), the BL to `ssz_value_level` (7436), the work (7440 to 7456).
+the slot (2684 to 2728), the BL to `ssz_value_level` (2732), the work (2736 to 2752).
 `setKeep_scr`, `setKeep_br`: a `SetKeep` byte is outside `scratch[160, size)` and outside
 `branch[8, size)`, the bytes the loop writes.
 -/
@@ -23,10 +23,10 @@ variable {e : Env} {m : Bytes} {a : Args}
 
 /-- A `SetKeep` byte is outside `scratch[160, size)`. -/
 theorem setKeep_scr (he : entry m a) (A : Adm e m a) {p : BitVec 64}
-    (hp : SetKeep m a (e.base.toNat + 8336) p) :
+    (hp : SetKeep m a (e.base.toNat + 8400) p) :
     ¬(a.scratch + 160 ≤ p.toNat ∧ p.toNat < a.scratch + scratchSize m a.scratch) := by
   have hf := (scr_fit he).1
-  have tb : textBytes = 10416 := rfl
+  have tb : textBytes = 10480 := rfl
   obtain ⟨_, _, _, _, hBS, _, ⟨hS1, hS2⟩, _, hSG, _⟩ := id he
   rintro ⟨h1, h2⟩
   rcases hp with hp | hp | hp | hp
@@ -44,11 +44,11 @@ theorem setKeep_scr (he : entry m a) (A : Adm e m a) {p : BitVec 64}
 
 /-- A `SetKeep` byte is outside `branch[8, size)`. -/
 theorem setKeep_br (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
-    {p : BitVec 64} (hp : SetKeep m a (e.base.toNat + 8336) p) :
+    {p : BitVec 64} (hp : SetKeep m a (e.base.toNat + 8400) p) :
     ¬(a.branch + 8 ≤ p.toNat ∧ p.toNat < a.branch + branchSize m a.branch) := by
   have hf := (scr_fit he).1
   have b := big_size he big
-  have tb : textBytes = 10416 := rfl
+  have tb : textBytes = 10480 := rfl
   obtain ⟨_, _, _, _, hBS, ⟨hB1, hB2⟩, _, hBG, _, _⟩ := id he
   rintro ⟨h1, h2⟩
   rcases hp with hp | hp | hp | hp
@@ -175,7 +175,7 @@ theorem enter31 (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratc
     fun p ns c hc hw => ns (frame_within A hc hw)
   have scrNS : ∀ p, a.scratch ≤ p.toNat → p.toNat < a.scratch + scratchSize m a.scratch → ¬stack e p :=
     fun p h1 h2 => notStack A (Or.inr (Or.inr (by unfold scratchBytes Ssz.Layout.Within; omega)))
-  have chainK : ∀ p, SetKeep m a (e.base.toNat + 8336) p → g.mem.read8 p = t.mem.read8 p := by
+  have chainK : ∀ p, SetKeep m a (e.base.toNat + 8400) p → g.mem.read8 p = t.mem.read8 p := by
     intro p hp
     have q := setKeep_scr he A hp
     have ns := setKeep_ns he A big hp
@@ -199,7 +199,7 @@ theorem enter31 (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratc
       apply u64At_same
       intro i hi
       have hw : Ssz.Layout.Within a.scratch 8 (addr (a.scratch + i)) := within_addr _ _ _ hi (by omega)
-      have hk : SetKeep m a (e.base.toNat + 8336) (addr (a.scratch + i)) :=
+      have hk : SetKeep m a (e.base.toNat + 8400) (addr (a.scratch + i)) :=
         Or.inl (Or.inr (Or.inr (Or.inr (Or.inl hw))))
       have ns := setKeep_ns he A big hk
       show f.mem.read8 _ = m _

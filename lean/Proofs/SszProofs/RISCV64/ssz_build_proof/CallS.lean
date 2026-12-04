@@ -2,7 +2,7 @@ import SszProofs.RISCV64.ssz_build_proof.Ld
 import SszProofs.Reference.CallSiteBuildProof3
 
 /-! `ssz_build_proof`: a call of `ssz_subtree_root` in pass 1 (`callS`), at either call site
-(the right turn at a mixin level, 0x19be, and a turn down the tree, 0x1a26). The callee runs at
+(the right turn at a mixin level, 0x9ae, and a turn down the tree, 0xa16). The callee runs at
 the tight bound `Tight.subT 12 = 4752 = 4944 − 192`. The node of turn `k` gets the subtree root
 of the range at `sp + 0x20`, the level state and the other nodes are kept. -/
 

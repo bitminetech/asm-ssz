@@ -1,12 +1,12 @@
 import SszProofs.ARM64.ssz_decode_value.PathE13
 
 /-!
-Group (e), 3208 to 3244: the `PartRef` of a part of variable-size elements
-(`WRITE_PARTREF` 3212 to 3228, count X27), `cursor.pos := t + 4 × count` (3232, 3236), the
-table address `t` saved at `S0 + 168` (3240), X24 = 0 (3244); then the loop of label 68
+Group (e), 6916 to 6952: the `PartRef` of a part of variable-size elements
+(`WRITE_PARTREF` 6920 to 6936, count X27), `cursor.pos := t + 4 × count` (6940, 6944), the
+table address `t` saved at `S0 + 168` (6948), X24 = 0 (6952); then the loop of label 68
 (`n_loop`).
 
-- `pe3208 : PE3208 stB` (the `stB` of `Paths`), from the reference facts `ErrNZ` and
+- `pe6916 : PE6916 stB` (the `stB` of `Paths`), from the reference facts `ErrNZ` and
   `CallStores`.
 -/
 
@@ -26,9 +26,9 @@ set_option maxHeartbeats 4000000
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
-/-- 3208 to 3248, then the loop. -/
-theorem pe3208 (en' : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) (ih : IHyp stB m a)
-    (j288 : J288 stB e m a) : PE3208 stB e m a := by
+/-- 6916 to 6956, then the loop. -/
+theorem pe6916 (en' : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) (ih : IHyp stB m a)
+    (j288 : J288 stB e m a) : PE6916 stB e m a := by
   intro u evs r b stp count core hl pc pe hes hne htab hchk x27 x11
   have hs := pe.seq
   have scl := pe_scope_lt he pe.part
@@ -40,12 +40,12 @@ theorem pe3208 (en' : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) 
   have nlt : stp.next < 2 ^ 64 := by rw [← pe.cur.next]; exact u64_lt _ _
   have hpw : (partRefWrite r stp.next b count).2.size = 16 := pe_pr_size _ _
   have hc16 : a.cursor + 16 ≤ 2 ^ 64 := he.2.2.2.2.2.1
-  -- 3208: X28 = next
-  obtain ⟨u1, s1, c1, r1, g1⟩ := pe_curN he A core pe.cur pc (by decide) i3208 rfl (by decide)
+  -- 6916: X28 = next
+  obtain ⟨u1, s1, c1, r1, g1⟩ := pe_curN he A core pe.cur pc (by decide) i6916 rfl (by decide)
   have core1 := core.reg s1 c1 g1 r1
   have pe1 := pe.keep (fun j hj => r1.other _ (pe_free hj (by decide))) r1.mem
-  -- 3212 to 3228: the `PartRef`
-  obtain ⟨v, evs', core', hl', pcv, regs, bytes, keep⟩ := pe_partref he A peCode3212 (by decide) core1 r1.pc
+  -- 6920 to 6936: the `PartRef`
+  obtain ⟨v, evs', core', hl', pcv, regs, bytes, keep⟩ := pe_partref he A peCode6920 (by decide) core1 r1.pc
     pe1.regs.x22 pe1.regs.x23 r1.val (cnt := count)
     (fun t ht => by rw [ht _ (by decide), r1.other _ (by decide), x27])
     (fun hw => pe_base partBase he hw pe.part) nlt (by omega) hr
@@ -56,28 +56,28 @@ theorem pe3208 (en' : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) 
     pe_storesIn_one hpw (by show stp.writes ++ _ = _; rw [pe_nil pe.part]; rfl) hr
   have kv : ∀ j : BitVec 5, j ≠ 16#5 → j ≠ 28#5 → v.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j h1 h2 => by
     rw [regs j h1, r1.other _ h2]
-  -- 3232: X12 = t + 4 × count
-  obtain ⟨u3, q3, c3, r3⟩ := step_addl (ret := ret e) core'.ctx pcv (by decide) i3232 (by decide) (by decide)
+  -- 6940: X12 = t + 4 × count
+  obtain ⟨u3, q3, c3, r3⟩ := step_addl (ret := ret e) core'.ctx pcv (by decide) i6940 (by decide) (by decide)
     (by decide)
-  have core3 := core'.reg q3 c3 (good_pev1 A 3232) r3
+  have core3 := core'.reg q3 c3 (good_pev1 A 6940) r3
   have v12 : u3.readReg64 (.gpr 12#5) = BitVec.ofNat 64 (pos m a + 4 * count) := by
     rw [r3.val, kv _ (by decide) (by decide), kv _ (by decide) (by decide), x11, x27]
     exact pe_reg4 (by omega)
-  -- 3236: cursor.pos := X12
+  -- 6944: cursor.pos := X12
   have x21 : u3.readReg64 (.gpr 21#5) = BitVec.ofNat 64 a.cursor := core3.x21
-  obtain ⟨u4, s4, c4, pc4, m4, rg4, _⟩ := step_str (ret := ret e) core3.ctx r3.pc (by decide) i3236
+  obtain ⟨u4, s4, c4, pc4, m4, rg4, _⟩ := step_str (ret := ret e) core3.ctx r3.pc (by decide) i6944
     (by rw [x21]; exact cur_wr he A core3.ctx) (by rw [x21]; exact cur_ws he)
   rw [x21] at s4 m4
-  have core4 := core3.ext s4 c4 (good_cur he A (c := 0) (by omega) 3236 true) (fun j _ => rg4 j) (fun p hp => by
+  have core4 := core3.ext s4 c4 (good_cur he A (c := 0) (by omega) 6944 true) (fun j _ => rg4 j) (fun p hp => by
     rw [m4, read8_write64_out]
     intro hw
     have hs1 : Contract.stack e p := in_frame A (by unfold Within at hp; unfold S0 at hp ⊢; bv_omega)
     exact cur_not_stack A (by unfold Ssz.Layout.Within; unfold Within at hw; bv_omega) hs1)
   have cur4 : CurAt m a u4 { stp.store (partRefWrite r stp.next b count) with pos := pos m a + 4 * count } :=
     pe_pos_store he A (by omega) (g_cur cur2 r3.mem) si2 (by rw [m4, v12])
-  -- 3240: str X11, [sp, #168]
-  obtain ⟨u5, s5, c5, pc5, m5, rg5⟩ := st_loc A c4 pc4 (by decide) i3240 (k := 168) (by omega) (by omega)
-  have core5 := core4.ext s5 c5 (fr_good A (c := 168) (by omega) 3240 true) (fun j _ => rg5 j) (fun p hp => by
+  -- 6948: str X11, [sp, #168]
+  obtain ⟨u5, s5, c5, pc5, m5, rg5⟩ := st_loc A c4 pc4 (by decide) i6948 (k := 168) (by omega) (by omega)
+  have core5 := core4.ext s5 c5 (fr_good A (c := 168) (by omega) 6948 true) (fun j _ => rg5 j) (fun p hp => by
     rw [m5, read8_write64_out]
     intro hw; unfold Within at hp hw; unfold S0 at hp hw; bv_omega)
   have si5 : StoresIn m a { stp.store (partRefWrite r stp.next b count) with pos := pos m a + 4 * count } :=
@@ -85,9 +85,9 @@ theorem pe3208 (en' : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) 
   have cur5 := curAt_keep he A cur4 si5 (frame_out A (c := 168) (by omega) m5)
   have w168 : u5.mem.read64 (S0 e.state + BitVec.ofNat 64 168) = BitVec.ofNat 64 (pos m a) := by
     rw [m5, read64_write64_same, rg4, r3.other _ (by decide), kv _ (by decide) (by decide), x11]
-  -- 3244: X24 = 0
-  obtain ⟨u6, q6, c6, r6⟩ := step_movz (ret := ret e) c5 pc5 (by decide) i3244 (by decide) (by decide)
-  have core6 := core5.reg q6 c6 (good_pev1 A 3244) r6
+  -- 6952: X24 = 0
+  obtain ⟨u6, q6, c6, r6⟩ := step_movz (ret := ret e) c5 pc5 (by decide) i6952 (by decide) (by decide)
+  have core6 := core5.reg q6 c6 (good_pev1 A 6952) r6
   have k6 : ∀ j : BitVec 5, j ≠ 12#5 → j ≠ 16#5 → j ≠ 24#5 → j ≠ 28#5 →
       u6.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j h12 h16 h24 h28 => by
     rw [r6.other _ h24, rg5, rg4, r3.other _ h12, kv _ h16 h28]

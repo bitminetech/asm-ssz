@@ -25,7 +25,7 @@ def value : Nat := 0x200400
 
 def a0 : Args := ⟨desc, value, work, out⟩
 
-def e0 : Env := envOf 6416 desc value work out 0 4960
+def e0 : Env := envOf 1712 desc value work out 0 4960
 
 theorem ss_eq : scratchSize m work = 512 := by decide +kernel
 
@@ -91,8 +91,8 @@ theorem data_range (p : Address) (hp : readable m a0 p ∨ writable m a0 p) :
 
 theorem admW : machineA.admissible e0 m a0 := by
   refine ⟨?_, by decide⟩
-  show Admissible 6416 (argList a0) 4960 (readable m a0) (writable m a0) e0 m
-  refine adm_gen 6416 desc value work out 0 _ _ _ _ (by decide) rfl ?_ ?_ (fun p hp => data_range p hp)
+  show Admissible 1712 (argList a0) 4960 (readable m a0) (writable m a0) e0 m
+  refine adm_gen 1712 desc value work out 0 _ _ _ _ (by decide) rfl ?_ ?_ (fun p hp => data_range p hp)
   · intro i hi
     simp only [argList, a0, List.length_cons, List.length_nil] at hi
     interval_cases i <;> rfl

@@ -66,7 +66,7 @@ theorem stepAt_lt (P : Pub) (k : Nat) : stepAt P k < 2 ^ 64 := u64_lt _ _
 
 /-- `li s1, -1; bne a4, s1` with the length step: fall through to the kind dispatch. -/
 theorem len_pre (P : Pub) (k : Nat) (st : GState) (hs : stepAt P k = stepLength) :
-    RunB P 0x172e (viewK P k st) 0x1734 (viewK P k st) 2 :=
+    RunB P 0x71e (viewK P k st) 0x724 (viewK P k st) 2 :=
   RunB.of (Run.weaken ((addiR at_5e (by img) (by decide) rfl (by decide) rfl).trans
     (brF (vx := BitVec.ofNat 64 (stepAt P k)) (vy := BitVec.ofNat 64 stepLength) at_60 (by img) (by decide) rfl
       (by rw [Function.update_self]; rfl)
@@ -74,7 +74,7 @@ theorem len_pre (P : Pub) (k : Nat) (st : GState) (hs : stepAt P k = stepLength)
 
 /-- The kind dispatch of the length step: a list kind goes on to `2:`. -/
 theorem len_list (P : Pub) (k : Nat) (st : GState) (hl : isListKind (kindOf P st) = true) :
-    RunB P 0x1734 (viewK P k st) 0x1746 (viewK P k st) 6 := by
+    RunB P 0x724 (viewK P k st) 0x736 (viewK P k st) 6 := by
   have kl := kind_lt P st
   simp only [isListKind, Bool.or_eq_true, beq_iff_eq] at hl
   rcases hl with (h4 | h6) | h8
@@ -99,7 +99,7 @@ theorem len_list (P : Pub) (k : Nat) (st : GState) (hl : isListKind (kindOf P st
 
 /-- A length step on a type that mixes in no length. -/
 theorem len_nomix (P : Pub) (k : Nat) (st : GState) (hl : isListKind (kindOf P st) = false) :
-    RunB P 0x1734 (viewK P k st) 0x1860 (regsOf [(10, BitVec.ofNat 64 19)]) 8 := by
+    RunB P 0x724 (viewK P k st) 0x850 (regsOf [(10, BitVec.ofNat 64 19)]) 8 := by
   have kl := kind_lt P st
   simp only [isListKind, Bool.or_eq_false_iff, beq_eq_false_iff_ne] at hl
   obtain ⟨⟨h4, h6⟩, h8⟩ := hl
@@ -113,23 +113,23 @@ theorem len_nomix (P : Pub) (k : Nat) (st : GState) (hl : isListKind (kindOf P s
       (addiR at_70 (by img) (by decide) rfl (by decide) rfl)).trans
       (brT (vx := BitVec.ofNat 64 (kindOf P st)) (vy := BitVec.ofNat 64 8) at_72 (by img) (by decide) rfl rfl
         (by rw [ne_tk kl (by decide)]; simp [h8]) (by decide))) (by omega)).trans
-    (exit_at P (N := 0x184e) at_17e at_180 (by decide) (by decide) (by decide) rfl)
+    (exit_at P (N := 0x83e) at_17e at_180 (by decide) (by decide) (by decide) rfl)
 
 /-- `2:` when the length step is not the last step. -/
 theorem len_notlast (P : Pub) (k : Nat) (st : GState) (hk : k + 1 < 2 ^ 64) (hc : P.cnt < 2 ^ 64)
     (hl : k + 1 ≠ P.cnt) :
-    RunB P 0x1746 (viewK P k st) 0x1860 (regsOf [(10, BitVec.ofNat 64 20)]) 4 :=
+    RunB P 0x736 (viewK P k st) 0x850 (regsOf [(10, BitVec.ofNat 64 20)]) 4 :=
   (RunB.of (c := 2) ((addiR at_76 (by img) (by decide) rfl (by decide) rfl).trans
     (brT (vx := BitVec.ofNat 64 (k + 1)) (vy := BitVec.ofNat 64 P.cnt) at_7a (by img) (by decide)
       (by rw [Function.update_self, bv_succ]) rfl (by rw [ne_tk hk hc, decide_eq_false hl]; rfl) (by decide))) (by omega)).trans
-    (exit_at P (N := 0x1852) at_182 at_184 (by decide) (by decide) (by decide) rfl)
+    (exit_at P (N := 0x842) at_182 at_184 (by decide) (by decide) (by decide) rfl)
 
 /-- `2:` on the last step: the right child, then `90:`. -/
 theorem len_last (P : Pub) (k : Nat) (st : GState) (hk : k + 1 < 2 ^ 64) (hc : P.cnt < 2 ^ 64)
     (hx : st.index < 2 ^ 64) (hl : k + 1 = P.cnt) :
-    RunB P 0x1746 (viewK P k st) 0x1840 (regsOf [(10, BitVec.ofNat 64 (st.index * 2 % 2 ^ 64 + 1)),
+    RunB P 0x736 (viewK P k st) 0x830 (regsOf [(10, BitVec.ofNat 64 (st.index * 2 % 2 ^ 64 + 1)),
       (18, b2 (st.over || decide (2 ^ 63 ≤ st.index))), (0, 0)]) 7 := by
-  have h : RunB P 0x1746 (viewK P k st) 0x1840 (regsOf [(10, BitVec.ofNat 64 st.index <<< (1 : BitVec 6).toNat + 0x1),
+  have h : RunB P 0x736 (viewK P k st) 0x830 (regsOf [(10, BitVec.ofNat 64 st.index <<< (1 : BitVec 6).toNat + 0x1),
       (18, b2 st.over ||| BitVec.ofNat 64 st.index >>> (63 : BitVec 6).toNat), (0, 0)]) 7 :=
     RunB.of (Run.weaken ((((((addiR at_76 (by img) (by decide) rfl (by decide) rfl).trans
     (brF (vx := BitVec.ofNat 64 (k + 1)) (vy := BitVec.ofNat 64 P.cnt) at_7a (by img) (by decide)

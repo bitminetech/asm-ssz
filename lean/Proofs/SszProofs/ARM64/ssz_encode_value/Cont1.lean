@@ -79,7 +79,7 @@ theorem vP_eq {v k : Nat} (hk : k < (fsl m a).length) :
     vP m a v k = patchOffset (vB m a v k) (fsl m a)[k].sszOffset (vB m a v k).size := by
   unfold vP varPre; rw [List.getElem?_eq_getElem hk]; simp
 
-theorem wb_fields (he : entry m a) {v : Nat} (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v) :
+theorem wb_fields (he : EntryK m a) {v : Nat} (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v) :
     wb m a = vB m a v (fsl m a).length := by
   show Ssz.Reference.encStep _ _ _ _ _ _ = _
   rw [(Ssz.Proofs.Reference.CallSite.EncodeChild.step_fields hb _).1,
@@ -87,7 +87,7 @@ theorem wb_fields (he : entry m a) {v : Nat} (hb : encBody (D m a) m (nodeIndex 
   unfold vB varBefore; rw [List.take_length]; rfl
 
 /-- The fixed pass is at most the encoding. -/
-theorem fixed_le (he : entry m a) {v : Nat} (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v) :
+theorem fixed_le (he : EntryK m a) {v : Nat} (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v) :
     (fP m a v (fsl m a).length).size ≤ encodedLength m a := by
   rw [len_eq he, wb_fields he hb]
   unfold vB varBefore; rw [List.take_length]

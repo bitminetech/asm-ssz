@@ -26,7 +26,7 @@ theorem node_lt {e : Env} {m : Bytes} (g : Good base e m a P) : a.node < 2 ^ 64 
 theorem resF (Wp0 : Bytes → List (Addr × Addr)) (Lp : Bytes → Level)
     (hpre : ∀ e m, Good base e m a P → PreW a.level (Wp0 m) (Lp m)) (hin : ∀ m, InLevel a.level (Wp0 m))
     (st : Bytes → Addr) {c0 : Nat}
-    (h : RunB base a P 0x10a0 (fun _ => []) (fun _ => regsOf (fixL a)) 0x11b6 Wp0
+    (h : RunB base a P 0x90 (fun _ => []) (fun _ => regsOf (fixL a)) 0x1a6 Wp0
       (fun m => regsOf ((5, st m) :: fixL a)) c0) (hc : c0 + 9 ≤ 320)
     (hA : ∀ e m, Good base e m a P → asmLevel m a P = fl (Lp m) a.node (u64At m (a.node + 8)) (st m).toNat) :
     Res base a P :=
@@ -38,7 +38,7 @@ theorem resF (Wp0 : Bytes → List (Addr × Addr)) (Lp : Bytes → Level)
 theorem resP (Wp0 : Bytes → List (Addr × Addr)) (Lp : Bytes → Level)
     (hpre : ∀ e m, Good base e m a P → PreW a.level (Wp0 m) (Lp m)) (hin : ∀ m, InLevel a.level (Wp0 m))
     (ad ln : Bytes → Addr) {c0 : Nat}
-    (h : RunB base a P 0x10a0 (fun _ => []) (fun _ => regsOf (fixL a)) 0x11cc Wp0
+    (h : RunB base a P 0x90 (fun _ => []) (fun _ => regsOf (fixL a)) 0x1bc Wp0
       (fun m => regsOf ((29, ln m) :: (5, ad m) :: fixL a)) c0) (hc : c0 + 9 ≤ 320)
     (hA : ∀ e m, Good base e m a P → asmLevel m a P = pk (Lp m) (ad m).toNat (ln m).toNat) :
     Res base a P :=
@@ -55,7 +55,7 @@ theorem mulv_toNat {e : Env} {m : Bytes} (g : Good base e m a P) (hu : usesElem 
 theorem res30 (Wp0 : Bytes → List (Addr × Addr)) (Lp : Bytes → Level)
     (hpre : ∀ e m, Good base e m a P → PreW a.level (Wp0 m) (Lp m)) (hin : ∀ m, InLevel a.level (Wp0 m))
     (cnt : Bytes → Nat) (hcnt : ∀ m, cnt m < 2 ^ 64) (st : Bytes → Addr) {c0 : Nat}
-    (h : RunB base a P 0x10a0 (fun _ => []) (fun _ => regsOf (fixL a)) 0x1172 Wp0 (view30 a P cnt st) c0)
+    (h : RunB base a P 0x90 (fun _ => []) (fun _ => regsOf (fixL a)) 0x162 Wp0 (view30 a P cnt st) c0)
     (hc : c0 + 16 ≤ 320) (hu : usesElem P.form P.kind P.ssz)
     (hA : ∀ e m, Good base e m a P → asmLevel m a P = el m P (Lp m) (eAddr P.nodes P.elem) (st m).toNat (cnt m)) :
     Res base a P := by
@@ -88,7 +88,7 @@ theorem shr3 (c : Nat) (hc : c < 2 ^ 64) : ((ofN c + 0x7) >>> (3 : BitVec 6).toN
 /-- Label 20 to label 90, from a prefix that reaches label 20. -/
 theorem resPart (r : Nat) (t0v : Addr) (ht : t0v = ofN r) (t1 : Bytes → Addr)
     (hr : ∀ e m, Good base e m a P → ReadSafe m a r ∧ ReadSafe m a (r + 8)) {c0 : Nat}
-    (h : RunB base a P 0x10a0 (fun _ => []) (fun _ => regsOf (fixL a)) 0x111a (fun _ => Wpro a P)
+    (h : RunB base a P 0x90 (fun _ => []) (fun _ => regsOf (fixL a)) 0x10a (fun _ => Wpro a P)
       (view20 a P t0v t1) c0) (hc : c0 ≤ 277)
     (hu : P.kind ≠ 9 → P.kind ≠ 4 → P.kind ≠ 6 → usesElem P.form P.kind P.ssz)
     (hA : ∀ e m, Good base e m a P → asmLevel m a P = pt m a P (vlPrologue (levelDepth P.chunks)) r (t1 m).toNat) :

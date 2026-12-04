@@ -2,9 +2,9 @@ import SszProofs.ARM64.ssz_child_level.Head
 import SszProofs.ARM64.ssz_verify_merkle_proof.Step
 
 /-!
-`ssz_child_level` from the BL (5496) to its return: the BL and the whole call of
-`ssz_value_level` (`bl_run`), `mov x0, #0` (5500), LEAVE and RET (5504 to
-5528). `from_bl` gives the walk, the callee's `VOut`, and the ABI at return.
+`ssz_child_level` from the BL (792) to its return: the BL and the whole call of
+`ssz_value_level` (`bl_run`), `mov x0, #0` (796), LEAVE and RET (800 to
+824). `from_bl` gives the walk, the callee's `VOut`, and the ABI at return.
 -/
 
 namespace Ssz.ARM64.ssz_child_level
@@ -52,12 +52,12 @@ theorem frame_notW (E : MEntry base sha s) (p : BitVec 64) (h : Within (S0 s) 96
 
 /-- From the BL to the return. -/
 theorem from_bl {u : State} (E : MEntry base sha s) (c : Ctx base sha (s0 s) F18 (W s) u)
-    (pc : u.pc = base + BitVec.ofNat 64 5496) (h3 : u.readReg64 (.gpr 3#5) = cH s)
-    (hsha : base + BitVec.ofNat 64 4832 ≠ sha) (perm : LvPerm (callState u blOff))
+    (pc : u.pc = base + BitVec.ofNat 64 792) (h3 : u.readReg64 (.gpr 3#5) = cH s)
+    (hsha : base + BitVec.ofNat 64 128 ≠ sha) (perm : LvPerm (callState u blOff))
     (ok : Ok (callState u blOff)) :
     ∃ f fin, Walk base sha (s.readReg64 (.gpr 30#5)) u fin
-        (blEv base 5496 (S0 s) :: trOf base (callState u blOff) ++ pev base 5500 (S0 s) ::
-          leaveTrace base 5504 (S0 s) 128) ∧
+        (blEv base 792 (S0 s) :: trOf base (callState u blOff) ++ pev base 796 (S0 s) ::
+          leaveTrace base 800 (S0 s) 128) ∧
       VOut base sha (callState u blOff) f (GV (callState u blOff)) ∧ fin.mem = f.mem ∧
       fin.sp = s.sp ∧ fin.pc = s.readReg64 (.gpr 30#5) ∧
       (∀ n, 19 ≤ n → n ≤ 30 → fin.readReg64 (x n) = s.readReg64 (x n)) ∧
@@ -67,10 +67,10 @@ theorem from_bl {u : State} (E : MEntry base sha s) (c : Ctx base sha (s0 s) F18
     (fun n hn => by simp [F18] at hn; subst hn; decide)
     (fun p hp => by
       unfold WL at hp; rw [Lv, callState_reg _ _ _ (by decide), h3] at hp; exact Or.inl (Or.inr hp))
-  have fpc : f.pc = base + BitVec.ofNat 64 5500 := by
+  have fpc : f.pc = base + BitVec.ofNat 64 796 := by
     rw [out.pc]; simp only [callState, setPC_read]
     rw [read_write_eq _ _ _ (by decide), pc, pc_next]
-  obtain ⟨f1, s1, c1, r1⟩ := step_movz (ret := s.readReg64 (.gpr 30#5)) cf fpc (by decide) i5500 (by decide)
+  obtain ⟨f1, s1, c1, r1⟩ := step_movz (ret := s.readReg64 (.gpr 30#5)) cf fpc (by decide) i796 (by decide)
     (by decide)
   have sp1 : f1.sp = S0 s := c1.sp
   have frame : ∀ p, Within (S0 s) 96 p → f1.mem.read8 p = (m0 s).read8 p := fun p hp =>
@@ -79,7 +79,7 @@ theorem from_bl {u : State} (E : MEntry base sha s) (c : Ctx base sha (s0 s) F18
     rw [m0_eq, S0_eq]
     exact enter_slots s.mem (s.sp + (0 - BitVec.ofNat 64 128)) (fun n => s.readReg64 (x n))
   have slots : SlotsHold f1.mem (S0 s) (fun n => s.readReg64 (x n)) := slots_of_frame frame slots0
-  have ready : LeaveReady base sha 5504 f1 := by
+  have ready : LeaveReady base sha 800 f1 := by
     refine ⟨c1.linked, c1.running, r1.pc, ?_, ?_⟩
     · rw [sp1]; exact (slot_room E).aligned
     · intro k hk

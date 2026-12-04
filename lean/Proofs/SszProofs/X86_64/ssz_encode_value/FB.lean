@@ -9,7 +9,7 @@ open Crypto.ARM64.Imported (DataAccess)
 /-- Pass 1 loop head (offset 403) after `k` fields. -/
 structure LoopF1 (e : Env) (m : Bytes) (a : Args) (u : Cpu) (v k : Nat) : Prop where
   base : Base e m a u
-  rip : u.rip = pcAt e.link 403
+  rip : u.rip = pcAt e.link 411
   rbp : u.regs.get .rbp = nv ((D m a).fieldAddr (nd m a).element)
   r14 : u.regs.get .r14 = nv v
   cnt : u64At u.mem.read (R e - 136 + 40) = (FS m a).length
@@ -19,7 +19,7 @@ structure LoopF1 (e : Env) (m : Bytes) (a : Args) (u : Cpu) (v k : Nat) : Prop w
   hk : k ≤ (FS m a).length
 
 def pF0 : List (Nat × Instr) :=
-  [(359, i359), (364, i364), (368, i368), (372, i372), (375, i375), (380, i380), (385, i385), (389, i389), (394, i394)]
+  [(367, i367), (372, i372), (376, i376), (380, i380), (383, i383), (388, i388), (393, i393), (397, i397), (402, i402)]
 theorem l_pF0 : pathListed pF0 = true := by decide +kernel
 
 namespace Setup
@@ -67,7 +67,7 @@ theorem fields_head {v : Nat} {u : Cpu} (F : AtFields e m a u v) :
   obtain ⟨trA, qA⟩ := path_piece _ u l_pF0 pA
   set ua := runPath pF0 u with hua
   set M3 := M2.writeSize .q (nv (R e - 136 + 56)) 0#64 with hM3
-  have fa : ua.rip = pcAt e.link 403 ∧ ua.mem = M3 ∧ ua.ms = none ∧ ua.flags.df = false ∧
+  have fa : ua.rip = pcAt e.link 411 ∧ ua.mem = M3 ∧ ua.ms = none ∧ ua.flags.df = false ∧
       ua.regs.get .rsp = SP e ∧ ua.regs.get .rbx = nv a.ctx ∧ ua.regs.get .r12 = nv a.node ∧
       ua.regs.get .r13 = nv a.cursor ∧ ua.regs.get .rbp = nv (nd m a).element <<< 5 + nv (u64At m (a.ctx + 8)) ∧
       ua.regs.get .r14 = nv v := by
@@ -83,7 +83,9 @@ theorem fields_head {v : Nat} {u : Cpu} (F : AtFields e m a u v) :
     fa.2.2.2.2.2.2.2.1, by rw [fa.2.1]; exact ok3,
     by rw [fa.2.1, hM3, h.local_other _ 56 32 (by omega) (by omega) (by omega), hM2,
       h.local_other _ 64 32 (by omega) (by omega) (by omega), hM1,
-      h.local_other _ 40 32 (by omega) (by omega) (by omega)]; exact hb.kind⟩
+      h.local_other _ 40 32 (by omega) (by omega) (by omega)]; exact hb.kind, by rw [fa.2.1, hM3, h.local_other _ 56 72 (by omega) (by omega) (by omega), hM2,
+      h.local_other _ 64 72 (by omega) (by omega) (by omega), hM1,
+      h.local_other _ 40 72 (by omega) (by omega) (by omega)]; exact hb.saved⟩
   refine ⟨_, _, qA, ⟨hb3, fa.1, fa.2.2.2.2.2.2.2.2.1, fa.2.2.2.2.2.2.2.2.2, ?_, ?_, ?_, ?_, Nat.zero_le _⟩⟩
   · rw [fa.2.1, hM3, h.local_other _ 56 40 (by omega) (by omega) (by omega), hM2,
       h.local_other _ 64 40 (by omega) (by omega) (by omega), hM1, h.local_same _ 40 (by omega), nv_toNat ll,

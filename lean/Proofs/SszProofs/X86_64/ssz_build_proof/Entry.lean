@@ -5,7 +5,7 @@ import SszProofs.X86_64.ssz_hash_tree_root.Aligned
 /-! The x86-64 machine of `ssz_build_proof` and what an admissible entry gives.
 
 The machine is the shared one (`Machine.machine`) with one more admissible fact:
-`link.base % 8 = 0`. SETUP_CTX points `ctx.zero` at `link.base + 0x20f8` and the
+`link.base % 8 = 0`. SETUP_CTX points `ctx.zero` at `link.base + 0x2170` and the
 `ssz_subtree_root` entry asks `ctxZero % 8 = 0`; the shared `Admissible` has no alignment of
 `link.base`. The assembly puts `.p2align 3` before the zero table, so a linked text section
 is 8 byte aligned.

@@ -107,7 +107,7 @@ structure HashOut (e : Env) (m : Bytes) (a : SubtreeRoot.Args) (s1 t g : State) 
 theorem hash_call (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < cnt m a) {s1 t : State} {ret : BitVec 64}
     (c1 : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) s1) (c : Ctx e.base e.sha s1 FL (Wall e m a) t)
     {o : Nat} {off : BitVec 64} (pc : t.pc = e.base + BitVec.ofNat 64 o) (ho : Plain o) (code : instrAt o = some (.bl off))
-    (pcT : t.pc + off = e.base + BitVec.ofNat 64 4704)
+    (pcT : t.pc + off = e.base + BitVec.ofNat 64 0)
     {L R : Nat} (hl : Node m a L) (hr : Node m a R)
     (h0 : t.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx) (h1 : t.readReg64 (.gpr 1#5) = BitVec.ofNat 64 L)
     (h2 : t.readReg64 (.gpr 2#5) = BitVec.ofNat 64 R) (h3 : t.readReg64 (.gpr 3#5) = BitVec.ofNat 64 (hN m a))
@@ -145,10 +145,10 @@ theorem hash_call (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < cn
       · exact Or.inr (Or.inl h)
     · intro p hp; rw [hmh] at hp; exact wrH p hp
   have callee := equal_at ssz_hash_pair.equal entH admH
-  have AH : Admissible 4704 (ssz_hash_pair.argList (hashArgs m a L R)) 512
+  have AH : Admissible 0 (ssz_hash_pair.argList (hashArgs m a L R)) 512
       (HashPair.readable mh (hashArgs m a L R)) (HashPair.writable mh (hashArgs m a L R))
       (calleeEnv e.base e.sha (.bl off) t 512) mh := by
-    have h : Admissible 4704 (ssz_hash_pair.argList (hashArgs m a L R))
+    have h : Admissible 0 (ssz_hash_pair.argList (hashArgs m a L R))
         (HashPair.spec.stackBound .arm64 mh (hashArgs m a L R))
         (HashPair.readable mh (hashArgs m a L R)) (HashPair.writable mh (hashArgs m a L R))
         (calleeEnv e.base e.sha (.bl off) t 512) mh := admH
@@ -201,7 +201,7 @@ theorem hash_call (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < cn
       · rw [spu]
         have h128 : (e.state.sp - (e.state.sp - BitVec.ofNat 64 128)).toNat = 128 := by bv_omega
         rw [h128]; omega
-      · rw [pcT, name_at 4704 _ name4704 (local_ne_sha (by decide) A.placed)]; simp [names]
+      · rw [pcT, name_at 0 _ name0 (local_ne_sha (by decide) A.placed)]; simp [names]
     have gc : Good e (SubtreeRoot.readable m a) (SubtreeRoot.writable m a) names (Bnd m a) evs := by
       refine Good.of_callee (k := 128) (Bc := 512) inner (fun p hp => G.reads p hp) (fun p hp => G.writes p hp)
         gC gS ?_ ?_ (fun c hc => hc) r.1 (by rw [callee_sp, spu]) hroom (by omega)

@@ -16,7 +16,7 @@ open Ssz.RISCV64.SailRun (Placed imageSpan)
 open Ssz.RISCV64.Seg (Seg)
 open Ssz.Proofs.Reference.Frame
 open Ssz.Contract.L0 (slotSpan)
-open Ssz.Proofs.Reference.CallSite.EncodeChild (CallFacts ParentCall fuelC child_slot)
+open Ssz.Proofs.Reference.CallSite.EncodeChild (CallFacts ChildOk ParentCall fuelC child_slot)
 open Ssz.Proofs.Reference.CallSite.EncodeCall (childArgs)
 open Ssz.RISCV64.ssz_encode_value.G (V Mp upd)
 
@@ -30,14 +30,29 @@ def IHyp (C : Call) : Prop :=
   ∀ B' mc ca, entry mc ca → levels mc ca < levels C.m C.a → frameBytes * levels mc ca ≤ B' → B' ≤ bound →
     EncAt B' mc ca
 
-theorem callee_name (base : Addr) : Machine.calleeName base (base + 0#64) = "ssz_encode_value" := by
+theorem off_ne (base : Addr) {o : Nat} (ho : o < 2 ^ 64) (hne : o ≠ 0xc50) :
+    (base + ofN o = base + ofN 0xc50) = False := by
+  rw [Ssz.RISCV64.Bytes.addr_eq_iff base ho (by decide)]; simp [hne]
+
+theorem callee_name (base : Addr) : Machine.calleeName base (base + ofN 0xc50) = "ssz_encode_value" := by
   unfold Machine.calleeName
   rw [if_neg (by
     unfold Ssz.RISCV64.shaBase Image.shaOffset
-    rw [show (base + 0#64 : Addr) = base + ofN 0 from rfl, Ssz.RISCV64.Bytes.addr_eq_iff base (by decide) (by decide)]
-    decide)]
-  simp [Image.functions, routineBase, show Image.ssz_encode_value.offset = 0 from rfl,
-    show Image.ssz_encode_value.name = "ssz_encode_value" from rfl]
+    rw [Ssz.RISCV64.Bytes.addr_eq_iff base (by decide) (by decide)]; decide)]
+  have nv : Image.ssz_encode_value.name = "ssz_encode_value" := rfl
+  simp only [Image.functions, List.find?_cons, routineBase, show Image.ssz_hash_pair.offset = 0x0 from rfl,
+    show Image.ssz_value_level.offset = 0x90 from rfl, show Image.ssz_child_level.offset = 0x1e0 from rfl,
+    show Image.ssz_level_leaf.offset = 0x2c0 from rfl, show Image.ssz_level_root.offset = 0x380 from rfl,
+    show Image.ssz_subtree_root.offset = 0x400 from rfl, show Image.ssz_hash_tree_root.offset = 0x5d0 from rfl,
+    show Image.ssz_get_generalized_index.offset = 0x6c0 from rfl, show Image.ssz_build_proof.offset = 0x870 from rfl,
+    show Image.ssz_verify_merkle_proof.offset = 0xac0 from rfl, show Image.ssz_encode_value.offset = 0xc50 from rfl,
+    off_ne base (o := 0x0) (by decide) (by decide), off_ne base (o := 0x90) (by decide) (by decide),
+    off_ne base (o := 0x1e0) (by decide) (by decide), off_ne base (o := 0x2c0) (by decide) (by decide),
+    off_ne base (o := 0x380) (by decide) (by decide), off_ne base (o := 0x400) (by decide) (by decide),
+    off_ne base (o := 0x5d0) (by decide) (by decide), off_ne base (o := 0x6c0) (by decide) (by decide),
+    off_ne base (o := 0x870) (by decide) (by decide), off_ne base (o := 0xac0) (by decide) (by decide),
+    decide_false, decide_true, Option.map_some, nv,
+    Option.getD_some]
 
 /-- The registers a call keeps. -/
 def KeepReg (x : Reg) : Prop := x = 0 ∨ x = 2 ∨ x ∈ Machine.calleeSaved
@@ -56,7 +71,7 @@ theorem Good.nodeLt {j : Nat} (hj : j < (D C.m C.a).nodesCount) : (D C.m C.a).no
 
 /-- One recursive call. -/
 theorem Good.oneCall (IH : IHyp C) (hBl : frameBytes * levels C.m C.a ≤ C.B) (hBb : C.B ≤ bound)
-    {N : Nat} {rel : Addr} (l8 : localAt N = some (.base (.jal 1 rel))) (htg : ofN N + rel = 0#64)
+    {N : Nat} {rel : Addr} (l8 : localAt N = some (.base (.jal 1 rel))) (htg : ofN N + rel = ofN 0xc50)
     (hev : N % 2 = 0) (hNs : N + 4 ≤ imageSpan)
     {R R' : V} {W : ByteArray} {H : Nat → Prop} {t : SlotRef} {j : Nat}
     (hc : ParentCall C.m C.a j t W) (ht : t.p < 2 ^ 64 ∧ t.b < 2 ^ 64 ∧ t.form < 2 ^ 64)
@@ -66,7 +81,7 @@ theorem Good.oneCall (IH : IHyp C) (hBl : frameBytes * levels C.m C.a ≤ C.B) (
     (hR' : ∀ x v, R' e m' x = some v → R e m' x = some v ∧ KeepReg x)
     (pl : Placed C.base e.cpu.mem) {s : CPU}
     (st : E.St C.base e.cpu.mem N (R e m') (SlotM C W H t.p t.b (ofN t.form) e m') s) :
-    ∃ (e' : Env) (out : CPU) (trace : List Event) (cb : ByteArray),
+    ∃ (e' : Env) (out : CPU) (trace : List Event) (cb : ByteArray) (ok : Bool),
       Seg C.base e.cpu.mem s 0 out 0 (.fetch (C.base + ofN N) 4 :: Machine.accesses trace) (1 + trace.length)
         ("ssz_encode_value" :: Machine.calls C.base trace) ∧
       e'.base = C.base ∧ e'.cpu.reg 2 = C.spc ∧ entry (fun p => s.mem.read8 p) (childArgs m' C.a j C.sl) ∧
@@ -77,12 +92,15 @@ theorem Good.oneCall (IH : IHyp C) (hBl : frameBytes * levels C.m C.a ≤ C.B) (
       trace.length ≤ stepsFor cb.size (Ssz.Proofs.Reference.CallSite.Measure.levelsOf (D C.m C.a) j) ∧
       (∀ c ∈ Machine.calls C.base trace, c = "ssz_encode_value") ∧
       (∀ x ∈ Machine.accesses trace, Q C e m' x) ∧
-      encodeValue (D C.m C.a) C.m j t = .ok cb ∧
+      ChildOk (D C.m C.a) C.m j t cb ok ∧
       encWalk (D C.m C.a) C.m (fuelC (D C.m C.a)) j t W = W ++ cb ∧
-      E.St C.base e.cpu.mem (N + 4) (R' e m') (Inv C e m' (W ++ cb) H) out := by
+      ((nodeRec (D C.m C.a) j).sszSize ≠ 0 → ok = true) ∧ (writes C.m C.a = true → ok = true) ∧
+      out.reg 10 = ofN (if ok then Status.OK else Status.RANGE) ∧
+      E.St C.base e.cpu.mem (N + 4) (R' e m')
+        (fun mem => (ok = true → Inv C e m' (W ++ cb) H mem) ∧ (ok = false → Inv C e m' W H mem)) out := by
   have adm := g.adm
   have I := st.mem
-  obtain ⟨cb, hcb, h32, hwalk, hroom, hlv, hA, CF⟩ := g.callFacts I ht hc
+  obtain ⟨cb, ok, hok, hwalk, hroom, hlv, hfx, hwo, hA, CF⟩ := g.callFacts I ht hc
   have hent := CF.1
   have hsh := (g.setup (j := j) I ht (Ssz.Proofs.Reference.CallSite.EncodeChild.call_len_pos g.ref hc)).shared
   have hdesc : AgreeOn (descriptorBytes C.m C.a.desc) C.m (fun p => s.mem.read8 p) := by
@@ -116,15 +134,25 @@ theorem Good.oneCall (IH : IHyp C) (hBl : frameBytes * levels C.m C.a ≤ C.B) (
         (st.known 11 _ r11) (st.known 12 _ r12) (st.known 13 _ r13) I.1
         (nodeAddr_same g.same j).symm (by omega) CF sail bd vw)
   have he2 : e'.cpu.reg 2 = C.spc := by rw [he'c, jal_reg' _ _ (by decide) (by decide), st.known 2 _ r2]
-  have hlen : encodedLength (fun p => s.mem.read8 p) (childArgs m' C.a j C.sl) = cb.size :=
-    (g.calleeLen I.1 CF G.result).1
+  have hlen : encodedLength (fun p => s.mem.read8 p) (childArgs m' C.a j C.sl) = cb.size := by
+    rw [g.caEq j]
+    obtain ⟨-, hidx, hsr, hAg⟩ := callMemFacts g I ht hc
+    unfold encodedLength
+    rw [show D (fun p => s.mem.read8 p) (childArgs C.m C.a j C.sl) = descriptorAt (fun p => s.mem.read8 p) C.a.desc
+      from rfl, hidx, hsr, Ssz.Proofs.Reference.EncodeWalk.encodeWalk_frame hAg]
+    exact congrArg ByteArray.size hok.2.2.2
   have hpcN : s.pc + 4#64 = C.base + ofN (N + 4) := by
     rw [st.pc, show (4#64 : Addr) = ofN 4 from rfl, Ssz.RISCV64.Ops.pc_add]
   have hname : Machine.calleeName C.base ((Op.base (.jal 1 rel)).step s).pc = "ssz_encode_value" := by
     rw [jal_pc, st.pc, BitVec.add_assoc, htg]; exact callee_name C.base
   have heb : e'.base = e.base := by rw [he'b, g.base]
-  refine ⟨e', out, trace, cb, ?_, he'b, he2, hent, adm', by rw [he'b, he'c]; exact hrun, hlt, hfb, ?_, ?_,
-    g.calleeQ I.1 CF he2 heb G.writes G.reads, hcb, hwalk, ?_⟩
+  have hst0 : (out.reg 10).toNat = (if ok then Status.OK else Status.RANGE) := by
+    have h := CF.2.1 _ _ G.result
+    cases ok
+    · exact h.2 rfl
+    · exact (h.1 rfl).1
+  refine ⟨e', out, trace, cb, ok, ?_, he'b, he2, hent, adm', by rw [he'b, he'c]; exact hrun, hlt, hfb, ?_, ?_,
+    g.calleeQ I.1 CF he2 heb G.writes G.reads, hok, hwalk, hfx, hwo, ?_, ?_⟩
   · have e1 : (Op.base (.jal 1 rel)).accesses s = [.fetch (C.base + ofN N) 4] := by
       show [Access.fetch s.pc 4] = _; rw [st.pc]
     rw [e1, hname] at segC; exact segC
@@ -138,8 +166,10 @@ theorem Good.oneCall (IH : IHyp C) (hBl : frameBytes * levels C.m C.a ≤ C.B) (
   · intro c hc
     have := G.calls c (by show c ∈ Machine.calls e'.base trace; rw [he'b]; exact hc)
     simpa [spec] using this
+  · apply BitVec.eq_of_toNat_eq
+    rw [hst0, toNat_of (by cases ok <;> decide)]
   · refine ⟨by rw [opc, jal_reg, if_neg (by decide), if_pos rfl, hpcN], segC.auth, fun x v hx => ?_,
-      g.afterCall I.1 CF hroom he2 G.result G.unchanged⟩
+      g.afterCall I.1 CF hlen hroom hwo he2 G.result G.unchanged G.rollback⟩
     obtain ⟨hr, hk⟩ := hR' x v hx
     have sv := st.known x v hr
     rcases hk with rfl | rfl | hk

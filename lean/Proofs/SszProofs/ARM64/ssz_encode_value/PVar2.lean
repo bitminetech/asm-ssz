@@ -22,7 +22,7 @@ section
 variable {e : Env} {m : Bytes} {a : Args}
 
 /-- An output byte `out + i` inside the encoding: writable, apart from the cursor, outside the stack. -/
-theorem out_i (he : entry m a) (A : Adm e m a) (hw : writes m a = true) {i : Nat} (hi : i < encodedLength m a) :
+theorem out_i (he : EntryK m a) (A : Adm e m a) (hw : writes m a = true) {i : Nat} (hi : i < encodedLength m a) :
     (BitVec.ofNat 64 (out m a + i)).toNat = out m a + i ∧ writable m a (BitVec.ofNat 64 (out m a + i)) ∧
       ¬Ssz.Layout.Within a.cursor 16 (BitVec.ofNat 64 (out m a + i)) ∧
       ¬Contract.stack e (BitVec.ofNat 64 (out m a + i)) ∧
@@ -34,7 +34,7 @@ theorem out_i (he : entry m a) (A : Adm e m a) (hw : writes m a = true) {i : Nat
   exact ⟨toNat_ofNat_lt (by omega), w1, w2, fun hs => (A.stackApart _ hs).2.2 w1, w4⟩
 
 /-- Bytes `[0, n)` of the encoding kept by a child call that writes after `n`. -/
-theorem outH_call (he : entry m a) (A : Adm e m a) {u f : State} {pre : ByteArray} {cbs : Nat} {H : Nat → Prop}
+theorem outH_call (he : EntryK m a) (A : Adm e m a) {u f : State} {pre : ByteArray} {cbs : Nat} {H : Nat → Prop}
     (hroom : pre.size + cbs ≤ encodedLength m a) (hw : writes m a = true)
     (unch : ∀ p, ¬Ssz.Layout.Within a.cursor 8 p →
         ¬(writes m a = true ∧ Ssz.Layout.Within (out m a + pre.size) cbs p) →

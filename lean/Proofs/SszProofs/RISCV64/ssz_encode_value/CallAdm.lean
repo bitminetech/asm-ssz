@@ -70,11 +70,11 @@ theorem Good.calleeStack {q : Addr} (h : 0 < (C.spc - q).toNat ∧ (C.spc - q).t
 /-- The callee's general admissible entry. -/
 theorem Good.calleeAdm {N : Nat} {rel : Addr} {s : CPU} {W : ByteArray} {H : Nat → Prop} {j nd : Nat}
     (pl : Placed C.base e.cpu.mem) (auth : Ssz.RISCV64.Bytes.Auth e.cpu.mem s.mem)
-    (hpc : s.pc = C.base + ofN N) (htg : ofN N + rel = 0#64) (hev : N % 2 = 0) (hNs : N + 4 ≤ imageSpan)
+    (hpc : s.pc = C.base + ofN N) (htg : ofN N + rel = ofN 0xc50) (hev : N % 2 = 0) (hNs : N + 4 ≤ imageSpan)
     (r2 : s.reg 2 = C.spc) (r10 : s.reg 10 = ofN C.a.ctx) (r11 : s.reg 11 = ofN nd)
     (r12 : s.reg 12 = C.spc) (r13 : s.reg 13 = ofN C.a.cursor)
     (I : Inv C e m' W H s.mem) (hnd : nd = (D m' C.a).nodeAddr j) (hnd64 : nd < 2 ^ 64)
-    {cb : ByteArray} (CF : CallFacts m' (fun p => s.mem.read8 p) C.a j C.sl W cb)
+    {cb : ByteArray} {ok : Bool} (CF : CallFacts m' (fun p => s.mem.read8 p) C.a j C.sl W cb ok)
     (sail : Crypto.RISCV64.SailPort.Machine) (board : Crypto.RISCV64.SailPort.ScalarBoard sail)
     (view : Crypto.RISCV64.SailPort.StateAgrees sail ((Op.base (.jal 1 rel)).step s)) :
     MachineL.Admissible Image.ssz_encode_value (args (childArgs m' C.a j C.sl)) (C.B - 144)
@@ -105,7 +105,7 @@ theorem Good.calleeAdm {N : Nat} {rel : Addr} {s : CPU} {W : ByteArray} {H : Nat
     exact auth.read _ _ (hb ▸ adm.imageRead)
   · show s.pc + rel = routineBase C.base Image.ssz_encode_value
     rw [hpc, BitVec.add_assoc, htg]
-    unfold routineBase; rw [show Image.ssz_encode_value.offset = 0 from rfl]; try rfl
+    unfold routineBase; rw [show Image.ssz_encode_value.offset = 0xc50 from rfl]; try rfl
   · refine argRegs4 (by rw [jal_reg' _ _ (by decide) (by decide), r10]; try rfl)
       (by rw [jal_reg' _ _ (by decide) (by decide), r11, hnd]; try rfl)
       (by rw [jal_reg' _ _ (by decide) (by decide), r12]; exact slE.symm)

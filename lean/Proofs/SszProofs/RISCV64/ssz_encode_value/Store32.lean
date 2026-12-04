@@ -64,7 +64,7 @@ variable {C : Call} {e : Env} {m' : Bytes} {W : ByteArray} {H : Nat → Prop} {m
 theorem Inv.patch (I : Inv C e m' W H mem) {at_ v : Nat} (h : at_ + 4 ≤ W.size)
     (hh : ∀ i, at_ ≤ i → i < at_ + 4 → H i) : Inv C e m' (patchOffset W at_ v) H mem := by
   have hs := patch_size' W at_ v h
-  refine ⟨I.fr, by rw [hs]; exact I.le, by rw [hs]; exact I.cur, fun hw i hi hn => ?_, I.rest⟩
+  refine ⟨⟨I.fr, by rw [hs]; exact I.le, by rw [hs]; exact I.cur, fun hw i hi hn => ?_, I.rest⟩, I.loc⟩
   rw [patch_out W at_ v i h (by omega) (fun hx => hn (hh i hx.1 hx.2))]
   exact I.ob hw i (by omega) hn
 

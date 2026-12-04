@@ -110,7 +110,7 @@ theorem mc1_slot (adm : Adm b e m a) (hb : 128 ≤ b) (i : Nat) (hi : i < (slotW
     u64At (mc1 e m a) x = ((slotW e m a)[i]'hi).2.toNat := by
   rw [Ssz.RISCV64.ContractBridge.u64At_read64 (mc1 e m a) (writes e.cpu.mem (W1 e m a)) (fun _ => rfl)]
   unfold W1
-  rw [Ssz.RISCV64.Mem.writes_append, ← hx, ssz_serialize_size.read64_entry _ _ i hi apart]
+  rw [Ssz.RISCV64.Mem.writes_append, ← hx, read64_entry _ _ i hi apart]
 
 theorem fv_toNat (m : Bytes) (a : Args) :
     (fv m a).toNat = if nSsz m a ≠ 0 then formPlace else formTop := by

@@ -4,7 +4,7 @@ import SszReference.Contract.ssz_level_root
 
 /-! `ssz_level_root` up to its call of `ssz_subtree_root`: ENTER 48 (a 144-byte frame), the
 four argument moves, the `Range` (0, `level.depth`) at the new `sp`, the argument moves,
-offsets 0x1390 to the `jal` at 0x13c2. -/
+offsets 0x380 to the `jal` at 0x3b2. -/
 
 namespace Ssz.RISCV64.ssz_level_root
 
@@ -115,7 +115,7 @@ def view0 (a : Args) (c : CPU) : Regs :=
   regsOf [(0, 0), (2, c.reg 2), (9, c.reg 9), (18, c.reg 18), (19, c.reg 19), (20, c.reg 20),
     (10, ofN a.ctx), (11, ofN a.level), (12, ofN a.work), (13, ofN a.out)]
 
-theorem listed_enter : ∀ k, k < 11 → localAt (0x1390 + 2 + 2 * k) =
+theorem listed_enter : ∀ k, k < 11 → localAt (0x380 + 2 + 2 * k) =
     some (.base (.scalar ⟨.store .double (savedReg k) 2 (BitVec.ofNat 64 (144 - 96 + 8 * k)), 2⟩)) := by
   intro k hk
   match k, hk with
@@ -174,7 +174,7 @@ theorem w1_stack {b : Nat} {e : Env} {m : Bytes} {a : Args} (adm : Adm b e m a) 
 
 /-- ENTER to the call. -/
 theorem pre {b : Nat} {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm b e m a) (hb : 144 ≤ b) :
-    ∃ A n, n = 24 ∧ RQ Tr e.base e.cpu (Q b e m a) 0x1390 [] (view0 a e.cpu) 0x13c2 (W1 e.cpu (L m a).depth)
+    ∃ A n, n = 24 ∧ RQ Tr e.base e.cpu (Q b e m a) 0x380 [] (view0 a e.cpu) 0x3b2 (W1 e.cpu (L m a).depth)
       (viewJ a (e.cpu.reg 2 + -(ofN 144))) A n := by
   have F := facts ent adm
   have big : b ≤ (e.cpu.reg 2).toNat := by have := F.sp; omega
@@ -182,8 +182,8 @@ theorem pre {b : Nat} {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : 
   have canW : ∀ j, 0 < j → j ≤ 96 → e.cpu.mem.canWrite (e.cpu.reg 2 - BitVec.ofNat 64 j) 1 = true := by
     intro j h0 hj
     exact (adm.stackPerm _ (stack_below j h0 (by omega) big rfl)).2
-  have E : RQ Tr e.base e.cpu (Q b e m a) 0x1390 [] (view0 a e.cpu) 0x13a8 (enterWrites e.cpu)
-      (Function.update (view0 a e.cpu) 2 (some (e.cpu.reg 2 + -(ofN 144)))) (enterAcc e.base 0x1390 (e.cpu.reg 2)) 12 := by
+  have E : RQ Tr e.base e.cpu (Q b e m a) 0x380 [] (view0 a e.cpu) 0x398 (enterWrites e.cpu)
+      (Function.update (view0 a e.cpu) 2 (some (e.cpu.reg 2 + -(ofN 144)))) (enterAcc e.base 0x380 (e.cpu.reg 2)) 12 := by
     refine ⟨enterRun (F := 144) (hsv0 a e.cpu) rfl rfl (by imgR) (by decide) (by decide) (by decide) (by omega) F.spA
       at_0 listed_enter canW, ?_⟩
     intro x hx

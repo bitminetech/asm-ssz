@@ -40,7 +40,7 @@ abbrev Bnd (m : Bytes) (a : SubtreeRoot.Args) : Nat := subStack .arm64 (subLv m 
 
 /-- The admissible entry of the induction's `ssz_subtree_root`. -/
 abbrev Adm (e : Env) (m : Bytes) (a : SubtreeRoot.Args) : Prop :=
-  Admissible 5920 (subArgs a) (Bnd m a) (SubtreeRoot.readable m a) (SubtreeRoot.writable m a) e m
+  Admissible 1216 (subArgs a) (Bnd m a) (SubtreeRoot.readable m a) (SubtreeRoot.writable m a) e m
 
 abbrev Wall (e : Env) (m : Bytes) (a : SubtreeRoot.Args) : BitVec 64 → Prop :=
   Ws e.state (SubtreeRoot.writable m a) (Bnd m a)

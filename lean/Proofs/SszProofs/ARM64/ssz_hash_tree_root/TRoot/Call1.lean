@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_hash_tree_root.TDefs
 import SszProofs.ARM64.ssz_hash_tree_root.TRoot.Facts
 
 /-!
-`ssz_level_root` at the BL to `ssz_subtree_root` (5836): the call memory meets
+`ssz_level_root` at the BL to `ssz_subtree_root` (1132): the call memory meets
 `CallSite.RangeSetup` (`range_setup`), so the reference call-site lemma gives the
 callee's entry, result and footprints.
 -/

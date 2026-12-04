@@ -278,14 +278,14 @@ theorem elems_basic_in (hv : DescriptorValid m d) {i : Nat} {s : SlotRef} {e c a
   rw [hvl, hL] at this
   exact this
 
-theorem elems_comp_in (hv : DescriptorValid m d) {i : Nat} {s : SlotRef} {bytes : ByteArray} {e c a k : Nat}
-    (hsv : SlotValid (descriptorAt m d) m i s) (hp : encodeValue (descriptorAt m d) m i s = .ok bytes)
+theorem elems_comp_in (hv : DescriptorValid m d) {i : Nat} {s : SlotRef} {e c a k : Nat}
+    (hsv : SlotValid (descriptorAt m d) m i s)
     (hb : encBody (descriptorAt m d) m i s = .elems e c a) (hs : (nodeRec (descriptorAt m d) e).sszSize ≠ 0)
     (hbk : ¬(nodeRec (descriptorAt m d) e).kind ≤ kindBoolean) (hk : k < c) :
     a + k * (nodeRec (descriptorAt m d) e).memSize + (nodeRec (descriptorAt m d) e).memSize < 2 ^ 64 ∧
       InSpan (descriptorAt m d) m i s (a + k * (nodeRec (descriptorAt m d) e).memSize)
         (nodeRec (descriptorAt m d) e).memSize := by
-  obtain ⟨hcv, hsub⟩ := call_slot hv hsv hp
+  obtain ⟨hcv, hsub⟩ := call_slot hv hsv
     (EncCall.elemFixed (child := fun _ _ o => o) (out := .empty) hb hs hbk hk)
   obtain ⟨en, hen⟩ := MerkleLinks.node_some _ e hcv.1
   rw [EncodeComposes.nodeRec_of hen] at hs ⊢
@@ -293,15 +293,15 @@ theorem elems_comp_in (hv : DescriptorValid m d) {i : Nat} {s : SlotRef} {bytes 
   rw [EncodeComposes.nodeRec_of hen] at hcv hsub
   exact place_fixed_in hen hs hcv hsub
 
-theorem elems_var_in (hv : DescriptorValid m d) {i : Nat} {s : SlotRef} {bytes : ByteArray} {e c a k : Nat}
-    (hsv : SlotValid (descriptorAt m d) m i s) (hp : encodeValue (descriptorAt m d) m i s = .ok bytes)
+theorem elems_var_in (hv : DescriptorValid m d) {i : Nat} {s : SlotRef} {e c a k : Nat}
+    (hsv : SlotValid (descriptorAt m d) m i s)
     (hb : encBody (descriptorAt m d) m i s = .elems e c a) (hs : (nodeRec (descriptorAt m d) e).sszSize = 0)
     (hk : k < c) :
     8 ≤ u64At m (walkFrom m k a) ∧ InSpan (descriptorAt m d) m i s (walkFrom m k a) (u64At m (walkFrom m k a)) ∧
       walkFrom m (k + 1) a = walkFrom m k a + u64At m (walkFrom m k a) ∧
       walkFrom m k a + u64At m (walkFrom m k a) < 2 ^ 64 := by
   have hN : AllValid (descriptorAt m d) := hv.2.2.2.2.2.2.2.2.1
-  obtain ⟨hcv, hsub⟩ := call_slot hv hsv hp (EncCall.elemVar (child := fun _ _ o => o) (out := .empty) hb hs hk)
+  obtain ⟨hcv, hsub⟩ := call_slot hv hsv (EncCall.elemVar (child := fun _ _ o => o) (out := .empty) hb hs hk)
   obtain ⟨he, hsome, _, hfits⟩ := hcv
   obtain ⟨en, hen⟩ := MerkleLinks.node_some _ e he
   rw [EncodeComposes.nodeRec_of hen] at hs
@@ -330,8 +330,8 @@ theorem elems_var_in (hv : DescriptorValid m d) {i : Nat} {s : SlotRef} {bytes :
 
 /-- Field `k` of a container at `v`: a fixed field's in-place bytes, a variable field's
 `PartRef`, each inside the parent's bytes. -/
-theorem fields_in (hv : DescriptorValid m d) {i : Nat} {s : SlotRef} {bytes : ByteArray} {v k : Nat}
-    (hsv : SlotValid (descriptorAt m d) m i s) (hp : encodeValue (descriptorAt m d) m i s = .ok bytes)
+theorem fields_in (hv : DescriptorValid m d) {i : Nat} {s : SlotRef} {v k : Nat}
+    (hsv : SlotValid (descriptorAt m d) m i s)
     (hb : encBody (descriptorAt m d) m i s = .fields v)
     (hk : k < (fieldRecs (descriptorAt m d) (nodeRec (descriptorAt m d) i)).length) :
     (fieldVariable ((fieldRecs (descriptorAt m d) (nodeRec (descriptorAt m d) i))[k]) = false →
@@ -347,13 +347,13 @@ theorem fields_in (hv : DescriptorValid m d) {i : Nat} {s : SlotRef} {bytes : By
   obtain ⟨c, hcn, hvar⟩ := field_node hN hsv.1 hb hk
   have hre := EncodeComposes.nodeRec_of hcn
   refine ⟨fun hfv => ?_, fun hfv => ?_⟩
-  · obtain ⟨hcv, hsub⟩ := call_slot hv hsv hp
+  · obtain ⟨hcv, hsub⟩ := call_slot hv hsv
       (EncCall.fieldFixed (child := fun _ _ o => o) (out := .empty) hb hk hfv)
     have hcs : c.sszSize ≠ 0 := by intro h0; rw [hvar] at hfv; simp [h0] at hfv
     unfold fieldSlot at hcv hsub
     rw [hre]
     exact place_fixed_in hcn hcs hcv hsub
-  · obtain ⟨hcv, hsub⟩ := call_slot hv hsv hp
+  · obtain ⟨hcv, hsub⟩ := call_slot hv hsv
       (EncCall.fieldVar (child := fun _ _ o => o) (out := .empty) hb hk hfv)
     have hcs : c.sszSize = 0 := by rw [hvar] at hfv; simpa using hfv
     unfold fieldSlot at hcv hsub

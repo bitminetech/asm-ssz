@@ -158,7 +158,7 @@ theorem top_write (hs : TopSetup m m' d ctx sl c start count v nx) (hw1 : ctxWri
   have hvr := top_vr hs hRm.symm hfsz
   have hacc : AccOk (descriptorAt m d) m (start + count) start v (v + size) (valueFuel (descriptorAt m d))
       (descriptorAt m d).root (deSlot (descriptorAt m d) v) count (deState (descriptorAt m d) v start) :=
-    top_acc m d v start count hs.valid hs.count32 hs.end63 st0 size htop
+    top_acc m d v start count hs.valid hs.count64 hs.end56 st0 size htop
   have hco0 : CallOk (descriptorAt m d) (start + count) start (valueFuel (descriptorAt m d))
       (descriptorAt m d).root (deSlot (descriptorAt m d) v) count (deState (descriptorAt m d) v start) := hacc.1
   obtain ⟨_, _, st'', hw'', hnx'', _⟩ := room_clause hN hE _ _ _ _ _ hacc (by omega)

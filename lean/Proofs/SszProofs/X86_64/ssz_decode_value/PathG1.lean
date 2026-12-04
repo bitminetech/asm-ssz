@@ -48,21 +48,21 @@ theorem dsp : (e.cpu.regs.get .rsp + 8 - SP e).toNat ≤ e.bound := by
 
 /-- Label 289: RAX := 0, then to label 299. -/
 theorem tail1997 {v : Cpu} (live : v.ms = none) (text : TextLoaded e.link v.mem) (df : v.flags.df = false)
-    (rsp : v.regs.get .rsp = SP e) (sv : Saved e v.mem) (pc : v.rip = pcOf dv e.link 1997) :
+    (rsp : v.regs.get .rsp = SP e) (sv : Saved e v.mem) (pc : v.rip = pcOf dv e.link 2024) :
     ∃ tr t, DPiece e m a v t tr 2 ∧ Exit e t ∧ t.regs.get .rax = 0 ∧ t.mem = v.mem := by
   have ds := h.dsp
   have st1 := zeroEax_step v live 2
-  have p1 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 1997 i1997 i1997_l v pc
+  have p1 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 2024 i2024 i2024_l v pc
     live text rfl rfl (by
-      rw [show accessOf i1997 v = _ from accessOf_binRegReg v 2 .xor .d .rax .rax]; exact safeAcc_nil _ _)
+      rw [show accessOf i2024 v = _ from accessOf_binRegReg v 2 .xor .d .rax .rax]; exact safeAcc_nil _ _)
     (by rw [rsp]; exact ds)
-  generalize hs1 : X86.step i1997 v = s1 at p1 st1
+  generalize hs1 : X86.step i2024 v = s1 at p1 st1
   have l1 : s1.ms = none := by rw [st1]; exact live
-  have r1 : s1.rip = pcOf dv e.link 1999 := by rw [st1]; show v.rip + _ = _; rw [pc, pcOf_next]
+  have r1 : s1.rip = pcOf dv e.link 2026 := by rw [st1]; show v.rip + _ = _; rw [pc, pcOf_next]
   have m1 : s1.mem = v.mem := by rw [st1]
   have sp1 : s1.regs.get .rsp = SP e := by rw [st1]; simp [Regs.get_set_ne, rsp]
   have a1 : s1.regs.get .rax = 0 := by rw [st1]; simp
-  have pj := jmp_piece (e := e) (m := m) (a := a) 1999 0x79#64 2 i1999_l 2122 (by decide)
+  have pj := jmp_piece (e := e) (m := m) (a := a) 2026 0x79#64 2 i2026_l 2149 (by decide)
     (by rw [offset_eq]; rfl) s1 r1 l1 (by rw [m1]; exact text) (by rw [sp1]; exact ds) h.adm.valid
   have P := p1.append pj
   refine ⟨_, _, P, ⟨l1, by rw [m1]; exact text, ?_, rfl, sp1, by rw [m1]; exact sv⟩, a1, m1⟩

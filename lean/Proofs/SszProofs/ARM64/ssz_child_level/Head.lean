@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_child_level.Defs
 
 /-!
-`ssz_child_level` from its entry (5248) up to the BL (5496): ENTER, the
+`ssz_child_level` from its entry (544) up to the BL (792): ENTER, the
 prologue, the mode path (fixed, variable or fields) and the argument moves.
 `MEntry` collects the machine facts the run needs; `to_bl` gives the segment,
 its events `preTr`, `Ctx` relative to the state after ENTER, the memory at the
@@ -20,7 +20,7 @@ set_option maxHeartbeats 4000000
 structure MEntry (base sha : BitVec 64) (s : State) : Prop where
   linked : Linked base sha s.mem
   running : s.status = .Running
-  pc : s.pc = base + BitVec.ofNat 64 5248
+  pc : s.pc = base + BitVec.ofNat 64 544
   spAligned : s.sp.toNat % 16 = 0
   room : 128 ≤ s.sp.toNat
   stackPerm : ∀ k, k < 128 →
@@ -58,11 +58,11 @@ theorem slot_room (E : MEntry base sha s) : SlotRoom (s0 s) (W s) where
     exact (E.stackPerm (96 + i) (by omega)).2
   region := fun p hp => Or.inl (Or.inl hp)
 
-/-- ENTER: the segment to 5276 and `Ctx` at the state after ENTER. -/
+/-- ENTER: the segment to 572 and `Ctx` at the state after ENTER. -/
 theorem enter (E : MEntry base sha s) :
-    Seg base sha ret s (s0 s) (enterTrace base 5248 s.sp 128) ∧
-      Ctx base sha (s0 s) F18 (W0 s) (s0 s) ∧ (s0 s).pc = base + BitVec.ofNat 64 5276 := by
-  have ready : EnterReady base sha 5248 128 s :=
+    Seg base sha ret s (s0 s) (enterTrace base 544 s.sp 128) ∧
+      Ctx base sha (s0 s) F18 (W0 s) (s0 s) ∧ (s0 s).pc = base + BitVec.ofNat 64 572 := by
+  have ready : EnterReady base sha 544 128 s :=
     ⟨E.linked, E.running, E.pc, E.spAligned, by decide, by decide, E.room,
       fun k hk => (E.stackPerm k (by omega)).2⟩
   obtain ⟨_, l7, st7⟩ := enter_run enter_code ready
@@ -70,13 +70,13 @@ theorem enter (E : MEntry base sha s) :
   refine ⟨enter_seg enter_code ready, Ctx.start l7 st7, ?_⟩
   rw [pc7, E.pc]; simp only [pc_next]
 
-/-- The mode paths from 5296 to 5484. -/
+/-- The mode paths from 592 to 780. -/
 theorem modes {t : State} (E : MEntry base sha s) (c : Ctx base sha (s0 s) F18 (W s) t)
-    (cw : Ctx base sha (s0 s) F18 (W0 s) t) (pc : t.pc = base + BitVec.ofNat 64 5296) (mem : t.mem = m0 s)
+    (cw : Ctx base sha (s0 s) F18 (W0 s) t) (pc : t.pc = base + BitVec.ofNat 64 592) (mem : t.mem = m0 s)
     (h9 : t.readReg64 (.gpr 9#5) = cM s) (h19 : t.readReg64 (.gpr 19#5) = cC s)
     (h20 : t.readReg64 (.gpr 20#5) = cL s) (h21 : t.readReg64 (.gpr 21#5) = cI s) :
     ∃ u, Seg base sha ret t u (modeTr base s) ∧ Ctx base sha (s0 s) F18 (W s) u ∧
-      u.pc = base + BitVec.ofNat 64 5484 ∧ u.readReg64 (.gpr 1#5) = argA s ∧
+      u.pc = base + BitVec.ofNat 64 780 ∧ u.readReg64 (.gpr 1#5) = argA s ∧
       u.mem = (((memW s).write64 (S0 s + 96#64) (slotP s)).write64 (S0 s + 104#64) (slotB s)).write64
         (S0 s + 112#64) (slotF s) ∧
       (∀ j : BitVec 5, 18 ≤ j.toNat → u.readReg64 (.gpr j) = t.readReg64 (.gpr j)) := by
@@ -91,8 +91,8 @@ theorem modes {t : State} (E : MEntry base sha s) (c : Ctx base sha (s0 s) F18 (
     · rw [mu, mem]; unfold memW slotP slotB slotF; simp only [if_pos h1]
     · intro j hj; exact ou j (by intro h; subst h; simp at hj) (by intro h; subst h; simp at hj)
         (by intro h; subst h; simp at hj)
-  obtain ⟨u1, s1, c1, f1⟩ := step_cmpi (ret := ret) c pc (by decide) i5296
-  obtain ⟨u2, s2, c2, j2⟩ := step_bcond_taken (ret := ret) (d := 5336) c1 f1.pc (by decide) i5300 (by decide)
+  obtain ⟨u1, s1, c1, f1⟩ := step_cmpi (ret := ret) c pc (by decide) i592
+  obtain ⟨u2, s2, c2, j2⟩ := step_bcond_taken (ret := ret) (d := 632) c1 f1.pc (by decide) i596 (by decide)
     (by rw [cond_ne f1.pstate h9]; simp only [Bool.not_eq_true']; exact decide_eq_false h1)
   have g2 : ∀ j, u2.readReg64 (.gpr j) = t.readReg64 (.gpr j) := fun j => by rw [j2.regs, f1.regs]
   have m2 : u2.mem = t.mem := by rw [j2.mem, f1.mem]
@@ -131,7 +131,7 @@ theorem modes {t : State} (E : MEntry base sha s) (c : Ctx base sha (s0 s) F18 (
 /-- From the entry to the BL. -/
 theorem to_bl (E : MEntry base sha s) :
     ∃ u, Seg base sha ret s u (preTr base s) ∧ Ctx base sha (s0 s) F18 (W s) u ∧
-      u.pc = base + BitVec.ofNat 64 5496 ∧ u.mem = memBl s ∧ u.readReg64 (.gpr 0#5) = cC s ∧
+      u.pc = base + BitVec.ofNat 64 792 ∧ u.mem = memBl s ∧ u.readReg64 (.gpr 0#5) = cC s ∧
       u.readReg64 (.gpr 1#5) = argA s ∧ u.readReg64 (.gpr 2#5) = S0 s + 96#64 ∧
       u.readReg64 (.gpr 3#5) = cH s := by
   obtain ⟨seg0, c0, pc0⟩ := enter (ret := ret) E

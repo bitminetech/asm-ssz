@@ -6,8 +6,8 @@ Group (f), the state of pass 1 and the call hypothesis.
 - `ld_loc`, `st_loc`: a load or store of a frame word `[sp, #k]`.
 - `PS e m a v stf k st u`: the facts of pass 1 after `k` fields in state `st` (the walk,
   the cursor, X22, X25, X28 and the frame words at `S0 + 168`, `176`, `184`); `PS.keep`.
-- `J44`: the state at 2500 after pass 1.
-- `exit41`: at 2360 with `k = length`, 2360 to 2368 and the branch to 2500.
+- `J44`: the state at 6208 after pass 1.
+- `exit41`: at 6068 with `k = length`, 6068 to 6076 and the branch to 6208.
 -/
 
 namespace Ssz.ARM64.ssz_decode_value
@@ -49,10 +49,10 @@ structure PSx (e : Env) (m : Bytes) (a : Args) (v : Nat) (stf : DState) (k : Nat
 abbrev PS (e : Env) (m : Bytes) (a : Args) (v : Nat) (stf : DState) (k : Nat) (st : DState) (u : State) : Prop :=
   PSx e m a v stf k st (fv m a k) u
 
-/-- 2500 (label 44), after pass 1 in state `st`. -/
+/-- 6208 (label 44), after pass 1 in state `st`. -/
 def J44 (stB : Bytes → Args → Nat) (e : Env) (m : Bytes) (a : Args) : Prop :=
   ∀ u evs v stf st, Core e m a u evs → evs.length ≤ 136 + (nd m a).length * (Cb m a + 64) →
-    u.pc = e.base + BitVec.ofNat 64 2500 → PS e m a v stf (nd m a).length st u → Done e m a stB
+    u.pc = e.base + BitVec.ofNat 64 6208 → PS e m a v stf (nd m a).length st u → Done e m a stB
 
 section
 variable {stB : Bytes → Args → Nat} {e : Env} {m : Bytes} {a : Args}
@@ -112,19 +112,19 @@ theorem fa_lt_end (he : entry m a) (hk : (nd m a).kind = Ssz.Layout.kindContaine
   have : 32 * ((nd m a).element + k) + 32 ≤ 32 * ((nd m a).element + (nd m a).length) := by omega
   omega
 
-/-- 2360 with all fields done: to 2500. -/
+/-- 6068 with all fields done: to 6208. -/
 theorem exit41 (he : entry m a) (A : Adm e m a) (j44 : J44 stB e m a) {v : Nat} {stf st : DState} {u : State}
     {evs : List Event} (core : Core e m a u evs) (hl : evs.length ≤ 128 + (nd m a).length * (Cb m a + 64))
-    (pc : u.pc = e.base + BitVec.ofNat 64 2360) (p : PS e m a v stf (nd m a).length st u) : Done e m a stB := by
-  obtain ⟨u1, s1, c1, r1⟩ := ld_loc A core.ctx pc (by decide) i2360 rfl (by decide) (k := 184) (by omega)
-  obtain ⟨u2, s2, c2, f2⟩ := step_cmp (ret := ret e) c1 r1.pc (by decide) i2364
-  obtain ⟨u3, s3, c3, j3⟩ := step_bcond_taken (ret := ret e) (d := 2500) c2 f2.pc (by decide) i2368 (by decide)
+    (pc : u.pc = e.base + BitVec.ofNat 64 6068) (p : PS e m a v stf (nd m a).length st u) : Done e m a stB := by
+  obtain ⟨u1, s1, c1, r1⟩ := ld_loc A core.ctx pc (by decide) i6068 rfl (by decide) (k := 184) (by omega)
+  obtain ⟨u2, s2, c2, f2⟩ := step_cmp (ret := ret e) c1 r1.pc (by decide) i6072
+  obtain ⟨u3, s3, c3, j3⟩ := step_bcond_taken (ret := ret e) (d := 6208) c2 f2.pc (by decide) i6076 (by decide)
     (by rw [f2.pstate, cs_iffF, r1.val, r1.other _ (by decide), p.x28, p.l184]; simp)
   have k3 : ∀ j, j ≠ 10#5 → u3.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j hj => by
     rw [j3.regs, f2.regs, r1.other _ hj]
   have m3 : u3.mem = u.mem := by rw [j3.mem, f2.mem, r1.mem]
   have core3 := core.ext (s1.trans (s2.trans s3)) c3
-    ((good_loc A (c := 184) (by omega) 2360 false).append ((good_pev1 A 2364).append (good_pev1 A 2368)))
+    ((good_loc A (c := 184) (by omega) 6068 false).append ((good_pev1 A 6072).append (good_pev1 A 6076)))
     (keep_regs k3) (fun q _ => by rw [m3])
   exact j44 u3 _ v stf st core3 (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
     j3.pc (PSx.keep he A p (fun j hj => k3 j (by rcases hj with rfl | rfl | rfl <;> decide)) (fun q _ => by rw [m3])

@@ -22,7 +22,7 @@ section
 variable {e : Env} {m : Bytes} {a : Args}
 
 /-- A byte of the encoding at a later state, when only the cursor and the child slot changed. -/
-theorem outH_cur (he : entry m a) (A : Adm e m a) {u w : State} {pre : ByteArray} {H : Nat → Prop}
+theorem outH_cur (he : EntryK m a) (A : Adm e m a) {u w : State} {pre : ByteArray} {H : Nat → Prop}
     (hw : writes m a = true) (hle : pre.size ≤ encodedLength m a)
     (hs : ∀ p, ¬Ssz.Layout.Within a.cursor 16 p → ¬Contract.stack e p → w.mem.read8 p = u.mem.read8 p)
     (h : OutH (fun p => u.mem.read8 p) (out m a) pre H) : OutH (fun p => w.mem.read8 p) (out m a) pre H := by
@@ -31,12 +31,12 @@ theorem outH_cur (he : entry m a) (A : Adm e m a) {u w : State} {pre : ByteArray
   obtain ⟨_, _, w2, ns, _⟩ := out_i he A hw (i := i) (by omega)
   exact hs _ w2 ns
 
-theorem not_k2 (he : entry m a) {p : Address} (hp : ¬Ssz.Layout.Within a.cursor 16 p) :
+theorem not_k2 (he : EntryK m a) {p : Address} (hp : ¬Ssz.Layout.Within a.cursor 16 p) :
     ¬Within (Kc a + 0#64) 8 p := fun hin => by
   have hf := cur_fits he
   rw [k0, within_nat_iff (by omega)] at hin; exact hp (by unfold Ssz.Layout.Within at hin ⊢; omega)
 
-theorem p1_step (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u : State} {evs : List Event}
+theorem p1_step (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u : State} {evs : List Event}
     (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v)
     (inv : P1 e m a v k u evs) (hk : k < (fsl m a).length) :
     ∃ u' evs', P1 e m a v (k + 1) u' evs' := by
@@ -56,16 +56,16 @@ theorem p1_step (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u 
   rw [inv.x26, inv.x28, toNat_ofNat_lt (by omega), toNat_ofNat_lt (by omega), if_neg (by omega)] at t1
   have hR1 : recAt u1 = BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)) :=
     recAt_eq (by rw [t1.regs]; exact inv.x25) (by rw [t1.regs]; exact inv.x28)
-  obtain ⟨u2, s2, c2, m2, pc2, x24, _, r2⟩ := flag_test (o := 452) (d := 480) (ret := ret e) c1 t1.pc (by decide)
-    (by decide) (by decide) i452 i456 i460 (by decide) rfl rfl (by rw [hR1]; exact okG)
+  obtain ⟨u2, s2, c2, m2, pc2, x24, _, r2⟩ := flag_test (o := 4092) (d := 4120) (ret := ret e) c1 t1.pc (by decide)
+    (by decide) (by decide) i4092 i4096 i4100 (by decide) rfl rfl (by rw [hR1]; exact okG)
   rw [hR1, vG, fv24, fvar_lsb hk] at pc2
   rw [hR1] at s2 x24
   have mu2 : u2.mem = u.mem := by rw [m2, t1.mem]
   have ru2 : ∀ j : BitVec 5, j ≠ 10#5 → j ≠ 24#5 → u2.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j a b => by
     rw [r2 j a b, t1.regs]
-  have g12 : GoodE e m a ([pev e.base 444 (T0 e).sp, pev e.base 448 (T0 e).sp] ++
-      [pev e.base 452 (T0 e).sp, aev e.base (452 + 4) (T0 e).sp false
-        (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)) + 0x18#64), pev e.base (452 + 8) (T0 e).sp]) := by
+  have g12 : GoodE e m a ([pev e.base 4084 (T0 e).sp, pev e.base 4088 (T0 e).sp] ++
+      [pev e.base 4092 (T0 e).sp, aev e.base (4092 + 4) (T0 e).sp false
+        (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)) + 0x18#64), pev e.base (4092 + 8) (T0 e).sp]) := by
     apply good_of_own
     intro ev hev
     simp only [List.mem_append, List.mem_cons, List.mem_nil_iff, or_false, or_assoc] at hev
@@ -93,9 +93,9 @@ theorem p1_step (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u 
       rw [fP_succ hk]; simp only [hfk]; unfold fixedStep; rw [if_pos hv]
     have hsz : (fP m a v (k + 1)).size = (fP m a v k).size + 4 := by
       rw [hstep, ByteArray.size_append, Ssz.Proofs.Reference.EncodeComposes.holeBytes_size]
-    have g34 : GoodE e m a ([aev e.base 464 (T0 e).sp false (Kc a + 0#64), pev e.base 468 (T0 e).sp,
-        aev e.base 472 (T0 e).sp true (Kc a + 0#64), pev e.base 476 (T0 e).sp] ++
-        [pev e.base 540 (T0 e).sp, pev e.base 544 (T0 e).sp]) := by
+    have g34 : GoodE e m a ([aev e.base 4104 (T0 e).sp false (Kc a + 0#64), pev e.base 4108 (T0 e).sp,
+        aev e.base 4112 (T0 e).sp true (Kc a + 0#64), pev e.base 4116 (T0 e).sp] ++
+        [pev e.base 4184 (T0 e).sp, pev e.base 4188 (T0 e).sp]) := by
       apply good_of_own
       intro ev hev
       simp only [List.mem_append, List.mem_cons, List.mem_nil_iff, or_false, or_assoc] at hev
@@ -140,7 +140,7 @@ theorem p1_step (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u 
     rw [if_neg hv] at pc2
     have hpre := Ssz.Proofs.Reference.CallSite.EncodeChild.EncCall.fieldFixed
       (child := cw m a) (out := ByteArray.empty) hb hk (by simp only [hfe, hfk]; exact hv')
-    obtain ⟨fits, sp⟩ := (Ssz.Proofs.Reference.CallSite.EncodeChild.fields_in he.1.1 (slotValid he) (enc_walk he)
+    obtain ⟨fits, sp⟩ := (Ssz.Proofs.Reference.CallSite.EncodeChild.fields_in he.1.1.1 (slotValid he) (enc_walk he)
       hb hk).1 (by simp only [hfe, hfk]; exact hv')
     obtain ⟨cn, hcn, hvar⟩ := Ssz.Proofs.Reference.CallSite.EncodeChild.field_node (allValid he) (node_of he).1 hb hk
     simp only [hfe, hfk] at fits hpre hcn hvar fv0 fv8
@@ -159,29 +159,29 @@ theorem p1_step (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u 
       rw [show (0x00#64 : BitVec 64) = BitVec.ofNat 64 0 from rfl, vN, fv0,
         show (0x48#64 : BitVec 64) = 72#64 from rfl, ← naddr]
       rw [show Xc a + BitVec.ofNat 64 0 = Xc a + 0#64 from rfl, vD]
-    obtain ⟨u3, f, evs1, sg, cf, Q, atk, fpc, kp⟩ := field_child (ret := ret e) fieldCode480 c2 pc2 (slotW0 he A)
+    obtain ⟨u3, f0, evs1, f, sg, cf, Q, atk, fm, fpc, kp⟩ := field_child (ret := ret e) fieldCode480 c2 pc2 (slotW0 he A)
       rfl rfl rfl rfl rfl rfl rfl rfl rfl x24 (by rw [ru2 _ (by decide) (by decide), inv.at_.x19])
       (by rw [ru2 _ (by decide) (by decide), inv.x22]) okM okN okD
-      (Q := fun u3 f evs1 => ∃ cb : ByteArray, GoodE e m a (mkEvent e.sha (.bl bl536) u3 :: evs1) ∧
+      (Q := fun u3 f evs1 => ∃ cb : ByteArray, GoodE e m a (mkEvent e.sha (.bl bl544) u3 :: evs1) ∧
         evs1.length ≤ 128 * (2 * (encMeasure m a - 1) * cb.size + 1) ∧ 1 ≤ cb.size ∧
         fP m a v (k + 1) = fP m a v k ++ cb ∧
         (fP m a v k).size + cb.size ≤ encodedLength m a ∧
         HoldsU64 (fun p => f.mem.read8 p) a.cursor (out m a + (fP m a v k).size + cb.size) ∧
         (writes m a = true → OutH (fun p => f.mem.read8 p) (out m a) (fP m a v k ++ cb) (H1 (fsl m a) (k + 1))))
       (fun u3 c3 at3 => by
-        have pc3 : u3.pc = e.base + BitVec.ofNat 64 536 := at3.pc
+        have pc3 : u3.pc = e.base + BitVec.ofNat 64 4176 := at3.pc
         have hsl := slot_ser he A at3.mem
         rw [hfP] at hsl
         obtain ⟨f, evs1, cb, sg, cf, cr, g, st, hcb, hw, hroom, cur', bytes', unch⟩ :=
-          call_at (o := 536) (j := fk.node) (t := fieldSlot v fk) (pre := fP m a v k)
-            he A ih c3 pc3 (by decide) i536 (by rw [pc3]; exact tgt_bl _ 536 _ (by decide))
+          call_at (o := 4176) (j := fk.node) (t := fieldSlot v fk) (pre := fP m a v k)
+            he A ih c3 pc3 (by decide) i4176 (by rw [pc3]; exact tgt_bl _ 4176 _ (by decide))
             (by rw [at3.x0, ru2 _ (by decide) (by decide), inv.at_.x19]) (by rw [at3.x1, hfN]) at3.x2
             (by rw [at3.x3, ru2 _ (by decide) (by decide), inv.at_.x21])
             (by rw [hsl, toNat_ofNat_lt fits', toNat_ofNat_lt v64]; rfl) (cur_ser he A at3.mem cur2) hpre
         have hcs : 1 ≤ cb.size := by
           have hs0 : cn.sszSize ≠ 0 := by
             intro h0; rw [hv', h0] at hvar; simp at hvar
-          have := Ssz.Proofs.Reference.CallSite.EncodeChild.fixed_size (allValid he) he.1.1.2.2.2.2.2.2.2.2.2.2.2.1
+          have := Ssz.Proofs.Reference.CallSite.EncodeChild.fixed_size (allValid he) he.1.1.1.2.2.2.2.2.2.2.2.2.2.2.1
             hcn hs0 hcb
           omega
         refine ⟨f, evs1, sg, cf, cr, cb, g, st, hcs, by
@@ -196,10 +196,10 @@ theorem p1_step (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u 
         exact ser_same he A at3.mem (out_i he A hwr (i := i) (by omega)).2.2.2.1)
     obtain ⟨cb, gQ, stQ, cb1, hst, hroomQ, curQ, outQ⟩ := Q
     obtain ⟨u4, s4, c4, pc4, m4, x28, r4⟩ := next540 (ret := ret e) cf fpc rfl
-    have gF : GoodE e m a (nodeTr e.base 480 (T0 e).sp (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)))
-        (Xc a) ++ serTr e.base (480 + 24) (T0 e).sp ++ (mkEvent e.sha (.bl bl536) u3 :: evs1) ++
-        [pev e.base 540 (T0 e).sp, pev e.base 544 (T0 e).sp]) := by
-      refine ((Good.append ?_ (good_of_own (serTr_ok he A _))).append gQ).append ?_
+    have gF : GoodE e m a (nodeTr e.base 4120 (T0 e).sp (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)))
+        (Xc a) ++ serTr e.base (4120 + 24) (T0 e).sp ++ (mkEvent e.sha (.bl bl544) u3 :: evs1) ++
+        [pev e.base (4120 + 60) (T0 e).sp] ++ [pev e.base 4184 (T0 e).sp, pev e.base 4188 (T0 e).sp]) := by
+      refine (((Good.append ?_ (good_of_own (serTr_ok he A _))).append gQ).append ?_).append ?_
       · apply good_of_own
         intro ev hev
         simp only [nodeTr, List.mem_cons, List.mem_nil_iff, or_false] at hev
@@ -209,6 +209,9 @@ theorem p1_step (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u 
           | exact ok_rd l fM
           | exact ok_rd l fN
           | exact ok_rd l fD
+      · apply good_of_own
+        simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
+        exact ok_pev l
       · apply good_of_own
         simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
         exact ⟨ok_pev l, ok_pev l⟩
@@ -223,8 +226,8 @@ theorem p1_step (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u 
     · rw [ru4 _ (keptR_of (by decide)) (by decide) (by decide), inv.x26]
     · rw [ru4 _ (keptR_of (by decide)) (by decide) (by decide), inv.x27]
     · rw [x28, kp _ (keptR_of (by decide)), ru2 _ (by decide) (by decide), inv.x28, ← ofNat_add]
-    · rw [m4, hst, ByteArray.size_append, ← Nat.add_assoc]; exact curQ
-    · intro hw; rw [m4, hst]; exact outQ hw
+    · rw [m4, fm, hst, ByteArray.size_append, ← Nat.add_assoc]; exact curQ
+    · intro hw; rw [m4, fm, hst]; exact outQ hw
     · have e1 : (encMeasure m a - 1) * cb.size + cb.size = encMeasure m a * cb.size := by
         rw [← Nat.succ_mul, Nat.succ_eq_add_one, Nat.sub_add_cancel hL]
       have e2 : encMeasure m a * (fP m a v k ++ cb).size =

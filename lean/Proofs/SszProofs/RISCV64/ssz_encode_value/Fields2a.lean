@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_encode_value.Fields1c
 
-/-! Label 40 of `ssz_encode_value`, pass 2 (offsets 0x1d0 to 0x248): each variable field
+/-! Label 40 of `ssz_encode_value`, pass 2 (offsets 0xe2a to 0xeac): each variable field
 writes its offset (write mode) at the container's start plus its `ssz_offset`, then is
 encoded by a recursive call; fixed fields are skipped. The loop state before field `k` is
 the reference's `varBefore … k`. -/
@@ -45,30 +45,30 @@ theorem varBefore_succ (child : EncChild) (v : Nat) (fs : List TypeField) (k : N
   rw [List.take_succ, List.getElem?_eq_getElem hk, Option.toList_some, List.foldl_append]; rfl
 
 /-- The `SER_CHILD` of pass 2. -/
-theorem call232 : CallAt 0x232 6 20 28 (ofN formPlace) 0xfffffffffffffdbe where
-  l0 := at_232
-  l1 := at_234
-  l2 := at_236
-  l3 := at_238
-  l4 := at_23a
-  l5 := at_23c
-  l6 := at_23e
-  l7 := at_240
-  l8 := at_242
+theorem call232 : CallAt 0xe94 6 20 28 (ofN formPlace) 0xfffffffffffffdbe where
+  l0 := at_244
+  l1 := at_246
+  l2 := at_248
+  l3 := at_24a
+  l4 := at_24c
+  l5 := at_24e
+  l6 := at_250
+  l7 := at_252
+  l8 := at_254
   target := by decide
   span := by have := span_ge; omega
   even := by decide
   small := by decide
 
 /-- The `STORE32` of pass 2. -/
-theorem st1fe : St32At 0x1fe where
-  l0 := at_1fe
-  l1 := at_202
-  l2 := at_206
-  l3 := at_20a
-  l4 := at_20e
-  l5 := at_212
-  l6 := at_216
+theorem st1fe : St32At 0xe60 where
+  l0 := at_210
+  l1 := at_214
+  l2 := at_218
+  l3 := at_21c
+  l4 := at_220
+  l5 := at_224
+  l6 := at_228
   span := by have := span_ge; omega
   even := by decide
   small := by decide
@@ -108,7 +108,7 @@ theorem P2_ge (k : Nat) : (encFixedPass (FW C) v (fsOf C) .empty).size ≤ (P2 C
 
 theorem p2pre {k : Nat} (hk : k < (fsOf C).length) {M : Mp}
     (hM : ∀ e m' mem, M e m' mem → ∃ W H, Inv C e m' W H mem) :
-    RunG C 0x1d0 (viewP1 C v (fsOf C).length k) M 0x1e4 (viewP1a C v (fsOf C).length k) M 5 := by
+    RunG C 0xe2a (viewP1 C v (fsOf C).length k) M 0xe3e (viewP1a C v (fsOf C).length k) M 5 := by
   obtain ⟨hlen, hcount, h59⟩ := fields_facts IH hBl hBb href hb
   have sp := span_ge
   have hj : (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).element + k < (D C.m C.a).fieldsCount := by omega
@@ -124,19 +124,19 @@ theorem p2pre {k : Nat} (hk : k < (fsOf C).length) {M : Mp}
     obtain ⟨h8, hf, ho, hoa, hnf, hfa, hff⟩ := desc_layout href
     have := fieldAddr_k C k
     unfold Descriptor.fieldAddr fieldStride D at *; simp only [descriptorAt] at *; omega
-  have S := ((((G.brF at_1d0 (by omega) (by decide) (C := C) (R := viewP1 C v (fsOf C).length k) (M := M)
+  have S := ((((G.brF at_1da (by omega) (by decide) (C := C) (R := viewP1 C v (fsOf C).length k) (M := M)
       (vx := fun _ _ => ofN k) (vy := fun _ _ => ofN (fsOf C).length) (fun _ _ _ => rfl) (fun _ _ _ => rfl)
       (fun _ _ _ => geu_false hk (by omega))).trans
-    (G.slli at_1d4 (by omega) (by decide) (by decide) (vx := fun _ _ => ofN k) (val := fun _ _ => ofN (32 * k))
+    (G.slli at_1de (by omega) (by decide) (by decide) (vx := fun _ _ => ofN k) (val := fun _ _ => ofN (32 * k))
       (fun _ _ _ => rfl) (fun _ _ _ => ofN_shl5 (by omega)))).trans
-    (G.add at_1d8 (by omega) (by decide) (by decide) (vx := fun _ _ => ofN (fa0 C)) (vy := fun _ _ => ofN (32 * k))
+    (G.add at_1e2 (by omega) (by decide) (by decide) (vx := fun _ _ => ofN (fa0 C)) (vy := fun _ _ => ofN (32 * k))
       (val := fun _ _ => ofN (fa0 C + 32 * k))
       (fun _ _ _ => by simp (config := {decide := true}) [upd, Function.update_apply]; rfl) (fun _ _ _ => by simp [upd])
       (fun _ _ _ => (BitVec.ofNat_add _ _).symm))).trans
-    (G.ldp at_1dc (by omega) (by decide) (by decide) (vb := ofN (fa0 C + 32 * k)) (x := fa0 C + 32 * k + 24)
+    (G.ldp at_1e6 (by omega) (by decide) (by decide) (vb := ofN (fa0 C + 32 * k)) (x := fa0 C + 32 * k + 24)
       (fun _ _ _ => by simp [upd]) (by addrEq) (by omega) (by omega) hpub hM)).trans
-    (G.andi at_1e0 (by omega) (by decide) (by decide) (vx := fun _ _ => ofN (u64At C.m (fa0 C + 32 * k + 24)))
-      (val := fun _ _ => ofN ((fld C k).flags % 2)) (N' := 0x1e4) (fun _ _ _ => by simp [upd])
+    (G.andi at_1ea (by omega) (by decide) (by decide) (vx := fun _ _ => ofN (u64At C.m (fa0 C + 32 * k + 24)))
+      (val := fun _ _ => ofN ((fld C k).flags % 2)) (N' := 0xe3e) (fun _ _ _ => by simp [upd])
       (fun _ _ _ => by rw [andi1 _ (ssz_child_level.u64_lt _ _), hflag]))
   refine RunG.mono S (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) ?_ (fun _ _ _ _ h => h)
   intro e m' _ x w hx

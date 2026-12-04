@@ -1,5 +1,5 @@
 import SszProofs.RISCV64.ssz_hash_tree_root.Ctx3
-import SszProofs.RISCV64.ssz_serialize_size.Setup
+import SszProofs.RISCV64.ssz_hash_tree_root.Table
 
 /-! `ssz_hash_tree_root`: the memory of the first call (`mc1`): the bytes it keeps from the
 entry, the words SETUP_CTX and TOP_SLOT wrote, and the zero table in the image. -/
@@ -64,7 +64,7 @@ theorem mc1_scr (adm : Adm b e m a) (hb : 128 ≤ b) (hs : 144 ≤ scr m a) (hF 
   rw [Ssz.RISCV64.ContractBridge.u64At_read64 (mc1 e m a) (writes e.cpu.mem (W1 e m a)) (fun _ => rfl)]
   unfold W1
   rw [Ssz.RISCV64.Mem.writes_append, Ssz.RISCV64.Mem.writes_read64_outside _ _ _ (fun w hw j hj => ?_),
-    Ssz.RISCV64.Mem.writes_append, ← hx, ssz_serialize_size.read64_entry _ _ i hi apart]
+    Ssz.RISCV64.Mem.writes_append, ← hx, read64_entry _ _ i hi apart]
   by_contra hc
   obtain ⟨k, hk, he⟩ := near (Nat.lt_of_not_le hc)
   have h1 := slotW_stack adm hb w hw k hk
@@ -79,7 +79,7 @@ theorem base_fit {r : Routine} {args : List Nat} {b : Nat} {R W : Address → Pr
     (adm : MachineL.Admissible r args b R W e m) : e.base.toNat + imageSpan ≤ 0x100000000 :=
   adm.placed.window.2
 
-theorem zv_toNat {base : Addr} (h : base.toNat + imageSpan ≤ 0x100000000) : (zv base).toNat = base.toNat + 0x1c60 := by
+theorem zv_toNat {base : Addr} (h : base.toNat + imageSpan ≤ 0x100000000) : (zv base).toNat = base.toNat + 0x1c98 := by
   have := span_ge; unfold zv; bv_omega
 
 theorem zv_al {r : Routine} {args : List Nat} {b : Nat} {R W : Address → Prop} {e : Env} {m : Bytes}
@@ -101,17 +101,17 @@ theorem zt_holds {r : Routine} {args : List Nat} {b : Nat} {R W : Address → Pr
     (adm : MachineL.Admissible r args b R W e m) {mc : Bytes} (hmc : ∀ p, Machine.image e p → mc p = m p) :
     ZeroTable mc (zv e.base).toNat := by
   have bf := base_fit adm
-  have sb := ssz_serialize_size.span_big
-  apply Ssz.Proofs.Reference.ZeroTable.zeroTable_of_bytes mc _ _ ssz_serialize_size.zt_bytes
+  have sb := span_big
+  apply Ssz.Proofs.Reference.ZeroTable.zeroTable_of_bytes mc _ _ zt_bytes
     (by unfold Fits; rw [zv_toNat bf]; omega)
   intro i hi
-  have hi' : i < Image.zeroTable.image.size := by rw [ssz_serialize_size.zt_size]; exact hi
+  have hi' : i < Image.zeroTable.image.size := by rw [zt_size]; exact hi
   have ad : Ssz.Layout.addr ((zv e.base).toNat + i) = routineBase e.base Image.zeroTable + ofN i := by
-    rw [Ssz.RISCV64.SailRun.routine_address, ssz_serialize_size.zt_off, zv_toNat bf]
+    rw [Ssz.RISCV64.SailRun.routine_address, zt_off, zv_toNat bf]
     unfold Ssz.Layout.addr; apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_add, BitVec.toNat_ofNat]; omega
   rw [hmc _ (zt_image adm ?_), ← adm.memory, ad]
-  · have L := adm.placed.loaded.1 _ ssz_serialize_size.zt_mem i hi'
+  · have L := adm.placed.loaded.1 _ zt_mem i hi'
     rw [L, Array.getElem?_toList, Array.getElem?_eq_getElem hi']
     simp [Routine.read, hi']
   · unfold Within Ssz.Layout.addr; rw [toNat_of (by rw [zv_toNat bf]; omega)]; omega

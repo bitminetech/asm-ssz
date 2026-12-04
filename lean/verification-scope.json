@@ -82,6 +82,11 @@
       "module": "SszReference.Reference.V010",
       "source": "ssz-specs v0.1.0 7bce07ff7d51b1a3c66ff4e2bd3233ac248ede70 src/ssz/"
     },
+    "encode_reference": {
+      "module": "SszReference.Reference.V010Encode",
+      "source": "ssz-specs v0.1.0 7bce07ff7d51b1a3c66ff4e2bd3233ac248ede70 src/ssz/",
+      "agrees_with_ethlib": "SszProofs.Reference.V010EncodeAgree (serialize_agrees, serializeSize_agrees)"
+    },
     "loop_references": {
       "ssz_get_generalized_index": {
         "module": "SszReference.Reference.GindexWalk",

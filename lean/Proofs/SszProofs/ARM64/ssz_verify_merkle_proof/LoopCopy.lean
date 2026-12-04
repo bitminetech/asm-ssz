@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_verify_merkle_proof.LoopHead
 
 /-!
 The bit test and the two copies of one level of `ssz_verify_merkle_proof`:
-from offset 8124 to the address setup of the call at 8196. With bit `k` of
+from offset 3420 to the address setup of the call at 3492. With bit `k` of
 `g` set, the branch node goes left (`frameOf S + 120`) and the node right
 (`frameOf S + 152`); with it clear, the other way round.
 -/
@@ -70,7 +70,7 @@ theorem node_bytes {k : Nat} {t : State} (E : MEntry base sha s) (c : Ctx base s
 
 /-- The state at the call setup of level `k`. -/
 structure AtSetup (base : BitVec 64) (s : State) (k : Nat) (t u : State) : Prop where
-  pc : u.pc = base + BitVec.ofNat 64 8196
+  pc : u.pc = base + BitVec.ofNat 64 3492
   saved : ∀ j : BitVec 5, 19 ≤ j.toNat → u.readReg64 (.gpr j) = t.readReg64 (.gpr j)
   header : ∀ p, Within (fpOf s + BitVec.ofNat 64 96) 24 p → u.mem.read8 p = t.mem.read8 p
   pair : memBytes u.mem (fpOf s + BitVec.ofNat 64 120) 64 =
@@ -91,27 +91,27 @@ theorem copy_outside_bytes (m : Arm64.Memory) (src dst a : BitVec 64)
 
 theorem iter_copies {k : Nat} {t u : State} (E : MEntry base sha s) (inv : LoopInv base sha s k t)
     (hk : k < (cntOf s).toNat) (hn : (cntOf s).toNat < 64) (cu : Ctx base sha s (fun _ => False) u)
-    (at8124 : AtTest base s k t u) :
+    (at3420 : AtTest base s k t u) :
     ∃ w, Seg base sha (s.readReg64 (x 30)) u w
-        (plainEv base 8124 s.sp ::
+        (plainEv base 3420 s.sp ::
           ((if (gOf s).toNat.testBit k then
-            copyTrace base 8128 (frameOf s.sp) (nodeAddr s k) (frameOf s.sp + BitVec.ofNat 64 120) ++
-            copyTrace base 8144 (frameOf s.sp) (frameOf s.sp + BitVec.ofNat 64 184)
-              (frameOf s.sp + BitVec.ofNat 64 152) ++ [plainEv base 8160 s.sp]
+            copyTrace base 3424 (frameOf s.sp) (nodeAddr s k) (frameOf s.sp + BitVec.ofNat 64 120) ++
+            copyTrace base 3440 (frameOf s.sp) (frameOf s.sp + BitVec.ofNat 64 184)
+              (frameOf s.sp + BitVec.ofNat 64 152) ++ [plainEv base 3456 s.sp]
           else
-            copyTrace base 8164 (frameOf s.sp) (frameOf s.sp + BitVec.ofNat 64 184)
+            copyTrace base 3460 (frameOf s.sp) (frameOf s.sp + BitVec.ofNat 64 184)
               (frameOf s.sp + BitVec.ofNat 64 120) ++
-            copyTrace base 8180 (frameOf s.sp) (nodeAddr s k) (frameOf s.sp + BitVec.ofNat 64 152)))) ∧
+            copyTrace base 3476 (frameOf s.sp) (nodeAddr s k) (frameOf s.sp + BitVec.ofNat 64 152)))) ∧
       Ctx base sha s (fun _ => False) w ∧ AtSetup base s k t w := by
   have room := E.frame.room
   obtain ⟨-, -, -, -, -, -, c6, c7, -, -, -, -, -⟩ := loop_code
   have bit : (u.readReg64 (x 12)).getLsbD 0 = (gOf s).toNat.testBit k := by
-    rw [at8124.x12]; exact shift_bit _ k (by omega)
+    rw [at3420.x12]; exact shift_bit _ k (by omega)
   have x19u : u.readReg64 (.gpr 19#5) = nodeAddr s k := by
-    rw [at8124.saved _ (by decide)]; exact inv.x19
-  have x9u : u.readReg64 (.gpr 9#5) = fpOf s + BitVec.ofNat 64 120 := at8124.x9
-  have x10u : u.readReg64 (.gpr 10#5) = fpOf s + BitVec.ofNat 64 152 := at8124.x10
-  have x11u : u.readReg64 (.gpr 11#5) = fpOf s + BitVec.ofNat 64 184 := at8124.x11
+    rw [at3420.saved _ (by decide)]; exact inv.x19
+  have x9u : u.readReg64 (.gpr 9#5) = fpOf s + BitVec.ofNat 64 120 := at3420.x9
+  have x10u : u.readReg64 (.gpr 10#5) = fpOf s + BitVec.ofNat 64 152 := at3420.x10
+  have x11u : u.readReg64 (.gpr 11#5) = fpOf s + BitVec.ofNat 64 184 := at3420.x11
   have nodeR : ∀ v : State, Ctx base sha s (fun _ => False) v → ∀ i, i < 32 →
       v.mem.canRead (nodeAddr s k + BitVec.ofNat 64 i) 1 = true :=
     fun v cv i hi => (cv.keep _).1 (E.nodesRead k hk i hi)
@@ -136,8 +136,8 @@ theorem iter_copies {k : Nat} {t u : State} (E : MEntry base sha s) (inv : LoopI
     · rw [window_iff room 120 32 (by omega)] at w; omega
     · rw [window_iff room 152 32 (by omega)] at w; omega
   cases hb : (gOf s).toNat.testBit k
-  · -- bit clear: tbz jumps to 8164
-    obtain ⟨u1, s1, k1, j1⟩ := step_tbz_taken (ret := s.readReg64 (x 30)) (d := 8164) cu at8124.pc
+  · -- bit clear: tbz jumps to 3460
+    obtain ⟨u1, s1, k1, j1⟩ := step_tbz_taken (ret := s.readReg64 (x 30)) (d := 3460) cu at3420.pc
       (by decide) c6 (by decide) (by rw [bit, hb])
     have x11 : u1.readReg64 (.gpr 11#5) = fpOf s + BitVec.ofNat 64 184 := by rw [j1.regs]; exact x11u
     have x9 : u1.readReg64 (.gpr 9#5) = fpOf s + BitVec.ofNat 64 120 := by rw [j1.regs]; exact x9u
@@ -162,13 +162,13 @@ theorem iter_copies {k : Nat} {t u : State} (E : MEntry base sha s) (inv : LoopI
         List.nil_append] using h
     · intro j hj
       rw [regs3 j (ne_low (by decide) hj) (ne_low (by decide) hj), regs2 j (ne_low (by decide) hj)
-        (ne_low (by decide) hj), j1.regs, at8124.saved j hj]
+        (ne_low (by decide) hj), j1.regs, at3420.saved j hj]
     · intro p hp
       rw [mem3, x19, x10, hdr _ _ 152 (Or.inr rfl) p hp, mem2, x11, x9, hdr _ _ 120 (Or.inl rfl) p hp, j1.mem,
-        at8124.mem]
+        at3420.mem]
     · have m3 : u3.mem = copyMem (copyMem t.mem (fpOf s + BitVec.ofNat 64 184) (fpOf s + BitVec.ofNat 64 120))
           (nodeAddr s k) (fpOf s + BitVec.ofNat 64 152) := by
-        rw [mem3, x19, x10, mem2, x11, x9, j1.mem, at8124.mem]
+        rw [mem3, x19, x10, mem2, x11, x9, j1.mem, at3420.mem]
       have e1 : memBytes u3.mem (fpOf s + BitVec.ofNat 64 120) 32 =
           memBytes t.mem (fpOf s + BitVec.ofNat 64 184) 32 := by
         rw [m3, copy_outside_bytes _ _ _ _ (fun i hi => notIn 152 120 i (by omega) (by omega) (by omega) hi),
@@ -178,8 +178,8 @@ theorem iter_copies {k : Nat} {t u : State} (E : MEntry base sha s) (inv : LoopI
           (fun i hi w => node_apart E hk 120 (by omega) _ ⟨w, within_offset _ i 32 hi (by omega)⟩),
           node_bytes E inv.ctx hk]
       rw [if_neg (by rw [hb]; decide), halves, e1, e2]
-  · -- bit set: tbz falls through to 8128
-    obtain ⟨u1, s1, k1, j1⟩ := step_tbz_next (ret := s.readReg64 (x 30)) cu at8124.pc
+  · -- bit set: tbz falls through to 3424
+    obtain ⟨u1, s1, k1, j1⟩ := step_tbz_next (ret := s.readReg64 (x 30)) cu at3420.pc
       (by decide) c6 (by rw [bit, hb])
     have x19 : u1.readReg64 (.gpr 19#5) = nodeAddr s k := by rw [j1.regs]; exact x19u
     have x9 : u1.readReg64 (.gpr 9#5) = fpOf s + BitVec.ofNat 64 120 := by rw [j1.regs]; exact x9u
@@ -197,7 +197,7 @@ theorem iter_copies {k : Nat} {t u : State} (E : MEntry base sha s) (inv : LoopI
       (by intro i hi; rw [x10]; exact winW u2 k2 152 i (by omega) hi)
       (by rw [x11, x10]; exact window_apart room 152 32 184 32 (by omega) (by omega) (by omega))
       (by intro p hp; rw [x10] at hp; exact window_region room 152 32 (by omega) (by omega) hp)
-    obtain ⟨u4, s4, k4, j4⟩ := step_b (d := 8196) k3 pc3 (by decide) c7 (by decide)
+    obtain ⟨u4, s4, k4, j4⟩ := step_b (d := 3492) k3 pc3 (by decide) c7 (by decide)
     refine ⟨u4, ?_, k4, j4.pc, ?_, ?_, ?_⟩
     · have h := ((s1.trans s2).trans s3).trans s4
       rw [x19, x9, x11, x10] at h
@@ -205,13 +205,13 @@ theorem iter_copies {k : Nat} {t u : State} (E : MEntry base sha s) (inv : LoopI
         List.nil_append] using h
     · intro j hj
       rw [j4.regs, regs3 j (ne_low (by decide) hj) (ne_low (by decide) hj), regs2 j (ne_low (by decide) hj)
-        (ne_low (by decide) hj), j1.regs, at8124.saved j hj]
+        (ne_low (by decide) hj), j1.regs, at3420.saved j hj]
     · intro p hp
       rw [j4.mem, mem3, x11, x10, hdr _ _ 152 (Or.inr rfl) p hp, mem2, x19, x9, hdr _ _ 120 (Or.inl rfl) p hp,
-        j1.mem, at8124.mem]
+        j1.mem, at3420.mem]
     · have m4 : u4.mem = copyMem (copyMem t.mem (nodeAddr s k) (fpOf s + BitVec.ofNat 64 120))
           (fpOf s + BitVec.ofNat 64 184) (fpOf s + BitVec.ofNat 64 152) := by
-        rw [j4.mem, mem3, x11, x10, mem2, x19, x9, j1.mem, at8124.mem]
+        rw [j4.mem, mem3, x11, x10, mem2, x19, x9, j1.mem, at3420.mem]
       have e1 : memBytes u4.mem (fpOf s + BitVec.ofNat 64 120) 32 = memBytes s.mem (nodeAddr s k) 32 := by
         rw [m4, copy_outside_bytes _ _ _ _ (fun i hi => notIn 152 120 i (by omega) (by omega) (by omega) hi),
           memBytes_copy _ _ _ (node_apart E hk 120 (by omega)), node_bytes E inv.ctx hk]

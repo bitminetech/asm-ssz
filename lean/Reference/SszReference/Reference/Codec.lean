@@ -1,12 +1,15 @@
 import SszReference.Reference.Adapter
+import SszReference.Reference.V010Encode
 import EthLib.Serialization.Ssz.Codec.Proof
 
 /-!
-Adapters of the L2 functions `ssz_serialize`, `ssz_serialize_size`,
-`ssz_hash_tree_root` and `ssz_build_proof` onto the unchanged EthLib
-definitions `serialize`, `hashTreeRoot` and `buildProof`.
+References of the L2 functions `ssz_serialize`, `ssz_serialize_size`,
+`ssz_hash_tree_root` and `ssz_build_proof`.
 
-Each adapter only turns EthLib refusals into asm-ssz status codes
+`serialize` is the local v0.1.0 encoder `V010Encode.serialize`;
+`SszProofs.Reference.V010EncodeAgree` relates it to the unchanged EthLib
+`serialize`. `hashTreeRoot` and `buildProof` are adapters onto the unchanged
+EthLib definitions: each only turns EthLib refusals into asm-ssz status codes
 (`withCodes`), and adds the capacity checks that the function requirements
 place around the EthLib result, in the documented order.
 -/
@@ -14,9 +17,10 @@ namespace Ssz.Reference
 
 open EthLib.Serialization.Ssz
 
-/-- `encode_bytes` of v0.1.0 as EthLib states it: the encoding of a value. -/
+/-- `encode_bytes` of v0.1.0: the encoding of a value, or `RANGE` when an offset of the
+encoding is 2^32 or more. -/
 def serialize (desc : Desc) (value : Value) : Except Nat ByteArray :=
-  withCodes (EthLib.Serialization.Ssz.serialize desc value)
+  V010Encode.serialize desc value
 
 /-- serialization.md: `ssz_serialize_size` gives 24 plus the encoding length. -/
 def serializeSize (desc : Desc) (value : Value) : Except Nat Nat :=

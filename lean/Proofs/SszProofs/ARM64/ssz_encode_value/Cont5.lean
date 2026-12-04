@@ -21,7 +21,7 @@ set_option maxHeartbeats 4000000
 /-- The head of label 46 at field `k`. -/
 structure P2 (e : Env) (m : Bytes) (a : Args) (v k : Nat) (u : State) (evs : List Event) : Prop where
   at_ : At e m a u evs
-  pc : u.pc = e.base + BitVec.ofNat 64 552
+  pc : u.pc = e.base + BitVec.ofNat 64 4196
   x22 : u.readReg64 (.gpr 22#5) = BitVec.ofNat 64 v
   x25 : u.readReg64 (.gpr 25#5) = F25 m a
   x26 : u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (fsl m a).length
@@ -35,7 +35,7 @@ structure P2 (e : Env) (m : Bytes) (a : Args) (v k : Nat) (u : State) (evs : Lis
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
-theorem p1_all (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v : Nat}
+theorem p1_all (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) {v : Nat}
     (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v)
     {u : State} {evs : List Event} (inv0 : P1 e m a v 0 u evs) :
     ∀ n, n ≤ (fsl m a).length → ∃ u' evs', P1 e m a v n u' evs'
@@ -44,14 +44,14 @@ theorem p1_all (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v : Nat}
     obtain ⟨u', evs', i'⟩ := p1_all he A ih hb inv0 n (by omega)
     exact p1_step he A ih hb i' (by omega)
 
-theorem p1_done (he : entry m a) (A : Adm e m a) {v : Nat} {u : State} {evs : List Event}
+theorem p1_done (he : EntryK m a) (A : Adm e m a) {v : Nat} {u : State} {evs : List Event}
     (inv : P1 e m a v (fsl m a).length u evs) : ∃ u' evs', P2 e m a v 0 u' evs' := by
   have l := low0' he A
   have hn64 := (nd_lt he).2.2.1
   obtain ⟨u1, s1, c1, t1⟩ := p1_test (ret := ret e) inv.at_.ctx inv.pc
   rw [inv.x26, inv.x28, if_pos (Nat.le_refl _)] at t1
   obtain ⟨u2, s2, c2, r2⟩ := p2_init (ret := ret e) c1 t1.pc rfl
-  have g : GoodE e m a ([pev e.base 444 (T0 e).sp, pev e.base 448 (T0 e).sp] ++ [pev e.base 548 (T0 e).sp]) := by
+  have g : GoodE e m a ([pev e.base 4084 (T0 e).sp, pev e.base 4088 (T0 e).sp] ++ [pev e.base 4192 (T0 e).sp]) := by
     apply good_of_own
     intro ev hev
     simp only [List.mem_append, List.mem_cons, List.mem_nil_iff, or_false, or_assoc] at hev

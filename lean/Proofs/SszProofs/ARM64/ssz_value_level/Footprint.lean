@@ -20,7 +20,7 @@ def Rd8 (P : BitVec 64 → Prop) (A : BitVec 64) : Prop := ∀ p, Within A 8 p �
 
 /-- An event in the footprint: stack base `S`, no call, stores inside `[L, L + 80)`, loads of `P` bytes. -/
 structure Good (base S L : BitVec 64) (P : BitVec 64 → Prop) (ev : Event) : Prop where
-  pc : ∃ o, o < 10416 ∧ ev.pc = base + BitVec.ofNat 64 o
+  pc : ∃ o, o < 10480 ∧ ev.pc = base + BitVec.ofNat 64 o
   low : ev.low = S
   target : ev.target = none
   acc : ∀ x ∈ ev.accesses, (x.write = true → ∀ p, Within x.address x.bytes p → Within L 80 p) ∧
@@ -28,19 +28,19 @@ structure Good (base S L : BitVec 64) (P : BitVec 64 → Prop) (ev : Event) : Pr
 
 variable {base S L : BitVec 64} {P : BitVec 64 → Prop}
 
-theorem good_pev (o : Nat) (ho : o < 10416) : Good base S L P (pev base o S) := by
+theorem good_pev (o : Nat) (ho : o < 10480) : Good base S L P (pev base o S) := by
   refine ⟨⟨o, ho, rfl⟩, rfl, rfl, ?_⟩
   intro x hx
   simp [pev, plainEvent] at hx
 
-theorem good_w (o c : Nat) (hc : c + 8 ≤ 80) (ho : o < 10416) :
+theorem good_w (o c : Nat) (hc : c + 8 ≤ 80) (ho : o < 10480) :
     Good base S L P (aev base o S true (L + BitVec.ofNat 64 c)) := by
   refine ⟨⟨o, ho, rfl⟩, rfl, rfl, fun x hx => ?_⟩
   simp only [aev, List.mem_cons, List.not_mem_nil, or_false] at hx
   subst hx
   exact ⟨fun _ p hp => within_shift_n hc (by omega) hp, fun h => by cases h⟩
 
-theorem good_r (o : Nat) (ho : o < 10416) {A : BitVec 64} (h : Rd8 P A) :
+theorem good_r (o : Nat) (ho : o < 10480) {A : BitVec 64} (h : Rd8 P A) :
     Good base S L P (aev base o S false A) := by
   refine ⟨⟨o, ho, rfl⟩, rfl, rfl, fun x hx => ?_⟩
   simp only [aev, List.mem_cons, List.not_mem_nil, or_false] at hx

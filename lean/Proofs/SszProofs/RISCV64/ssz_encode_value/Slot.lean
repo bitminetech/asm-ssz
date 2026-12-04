@@ -1,4 +1,4 @@
-import SszProofs.RISCV64.ssz_encode_value.Disp
+import SszProofs.RISCV64.ssz_encode_value.Exit
 
 /-! The `SER_CHILD` macro up to its `jal` (offsets `N` to `N + 16`): the child slot's three
 words at the call's `sp`, then the four argument moves. -/
@@ -18,9 +18,6 @@ local notation "ofN" => BitVec.ofNat 64
 
 set_option maxRecDepth 100000
 
-/-- The call's `sp`. -/
-abbrev Call.spc (C : Call) : Addr := C.sp + -(ofN 144)
-
 /-- The instructions of a `SER_CHILD` at `N`, the slot words from `rp` and `rb`, the node from `rn`. -/
 structure CallAt (N : Nat) (rp rb rn : Reg) (fm rel : Addr) : Prop where
   l0 : localAt N = some (.base (.scalar ⟨.store .double rp 2 0x0, 2⟩))
@@ -32,7 +29,7 @@ structure CallAt (N : Nat) (rp rb rn : Reg) (fm rel : Addr) : Prop where
   l6 : localAt (N + 12) = some (.base (.scalar ⟨.add 12 0 2, 2⟩))
   l7 : localAt (N + 14) = some (.base (.scalar ⟨.add 13 0 19, 2⟩))
   l8 : localAt (N + 16) = some (.base (.jal 1 rel))
-  target : ofN (N + 16) + rel = 0#64
+  target : ofN (N + 16) + rel = ofN 0xc50
   span : N + 20 ≤ imageSpan
   even : N % 2 = 0
   small : N + 20 < 2 ^ 32
@@ -54,6 +51,10 @@ theorem Good.spcFar {o : Nat} (ho : o ≤ 16) : ∀ k < 11, ∀ i < 8, 8 ≤ (sl
   intro k hk i hi
   have big := g.big
   unfold slot Call.spc; generalize C.sp = sp at *; bv_omega
+
+theorem Good.spcLoc {o : Nat} (ho : o ≤ 16) :
+    ∀ i < 8, 8 ≤ (C.spc + ofN 40 + ofN i - (C.spc + ofN o)).toNat := by
+  intro i hi; bv_omega
 
 theorem Good.spcAl {o : Nat} (ho : o % 8 = 0) : (C.spc + ofN o).toNat % 8 = 0 := by
   have big := g.big
@@ -78,7 +79,7 @@ theorem stSlot {C : Call} {e : Env} {m' : Bytes} (g : Good C e m') {W : ByteArra
     Inv C e m' W H (mem.write64 (C.spc + ofN o) v) ∧ (mem.write64 (C.spc + ofN o) v).read64 (C.spc + ofN o) = v ∧
       ∀ o', o' ≤ 16 → (o' + 8 ≤ o ∨ o + 8 ≤ o') →
         (mem.write64 (C.spc + ofN o) v).read64 (C.spc + ofN o') = mem.read64 (C.spc + ofN o') := by
-  refine ⟨I.stStack g (fun i hi => by rw [off3]; exact g.spcStack (by omega)) (g.spcFar ho),
+  refine ⟨I.stStack g (fun i hi => by rw [off3]; exact g.spcStack (by omega)) (g.spcFar ho) (g.spcLoc ho),
     Ssz.RISCV64.Bytes.read64_write64 _ _ _, fun o' ho' hd => read64_away _ _ _ _ (far_words hd (by omega) (by omega))⟩
 
 theorem qSlot {C : Call} {e : Env} {m' : Bytes} (g : Good C e m') {o : Nat} (ho : o ≤ 16) :

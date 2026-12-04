@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_build_proof.CallS2
 
-/-! `ssz_build_proof`: the head of the mixin turn (0x196c to the `bne` at 0x1982): `t0` :=
+/-! `ssz_build_proof`: the head of the mixin turn (0x95c to the `bne` at 0x972): `t0` :=
 `t − 1`, the index bit `t − 1`, `s9` += 1 and the address of the node of the turn. -/
 
 namespace Ssz.RISCV64.ssz_build_proof
@@ -91,15 +91,15 @@ variable {b : Nat} {e : Env} {m : Bytes} {a : Args} {P lv w i : Nat} {s : SlotRe
 set_option maxRecDepth 100000 in
 /-- The head of the mixin turn. -/
 theorem mixHead (ent : entry m a) (adm : Adm b e m a) (h : Cr b e m a P lv w i s used acc u) (hu : used < dD m a) {mx : Addr} :
-    RQ Tr e.base u (Q b e m a) 0x196c [] (Function.update (view31 m a e lv w used) 6 (some mx)) 0x1982 []
-      (viewM m a e lv w used) [.fetch (e.base + ofN 0x196c) 2, .fetch (e.base + ofN 0x196e) 4,
-        .fetch (e.base + ofN 0x1972) 2, .fetch (e.base + ofN 0x1974) 4, .fetch (e.base + ofN 0x1978) 2,
-        .fetch (e.base + ofN 0x197a) 2, .fetch (e.base + ofN 0x197c) 2, .fetch (e.base + ofN 0x197e) 4] 8 := by
+    RQ Tr e.base u (Q b e m a) 0x95c [] (Function.update (view31 m a e lv w used) 6 (some mx)) 0x972 []
+      (viewM m a e lv w used) [.fetch (e.base + ofN 0x95c) 2, .fetch (e.base + ofN 0x95e) 4,
+        .fetch (e.base + ofN 0x962) 2, .fetch (e.base + ofN 0x964) 4, .fetch (e.base + ofN 0x968) 2,
+        .fetch (e.base + ofN 0x96a) 2, .fetch (e.base + ofN 0x96c) 2, .fetch (e.base + ofN 0x96e) 4] 8 := by
   have := dD_lt m a
   have ix : index m a < 2 ^ 64 := u64_lt _ _
   have bF := (facts ent adm).bF
   have b24 := (facts ent adm).b24
-  have C : RQ Tr e.base u (Q b e m a) 0x196c [] (Function.update (view31 m a e lv w used) 6 (some mx)) _ _ _ _ _ :=
+  have C : RQ Tr e.base u (Q b e m a) 0x95c [] (Function.update (view31 m a e lv w used) 6 (some mx)) _ _ _ _ _ :=
     (((((((q1 hfq (addiRv (base := e.base) (c0 := u) (R := Function.update (view31 m a e lv w used) 6 (some mx)) at_ec (by imgB) (by decide) rfl (by decide) rfl
       (dec1 (x := dD m a - used) (by omega) (by omega)))).trans
     (q1 hfq (aluRv at_ee (by imgB) (by decide) rfl (by decide) rfl rfl

@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_decode_value.PathB5
 
-/-! Group B, `BitList` (labels 35, 351, 0x700..0x71c): the delimiter bit `d = log2 last`
+/-! Group B, `BitList` (labels 35, 351, 0x138c..0x13a8): the delimiter bit `d = log2 last`
 by shifts, the bit count, LIMIT. -/
 
 namespace Ssz.RISCV64.ssz_decode_value
@@ -45,15 +45,15 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-theorem blsNZ (hl : (lastB C).toNat ≠ 0) : RunC C 0x6ea (bX2 C) (MA C) 0x702 (bZ C 0) (MA C) 2 := by
+theorem blsNZ (hl : (lastB C).toNat ≠ 0) : RunC C 0x1376 (bX2 C) (MA C) 0x138e (bZ C 0) (MA C) 2 := by
   have hsp := span_ge
   have R1 := (RunC.zero (C := C) (RunC.f1 (C := C) (ssz_encode_value.E.brT (R := Function.update (bX2 C) 0 (some 0))
-    (M := MA C) (T := 0x700) (vx := (lastB C).toBitVec.zeroExtend 64) (vy := 0) at_1ea (by omega) (by decide)
+    (M := MA C) (T := 0x138c) (vx := (lastB C).toBitVec.zeroExtend 64) (vy := 0) at_1f6 (by omega) (by decide)
     rfl (by simp)
     (by rw [lastZ]; simp only [Branch.taken, bne_iff_ne, ne_eq]
         exact fun e => hl (ofN_inj (Nat.lt_trans (lastLt C) (by decide)) (by decide) (e.trans o0)))
     (pcAdd (k := 0x16) rfl)))).mono (fun _ _ h => h) (fun _ h => h) (upd_keep (R := bX2 C) rfl) (fun _ h => h)
-  have R2 := RunC.snoc R1 (RunC.f1 (ssz_encode_value.E.li at_200 (by omega) (by decide) (by decide)))
+  have R2 := RunC.snoc R1 (RunC.f1 (ssz_encode_value.E.li at_20c (by omega) (by decide) (by decide)))
   refine R2.mono (fun _ _ h => h) (fun _ h => h) ?_ (fun _ h => h)
   intro x v h
   unfold bZ at h
@@ -67,7 +67,7 @@ theorem blsNZ (hl : (lastB C).toNat ≠ 0) : RunC C 0x6ea (bX2 C) (MA C) 0x702 (
   exact h
 
 theorem logLoop (hl : (lastB C).toNat ≠ 0) :
-    ∀ k i, dB C - i = k → i ≤ dB C → RunC C 0x702 (bZ C i) (MA C) 0x70e (bZE C) (MA C) (4 * k + 2) := by
+    ∀ k i, dB C - i = k → i ≤ dB C → RunC C 0x138e (bZ C i) (MA C) 0x139a (bZE C) (MA C) (4 * k + 2) := by
   have hsp := span_ge
   have h256 := lastLt C
   intro k
@@ -78,11 +78,11 @@ theorem logLoop (hl : (lastB C).toNat ≠ 0) :
     subst hid
     have hz : (lastB C).toNat >>> (dB C + 1) = 0 := (shr_log2 hl (le_refl _)).mpr rfl
     have R1 := RunC.f1 (C := C) (ssz_encode_value.E.srli (R := bZ C (dB C)) (M := MA C)
-      (vx := ofN ((lastB C).toNat >>> dB C)) (val := ofN ((lastB C).toNat >>> (dB C + 1))) at_202 (by omega)
+      (vx := ofN ((lastB C).toNat >>> dB C)) (val := ofN ((lastB C).toNat >>> (dB C + 1))) at_20e (by omega)
       (by decide) (by decide) rfl
       (by rw [shr1 (by have := Nat.shiftRight_le (lastB C).toNat (dB C); omega), Nat.shiftRight_add]))
-    have R2 := RunC.snoc R1 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x70e)
-      (vx := ofN ((lastB C).toNat >>> (dB C + 1))) (vy := 0) at_206 (by omega) (by decide) (by simp) (by simp)
+    have R2 := RunC.snoc R1 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x139a)
+      (vx := ofN ((lastB C).toNat >>> (dB C + 1))) (vy := 0) at_212 (by omega) (by decide) (by simp) (by simp)
       (by rw [hz]; decide) (pcAdd (k := 0x8) rfl))))
     exact R2.mono (fun _ _ h => h) (fun _ h => h) (fun x v h => by
       by_cases e0 : x = 0
@@ -93,18 +93,18 @@ theorem logLoop (hl : (lastB C).toNat ≠ 0) :
     have hid : i < dB C := by omega
     have hnz : (lastB C).toNat >>> (i + 1) ≠ 0 := shr_ne hl (by omega)
     have R1 := RunC.f1 (C := C) (ssz_encode_value.E.srli (R := bZ C i) (M := MA C)
-      (vx := ofN ((lastB C).toNat >>> i)) (val := ofN ((lastB C).toNat >>> (i + 1))) at_202 (by omega)
+      (vx := ofN ((lastB C).toNat >>> i)) (val := ofN ((lastB C).toNat >>> (i + 1))) at_20e (by omega)
       (by decide) (by decide) rfl
       (by rw [shr1 (by have := Nat.shiftRight_le (lastB C).toNat i; omega), Nat.shiftRight_add]))
     have hlt : (lastB C).toNat >>> (i + 1) < 2 ^ 64 := by
       have := Nat.shiftRight_le (lastB C).toNat (i + 1); omega
     have R2 := RunC.snoc R1 (RunC.zero (RunC.f1 (ssz_encode_value.E.brF
-      (vx := ofN ((lastB C).toNat >>> (i + 1))) (vy := 0) at_206 (by omega) (by decide) (by simp) (by simp)
+      (vx := ofN ((lastB C).toNat >>> (i + 1))) (vy := 0) at_212 (by omega) (by decide) (by simp) (by simp)
       (by simp only [Branch.taken, beq_eq_false_iff_ne, ne_eq]
           exact fun e => hnz (ofN_inj hlt (by decide) (e.trans o0))))))
-    have R3 := RunC.snoc R2 (RunC.f1 (ssz_encode_value.E.addi (v := ofN i) (val := ofN (i + 1)) at_20a (by omega)
+    have R3 := RunC.snoc R2 (RunC.f1 (ssz_encode_value.E.addi (v := ofN i) (val := ofN (i + 1)) at_216 (by omega)
       (by decide) (by decide) rfl (addN _ 1)))
-    have R4 := RunC.snoc R3 (RunC.f1 (ssz_encode_value.E.jump (T := 0x702) at_20c (by omega) (by decide)
+    have R4 := RunC.snoc R3 (RunC.f1 (ssz_encode_value.E.jump (T := 0x138e) at_218 (by omega) (by decide)
       (by decide)))
     refine (R4.mono (fun _ _ h => h) (fun _ h => h) (fun x v h => ?_) (fun _ h => h)).trans
       (ih (i + 1) (by omega) (by omega)) |>.le (by omega)
@@ -122,17 +122,17 @@ theorem logLoop (hl : (lastB C).toNat ≠ 0) :
     exact h
 
 theorem blsBits (h0 : scope C.m C.a ≠ 0) (hS : scope C.m C.a < 2 ^ 32) :
-    RunC C 0x70e (bZE C) (MA C) 0x71c (bW8 C) (MA C) 4 := by
+    RunC C 0x139a (bZE C) (MA C) 0x13a8 (bW8 C) (MA C) 4 := by
   have hsp := span_ge
   have R1 := RunC.f1 (C := C) (ssz_encode_value.E.addi (R := bZE C) (M := MA C) (v := ofN (scope C.m C.a))
-    (val := ofN (scope C.m C.a - 1)) at_20e (by omega) (by decide) (by decide) rfl
+    (val := ofN (scope C.m C.a - 1)) at_21a (by omega) (by decide) (by decide) rfl
     (decN (by omega) (by omega)))
   have R2 := RunC.snoc R1 (RunC.f1 (ssz_encode_value.E.slli (vx := ofN (scope C.m C.a - 1))
-    (val := ofN (8 * (scope C.m C.a - 1))) at_212 (by omega) (by decide) (by decide) rfl
+    (val := ofN (8 * (scope C.m C.a - 1))) at_21e (by omega) (by decide) (by decide) rfl
     (shl3 (by omega))))
   have R3 := RunC.snoc R2 (RunC.f1 (ssz_encode_value.E.add (vx := ofN (dB C)) (vy := ofN (8 * (scope C.m C.a - 1)))
-    (val := ofN (bitsB C)) at_214 (by omega) (by decide) (by decide) rfl rfl (addN _ _)))
-  exact RunC.snoc R3 (RunC.f2 (ssz_encode_value.E.ld (vb := ofN C.a.node) (val := ofN (nd C).length) at_218
+    (val := ofN (bitsB C)) at_220 (by omega) (by decide) (by decide) rfl rfl (addN _ _)))
+  exact RunC.snoc R3 (RunC.f2 (ssz_encode_value.E.ld (vb := ofN C.a.node) (val := ofN (nd C).length) at_224
     (by omega) (by decide) (by decide) rfl
     (g.argAl (k := 8) (by decide) (by decide)) (g.roR (g.argRO (k := 8) (by decide)))
     (fun mem h => by rw [g.lengthEq]; exact g.ndRd h.1 (k := 8) (by decide)))
@@ -142,13 +142,13 @@ theorem bitsLt (hS : scope C.m C.a < 2 ^ 32) : bitsB C < 2 ^ 40 := by
   have := dLt C; unfold bitsB; omega
 
 theorem blsLimit (hS : scope C.m C.a < 2 ^ 32) (hL : (nd C).length < bitsB C) :
-    RunC C 0x71c (bW8 C) (MA C) 0xc6e (viewErr C 17) (Frm C) 3 := by
+    RunC C 0x13a8 (bW8 C) (MA C) 0x18fe (viewErr C 17) (Frm C) 3 := by
   have hsp := span_ge
   have hb := bitsLt g hS
-  have R1 := RunC.f1 (C := C) (ssz_encode_value.E.brT (R := bW8 C) (M := MA C) (T := 0xc44)
-    (vx := ofN (nd C).length) (vy := ofN (bitsB C)) at_21c (by omega) (by decide) rfl rfl
-    (by rw [tk_ltu g.lengthLt (by omega)]; simp [hL]) (pcAdd (k := 0x528) rfl))
-  exact R1.trans (refuse (N := 0xc44) (c := 17) at_744 at_746 (pcAdd (k := 0x28) rfl) (by omega) (by decide)
+  have R1 := RunC.f1 (C := C) (ssz_encode_value.E.brT (R := bW8 C) (M := MA C) (T := 0x18d4)
+    (vx := ofN (nd C).length) (vy := ofN (bitsB C)) at_228 (by omega) (by decide) rfl rfl
+    (by rw [tk_ltu g.lengthLt (by omega)]; simp [hL]) (pcAdd (k := 0x52c) rfl))
+  exact R1.trans (refuse (N := 0x18d4) (c := 17) at_754 at_756 (pcAdd (k := 0x28) rfl) (by omega) (by decide)
     (by unfold viewOk keep; wkrB) (fun mem h => h.1))
 
 end

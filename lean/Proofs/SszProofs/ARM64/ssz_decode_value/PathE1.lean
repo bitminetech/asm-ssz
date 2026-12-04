@@ -1,14 +1,14 @@
 import SszProofs.ARM64.ssz_decode_value.PathEDefs
 
 /-!
-Group (e), label 50 (2808 to 2828) and the head of the fixed size elements (2832 to 2856).
+Group (e), label 50 (6516 to 6536) and the head of the fixed size elements (6540 to 6564).
 
 - `Core.reg`, `Core.flag`, `Core.jump`, `PEAt.keep`: `Core` and `PEAt` over one step.
-- `pe_udiv`, `pe_msub`: the `udiv` and `msub` of 2836 and 2840 on naturals.
-- `PEVar`: the continuation at 3004 (label 60, variable size elements).
-- `pe_head : J50` from `PE55`, `PE2860` and `PEVar`: the element node (2808 to 2824), the
-  split on its `ssz_size` (2828), the empty part (2832 to label 55), `SCOPE_UNDIVIDED`
-  (2844) and `LIMIT` (2856).
+- `pe_udiv`, `pe_msub`: the `udiv` and `msub` of 6544 and 6548 on naturals.
+- `PEVar`: the continuation at 6712 (label 60, variable size elements).
+- `pe_head : J50` from `PE55`, `PE6568` and `PEVar`: the element node (6516 to 6532), the
+  split on its `ssz_size` (6536), the empty part (6540 to label 55), `SCOPE_UNDIVIDED`
+  (6552) and `LIMIT` (6564).
 -/
 
 namespace Ssz.ARM64.ssz_decode_value
@@ -24,9 +24,9 @@ open Ssz.Proofs.Reference.CallSite.DecodeRel (PartAt varTable)
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
-/-- 3004 (label 60): variable size elements. -/
+/-- 6712 (label 60): variable size elements. -/
 def PEVar (stB : Bytes → Args → Nat) (e : Env) (m : Bytes) (a : Args) : Prop :=
-  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 96 → u.pc = e.base + BitVec.ofNat 64 3004 →
+  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 96 → u.pc = e.base + BitVec.ofNat 64 6712 →
     PEAt m a u r b stp → (en m a).sszSize = 0 → Done e m a stB
 
 section
@@ -94,25 +94,11 @@ theorem pe_msub {x y : Nat} (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) :
   omega
 
 theorem pe_ess_lt (he : entry m a) (hs : (nd m a).kind = Ssz.Layout.kindVector ∨ (nd m a).kind = Ssz.Layout.kindList) :
-    (en m a).sszSize < 2 ^ 62 := by
-  have hE := pe_elem he hs
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, nb, _⟩ := he
-  exact ((nodeBounds_iff m a).mp nb).1 _ _ (Ssz.Proofs.Reference.DecodeEntry2.node_of_lt hE)
+    (en m a).sszSize < 2 ^ 64 :=
+  Ssz.Proofs.Reference.DecodeEntry2.ssz_lt _ _
 
 theorem pe_scope_lt (he : entry m a) {r b : Nat} {stp : DState}
-    (h : PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp) : scope m a < 2 ^ 32 := by
-  have hi := (node_of he).1
-  have hn := Ssz.Proofs.Reference.DecodeEntry2.node_of_lt hi
-  obtain ⟨_, _, _, _, _, _, _, _, hform, _, _, _, _, _, _, _, _, _, hsc, _⟩ := he
-  have hs : (nd m a).sszSize = 0 := by
-    rcases h with ⟨hpl, _⟩ | ⟨_, hs, _⟩
-    · rcases hform with h | ⟨h, _⟩
-      · exact absurd h hpl
-      · rw [hn] at h; simpa using h
-    · exact hs
-  rcases hsc with h | h
-  · exact h
-  · rw [hn] at h; simp only [Option.getD_some] at h; rw [h]; simp only [nd] at hs; rw [hs]; decide
+    (h : PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp) : scope m a < 2 ^ 64 := u64_lt m _
 
 /-- The address of a node record. -/
 theorem pe_naddr (j : Nat) :

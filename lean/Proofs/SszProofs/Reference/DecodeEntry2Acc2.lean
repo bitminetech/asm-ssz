@@ -30,13 +30,13 @@ theorem field_room (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (i : Nat) 
   obtain ⟨fd, hfd1, hfd2⟩ := field_wf D i n hn hk dd hdd hw fs hfs f hf
   exact (ChildBuild.var_node D hN hE _ _ hcn h0 (DecodeComposes.var_kinds hN _ _ _ hfd1 hfd2 _ hcn h0)).1
 
-theorem bodies_acc (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63)
+theorem bodies_acc (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56)
     (i : Nat) (n : TypeNode) (hn : D.node? i = some n) (hk : n.kind = kindContainer) (hn0 : n.sszSize = 0)
     (hwf : ∃ dd, D.descOf i = some dd ∧ dd.wellFormed = .ok ()) (fs : List TypeField) (hfs : D.fieldsOf n = some fs)
     (hff : ∀ f ∈ fs, i < f.node ∧ f.node < D.nodesCount ∧ (fieldVariable f = true ↔ (nodeRec D f.node).sszSize = 0))
     (F : Nat) (hF : 2 * (D.nodesCount - i) ≤ F + 1) (c : DecChild) (hc : AgreeA D m e pos0 v N F c) (vv : Nat)
     (hvv : v ≤ vv) (spans : List (TypeField × Nat × Nat))
-    (hsp : ∀ x ∈ spans, x.1 ∈ fs ∧ fieldVariable x.1 = true ∧ x.2.2 - x.2.1 < 2 ^ 32)
+    (hsp : ∀ x ∈ spans, x.1 ∈ fs ∧ fieldVariable x.1 = true ∧ x.2.2 - x.2.1 < 2 ^ 64)
     (st st' : DState) (hI : pos0 ≤ st.pos ∧ st.pos ≤ e ∧ v ≤ st.next ∧ vv + n.valueFixed ≤ st.next)
     (hacc : decBodies (decWalk D m e F) vv spans st = .ok st') (hst' : st'.next ≤ N) :
     decBodies c vv spans st = decBodies (decWalk D m e F) vv spans st ∧ st.next ≤ st'.next := by
@@ -74,11 +74,11 @@ theorem bodies_acc (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - 
     rw [if_pos rfl, if_neg (show ¬(nodeRec D f.node).sszSize ≠ 0 by rw [hvar]; decide)]
     dsimp only; omega
 
-theorem fields_acc (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63)
+theorem fields_acc (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56)
     (i : Nat) (hi : i < D.nodesCount) (hwf : ∃ dd, D.descOf i = some dd ∧ dd.wellFormed = .ok ())
     (hk : (nodeRec D i).kind = kindContainer) (F : Nat) (hF : 2 * (D.nodesCount - i) ≤ F + 1)
     (c : DecChild) (hc : AgreeA D m e pos0 v N F c) (vv scope : Nat)
-    (hsc : scope < 2 ^ 32 ∨ scope = (nodeRec D i).sszSize) (st st' : DState)
+    (hsc : scope < 2 ^ 64 ∨ scope = (nodeRec D i).sszSize) (st st' : DState)
     (hI : pos0 ≤ st.pos ∧ st.pos ≤ e) (hvv : v ≤ vv)
     (hroom : ((nodeRec D i).sszSize ≠ 0 → vv + (nodeRec D i).memSize ≤ N) ∧
       ((nodeRec D i).sszSize = 0 → vv + (nodeRec D i).valueFixed ≤ st.next))
@@ -138,8 +138,8 @@ theorem fields_acc (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - 
         rw [f2]; simp [EncodeComposes.fw, EncodeComposes.headOf, hfx]) hst1'
   -- the spans of the bodies
   have hspans : ∀ (f0 : TypeField) (rest : List TypeField), fs.filter fieldVariable = f0 :: rest →
-      (nodeRec D i).sszSize = 0 ∧ scope < 2 ^ 32 ∧
-      ∀ x ∈ varSpans m st.pos scope (f0 :: rest), x.1 ∈ fs ∧ fieldVariable x.1 = true ∧ x.2.2 - x.2.1 < 2 ^ 32 := by
+      (nodeRec D i).sszSize = 0 ∧ scope < 2 ^ 64 ∧
+      ∀ x ∈ varSpans m st.pos scope (f0 :: rest), x.1 ∈ fs ∧ fieldVariable x.1 = true ∧ x.2.2 - x.2.1 < 2 ^ 64 := by
     intro f0 rest hfl
     have hf0 : f0 ∈ fs.filter fieldVariable := by rw [hfl]; simp
     have hf0' := List.mem_filter.mp hf0
@@ -149,7 +149,7 @@ theorem fields_acc (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - 
       refine ⟨k, hk', ?_⟩
       rw [hkk]
       exact (hff f0 hf0'.1).2.2.mp hf0'.2
-    have hsc' : scope < 2 ^ 32 := by rcases hsc with h | h <;> omega
+    have hsc' : scope < 2 ^ 64 := by rcases hsc with h | h <;> omega
     refine ⟨hn0, hsc', fun x hx => ?_⟩
     obtain ⟨h1, h2⟩ := varSpans_mem m st.pos scope _ x hx
     have h1' : x.1 ∈ fs.filter fieldVariable := by rw [hfl]; exact h1

@@ -7,7 +7,8 @@ import SszProofs.Reference.DecodeStoresMain
 Frame lemmas, part 4b: the walk-level codec references, through the proved links
 `EncodeComposes.encodeComposes`, `DecodeStores.decodeComposes` and `DecodeStores.topComposes`.
 
-- Encode: `encodeWalk_frame`, `serializeSizeWalk_frame`, `serializeWalk_frame` give equal results.
+- Encode: `encodeWalk_frame`, `encodeWalkC_frame`, `serializeSizeWalk_frame`, `serializeWalk_frame` give
+  equal results.
 - Decode: the links fix the walk's verdict, `pos`, `next` and size, and fix the stores only
   through the images they realize. So `decWalk_frame` and `deTopWalk_frame` give: the same
   refusal, and on acceptance a state with the same `pos` and `next` (the same size).
@@ -27,14 +28,37 @@ theorem nodeRec_same {D D' : Descriptor} (hD : DescSame D D') {i : Nat} (hi : i 
 
 /-! ## Encode -/
 
-/-- `encodeWalk` of an agreeing slot whose encoding the reference gives. -/
-theorem encodeWalk_frame {m m' : Memory} {d i : Nat} {s : SlotRef} (h : SlotAgree m m' d i s)
-    (hok : ∃ bytes, encodeValue (descriptorAt m d) m i s = .ok bytes) :
+/-- `encodeWalk` of an agreeing slot: the walk's bytes depend only on the type and the value. -/
+theorem encodeWalk_frame {m m' : Memory} {d i : Nat} {s : SlotRef} (h : SlotAgree m m' d i s) :
     encodeWalk (descriptorAt m' d) m' i s = encodeWalk (descriptorAt m d) m i s := by
-  obtain ⟨bytes, hb⟩ := hok
-  have hb' : encodeValue (descriptorAt m' d) m' i s = .ok bytes := by
-    rw [encodeValue_frame_at h.valid h.desc h.slot h.span]; exact hb
-  rw [EncodeComposes.encodeComposes m d i s bytes h.valid hb, EncodeComposes.encodeComposes m' d i s bytes h.valid' hb']
+  have hS := h.same
+  have hv := h.slotSame.value
+  have hN : MerkleSeq.AllValid (descriptorAt m d) := h.valid.2.2.2.2.2.2.2.2.1
+  have hne : (descriptorAt m d).NoEmptyVector := h.valid.2.2.2.2.2.2.2.2.2.2.2.1
+  have hN' : MerkleSeq.AllValid (descriptorAt m' d) := h.valid'.2.2.2.2.2.2.2.2.1
+  have hne' : (descriptorAt m' d).NoEmptyVector := h.valid'.2.2.2.2.2.2.2.2.2.2.2.1
+  obtain ⟨b, _, _, ⟨dd, v, hd, hsv, hraw⟩, hw, _⟩ :=
+    EncodeComposes.encode_all _ m hN hne i h.slot.1 s h.slot.2.1
+  obtain ⟨b', _, _, ⟨dd', v', hd', hsv', hraw'⟩, hw', _⟩ :=
+    EncodeComposes.encode_all _ m' hN' hne' i (by rw [hS.nodesCount]; exact h.slot.1) s
+      (by rw [hv]; exact h.slot.2.1)
+  rw [descOf_same hS, hd] at hd'
+  rw [hv, hsv] at hsv'
+  cases hd'; cases hsv'
+  rw [hraw] at hraw'
+  cases hraw'
+  rw [hw, hw']
+
+/-- `encodeWalkC` of an agreeing slot: it is the reference, which reads the descriptor and
+the value. -/
+theorem encodeWalkC_frame {m m' : Memory} {d i : Nat} {s : SlotRef} (h : SlotAgree m m' d i s) :
+    encodeWalkC (descriptorAt m' d) m' i s = encodeWalkC (descriptorAt m d) m i s := by
+  have hS := h.same
+  have hv := h.slotSame.value
+  rw [(EncodeComposes.encodeComposes m d i s h.valid h.slot.1 h.slot.2.1).1,
+    (EncodeComposes.encodeComposes m' d i s h.valid' (by rw [hS.nodesCount]; exact h.slot.1)
+      (by rw [hv]; exact h.slot.2.1)).1]
+  exact encodeValue_frame hS i s hv
 
 /-- The walk's top slot is the caller's slot. -/
 theorem encTop_eq (m : Memory) (d v : Nat) (hr : (descriptorAt m d).root < (descriptorAt m d).nodesCount) :
@@ -45,33 +69,41 @@ theorem encTop_eq (m : Memory) (d v : Nat) (hr : (descriptorAt m d).root < (desc
   simp only [h1, Option.getD_some]
   by_cases hs : (nodeRec (descriptorAt m d) (descriptorAt m d).root).sszSize = 0 <;> simp [hs]
 
-/-- The encoding of the caller's valid value at the walk's top slot, when the reference gives one. -/
+/-- The walk of the caller's valid value at the walk's top slot, with its refusals. -/
+theorem encodeWalkC_top_frame {m m' : Memory} {d v : Nat} {x : Value} (hdv : DescriptorValid m d)
+    (hval : ValueValid m d v x) (hda : AgreeOn (descriptorBytes m d) m m') (hva : AgreeOn (valueBytes m d v) m m') :
+    encodeWalkC (descriptorAt m' d) m' (descriptorAt m' d).root (Ssz.Reference.topSlot (descriptorAt m' d) v) =
+      encodeWalkC (descriptorAt m d) m (descriptorAt m d).root (Ssz.Reference.topSlot (descriptorAt m d) v) := by
+  have hA := topAgree hdv hval hda hva
+  have hr := hdv.2.2.2.2.2.2.2.1
+  have hr' : (descriptorAt m' d).root < (descriptorAt m' d).nodesCount := hA.valid'.2.2.2.2.2.2.2.1
+  rw [encTop_eq m d v hr, encTop_eq m' d v hr', topSlot_frame hdv hda, hA.same.root]
+  exact encodeWalkC_frame hA
+
+/-- The walk's bytes of the caller's valid value at the walk's top slot. -/
 theorem encodeWalk_top_frame {m m' : Memory} {d v : Nat} {x : Value} (hdv : DescriptorValid m d)
-    (hval : ValueValid m d v x) (hda : AgreeOn (descriptorBytes m d) m m') (hva : AgreeOn (valueBytes m d v) m m')
-    (hok : ∃ bytes, encodeValue (descriptorAt m d) m (descriptorAt m d).root (MerkleLinks.topSlot m d v) = .ok bytes) :
+    (hval : ValueValid m d v x) (hda : AgreeOn (descriptorBytes m d) m m') (hva : AgreeOn (valueBytes m d v) m m') :
     encodeWalk (descriptorAt m' d) m' (descriptorAt m' d).root (Ssz.Reference.topSlot (descriptorAt m' d) v) =
       encodeWalk (descriptorAt m d) m (descriptorAt m d).root (Ssz.Reference.topSlot (descriptorAt m d) v) := by
   have hA := topAgree hdv hval hda hva
   have hr := hdv.2.2.2.2.2.2.2.1
   have hr' : (descriptorAt m' d).root < (descriptorAt m' d).nodesCount := hA.valid'.2.2.2.2.2.2.2.1
   rw [encTop_eq m d v hr, encTop_eq m' d v hr', topSlot_frame hdv hda, hA.same.root]
-  exact encodeWalk_frame hA hok
+  exact encodeWalk_frame hA
 
 theorem serializeSizeWalk_frame {m m' : Memory} {d v : Nat} {x : Value} (hdv : DescriptorValid m d)
     (hval : ValueValid m d v x) (hda : AgreeOn (descriptorBytes m d) m m') (hva : AgreeOn (valueBytes m d v) m m')
-    (hok : ∃ bytes, encodeValue (descriptorAt m d) m (descriptorAt m d).root (MerkleLinks.topSlot m d v) = .ok bytes)
     (ss : Nat) : serializeSizeWalk (descriptorAt m' d) m' v ss = serializeSizeWalk (descriptorAt m d) m v ss := by
   have hS := descSame_of_agree hdv hda
   unfold serializeSizeWalk
-  rw [encodeWalk_top_frame hdv hval hda hva hok, hS.root, nodeRec_same hS hdv.2.2.2.2.2.2.2.1]
+  rw [encodeWalkC_top_frame hdv hval hda hva, hS.root, nodeRec_same hS hdv.2.2.2.2.2.2.2.1]
 
 theorem serializeWalk_frame {m m' : Memory} {d v : Nat} {x : Value} (hdv : DescriptorValid m d)
     (hval : ValueValid m d v x) (hda : AgreeOn (descriptorBytes m d) m m') (hva : AgreeOn (valueBytes m d v) m m')
-    (hok : ∃ bytes, encodeValue (descriptorAt m d) m (descriptorAt m d).root (MerkleLinks.topSlot m d v) = .ok bytes)
     (ss os : Nat) : serializeWalk (descriptorAt m' d) m' v ss os = serializeWalk (descriptorAt m d) m v ss os := by
   have hS := descSame_of_agree hdv hda
   unfold serializeWalk
-  rw [encodeWalk_top_frame hdv hval hda hva hok, hS.root, nodeRec_same hS hdv.2.2.2.2.2.2.2.1]
+  rw [encodeWalkC_top_frame hdv hval hda hva, hS.root, nodeRec_same hS hdv.2.2.2.2.2.2.2.1]
 
 /-! ## Decode -/
 

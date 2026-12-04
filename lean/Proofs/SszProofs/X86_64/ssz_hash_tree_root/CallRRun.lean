@@ -7,7 +7,7 @@ tight-bound `EqualAt` of `MerkleTight.root`), and the state after it (`AfterR`).
 callee's stack region is `[R - 88 - b, R - 88)` with `b = MerkleTight.bR ≤ 4160`.
 
 The `ssz_level_root` entry asks the zero roots to start at a multiple of 8; they start at
-`link.base + 0x20f8`, so this step takes `link.base % 8 = 0` as a hypothesis (`Admissible`
+`link.base + 0x2170`, so this step takes `link.base % 8 = 0` as a hypothesis (`Admissible`
 does not give it). -/
 namespace Ssz.X86_64.ssz_hash_tree_root
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.HashTreeRoot Ssz.Contract.L2 MerkleRec Ssz.Reference

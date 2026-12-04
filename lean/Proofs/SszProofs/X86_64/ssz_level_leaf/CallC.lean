@@ -22,8 +22,8 @@ theorem calleeName_cl (link : Link) (valid : link.Valid) :
     have t := valid.text
     have ap := valid.apart
     have := congrArg BitVec.toNat c
-    rw [BitVec.toNat_add, show (BitVec.ofNat 64 child_level.offset).toNat = 0x1470 from rfl] at this
-    have ts : textSize = 0x2918 := rfl
+    rw [BitVec.toNat_add, show (BitVec.ofNat 64 child_level.offset).toNat = 0x210 from rfl] at this
+    have ts : textSize = 0x2990 := rfl
     have is : Crypto.X86_64.image.size = 1200 := ssz_hash_pair.Witness.image_size
     rw [Nat.mod_eq_of_lt (by omega)] at this
     omega

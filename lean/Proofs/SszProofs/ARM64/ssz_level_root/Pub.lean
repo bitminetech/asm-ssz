@@ -8,7 +8,7 @@ agree on `RdR`, with the same placement and SP, have walks with `SameEv`.
 Each run is the head (`enterTrace` and `preTr`, functions of the base, SP and the
 `level` argument), the BL to `ssz_subtree_root` and its callee (`SameEv` by the
 induction hypothesis: the call memories agree on `RdS`, `rdS_call`), and the tail
-from 5840: the branch on `level.mixin` (the same in both runs), the mix-in stores,
+from 1136: the branch on `level.mixin` (the same in both runs), the mix-in stores,
 the BL to `ssz_hash_pair` and its callee (`hash_same`: the same `ctx.sha` pointer),
 and the epilogue.
 -/
@@ -87,7 +87,7 @@ theorem root_pub : RootPubStep := by
   refine SameEv.append (SameEv.of_eq (by rw [hb, hsp, preTr_eq e₂.base hS hL])) (SameEv.append ?_ ?_)
   -- the subtree call
   · have ne : u₁.pc + 84#64 ≠ e₁.sha := by
-      have h : u₁.pc + 84#64 = e₁.base + BitVec.ofNat 64 5920 := by rw [po₁.pc]; bv_omega
+      have h : u₁.pc + 84#64 = e₁.base + BitVec.ofNat 64 1216 := by rw [po₁.pc]; bv_omega
       rw [h]; exact local_ne_sha (by decide) A₁.placed
     refine SameEv.cons2 (show mkEvent e₁.sha (.bl 84#64) u₁ = mkEvent e₂.sha (.bl 84#64) u₂ by
       rw [← hs]; exact mkEvent_bl_congr (by rw [po₁.pc, po₂.pc, hb]) (by rw [po₁.sp, po₂.sp, hS]) ne) ?_
@@ -103,7 +103,7 @@ theorem root_pub : RootPubStep := by
       (calleeEnv e₂.base e₂.sha (.bl 84#64) u₂ (subStack .arm64 (rootLv m₂ a))) (fun p => u₂.mem.read8 p) g₁ g₂ evs1₁ evs1₂ entC₂ admC₁ admC₂ hb hs
       (by rw [callee_sp, callee_sp, po₁.sp, po₂.sp, hS])
       (fun p hp => rdS_call he₁ he₂ A₁ A₂ c0₁ po₁ c0₂ po₂ hsp agree p hp) cw₁ cw₂
-  -- from 5840 to the return
+  -- from 1136 to the return
   · have hmix : (LevelRoot.L m₂ a).mixin = (LevelRoot.L m₁ a).mixin := by rw [L_same he₁ agree]
     by_cases h0 : (LevelRoot.L m₁ a).mixin = 0
     · rw [t0₁ h0, t0₂ (by rw [hmix]; exact h0)]
@@ -114,7 +114,7 @@ theorem root_pub : RootPubStep := by
       rw [hx] at entH₂ admH₂
       rw [eq₁, eq₂]
       have ne : t₁.pc + 0xfffffffffffffb68#64 ≠ e₁.sha := by
-        have h : t₁.pc + 0xfffffffffffffb68#64 = e₁.base + BitVec.ofNat 64 4704 := by rw [tpc₁]; bv_omega
+        have h : t₁.pc + 0xfffffffffffffb68#64 = e₁.base + BitVec.ofNat 64 0 := by rw [tpc₁]; bv_omega
         rw [h]; exact local_ne_sha (by decide) A₁.placed
       refine SameEv.append (SameEv.of_eq (by rw [hS, hL, hb])) (SameEv.append (SameEv.of_eq (by rw [hS, hb]))
         (SameEv.append (SameEv.of_eq (by rw [hS, hL, hb])) (SameEv.append ?_ (SameEv.of_eq (by rw [hS, hb])))))

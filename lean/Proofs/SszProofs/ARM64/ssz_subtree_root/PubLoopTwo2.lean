@@ -34,7 +34,7 @@ theorem turn_two (Q : L2 e₁ e₂ m₁ m₂ a s1₁ s1₂) (ih : IHP m₁ a) {t
   obtain ⟨t9₂, g₂, u₂, evs₂, sg₂, N₂, -, -, cx₂, pc₂, hx₂, lT₂, en₂, ad₂, cw₂, rs₂, l64₂, lU₂⟩ :=
     turn_a_x P.he₂ P.A₂ Q.hz₂ (ihLeaf_all m₂ a) Q.c1₂ Q.so₂ L₂ hk₂
   have ne : t9₁.pc + 0xfffffffffffffdb4#64 ≠ e₁.sha := by
-    have h : t9₁.pc + 0xfffffffffffffdb4#64 = e₁.base + BitVec.ofNat 64 5536 := by rw [pc₁]; bv_omega
+    have h : t9₁.pc + 0xfffffffffffffdb4#64 = e₁.base + BitVec.ofNat 64 832 := by rw [pc₁]; bv_omega
     rw [h]; exact local_ne_sha (by decide) P.A₁.placed
   obtain ⟨se, lvg⟩ := leaf_two P ih hk cx₁ cx₂ (by rw [pc₁, pc₂, P.hb]) ne hx₁ hx₂ (LvEq.keep lv lT₁ lT₂)
     en₁ en₂ ad₁ ad₂ cw₁ cw₂ rs₁ rs₂ l64₁ l64₂

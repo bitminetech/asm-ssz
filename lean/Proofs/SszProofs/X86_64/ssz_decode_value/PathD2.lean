@@ -25,7 +25,7 @@ theorem reach_df {v : Cpu} {n : Nat} (R : Reach e m a v n) : v.flags.df = false 
 
 /-- Label 30, a part that is not a container: to label 31. -/
 theorem d_other {SB : Bytes → Args → Nat} {u : Cpu} {n r b : Nat} {stp : DState} (hr : Reach e m a u n)
-    (hn : n ≤ 64) (hc : Core e m a u) (pc : u.rip = pcOf dv e.link 381)
+    (hn : n ≤ 64) (hc : Core e m a u) (pc : u.rip = pcOf dv e.link 387)
     (hp : PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp)
     (r14 : u.regs.get .r14 = nv r) (r15 : u.regs.get .r15 = nv b) (rbp : u.regs.get .rbp = nv (scope m a))
     (cur : CurAt e m a u stp) (hk : (nd m a).kind ≠ kindContainer) (j486 : J486P SB e m a) : Fin SB e m a := by
@@ -33,7 +33,7 @@ theorem d_other {SB : Bytes → Args → Nat} {u : Cpu} {n r b : Nat} {stp : DSt
   have hold : Cc.ne.eval s.flags = true := by
     rw [hf]; simp only [Bool.not_eq_true', decide_eq_false_iff_not]
     intro c; apply hk; exact (nv_eq_lit (kind_lt m a) (by decide)).mp c
-  have pj := jcc_taken_piece (m := m) (a := a) 390 .ne 0x5e#64 2 i390_l 486 (by decide) (by rw [offset_eq]; rfl)
+  have pj := jcc_taken_piece (m := m) (a := a) 396 .ne 0x5e#64 2 i396_l 492 (by decide) (by rw [offset_eq]; rfl)
     s rp l (by rw [hm]; exact hc.fr.text) hold (by rw [hg _ (by decide), hc.fr.rsp]; exact h.dsp) h.adm.valid
   have R := (hr.append P).append pj
   have df := h.reach_df R
@@ -45,14 +45,14 @@ theorem d_other {SB : Bytes → Args → Nat} {u : Cpu} {n r b : Nat} {stp : DSt
     hx (CurAt.same cur hm)
 
 /-- Label 30, a container: 390 falls to 392. -/
-theorem d_cont {u : Cpu} {n : Nat} (hr : Reach e m a u n) (hc : Core e m a u) (pc : u.rip = pcOf dv e.link 381)
+theorem d_cont {u : Cpu} {n : Nat} (hr : Reach e m a u n) (hc : Core e m a u) (pc : u.rip = pcOf dv e.link 387)
     (hk : (nd m a).kind = kindContainer) :
-    ∃ s, Reach e m a s (n + 3) ∧ Core e m a s ∧ s.rip = pcOf dv e.link 392 ∧ s.mem = u.mem ∧
+    ∃ s, Reach e m a s (n + 3) ∧ Core e m a s ∧ s.rip = pcOf dv e.link 398 ∧ s.mem = u.mem ∧
       (∀ g, g ≠ .rcx → s.regs.get g = u.regs.get g) := by
   obtain ⟨tr, s, P, l, rp, hm, hg, hx, hf⟩ := h.d_head hc pc
   have hold : Cc.ne.eval s.flags = false := by
     rw [hf, (nv_eq_lit (kind_lt m a) (by decide)).mpr hk]; rfl
-  have pf := jcc_fall_piece (m := m) (a := a) 390 .ne 0x5e#64 2 i390_l s rp l (by rw [hm]; exact hc.fr.text) hold
+  have pf := jcc_fall_piece (m := m) (a := a) 396 .ne 0x5e#64 2 i396_l s rp l (by rw [hm]; exact hc.fr.text) hold
     (by rw [hg _ (by decide), hc.fr.rsp]; exact h.dsp)
   have R := (hr.append P).append pf
   have df := h.reach_df R

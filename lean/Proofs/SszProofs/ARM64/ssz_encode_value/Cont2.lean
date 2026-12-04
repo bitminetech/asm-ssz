@@ -35,38 +35,38 @@ theorem next28 {t : State} {o d : Nat} {off : BitVec 64} (c : Ctx base sha s F W
   exact ⟨u2, s1.trans s2, c2', j2.pc, by rw [j2.mem, r1.mem], by rw [j2.regs, r1.val, one12],
     fun j h => by rw [j2.regs, r1.other _ h]⟩
 
-theorem next540 {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 540) (f28 : F 28 = false) :
-    ∃ u, Seg base sha ret t u [pev base 540 s.sp, pev base 544 s.sp] ∧ Ctx base sha s F W u ∧
-      u.pc = base + BitVec.ofNat 64 444 ∧ u.mem = t.mem ∧
+theorem next540 {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 4184) (f28 : F 28 = false) :
+    ∃ u, Seg base sha ret t u [pev base 4184 s.sp, pev base 4188 s.sp] ∧ Ctx base sha s F W u ∧
+      u.pc = base + BitVec.ofNat 64 4084 ∧ u.mem = t.mem ∧
       u.readReg64 (.gpr 28#5) = t.readReg64 (.gpr 28#5) + 1#64 ∧
       (∀ j : BitVec 5, j ≠ 28#5 → u.readReg64 (.gpr j) = t.readReg64 (.gpr j)) :=
-  next28 c pc (by decide) (by decide) i540 i544 (by decide) f28
+  next28 c pc (by decide) (by decide) i4184 i4188 (by decide) f28
 
-theorem next656 {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 656) (f28 : F 28 = false) :
-    ∃ u, Seg base sha ret t u [pev base 656 s.sp, pev base 660 s.sp] ∧ Ctx base sha s F W u ∧
-      u.pc = base + BitVec.ofNat 64 552 ∧ u.mem = t.mem ∧
+theorem next656 {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 4312) (f28 : F 28 = false) :
+    ∃ u, Seg base sha ret t u [pev base 4312 s.sp, pev base 4316 s.sp] ∧ Ctx base sha s F W u ∧
+      u.pc = base + BitVec.ofNat 64 4196 ∧ u.mem = t.mem ∧
       u.readReg64 (.gpr 28#5) = t.readReg64 (.gpr 28#5) + 1#64 ∧
       (∀ j : BitVec 5, j ≠ 28#5 → u.readReg64 (.gpr j) = t.readReg64 (.gpr j)) :=
-  next28 c pc (by decide) (by decide) i656 i660 (by decide) f28
+  next28 c pc (by decide) (by decide) i4312 i4316 (by decide) f28
 
 /-- 464 to 476: a hole of 4 bytes in pass 1. -/
-theorem p1_hole {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 464)
+theorem p1_hole {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 4104)
     (f11 : F 11 = false) {K X C : BitVec 64} (h21 : t.readReg64 (.gpr 21#5) = K) (cs : CurS s W K X)
     (hC : t.mem.read64 (K + 0#64) = C) :
-    ∃ u, Seg base sha ret t u [aev base 464 s.sp false (K + 0#64), pev base 468 s.sp,
-        aev base 472 s.sp true (K + 0#64), pev base 476 s.sp] ∧ Ctx base sha s F W u ∧
-      u.pc = base + BitVec.ofNat 64 540 ∧ u.mem = t.mem.write64 (K + 0#64) (C + 4#64) ∧
+    ∃ u, Seg base sha ret t u [aev base 4104 s.sp false (K + 0#64), pev base 4108 s.sp,
+        aev base 4112 s.sp true (K + 0#64), pev base 4116 s.sp] ∧ Ctx base sha s F W u ∧
+      u.pc = base + BitVec.ofNat 64 4184 ∧ u.mem = t.mem.write64 (K + 0#64) (C + 4#64) ∧
       (∀ j : BitVec 5, j ≠ 11#5 → u.readReg64 (.gpr j) = t.readReg64 (.gpr j)) := by
   have cur := cs.cur c
-  obtain ⟨u1, s1, c1, r1⟩ := step_ldr (ret := ret) c pc (by decide) i464 f11 (by decide) (by rw [h21]; exact cur.1)
+  obtain ⟨u1, s1, c1, r1⟩ := step_ldr (ret := ret) c pc (by decide) i4104 f11 (by decide) (by rw [h21]; exact cur.1)
   rw [h21] at s1 r1
   rw [hC] at r1
-  obtain ⟨u2, s2, c2, r2⟩ := step_addi (ret := ret) c1 r1.pc (by decide) i468 f11 (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := step_addi (ret := ret) c1 r1.pc (by decide) i4108 f11 (by decide)
   have e21 : u2.readReg64 (.gpr 21#5) = K := by rw [r2.other _ (by decide), r1.other _ (by decide), h21]
-  obtain ⟨u3, s3, c3, pc3, m3, g3, _⟩ := step_str (ret := ret) c2 r2.pc (by decide) i472
+  obtain ⟨u3, s3, c3, pc3, m3, g3, _⟩ := step_str (ret := ret) c2 r2.pc (by decide) i4112
     (by rw [e21, r2.mem, r1.mem]; exact cur.2.1) (by rw [e21]; exact cur.2.2.1)
   rw [e21] at s3 m3
-  obtain ⟨u4, s4, c4, j4⟩ := step_b (d := 540) (ret := ret) c3 pc3 (by decide) i476 (by decide)
+  obtain ⟨u4, s4, c4, j4⟩ := step_b (d := 4184) (ret := ret) c3 pc3 (by decide) i4116 (by decide)
   refine ⟨u4, s1.trans (s2.trans (s3.trans s4)), c4, j4.pc, ?_, fun j h => ?_⟩
   · rw [j4.mem, m3, r2.mem, r1.mem, r2.val, r1.val, four]
   · rw [j4.regs, g3, r2.other _ h, r1.other _ h]
@@ -81,11 +81,12 @@ structure FieldCode (o : Nat) (blOff : BitVec 64) : Prop where
   w5 : instrAt (o + 20) = some (.dataProc3 .W64 .MADD (.gpr 12#5) (.gpr 11#5) (.gpr 17#5) (.gpr 16#5))
   ser : SerCode (o + 24) 10#5 22#5 12#5 0#16
   bl : instrAt (o + 56) = some (.bl blOff)
-  room : o + 60 < 920
+  cb : ∃ off, instrAt (o + 60) = some (.cbz .W64 true (.gpr 0#5) off)
+  room : 3632 ≤ o ∧ o + 64 < 4608
   al : o % 4 = 0
 
-theorem fieldCode480 : FieldCode 480 bl536 := ⟨i480, i484, i488, i492, i496, i500, serCode504, i536, by decide, by decide⟩
-theorem fieldCode596 : FieldCode 596 bl652 := ⟨i596, i600, i604, i608, i612, i616, serCode620, i652, by decide, by decide⟩
+theorem fieldCode480 : FieldCode 4120 bl544 := ⟨i4120, i4124, i4128, i4132, i4136, i4140, serCode504, i4176, ⟨_, i4180⟩, by decide, by decide⟩
+theorem fieldCode596 : FieldCode 4248 bl672 := ⟨i4248, i4252, i4256, i4260, i4264, i4268, serCode620, i4304, ⟨_, i4308⟩, by decide, by decide⟩
 
 /-- The events of the `NODE` words of one field. -/
 def nodeTr (base : BitVec 64) (o : Nat) (S R X : BitVec 64) : List Event :=
@@ -122,12 +123,12 @@ theorem field_child {o : Nat} {blOff : BitVec 64} (fc : FieldCode o blOff) {t : 
     (call : ∀ u, Ctx base sha s F W u → AtSerK base (o + 24) s.sp t u (fieldP s V R) V (fieldN s R X) 0#64 →
       ∃ f evs, Seg base sha ret u f (mkEvent sha (.bl blOff) u :: evs) ∧ Ctx base sha s F W f ∧
         CallRes base (o + 56) u f ∧ Q u f evs) :
-    ∃ u f evs, Seg base sha ret t f (nodeTr base o s.sp R X ++ serTr base (o + 24) s.sp ++
-        (mkEvent sha (.bl blOff) u :: evs)) ∧ Ctx base sha s F W f ∧ Q u f evs ∧
-      AtSerK base (o + 24) s.sp t u (fieldP s V R) V (fieldN s R X) 0#64 ∧
-      f.pc = base + BitVec.ofNat 64 (o + 60) ∧
-      (∀ j, KeptR j → f.readReg64 (.gpr j) = t.readReg64 (.gpr j)) := by
-  have pl : ∀ d, d ≤ 56 → d % 4 = 0 → Plain (o + d) := fun d h1 h2 => ⟨by have := fc.room; omega, by
+    ∃ u f evs f', Seg base sha ret t f' (nodeTr base o s.sp R X ++ serTr base (o + 24) s.sp ++
+        (mkEvent sha (.bl blOff) u :: evs) ++ [pev base (o + 60) s.sp]) ∧ Ctx base sha s F W f' ∧ Q u f evs ∧
+      AtSerK base (o + 24) s.sp t u (fieldP s V R) V (fieldN s R X) 0#64 ∧ f'.mem = f.mem ∧
+      f'.pc = base + BitVec.ofNat 64 (o + 64) ∧
+      (∀ j, KeptR j → f'.readReg64 (.gpr j) = t.readReg64 (.gpr j)) := by
+  have pl : ∀ d, d ≤ 60 → d % 4 = 0 → Plain (o + d) := fun d h1 h2 => ⟨by have := fc.room; omega, by have := fc.room; omega, by
     have := fc.al; omega⟩
   obtain ⟨u1, s1, c1, r1⟩ := step_ld (ret := ret) c pc (by simpa using pl 0 (by omega) rfl) fc.w0 f10 (by decide)
     h24 okM
@@ -159,8 +160,11 @@ theorem field_child {o : Nat} {blOff : BitVec 64} (fc : FieldCode o blOff) {t : 
       rw [a7 j (n _ (by decide)) (n _ (by decide)) (n _ (by decide)) (n _ (by decide)) (n _ (by decide)),
         g6 j (n _ (by decide)) (n _ (by decide)) (n _ (by decide)) (n _ (by decide)) (n _ (by decide))]
   obtain ⟨f, evs, s8, c8, cr, q⟩ := call u c7 at'
-  refine ⟨u, f, evs, ?_, c8, q, at', by rw [cr.pc], fun j hj => by rw [cr.kept j hj, at'.kept j hj]⟩
-  have h := s1.trans (s2.trans (s3.trans (s4.trans (s5.trans (s6.trans (s7.trans s8))))))
+  obtain ⟨off, hoff⟩ := fc.cb
+  obtain ⟨f', s9, c9, j9⟩ := step_cbnz_next (ret := ret) c8 cr.pc (pl 60 (by omega) rfl) hoff cr.x0
+  refine ⟨u, f, evs, f', ?_, c9, q, at', j9.mem, by rw [j9.pc], fun j hj => by
+    rw [j9.regs, cr.kept j hj, at'.kept j hj]⟩
+  have h := s1.trans (s2.trans (s3.trans (s4.trans (s5.trans (s6.trans (s7.trans (s8.trans s9)))))))
   simpa only [nodeTr, List.cons_append, List.nil_append, List.append_assoc] using h
 
 end Ssz.ARM64.ssz_encode_value

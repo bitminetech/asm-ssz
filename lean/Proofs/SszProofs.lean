@@ -928,7 +928,9 @@ import SszProofs.Reference.EncodeComposesNodes
 import SszProofs.Reference.EncodeComposesPart
 import SszProofs.Reference.EncodeComposesPasses
 import SszProofs.Reference.EncodeComposesSer
+import SszProofs.Reference.EncodeComposesSize
 import SszProofs.Reference.EncodeComposesVar
+import SszProofs.Reference.EncodeWalkCheck
 import SszProofs.Reference.EncodeWalkLink
 import SszProofs.Reference.Findings
 import SszProofs.Reference.FrameBuild
@@ -983,6 +985,7 @@ import SszProofs.Reference.TopComposesBytes
 import SszProofs.Reference.TopComposesFinal
 import SszProofs.Reference.TopComposesMain
 import SszProofs.Reference.TopComposesThm
+import SszProofs.Reference.V010EncodeAgree
 import SszProofs.Reference.ValueLevelWalk
 import SszProofs.Reference.VerifyWalk
 import SszProofs.Reference.ZeroTable

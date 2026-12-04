@@ -37,10 +37,10 @@ variable {base sha : BitVec 64} {s : State}
 /-! ## Label 30 -/
 
 def tr30 (base S L E esz ekd : BitVec 64) : List Event :=
-  aev base 5084 S false (E + 24#64) :: pev base 5088 S ::
+  aev base 380 S false (E + 24#64) :: pev base 384 S ::
   (if esz = 0#64 then tr35 base S L
-   else aev base 5092 S false (E + 0#64) :: pev base 5096 S :: pev base 5100 S ::
-     (if ekd.toNat ≤ 2 then [pev base 5104 S, pev base 5108 S] ++ tr50 base S L else tr32 base S L E))
+   else aev base 388 S false (E + 0#64) :: pev base 392 S :: pev base 396 S ::
+     (if ekd.toNat ≤ 2 then [pev base 400 S, pev base 404 S] ++ tr50 base S L else tr32 base S L E))
 
 def G30 (G : Nat → BitVec 64) (A Cn E esz ekd ems : BitVec 64) : Nat → BitVec 64 :=
   if esz = 0#64 then G35 G A Cn E else if ekd.toNat ≤ 2 then G50 G A (Cn * esz) else G32 G A Cn E ems
@@ -52,14 +52,14 @@ structure Ok30 (s : State) (E : BitVec 64) : Prop where
   ms : s.mem.read64 (E + 24#64) ≠ 0#64 → 2 < (s.mem.read64 (E + 0#64)).toNat → RdOk s (WL (Lv s)) (E + 32#64)
 
 theorem b30 {t : State} {G : Nat → BitVec 64} {A Cn E : BitVec 64} (c : VC base sha s t)
-    (pc : t.pc = base + BitVec.ofNat 64 5084) (perm : LvPerm s) (lv : LvHolds t.mem (Lv s) G)
+    (pc : t.pc = base + BitVec.ofNat 64 380) (perm : LvPerm s) (lv : LvHolds t.mem (Lv s) G)
     (h9 : t.readReg64 (.gpr 9#5) = A) (h14 : t.readReg64 (.gpr 14#5) = Cn) (h15 : t.readReg64 (.gpr 15#5) = E)
     (ok : Ok30 s E) :
     ∃ f, Walk base sha (s.readReg64 (.gpr 30#5)) t f
         (tr30 base s.sp (Lv s) E (s.mem.read64 (E + 24#64)) (s.mem.read64 (E + 0#64))) ∧
       VOut base sha s f (G30 G A Cn E (s.mem.read64 (E + 24#64)) (s.mem.read64 (E + 0#64))
         (s.mem.read64 (E + 32#64))) := by
-  obtain ⟨u1, s1, c1, r1⟩ := step_ld (ret := s.readReg64 (.gpr 30#5)) c pc (by decide) i5084 rfl (by decide) h15 ok.sz
+  obtain ⟨u1, s1, c1, r1⟩ := step_ld (ret := s.readReg64 (.gpr 30#5)) c pc (by decide) i380 rfl (by decide) h15 ok.sz
   have l1 := r1.mem ▸ lv
   have a9 : u1.readReg64 (.gpr 9#5) = A := by rw [r1.other _ (by decide), h9]
   have a14 : u1.readReg64 (.gpr 14#5) = Cn := by rw [r1.other _ (by decide), h14]
@@ -67,16 +67,16 @@ theorem b30 {t : State} {G : Nat → BitVec 64} {A Cn E : BitVec 64} (c : VC bas
   unfold tr30 G30
   by_cases hz : s.mem.read64 (E + 24#64) = 0#64
   · rw [if_pos hz, if_pos hz]
-    obtain ⟨u2, s2, c2, j2⟩ := step_cbz_taken (d := 5144) c1 r1.pc (by decide) i5088 (by decide)
+    obtain ⟨u2, s2, c2, j2⟩ := step_cbz_taken (d := 440) c1 r1.pc (by decide) i384 (by decide)
       (by rw [r1.val]; exact hz)
     obtain ⟨f, w, out⟩ := b35 c2 j2.pc perm (j2.mem ▸ l1) (by rw [j2.regs, a9]) (by rw [j2.regs, a14])
       (by rw [j2.regs, a15])
     exact ⟨f, (s1.trans s2).walk w, out⟩
   · rw [if_neg hz, if_neg hz]
-    obtain ⟨u2, s2, c2, j2⟩ := step_cbz_next c1 r1.pc (by decide) i5088 (by rw [r1.val]; exact hz)
-    obtain ⟨u3, s3, c3, r3⟩ := step_ld c2 j2.pc (by decide) i5092 rfl (by decide)
+    obtain ⟨u2, s2, c2, j2⟩ := step_cbz_next c1 r1.pc (by decide) i384 (by rw [r1.val]; exact hz)
+    obtain ⟨u3, s3, c3, r3⟩ := step_ld c2 j2.pc (by decide) i388 rfl (by decide)
       (by rw [j2.regs, a15]) (ok.kd hz)
-    obtain ⟨u4, s4, c4, f4⟩ := step_cmpi c3 r3.pc (by decide) i5096
+    obtain ⟨u4, s4, c4, f4⟩ := step_cmpi c3 r3.pc (by decide) i392
     have k4 : ConditionHolds .HI u4.pstate = decide (2 < (s.mem.read64 (E + 0#64)).toNat) := by
       rw [f4.pstate, hi_iff, r3.val]; rfl
     have b9 : u4.readReg64 (.gpr 9#5) = A := by rw [f4.regs, r3.other _ (by decide), j2.regs, a9]
@@ -87,16 +87,16 @@ theorem b30 {t : State} {G : Nat → BitVec 64} {A Cn E : BitVec 64} (c : VC bas
     have l4 := f4.mem ▸ r3.mem ▸ j2.mem ▸ l1
     by_cases hk : (s.mem.read64 (E + 0#64)).toNat ≤ 2
     · rw [if_pos hk, if_pos hk]
-      obtain ⟨u5, s5, c5, j5⟩ := step_bcond_next c4 f4.pc (by decide) i5100
+      obtain ⟨u5, s5, c5, j5⟩ := step_bcond_next c4 f4.pc (by decide) i396
         (by rw [k4]; simp only [decide_eq_false_iff_not]; omega)
-      obtain ⟨u6, s6, c6, r6⟩ := step_madd c5 j5.pc (by decide) i5104 rfl (by decide)
-      obtain ⟨u7, s7, c7, j7⟩ := step_b (d := 5200) c6 r6.pc (by decide) i5108 (by decide)
+      obtain ⟨u6, s6, c6, r6⟩ := step_madd c5 j5.pc (by decide) i400 rfl (by decide)
+      obtain ⟨u7, s7, c7, j7⟩ := step_b (d := 496) c6 r6.pc (by decide) i404 (by decide)
       obtain ⟨f, w, out⟩ := b50 c7 j7.pc perm (j7.mem ▸ r6.mem ▸ j5.mem ▸ l4)
         (by rw [j7.regs, r6.other _ (by decide), j5.regs, b9])
         (by rw [j7.regs, r6.val, j5.regs, j5.regs, b14, b13, read_xzr, BitVec.zero_add])
       exact ⟨f, (s1.trans (s2.trans (s3.trans (s4.trans (s5.trans (s6.trans s7)))))).walk w, out⟩
     · rw [if_neg hk, if_neg hk]
-      obtain ⟨u5, s5, c5, j5⟩ := step_bcond_taken (d := 5112) c4 f4.pc (by decide) i5100 (by decide)
+      obtain ⟨u5, s5, c5, j5⟩ := step_bcond_taken (d := 408) c4 f4.pc (by decide) i396 (by decide)
         (by rw [k4]; simp only [decide_eq_true_eq]; omega)
       obtain ⟨f, w, out⟩ := b32 c5 j5.pc perm (j5.mem ▸ l4) (by rw [j5.regs, b9]) (by rw [j5.regs, b14])
         (by rw [j5.regs, b15]) (ok.ms hz (by omega))
@@ -109,7 +109,7 @@ def EA (s : State) : BitVec 64 :=
   s.mem.read64 (s.readReg64 (.gpr 0#5) + 0#64) + s.mem.read64 (s.readReg64 (.gpr 1#5) + 16#64) * 72#64
 
 def tr23 (base S L N C E esz ekd : BitVec 64) : List Event :=
-  [aev base 5068 S false (N + 16#64), aev base 5072 S false (C + 0#64), pev base 5076 S, pev base 5080 S] ++
+  [aev base 364 S false (N + 16#64), aev base 368 S false (C + 0#64), pev base 372 S, pev base 376 S] ++
     tr30 base S L E esz ekd
 
 /-- The reads of label 23. -/
@@ -119,18 +119,18 @@ structure Ok23 (s : State) : Prop where
   e : Ok30 s (EA s)
 
 theorem b23 {t : State} {G : Nat → BitVec 64} {A Cn : BitVec 64} (c : VC base sha s t)
-    (pc : t.pc = base + BitVec.ofNat 64 5068) (perm : LvPerm s) (lv : LvHolds t.mem (Lv s) G)
+    (pc : t.pc = base + BitVec.ofNat 64 364) (perm : LvPerm s) (lv : LvHolds t.mem (Lv s) G)
     (h9 : t.readReg64 (.gpr 9#5) = A) (h14 : t.readReg64 (.gpr 14#5) = Cn) (ok : Ok23 s) :
     ∃ f, Walk base sha (s.readReg64 (.gpr 30#5)) t f
         (tr23 base s.sp (Lv s) (s.readReg64 (.gpr 1#5)) (s.readReg64 (.gpr 0#5)) (EA s)
           (s.mem.read64 (EA s + 24#64)) (s.mem.read64 (EA s + 0#64))) ∧
       VOut base sha s f (G30 G A Cn (EA s) (s.mem.read64 (EA s + 24#64)) (s.mem.read64 (EA s + 0#64))
         (s.mem.read64 (EA s + 32#64))) := by
-  obtain ⟨u1, s1, c1, r1⟩ := step_ld (ret := s.readReg64 (.gpr 30#5)) c pc (by decide) i5068 rfl (by decide)
+  obtain ⟨u1, s1, c1, r1⟩ := step_ld (ret := s.readReg64 (.gpr 30#5)) c pc (by decide) i364 rfl (by decide)
     (c.regs 1#5 rfl) ok.el
-  obtain ⟨u2, s2, c2, r2⟩ := step_ld c1 r1.pc (by decide) i5072 rfl (by decide) (c1.regs 0#5 rfl) ok.nd
-  obtain ⟨u3, s3, c3, r3⟩ := step_movz c2 r2.pc (by decide) i5076 rfl (by decide)
-  obtain ⟨u4, s4, c4, r4⟩ := step_madd c3 r3.pc (by decide) i5080 rfl (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := step_ld c1 r1.pc (by decide) i368 rfl (by decide) (c1.regs 0#5 rfl) ok.nd
+  obtain ⟨u3, s3, c3, r3⟩ := step_movz c2 r2.pc (by decide) i372 rfl (by decide)
+  obtain ⟨u4, s4, c4, r4⟩ := step_madd c3 r3.pc (by decide) i376 rfl (by decide)
   have e15 : u4.readReg64 (.gpr 15#5) = EA s := by
     rw [r4.val, r3.val, r3.other _ (by decide), r3.other _ (by decide), r2.val, r2.other _ (by decide), r1.val]
     rfl

@@ -40,7 +40,7 @@ section
 variable {b : Nat} {e : Env} {m : Bytes} {a : Args}
 
 /-- The entry state (as in `step`). -/
-theorem st0L (ent : entry m a) (adm : Adm b e m a) : St Tr e.base e.cpu 0x12d0 [] (view0 a e.cpu) e.cpu := by
+theorem st0L (ent : entry m a) (adm : Adm b e m a) : St Tr e.base e.cpu 0x2c0 [] (view0 a e.cpu) e.cpu := by
   have F := facts ent adm
   refine ⟨adm.pc, rfl, Ssz.RISCV64.Bytes.Auth.refl _, fun _ _ => rfl, ?_⟩
   intro x v hx
@@ -57,16 +57,16 @@ theorem st0L (ent : entry m a) (adm : Adm b e m a) : St Tr e.base e.cpu 0x12d0 [
 
 /-- The way to the copy loop with its exact accesses. -/
 theorem toLoopE (ent : entry m a) (adm : Adm b e m a) (hb : 96 ≤ b) (hp : (L m a).mode = Ssz.Layout.modePacked) :
-    ∃ A n, LoopOK e m a A n ∧ RQ Tr e.base e.cpu (Q b e m a) 0x12f6 (enterWrites e.cpu)
-      (viewM a (sp1 e) (L m a).mode) 0x132a (Wz e.cpu a.out)
+    ∃ A n, LoopOK e m a A n ∧ RQ Tr e.base e.cpu (Q b e m a) 0x2e6 (enterWrites e.cpu)
+      (viewM a (sp1 e) (L m a).mode) 0x31a (Wz e.cpu a.out)
       (viewL a (sp1 e) (packedCopyCount (L m a) (idx m a)) (srcOf m a)) A n := by
   by_cases hc : (L m a).b - 32 * idx m a < 32
   · exact ⟨_, _, Or.inl ⟨hc, rfl, rfl⟩, toLoopLt_acc ent adm hb hp hc⟩
   · exact ⟨_, _, Or.inr ⟨hc, rfl, rfl⟩, toLoopGe_acc ent adm hb hp hc⟩
 
-/-- The end from a state at 0x136a with the frame's `sp`. -/
+/-- The end from a state at 0x35a with the frame's `sp`. -/
 theorem finD (adm : Adm b e m a) (hb : 96 ≤ b) {u : CPU} (auth : Ssz.RISCV64.Bytes.Auth e.cpu.mem u.mem)
-    (pc : u.pc = e.base + ofN 0x136a) (sp : u.reg 2 = sp1 e) :
+    (pc : u.pc = e.base + ofN 0x35a) (sp : u.reg 2 = sp1 e) :
     ∃ t, Done e.base u t (finAcc e.base (e.cpu.reg 2)) 14 [] := by
   have big : b ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
   have canR : ∀ j, 0 < j → j ≤ 96 → e.cpu.mem.canRead (e.cpu.reg 2 - BitVec.ofNat 64 j) 1 = true :=
@@ -122,8 +122,8 @@ theorem oneRunC (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 96 ≤ b) (hm 
       Ssz.Contract.LevelRoot.entry (mcOf s2) (rootArgs m a) ∧ RootSetup m (mcOf s2) a ∧
       runCall e.base ec2.cpu 0 tr2.length = some (out2, tr2) ∧
       Done e.base e.cpu t (pre_acc_A (e := e) (a := a) ++ toChild_acc_A (e := e) ++
-          ([.fetch (e.base + ofN 0x134a) 4] ++ Machine.accesses tr) ++ toRootX_acc_A (e := e) (a := a) ++
-          ([.fetch (e.base + ofN 0x1366) 4] ++ Machine.accesses tr2) ++ finAcc e.base (e.cpu.reg 2))
+          ([.fetch (e.base + ofN 0x33a) 4] ++ Machine.accesses tr) ++ toRootX_acc_A (e := e) (a := a) ++
+          ([.fetch (e.base + ofN 0x356) 4] ++ Machine.accesses tr2) ++ finAcc e.base (e.cpu.reg 2))
         (18 + 6 + (1 + tr.length) + 8 + (1 + tr2.length) + 14)
         ([] ++ [] ++ (Machine.calleeName e.base (routineBase e.base Image.ssz_child_level) :: Machine.calls e.base tr) ++
           [] ++ (Machine.calleeName e.base (routineBase e.base Image.ssz_level_root) :: Machine.calls e.base tr2) ++

@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_level_root.Call1
 import SszProofs.RISCV64.MerkleRecCall
 
-/-! `ssz_level_root`: the call of `ssz_subtree_root` at 0x13c2 as one segment (`callSub`),
+/-! `ssz_level_root`: the call of `ssz_subtree_root` at 0x3b2 as one segment (`callSub`),
 from the callee's `EqualAt` at the call memory. -/
 
 namespace Ssz.RISCV64.ssz_level_root
@@ -55,7 +55,7 @@ theorem callSub (ent : entry m a) (adm : Adm b e m a) (hb : 144 + 576 ≤ b)
     {sbS : Bytes → Ssz.Contract.SubtreeRoot.Args → Nat}
     (eqS : ∀ mc, Ssz.Contract.SubtreeRoot.entry mc (subArgs e a) → AgreeOn (descriptorBytes m a.desc) m mc →
       EqualAt Ssz.Contract.SubtreeRoot.spec .riscv64 sbS (Sub.machine (b - 144)) mc (subArgs e a))
-    {s : CPU} (st : St Tr e.base e.cpu 0x13c2 (W1 e.cpu (L m a).depth) (viewJ a (sp1 e)) s) :
+    {s : CPU} (st : St Tr e.base e.cpu 0x3b2 (W1 e.cpu (L m a).depth) (viewJ a (sp1 e)) s) :
     ∃ out A n cs, Seg e.base e.cpu.mem s 0 out 0 A n cs ∧ (∀ x ∈ A, Q b e m a x) ∧
       n ≤ 1 + sbS (mcOf s) (subArgs e a) ∧ (∀ c ∈ cs, c ∈ spec.callees) ∧
       Post Ssz.Contract.SubtreeRoot.spec b e (writable m a) m 144 (b - 144) (mcOf s) (subArgs e a) s out ∧

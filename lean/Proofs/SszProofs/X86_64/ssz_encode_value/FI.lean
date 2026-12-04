@@ -17,16 +17,16 @@ theorem acc_stIdx1 (b i r : GPR) (len : Nat) (s : Cpu) :
       [⟨true, s.regs.get b + s.regs.get i * 1, 4⟩] :=
   Acc.stIdxD s len b i r .s1
 
-def pH0 : List (Nat × Instr) := [(544, i544)]
+def pH0 : List (Nat × Instr) := [(586, i586)]
 theorem l_pH0 : pathListed pH0 = true := by decide +kernel
-theorem l_549 : listed ev 549 [i549] = true := by decide +kernel
-def pH1 : List (Nat × Instr) := [(551, i551), (555, i555), (560, i560), (563, i563), (567, i567)]
+theorem l_591 : listed ev 591 [i591] = true := by decide +kernel
+def pH1 : List (Nat × Instr) := [(561, i561), (565, i565), (570, i570), (593, i593), (597, i597)]
 theorem l_pH1 : pathListed pH1 = true := by decide +kernel
 
 /-- Offset 570 in pass 2: field `k`'s offset in its hole, its slot next. -/
 structure MidF (e : Env) (m : Bytes) (a : Args) (u : Cpu) (v k : Nat) : Prop where
   base : Base e m a u
-  rip : u.rip = pcAt e.link 570
+  rip : u.rip = pcAt e.link 600
   rcx : u.regs.get .rcx = nv ((D m a).fieldAddr ((nd m a).element + k))
   rbp : u.regs.get .rbp = nv ((D m a).fieldAddr (nd m a).element)
   r14 : u.regs.get .r14 = nv v
@@ -59,15 +59,15 @@ theorem f2_fixed {v k : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotRef m
   obtain ⟨trB, qB⟩ := path_piece _ u1 l_pG4 pB
   set uc := runPath pG4 u1 with huc
   set M2 := u1.mem.writeSize .q (nv (R e - 136 + 56)) (nv (k + 1)) with hM2
-  have fc : uc.rip = pcAt e.link 627 ∧ uc.mem = M2 ∧ uc.regs = u1.regs ∧ uc.ms = none ∧ uc.flags.df = false := by
+  have fc : uc.rip = pcAt e.link 666 ∧ uc.mem = M2 ∧ uc.regs = u1.regs ∧ uc.ms = none ∧ uc.flags.df = false := by
     refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
       ev_path [pG4, huc, hb1.live, rip1, hb1.rsp, SP, I56, hb1.df, df_inc]
     all_goals rfl
   have ok2 : MemOK e m a M2 := h.memOK_store hb1.mem 56 (by decide) _
   have hbc : Base e m a uc := ⟨fc.2.2.2.1, fc.2.2.2.2, by rw [fc.2.2.1]; exact hb1.rsp,
     by rw [fc.2.2.1]; exact hb1.rbx, by rw [fc.2.2.1]; exact hb1.r12, by rw [fc.2.2.1]; exact hb1.r13,
-    by rw [fc.2.1]; exact ok2, by rw [fc.2.1, hM2, h.local_other _ 56 32 (by omega) (by omega) (by omega)]; exact hb1.kind⟩
-  have pE := h.jmp_base hbc 627 0xffffffffffffff88 2 l_627 509 (by decide) (by rw [ev_offset]; decide) fc.1
+    by rw [fc.2.1]; exact ok2, by rw [fc.2.1, hM2, h.local_other _ 56 32 (by omega) (by omega) (by omega)]; exact hb1.kind, by rw [fc.2.1, hM2, h.local_other _ 56 72 (by omega) (by omega) (by omega)]; exact hb1.saved⟩
+  have pE := h.jmp_base hbc 666 0xffffffffffffff6f 2 l_666 526 (by decide) (by rw [ev_offset]; decide) fc.1
   have rg : ∀ g, g ≠ .rax → g ≠ .rcx → uc.regs.get g = u.regs.get g := fun g n1 n2 => by
     rw [fc.2.2.1, regs1 g n1 n2]
   have lo : ∀ d, d + 8 ≤ 144 → (d + 8 ≤ 56 ∨ 64 ≤ d) →

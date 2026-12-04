@@ -83,15 +83,15 @@ include h
 
 /-- 441: `test %rax, %rax`. -/
 theorem d_test {w : Cpu} (live : w.ms = none) (text : TextLoaded e.link w.mem) (rsp : w.regs.get .rsp = SP e)
-    (pc : w.rip = pcOf dv e.link 441) :
-    ∃ tr s, DPiece e m a w s tr 1 ∧ s.ms = none ∧ s.rip = pcOf dv e.link 444 ∧ s.mem = w.mem ∧
+    (pc : w.rip = pcOf dv e.link 447) :
+    ∃ tr s, DPiece e m a w s tr 1 ∧ s.ms = none ∧ s.rip = pcOf dv e.link 450 ∧ s.mem = w.mem ∧
       (∀ g, s.regs.get g = w.regs.get g) ∧ Cc.ne.eval s.flags = !decide (w.regs.get .rax = 0) := by
   have st1 := testRR_step w live .rax 3
-  have p1 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 441 i441 i441_l w pc
+  have p1 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 447 i447 i447_l w pc
     live text rfl rfl (by
-      rw [show accessOf i441 w = _ from accessOf_binRegReg w 3 .test .q .rax .rax]; exact safeAcc_nil _ _)
+      rw [show accessOf i447 w = _ from accessOf_binRegReg w 3 .test .q .rax .rax]; exact safeAcc_nil _ _)
     (by rw [rsp]; exact h.dsp)
-  generalize hs1 : X86.step i441 w = s1 at p1 st1
+  generalize hs1 : X86.step i447 w = s1 at p1 st1
   refine ⟨_, s1, p1, by rw [st1]; exact live, by rw [st1]; show w.rip + _ = _; rw [pc, pcOf_next],
     by rw [st1], fun g => by rw [st1], ?_⟩
   rw [st1]

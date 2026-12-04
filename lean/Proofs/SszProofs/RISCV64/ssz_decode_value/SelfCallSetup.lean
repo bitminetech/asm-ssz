@@ -45,7 +45,9 @@ theorem Good.encRO {p : Addr} (h : Within (pos C.m C.a) (endAddr C.m C.a - pos C
   refine ⟨Or.inr (Or.inr (Or.inr h)), notW_of (C := C) (p := p) ?_ fun hw hv => ?_⟩
   · intro hc
     obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hce, _⟩ := g.ent
-    unfold Within at h hc; unfold Apart at hce; omega
+    rcases hce with hz | hce
+    · unfold Within at h; omega
+    · unfold Within at h hc; unfold Apart at hce; omega
   · have hwr := Ssz.Proofs.Reference.DecodeEntry3.writeRegion_of_entry C.m C.a g.ent
     obtain ⟨_, hap, _⟩ := (writeRegion_iff C.m C.a).mp hwr hw
     obtain ⟨_, _, h3, _⟩ := hap p hv

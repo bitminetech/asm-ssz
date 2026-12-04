@@ -4,14 +4,14 @@ import SszProofs.ARM64.Projection
 import SszProofs.ARM64.ssz_value_level.Entry
 
 /-!
-ENTER and the prologue of `ssz_decode_value` to the state at 1580 (`path_pro : PathPro stB`
+ENTER and the prologue of `ssz_decode_value` to the state at 5276 (`path_pro : PathPro stB`
 for every `stB` of at least 2^7 events).
 
 - `RdV m a`: readable bytes other than the cursor (shared bytes, the slot, the encoding).
   They are outside the write set (`rdv_not_w`), so loads of them are `RdOk` and keep their
   entry values (`rdok`, `rd_val0`).
 - `cur_T0`: the cursor bytes after ENTER are the entry bytes.
-- `pro_core`: the state at 1580 meets `Core`, the registers of `J1580` and `CurAt` at
+- `pro_core`: the state at 5276 meets `Core`, the registers of `J5276` and `CurAt` at
   `st0 m a`.
 -/
 
@@ -60,7 +60,9 @@ theorem rdv_cursor (he : entry m a) {p : Address} (h : RdV m a p) : ¬Ssz.Layout
   · exact apart_nw s3 h
   · exact apart_nw s4 h
   · exact apart_nw cSl h
-  · exact apart_nw cE h
+  · rcases cE with h0 | cE
+    · unfold Ssz.Layout.Within at h; omega
+    · exact apart_nw cE h
 
 theorem rdv_not_writable (he : entry m a) {p : Address} (h : RdV m a p) : ¬writable m a p := by
   have hc := rdv_cursor he h

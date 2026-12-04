@@ -64,9 +64,9 @@ theorem outBL (hAl : AlignW) (hP : AlignP) (hB : BaseNext) (h30 : Is30 C) (hk : 
   have hk9 : (nd C).kind ≠ kindContainer := by rw [hk]; decide
   have hin : inner C = v30 C := inner_30 h30 hk9
   unfold Out30; rw [stA_eq]
-  show Outcome C 0x624 (V30 C) (MA C) (v30 C) (kL C)
+  show Outcome C 0x12a8 (V30 C) (MA C) (v30 C) (kL C)
   have hb := bodyBudget_ge C
-  have head : RunC C 0x624 (V30 C) (MA C) 0x666 (U2 C) (MA C) 4 := (bHead g hk9).trans (blK g hk)
+  have head : RunC C 0x12a8 (V30 C) (MA C) 0x12ea (U2 C) (MA C) 4 := (bHead g hk9).trans (blK g hk)
   by_cases hL : (nd C).length < scope C.m C.a
   · exact (Outcome.err (c := 17) (by unfold v30 decPart; rw [if_neg hk9, if_pos hk, if_pos hL]; rfl) (by decide)
       (head.trans (blLimit g hL))).le (by unfold kL; omega)

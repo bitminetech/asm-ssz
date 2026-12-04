@@ -6,19 +6,21 @@ open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.EncodeValue Ssz.Contract.L0 
 open Ssz.Proofs.Reference.CallSite.EncodeChild (encBody InSpan PartAt partBody)
 open Crypto.ARM64.Imported (DataAccess)
 
-theorem l_p240 : pathListed [(240, i240), (243, i243), (247, i247)] = true := by decide +kernel
-theorem l_p275 : pathListed [(275, i275), (280, i280), (284, i284)] = true := by decide +kernel
+theorem l_p248 : pathListed [(248, i248), (251, i251), (255, i255)] = true := by decide +kernel
+theorem l_p283 : pathListed [(283, i283), (288, i288), (292, i292)] = true := by decide +kernel
 
 namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
 include h
 
-theorem w0_small : (W0 m a).size < 2 ^ 32 := by
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, ⟨pb, hpb, hsz⟩, _⟩ := h.entry
-  have e1 := h.enc_walk
-  have hpb' : encodeValue (D m a) m (nodeIndex m a) (slotRef m a) = .ok pb := hpb
-  rw [e1] at hpb'
-  cases hpb'; exact hsz
+theorem bit_fit {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b) (hk : (nd m a).kind = kindBitList) :
+    partCount m r + 7 < 2 ^ 64 := by
+  have hn := h.node_some
+  have hle := Ssz.Proofs.Reference.MerkleWalkBounds.bitList_level_le (D m a) h.allValid m _ _ h.slotValid _ hn hk
+  rw [Ssz.Proofs.Reference.CallSite.EncodeChild.part_level hn hrb,
+    Ssz.Proofs.Reference.MerkleWalkBounds.partLevel_bitList_length _ _ _ _ _ _ hn hk] at hle
+  exact (Ssz.Proofs.Reference.MerkleWalkBounds.bits_nowrap _
+    (Ssz.Proofs.Reference.MerkleWalkBounds.bitLengthFits_of_valid m a.desc h.dv) _ _ hn (Or.inr hk) _ hle).1
 
 theorem w0_bits {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b) (k6 : (nd m a).kind = kindBitList) :
     W0 m a = markDelimiter (ByteArray.empty ++ bytesAt m (b + partOffset m r) ((partCount m r + 7) / 8))
@@ -31,24 +33,23 @@ theorem w0_bits {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b) (k6 : (nd 
 set_option maxHeartbeats 8000000 in
 /-- The copy of a `BitList`'s bytes and the delimiter's bit position. -/
 theorem bits_copy {u : Cpu} {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b) (k6 : (nd m a).kind = kindBitList)
-    (P : AtP e m a u 240 r b) :
+    (P : AtP e m a u 248 r b) :
     ∃ tr t, Piece e m a u t tr (6 + if writes m a then (partCount m r + 7) / 8 + 7 else 5) ∧ Base e m a t ∧
-      t.rip = pcAt e.link 287 ∧ t.regs.get .rdi = nv (out m a + (partCount m r + 7) / 8) ∧
+      t.rip = pcAt e.link 295 ∧ t.regs.get .rdi = nv (out m a + (partCount m r + 7) / 8) ∧
       t.regs.get .rcx = nv (partCount m r % 8) ∧
       Cc.ne.eval t.flags = !(nv (partCount m r % 8) == 0) ∧
       Out m a t.mem (ByteArray.empty ++ bytesAt m (b + partOffset m r) ((partCount m r + 7) / 8)) := by
   have hb := P.base
   have dsp := h.depth_sub 136 (by decide)
   have hw := h.w0_bits hrb k6
-  have small := h.w0_small
   have dl := Ssz.Proofs.Reference.CallSite.EncodeChild.delim_size (ByteArray.empty ++ bytesAt m (b + partOffset m r) ((partCount m r + 7) / 8)) (partCount m r)
   rw [← hw, ByteArray.size_append, Ssz.Layout.bytesAt_size, ByteArray.size_empty, Nat.zero_add] at dl
-  have c7 : partCount m r + 7 < 2 ^ 64 := by omega
-  have pA : PathOk e m a [(240, i240), (243, i243), (247, i247)] u := by
+  have c7 : partCount m r + 7 < 2 ^ 64 := h.bit_fit hrb k6
+  have pA : PathOk e m a [(248, i248), (251, i251), (255, i255)] u := by
     ev_path [hb.live, P.rip, hb.rsp, dsp, SP, h.text_of hb.mem]
-  obtain ⟨trA, qA⟩ := path_piece _ u l_p240 pA
-  set ua := runPath [(240, i240), (243, i243), (247, i247)] u with hua
-  have fa : ua.rip = pcAt e.link 251 ∧ ua.ms = none ∧ ua.flags.df = false ∧ ua.mem = u.mem ∧
+  obtain ⟨trA, qA⟩ := path_piece _ u l_p248 pA
+  set ua := runPath [(248, i248), (251, i251), (255, i255)] u with hua
+  have fa : ua.rip = pcAt e.link 259 ∧ ua.ms = none ∧ ua.flags.df = false ∧ ua.mem = u.mem ∧
       ua.regs.get .rsp = u.regs.get .rsp ∧ ua.regs.get .rbx = u.regs.get .rbx ∧
       ua.regs.get .r12 = u.regs.get .r12 ∧ ua.regs.get .r13 = u.regs.get .r13 ∧
       ua.regs.get .rsi = nv (b + partOffset m r) ∧ ua.regs.get .rdx = nv ((partCount m r + 7) / 8) := by
@@ -58,7 +59,7 @@ theorem bits_copy {u : Cpu} {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b
   have sp := Ssz.Proofs.Reference.CallSite.EncodeChild.part_bitList h.allValid h.slotValid hrb k6
   have room : (ByteArray.empty).size + (partCount m r + 7) / 8 ≤ encodedLength m a := by
     rw [h.len_eq, ByteArray.size_empty]; omega
-  obtain ⟨trB, t1, pB, hb1, pc1, out1, _, loc1⟩ := h.copy_out (c := 251) (Or.inr (Or.inr (Or.inl rfl))) ua hba fa.1
+  obtain ⟨trB, t1, pB, hb1, pc1, out1, _, loc1⟩ := h.copy_out (c := 259) (Or.inr (Or.inr (Or.inl rfl))) ua hba fa.1
     (b + partOffset m r) ((partCount m r + 7) / 8) ByteArray.empty fa.2.2.2.2.2.2.2.2.1 fa.2.2.2.2.2.2.2.2.2
     (by rw [fa.2.2.2.1]; exact P.out0) room (h.inspan_src sp) sp.1
   have C40 : t1.mem.readSize .q (nv (R e - 136 + 40)) = nv (partCount m r) := by
@@ -68,12 +69,12 @@ theorem bits_copy {u : Cpu} {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b
     rw [ByteArray.size_append, Ssz.Layout.bytesAt_size, ByteArray.size_empty, Nat.zero_add]
   have CR : t1.mem.readSize .q (nv a.cursor) = nv (out m a + (partCount m r + 7) / 8) := by
     rw [h.cursor_read, out1.1, o1s]
-  have pC : PathOk e m a [(275, i275), (280, i280), (284, i284)] t1 := by
+  have pC : PathOk e m a [(283, i283), (288, i288), (292, i292)] t1 := by
     ev_path [hb1.live, pc1, hb1.rsp, hb1.r13, dsp, SP, h.text_of hb1.mem, C40, CR]
     exact ⟨h.safe_frame false 40 8 (by decide), h.cursor_safe_r⟩
-  obtain ⟨trC, qC⟩ := path_piece _ t1 l_p275 pC
-  set uc := runPath [(275, i275), (280, i280), (284, i284)] t1 with huc
-  have fc : uc.rip = pcAt e.link 287 ∧ uc.ms = none ∧ uc.flags.df = false ∧ uc.mem = t1.mem ∧
+  obtain ⟨trC, qC⟩ := path_piece _ t1 l_p283 pC
+  set uc := runPath [(283, i283), (288, i288), (292, i292)] t1 with huc
+  have fc : uc.rip = pcAt e.link 295 ∧ uc.ms = none ∧ uc.flags.df = false ∧ uc.mem = t1.mem ∧
       uc.regs.get .rsp = t1.regs.get .rsp ∧ uc.regs.get .rbx = t1.regs.get .rbx ∧
       uc.regs.get .r12 = t1.regs.get .r12 ∧ uc.regs.get .r13 = t1.regs.get .r13 ∧
       uc.regs.get .rdi = nv (out m a + (partCount m r + 7) / 8) ∧ uc.regs.get .rcx = nv (partCount m r % 8) ∧

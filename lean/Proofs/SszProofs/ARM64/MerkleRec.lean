@@ -73,7 +73,7 @@ theorem names_sub_leaf : ∀ c ∈ names, c ∈ LevelLeaf.spec.callees := by dec
 
 /-- `ssz_level_root` against its contract, from the two other steps. -/
 theorem equal_root_of (subStep : SubStep) (leafStep : LeafStep) :
-    LevelRoot.spec.Equal .arm64 stRoot (machine LevelRoot.spec 5760 rootArgs) := by
+    LevelRoot.spec.Equal .arm64 stRoot (machine LevelRoot.spec 1056 rootArgs) := by
   intro e m a he adm
   have hB := (root_stack .arm64 he).2
   exact equalAt_lift (B := fun m a => rootStack .arm64 (rootLv m a)) adm hB names_sub_root (Nat.le_refl _)

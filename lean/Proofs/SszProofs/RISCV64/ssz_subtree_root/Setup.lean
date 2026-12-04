@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_subtree_root.States
 
-/-! `ssz_subtree_root` with data in the range (`lo < count`): from the test at 0x143c to the head of
-the leaf loop at 0x14b0 (`pathSetup`): the leaf count `m` capped at 2^depth, the frontier and
+/-! `ssz_subtree_root` with data in the range (`lo < count`): from the test at 0x42c to the head of
+the leaf loop at 0x4a0 (`pathSetup`): the leaf count `m` capped at 2^depth, the frontier and
 `h` addresses, the leaf work address in the frame, the leaf work's size word when the level is not
 packed, `k := 0`. -/
 
@@ -87,12 +87,12 @@ theorem tk_geu' {x y : Nat} (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) :
 
 /-- The cap of the leaf count. -/
 theorem capRun (ent : entry m a) (adm : Adm b e m a) (hlt : lo m a < cnt m a) :
-    ∃ A n, n ≤ 8 ∧ RQ Tr e.base e.cpu (Q b e m a) 0x143c (enterWrites e.cpu) (viewB e m a) 0x1484
+    ∃ A n, n ≤ 8 ∧ RQ Tr e.base e.cpu (Q b e m a) 0x42c (enterWrites e.cpu) (viewB e m a) 0x474
       (enterWrites e.cpu) (viewK e m a) A n := by
   have F := facts ent adm
   have hf : ∀ ad k, Q b e m a (.fetch ad k) := fun ad k => Footprint.ok_fetch ad k
-  have B : RQ Tr e.base e.cpu (Q b e m a) 0x143c (enterWrites e.cpu) (viewB e m a) 0x146c (enterWrites e.cpu)
-      (viewB e m a) [.fetch (e.base + ofN 0x143c) 4] 1 :=
+  have B : RQ Tr e.base e.cpu (Q b e m a) 0x42c (enterWrites e.cpu) (viewB e m a) 0x45c (enterWrites e.cpu)
+      (viewB e m a) [.fetch (e.base + ofN 0x42c) 4] 1 :=
     q1 hf (brT (c := .ltu) (vx := ofN (lo m a)) (vy := ofN (cnt m a)) at_2c (by imgS) (by decide) rfl rfl
       (by rw [tk_ltu F.loLt F.cntLt]; exact decide_eq_true hlt) (by decide))
   have C := (B.trans (q1 hf (subR at_5c (by imgS) (by decide) rfl (by decide) rfl rfl))).trans
@@ -101,7 +101,7 @@ theorem capRun (ent : entry m a) (adm : Adm b e m a) (hlt : lo m a < cnt m a) :
   have e40 : (0x40 : Addr) = ofN 64 := rfl
   by_cases h64 : 64 ≤ dp m a
   · have D := C.trans (q1 hf (brT (c := .geu) (vx := ofN (dp m a)) (vy := 0x40) at_64 (by imgS) (by decide) rfl rfl
-      (by rw [e40, tk_geu' F.dpLt (by decide)]; exact decide_eq_true h64) (T := 0x1484) (by decide)))
+      (by rw [e40, tk_geu' F.dpLt (by decide)]; exact decide_eq_true h64) (T := 0x474) (by decide)))
     refine ⟨_, _, by omega, RQ.weaken D ?_⟩
     unfold viewK
     refine wk_head (by decide) (by wkr) rfl ?_
@@ -115,7 +115,7 @@ theorem capRun (ent : entry m a) (adm : Adm b e m a) (hlt : lo m a < cnt m a) :
     by_cases hc : cnt m a - lo m a ≤ 2 ^ dp m a
     · have D2 := D.trans (q1 hf (brT (c := .geu) (vx := Alu.eval .sll (0x1 : Addr) (ofN (dp m a)))
         (vy := ofN (cnt m a) - ofN (lo m a)) at_6e (by imgS) (by decide) rfl rfl
-        (by rw [es, esub, tk_geu' hp (Nat.lt_of_le_of_lt (Nat.sub_le _ _) F.cntLt)]; exact decide_eq_true hc) (T := 0x1484) (by decide)))
+        (by rw [es, esub, tk_geu' hp (Nat.lt_of_le_of_lt (Nat.sub_le _ _) F.cntLt)]; exact decide_eq_true hc) (T := 0x474) (by decide)))
       refine ⟨_, _, by omega, RQ.weaken D2 ?_⟩
       unfold viewK
       refine wk_head (by decide) (by wkr) rfl ?_

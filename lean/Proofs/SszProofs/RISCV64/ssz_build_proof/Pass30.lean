@@ -40,9 +40,9 @@ section
 variable {b : Nat} {e : Env} {m : Bytes} {a : Args}
 
 /-- The registers after the call of `ssz_value_level` are those of `viewA`. -/
-theorem stA {P : Nat} {u s out : CPU} (h : At30 b e m a P u) (st : St Tr e.base u 0x1946 (slotWB e m a) (viewV m a e) s)
+theorem stA {P : Nat} {u s out : CPU} (h : At30 b e m a P u) (st : St Tr e.base u 0x936 (slotWB e m a) (viewV m a e) s)
     {Args' : Type} {spec : Ssz.Contract.Spec Args'} {W : Address → Prop} {bc : Nat} {mc : Bytes} {ac : Args'}
-    (P1 : Post spec b e W m 192 bc mc ac s out) : St Tr e.base out 0x194a [] (viewA m a e) out := by
+    (P1 : Post spec b e W m 192 bc mc ac s out) : St Tr e.base out 0x93a [] (viewA m a e) out := by
   refine ⟨?_, rfl, Ssz.RISCV64.Bytes.Auth.refl _, fun _ _ => rfl, ?_⟩
   · rw [P1.pc, st.pc, show (4#64 : Addr) = ofN 4 from rfl, Ssz.RISCV64.Ops.pc_add]
   · intro x v hx
@@ -67,7 +67,7 @@ set_option maxHeartbeats 2000000 in
 theorem pass30 (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hbig : ¬scr m a < nScr m a) {P : Nat} {u : CPU}
     (h : At30 b e m a P u) :
     ∃ t A n cs, Seg e.base e.cpu.mem u 0 t 0 A n cs ∧ (∀ x ∈ A, Q b e m a x) ∧ n ≤ 337 ∧
-      (∀ c ∈ cs, c ∈ spec.callees) ∧ t.pc = e.base + ofN 0x195c ∧
+      (∀ c ∈ cs, c ∈ spec.callees) ∧ t.pc = e.base + ofN 0x94c ∧
       Cr b e m a P (a.scratch + 160) (a.scratch + 256) (descriptorAt m a.type).root
         (Ssz.Proofs.Reference.MerkleLinks.topSlot m a.type a.value) 0 [] t := by
   have F := facts ent adm

@@ -41,7 +41,7 @@ theorem callSubT (ent : entry m a) (adm : Adm b e m a) (hb : 144 + 576 ≤ b)
     {sbS : Bytes → Ssz.Contract.SubtreeRoot.Args → Nat}
     (eqS : ∀ mc, Ssz.Contract.SubtreeRoot.entry mc (subArgs e a) → AgreeOn (descriptorBytes m a.desc) m mc →
       EqualAt Ssz.Contract.SubtreeRoot.spec .riscv64 sbS (Sub.machine (b - 144)) mc (subArgs e a))
-    {s : CPU} (st : St Tr e.base e.cpu 0x13c2 (W1 e.cpu (L m a).depth) (viewJ a (sp1 e)) s) :
+    {s : CPU} (st : St Tr e.base e.cpu 0x3b2 (W1 e.cpu (L m a).depth) (viewJ a (sp1 e)) s) :
     ∃ (out : CPU) (ec : Env) (trace : List Event), ec.cpu = (Op.base (.jal 1 0x4e)).step s ∧ ec.base = e.base ∧
       Admissible Image.ssz_subtree_root (Sub.args (subArgs e a)) (b - 144)
         (Ssz.Contract.SubtreeRoot.spec.readable (mcOf s) (subArgs e a))
@@ -86,11 +86,11 @@ theorem callSubT (ent : entry m a) (adm : Adm b e m a) (hb : 144 + 576 ≤ b)
 /-- `pathZero` with the exact accesses. -/
 theorem pathZeroT (ent : entry m a) (adm : Adm b e m a) (hb : 144 + 576 ≤ b) (h : After1 b e m a s out)
     (h0 : (L m a).mixin = 0) :
-    ∃ u, Seg e.base e.cpu.mem out 0 u 0 ([.fetch (e.base + ofN 0x13c6) 4, .read (ofN a.level + 0x30) .double] ++
-      [.fetch (e.base + ofN 0x13ca) 4]) 2 [] ∧ AtFin b e m a u := by
+    ∃ u, Seg e.base e.cpu.mem out 0 u 0 ([.fetch (e.base + ofN 0x3b6) 4, .read (ofN a.level + 0x30) .double] ++
+      [.fetch (e.base + ofN 0x3ba) 4]) 2 [] ∧ AtFin b e m a u := by
   have R := (mixinLoad ent adm hb h).trans (q1 (fun _ _ => Footprint.ok_fetch _ _)
     (brT (c := .eq) (vx := ofN (L m a).mixin) (vy := 0) at_3a (by imgR) (by decide) rfl rfl
-      (by rw [h0]; rfl) (T := 0x13e6) (by decide)))
+      (by rw [h0]; rfl) (T := 0x3d6) (by decide)))
   obtain ⟨u, g, su⟩ := R.1 h.post.placed out (st1 h)
   have P := h.post
   have mu : u.mem = out.mem := su.mem
@@ -113,7 +113,7 @@ theorem pathMixT (ent : entry m a) (adm : Adm b e m a) (hb : 144 + 576 ≤ b) (h
       ssz_hash_pair.Adm ec (mcOf s2) (hpArgs a (xOf e)) ∧ Ssz.Contract.HashPair.entry (mcOf s2) (hpArgs a (xOf e)) ∧
       Ssz.Contract.HashPair.sha (mcOf s2) (hpArgs a (xOf e)) = ctxSha m a.ctx ∧
       runCall e.base ec.cpu 0 trace.length = some (u, trace) ∧ ec.cpu.reg 2 = (sp1 e) ∧
-      Seg e.base e.cpu.mem out 0 u 0 (mixPre_acc_A (e := e) (a := a) ++ ([.fetch (e.base + ofN 0x13e2) 4] ++
+      Seg e.base e.cpu.mem out 0 u 0 (mixPre_acc_A (e := e) (a := a) ++ ([.fetch (e.base + ofN 0x3d2) 4] ++
         Machine.accesses trace)) (11 + (1 + trace.length))
         ([] ++ (Machine.calleeName e.base (routineBase e.base Image.ssz_hash_pair) :: Machine.calls e.base trace)) ∧
       AtFin b e m a u := by

@@ -40,26 +40,26 @@ theorem equalAt_of_body (hB : BodyOK) (m : Bytes) (a : Args) (he : Ssz.Contract.
   have r := h.rR
   have ra : W.mem.readSize .q (W.regs.get .rsp) = e.cpu.mem.readSize .q (e.cpu.regs.get .rsp) := by
     rw [rW, mW, h.return_read Dn.base.mem]
-  have stR : X86.step i894 W = _ := ret_step W lW 1 (by rw [ra]; exact h.adm.returnCanonical)
+  have stR : X86.step i975 W = _ := ret_step W lW 1 (by rw [ra]; exact h.adm.returnCanonical)
   have tW : TextLoaded e.link W.mem := by rw [mW]; exact h.text_of Dn.base.mem
   have P12 := P.append P2
-  have run : Ssz.X86_64.Run e.link e.cpu ((tr ++ tr2) ++ [(W.rip, i894)]) (X86.step i894 W) :=
-    P12.run.append (one_run e.link 894 i894 l894 W pW lW tW)
-  have cl : closes 0 ((tr ++ tr2) ++ [(W.rip, i894)]) = true := by rw [P12.closes 0 _]; rfl
-  have finmem : (X86.step i894 W).mem = t.mem := by rw [stR]; exact mW
-  have finrax : (X86.step i894 W).regs.get .rax = 0 := by
+  have run : Ssz.X86_64.Run e.link e.cpu ((tr ++ tr2) ++ [(W.rip, i975)]) (X86.step i975 W) :=
+    P12.run.append (one_run e.link 894 i975 l975 W pW lW tW)
+  have cl : closes 0 ((tr ++ tr2) ++ [(W.rip, i975)]) = true := by rw [P12.closes 0 _]; rfl
+  have finmem : (X86.step i975 W).mem = t.mem := by rw [stR]; exact mW
+  have finrax : (X86.step i975 W).regs.get .rax = 0 := by
     rw [stR]; simp [Regs.get_set_ne _ _ _ _ (show GPR.rsp ≠ GPR.rax by decide), aW]
-  have finret : Returned e (X86.step i894 W) := by
+  have finret : Returned e (X86.step i975 W) := by
     refine ⟨by rw [stR]; exact ra, by rw [stR]; simp [rW], fun g hg => ?_, run.df.trans h.adm.direction⟩
     have : g ≠ .rsp := by intro c; subst c; simp [calleeSaved] at hg
     rw [stR]; simp only [Regs.get_set_ne _ _ _ _ (Ne.symm this)]; exact sW g hg
-  generalize X86.step i894 W = fin at run finmem finrax finret
-  generalize hT : (tr ++ tr2) ++ [(W.rip, i894)] = T at run cl
-  have obs : observe e.cpu (T.map Prod.snd) = observe e.cpu ((tr ++ tr2).map Prod.snd) ++ [(W, i894)] := by
+  generalize X86.step i975 W = fin at run finmem finrax finret
+  generalize hT : (tr ++ tr2) ++ [(W.rip, i975)] = T at run cl
+  have obs : observe e.cpu (T.map Prod.snd) = observe e.cpu ((tr ++ tr2).map Prod.snd) ++ [(W, i975)] := by
     rw [← hT, List.map_append, observe_append, Run.final P12.run]; rfl
-  have retAcc : accessList [(W, i894)] = [⟨false, W.regs.get .rsp, 8⟩] := by
+  have retAcc : accessList [(W, i975)] = [⟨false, W.regs.get .rsp, 8⟩] := by
     simp [accessList, accessOf_ret]
-  have ret_none : ∀ w p, p ∉ dataBytes e w [(W, i894)] := by
+  have ret_none : ∀ w p, p ∉ dataBytes e w [(W, i975)] := by
     intro w p hp
     obtain ⟨⟨acc, ha, _, j, hj, rfl⟩, ns, _⟩ := mem_dataBytes hp
     rw [retAcc] at ha

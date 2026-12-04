@@ -83,7 +83,7 @@ theorem linked_loaded (link : Link) (valid : link.Valid) (data : Mem) : Loaded l
   have sl := link.sha.isLt
   have textOff (k : Nat) (hk : k < textSize) :
       Crypto.X86_64.image.size ≤ (link.base + BitVec.ofNat 64 k - link.sha).toNat := by
-    have ts : textSize = 0x2918 := rfl
+    have ts : textSize = 0x2990 := rfl
     rw [delta_toNat, BitVec.toNat_add, toNat_ofNat_lt (by omega), Nat.mod_eq_of_lt (a := link.base.toNat + k) (by omega)]
     rcases ap with c | c
     · rw [Nat.mod_eq_of_lt (by omega)]; omega

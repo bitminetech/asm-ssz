@@ -13,7 +13,7 @@ def holesV (k c : Nat) (i : Nat) : Prop := 4 * k ≤ i ∧ i < 4 * c
 /-- Label 71 after `k` nested elements. -/
 structure LoopV (e : Env) (m : Bytes) (a : Args) (u : Cpu) (ee c A k : Nat) : Prop where
   base : Base e m a u
-  rip : u.rip = pcAt e.link 784
+  rip : u.rip = pcAt e.link 835
   rbp : u.regs.get .rbp = nv ((D m a).nodeAddr ee)
   cnt : u64At u.mem.read (R e - 136 + 40) = c
   ptr : u64At u.mem.read (R e - 136 + 48) = walkFrom m k A % 2 ^ 64
@@ -22,11 +22,11 @@ structure LoopV (e : Env) (m : Bytes) (a : Args) (u : Cpu) (ee c A k : Nat) : Pr
   out : OutH m a u.mem (nestBefore m (cw m a) ee c A k .empty) (holesV k c)
   hk : k ≤ c
 
-def pV0 : List (Nat × Instr) := [(753, i753), (757, i757), (762, i762), (767, i767), (771, i771), (775, i775)]
+def pV0 : List (Nat × Instr) := [(804, i804), (808, i808), (813, i813), (818, i818), (822, i822), (826, i826)]
 theorem l_pV0 : pathListed pV0 = true := by decide +kernel
-def pV1 : List (Nat × Instr) := [(784, i784), (789, i789)]
+def pV1 : List (Nat × Instr) := [(835, i835), (840, i840)]
 theorem l_pV1 : pathListed pV1 = true := by decide +kernel
-theorem l_794 : listed ev 794 [i794] = true := by decide +kernel
+theorem l_845 : listed ev 845 [i845] = true := by decide +kernel
 
 theorem leaIdx4_step' (s : Cpu) (live : s.ms = none) (dst base idx : GPR) (len : Nat) :
     X86.step ⟨.lea .q dst {base := some base, index := some idx, scale := Scale.s4, disp := 0x0#64}, len⟩ s = {s with
@@ -84,7 +84,7 @@ theorem var_entry {ee c A : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotR
   obtain ⟨trA, qA⟩ := path_piece _ u l_pV0 pA
   set ua := runPath pV0 u with hua
   set M2 := (M1.writeSize .q (nv a.cursor) (nv (out m a + 4 * c))).writeSize .q (nv (R e - 136 + 56)) 0#64 with hM2
-  have fa : ua.rip = pcAt e.link 784 ∧ ua.ms = none ∧ ua.flags.df = false ∧ ua.mem = M2 ∧
+  have fa : ua.rip = pcAt e.link 835 ∧ ua.ms = none ∧ ua.flags.df = false ∧ ua.mem = M2 ∧
       ua.regs.get .rsp = u.regs.get .rsp ∧ ua.regs.get .rbx = u.regs.get .rbx ∧
       ua.regs.get .r12 = u.regs.get .r12 ∧ ua.regs.get .r13 = u.regs.get .r13 ∧ ua.regs.get .rbp = u.regs.get .rbp := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
@@ -98,7 +98,7 @@ theorem var_entry {ee c A : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotR
   have hbA : Base e m a ua := ⟨fa.2.1, fa.2.2.1, by rw [fa.2.2.2.2.1]; exact hb.rsp,
     by rw [fa.2.2.2.2.2.1]; exact hb.rbx, by rw [fa.2.2.2.2.2.2.1]; exact hb.r12,
     by rw [fa.2.2.2.2.2.2.2.1]; exact hb.r13, by rw [fa.2.2.2.1]; exact ok3,
-    by rw [fa.2.2.2.1, loc 32 (by decide) (by decide) (by decide)]; exact hb.kind⟩
+    by rw [fa.2.2.2.1, loc 32 (by decide) (by decide) (by decide)]; exact hb.kind, by rw [fa.2.2.2.1, loc 72 (by decide) (by decide) (by decide)]; exact hb.saved⟩
   have ol : out m a < 2 ^ 64 := by omega
   refine ⟨_, _, qA, ⟨hbA, fa.1, by rw [fa.2.2.2.2.2.2.2.2]; exact V.rbp, ?_, ?_, ?_, ?_, ?_, Nat.zero_le _⟩⟩
   · rw [fa.2.2.2.1, loc 40 (by decide) (by decide) (by decide)]; exact V.cnt

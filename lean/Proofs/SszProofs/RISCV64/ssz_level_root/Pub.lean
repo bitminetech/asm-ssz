@@ -32,13 +32,13 @@ variable {b : Nat} {e : Env} {m : Bytes} {a : Args}
 
 /-- The middle of one run: the zero path, or the length mix with its `ssz_hash_pair` call. -/
 def MidOK (b : Nat) (e : Env) (m : Bytes) (a : Args) (MID : List Access) (N : Nat) (CS : List String) : Prop :=
-  ((L m a).mixin = 0 ∧ MID = [.fetch (e.base + ofN 0x13c6) 4, .read (ofN a.level + 0x30) .double] ++
-      [.fetch (e.base + ofN 0x13ca) 4] ∧ N = 2 ∧ CS = []) ∨
+  ((L m a).mixin = 0 ∧ MID = [.fetch (e.base + ofN 0x3b6) 4, .read (ofN a.level + 0x30) .double] ++
+      [.fetch (e.base + ofN 0x3ba) 4] ∧ N = 2 ∧ CS = []) ∨
   ((L m a).mixin ≠ 0 ∧ ∃ (s2 : CPU) (ec : Env) (tr : List Event) (u : CPU), ec.base = e.base ∧
     ssz_hash_pair.Adm ec (mcOf s2) (hpArgs a (xOf e)) ∧ Ssz.Contract.HashPair.entry (mcOf s2) (hpArgs a (xOf e)) ∧
     Ssz.Contract.HashPair.sha (mcOf s2) (hpArgs a (xOf e)) = ctxSha m a.ctx ∧
     runCall e.base ec.cpu 0 tr.length = some (u, tr) ∧ ec.cpu.reg 2 = sp1 e ∧
-    MID = mixPre_acc_A (e := e) (a := a) ++ ([.fetch (e.base + ofN 0x13e2) 4] ++ Machine.accesses tr) ∧
+    MID = mixPre_acc_A (e := e) (a := a) ++ ([.fetch (e.base + ofN 0x3d2) 4] ++ Machine.accesses tr) ∧
     N = 11 + (1 + tr.length) ∧
     CS = [] ++ (Machine.calleeName e.base (routineBase e.base Image.ssz_hash_pair) :: Machine.calls e.base tr))
 
@@ -48,14 +48,14 @@ theorem oneRun {sbS : Bytes → Ssz.Contract.SubtreeRoot.Args → Nat} (ent : en
     (eqS : ∀ mc, Ssz.Contract.SubtreeRoot.entry mc (subArgs e a) → AgreeOn (descriptorBytes m a.desc) m mc →
       EqualAt Ssz.Contract.SubtreeRoot.spec .riscv64 sbS (Sub.machine (b - 144)) mc (subArgs e a)) :
     ∃ (s : CPU) (ec : Env) (tr : List Event) (out t : CPU) (MID : List Access) (N : Nat) (CS : List String),
-      St Tr e.base e.cpu 0x13c2 (W1 e.cpu (L m a).depth) (viewJ a (sp1 e)) s ∧
+      St Tr e.base e.cpu 0x3b2 (W1 e.cpu (L m a).depth) (viewJ a (sp1 e)) s ∧
       ec.cpu = (Op.base (.jal 1 0x4e)).step s ∧ ec.base = e.base ∧
       Admissible Image.ssz_subtree_root (Sub.args (subArgs e a)) (b - 144)
         (Ssz.Contract.SubtreeRoot.spec.readable (mcOf s) (subArgs e a))
         (Ssz.Contract.SubtreeRoot.spec.writable (mcOf s) (subArgs e a)) ec (mcOf s) ∧
       Ssz.Contract.SubtreeRoot.entry (mcOf s) (subArgs e a) ∧ RangeSetup m (mcOf s) a (sp1 e).toNat ∧
       runCall e.base ec.cpu 0 tr.length = some (out, tr) ∧ MidOK b e m a MID N CS ∧
-      Done e.base e.cpu t (pre_acc_A (e := e) (a := a) ++ ([.fetch (e.base + ofN 0x13c2) 4] ++ Machine.accesses tr) ++
+      Done e.base e.cpu t (pre_acc_A (e := e) (a := a) ++ ([.fetch (e.base + ofN 0x3b2) 4] ++ Machine.accesses tr) ++
           MID ++ finAcc e.base (e.cpu.reg 2))
         (24 + (1 + tr.length) + N + 14)
         ([] ++ (Machine.calleeName e.base (routineBase e.base Image.ssz_subtree_root) :: Machine.calls e.base tr) ++

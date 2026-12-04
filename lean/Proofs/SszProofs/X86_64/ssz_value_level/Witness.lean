@@ -202,12 +202,12 @@ theorem return_zero : mem.readSize .q rsp = 0 := by
   · unfold mem linkedMem
     have v : (rsp + BitVec.ofNat 64 j).toNat = 0x7fff0008 + j := by
       rw [BitVec.toNat_add, toNat_ofNat_lt (by omega)]; show (0x7fff0008 + j) % 2 ^ 64 = _; omega
-    have ts : textSize = 0x2918 := rfl
+    have ts : textSize = 0x2990 := rfl
     rw [writeSeg_outside _ _ _ _ _ (ssz_hash_pair.le_sub_of_outside _ _ _
         (by rw [ssz_hash_pair.Witness.image_size]; decide)
         (by rw [v, ssz_hash_pair.Witness.image_size]; right; show 0x404000 + 1200 ≤ _; omega)),
       writeSeg_outside _ _ _ _ _ (ssz_hash_pair.le_sub_of_outside _ _ _ (by rw [ts]; decide) (by
-        rw [v, ts]; right; show 0x400000 + 0x2918 ≤ _; omega))]
+        rw [v, ts]; right; show 0x400000 + 0x2990 ≤ _; omega))]
 
 /-- The readable and writable bytes of the witness lie in `[0x200000, 0x210820)`. -/
 theorem data_range (p : Address) (hp : readable m args p ∨ writable m args p) :
@@ -253,13 +253,13 @@ theorem admissible : machine.admissible env m args := by
     intro p hp
     rw [stack_nat] at hp
     refine ⟨fun c => ?_, fun r => ?_, fun w => ?_⟩
-    · have ts : textSize = 0x2918 := rfl
+    · have ts : textSize = 0x2990 := rfl
       rcases code_nat p c with c | c <;> omega
     · have := data_range p (Or.inl r); omega
     · have := data_range p (Or.inr w); omega
   case dataApart =>
     intro p hp c
-    have ts : textSize = 0x2918 := rfl
+    have ts : textSize = 0x2990 := rfl
     have c := code_nat p c
     have := data_range p (Or.inr hp)
     rcases c with c | c <;> omega

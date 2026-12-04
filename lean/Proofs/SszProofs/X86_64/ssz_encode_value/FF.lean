@@ -47,7 +47,7 @@ theorem f1_fixed (ih : IH stepB m a) {v k : Nat} (hbd : encBody (D m a) m (nodeI
   have pc0 : PCall m a (FS m a)[k].node (fieldSlot v (FS m a)[k]) (fixedPre (cw m a) v (FS m a) k .empty) :=
     .fieldFixed hbd hk hv
   obtain ⟨trD, f, kD, cb, qD, kle, hcb, h32, hwalk, hroom, hlvc, elen, aft⟩ :=
-    h.call_run ih (J := 441 + 47) (Or.inl rfl) atc pc0
+    h.call_run ih (J := 449 + 47) (Or.inl rfl) atc pc0
   have kle' := h.kle_sbf hlvc elen kle
   have cb1 := h.field_fixed_size hbd hk hv hcb
   have hbf := aft.base
@@ -62,15 +62,15 @@ theorem f1_fixed (ih : IH stepB m a) {v k : Nat} (hbd : encBody (D m a) m (nodeI
   obtain ⟨trB, qB⟩ := path_piece _ f l_pF5 pB
   set uc2 := runPath pF5 f with huc2
   set M2 := f.mem.writeSize .q (nv (R e - 136 + 56)) (nv (k + 1)) with hM2
-  have fc : uc2.rip = pcAt e.link 498 ∧ uc2.mem = M2 ∧ uc2.regs = f.regs ∧ uc2.ms = none ∧ uc2.flags.df = false := by
+  have fc : uc2.rip = pcAt e.link 515 ∧ uc2.mem = M2 ∧ uc2.regs = f.regs ∧ uc2.ms = none ∧ uc2.flags.df = false := by
     refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
       ev_path [pF5, huc2, hbf.live, aft.rip, hbf.rsp, SP, I56, hbf.df, df_inc]
     all_goals rfl
   have ok2 : MemOK e m a M2 := h.memOK_store hbf.mem 56 (by decide) _
   have hbc : Base e m a uc2 := ⟨fc.2.2.2.1, fc.2.2.2.2, by rw [fc.2.2.1]; exact hbf.rsp,
     by rw [fc.2.2.1]; exact hbf.rbx, by rw [fc.2.2.1]; exact hbf.r12, by rw [fc.2.2.1]; exact hbf.r13,
-    by rw [fc.2.1]; exact ok2, by rw [fc.2.1, hM2, h.local_other _ 56 32 (by omega) (by omega) (by omega)]; exact hbf.kind⟩
-  have pE := h.jmp_base hbc 498 0xffffffffffffff9f 2 l_498 403 (by decide) (by rw [ev_offset]; decide) fc.1
+    by rw [fc.2.1]; exact ok2, by rw [fc.2.1, hM2, h.local_other _ 56 32 (by omega) (by omega) (by omega)]; exact hbf.kind, by rw [fc.2.1, hM2, h.local_other _ 56 72 (by omega) (by omega) (by omega)]; exact hbf.saved⟩
+  have pE := h.jmp_base hbc 515 0xffffffffffffff96 2 l_515 411 (by decide) (by rw [ev_offset]; decide) fc.1
   have rg : ∀ g ∈ calleeSaved, uc2.regs.get g = u.regs.get g := fun g hg => by
     have n1 : g ≠ .rax := by rintro rfl; simp [calleeSaved] at hg
     have n2 : g ≠ .rcx := by rintro rfl; simp [calleeSaved] at hg

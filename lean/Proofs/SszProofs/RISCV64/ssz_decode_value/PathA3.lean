@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_decode_value.PathA2
 
-/-! The dispatch (0x542 to labels 20, 30, 40 and the leaf at 0x570) and the inner verdict
+/-! The dispatch (0x11c2 to labels 20, 30, 40 and the leaf at 0x11f0) and the inner verdict
 of each case. -/
 
 namespace Ssz.RISCV64.ssz_decode_value
@@ -87,7 +87,7 @@ end
 
 /-! ## The dispatch runs -/
 
-/-- After `ld t1, 0x18(s2)` at 0x55c. -/
+/-- After `ld t1, 0x18(s2)` at 0x11dc. -/
 def V1 (C : Call) : Regs := Function.update (V0' C) 6 (some (ofN (nd C).sszSize))
 
 /-- After `li t5, 9`. -/
@@ -103,26 +103,26 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-theorem placeHead (hp : (sl C).form = formPlace) : RunC C 0x542 (V0' C) (M0 C) 0x55c (V0' C) (M0 C) 1 :=
-  (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x55c) (vx := ofN (sl C).form) (vy := 0) at_42
+theorem placeHead (hp : (sl C).form = formPlace) : RunC C 0x11c2 (V0' C) (M0 C) 0x11dc (V0' C) (M0 C) 1 :=
+  (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x11dc) (vx := ofN (sl C).form) (vy := 0) at_42
     (by have := span_ge; omega) (by decide) (by rw [Function.update_of_ne (by decide)]; rfl) (by simp)
     (by rw [hp]; decide) (pcAdd (k := 0x1a) rfl)))).mono (fun _ _ h => h) (fun _ h => h) (upd_keep rfl)
     (fun _ h => h)
 
-theorem sizeLd : RunC C 0x55c (V0' C) (M0 C) 0x560 (V1 C) (M0 C) 1 :=
+theorem sizeLd : RunC C 0x11dc (V0' C) (M0 C) 0x11e0 (V1 C) (M0 C) 1 :=
   RunC.f2 (ssz_encode_value.E.ld (val := ofN (nd C).sszSize) at_5c (by have := span_ge; omega) (by decide)
     (by decide) (rfl : V0' C 18 = some (ofN C.a.node)) (g.argAl (k := 24) (by decide) (by decide))
     (g.roR (g.argRO (k := 24) (by decide)))
     (fun mem h => by rw [g.sszEq]; exact g.ndRd h.1 (k := 24) (by decide)))
     (g.roQ (g.argRO (k := 24) (by decide)))
 
-theorem sizeZ (hs : (nd C).sszSize = 0) : RunC C 0x560 (V1 C) (M0 C) 0x624 (V1 C) (M0 C) 1 :=
-  (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x624) (vx := ofN (nd C).sszSize) (vy := 0) at_60
+theorem sizeZ (hs : (nd C).sszSize = 0) : RunC C 0x11e0 (V1 C) (M0 C) 0x12a8 (V1 C) (M0 C) 1 :=
+  (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x12a8) (vx := ofN (nd C).sszSize) (vy := 0) at_60
     (by have := span_ge; omega) (by decide) (by rw [Function.update_of_ne (by decide)]; rfl) (by simp)
-    (by rw [hs]; decide) (pcAdd (k := 0xc4) rfl)))).mono (fun _ _ h => h) (fun _ h => h) (upd_keep rfl)
+    (by rw [hs]; decide) (pcAdd (k := 0xc8) rfl)))).mono (fun _ _ h => h) (fun _ h => h) (upd_keep rfl)
     (fun _ h => h)
 
-theorem sizeNZ (hs : (nd C).sszSize ≠ 0) : RunC C 0x560 (V1 C) (M0 C) 0x564 (V1 C) (M0 C) 1 :=
+theorem sizeNZ (hs : (nd C).sszSize ≠ 0) : RunC C 0x11e0 (V1 C) (M0 C) 0x11e4 (V1 C) (M0 C) 1 :=
   (RunC.zero (RunC.f1 (ssz_encode_value.E.brF (vx := ofN (nd C).sszSize) (vy := 0) at_60
     (by have := span_ge; omega) (by decide) (by rw [Function.update_of_ne (by decide)]; rfl) (by simp)
     (by
@@ -130,35 +130,35 @@ theorem sizeNZ (hs : (nd C).sszSize ≠ 0) : RunC C 0x560 (V1 C) (M0 C) 0x564 (V
       simp only [decide_eq_false_iff_not]; exact hs)))).mono (fun _ _ h => h) (fun _ h => h) (upd_keep rfl)
     (fun _ h => h)
 
-theorem li9 : RunC C 0x564 (V1 C) (M0 C) 0x566 (V2 C) (M0 C) 1 :=
+theorem li9 : RunC C 0x11e4 (V1 C) (M0 C) 0x11e6 (V2 C) (M0 C) 1 :=
   RunC.f1 (ssz_encode_value.E.li at_64 (by have := span_ge; omega) (by decide) (by decide))
 
-theorem kind9 (hk : (nd C).kind = kindContainer) : RunC C 0x566 (V2 C) (M0 C) 0x79c (V2 C) (M0 C) 1 :=
-  RunC.f1 (ssz_encode_value.E.brT (T := 0x79c) (vx := ofN (nd C).kind) (vy := ofN 9) at_66
+theorem kind9 (hk : (nd C).kind = kindContainer) : RunC C 0x11e6 (V2 C) (M0 C) 0x1428 (V2 C) (M0 C) 1 :=
+  RunC.f1 (ssz_encode_value.E.brT (T := 0x1428) (vx := ofN (nd C).kind) (vy := ofN 9) at_66
     (by have := span_ge; omega) (by decide) rfl rfl
-    (by rw [tk_eq g.kindLt (by decide), hk]; rfl) (pcAdd (k := 0x236) rfl))
+    (by rw [tk_eq g.kindLt (by decide), hk]; rfl) (pcAdd (k := 0x242) rfl))
 
-theorem kindN9 (hk : (nd C).kind ≠ kindContainer) : RunC C 0x566 (V2 C) (M0 C) 0x56a (V2 C) (M0 C) 1 :=
+theorem kindN9 (hk : (nd C).kind ≠ kindContainer) : RunC C 0x11e6 (V2 C) (M0 C) 0x11ea (V2 C) (M0 C) 1 :=
   RunC.f1 (ssz_encode_value.E.brF (vx := ofN (nd C).kind) (vy := ofN 9) at_66
     (by have := span_ge; omega) (by decide) rfl rfl
     (by rw [tk_eq g.kindLt (by decide)]; simp only [decide_eq_false_iff_not]; exact hk))
 
-theorem li7 : RunC C 0x56a (V2 C) (M0 C) 0x56c (V3 C) (M0 C) 1 :=
+theorem li7 : RunC C 0x11ea (V2 C) (M0 C) 0x11ec (V3 C) (M0 C) 1 :=
   RunC.f1 (ssz_encode_value.E.li at_6a (by have := span_ge; omega) (by decide) (by decide))
 
-theorem kind7 (hk : (nd C).kind = kindVector) : RunC C 0x56c (V3 C) (M0 C) 0x5dc (V3 C) (M0 C) 1 :=
-  RunC.f1 (ssz_encode_value.E.brT (T := 0x5dc) (vx := ofN (nd C).kind) (vy := ofN 7) at_6c
+theorem kind7 (hk : (nd C).kind = kindVector) : RunC C 0x11ec (V3 C) (M0 C) 0x1260 (V3 C) (M0 C) 1 :=
+  RunC.f1 (ssz_encode_value.E.brT (T := 0x1260) (vx := ofN (nd C).kind) (vy := ofN 7) at_6c
     (by have := span_ge; omega) (by decide) rfl rfl
-    (by rw [tk_eq g.kindLt (by decide), hk]; rfl) (pcAdd (k := 0x70) rfl))
+    (by rw [tk_eq g.kindLt (by decide), hk]; rfl) (pcAdd (k := 0x74) rfl))
 
-theorem kindN7 (hk : (nd C).kind ≠ kindVector) : RunC C 0x56c (V3 C) (M0 C) 0x570 (V3 C) (M0 C) 1 :=
+theorem kindN7 (hk : (nd C).kind ≠ kindVector) : RunC C 0x11ec (V3 C) (M0 C) 0x11f0 (V3 C) (M0 C) 1 :=
   RunC.f1 (ssz_encode_value.E.brF (vx := ofN (nd C).kind) (vy := ofN 7) at_6c
     (by have := span_ge; omega) (by decide) rfl rfl
     (by rw [tk_eq g.kindLt (by decide)]; simp only [decide_eq_false_iff_not]; exact hk))
 
-/-- The head of a value not in place: `cursor.next := p + value_fixed` (0x542..0x550). -/
+/-- The head of a value not in place: `cursor.next := p + value_fixed` (0x11c2..0x11d0). -/
 theorem nonHead (hp : (sl C).form ≠ formPlace) :
-    RunC C 0x542 (V0' C) (M0 C) 0x550 (VN C) (fun mem => Frm C mem ∧ Cur C (stA C) mem) 4 := by
+    RunC C 0x11c2 (V0' C) (M0 C) 0x11d0 (VN C) (fun mem => Frm C mem ∧ Cur C (stA C) mem) 4 := by
   have hsp := span_ge
   have S1 := (RunC.zero (C := C) (RunC.f1 (C := C) (ssz_encode_value.E.brF (R := Function.update (V0' C) 0 (some 0)) (M := M0 C)
     (vx := ofN (sl C).form) (vy := 0) at_42 (by omega) (by decide)

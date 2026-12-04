@@ -4,8 +4,8 @@ import SszProofs.ARM64.MerkleRecLeave
 import SszProofs.ARM64.MerkleRecGood
 
 /-!
-`ssz_level_root` after the call of `ssz_subtree_root`: the mixin test (5840,
-5844), and the end without a mix-in: `mov x0, #0` (5884), LEAVE and RET (5888).
+`ssz_level_root` after the call of `ssz_subtree_root`: the mixin test (1136,
+1140), and the end without a mix-in: `mov x0, #0` (1180), LEAVE and RET (1184).
 -/
 
 namespace Ssz.ARM64.ssz_level_root.T
@@ -89,14 +89,14 @@ theorem frame_notW (he : LevelRoot.entry m a) (A : Adm e m a) :
     rw [Nat.mod_eq_of_lt (by omega)] at hw
     omega
 
-/-- The end: `mov x0, #0`, LEAVE and RET from 5884. -/
+/-- The end: `mov x0, #0`, LEAVE and RET from 1180. -/
 theorem tail (he : LevelRoot.entry m a) (A : Adm e m a) {f : State}
-    (c : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) f) (pc : f.pc = e.base + BitVec.ofNat 64 5884) :
+    (c : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) f) (pc : f.pc = e.base + BitVec.ofNat 64 1180) :
     ∃ fin, Walk e.base e.sha (e.state.readReg64 (x 30)) f fin
-        (pev e.base 5884 (S0 e.state) :: leaveTrace e.base 5888 (S0 e.state) 144) ∧
+        (pev e.base 1180 (S0 e.state) :: leaveTrace e.base 1184 (S0 e.state) 144) ∧
       fin.mem = f.mem ∧ Returned e fin ∧ fin.readReg64 (x 0) = 0#64 := by
   have r := room he A
-  obtain ⟨f1, s1, c1, r1⟩ := step_movz (ret := e.state.readReg64 (x 30)) c pc (by decide) i5884 (by decide)
+  obtain ⟨f1, s1, c1, r1⟩ := step_movz (ret := e.state.readReg64 (x 30)) c pc (by decide) i1180 (by decide)
     (by decide)
   obtain ⟨w, spF, regsF, r18, r0, memF⟩ := leave_ctx leave_code c1 r1.pc (S0_aligned A.spAligned r.1)
     (frame_notW he A) (fun k hk => (A.stackPerm _ (by

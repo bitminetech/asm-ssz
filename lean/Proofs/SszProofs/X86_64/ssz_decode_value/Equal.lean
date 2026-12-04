@@ -40,26 +40,26 @@ theorem equalAt_of_body {SB : Bytes → Args → Nat} (hB : BodyOK SB) (m : Byte
   have room := h.room; have big := h.big
   have ra : W.mem.readSize .q (W.regs.get .rsp) = e.cpu.mem.readSize .q (e.cpu.regs.get .rsp) := by
     rw [rW, mW, h.return_read Ex.saved]
-  have stR : X86.step i2136 W = _ := ret_step W lW 1 (by rw [ra]; exact h.adm.returnCanonical)
+  have stR : X86.step i2163 W = _ := ret_step W lW 1 (by rw [ra]; exact h.adm.returnCanonical)
   have tW : TextLoaded e.link W.mem := by rw [mW]; exact Ex.text
   have P12 := P.append P2
-  have run : Ssz.X86_64.Run e.link e.cpu ((tr ++ tr2) ++ [(W.rip, i2136)]) (X86.step i2136 W) :=
-    P12.run.append (one_run dv member e.link 2136 i2136 i2136_l W pW lW tW)
-  have cl : closes 0 ((tr ++ tr2) ++ [(W.rip, i2136)]) = true := by rw [P12.closes 0 _]; rfl
-  have finmem : (X86.step i2136 W).mem = t.mem := by rw [stR]; exact mW
-  have finrax : (X86.step i2136 W).regs.get .rax = t.regs.get .rax := by
+  have run : Ssz.X86_64.Run e.link e.cpu ((tr ++ tr2) ++ [(W.rip, i2163)]) (X86.step i2163 W) :=
+    P12.run.append (one_run dv member e.link 2163 i2163 i2163_l W pW lW tW)
+  have cl : closes 0 ((tr ++ tr2) ++ [(W.rip, i2163)]) = true := by rw [P12.closes 0 _]; rfl
+  have finmem : (X86.step i2163 W).mem = t.mem := by rw [stR]; exact mW
+  have finrax : (X86.step i2163 W).regs.get .rax = t.regs.get .rax := by
     rw [stR]; simp [Regs.get_set_ne _ _ _ _ (show GPR.rsp ≠ GPR.rax by decide), aW]
-  have finret : Returned e (X86.step i2136 W) := by
+  have finret : Returned e (X86.step i2163 W) := by
     refine ⟨by rw [stR]; exact ra, by rw [stR]; simp [rW], fun g hg => ?_, run.df.trans h.adm.direction⟩
     have : g ≠ .rsp := by intro c; subst c; simp [calleeSaved] at hg
     rw [stR]; simp only [Regs.get_set_ne _ _ _ _ (Ne.symm this)]; exact sW g hg
-  generalize X86.step i2136 W = fin at run finmem finrax finret
-  generalize hT : (tr ++ tr2) ++ [(W.rip, i2136)] = T at run cl
-  have obs : observe e.cpu (T.map Prod.snd) = observe e.cpu ((tr ++ tr2).map Prod.snd) ++ [(W, i2136)] := by
+  generalize X86.step i2163 W = fin at run finmem finrax finret
+  generalize hT : (tr ++ tr2) ++ [(W.rip, i2163)] = T at run cl
+  have obs : observe e.cpu (T.map Prod.snd) = observe e.cpu ((tr ++ tr2).map Prod.snd) ++ [(W, i2163)] := by
     rw [← hT, List.map_append, observe_append, Run.final P12.run]; rfl
-  have retAcc : accessList [(W, i2136)] = [⟨false, W.regs.get .rsp, 8⟩] := by
+  have retAcc : accessList [(W, i2163)] = [⟨false, W.regs.get .rsp, 8⟩] := by
     simp [accessList, accessOf_ret]
-  have ret_none : ∀ w p, p ∉ dataBytes e w [(W, i2136)] := by
+  have ret_none : ∀ w p, p ∉ dataBytes e w [(W, i2163)] := by
     intro w p hp
     obtain ⟨⟨acc, ha, _, j, hj, rfl⟩, ns, _⟩ := mem_dataBytes hp
     rw [retAcc] at ha

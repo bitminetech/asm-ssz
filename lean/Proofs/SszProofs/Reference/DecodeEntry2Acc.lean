@@ -105,7 +105,7 @@ theorem mul_succ_le (k c w : Nat) (h : k < c) : k * w + w ≤ c * w := by
 
 /-! ## Loops -/
 
-theorem fixedEntries_acc (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63)
+theorem fixedEntries_acc (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56)
     (i : Nat) (n : TypeNode) (hn : D.node? i = some n) (hk : n.kind = kindVector ∨ n.kind = kindList)
     (hwf : ∃ dd, D.descOf i = some dd ∧ dd.wellFormed = .ok ()) (hes : (nodeRec D n.element).sszSize ≠ 0)
     (F : Nat) (hF : 2 * (D.nodesCount - i) ≤ F + 1) (c : DecChild) (hc : AgreeA D m e pos0 v N F c)
@@ -138,11 +138,11 @@ theorem fixedEntries_acc (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb 
     rw [if_pos rfl, if_pos hes]
     dsimp only; omega
 
-theorem nestedEntries_acc (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63)
+theorem nestedEntries_acc (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56)
     (i : Nat) (n : TypeNode) (hn : D.node? i = some n) (hk : n.kind = kindVector ∨ n.kind = kindList)
     (hwf : ∃ dd, D.descOf i = some dd ∧ dd.wellFormed = .ok ()) (hes : (nodeRec D n.element).sszSize = 0)
     (F : Nat) (hF : 2 * (D.nodesCount - i) ≤ F + 1) (c : DecChild) (hc : AgreeA D m e pos0 v N F c)
-    (t scope count : Nat) (hsc : scope < 2 ^ 32) (st st' : DState) (hI : pos0 ≤ st.pos ∧ st.pos ≤ e ∧ v ≤ st.next)
+    (t scope count : Nat) (hsc : scope < 2 ^ 64) (st st' : DState) (hI : pos0 ≤ st.pos ∧ st.pos ≤ e ∧ v ≤ st.next)
     (hacc : decNestedEntries m (decWalk D m e F) n.element t scope count st = .ok st') (hst' : st'.next ≤ N) :
     decNestedEntries m c n.element t scope count st = decNestedEntries m (decWalk D m e F) n.element t scope count st ∧
       st.next ≤ st'.next := by
@@ -170,11 +170,11 @@ theorem nestedEntries_acc (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb
     rw [if_neg (show ¬formNested = formPlace by decide)]
     dsimp only at h2 ⊢; omega
 
-theorem varEntries_acc (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63)
+theorem varEntries_acc (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56)
     (i : Nat) (n : TypeNode) (hn : D.node? i = some n) (hk : n.kind = kindVector ∨ n.kind = kindList)
     (hwf : ∃ dd, D.descOf i = some dd ∧ dd.wellFormed = .ok ()) (hes : (nodeRec D n.element).sszSize = 0)
     (F : Nat) (hF : 2 * (D.nodesCount - i) ≤ F + 1) (c : DecChild) (hc : AgreeA D m e pos0 v N F c)
-    (r b scope : Nat) (hsc : scope < 2 ^ 32) (st st' : DState) (hI : pos0 ≤ st.pos ∧ st.pos ≤ e ∧ v ≤ st.next)
+    (r b scope : Nat) (hsc : scope < 2 ^ 64) (st st' : DState) (hI : pos0 ≤ st.pos ∧ st.pos ≤ e ∧ v ≤ st.next)
     (hacc : decVarEntries m (decWalk D m e F) n r b scope e st = .ok st') (hst' : st'.next ≤ N) :
     decVarEntries m c n r b scope e st = decVarEntries m (decWalk D m e F) n r b scope e st := by
   unfold decVarEntries at hacc ⊢
@@ -199,11 +199,11 @@ theorem varEntries_acc (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : 
         ⟨by simp only [DState.store]; omega, by simp only [DState.store]; omega, by simp only [DState.store]; omega⟩
         hacc hst').1
 
-theorem part_acc (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63)
+theorem part_acc (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56)
     (i : Nat) (hi : i < D.nodesCount) (hwf : ∃ dd, D.descOf i = some dd ∧ dd.wellFormed = .ok ())
     (hs : (nodeRec D i).sszSize = 0) (F : Nat) (hF : 2 * (D.nodesCount - i) ≤ F + 1)
     (hFc : (nodeRec D i).kind = kindContainer → 2 * (D.nodesCount - i) ≤ F)
-    (c : DecChild) (hc : AgreeA D m e pos0 v N F c) (r b scope : Nat) (hsc : scope < 2 ^ 32) (st st' : DState)
+    (c : DecChild) (hc : AgreeA D m e pos0 v N F c) (r b scope : Nat) (hsc : scope < 2 ^ 64) (st st' : DState)
     (hI : pos0 ≤ st.pos ∧ st.pos ≤ e ∧ v ≤ st.next)
     (hacc : decPart D m (decWalk D m e F) i (nodeRec D i) r b scope e st = .ok st') (hst' : st'.next ≤ N) :
     decPart D m c i (nodeRec D i) r b scope e st = decPart D m (decWalk D m e F) i (nodeRec D i) r b scope e st := by
@@ -257,7 +257,7 @@ theorem part_acc (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - po
     by_cases h2 : (nodeRec D i).length < scope / (nodeRec D (nodeRec D i).element).sszSize
     · simp only [if_pos h2]
     simp only [if_neg h2] at hacc ⊢
-    have hm := mul_nowrap D hN _ _ (node_of_lt hel) hes scope hsc
+    have hm := mul_le D hN _ _ (node_of_lt hel) hes scope
     have hex := hacc
     unfold decFixedEntries at hex
     obtain ⟨_, hx1, _⟩ := foldlM_exact (fun s' => pos0 ≤ s'.pos ∧ s'.pos ≤ e) _

@@ -19,9 +19,9 @@ variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
 include h
 
 /-- 450 to 465. -/
-theorem d_pre {s : Cpu} {st : DState} (hc : Core e m a s) (cur : CurAt e m a s st) (pc : s.rip = pcOf dv e.link 450)
+theorem d_pre {s : Cpu} {st : DState} (hc : Core e m a s) (cur : CurAt e m a s st) (pc : s.rip = pcOf dv e.link 456)
     (l48 : s.mem.readSize .q (nv (rE e - 168 + 0x48)) = nv (next m a)) :
-    ∃ tr v, DPiece e m a s v tr 3 ∧ v.ms = none ∧ v.rip = pcOf dv e.link 466 ∧ v.mem = s.mem ∧
+    ∃ tr v, DPiece e m a s v tr 3 ∧ v.ms = none ∧ v.rip = pcOf dv e.link 472 ∧ v.mem = s.mem ∧
       (∀ g, g ≠ .r8 → g ≠ .r9 → v.regs.get g = s.regs.get g) ∧ v.regs.get .r8 = nv (next m a) ∧
       v.regs.get .r9 = nv 1 ∧ Cc.e.eval v.flags = decide (nv (ctxWrite m a.ctx) = nv 0) := by
   have ds := h.dsp
@@ -29,17 +29,17 @@ theorem d_pre {s : Cpu} {st : DState} (hc : Core e m a s) (cur : CurAt e m a s s
   have hc64 : a.ctx + 64 ≤ 2 ^ 64 := ctxFits_of_entry h.entry
   -- 450: r8 := [SP + 0x48]
   have st1 := movLoad_step s live .r8 .rsp 0x48#64 5
-  have p1 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 450 i450 i450_l s pc
+  have p1 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 456 i456 i456_l s pc
     live text rfl rfl (by
-      rw [show accessOf i450 s = _ from accessOf_load s 5 .r8 .rsp 0x48#64]
+      rw [show accessOf i456 s = _ from accessOf_load s 5 .r8 .rsp 0x48#64]
       intro acc hacc j hj
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hacc
       subst hacc
       left; rw [rsp]; exact h.stack_local 0x48 (by omega) j hj)
     (by rw [rsp]; exact ds)
-  generalize hs1 : X86.step i450 s = s1 at p1 st1
+  generalize hs1 : X86.step i456 s = s1 at p1 st1
   have l1 : s1.ms = none := by rw [st1]; exact live
-  have r1 : s1.rip = pcOf dv e.link 455 := by rw [st1]; show s.rip + _ = _; rw [pc, pcOf_next]
+  have r1 : s1.rip = pcOf dv e.link 461 := by rw [st1]; show s.rip + _ = _; rw [pc, pcOf_next]
   have m1 : s1.mem = s.mem := by rw [st1]
   have g1 : ∀ g, g ≠ .r8 → s1.regs.get g = s.regs.get g := by
     intro g hg; rw [st1]; simp [Regs.get_set_ne _ _ _ _ (Ne.symm hg)]
@@ -48,13 +48,13 @@ theorem d_pre {s : Cpu} {st : DState} (hc : Core e m a s) (cur : CurAt e m a s s
   have sp1 : s1.regs.get .rsp = SP e := by rw [g1 .rsp (by decide)]; exact rsp
   -- 455: r9d := 1
   have st2 := movImmD_step s1 l1 .r9 0x1#64 6
-  have p2 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 455 i455 i455_l s1 r1
+  have p2 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 461 i461 i461_l s1 r1
     l1 (by rw [m1]; exact text) rfl rfl (by
-      rw [show accessOf i455 s1 = _ from accessOf_movImmD_r9 s1 6 0x1#64]; exact safeAcc_nil _ _)
+      rw [show accessOf i461 s1 = _ from accessOf_movImmD_r9 s1 6 0x1#64]; exact safeAcc_nil _ _)
     (by rw [sp1]; exact ds)
-  generalize hs2 : X86.step i455 s1 = s2 at p2 st2
+  generalize hs2 : X86.step i461 s1 = s2 at p2 st2
   have l2 : s2.ms = none := by rw [st2]; exact l1
-  have r2 : s2.rip = pcOf dv e.link 461 := by rw [st2]; show s1.rip + _ = _; rw [r1, pcOf_next]
+  have r2 : s2.rip = pcOf dv e.link 467 := by rw [st2]; show s1.rip + _ = _; rw [r1, pcOf_next]
   have m2 : s2.mem = s.mem := by rw [st2]; exact m1
   have g2 : ∀ g, g ≠ .r9 → s2.regs.get g = s1.regs.get g := by
     intro g hg; rw [st2]; simp [Regs.get_set_ne _ _ _ _ (Ne.symm hg)]
@@ -63,9 +63,9 @@ theorem d_pre {s : Cpu} {st : DState} (hc : Core e m a s) (cur : CurAt e m a s s
   have b2 : s2.regs.get .rbx = nv a.ctx := by rw [g2 .rbx (by decide), g1 .rbx (by decide)]; exact rbx
   -- 461: cmp $0, 0x10(%rbx)
   have st3 := cmpMI_step s2 l2 .rbx 0x10#64 0x0#64 5
-  have p3 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 461 i461 i461_l s2 r2
+  have p3 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 467 i467 i467_l s2 r2
     l2 (by rw [m2]; exact text) rfl rfl (by
-      rw [show accessOf i461 s2 = _ from accessOf_cmpMI .rbx 0x10#64 0x0#64 5 s2]
+      rw [show accessOf i467 s2 = _ from accessOf_cmpMI .rbx 0x10#64 0x0#64 5 s2]
       intro acc hacc j hj
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hacc
       subst hacc
@@ -77,7 +77,7 @@ theorem d_pre {s : Cpu} {st : DState} (hc : Core e m a s) (cur : CurAt e m a s s
         rw [BitVec.ofNat_add, BitVec.ofNat_add]]
       unfold Within; rw [toNat_ofNat_lt (by omega)]; omega)
     (by rw [sp2]; exact ds)
-  generalize hs3 : X86.step i461 s2 = s3 at p3 st3
+  generalize hs3 : X86.step i467 s2 = s3 at p3 st3
   refine ⟨_, s3, (p1.append p2).append p3, by rw [st3]; exact l2,
     by rw [st3]; show s2.rip + _ = _; rw [r2, pcOf_next], by rw [st3]; exact m2,
     fun g h8 h9 => by rw [st3]; show s2.regs.get g = _; rw [g2 g h9, g1 g h8],

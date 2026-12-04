@@ -18,7 +18,7 @@ traced step each over `ssz_value_level.Ctx`:
 namespace Ssz.ARM64.ssz_decode_value
 
 open Arm64 Ssz.ARM64 Crypto.ARM64.Imported
-open Ssz.ARM64.ssz_verify_merkle_proof (RegOut FlagOut JumpOut pc_next pc_jump)
+open Ssz.ARM64.ssz_verify_merkle_proof (RegOut FlagOut JumpOut pc_next pc_jump subFlags)
 open Ssz.ARM64.ssz_value_level (Ctx pev aev plain_event)
 
 set_option maxRecDepth 100000
@@ -137,6 +137,14 @@ theorem ex_msub (rd rn rm ra : Reg) :
     prog.evalInst (.dataProc3 .W64 .MSUB rd rn rm ra) s =
       (s.writeReg64 rd (s.readReg64 ra - s.readReg64 rn * s.readReg64 rm)).advancePC := by
   simp only [Program.evalInst, execInstWithSvc, execDataProc3, State.writeReg]
+
+/-- `cmp rn, rm, lsr #k`. -/
+theorem ex_cmp_lsr (rn rm : Reg) (k : Nat) (hk : k < 64) :
+    prog.evalInst (.addSubShift .W64 .SUBS .xzr rn rm .LSR k) s =
+      ((s.writeReg64 .xzr (s.readReg64 rn - (s.readReg64 rm >>> k))).setPState
+        (subFlags (s.readReg64 rn) (s.readReg64 rm >>> k))).advancePC := by
+  simp (config := { decide := true }) [Program.evalInst, execInstWithSvc, execAddSubShift, evalAddSub,
+    shiftVal, shift64, State.readReg, State.writeReg, addWithCarry64_sub, subFlags, Nat.mod_eq_of_lt hk]
 
 /-- The flags of `tst rn, #mask`. -/
 def tstFlags (v : BitVec 64) : PState := { n := v.msb, z := v == 0#64, c := false, v := false }
@@ -353,6 +361,13 @@ theorem step_lslb {t : State} {o k : Nat} {rd : BitVec 5} {rn : Reg}
     ∃ u, Seg base sha ret t u [pev base o s.sp] ∧ Ctx base sha s F W u ∧
       RegOut base o t u rd (t.readReg64 rn <<< k) :=
   step_plainReg c pc ho code rfl (ex_lslb _ _ _ _ _ hk hk') rfl hF h31
+
+theorem step_cmp_lsr {t : State} {o k : Nat} {rn rm : Reg}
+    (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 o) (ho : Plain o)
+    (code : instrAt o = some (.addSubShift .W64 .SUBS .xzr rn rm .LSR k)) (hk : k < 64) :
+    ∃ u, Seg base sha ret t u [pev base o s.sp] ∧ Ctx base sha s F W u ∧
+      FlagOut base o t u (subFlags (t.readReg64 rn) (t.readReg64 rm >>> k)) :=
+  step_flags c pc ho code rfl (ex_cmp_lsr _ _ _ _ _ hk) rfl
 
 theorem step_udiv {t : State} {o : Nat} {rd : BitVec 5} {rn rm : Reg}
     (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 o) (ho : Plain o)

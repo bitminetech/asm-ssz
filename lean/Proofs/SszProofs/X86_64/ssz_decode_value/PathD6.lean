@@ -27,28 +27,28 @@ variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
 include h
 
 /-- Measure mode: 466 to label 288. -/
-theorem d_meas {v : Cpu} (hc : Core e m a v) (pc : v.rip = pcOf dv e.link 466) (live : v.ms = none)
+theorem d_meas {v : Cpu} (hc : Core e m a v) (pc : v.rip = pcOf dv e.link 472) (live : v.ms = none)
     (hf : Cc.e.eval v.flags = decide (nv (ctxWrite m a.ctx) = nv 0)) (w0 : ctxWrite m a.ctx = 0) :
-    ∃ tr t, DPiece e m a v t tr 2 ∧ Core e m a t ∧ t.rip = pcOf dv e.link 1967 ∧ t.mem = v.mem := by
+    ∃ tr t, DPiece e m a v t tr 2 ∧ Core e m a t ∧ t.rip = pcOf dv e.link 1994 ∧ t.mem = v.mem := by
   have hold : Cc.e.eval v.flags = true := by rw [hf, w0]; rfl
-  have p1 := jcc_taken_piece (m := m) (a := a) 466 .e 0xd#64 2 i466_l 481 (by decide) (by rw [offset_eq]; rfl)
+  have p1 := jcc_taken_piece (m := m) (a := a) 472 .e 0xd#64 2 i472_l 487 (by decide) (by rw [offset_eq]; rfl)
     v pc live hc.fr.text hold (by rw [hc.fr.rsp]; exact h.dsp) h.adm.valid
-  have p2 := jmp_piece (m := m) (a := a) 481 0x5c9#64 5 i481_l 1967 (by decide) (by rw [offset_eq]; rfl)
-    {v with rip := pcOf dv e.link 481} rfl live hc.fr.text
+  have p2 := jmp_piece (m := m) (a := a) 487 0x5de#64 5 i487_l 1994 (by decide) (by rw [offset_eq]; rfl)
+    {v with rip := pcOf dv e.link 487} rfl live hc.fr.text
     (by show (e.cpu.regs.get .rsp + 8 - v.regs.get .rsp).toNat ≤ e.bound; rw [hc.fr.rsp]; exact h.dsp) h.adm.valid
   have P := p1.append p2
-  have df : ({{v with rip := pcOf dv e.link 481} with rip := pcOf dv e.link 1967} : Cpu).flags.df = false := hc.fr.df
+  have df : ({{v with rip := pcOf dv e.link 487} with rip := pcOf dv e.link 1994} : Cpu).flags.df = false := hc.fr.df
   exact ⟨_, _, P, Core.same hc rfl live df rfl rfl rfl rfl, rfl, rfl⟩
 
 set_option maxHeartbeats 4000000 in
 /-- Write mode: 468 to label 288, the `PartRef` stored. -/
 theorem d_write {v : Cpu} {r : DState} (hc : Core e m a v) (cur : CurAt e m a v r)
-    (pc : v.rip = pcOf dv e.link 468) (live : v.ms = none)
+    (pc : v.rip = pcOf dv e.link 474) (live : v.ms = none)
     (r14 : v.regs.get .r14 = nv (slotRef m a).p) (r15 : v.regs.get .r15 = nv (slotRef m a).b)
     (r8 : v.regs.get .r8 = nv (next m a)) (r9 : v.regs.get .r9 = nv 1) (hw : writes m a = true)
     (hpl : (slotRef m a).form = formPlace) (hs : (nd m a).sszSize = 0)
     (hwk : walk m a = .ok (r.store (wC m a))) :
-    ∃ tr t, DPiece e m a v t tr 5 ∧ Core e m a t ∧ t.rip = pcOf dv e.link 1967 ∧
+    ∃ tr t, DPiece e m a v t tr 5 ∧ Core e m a t ∧ t.rip = pcOf dv e.link 1994 ∧
       CurAt e m a t (r.store (wC m a)) := by
   have ds := h.dsp
   have he := h.entry
@@ -74,12 +74,12 @@ theorem d_write {v : Cpu} {r : DState} (hc : Core e m a v) (cur : CurAt e m a v 
     intro k hk; have := (part_region he hpl hs k hk).2; rw [hP] at this; exact this
   -- 468: rdx := r8
   have st1 := movReg_step v live .rdx .r8 3
-  have p1 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 468 i468 i468_l v pc
-    live hc.fr.text rfl rfl (by rw [show accessOf i468 v = _ from accessOf_movReg v 3 .rdx .r8]; exact safeAcc_nil _ _)
+  have p1 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 474 i474 i474_l v pc
+    live hc.fr.text rfl rfl (by rw [show accessOf i474 v = _ from accessOf_movReg v 3 .rdx .r8]; exact safeAcc_nil _ _)
     (by rw [hc.fr.rsp]; exact ds)
-  generalize hs1 : X86.step i468 v = s1 at p1 st1
+  generalize hs1 : X86.step i474 v = s1 at p1 st1
   have l1 : s1.ms = none := by rw [st1]; exact live
-  have rp1 : s1.rip = pcOf dv e.link 471 := by rw [st1]; show v.rip + _ = _; rw [pc, pcOf_next]
+  have rp1 : s1.rip = pcOf dv e.link 477 := by rw [st1]; show v.rip + _ = _; rw [pc, pcOf_next]
   have m1 : s1.mem = v.mem := by rw [st1]
   have g1 : ∀ g, g ≠ .rdx → s1.regs.get g = v.regs.get g := by
     intro g hg; rw [st1]; simp [Regs.get_set_ne _ _ _ _ (Ne.symm hg)]
@@ -87,13 +87,13 @@ theorem d_write {v : Cpu} {r : DState} (hc : Core e m a v) (cur : CurAt e m a v 
   have sp1 : s1.regs.get .rsp = SP e := by rw [g1 .rsp (by decide)]; exact hc.fr.rsp
   -- 471: rdx := rdx − r15
   have st2 := subRR_step s1 l1 .rdx .r15 3
-  have p2 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 471 i471 i471_l s1 rp1
+  have p2 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 477 i477 i477_l s1 rp1
     l1 (by rw [m1]; exact hc.fr.text) rfl rfl (by
-      rw [show accessOf i471 s1 = _ from accessOf_binRegReg s1 3 .sub .q .rdx .r15]; exact safeAcc_nil _ _)
+      rw [show accessOf i477 s1 = _ from accessOf_binRegReg s1 3 .sub .q .rdx .r15]; exact safeAcc_nil _ _)
     (by rw [sp1]; exact ds)
-  generalize hs2 : X86.step i471 s1 = s2 at p2 st2
+  generalize hs2 : X86.step i477 s1 = s2 at p2 st2
   have l2 : s2.ms = none := by rw [st2]; exact l1
-  have rp2 : s2.rip = pcOf dv e.link 474 := by rw [st2]; show s1.rip + _ = _; rw [rp1, pcOf_next]
+  have rp2 : s2.rip = pcOf dv e.link 480 := by rw [st2]; show s1.rip + _ = _; rw [rp1, pcOf_next]
   have m2 : s2.mem = v.mem := by rw [st2]; exact m1
   have g2 : ∀ g, g ≠ .rdx → s2.regs.get g = v.regs.get g := by
     intro g hg; rw [st2]; simp only [Regs.get_set_ne _ _ _ _ (Ne.symm hg)]; exact g1 g hg
@@ -106,9 +106,9 @@ theorem d_write {v : Cpu} {r : DState} (hc : Core e m a v) (cur : CurAt e m a v 
   have sp2 : s2.regs.get .rsp = SP e := by rw [g2 .rsp (by decide)]; exact hc.fr.rsp
   -- 474: [p] := rdx
   have st3 := movStore_step s2 l2 .rdx .r14 0x0#64 3
-  have p3 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 474 i474 i474_l s2 rp2
+  have p3 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 480 i480 i480_l s2 rp2
     l2 (by rw [m2]; exact hc.fr.text) rfl rfl (by
-      rw [show accessOf i474 s2 = _ from accessOf_store s2 3 .r14 .rdx 0x0#64]
+      rw [show accessOf i480 s2 = _ from accessOf_store s2 3 .r14 .rdx 0x0#64]
       intro acc hacc j hj
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hacc
       subst hacc
@@ -117,9 +117,9 @@ theorem d_write {v : Cpu} {r : DState} (hc : Core e m a v) (cur : CurAt e m a v 
       rw [g2 .r14 (by decide), r14, BitVec.add_zero, ← BitVec.ofNat_add]
       exact wr j (by simp only at hj; omega))
     (by rw [sp2]; exact ds)
-  generalize hs3 : X86.step i474 s2 = s3 at p3 st3
+  generalize hs3 : X86.step i480 s2 = s3 at p3 st3
   have l3 : s3.ms = none := by rw [st3]; exact l2
-  have rp3 : s3.rip = pcOf dv e.link 477 := by rw [st3]; show s2.rip + _ = _; rw [rp2, pcOf_next]
+  have rp3 : s3.rip = pcOf dv e.link 483 := by rw [st3]; show s2.rip + _ = _; rw [rp2, pcOf_next]
   have g3 : ∀ g, s3.regs.get g = s2.regs.get g := by intro g; rw [st3]
   have m3 : s3.mem = v.mem.writeSize .q (nv p) (nv (next m a - (slotRef m a).b)) := by
     rw [st3]; show s2.mem.writeSize .q (s2.regs.get .r14 + 0x0#64) (s2.regs.get .rdx) = _
@@ -136,9 +136,9 @@ theorem d_write {v : Cpu} {r : DState} (hc : Core e m a v) (cur : CurAt e m a v 
   have sp3 : s3.regs.get .rsp = SP e := by rw [g3]; exact sp2
   -- 477: [p + 8] := r9
   have st4 := movStore_step s3 l3 .r9 .r14 0x8#64 4
-  have p4 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 477 i477 i477_l s3 rp3
+  have p4 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 483 i483 i483_l s3 rp3
     l3 t3 rfl rfl (by
-      rw [show accessOf i477 s3 = _ from accessOf_store s3 4 .r14 .r9 0x8#64]
+      rw [show accessOf i483 s3 = _ from accessOf_store s3 4 .r14 .r9 0x8#64]
       intro acc hacc j hj
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hacc
       subst hacc
@@ -149,9 +149,9 @@ theorem d_write {v : Cpu} {r : DState} (hc : Core e m a v) (cur : CurAt e m a v 
       rw [← Nat.add_assoc] at this
       exact this)
     (by rw [sp3]; exact ds)
-  generalize hs4 : X86.step i477 s3 = s4 at p4 st4
+  generalize hs4 : X86.step i483 s3 = s4 at p4 st4
   have l4 : s4.ms = none := by rw [st4]; exact l3
-  have rp4 : s4.rip = pcOf dv e.link 481 := by rw [st4]; show s3.rip + _ = _; rw [rp3, pcOf_next]
+  have rp4 : s4.rip = pcOf dv e.link 487 := by rw [st4]; show s3.rip + _ = _; rw [rp3, pcOf_next]
   have g4 : ∀ g, s4.regs.get g = s2.regs.get g := by intro g; rw [st4]; exact g3 g
   have m4 : s4.mem = (v.mem.writeSize .q (nv p) (nv (next m a - (slotRef m a).b))).writeSize .q (nv (p + 8)) (nv 1) := by
     rw [st4]; show s3.mem.writeSize .q (s3.regs.get .r14 + 0x8#64) (s3.regs.get .r9) = _
@@ -161,7 +161,7 @@ theorem d_write {v : Cpu} {r : DState} (hc : Core e m a v) (cur : CurAt e m a v 
     rw [← m3]; exact t3
   have sp4 : s4.regs.get .rsp = SP e := by rw [g4]; exact sp2
   -- 481: jmp 1967
-  have p5 := jmp_piece (m := m) (a := a) 481 0x5c9#64 5 i481_l 1967 (by decide) (by rw [offset_eq]; rfl)
+  have p5 := jmp_piece (m := m) (a := a) 487 0x5de#64 5 i487_l 1994 (by decide) (by rw [offset_eq]; rfl)
     s4 rp4 l4 t4 (by rw [sp4]; exact ds) h.adm.valid
   have P := (((p1.append p2).append p3).append p4).append p5
   -- the memory after the two stores
@@ -180,7 +180,7 @@ theorem d_write {v : Cpu} {r : DState} (hc : Core e m a v) (cur : CurAt e m a v 
     have := inR (q.toNat - p) (by omega)
     rw [show p + (q.toNat - p) = q.toNat by omega, addr_toNat] at this
     exact (region_apart' he hw q this).1 hq
-  have core : Core e m a ({s4 with rip := pcOf dv e.link 1967} : Cpu) := by
+  have core : Core e m a ({s4 with rip := pcOf dv e.link 1994} : Cpu) := by
     refine h.core_keep hc l4 (by rw [P.run.df]; exact hc.fr.df) ?_ ?_ ?_ ?_ t4 ?_ ?_
     · show s4.regs.get .rsp = _; rw [g4, g2 .rsp (by decide)]
     · show s4.regs.get .r13 = _; rw [g4, g2 .r13 (by decide)]

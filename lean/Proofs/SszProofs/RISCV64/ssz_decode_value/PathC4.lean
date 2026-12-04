@@ -89,7 +89,7 @@ theorem Good.vecNextEq (h20 : Is20 C) (cf : CF C) (hsc : scope C.m C.a = (nd C).
       rw [preC_succ C k hp] at h
       have hcall : KidF C (nd C).element (tC C k) (en C).sszSize st :=
         DecCall.vec cf.pl cf.ss cf.kc cf.kv hsc k (show k < (nd C).length by omega) st hp
-      obtain ⟨-, hN, hE, -⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry C.m C.a g.ent []
+      obtain ⟨-, hN, hE⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry C.m C.a g.ent []
       have hco := (Ssz.Proofs.Reference.CallSite.DecodeChild.top_callOk g.ent hcall).1
       have h' : decWalk (D C.m C.a) C.m (endAddr C.m C.a)
           (Ssz.Proofs.Reference.CallSite.DecodeChild.childFuel (D C.m C.a)) (nd C).element (tC C k) (en C).sszSize st =

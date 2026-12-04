@@ -129,7 +129,7 @@ theorem hashCallT (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (
 
 
 theorem leafCallT (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (eqL : LeafEq b m a) {s : CPU} {k : Nat}
-    (pc : s.pc = e.base + ofN 0x14c4) (R9 : Regs9 e m a s) (M : MemOk b e m a s.mem) (hk : k < mm m a)
+    (pc : s.pc = e.base + ofN 0x4b4) (R9 : Regs9 e m a s) (M : MemOk b e m a s.mem) (hk : k < mm m a)
     (r10 : s.reg 10 = ofN a.ctx) (r11 : s.reg 11 = ofN a.level) (r12 : s.reg 12 = sp1 e)
     (r13 : s.reg 13 = ofN (lw m a)) (r14 : s.reg 14 = ofN (hN m a))
     (idx : s.mem.read64 (sp1 e + 0x0) = ofN (lo m a + k)) :

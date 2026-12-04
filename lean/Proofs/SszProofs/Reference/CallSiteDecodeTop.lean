@@ -69,17 +69,17 @@ structure TopSetup (m m' : Memory) (d ctx sl c start count v nx : Nat) : Prop wh
   cFits : Fits c 16
   cSl : Apart c 16 sl 32
   cShared : ApartFromShared m' ctx d c 16
-  cEnc : Apart c 16 start count
+  /-- An empty encoding has no byte for `cursor` to be apart from. -/
+  cEnc : count = 0 ∨ Apart c 16 start count
   cpos : HoldsU64 m' c start
   cnext : HoldsU64 m' (c + 8) nx
   nxFix : (nodeRec (descriptorAt m d) (descriptorAt m d).root).sszSize ≠ 0 →
     nx = v + (nodeRec (descriptorAt m d) (descriptorAt m d).root).memSize
   fits : Fits start count
-  count32 : count < 2 ^ 32
-  end63 : start + count ≤ 2 ^ 63
-  bounds : (∀ j k, (descriptorAt m d).node? j = some k → k.sszSize < 2 ^ 62) ∧
-    (∀ j k, (descriptorAt m d).node? j = some k → k.kind = kindVector → k.length < 2 ^ 62) ∧
-    (∀ j k, (descriptorAt m d).node? j = some k → k.valueFixed < 2 ^ 62)
+  /-- The encoding length is a u64. -/
+  count64 : count < 2 ^ 64
+  /-- The encoding ends at or below address 2^56 (environment; the L2 entries state it). -/
+  end56 : start + count ≤ 2 ^ 56
   /-- The descriptor ends below 2^64 (the L2 entries' last conjunct, `type + size < 2^64`). -/
   descEnd : d + (descriptorAt m d).size < 2 ^ 64
 
@@ -129,7 +129,7 @@ theorem top_walk_eq (hs : TopSetup m m' d ctx sl c start count v nx) :
 theorem top_callOk' (hs : TopSetup m m' d ctx sl c start count v nx) :
     CallOk (descriptorAt m d) (start + count) start (valueFuel (descriptorAt m d)) (descriptorAt m d).root
       (deSlot (descriptorAt m d) v) count ⟨start, nx, []⟩ := by
-  have h := DecodeEntry2.top_callOk m d v start count hs.valid hs.count32 hs.end63
+  have h := DecodeEntry2.top_callOk m d v start count hs.valid hs.count64 hs.end56
   have hfix := hs.nxFix
   generalize descriptorAt m d = D at *
   obtain ⟨⟨⟨h1, h2, h3, h4, _⟩, h5⟩, h6⟩ := h
@@ -160,7 +160,7 @@ theorem top_entry_core (hs : TopSetup m m' d ctx sl c start count v nx)
     rw [hS.node, DecodeEntry2.node_of_lt hj]; rfl
   unfold DecodeValue.entry
   refine ⟨⟨descriptorValid_frame hs.valid hs.desc, hs.ctxOk⟩, ?_, hs.sl8, hs.slFits, hs.c8, hs.cFits, ?_, ?_, ?_,
-    hs.cShared, hs.cSl, ?_, ?_, hWR, ?_, ?_, ?_, ?_, ?_, hWO, hMO, ?_, hWA, ?_, ?_⟩
+    hs.cShared, hs.cSl, ?_, ?_, hWR, ?_, ?_, hWO, hMO, ?_, hWA, ?_, ?_⟩
   · show (descriptorAt m' d).IsNodeAddr ((descriptorAt m d).nodeAddr (descriptorAt m d).root)
     rw [isNodeAddr_same hS]; exact ⟨_, hroot, rfl⟩
   · rw [hp, hend]; omega
@@ -170,18 +170,7 @@ theorem top_entry_core (hs : TopSetup m m' d ctx sl c start count v nx)
   · rw [hr, hn, hnr]; exact hpart
   · show ∃ dd, (descriptorAt m' d).descOf (DecodeValue.nodeIndex m' (topArgs m d ctx sl c room)) = some dd ∧ _
     rw [descOf_same hS, hi]; exact hwf
-  · rw [hp, hend, Nat.add_sub_cancel_left]; exact hs.count32
-  · rw [hend]; exact hs.end63
-  · rw [DecodeValue.nodeBounds_iff]
-    obtain ⟨b1, b2, b3⟩ := hs.bounds
-    refine ⟨fun j k h => ?_, fun j k h => ?_, fun j k h => ?_⟩
-    · have h' : (descriptorAt m' d).node? j = some k := h
-      rw [hS.node] at h'; exact b1 j k h'
-    · have h' : (descriptorAt m' d).node? j = some k := h
-      rw [hS.node] at h'; exact b2 j k h'
-    · have h' : (descriptorAt m' d).node? j = some k := h
-      rw [hS.node] at h'; exact b3 j k h'
-  · rw [hsc]; exact Or.inl hs.count32
+  · rw [hend]; exact hs.end56
   · show ((Builder.info (descriptorAt m' d) (descriptorAt m' d).fuel
       (DecodeValue.nodeIndex m' (topArgs m d ctx sl c room))).map (·.levels)).getD 0 ≤ Builder.maxLevels
     rw [hi, fuel_same hS, info_same hS]
@@ -275,7 +264,7 @@ variable {m m' : Memory} {d ctx sl c start count v nx : Nat}
 set_option maxHeartbeats 1000000 in
 /-- Measure mode (value start 0, `ctx.write` 0). -/
 theorem top_measure (hs : TopSetup m m' d ctx sl c start count 0 nx) (hw0 : ctxWrite m' ctx = 0)
-    (hV : VfB (descriptorAt m d)) (room : Nat) :
+    (room : Nat) :
     DecodeValue.entry m' (topArgs m d ctx sl c room) ∧
     (∀ status m'', DecodeValue.result m' (topArgs m d ctx sl c room) status m'' →
       Verdict (decWalk (descriptorAt m d) m (start + count) (valueFuel (descriptorAt m d)) (descriptorAt m d).root
@@ -290,7 +279,7 @@ theorem top_measure (hs : TopSetup m m' d ctx sl c start count 0 nx) (hw0 : ctxW
     show decide (ctxWrite m' ctx = 1) = false
     rw [hw0]; rfl
   obtain ⟨hS, hi, hr, _, hp, hn, hend⟩ := top_nums (room := room) hs
-  obtain ⟨_, hmb⟩ := measure_top m d start count hs.valid hs.count32 hs.end63 hV
+  obtain ⟨_, hmb⟩ := measure_top m d start count hs.valid hs.count64 hs.end56
   have hj : (descriptorAt m d).root < (descriptorAt m d).nodesCount := hs.valid.2.2.2.2.2.2.2.1
   have hnode : DecodeValue.nodeOf m' (topArgs m d ctx sl c room) = nodeRec (descriptorAt m d) (descriptorAt m d).root := by
     unfold DecodeValue.nodeOf
@@ -302,22 +291,17 @@ theorem top_measure (hs : TopSetup m m' d ctx sl c start count 0 nx) (hw0 : ctxW
   · rw [DecodeValue.writeRegion_iff, hwr]; intro h'; cases h'
   · rw [DecodeValue.writeOk_iff, hwr]; intro h'; cases h'
   · rw [DecodeValue.measureOk_iff, hnode, hr, hn, hp, hend]
-    intro _
+    intro _ hs0
     clear hs hnode hS hi hr hp hn hend hwr
     generalize descriptorAt m d = D at *
     unfold MB at hmb
-    by_cases hs0 : (nodeRec D D.root).sszSize = 0
-    · obtain ⟨e1, _⟩ := deSlot_var D 0 start hs0
-      have h' : ¬(nodeRec D D.root).sszSize ≠ 0 := fun h => h hs0
-      rw [e1]
-      rw [if_neg h', if_neg h'] at hmb
-      have hT : ¬formTop = formPlace := by decide
-      simp only [hT, if_false] at hmb ⊢
-      exact ⟨fun h => absurd hs0 h, fun _ => hmb⟩
-    · obtain ⟨e1, _⟩ := deSlot_fixed D 0 start hs0
-      rw [e1]
-      rw [if_pos hs0, if_pos hs0] at hmb
-      exact ⟨fun _ => hmb, fun h => absurd h hs0⟩
+    obtain ⟨e1, _⟩ := deSlot_var D 0 start hs0
+    have h' : ¬(nodeRec D D.root).sszSize ≠ 0 := fun h => h hs0
+    rw [e1]
+    rw [if_neg h', if_neg h'] at hmb
+    have hT : ¬formTop = formPlace := by decide
+    simp only [hT, if_false] at hmb ⊢
+    exact hmb
   · exact top_result (m := m) (m' := m') (d := d) (ctx := ctx) (sl := sl) (c := c) (start := start) (count := count)
       (v := 0) (nx := nx) (room := room) hs status m'' hres
   · rcases hp' with hp' | ⟨hw1, _⟩

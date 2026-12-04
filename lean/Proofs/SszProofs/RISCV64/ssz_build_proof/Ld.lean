@@ -2,7 +2,7 @@ import SszProofs.RISCV64.ssz_build_proof.Pass30
 
 /-! `ssz_build_proof`: loads of scratch, branch and frame words from a `Cr` state, the fields of
 the level (`lvF`), a run of straight code from a `Cr` state (`Cr.run`), and label 31
-(0x195c to 0x196c): the end of the pass, the tree, or the mixin turn (`seg31`). -/
+(0x94c to 0x95c): the end of the pass, the tree, or the mixin turn (`seg31`). -/
 
 namespace Ssz.RISCV64.ssz_build_proof
 
@@ -122,16 +122,16 @@ theorem t_lt (m : Bytes) (a : Args) (used : Nat) : dD m a - used < 2 ^ 64 := by 
 set_option maxRecDepth 100000 in
 /-- `t` = 0: from label 31 to label 70. -/
 theorem r31end (h : Cr b e m a P lv w i s used acc u) (ht : dD m a - used = 0) :
-    RQ Tr e.base u (Q b e m a) 0x195c [] (viewK m a e lv w used) 0x1a6e [] (view31 m a e lv w used)
-      [.fetch (e.base + ofN 0x195c) 4, .fetch (e.base + ofN 0x1960) 4] 2 :=
+    RQ Tr e.base u (Q b e m a) 0x94c [] (viewK m a e lv w used) 0xa5e [] (view31 m a e lv w used)
+      [.fetch (e.base + ofN 0x94c) 4, .fetch (e.base + ofN 0x950) 4] 2 :=
   (q1 hfq (subRv (R := viewK m a e lv w used) at_dc (by imgB) (by decide) rfl (by decide) rfl rfl (sub_of h.usedLe (by have := dD_lt m a; omega)))).trans
-    (q1 hfq (brT (T := 0x1a6e) at_e0 (by imgB) (by decide) rfl rfl
+    (q1 hfq (brT (T := 0xa5e) at_e0 (by imgB) (by decide) rfl rfl
       (by rw [ssz_value_level.tk_eq' (t_lt m a used)]; exact decide_eq_true (by rw [ht]; rfl)) (by decide)))
 
 set_option maxRecDepth 100000 in
 /-- `t` ≠ 0: the mixin word and its test. -/
 theorem r31mix (ent : entry m a) (adm : Adm b e m a) (h : Cr b e m a P lv w i s used acc u) (ht : dD m a - used ≠ 0) :
-    ∃ A, RQ Tr e.base u (Q b e m a) 0x195c [] (viewK m a e lv w used) 0x1968 []
+    ∃ A, RQ Tr e.base u (Q b e m a) 0x94c [] (viewK m a e lv w used) 0x958 []
       (Function.update (view31 m a e lv w used) 6 (some (ofN (refL m a i s).mixin))) A 3 := by
   obtain ⟨f1, f2, f3⟩ := st_fits ent h.st
   have lv8 : lv % 8 = 0 := by have := h.st.w8; have := h.st.wEq; unfold levelSize at *; omega
@@ -151,28 +151,28 @@ end
 section
 variable {b : Nat} {e : Env} {m : Bytes} {a : Args} {c0 : CPU} {W : List (Addr × Addr)} {R : Regs}
 
-theorem exOkG : RQ Tr e.base c0 (Q b e m a) 0x1a92 W R 0x1aac W (Function.update R 10 (some 0x0))
-    [.fetch (e.base + ofN 0x1a92) 2, .fetch (e.base + ofN 0x1a94) 2] 2 :=
+theorem exOkG : RQ Tr e.base c0 (Q b e m a) 0xa82 W R 0xa9c W (Function.update R 10 (some 0x0))
+    [.fetch (e.base + ofN 0xa82) 2, .fetch (e.base + ofN 0xa84) 2] 2 :=
   (q1 hfq (liR at_212 (by imgB) (by decide) rfl (by decide))).trans
-    (q1 hfq (jumpR at_214 (by imgB) (by decide) (T := 0x1aac) (by decide)))
+    (q1 hfq (jumpR at_214 (by imgB) (by decide) (T := 0xa9c) (by decide)))
 
-theorem exSmallG : RQ Tr e.base c0 (Q b e m a) 0x1a96 W R 0x1aac W (Function.update R 10 (some 0x1))
-    [.fetch (e.base + ofN 0x1a96) 2, .fetch (e.base + ofN 0x1a98) 2] 2 :=
+theorem exSmallG : RQ Tr e.base c0 (Q b e m a) 0xa86 W R 0xa9c W (Function.update R 10 (some 0x1))
+    [.fetch (e.base + ofN 0xa86) 2, .fetch (e.base + ofN 0xa88) 2] 2 :=
   (q1 hfq (liR at_216 (by imgB) (by decide) rfl (by decide))).trans
-    (q1 hfq (jumpR at_218 (by imgB) (by decide) (T := 0x1aac) (by decide)))
+    (q1 hfq (jumpR at_218 (by imgB) (by decide) (T := 0xa9c) (by decide)))
 
-theorem exMixinG : RQ Tr e.base c0 (Q b e m a) 0x1aa2 W R 0x1aac W (Function.update R 10 (some 0x19))
-    [.fetch (e.base + ofN 0x1aa2) 2, .fetch (e.base + ofN 0x1aa4) 2] 2 :=
+theorem exMixinG : RQ Tr e.base c0 (Q b e m a) 0xa92 W R 0xa9c W (Function.update R 10 (some 0x19))
+    [.fetch (e.base + ofN 0xa92) 2, .fetch (e.base + ofN 0xa94) 2] 2 :=
   (q1 hfq (liR at_222 (by imgB) (by decide) rfl (by decide))).trans
-    (q1 hfq (jumpR at_224 (by imgB) (by decide) (T := 0x1aac) (by decide)))
+    (q1 hfq (jumpR at_224 (by imgB) (by decide) (T := 0xa9c) (by decide)))
 
-theorem exPackedG : RQ Tr e.base c0 (Q b e m a) 0x1aa6 W R 0x1aac W (Function.update R 10 (some 0x1a))
-    [.fetch (e.base + ofN 0x1aa6) 2, .fetch (e.base + ofN 0x1aa8) 2] 2 :=
+theorem exPackedG : RQ Tr e.base c0 (Q b e m a) 0xa96 W R 0xa9c W (Function.update R 10 (some 0x1a))
+    [.fetch (e.base + ofN 0xa96) 2, .fetch (e.base + ofN 0xa98) 2] 2 :=
   (q1 hfq (liR at_226 (by imgB) (by decide) rfl (by decide))).trans
-    (q1 hfq (jumpR at_228 (by imgB) (by decide) (T := 0x1aac) (by decide)))
+    (q1 hfq (jumpR at_228 (by imgB) (by decide) (T := 0xa9c) (by decide)))
 
-theorem exGapG : RQ Tr e.base c0 (Q b e m a) 0x1aaa W R 0x1aac W (Function.update R 10 (some 0x1b))
-    [.fetch (e.base + ofN 0x1aaa) 2] 1 :=
+theorem exGapG : RQ Tr e.base c0 (Q b e m a) 0xa9a W R 0xa9c W (Function.update R 10 (some 0x1b))
+    [.fetch (e.base + ofN 0xa9a) 2] 1 :=
   q1 hfq (liR at_22a (by imgB) (by decide) rfl (by decide))
 
 end

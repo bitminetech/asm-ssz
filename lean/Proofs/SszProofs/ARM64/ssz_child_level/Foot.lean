@@ -4,7 +4,7 @@ import SszProofs.ARM64.ssz_value_level.Footprint
 /-!
 The footprint of the events of `ssz_child_level` (`trC`), machine side: every
 event has its stack base at most 128 bytes below the entry SP, calls only
-`base + 4832`, writes `Wr` bytes and reads `R` bytes, given the facts `MFoot`
+`base + 128`, writes `Wr` bytes and reads `R` bytes, given the facts `MFoot`
 (the frame in both, the walk fields in `Wr`, the loads in `R`) and, for the
 callee's events, the callee's footprint `Good` (value_level `Footprint.lean`).
 -/
@@ -71,7 +71,7 @@ theorem gc_pair {pc low A : BitVec 64} {w : Bool} (hl : (S - low).toNat ≤ 128)
   · exact ⟨fun _ p hp => (h2 p hp).2, fun _ p hp => (h2 p hp).1⟩
 
 theorem gc_bl {base L0 : BitVec 64} {o : Nat} (hl : (S - L0).toNat ≤ 128) :
-    GoodC S (base + BitVec.ofNat 64 4832) R Wr (blEv base o L0) :=
+    GoodC S (base + BitVec.ofNat 64 128) R Wr (blEv base o L0) :=
   ⟨hl, Or.inr rfl, fun y hy => by simp [blEv] at hy⟩
 
 end
@@ -112,7 +112,7 @@ theorem frW (F : MFoot s R Wr) (c : Nat) (hc : c + 8 ≤ 128) {A : BitVec 64} (h
     Rd8 Wr A := fun p hp => (fr8' F c hc hA p hp).2
 
 theorem enter_good (F : MFoot s R Wr) {tgt : BitVec 64} :
-    AllC s.sp tgt R Wr (enterTrace base 5248 s.sp 128) := by
+    AllC s.sp tgt R Wr (enterTrace base 544 s.sp 128) := by
   have e0 : s.sp + (0 - BitVec.ofNat 64 128) = S0 s := (S0_eq s).symm
   unfold enterTrace
   simp only [e0]
@@ -128,7 +128,7 @@ theorem enter_good (F : MFoot s R Wr) {tgt : BitVec 64} :
   exact ac_nil
 
 theorem leave_good (F : MFoot s R Wr) {tgt : BitVec 64} :
-    AllC s.sp tgt R Wr (leaveTrace base 5504 (S0 s) 128) := by
+    AllC s.sp tgt R Wr (leaveTrace base 800 (S0 s) 128) := by
   unfold leaveTrace
   have l1 := low_S0 s
   have lsp : (s.sp - (S0 s + BitVec.ofNat 64 128)).toNat ≤ 128 := by
@@ -222,7 +222,7 @@ theorem callee_good {u : State} {P : BitVec 64 → Prop} {tgt : BitVec 64} (hsp 
 theorem trC_good {u : State} {P : BitVec 64 → Prop} (F : MFoot s R Wr) (hsp : (callState u blOff).sp = S0 s)
     (hP : ∀ p, P p → R p) (hL : ∀ p, Within (Lv (callState u blOff)) 80 p → Wr p)
     (g : AllGood base (callState u blOff).sp (Lv (callState u blOff)) P (trOf base (callState u blOff))) :
-    AllC s.sp (base + BitVec.ofNat 64 4832) R Wr (trC base s u) := by
+    AllC s.sp (base + BitVec.ofNat 64 128) R Wr (trC base s u) := by
   unfold trC
   refine ac_append (pre_good F) (ac_cons (gc_bl (low_S0 s)) (ac_append (callee_good hsp hP hL g) ?_))
   exact ac_cons (gc_plain (low_S0 s)) (leave_good F)

@@ -161,7 +161,7 @@ def J74 : Prop :=
 
 /-- 244 (label 20), a fixed size vector in place; RDX = the node's `ssz_size`. -/
 def J244 : Prop :=
-  ∀ u n, Reach e m a u n → n ≤ 64 → Core e m a u → u.rip = pcOf dv e.link 244 →
+  ∀ u n, Reach e m a u n → n ≤ 64 → Core e m a u → u.rip = pcOf dv e.link 250 →
     (slotRef m a).form = formPlace → (nd m a).sszSize ≠ 0 → (nd m a).kind = kindVector →
     u.regs.get .r14 = nv (slotRef m a).p → u.regs.get .r15 = nv (slotRef m a).b →
     u.regs.get .rbp = nv (scope m a) → u.regs.get .rdx = nv (nd m a).sszSize →
@@ -169,14 +169,14 @@ def J244 : Prop :=
 
 /-- 381 (label 30), a part: `PartRef` at `r` (R14), offsets from `b` (R15), state `stp`. -/
 def J381 : Prop :=
-  ∀ u n r b stp, Reach e m a u n → n ≤ 64 → Core e m a u → u.rip = pcOf dv e.link 381 →
+  ∀ u n r b stp, Reach e m a u n → n ≤ 64 → Core e m a u → u.rip = pcOf dv e.link 387 →
     PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp →
     u.regs.get .r14 = nv r → u.regs.get .r15 = nv b → u.regs.get .rbp = nv (scope m a) →
     CurAt e m a u stp → Fin SB e m a
 
 /-- 486 (label 31), a part that is not a container; RCX = the kind. -/
 def J486 : Prop :=
-  ∀ u n r b stp, Reach e m a u n → n ≤ 64 → Core e m a u → u.rip = pcOf dv e.link 486 →
+  ∀ u n r b stp, Reach e m a u n → n ≤ 64 → Core e m a u → u.rip = pcOf dv e.link 492 →
     PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp →
     (nd m a).kind ≠ kindContainer →
     u.regs.get .r14 = nv r → u.regs.get .r15 = nv b → u.regs.get .rbp = nv (scope m a) →
@@ -184,7 +184,7 @@ def J486 : Prop :=
 
 /-- 1342 (label 50), a vector or list part. -/
 def J1342 : Prop :=
-  ∀ u n r b stp, Reach e m a u n → n ≤ 64 → Core e m a u → u.rip = pcOf dv e.link 1342 →
+  ∀ u n r b stp, Reach e m a u n → n ≤ 64 → Core e m a u → u.rip = pcOf dv e.link 1360 →
     PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp →
     (nd m a).kind ≠ kindContainer → (nd m a).kind ≠ kindByteList → (nd m a).kind ≠ kindBitList →
     u.regs.get .r14 = nv r → u.regs.get .r15 = nv b → u.regs.get .rbp = nv (scope m a) →
@@ -192,14 +192,14 @@ def J1342 : Prop :=
 
 /-- 824 (label 40), a container at `v` (R14) with state `stf`. -/
 def J824 : Prop :=
-  ∀ u n v stf, Reach e m a u n → n ≤ 64 → Core e m a u → u.rip = pcOf dv e.link 824 →
+  ∀ u n v stf, Reach e m a u n → n ≤ 64 → Core e m a u → u.rip = pcOf dv e.link 842 →
     FieldsAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) v stf →
     u.regs.get .r14 = nv v → u.regs.get .rbp = nv (scope m a) →
     CurAt e m a u stf → Fin SB e m a
 
 /-- 1967 (label 288), accepted with state `st` before `decFinish`. -/
 def J1967 : Prop :=
-  ∀ u n st, Reach e m a u n → n + 32 ≤ SB m a → Core e m a u → u.rip = pcOf dv e.link 1967 →
+  ∀ u n st, Reach e m a u n → n + 32 ≤ SB m a → Core e m a u → u.rip = pcOf dv e.link 1994 →
     decStep (D m a) m (kid m a) (endAddr m a) (nodeIndex m a) (slotRef m a) (scope m a) (st0 m a) =
       decFinish (slotRef m a) (.ok st) →
     CurAt e m a u st → Fin SB e m a
@@ -275,7 +275,7 @@ theorem equal_of_paths (P : Paths stepBound) : spec.Equal .x86_64 stepBound mach
 /-- A refusal at 2104 (RAX = the walk's code, measure mode memory) gives `Fin`. -/
 theorem refuse_fin {SB : Bytes → Args → Nat} {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
     {u : Cpu} {n : Nat} (hr : Reach e m a u n) (hn : n + 12 ≤ SB m a) (hf : Fr e a u)
-    (pc : u.rip = pcOf dv e.link 2104) (hk : KeepM e m a u.mem) {c : Nat} (hc : c < 2 ^ 64)
+    (pc : u.rip = pcOf dv e.link 2131) (hk : KeepM e m a u.mem) {c : Nat} (hc : c < 2 ^ 64)
     (hrax : u.regs.get .rax = nv c) (hwk : walk m a = .error c) : Fin SB e m a := by
   obtain ⟨tr, p⟩ := hr
   obtain ⟨tr2, t, p2, x, o⟩ := h.refuse hf pc hk hc hrax hwk

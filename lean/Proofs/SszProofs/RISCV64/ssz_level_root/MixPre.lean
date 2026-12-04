@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_level_root.Zero
 
 /-! `ssz_level_root` with a length mixed in: from the `mixin` test to the call of
-`ssz_hash_pair` at 0x13e2. The 32-byte length word goes to `sp + 16`. -/
+`ssz_hash_pair` at 0x3d2. The 32-byte length word goes to `sp + 16`. -/
 
 namespace Ssz.RISCV64.ssz_level_root
 
@@ -62,7 +62,7 @@ theorem okw (adm : Adm b e m a) (hb : 144 ≤ b) {k : Nat} (hk : k + 8 ≤ 48) :
 /-- From the `mixin` test to the hash call. -/
 theorem mixPre (ent : entry m a) (adm : Adm b e m a) (hb : 144 + 576 ≤ b) (h : After1 b e m a s out)
     (hm : (L m a).mixin ≠ 0) :
-    ∃ A, RQ Tr e.base out (Q b e m a) 0x13c6 [] (view1 a (sp1 e)) 0x13e2 (W2 (sp1 e) (L m a).length)
+    ∃ A, RQ Tr e.base out (Q b e m a) 0x3b6 [] (view1 a (sp1 e)) 0x3d2 (W2 (sp1 e) (L m a).length)
       (view2 a (sp1 e)) A 11 := by
   have hf : ∀ ad k, Q b e m a (.fetch ad k) := fun _ _ => Footprint.ok_fetch _ _
   have mx : (ofN (L m a).mixin : Addr) ≠ 0 := by

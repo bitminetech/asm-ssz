@@ -89,10 +89,10 @@ theorem closeAT (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (hl
   have c40 := ctx_rd ent (o := 40) (by omega)
   have e40 : (ofN a.ctx + 0x28 : Addr) = ofN (a.ctx + 40) := by rw [BitVec.ofNat_add]; rfl
   obtain ⟨A1, R1⟩ := closeTest (b := b) (u := u) ent hj
-  have st0 : St Tr e.base u 0x1520 [] (regsOf (cv e m a ++ [(24, ofN j)])) u := stOf h.pc (cvk_holds h.regs h.j24)
+  have st0 : St Tr e.base u 0x510 [] (regsOf (cv e m a ++ [(24, ofN j)])) u := stOf h.pc (cvk_holds h.regs h.j24)
   have rvz : (writes u.mem []).read64 (ofN a.ctx + 0x28) = ofN (ctxZero m a.ctx) := zero_rd ent adm h.mem.chg
-  have B : RQ Tr e.base u (Q b e m a) 0x152c [] (viewX e m a j) 0x1530 [] (viewX e m a j)
-      [.fetch (e.base + ofN 0x152c) 4] 1 :=
+  have B : RQ Tr e.base u (Q b e m a) 0x51c [] (viewX e m a j) 0x520 [] (viewX e m a j)
+      [.fetch (e.base + ofN 0x51c) 4] 1 :=
     q1 hf (brF (c := .eq) (vx := Alu.eval .srl (ofN (mm m a)) (ofN j) &&& 0x1) (vy := 0) at_11c (by imgS) (by decide)
       rfl rfl (by rw [bitv hmm (by omega), tk_eq0 (bit_lt _ j)]; exact decide_eq_false (by omega)))
   have C := ((((B.trans (q1 hf (slliR at_120 (by imgS) (by decide) rfl (by decide) rfl))).trans
@@ -107,13 +107,13 @@ theorem closeAT (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (hl
     (q1 hf (liR at_132 (by imgS) (by decide) rfl (by decide)))).trans
     (q2 hf (store at_134 (by imgS) (by decide) rfl rfl (loc_al spA big 0x8 (by decide) (by decide))
       (loc_perm adm (by omega) h.mem.auth 0x8 (by decide)).2) (loc_q adm (by omega) 0x8 (by decide)).2)).trans
-    (q1 hf (jumpR at_136 (by imgS) (by decide) (T := 0x154a) (by decide)))).trans
+    (q1 hf (jumpR at_136 (by imgS) (by decide) (T := 0x53a) (by decide)))).trans
     (q1 hf (mvR at_13a (by imgS) (by decide) rfl (by decide) rfl))).trans
     (q1 hf (mvR at_13c (by imgS) (by decide) rfl (by decide) rfl))
-  have R := R1.trans (RQ.weaken C2 (by unfold viewA cv; wkr) : RQ Tr e.base u (Q b e m a) 0x152c [] (viewX e m a j)
-    0x154e ([] ++ [(sp1 e + 0x8, 0x1)]) (viewA e m a j) _ _)
+  have R := R1.trans (RQ.weaken C2 (by unfold viewA cv; wkr) : RQ Tr e.base u (Q b e m a) 0x51c [] (viewX e m a j)
+    0x53e ([] ++ [(sp1 e + 0x8, 0x1)]) (viewA e m a j) _ _)
   obtain ⟨s, g1, st⟩ := R.1 (placed_of_chg adm h.mem.auth h.mem.chg) u st0
-  have st' : St Tr e.base u 0x154e [(sp1 e + 0x8, 0x1)] (regsOf (cv e m a ++ [(24, ofN j), (10, ofN a.ctx),
+  have st' : St Tr e.base u 0x53e [(sp1 e + 0x8, 0x1)] (regsOf (cv e m a ++ [(24, ofN j), (10, ofN a.ctx),
       (11, ofN (a.work + 8) + ofN j <<< (5 : BitVec 6).toNat),
       (12, ofN (ctxZero m a.ctx) + ofN j <<< (5 : BitVec 6).toNat), (13, ofN (hN m a))])) s := st
   have hsm : s.mem = writes u.mem [(sp1 e + 0x8, 0x1)] := st'.mem
@@ -127,7 +127,7 @@ theorem closeAT (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (hl
     zero_root ent ⟨l0agree ent adm Ms.chg⟩ j (by omega)
   have hF : rootAt (fun q => s.mem.read8 q) (fr a j) = F1 j := by
     rw [← h.front, Fm_at hjd, hsm]; exact rootKeepS ent adm hW (fr_in ent hjd).1 (fr_in ent hjd).2
-  obtain ⟨out, ec, trace, heb, hsp, admc, hE, hsha, hrun, g3, P⟩ := closeCallT ent adm hb hlt (F1 := F1) (c0 := c0) (N := 0x154e) (p := true) st'.pc at_13e
+  obtain ⟨out, ec, trace, heb, hsp, admc, hE, hsha, hrun, g3, P⟩ := closeCallT ent adm hb hlt (F1 := F1) (c0 := c0) (N := 0x53e) (p := true) st'.pc at_13e
     (by imgS) (by decide) (by decide) (Regs9.ofSt st' rfl rfl h.regs) Ms (st'.known 24 _ rfl) hj
     (by rw [hsm]; exact Ssz.RISCV64.Mem.writes_read64_at u.mem [] [] _ _ (fun w hw => absurd hw List.not_mem_nil))
     (by rw [hsm, Fm_keepS ent adm hW]; exact h.front) (left := fr a j) (right := ctxZero m a.ctx + 32 * j)
@@ -162,9 +162,9 @@ theorem closeBT (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (hl
   have d64 := depth_le64 ent
   have hmm := mm_lt ent
   obtain ⟨A1, R1⟩ := closeTest (b := b) (u := u) ent hj
-  have st0 : St Tr e.base u 0x1520 [] (regsOf (cv e m a ++ [(24, ofN j)])) u := stOf h.pc (cvk_holds h.regs h.j24)
-  have B : RQ Tr e.base u (Q b e m a) 0x152c [] (viewX e m a j) 0x1530 [] (viewX e m a j)
-      [.fetch (e.base + ofN 0x152c) 4] 1 :=
+  have st0 : St Tr e.base u 0x510 [] (regsOf (cv e m a ++ [(24, ofN j)])) u := stOf h.pc (cvk_holds h.regs h.j24)
+  have B : RQ Tr e.base u (Q b e m a) 0x51c [] (viewX e m a j) 0x520 [] (viewX e m a j)
+      [.fetch (e.base + ofN 0x51c) 4] 1 :=
     q1 hf (brF (c := .eq) (vx := Alu.eval .srl (ofN (mm m a)) (ofN j) &&& 0x1) (vy := 0) at_11c (by imgS) (by decide)
       rfl rfl (by rw [bitv hmm (by omega), tk_eq0 (bit_lt _ j)]; exact decide_eq_false (by omega)))
   have C := ((((((B.trans (q1 hf (slliR at_120 (by imgS) (by decide) rfl (by decide) rfl))).trans
@@ -172,18 +172,18 @@ theorem closeBT (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (hl
     (q2 hf (load at_128 (by imgS) (by decide) rfl (by decide) rfl (loc_al spA big 0x8 (by decide) (by decide))
       (loc_perm adm (by omega) h.mem.auth 0x8 (by decide)).1 h.pslot) (loc_q adm (by omega) 0x8 (by decide)).1)).trans
     (q1 hf (brT (c := .ne) (vx := pw true) (vy := 0) at_12a (by imgS) (by decide) rfl rfl (by decide)
-      (T := 0x1548) (by decide)))).trans
+      (T := 0x538) (by decide)))).trans
     (q1 hf (mvR at_138 (by imgS) (by decide) rfl (by decide) rfl))).trans
     (q1 hf (mvR at_13a (by imgS) (by decide) rfl (by decide) rfl))).trans
     (q1 hf (mvR at_13c (by imgS) (by decide) rfl (by decide) rfl))
-  have R := R1.trans (RQ.weaken C (by unfold viewB2 cv; wkr) : RQ Tr e.base u (Q b e m a) 0x152c [] (viewX e m a j)
-    0x154e [] (viewB2 e m a j) _ _)
+  have R := R1.trans (RQ.weaken C (by unfold viewB2 cv; wkr) : RQ Tr e.base u (Q b e m a) 0x51c [] (viewX e m a j)
+    0x53e [] (viewB2 e m a j) _ _)
   obtain ⟨s, g1, st⟩ := R.1 (placed_of_chg adm h.mem.auth h.mem.chg) u st0
-  have st' : St Tr e.base u 0x154e [] (regsOf (cv e m a ++ [(24, ofN j), (10, ofN a.ctx),
+  have st' : St Tr e.base u 0x53e [] (regsOf (cv e m a ++ [(24, ofN j), (10, ofN a.ctx),
       (11, ofN (a.work + 8) + ofN j <<< (5 : BitVec 6).toNat), (12, ofN (hN m a)), (13, ofN (hN m a))])) s := st
   have hsm : s.mem = u.mem := st'.mem
   have hjd : j ≤ dp m a := by omega
-  obtain ⟨out, ec, trace, heb, hsp, admc, hE, hsha, hrun, g3, P⟩ := closeCallT ent adm hb hlt (F1 := F1) (c0 := c0) (N := 0x154e)
+  obtain ⟨out, ec, trace, heb, hsp, admc, hE, hsha, hrun, g3, P⟩ := closeCallT ent adm hb hlt (F1 := F1) (c0 := c0) (N := 0x53e)
     (p := true) st'.pc at_13e (by imgS) (by decide) (by decide) (Regs9.ofSt st' rfl rfl h.regs) (by rw [hsm]; exact h.mem)
     (st'.known 24 _ rfl) hj (by rw [hsm]; exact h.pslot) (by rw [hsm]; exact h.front) (left := fr a j)
     (right := hN m a) (Or.inl ⟨j, hjd, rfl⟩) (Or.inr (Or.inl rfl)) (st'.known 10 _ rfl)
@@ -220,10 +220,10 @@ theorem closeCT (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (hl
   have c40 := ctx_rd ent (o := 40) (by omega)
   have e40 : (ofN a.ctx + 0x28 : Addr) = ofN (a.ctx + 40) := by rw [BitVec.ofNat_add]; rfl
   obtain ⟨A1, R1⟩ := closeTest (b := b) (u := u) ent hj
-  have st0 : St Tr e.base u 0x1520 [] (regsOf (cv e m a ++ [(24, ofN j)])) u := stOf h.pc (cvk_holds h.regs h.j24)
+  have st0 : St Tr e.base u 0x510 [] (regsOf (cv e m a ++ [(24, ofN j)])) u := stOf h.pc (cvk_holds h.regs h.j24)
   have rvz : (writes u.mem []).read64 (ofN a.ctx + 0x28) = ofN (ctxZero m a.ctx) := zero_rd ent adm h.mem.chg
-  have B : RQ Tr e.base u (Q b e m a) 0x152c [] (viewX e m a j) 0x1554 [] (viewX e m a j)
-      [.fetch (e.base + ofN 0x152c) 4] 1 :=
+  have B : RQ Tr e.base u (Q b e m a) 0x51c [] (viewX e m a j) 0x544 [] (viewX e m a j)
+      [.fetch (e.base + ofN 0x51c) 4] 1 :=
     q1 hf (brT (c := .eq) (vx := Alu.eval .srl (ofN (mm m a)) (ofN j) &&& 0x1) (vy := 0) at_11c (by imgS) (by decide)
       rfl rfl (by rw [bitv hmm (by omega), tk_eq0 (bit_lt _ j)]; exact decide_eq_true hbit) (by decide))
   have C := ((((((B.trans
@@ -238,17 +238,17 @@ theorem closeCT (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (hl
     (q1 hf (slliR at_150 (by imgS) (by decide) rfl (by decide) rfl))).trans
     (q1 hf (addR at_154 (by imgS) (by decide) rfl (by decide) rfl rfl))
   have C2 := C.trans (q1 hf (mvR at_156 (by imgS) (by decide) rfl (by decide) rfl))
-  have R := R1.trans (RQ.weaken C2 (by unfold viewC2 cv; wkr) : RQ Tr e.base u (Q b e m a) 0x152c [] (viewX e m a j)
-    0x1568 [] (viewC2 e m a j) _ _)
+  have R := R1.trans (RQ.weaken C2 (by unfold viewC2 cv; wkr) : RQ Tr e.base u (Q b e m a) 0x51c [] (viewX e m a j)
+    0x558 [] (viewC2 e m a j) _ _)
   obtain ⟨s, g1, st⟩ := R.1 (placed_of_chg adm h.mem.auth h.mem.chg) u st0
-  have st' : St Tr e.base u 0x1568 [] (regsOf (cv e m a ++ [(24, ofN j), (10, ofN a.ctx), (11, ofN (hN m a)),
+  have st' : St Tr e.base u 0x558 [] (regsOf (cv e m a ++ [(24, ofN j), (10, ofN a.ctx), (11, ofN (hN m a)),
       (12, ofN (ctxZero m a.ctx) + ofN j <<< (5 : BitVec 6).toNat), (13, ofN (hN m a))])) s := st
   have hsm : s.mem = u.mem := st'.mem
   have hjd : j ≤ dp m a := by omega
   have Ms : MemOk b e m a s.mem := by rw [hsm]; exact h.mem
   have hZ : rootAt (fun q => s.mem.read8 q) (ctxZero m a.ctx + 32 * j) = EthLib.Serialization.Ssz.zeroSubtree j :=
     zero_root ent ⟨l0agree ent adm Ms.chg⟩ j (by omega)
-  obtain ⟨out, ec, trace, heb, hsp, admc, hE, hsha, hrun, g3, P⟩ := closeCallT ent adm hb hlt (F1 := F1) (c0 := c0) (N := 0x1568)
+  obtain ⟨out, ec, trace, heb, hsp, admc, hE, hsha, hrun, g3, P⟩ := closeCallT ent adm hb hlt (F1 := F1) (c0 := c0) (N := 0x558)
     (p := true) st'.pc at_158 (by imgS) (by decide) (by decide) (Regs9.ofSt st' rfl rfl h.regs) Ms
     (st'.known 24 _ rfl) hj (by rw [hsm]; exact h.pslot) (by rw [hsm]; exact h.front) (left := hN m a)
     (right := ctxZero m a.ctx + 32 * j) (Or.inr (Or.inl rfl)) (Or.inr (Or.inr ⟨j, by omega, rfl⟩))

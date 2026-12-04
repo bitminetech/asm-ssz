@@ -4,7 +4,7 @@ import SszProofs.ARM64.ssz_hash_tree_root.CallSetup3
 import SszProofs.ARM64.ssz_level_leaf.ChildB
 
 /-!
-`ssz_hash_tree_root` at the BL to `ssz_level_root` (6652): the call memory `m2` meets
+`ssz_hash_tree_root` at the BL to `ssz_level_root` (1948): the call memory `m2` meets
 `HashTreeRootCall.Setup` (`setup_r`), holds the caller's `Level` at scratch + 160
 (`hlev_r`), the work's size field (`hwork_r`), and the zero table at a multiple of 8
 (`zero8_r`, from the load address).
@@ -86,7 +86,7 @@ theorem agree_r : AgreeOn (fun p => readable m a p ∨
     exact keep2 he A big R (notStack A (Or.inr hw)) (by unfold Ssz.Layout.Within at *; omega)
   · rw [show HashTreeRootCall.ctxOf a = a.scratch + 96 from rfl, ctxZero_b he A big] at hp
     have pl := A.placed.1
-    have tb : textBytes = 10416 := rfl
+    have tb : textBytes = 10480 := rfl
     have him : image e p := Or.inl (by unfold Ssz.Layout.Within at *; rw [tb]; omega)
     have ap := zero_apart he A big hf (by omega) fun p hp => (Or.inr hp : writable m a p)
     exact keep2 he A big R (fun hs => (A.stackApart p hs).1 him)

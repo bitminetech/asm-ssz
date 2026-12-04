@@ -75,8 +75,9 @@ theorem overflow_serialize (limit : Nat) (data : ByteArray) (fits : data.size â‰
   simp only [h1, h2, if_true, if_false]
   rfl
 
-/-- That refusal has no asm-ssz status. The serialize contracts exclude such values by
-their entry condition (`EncodingFits`). -/
+/-- That refusal has no asm-ssz status. The serialize contracts take the v0.1.0 encoder
+`V010Encode.serialize` as their reference, which encodes such a value or refuses it with
+`RANGE`; `V010EncodeAgree` relates the two for encodings shorter than 2^32 bytes. -/
 theorem overflow_no_code (n : Nat) : Status.statusOfErr (.offsetOverflow n) = none := by
   simp [Status.statusOfErr]
 

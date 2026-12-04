@@ -51,10 +51,10 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-theorem entrySt : St C.e.base C.e.cpu.mem 0x500 (viewIn C) (fun mem => mem = C.e.cpu.mem) C.e.cpu :=
+theorem entrySt : St C.e.base C.e.cpu.mem 0x1180 (viewIn C) (fun mem => mem = C.e.cpu.mem) C.e.cpu :=
   ⟨g.pc0, Ssz.RISCV64.Bytes.Auth.refl _, g.viewIn, rfl⟩
 
-theorem headC : RunC C 0x500 (viewIn C) (fun mem => mem = C.e.cpu.mem) 0x542 (view0 C)
+theorem headC : RunC C 0x1180 (viewIn C) (fun mem => mem = C.e.cpu.mem) 0x11c2 (view0 C)
     (fun mem => Frm C mem ∧ Cur C (st0 C) mem) 26 :=
   (enterC g).trans (setupC g)
 
@@ -84,7 +84,7 @@ theorem Good.sizeOk (hA : AlignW) (hR : NestedRoom) {st : DState} (h : inner C =
 
 /-- The end of a run that reaches LEAVE: `EqualAt`'s part for this entry. -/
 theorem done_of_run {c k : Nat} {M : Memory → Prop}
-    (R : RunC C 0x500 (viewIn C) (fun mem => mem = C.e.cpu.mem) 0xc7a (viewEnd C c) M k)
+    (R : RunC C 0x1180 (viewIn C) (fun mem => mem = C.e.cpu.mem) 0x190a (viewEnd C c) M k)
     (hk : k + 13 ≤ stepBound C.m C.a) (hF : ∀ mem, M mem → Frm C mem)
     (hres : ∀ mem, M mem → result C.m C.a (ofN c).toNat (fun p => mem.read8 p))
     (hrb : ∀ mem, M mem → (ofN c).toNat ≠ 0 → ∀ p, state C.m C.a p → mem.read8 p = C.m p) :
@@ -100,7 +100,7 @@ theorem done_of_run {c k : Nat} {M : Memory → Prop}
   have F := hF _ stu.mem
   obtain ⟨t, A2, d, q2, tpc, t2, tcs, t10, tm⟩ := leaveDone g stu.auth stu.pc u2 F.saved u8 u27
   have D := sg.done d
-  refine equalAt_of_done g.adm D ?_ (by omega) ?_ ?_ ?_ ?_ g.hb ⟨tpc, t2, tcs⟩
+  refine equalAt_of_done g.adm D ?_ (by omega) ?_ ?_ ?_ ?_ g.hBt ⟨tpc, t2, tcs⟩
   · intro x hx
     rcases List.mem_append.mp hx with h | h
     · exact hq x h
@@ -157,8 +157,10 @@ end
 
 /-- **The step of the recursion from the body**, with the two hypotheses of the size store. -/
 theorem step_of_body (hA : AlignW) (hR : NestedRoom) (hb : ∀ C, Good C → Body C (bodyBudget C)) : DecStep := by
-  intro B m a he hB hbd ih e adm
-  have g : Good ⟨B, m, a, e⟩ := ⟨he, adm, hB, hbd, ih⟩
+  intro B m a he hBe ih e adm
+  have hB : frameBytes * rank m a ≤ B := Nat.le_of_eq hBe.symm
+  have hbd : B ≤ bound := by rw [hBe]; exact rank_fits he
+  have g : Good ⟨B, m, a, e⟩ := ⟨he, adm, hB, hbd, Nat.le_of_eq hBe, ih⟩
   rcases hi : inner ⟨B, m, a, e⟩ with c | st
   · have h := equalAt_err g (hb _ g) hi
     dsimp only at h

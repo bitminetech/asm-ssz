@@ -31,15 +31,15 @@ theorem frame_byte (he : LevelRoot.entry m a) (A : Adm e m a) {k : Nat} (hk : k 
   unfold Within; simp
 
 theorem head (he : LevelRoot.entry m a) (A : Adm e m a) :
-    ∃ u, Seg e.base e.sha ret e.state u (enterTrace e.base 5760 e.state.sp 144 ++ preTr e.base e.state) ∧
+    ∃ u, Seg e.base e.sha ret e.state u (enterTrace e.base 1056 e.state.sp 144 ++ preTr e.base e.state) ∧
       Ctx e.base e.sha (s0 e.state) F18 (Wr e.state (fun _ => False) 0) u ∧ PreOut e.base e.state u := by
   have r := room he A
-  have ready : EnterReady e.base e.sha 5760 144 e.state :=
+  have ready : EnterReady e.base e.sha 1056 144 e.state :=
     ⟨A.linked, A.running, A.pc, A.spAligned, by decide, by decide, r.1,
       fun k hk => (A.stackPerm _ (frame_byte he A (by omega))).2⟩
   obtain ⟨_, l7, st7⟩ := enter_run enter_code ready
   obtain ⟨_, pc7, _⟩ := enter_regs e.state 144
-  have pc0 : (s0 e.state).pc = e.base + BitVec.ofNat 64 5788 := by
+  have pc0 : (s0 e.state).pc = e.base + BitVec.ofNat 64 1084 := by
     rw [pc7, A.pc]; simp only [pc_next]
   have c0 : Ctx e.base e.sha (s0 e.state) F18 (Wr e.state (fun _ => False) 0) (s0 e.state) := Ctx.start l7 st7
   have w96 : ∀ i, i < 16 → (s0 e.state).mem.canWrite (S0 e.state + 96#64 + BitVec.ofNat 64 i) 1 = true := by

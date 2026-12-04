@@ -31,7 +31,7 @@ theorem minus_one {c : Nat} (h0 : c ≠ 0) (h : c < 2 ^ 64) :
 
 theorem pos_pre {P : Pub} (hg : Good P) (k : Nat) (st : GState) (hi : st.node < P.D.nodesCount)
     (hs : stepAt P k ≠ stepLength) :
-    RunB P 0x172e (viewK P k st) 0x1774 (viewD P k st) (4 * 64 + 9) := by
+    RunB P 0x71e (viewK P k st) 0x764 (viewD P k st) (4 * 64 + 9) := by
   have cl : chunksOf P st < 2 ^ 64 := u64_lt _ _
   have pre := RunB.of (P := P) (c := 4) (((addiR (R := viewK P k st) at_5e (by img) (by decide) rfl (by decide) rfl).trans
     (brT (vx := BitVec.ofNat 64 (stepAt P k)) (vy := BitVec.ofNat 64 stepLength) at_60 (by img) (by decide) rfl
@@ -41,9 +41,9 @@ theorem pos_pre {P : Pub} (hg : Good P) (k : Nat) (st : GState) (hi : st.node < 
       (node_load hg hi _ (fun n => n.chunks) (by decide) (by decide) (fld_chunks P st.node))) |>.trans
     (addiR at_90 (by img) (by decide) rfl (by decide) rfl)) (le_refl _)
   by_cases c0 : chunksOf P st = 0
-  · have h := pre.trans (RunB.of (c := 1) (brT (T := 0x1774) (vx := BitVec.ofNat 64 (chunksOf P st)) (vy := 0) at_92 (by img) (by decide)
+  · have h := pre.trans (RunB.of (c := 1) (brT (T := 0x764) (vx := BitVec.ofNat 64 (chunksOf P st)) (vy := 0) at_92 (by img) (by decide)
       rfl rfl (by rw [c0]; rfl) (by decide)) (le_refl _))
-    have w : RunB P 0x172e (viewK P k st) 0x1774 (viewD P k st) 5 := by
+    have w : RunB P 0x71e (viewK P k st) 0x764 (viewD P k st) 5 := by
       refine h.weaken ?_
       unfold viewD vw
       apply Ssz.RISCV64.GG.regsOf_weaken
@@ -73,7 +73,7 @@ def viewP (P : Pub) (k : Nat) (st : GState) : Regs :=
 
 theorem pos_seg {P : Pub} (hg : Good P) (k : Nat) (st : GState) (hi : st.node < P.D.nodesCount)
     (hs : stepAt P k ≠ stepLength) :
-    RunB P 0x172e (viewK P k st) 0x177c (viewP P k st) (4 * 64 + 12) :=
+    RunB P 0x71e (viewK P k st) 0x76c (viewP P k st) (4 * 64 + 12) :=
   (pos_pre hg k st hi hs).trans (RunB.of (c := 3) (Run.weaken (((mvR at_a4 (by img) (by decide) rfl (by decide) rfl).trans
     (load at_a6 (by img) (by decide) rfl (by decide) rfl
       (node_load hg hi _ (fun n => n.length) (by decide) (by decide) (fld_length P st.node)))).trans

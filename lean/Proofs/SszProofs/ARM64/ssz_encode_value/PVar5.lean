@@ -21,7 +21,7 @@ set_option maxHeartbeats 4000000
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
-theorem var_all (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {E c v : Nat}
+theorem var_all (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) {E c v : Nat}
     (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .elems E c v)
     (hs : (nodeRec (D m a) E).sszSize = 0) (hc64 : c < 2 ^ 64)
     {u : State} {evs : List Event} (inv0 : VInv e m a E c v 0 u evs) :
@@ -31,7 +31,7 @@ theorem var_all (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {E c v : Nat}
     obtain ⟨u', evs', i'⟩ := var_all he A ih hb hs hc64 inv0 n (by omega)
     exact var_step he A ih hb hs hc64 i' (by omega)
 
-theorem var_jv (he : entry m a) (A : Adm e m a) (ih : IHyp m a) : JVar e m a := by
+theorem var_jv (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) : JVar e m a := by
   intro E c v u evs h pc x25 x26 x27 hb hs hc64 hm hlen
   have ho := out_fits he
   have htab := table_le he hb hs
@@ -40,15 +40,15 @@ theorem var_jv (he : entry m a) (A : Adm e m a) (ih : IHyp m a) : JVar e m a := 
   obtain ⟨u1, s1, c1, pc1, m1, x28, x24, r1⟩ := var_head (ret := ret e) (A := Oc m a) h.ctx pc rfl rfl rfl h.x21 (curS he A)
     (by rw [hm]; exact out_T0 he A)
   have l := low0' he A
-  have g1 : GoodE e m a [aev e.base 792 (T0 e).sp false (Kc a + 0#64), pev e.base 796 (T0 e).sp,
-      aev e.base 800 (T0 e).sp true (Kc a + 0#64), pev e.base 804 (T0 e).sp] := by
+  have g1 : GoodE e m a [aev e.base 4452 (T0 e).sp false (Kc a + 0#64), pev e.base 4456 (T0 e).sp,
+      aev e.base 4460 (T0 e).sp true (Kc a + 0#64), pev e.base 4464 (T0 e).sp] := by
     apply good_of_own
     simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
     exact ⟨ok_rd l fun p h => Or.inr (cur_w he p h), ok_pev l, ok_wr l (cur_w he), ok_pev l⟩
   have h1 := h.ext s1 c1 g1 (fun j hj => r1 j (by rcases hj with rfl | rfl | rfl <;> decide)
     (by rcases hj with rfl | rfl | rfl <;> decide) (by rcases hj with rfl | rfl | rfl <;> decide))
-  have inv0 : VInv e m a E c v 0 u1 (evs ++ [aev e.base 792 (T0 e).sp false (Kc a + 0#64), pev e.base 796 (T0 e).sp,
-      aev e.base 800 (T0 e).sp true (Kc a + 0#64), pev e.base 804 (T0 e).sp]) := by
+  have inv0 : VInv e m a E c v 0 u1 (evs ++ [aev e.base 4452 (T0 e).sp false (Kc a + 0#64), pev e.base 4456 (T0 e).sp,
+      aev e.base 4460 (T0 e).sp true (Kc a + 0#64), pev e.base 4464 (T0 e).sp]) := by
     refine ⟨h1, pc1, x24, by rw [r1 _ (by decide) (by decide) (by decide), x25],
       by rw [r1 _ (by decide) (by decide) (by decide), x26], by rw [r1 _ (by decide) (by decide) (by decide), x27]; rfl,
       x28, ?_, fun _ i hi hh => absurd ⟨Nat.zero_le _, by rw [hsz0] at hi; omega⟩ hh, ?_, Nat.zero_le _⟩
@@ -66,7 +66,7 @@ theorem var_jv (he : entry m a) (A : Adm e m a) (ih : IHyp m a) : JVar e m a := 
   obtain ⟨u3, s3, c3, t3⟩ := var_test (ret := ret e) inv.at_.ctx inv.pc
   rw [inv.x26, inv.x24, if_pos (Nat.le_refl _)] at t3
   have hw := wb_var hb hs
-  have g3 : GoodE e m a [pev e.base 808 (T0 e).sp, pev e.base 812 (T0 e).sp] := by
+  have g3 : GoodE e m a [pev e.base 4468 (T0 e).sp, pev e.base 4472 (T0 e).sp] := by
     apply good_of_own
     simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
     exact ⟨ok_pev l, ok_pev l⟩

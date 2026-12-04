@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_subtree_root.Zero
 
 /-! `ssz_subtree_root`: the frontier and `h` that memory holds (`Fm`, `Hm`), the leaf function,
-and the state at the head of the leaf loop (`AtL`, offset 0x14b0). -/
+and the state at the head of the leaf loop (`AtL`, offset 0x4a0). -/
 
 namespace Ssz.RISCV64.ssz_subtree_root
 
@@ -26,7 +26,7 @@ def Hm (m : Bytes) (a : Args) (M : Memory) : ByteArray := rootAt (fun p => M.rea
 
 /-- The state at the head of the leaf loop (label 20), `k` leaves done. -/
 structure AtL (b : Nat) (e : Env) (m : Bytes) (a : Args) (r0 : Frontier × ByteArray) (k : Nat) (u : CPU) : Prop where
-  pc : u.pc = e.base + ofN 0x14b0
+  pc : u.pc = e.base + ofN 0x4a0
   regs : Regs9 e m a u
   k24 : u.reg 24 = ofN k
   mem : MemOk b e m a u.mem

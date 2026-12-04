@@ -46,17 +46,17 @@ theorem rdokR (A : Adm e m a) {N : Nat} (hN : N + 8 ≤ 2 ^ 64) (h : ∀ p, Ssz.
   rdok0 A hN h fun p hp => notW0 A (h p hp)
 
 theorem head_all (he : entry m a) (A : Adm e m a) :
-    ∃ u, Seg e.base e.sha ret e.state u (enterTrace e.base 7200 e.state.sp 192 ++ headTr e.base e.state) ∧
+    ∃ u, Seg e.base e.sha ret e.state u (enterTrace e.base 2496 e.state.sp 192 ++ headTr e.base e.state) ∧
       Ctx e.base e.sha (s0 e.state) F18 (W0 e) u ∧ HeadOut e.base e.state u := by
   have r := room A
   have df := dfacts he
   have gf := gix_fit he
-  have ready : EnterReady e.base e.sha 7200 192 e.state :=
+  have ready : EnterReady e.base e.sha 2496 192 e.state :=
     ⟨A.linked, A.running, A.pc, A.spAligned, by decide, by decide, r.1,
       fun k hk => (A.stackPerm _ (frame_byte A (by omega))).2⟩
   obtain ⟨_, l7, st7⟩ := enter_run enter_code ready
   obtain ⟨_, pc7, _⟩ := enter_regs e.state 192
-  have pc0 : (s0 e.state).pc = e.base + BitVec.ofNat 64 7228 := by
+  have pc0 : (s0 e.state).pc = e.base + BitVec.ofNat 64 2524 := by
     rw [pc7, A.pc]; simp only [pc_next]
   have c0 : Ctx e.base e.sha (s0 e.state) F18 (W0 e) (s0 e.state) := Ctx.start l7 st7
   have okG : RdOk (s0 e.state) (W0 e) (rG e.state + 0#64) := by
@@ -74,7 +74,7 @@ theorem head_all (he : entry m a) (A : Adm e m a) :
 /-- The entry, the head and the checks. -/
 theorem pre_all (he : entry m a) (A : Adm e m a) :
     ∃ u v L, Seg e.base e.sha ret e.state v
-        ((enterTrace e.base 7200 e.state.sp 192 ++ headTr e.base e.state) ++ L) ∧
+        ((enterTrace e.base 2496 e.state.sp 192 ++ headTr e.base e.state) ++ L) ∧
       Ctx e.base e.sha (s0 e.state) F18 (W0 e) v ∧ HeadOut e.base e.state u ∧ v.mem = m0 e.state ∧
       (∀ j : BitVec 5, j ≠ 9#5 → j ≠ 10#5 → v.readReg64 (.gpr j) = u.readReg64 (.gpr j)) ∧
       L.length ≤ 7 ∧ (∀ ev ∈ L, ChkEv e.base e.state ev) ∧ ChkEnd e.base e.state v := by

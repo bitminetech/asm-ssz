@@ -23,7 +23,7 @@ variable {b : Nat} {e : Env} {m : Bytes} {a : Args}
 
 /-- After the first call, a readable byte that the callee may not write is as at entry. -/
 theorem keep1 (adm : Adm b e m a) (hb : 144 + 576 ≤ b) {s out : CPU}
-    (st : St Tr e.base e.cpu 0x13c2 (W1 e.cpu (L m a).depth) (viewJ a (sp1 e)) s)
+    (st : St Tr e.base e.cpu 0x3b2 (W1 e.cpu (L m a).depth) (viewJ a (sp1 e)) s)
     (P : Post Ssz.Contract.SubtreeRoot.spec b e (writable m a) m 144 (b - 144) (mcOf s) (subArgs e a) s out)
     {p : Address} (hrd : readable m a p) (hnw : ¬Ssz.Contract.SubtreeRoot.writable (mcOf s) (subArgs e a) p) :
     out.mem.read8 p = m p :=

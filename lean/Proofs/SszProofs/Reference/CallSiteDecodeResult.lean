@@ -59,7 +59,7 @@ theorem child_result (he : DecodeValue.entry m a) (hs : ChildSetup m m' a sl t s
   obtain ⟨hx, _⟩ := id he
   obtain ⟨_, _, _, _, _, _, _, hwr⟩ := child_nums (j := j) (room := room) hx hs
   obtain ⟨hN, hE, _⟩ : MerkleSeq.AllValid (DecodeValue.D m a) ∧ (DecodeValue.D m a).NoEmptyVector ∧ True := by
-    obtain ⟨_, hN, hE, _⟩ := callOk_of_entry m a he []
+    obtain ⟨_, hN, hE⟩ := callOk_of_entry m a he []
     exact ⟨hN, hE, trivial⟩
   have href := child_reference (j := j) (room := room) he hs hco.1.2.1 hco.1.1.2.2.2.1
   obtain ⟨re, ro⟩ := DecodeRef.ref_walk (m := m) hN hE hx.1 rfl hco

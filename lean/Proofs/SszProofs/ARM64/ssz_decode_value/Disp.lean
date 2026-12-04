@@ -39,6 +39,24 @@ theorem hi_iff' (a b : BitVec 64) : ConditionHolds .HI (subFlags a b) = decide (
     · simp [h, h2]; omega
     · simp [h, h2]; omega
 
+theorem cc_iff' (a b : BitVec 64) : ConditionHolds .CC (subFlags a b) = decide (a.toNat < b.toNat) := by
+  simp only [ConditionHolds, flags_c]
+  by_cases h : b.toNat ≤ a.toNat
+  · rw [decide_eq_true h, decide_eq_false (by omega)]; rfl
+  · rw [decide_eq_false h, decide_eq_true (by omega)]; rfl
+
+theorem cs_iff' (a b : BitVec 64) : ConditionHolds .CS (subFlags a b) = decide (b.toNat ≤ a.toNat) := by
+  simp only [ConditionHolds, flags_c]
+
+/-- `a - b` as a BitVec subtraction is the natural subtraction when `b ≤ a < 2^64`. -/
+theorem ofNat_sub64 {a b : Nat} (hb : b ≤ a) (ha : a < 2 ^ 64) :
+    BitVec.ofNat 64 a - BitVec.ofNat 64 b = BitVec.ofNat 64 (a - b) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_sub, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
+    Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt (show b < 2 ^ 64 by omega),
+    Nat.mod_eq_of_lt (show a - b < 2 ^ 64 by omega)]
+  omega
+
 theorem ofNat_eq_iff {k n : Nat} (hk : k < 2 ^ 64) (hn : n < 2 ^ 64) :
     BitVec.ofNat 64 k = BitVec.ofNat 64 n ↔ k = n := by
   constructor

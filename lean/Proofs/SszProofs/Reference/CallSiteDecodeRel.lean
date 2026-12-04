@@ -459,10 +459,10 @@ theorem call_ok {pos0 : Nat} (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector)
   extract (P := CallOk D e pos0 F) (fun c hc => step_congr hN hE F i s scope st hp c hc) h
 
 /-- Measure mode: every child call meets `MOk` at fuel `F`. -/
-theorem call_mok {pos0 : Nat} (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hV : DecodeEntry2.VfB D)
+theorem call_mok {pos0 : Nat} (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector)
     (hp : DecodeEntry2.MOk D e pos0 (F + 1) i s scope st) {j : Nat} {t : SlotRef} {sc : Nat} {st' : DState}
     (h : DecCall D m e F i s scope st j t sc st') : DecodeEntry2.MOk D e pos0 F j t sc st' :=
-  extract (P := DecodeEntry2.MOk D e pos0 F) (fun c hc => DecodeEntry2.mstep hN hE hV F i s scope st hp c hc) h
+  extract (P := DecodeEntry2.MOk D e pos0 F) (fun c hc => DecodeEntry2.mstep hN hE F i s scope st hp c hc) h
 
 /-- Write mode: when the step with `aChild` (calls outside `AccOk` sent to any oracle) is the
 step (`write_inside`, or `aWalk_eq` one level up), every child call meets `AccOk`. -/

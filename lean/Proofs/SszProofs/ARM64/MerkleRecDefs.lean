@@ -39,9 +39,9 @@ def rootSpec : Spec LevelRoot.Args := withStack LevelRoot.spec (fun m a => rootS
 def subSpec : Spec SubtreeRoot.Args := withStack SubtreeRoot.spec (fun m a => subStack .arm64 (subLv m a)) names
 def leafSpec : Spec LevelLeaf.Args := withStack LevelLeaf.spec (fun m a => leafStack .arm64 (leafLv m a)) names
 
-def rootM : Machine LevelRoot.Args := machine rootSpec 5760 rootArgs
-def subM : Machine SubtreeRoot.Args := machine subSpec 5920 subArgs
-def leafM : Machine LevelLeaf.Args := machine leafSpec 5536 leafArgs
+def rootM : Machine LevelRoot.Args := machine rootSpec 1056 rootArgs
+def subM : Machine SubtreeRoot.Args := machine subSpec 1216 subArgs
+def leafM : Machine LevelLeaf.Args := machine leafSpec 832 leafArgs
 
 /-- Step constants: own instructions of each function (generous), per leaf turn with up
 to 64 merges, and the two leaf callees' bounds (`ssz_hash_pair.stepBound` = 6293,

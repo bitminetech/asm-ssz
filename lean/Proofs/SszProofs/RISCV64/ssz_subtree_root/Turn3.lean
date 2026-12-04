@@ -43,13 +43,13 @@ theorem turnLeaf (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (h
   have spA := adm.spAligned
   have hf : ∀ ad k, Q b e m a (.fetch ad k) := fun ad k => Footprint.ok_fetch ad k
   obtain ⟨A1, R1⟩ := toLeafCall adm (by omega) hkm h.mem (mm_lt ent)
-  have st0 : St Tr e.base u 0x14b0 [] (regsOf (cv e m a ++ [(24, ofN k)])) u := stOf h.pc (cvk_holds h.regs h.k24)
+  have st0 : St Tr e.base u 0x4a0 [] (regsOf (cv e m a ++ [(24, ofN k)])) u := stOf h.pc (cvk_holds h.regs h.k24)
   obtain ⟨s, g1, st⟩ := R1.1 (placed_of_chg adm h.mem.auth h.mem.chg) u st0
   have Ms : MemOk b e m a s.mem := by
     have au := LocalCallL.Auth.trans h.mem.auth st.auth
     rw [st.mem] at au ⊢
     exact memOk_loc ent hlt adm (by omega) h.mem 0x0 (by decide) (by decide) (by decide) _ au
-  have st' : St Tr e.base u 0x14c4 [(sp1 e + 0x0, ofN (lo m a) + ofN k)]
+  have st' : St Tr e.base u 0x4b4 [(sp1 e + 0x0, ofN (lo m a) + ofN k)]
       (regsOf (cv e m a ++ [(24, ofN k), (10, ofN a.ctx), (11, ofN a.level), (12, sp1 e), (13, ofN (lw m a)),
         (14, ofN (hN m a))])) s := st
   have R9s := Regs9.ofSt st' rfl rfl h.regs
@@ -59,9 +59,9 @@ theorem turnLeaf (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (h
   obtain ⟨out, A2, n2, cs2, g2, qa2, hn2, hc2, P, hroot⟩ := leafCall ent adm (by omega) eqL st.pc R9s Ms hkm
     (st'.known 10 _ rfl) (st'.known 11 _ rfl) (st'.known 12 _ rfl) (st'.known 13 _ rfl) (st'.known 14 _ rfl) idx
   have k24 : out.reg 24 = ofN k := (P.saved 24 (by decide)).trans (st'.known 24 _ rfl)
-  have st1 : St Tr e.base out 0x14c8 [] (regsOf (cv e m a ++ [(24, ofN k)])) out :=
+  have st1 : St Tr e.base out 0x4b8 [] (regsOf (cv e m a ++ [(24, ofN k)])) out :=
     stOf (pc4 P.pc st.pc) (cvk_holds P.regs k24)
-  have B2 : RQ Tr e.base out (Q b e m a) 0x14c8 [] (regsOf (cv e m a ++ [(24, ofN k)])) 0x14ca
+  have B2 : RQ Tr e.base out (Q b e m a) 0x4b8 [] (regsOf (cv e m a ++ [(24, ofN k)])) 0x4ba
       [(sp1 e + 0x18, 0)] (regsOf (cv e m a ++ [(24, ofN k)])) _ 1 :=
     q2 hf (storeZ at_b8 (by imgS) (by decide) rfl (loc_al spA big 0x18 (by decide) (by decide))
       (loc_perm adm (by omega) P.mem.auth 0x18 (by decide)).2) (loc_q adm (by omega) 0x18 (by decide)).2
@@ -76,7 +76,7 @@ theorem turnLeaf (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (h
   have hHv : Hm m a v.mem = leafF m a (lo m a + k) := by
     rw [stv.mem, Hm_keepS ent adm (locW adm (by omega) 0x18 0 (by decide))]
     exact hroot
-  refine ⟨v, A1 ++ (A2 ++ [.fetch (e.base + ofN 0x14c8) 2, .write (sp1 e + 0x18) .double]), 8 + (n2 + 1), [] ++ (cs2 ++ []), ?_, ?_, by omega, ?_,
+  refine ⟨v, A1 ++ (A2 ++ [.fetch (e.base + ofN 0x4b8) 2, .write (sp1 e + 0x18) .double]), 8 + (n2 + 1), [] ++ (cs2 ++ []), ?_, ?_, by omega, ?_,
     ⟨stv.pc, Regs9.ofSt stv rfl rfl P.regs, stv.known 24 _ rfl, Mv, hkm, ?_, by rw [Nat.pow_zero, Nat.mod_one], hFv, by rw [hHv], ?_⟩⟩
   · exact (Seg.lift h.mem.auth g1).trans (g2.trans (Seg.lift P.mem.auth g3))
   · intro x hx

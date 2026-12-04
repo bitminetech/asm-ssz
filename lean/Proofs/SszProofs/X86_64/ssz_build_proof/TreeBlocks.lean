@@ -61,7 +61,7 @@ theorem cmpT_facts :
     (runBlock cmpT s).regs.get .rax = s.mem.readSize .q (s.regs.get .rsp + 0x48) ∧
     (∀ g, g ≠ .rax → (runBlock cmpT s).regs.get g = s.regs.get g) := by
   simp only [runBlock, cmpT, List.foldl]
-  simp only [movLoad_step, ssz_encode_value.cmpRM_step, live]
+  simp only [movLoad_step, MerkleSteps.cmpRM_step, live]
   refine ⟨trivial, by simp [rip_add], ?_, ?_, ?_, ?_, ?_⟩
   all_goals try simp (config := {decide := true}) [Regs.get_set_ne, df_sub]
   intro g n1
@@ -70,17 +70,17 @@ theorem cmpT_facts :
 theorem cmpT_access :
     accessList (observe s cmpT) = [⟨false, s.regs.get .rsp + 0x48, 8⟩, ⟨false, s.regs.get .rsp + 0x50, 8⟩] := by
   simp only [observe, cmpT, accessList, List.flatMap_cons, List.flatMap_nil]
-  simp (config := {decide := true}) [movLoad_step, ssz_encode_value.cmpRM_step, live,
+  simp (config := {decide := true}) [movLoad_step, MerkleSteps.cmpRM_step, live,
     accessOf, Crypto.X86_64.dataAccesses, Crypto.X86_64.operandAccess, extraAccesses, Ea.addr, Ea.offset,
     Size.bytes, Regs.get_set_ne]
 
 theorem cmpT_rsp : ∀ x ∈ observe s cmpT, x.1.regs.get .rsp = s.regs.get .rsp := by
   simp only [observe, cmpT]
-  simp (config := {decide := true}) [movLoad_step, ssz_encode_value.cmpRM_step, live, Regs.get_set_ne]
+  simp (config := {decide := true}) [movLoad_step, MerkleSteps.cmpRM_step, live, Regs.get_set_ne]
 
 theorem cmpT_straight (link : Link) (text : TextLoaded link s.mem) : Straight link cmpT s := by
   simp only [Straight, cmpT]
-  simp only [movLoad_step, ssz_encode_value.cmpRM_step, live]
+  simp only [movLoad_step, MerkleSteps.cmpRM_step, live]
   simp [text]
 
 theorem turnB_facts :
@@ -99,7 +99,7 @@ theorem turnB_facts :
   intro x1 M1 c1 d1 b1 q1
   simp only [runBlock, turnB, List.foldl]
   simp (config := {decide := true}) only [inc_step, movStore_step, movLoad_step, ssz_level_leaf.subRR_step,
-    movReg_step, ssz_get_generalized_index.shrCl_step, ssz_encode_value.andRId_step, leaS2_step, live]
+    movReg_step, ssz_get_generalized_index.shrCl_step, MerkleSteps.andRId_step, leaS2_step, live]
   refine ⟨trivial, by simp [rip_add], ?_, ?_, ?_, ?_, ?_⟩
   · simp (config := {decide := true}) [Regs.get_set_ne, ssz_get_generalized_index.clCount_eq, M1, q1, b1, d1, c1, x1]
   · simp only [df_inc, df_logic, df_sub]
@@ -115,14 +115,14 @@ theorem turnB_access :
       ⟨false, s.regs.get .rsp + 0x40, 8⟩, ⟨true, s.regs.get .rsp + 0x40, 8⟩] := by
   simp only [observe, turnB, accessList, List.flatMap_cons, List.flatMap_nil]
   simp (config := {decide := true}) [inc_step, movStore_step, movLoad_step, ssz_level_leaf.subRR_step,
-    movReg_step, ssz_get_generalized_index.shrCl_step, ssz_encode_value.andRId_step, leaS2_step, live,
+    movReg_step, ssz_get_generalized_index.shrCl_step, MerkleSteps.andRId_step, leaS2_step, live,
     accessOf, Crypto.X86_64.dataAccesses, Crypto.X86_64.operandAccess, extraAccesses, Ea.addr, Ea.offset,
     Size.bytes, Regs.get_set_ne]
 
 theorem turnB_rsp : ∀ x ∈ observe s turnB, x.1.regs.get .rsp = s.regs.get .rsp := by
   simp only [observe, turnB]
   simp (config := {decide := true}) [inc_step, movStore_step, movLoad_step, ssz_level_leaf.subRR_step,
-    movReg_step, ssz_get_generalized_index.shrCl_step, ssz_encode_value.andRId_step, leaS2_step, live,
+    movReg_step, ssz_get_generalized_index.shrCl_step, MerkleSteps.andRId_step, leaS2_step, live,
     Regs.get_set_ne]
 
 theorem turnB_straight (link : Link) (text : TextLoaded link s.mem) (t1 : TextApart link (s.regs.get .rsp + 0x48))
@@ -131,7 +131,7 @@ theorem turnB_straight (link : Link) (text : TextLoaded link s.mem) (t1 : TextAp
   have t2' : TextApart link (s.regs.get .rsp + 64#64) := t2
   simp only [Straight, turnB]
   simp (config := {decide := true}) only [inc_step, movStore_step, movLoad_step, ssz_level_leaf.subRR_step,
-    movReg_step, ssz_get_generalized_index.shrCl_step, ssz_encode_value.andRId_step, leaS2_step, live]
+    movReg_step, ssz_get_generalized_index.shrCl_step, MerkleSteps.andRId_step, leaS2_step, live]
   simp (config := {decide := true}) [text, Regs.get_set_ne, textLoaded_store t1', textLoaded_store t2']
 
 theorem sibB_facts :

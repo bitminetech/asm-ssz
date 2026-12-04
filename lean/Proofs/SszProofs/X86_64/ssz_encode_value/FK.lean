@@ -33,7 +33,7 @@ theorem f2_call (ih : IH stepB m a) {v k : Nat} (hbd : encBody (D m a) m (nodeIn
     rw [psz]; exact h.var_le_w0 hbd k
   obtain ⟨tr2, uc, q2, atc, savc, locc⟩ := h.field_slot (Or.inr rfl) hbd hk hb V.rip V.rcx V.r14 V.out olen
   obtain ⟨trD, f, kD, cb, qD, kle, hcb, h32, hwalk, hroom, hlvc, elen, aft⟩ :=
-    h.call_run ih (J := 570 + 47) (Or.inr (Or.inl rfl)) atc (.fieldVar hbd hk hv)
+    h.call_run ih (J := 600 + 47) (Or.inr (Or.inl rfl)) atc (.fieldVar hbd hk hv)
   have kle' := h.kle_sbf hlvc elen kle
   have hbf := aft.base
   have lf : ∀ d, 24 ≤ d → d + 8 ≤ 144 → u64At f.mem.read (R e - 136 + d) = u64At u.mem.read (R e - 136 + d) :=
@@ -47,15 +47,15 @@ theorem f2_call (ih : IH stepB m a) {v k : Nat} (hbd : encBody (D m a) m (nodeIn
   obtain ⟨trB, qB⟩ := path_piece _ f l_pG4 pB
   set uc2 := runPath pG4 f with huc2
   set M2 := f.mem.writeSize .q (nv (R e - 136 + 56)) (nv (k + 1)) with hM2
-  have fc : uc2.rip = pcAt e.link 627 ∧ uc2.mem = M2 ∧ uc2.regs = f.regs ∧ uc2.ms = none ∧ uc2.flags.df = false := by
+  have fc : uc2.rip = pcAt e.link 666 ∧ uc2.mem = M2 ∧ uc2.regs = f.regs ∧ uc2.ms = none ∧ uc2.flags.df = false := by
     refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
       ev_path [pG4, huc2, hbf.live, aft.rip, hbf.rsp, SP, I56, hbf.df, df_inc]
     all_goals rfl
   have ok2 : MemOK e m a M2 := h.memOK_store hbf.mem 56 (by decide) _
   have hbc : Base e m a uc2 := ⟨fc.2.2.2.1, fc.2.2.2.2, by rw [fc.2.2.1]; exact hbf.rsp,
     by rw [fc.2.2.1]; exact hbf.rbx, by rw [fc.2.2.1]; exact hbf.r12, by rw [fc.2.2.1]; exact hbf.r13,
-    by rw [fc.2.1]; exact ok2, by rw [fc.2.1, hM2, h.local_other _ 56 32 (by omega) (by omega) (by omega)]; exact hbf.kind⟩
-  have pE := h.jmp_base hbc 627 0xffffffffffffff88 2 l_627 509 (by decide) (by rw [ev_offset]; decide) fc.1
+    by rw [fc.2.1]; exact ok2, by rw [fc.2.1, hM2, h.local_other _ 56 32 (by omega) (by omega) (by omega)]; exact hbf.kind, by rw [fc.2.1, hM2, h.local_other _ 56 72 (by omega) (by omega) (by omega)]; exact hbf.saved⟩
+  have pE := h.jmp_base hbc 666 0xffffffffffffff6f 2 l_666 526 (by decide) (by rw [ev_offset]; decide) fc.1
   have rg : ∀ g ∈ calleeSaved, uc2.regs.get g = u.regs.get g := fun g hg => by
     rw [fc.2.2.1, aft.saved g hg, savc g hg]
   have lo : ∀ d, 24 ≤ d → d + 8 ≤ 144 → (d + 8 ≤ 56 ∨ 64 ≤ d) →

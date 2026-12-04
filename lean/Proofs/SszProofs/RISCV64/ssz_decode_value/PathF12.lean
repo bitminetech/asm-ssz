@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_decode_value.PathF8
 import SszProofs.RISCV64.ssz_decode_value.PathF11
 
-/-! Group F, label 47 (0x870 → 0x8f8, or `OFFSET_PAST_SCOPE` / `OFFSET_UNORDERED`): the span
+/-! Group F, label 47 (0x14fc → 0x1584, or `OFFSET_PAST_SCOPE` / `OFFSET_UNORDERED`): the span
 checks of the variable fields, one `NEXT_END` per field.
 
 - `fields_spans`, `verdF_rest`: once the first offset is checked the verdict of label 40 is
@@ -10,7 +10,7 @@ checks of the variable fields, one `NEXT_END` per field.
 - `chk_all`: accepted span checks have every span end at or after its start.
 - `Good.offFit`: a variable field's offset lies in the bytes pass 1 read.
 - `V49`, `W47`, `J47 C st1 k i b`, `U47`: the views and the loop state of label 47.
-- `pre47` (0x8bc → 0x8e6), `step47`, `loop47`, `rest47_of` (`Rest47` from label 49).
+- `pre47` (0x1548 → 0x1572), `step47`, `loop47`, `rest47_of` (`Rest47` from label 49).
 -/
 
 namespace Ssz.RISCV64.ssz_decode_value
@@ -91,18 +91,18 @@ theorem chk_all : ∀ (l : List (TypeField × Nat × Nat)), checkSpans l = .ok (
       | zero => exact hab
       | succ k => exact chk_all rest h k (by simpa using hk)
 
-/-- The view at 0x8f8 (label 49). -/
+/-- The view at 0x1584 (label 49). -/
 def V49 (C : Call) : Regs := MerkleRec.regsOf (keep C ++ [(20, ofN (sl C).p), (23, ofN (scope C.m C.a))])
 
-/-- The view at 0x8e6: s10 = record `i`, t0 = `a`, t1 = `t1`, t6 = the start of the span. -/
+/-- The view at 0x1572: s10 = record `i`, t0 = `a`, t1 = `t1`, t6 = the start of the span. -/
 def W47 (C : Call) (i : Nat) (a t1 : Addr) (start : Nat) : Regs := MerkleRec.regsOf (keep C ++
   [(20, ofN (sl C).p), (23, ofN (scope C.m C.a)), (26, ofN (fAddr C i)), (5, a), (6, t1), (31, ofN start)])
 
-/-- Label 47 at 0x870 with s10 = record `i`, the variable field number `k`, the checks of the
+/-- Label 47 at 0x14fc with s10 = record `i`, the variable field number `k`, the checks of the
 first `k` spans passed. -/
 def J47 (C : Call) (st1 : DState) (k i b : Nat) : Prop :=
   checkSpans (spF C) = checkSpans ((spF C).drop k) →
-    OutcomeP C 0x870 (V41 C i) (M41 C (nd C).length st1) (rest47 C st1) b
+    OutcomeP C 0x14fc (V41 C i) (M41 C (nd C).length st1) (rest47 C st1) b
 
 /-- The budget of one span check. -/
 def U47 (C : Call) : Nat := 6 * (nd C).length + 60
@@ -154,11 +154,11 @@ theorem Good.nm41 (st1 : DState) : NM C (M41 C (nd C).length st1) := fun mem H =
     (g.locR H.2.2 (j := 72) (v := ofN (stA C).pos) (by simp [loc41])).trans
       (congrArg (BitVec.ofNat 64) (stA_pos C))⟩
 
-/-- 0x8bc → 0x8e6: the start of span `i` (its offset in the encoding) in t6. -/
+/-- 0x1548 → 0x1572: the start of span `i` (its offset in the encoding) in t6. -/
 theorem pre47 (h40 : Is40 C) {st1 : DState}
     (hpass : decFixedPass (D C.m C.a) (childOf C) (sl C).p (endAddr C.m C.a) (fRecs C) (stA C) = .ok st1)
     {i : Nat} (hi : i < (fRecs C).length) (hv : fieldVariable (fR C i hi) = true) (a t1 : Addr) :
-    RunC C 0x8bc (neOut (V41 C i) a t1) (M41 C (nd C).length st1) 0x8e6
+    RunC C 0x1548 (neOut (V41 C i) a t1) (M41 C (nd C).length st1) 0x1572
       (W47 C i a t1 (u32At C.m (pos C.m C.a + (fR C i hi).sszOffset))) (M41 C (nd C).length st1) 13 := by
   have hs := span_ge
   have hkd := h40.kind
@@ -167,15 +167,15 @@ theorem pre47 (h40 : Is40 C) {st1 : DState}
   obtain ⟨roS, alS, vS⟩ := g.fieldW hkd hin (c := 16) (by decide) (by decide)
   obtain ⟨hq, hpe⟩ := g.offFit h40 hpass hi hv
   have T1 := RunC.f2 (C := C) (ssz_encode_value.E.ld (R := neOut (V41 C i) a t1) (M := M41 C (nd C).length st1)
-    (val := ofN (fR C i hi).sszOffset) at_3bc (by omega) (by decide) (by decide) rfl alS (g.roR roS)
+    (val := ofN (fR C i hi).sszOffset) at_3c8 (by omega) (by decide) (by decide) rfl alS (g.roR roS)
     (fun mem H => (g.roKeep64 H.1 roS).trans (by rw [vS, wso]))) (g.roQ roS)
-  have T2 := RunC.snoc T1 (RunC.f2 (ssz_encode_value.E.ld (val := ofN (pos C.m C.a)) at_3c0 (by omega)
+  have T2 := RunC.snoc T1 (RunC.f2 (ssz_encode_value.E.ld (val := ofN (pos C.m C.a)) at_3cc (by omega)
     (by decide) (by decide) rfl (g.slotAl (k := 72) (by decide) (by decide)) (g.slotR (k := 72) (by decide))
     (fun mem H => (g.nm41 st1 mem H).2.2)) (g.qRd (j := 72) (by decide)))
   have T3 := RunC.snoc T2 (RunC.f1 (ssz_encode_value.E.add (val := ofN (pos C.m C.a + (fR C i hi).sszOffset))
-    at_3c2 (by omega) (by decide) (by decide) rfl rfl (addC _ _)))
+    at_3ce (by omega) (by decide) (by decide) rfl rfl (addC _ _)))
   have L := T3.trans (PathE.load32 g (q := pos C.m C.a + (fR C i hi).sszOffset) (M := M41 C (nd C).length st1)
-    at_3c4 at_3c8 at_3cc at_3ce at_3d2 at_3d6 at_3d8 at_3dc at_3e0 at_3e2 (by omega) (by decide)
+    at_3d0 at_3d4 at_3d8 at_3da at_3de at_3e2 at_3e4 at_3e8 at_3ec at_3ee (by omega) (by decide)
     (by decide) (by decide) (by decide) (by decide) rfl (BitVec.add_zero _) (BitVec.ofNat_add _ _).symm
     (BitVec.ofNat_add _ _).symm (BitVec.ofNat_add _ _).symm (by omega) (by omega) (fun mem H => H.1))
   refine (T3.trans L).mono (fun _ _ h => h) (fun _ h => h) ?_ (fun _ h => h)

@@ -86,7 +86,7 @@ theorem child_entry_core (he : DecodeValue.entry m a) (hs : ChildSetup m m' a sl
     (hWA : DecodeValue.WriteAligned m' (childArgs m a j sl room))
     (hPB : t.form = formPlace → (nodeRec (DecodeValue.D m a) j).sszSize = 0 → t.b ≤ t.p) :
     DecodeValue.entry m' (childArgs m a j sl room) := by
-  obtain ⟨hx, _, _, _, c8, cF, _, hpf, _, hASc, _, hap2, _, _, _, _, _, hnb, _, _, _, hlv, _, _, hde⟩ := id he
+  obtain ⟨hx, _, _, _, c8, cF, _, hpf, _, hASc, _, hap2, _, _, _, _, _, _, hlv, _, _, hde⟩ := id he
   obtain ⟨hS, hi, hr, hsc, hp, hn, hend, _⟩ := child_nums (j := j) (room := room) hx hs
   obtain ⟨⟨hj, hform, hwf, hpe, hpart⟩, hp0, hb1, hb2, hsc'⟩ := hW
   have hsh := hs.shared
@@ -99,24 +99,20 @@ theorem child_entry_core (he : DecodeValue.entry m a) (hs : ChildSetup m m' a sl
   have hS' : DescSame (descriptorAt m a.desc) (descriptorAt m' a.desc) := hS
   unfold DecodeValue.entry
   refine ⟨context_frame hx hsh, ?_, hs.sl8, hs.slFits, c8, cF, ?_, ?_, ?_, (hAS _ _).mpr hASc, hs.cSl, ?_, ?_,
-    hWR, ?_, ?_, ?_, ?_, ?_, hWO, hMO, ?_, hWA, ?_, ?_⟩
+    hWR, ?_, ?_, hWO, hMO, ?_, hWA, ?_, ?_⟩
   · show (descriptorAt m' a.desc).IsNodeAddr ((descriptorAt m a.desc).nodeAddr j)
     rw [isNodeAddr_same hS']; exact ⟨j, hj, rfl⟩
   · rw [hp, hend]; exact hpe
   · rw [hp, hend]; unfold Fits at hpf ⊢; omega
   · rw [hr, hnr]; exact hform
   · rw [hp, hend]
-    exact apart_comm (apart_mono hp0 (by omega) (apart_comm hap2))
+    rcases hap2 with h0 | hap2
+    · exact Or.inl (by omega)
+    · exact Or.inr (apart_comm (apart_mono hp0 (by omega) (apart_comm hap2)))
   · rw [hr, hn, hnr]; exact hpart
   · show ∃ d, (descriptorAt m' a.desc).descOf (DecodeValue.nodeIndex m' (childArgs m a j sl room)) = some d ∧ _
     rw [descOf_same hS', hi]; exact hwf
-  · rw [hp, hend]; omega
   · rw [hend]; exact hb2
-  · rw [DecodeValue.nodeBounds_iff] at hnb ⊢
-    rw [child_D]
-    simp only [hS'.node]
-    exact hnb
-  · rw [hsc, hnr]; exact hsc'
   · show ((Builder.info (descriptorAt m' a.desc) (descriptorAt m' a.desc).fuel
       (DecodeValue.nodeIndex m' (childArgs m a j sl room))).map (·.levels)).getD 0 ≤ Builder.maxLevels
     rw [hi, fuel_same hS', info_same hS']

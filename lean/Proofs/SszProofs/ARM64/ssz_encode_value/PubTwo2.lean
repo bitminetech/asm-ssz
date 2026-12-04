@@ -27,7 +27,7 @@ variable {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args}
 /-- Label 30 in both runs. -/
 theorem two_184 (P : Run2 e₁ e₂ m₁ m₂ a) (k420 : K420 e₁ e₂ m₁ m₂ a) (k736 : K736 e₁ e₂ m₁ m₂ a)
     (k792 : K792 e₁ e₂ m₁ m₂ a) {r b : Nat} {u₁ u₂ : State} {evs : List Event}
-    (h : Pair e₁ e₂ m₁ m₂ a 184 u₁ u₂ evs)
+    (h : Pair e₁ e₂ m₁ m₂ a 3824 u₁ u₂ evs)
     (x22₁ : u₁.readReg64 (.gpr 22#5) = BitVec.ofNat 64 r) (x22₂ : u₂.readReg64 (.gpr 22#5) = BitVec.ofNat 64 r)
     (x23₁ : u₁.readReg64 (.gpr 23#5) = BitVec.ofNat 64 b) (x23₂ : u₂.readReg64 (.gpr 23#5) = BitVec.ofNat 64 b)
     (x24₁ : u₁.readReg64 (.gpr 24#5) = BitVec.ofNat 64 (nd m₁ a).kind)

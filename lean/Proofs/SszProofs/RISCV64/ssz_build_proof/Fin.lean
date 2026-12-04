@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_build_proof.Pre
 
-/-! `ssz_build_proof` at LEAVE 96 (offset 0x1aac): the state every path reaches (`AtL`), the end
+/-! `ssz_build_proof` at LEAVE 96 (offset 0xa9c): the state every path reaches (`AtL`), the end
 of the run from it (`finish`), and the three refusals before SETUP_CTX: index 0
 (`NOT_A_GINDEX`), index 1 (`ROOT_HAS_NO_BRANCH`) and the scratch check (`BUFFER_TOO_SMALL`),
 each closed against the contract result through `buildProofWalk`. -/
@@ -23,7 +23,7 @@ open Ssz.RISCV64.FrameMacros (slot savedReg leaveAcc enterWrites)
 
 local notation "ofN" => BitVec.ofNat 64
 
-theorem listed_leave : ∀ k, k < 11 → localAt (0x1aac + 2 * k) =
+theorem listed_leave : ∀ k, k < 11 → localAt (0xa9c + 2 * k) =
     some (.base (.scalar ⟨.load .double (savedReg k) 2 (BitVec.ofNat 64 (192 - 96 + 8 * k)), 2⟩)) := by
   intro k hk
   match k, hk with
@@ -41,7 +41,7 @@ theorem listed_leave : ∀ k, k < 11 → localAt (0x1aac + 2 * k) =
 
 /-- The state at LEAVE with status `st`. -/
 structure AtL (b : Nat) (e : Env) (m : Bytes) (a : Args) (st : Nat) (u : CPU) : Prop where
-  pc : u.pc = e.base + ofN 0x1aac
+  pc : u.pc = e.base + ofN 0xa9c
   sp : u.reg 2 = sp1 e
   r8 : u.reg 8 = e.cpu.reg 8
   r27 : u.reg 27 = e.cpu.reg 27
@@ -61,7 +61,7 @@ structure Ends (e : Env) (m : Bytes) (a : Args) (st : Nat) (t : CPU) : Prop wher
   res : result m a (t.reg 10).toNat (fun p => t.mem.read8 p)
 
 /-- The accesses of LEAVE. -/
-def finAcc (base : Addr) (sp : Addr) : List Access := leaveAcc base 0x1aac sp
+def finAcc (base : Addr) (sp : Addr) : List Access := leaveAcc base 0xa9c sp
 
 theorem finish {b : Nat} {e : Env} {m : Bytes} {a : Args} (adm : Adm b e m a) (hb : 192 ≤ b) {st : Nat}
     (hst : st < 2 ^ 64) {u : CPU} (h : AtL b e m a st u) :
@@ -111,45 +111,45 @@ variable {b : Nat} {e : Env} {m : Bytes} {a : Args} {W : List (Addr × Addr)} {R
 
 theorem hfq : ∀ ad k, Q b e m a (.fetch ad k) := fun ad k => Footprint.ok_fetch ad k
 
-/-- 0x1a92: `li a0, 0`, `j` LEAVE. -/
-theorem exOk : RQ Tr e.base e.cpu (Q b e m a) 0x1a92 W R 0x1aac W (Function.update R 10 (some 0x0))
-    [.fetch (e.base + ofN 0x1a92) 2, .fetch (e.base + ofN 0x1a94) 2] 2 :=
+/-- 0xa82: `li a0, 0`, `j` LEAVE. -/
+theorem exOk : RQ Tr e.base e.cpu (Q b e m a) 0xa82 W R 0xa9c W (Function.update R 10 (some 0x0))
+    [.fetch (e.base + ofN 0xa82) 2, .fetch (e.base + ofN 0xa84) 2] 2 :=
   (q1 hfq (liR at_212 (by imgB) (by decide) rfl (by decide))).trans
-    (q1 hfq (jumpR at_214 (by imgB) (by decide) (T := 0x1aac) (by decide)))
+    (q1 hfq (jumpR at_214 (by imgB) (by decide) (T := 0xa9c) (by decide)))
 
-/-- 0x1a96: `li a0, BUFFER_TOO_SMALL`, `j` LEAVE. -/
-theorem exSmall : RQ Tr e.base e.cpu (Q b e m a) 0x1a96 W R 0x1aac W (Function.update R 10 (some 0x1))
-    [.fetch (e.base + ofN 0x1a96) 2, .fetch (e.base + ofN 0x1a98) 2] 2 :=
+/-- 0xa86: `li a0, BUFFER_TOO_SMALL`, `j` LEAVE. -/
+theorem exSmall : RQ Tr e.base e.cpu (Q b e m a) 0xa86 W R 0xa9c W (Function.update R 10 (some 0x1))
+    [.fetch (e.base + ofN 0xa86) 2, .fetch (e.base + ofN 0xa88) 2] 2 :=
   (q1 hfq (liR at_216 (by imgB) (by decide) rfl (by decide))).trans
-    (q1 hfq (jumpR at_218 (by imgB) (by decide) (T := 0x1aac) (by decide)))
+    (q1 hfq (jumpR at_218 (by imgB) (by decide) (T := 0xa9c) (by decide)))
 
-/-- 0x1a9a: `li a0, ROOT_HAS_NO_BRANCH`, `j` LEAVE. -/
-theorem exRoot : RQ Tr e.base e.cpu (Q b e m a) 0x1a9a W R 0x1aac W (Function.update R 10 (some 0x1d))
-    [.fetch (e.base + ofN 0x1a9a) 2, .fetch (e.base + ofN 0x1a9c) 2] 2 :=
+/-- 0xa8a: `li a0, ROOT_HAS_NO_BRANCH`, `j` LEAVE. -/
+theorem exRoot : RQ Tr e.base e.cpu (Q b e m a) 0xa8a W R 0xa9c W (Function.update R 10 (some 0x1d))
+    [.fetch (e.base + ofN 0xa8a) 2, .fetch (e.base + ofN 0xa8c) 2] 2 :=
   (q1 hfq (liR at_21a (by imgB) (by decide) rfl (by decide))).trans
-    (q1 hfq (jumpR at_21c (by imgB) (by decide) (T := 0x1aac) (by decide)))
+    (q1 hfq (jumpR at_21c (by imgB) (by decide) (T := 0xa9c) (by decide)))
 
-/-- 0x1a9e: `li a0, NOT_A_GINDEX`, `j` LEAVE. -/
-theorem exGindex : RQ Tr e.base e.cpu (Q b e m a) 0x1a9e W R 0x1aac W (Function.update R 10 (some 0x18))
-    [.fetch (e.base + ofN 0x1a9e) 2, .fetch (e.base + ofN 0x1aa0) 2] 2 :=
+/-- 0xa8e: `li a0, NOT_A_GINDEX`, `j` LEAVE. -/
+theorem exGindex : RQ Tr e.base e.cpu (Q b e m a) 0xa8e W R 0xa9c W (Function.update R 10 (some 0x18))
+    [.fetch (e.base + ofN 0xa8e) 2, .fetch (e.base + ofN 0xa90) 2] 2 :=
   (q1 hfq (liR at_21e (by imgB) (by decide) rfl (by decide))).trans
-    (q1 hfq (jumpR at_220 (by imgB) (by decide) (T := 0x1aac) (by decide)))
+    (q1 hfq (jumpR at_220 (by imgB) (by decide) (T := 0xa9c) (by decide)))
 
-/-- 0x1aa2: `li a0, PATH_INTO_MIXIN`, `j` LEAVE. -/
-theorem exMixin : RQ Tr e.base e.cpu (Q b e m a) 0x1aa2 W R 0x1aac W (Function.update R 10 (some 0x19))
-    [.fetch (e.base + ofN 0x1aa2) 2, .fetch (e.base + ofN 0x1aa4) 2] 2 :=
+/-- 0xa92: `li a0, PATH_INTO_MIXIN`, `j` LEAVE. -/
+theorem exMixin : RQ Tr e.base e.cpu (Q b e m a) 0xa92 W R 0xa9c W (Function.update R 10 (some 0x19))
+    [.fetch (e.base + ofN 0xa92) 2, .fetch (e.base + ofN 0xa94) 2] 2 :=
   (q1 hfq (liR at_222 (by imgB) (by decide) rfl (by decide))).trans
-    (q1 hfq (jumpR at_224 (by imgB) (by decide) (T := 0x1aac) (by decide)))
+    (q1 hfq (jumpR at_224 (by imgB) (by decide) (T := 0xa9c) (by decide)))
 
-/-- 0x1aa6: `li a0, PATH_INTO_PACKED`, `j` LEAVE. -/
-theorem exPacked : RQ Tr e.base e.cpu (Q b e m a) 0x1aa6 W R 0x1aac W (Function.update R 10 (some 0x1a))
-    [.fetch (e.base + ofN 0x1aa6) 2, .fetch (e.base + ofN 0x1aa8) 2] 2 :=
+/-- 0xa96: `li a0, PATH_INTO_PACKED`, `j` LEAVE. -/
+theorem exPacked : RQ Tr e.base e.cpu (Q b e m a) 0xa96 W R 0xa9c W (Function.update R 10 (some 0x1a))
+    [.fetch (e.base + ofN 0xa96) 2, .fetch (e.base + ofN 0xa98) 2] 2 :=
   (q1 hfq (liR at_226 (by imgB) (by decide) rfl (by decide))).trans
-    (q1 hfq (jumpR at_228 (by imgB) (by decide) (T := 0x1aac) (by decide)))
+    (q1 hfq (jumpR at_228 (by imgB) (by decide) (T := 0xa9c) (by decide)))
 
-/-- 0x1aaa: `li a0, PATH_INTO_GAP`, falls into LEAVE. -/
-theorem exGap : RQ Tr e.base e.cpu (Q b e m a) 0x1aaa W R 0x1aac W (Function.update R 10 (some 0x1b))
-    [.fetch (e.base + ofN 0x1aaa) 2] 1 :=
+/-- 0xa9a: `li a0, PATH_INTO_GAP`, falls into LEAVE. -/
+theorem exGap : RQ Tr e.base e.cpu (Q b e m a) 0xa9a W R 0xa9c W (Function.update R 10 (some 0x1b))
+    [.fetch (e.base + ofN 0xa9a) 2] 1 :=
   q1 hfq (liR at_22a (by imgB) (by decide) rfl (by decide))
 
 end
@@ -161,7 +161,7 @@ variable {b : Nat} {e : Env} {m : Bytes} {a : Args}
 
 /-- A run from the entry with only the stores of ENTER ends in an `AtL` state. -/
 theorem atL_of_enter (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) {st : Nat} {u : CPU} {R : Regs}
-    (su : St Tr e.base e.cpu 0x1aac (enterWrites e.cpu) R u) (h2 : R 2 = some (sp1 e))
+    (su : St Tr e.base e.cpu 0xa9c (enterWrites e.cpu) R u) (h2 : R 2 = some (sp1 e))
     (h10 : R 10 = some (ofN st)) (hres : walk m a = .error st) : AtL b e m a st u := by
   have big : b ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
   have chg : Chg b e (writable m a) m u.mem := by
@@ -190,7 +190,7 @@ theorem pathOne (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (h0 : ind
 
 /-- From the entry to SETUP_CTX or to the scratch refusal: the run to the scratch check. -/
 theorem toCheck (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (h0 : index m a ≠ 0) (h1 : index m a ≠ 1) :
-    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x1880 [] (view0 a e.cpu) 0x18ca (enterWrites e.cpu) (viewC m a e) A 28 := by
+    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x870 [] (view0 a e.cpu) 0x8ba (enterWrites e.cpu) (viewC m a e) A 28 := by
   obtain ⟨A0, R0⟩ := pre ent adm hb
   obtain ⟨A2, R2⟩ := ldC ent adm hb
   exact ⟨_, ((R0.trans (brZeroF h0)).trans (brOneF h1)).trans R2⟩

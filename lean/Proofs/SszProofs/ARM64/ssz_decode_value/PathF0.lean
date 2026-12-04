@@ -41,7 +41,7 @@ theorem fsl_get {k : Nat} (hk : k < (fsl m a).length) : (fsl m a)[k] = fieldAt m
 /-- A container's field records lie in the descriptor's field table. -/
 theorem fcount (he : entry m a) (hk : (nd m a).kind = Ssz.Layout.kindContainer) :
     (nd m a).element + (nd m a).length ≤ (D m a).fieldsCount := by
-  obtain ⟨_, hN, _, _⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry m a he []
+  obtain ⟨_, hN, _⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry m a he []
   have hi := (node_of he).1
   have hn := Ssz.Proofs.Reference.DecodeEntry2.node_of_lt (D := D m a) hi
   unfold nd at hk ⊢

@@ -2,9 +2,9 @@ import SszProofs.X86_64.MerkleRecPiece
 import SszProofs.X86_64.MerkleRecMachines
 import SszProofs.X86_64.ssz_value_level.Steps
 
-/-! The instructions of `ssz_level_root` as decoded from the image (routine start `0x1620`
+/-! The instructions of `ssz_level_root` as decoded from the image (routine start `0x3c0`
 in `.text`), by straight block. Label 90 is at offset 0x80. The two calls go to
-`ssz_subtree_root` (`0x16c0`) and `ssz_hash_pair` (`0x1260`). -/
+`ssz_subtree_root` (`0x460`) and `ssz_hash_pair` (`0x0`). -/
 namespace Ssz.X86_64.ssz_level_root
 open X86 Ssz.X86_64 Machine MerkleRec
 
@@ -51,14 +51,14 @@ abbrev pcAt (link : Link) (j : Nat) : Val := pcOf lr link j
 theorem callS_target (link : Link) :
     pcAt link 0x3b + BitVec.ofNat 64 5 + 0x60 = link.base + BitVec.ofNat 64 subtree_root.offset := by
   unfold pcAt pcOf
-  rw [show lr.offset = 0x1620 from rfl, show subtree_root.offset = 0x16c0 from rfl, BitVec.add_assoc,
+  rw [show lr.offset = 0x3c0 from rfl, show subtree_root.offset = 0x460 from rfl, BitVec.add_assoc,
     BitVec.add_assoc]
   rfl
 
 theorem callH_target (link : Link) :
     pcAt link 0x7b + BitVec.ofNat 64 5 + 0xfffffffffffffbc0 = link.base + BitVec.ofNat 64 hash_pair.offset := by
   unfold pcAt pcOf
-  rw [show lr.offset = 0x1620 from rfl, show hash_pair.offset = 0x1260 from rfl, BitVec.add_assoc,
+  rw [show lr.offset = 0x3c0 from rfl, show hash_pair.offset = 0x0 from rfl, BitVec.add_assoc,
     BitVec.add_assoc]
   rfl
 

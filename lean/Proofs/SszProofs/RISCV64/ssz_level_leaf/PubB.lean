@@ -34,7 +34,7 @@ variable {b : Nat} {e : Env} {m : Bytes} {a : Args} {s out : CPU}
 /-- `toRoot`, written for `extract_witness`. -/
 theorem toRootX (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 96 ≤ b) (hm : (L m a).mode ≠ Ssz.Layout.modePacked)
     (h : AfterC b e m a s out) :
-    ∃ A, RQ Tr e.base out (Q b e m a) 0x134e [] (view1 a (sp1 e)) 0x1366 ([] ++ [(cwA a, cwV (workSize m a.work))])
+    ∃ A, RQ Tr e.base out (Q b e m a) 0x33e [] (view1 a (sp1 e)) 0x356 ([] ++ [(cwA a, cwV (workSize m a.work))])
       (view2 a (sp1 e)) A 8 := by
   have hf : ∀ ad k, Q b e m a (.fetch ad k) := fun _ _ => Footprint.ok_fetch _ _
   have W := work_ge ent hm
@@ -77,8 +77,8 @@ theorem toRootX (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 96 ≤ b) (hm 
     apply Footprint.ok_write
     intro i hi _ _
     rw [hA]; exact work_byte ent hm (k := 104) (by omega) hi
-  have B : RQ Tr e.base out (Q b e m a) 0x134e [] (view1 a (sp1 e)) 0x1352 []
-      (Function.update (view1 a (sp1 e)) 23 (some (ofN a.work + 0x8 + 0x60))) [.fetch (e.base + ofN 0x134e) 4] 1 :=
+  have B : RQ Tr e.base out (Q b e m a) 0x33e [] (view1 a (sp1 e)) 0x342 []
+      (Function.update (view1 a (sp1 e)) 23 (some (ofN a.work + 0x8 + 0x60))) [.fetch (e.base + ofN 0x33e) 4] 1 :=
     q1 hf (addiR at_7e (by imgL) (by decide) rfl (by decide) rfl)
   have C := (((((B.trans
     (q2 hf (load at_82 (by imgL) (by decide) rfl (by decide) rfl al0 crd rv) qr)).trans
@@ -100,7 +100,7 @@ variable {b : Nat} {e : Env} {m : Bytes} {a : Args} {s out : CPU}
 
 /-- The call of `ssz_child_level` with its trace. -/
 theorem callChildT (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 96 ≤ b) (hm : (L m a).mode ≠ Ssz.Layout.modePacked)
-    {s : CPU} (st : St Tr e.base e.cpu 0x134a (enterWrites e.cpu) (viewC a (sp1 e)) s) :
+    {s : CPU} (st : St Tr e.base e.cpu 0x33a (enterWrites e.cpu) (viewC a (sp1 e)) s) :
     ∃ (out : CPU) (ec : Env) (trace : List Event), ec.cpu = (Op.base (.jal 1 0xfffffffffffffea6)).step s ∧
       ec.base = e.base ∧
       Admissible Image.ssz_child_level (ssz_child_level.args (clArgs a)) ssz_child_level.bound
@@ -148,7 +148,7 @@ theorem callRootT (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 96 ≤ b) (h
     (eqR : ∀ mc, Ssz.Contract.LevelRoot.entry mc (rootArgs m a) → AgreeOn (descriptorBytes m a.desc) m mc →
       EqualAt Ssz.Contract.LevelRoot.spec .riscv64 sbR (Root.machine (b - 96)) mc (rootArgs m a))
     (h : AfterC b e m a s out) {s2 : CPU}
-    (st2 : St Tr e.base out 0x1366 ([] ++ [(cwA a, cwV (workSize m a.work))]) (view2 a (sp1 e)) s2) :
+    (st2 : St Tr e.base out 0x356 ([] ++ [(cwA a, cwV (workSize m a.work))]) (view2 a (sp1 e)) s2) :
     ∃ (out2 : CPU) (ec : Env) (trace : List Event), ec.cpu = (Op.base (.jal 1 0x2a)).step s2 ∧ ec.base = e.base ∧
       Admissible Image.ssz_level_root (Root.args (rootArgs m a)) (b - 96)
         (Ssz.Contract.LevelRoot.spec.readable (mcOf s2) (rootArgs m a))
@@ -157,7 +157,7 @@ theorem callRootT (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 96 ≤ b) (h
       runCall e.base ec.cpu 0 trace.length = some (out2, trace) ∧
       Seg e.base e.cpu.mem s2 0 out2 0 ([.fetch s2.pc 4] ++ Machine.accesses trace) (1 + trace.length)
         (Machine.calleeName e.base (routineBase e.base Image.ssz_level_root) :: Machine.calls e.base trace) ∧
-      out2.pc = e.base + ofN 0x136a ∧ out2.reg 2 = sp1 e ∧ Ssz.RISCV64.Bytes.Auth e.cpu.mem out2.mem := by
+      out2.pc = e.base + ofN 0x35a ∧ out2.reg 2 = sp1 e ∧ Ssz.RISCV64.Bytes.Auth e.cpu.mem out2.mem := by
   have P := h.post
   have RS := rootSetup ent adm hb hm h st2.mem
   obtain ⟨hE2, hres2, hRd2, hWr2⟩ := levelRoot_call ent hm RS

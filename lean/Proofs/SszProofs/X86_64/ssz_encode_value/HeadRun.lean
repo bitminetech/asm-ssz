@@ -8,7 +8,7 @@ open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.EncodeValue Ssz.Contract.L0 
 open Crypto.ARM64.Imported (DataAccess)
 
 def pHead : List (Nat × Instr) :=
-  [(14, i14), (17, i17), (20, i20), (23, i23), (26, i26), (30, i30), (34, i34), (38, i38), (43, i43)]
+  [(14, i14), (17, i17), (20, i20), (23, i23), (26, i26), (31, i31), (34, i34), (38, i38), (42, i42), (46, i46), (51, i51)]
 
 theorem l_enter : listed ev 0 (enterCode 0x58 4) = true := by decide +kernel
 theorem l_head : pathListed pHead = true := by decide +kernel
@@ -66,16 +66,19 @@ theorem head_ok (s : Cpu) (live : s.ms = none) (pc : s.rip = pcAt e.link 14) (ok
   have text := h.text_of ok
   simp only [pHead]
   ev_path [live, pc, text, hsp, hdi, hsi, hcx, hdx, h.depth_sub 136 (by decide), SP]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · exact h.cursor_safe_r
+  · exact h.safe_frame true 72 8 (by decide)
+  · exact h.text_of (h.memOK_store ok 72 (by decide) _)
   · exact h.slot_safe0
   · exact h.slot_safe 8 (by decide)
   · exact h.slot_safe 16 (by decide)
   · exact h.node_safe0
   · exact h.safe_frame true 32 8 (by decide)
-  · exact h.text_of (h.memOK_store ok 32 (by decide) _)
+  · exact h.text_of (h.memOK_store (h.memOK_store ok 72 (by decide) _) 32 (by decide) _)
 
 /-- ENTER and the head: the state at the `jz` of offset 0x2e. -/
-theorem head : ∃ tr u, Piece e m a e.cpu u tr 16 ∧ Base e m a u ∧ u.rip = pcAt e.link 46 ∧
+theorem head : ∃ tr u, Piece e m a e.cpu u tr 18 ∧ Base e m a u ∧ u.rip = pcAt e.link 54 ∧
     u.regs.get .r14 = nv (sl m a).p ∧ u.regs.get .r15 = nv (sl m a).b ∧ u.regs.get .rax = nv (sl m a).form ∧
     u.regs.get .rcx = nv (nd m a).kind ∧ Cc.e.eval u.flags = decide (nv (sl m a).form = 0) ∧
     Out m a u.mem ByteArray.empty := by
@@ -101,11 +104,22 @@ theorem head : ∃ tr u, Piece e m a e.cpu u tr 16 ∧ Base e m a u ∧ u.rip = 
   have L8 := h.slot_load ok1 8 (by decide)
   have L16 := h.slot_load ok1 16 (by decide)
   have N0 := h.node_load0 ok1
-  refine ⟨tr1 ++ tr2, _, p1.append p2, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    simp only [pHead] <;> ev_path [l1, pc1, sp1, hdi, hsi, hdx, hcx, L0, L8, L16, N0, SP, df_logic, df1,
+  have c0 : u64At s1.mem.read a.cursor = u64At m a.cursor := by
+    have cf := h.cursor_frame
+    have cuf := h.cursorFits
+    rw [mem1, show m = e.cpu.mem.read from funext fun p => (h.adm.memory p).symm]
+    apply ssz_child_level.u64_congr
+    intro i hi
+    rw [pushMem_outside _ _ _ (by unfold R at r; omega) _ (by rw [nv_toNat (by omega)]; unfold R at cf; omega)]
+  have CR := h.cursor_read s1.mem
+  refine ⟨tr1 ++ tr2, _, p1.append p2, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+    simp only [pHead] <;> ev_path [l1, pc1, sp1, hdi, hsi, hdx, hcx, L0, L8, L16, N0, CR, SP, df_logic, df1,
       ssz_get_generalized_index.e_logic]
-  · exact h.memOK_store ok1 32 (by decide) _
+  · exact h.memOK_store (h.memOK_store ok1 72 (by decide) _) 32 (by decide) _
   · rw [h.local_same _ 32 (by decide), nv_toNat (ssz_child_level.u64_lt _ _), h.kind_eq]
+  · rw [h.local_other _ 32 72 (by decide) (by decide) (by decide), h.local_same _ 72 (by decide),
+      CR, nv_toNat (ssz_child_level.u64_lt _ _)]
+    exact c0
   · rfl
   · rfl
   · rfl
@@ -114,7 +128,8 @@ theorem head : ∃ tr u, Piece e m a e.cpu u tr 16 ∧ Base e m a u ∧ u.rip = 
   · refine ⟨?_, fun _ i => absurd i.isLt (by simp)⟩
     have cf := h.cursor_frame
     have cuf := h.cursorFits
-    rw [ssz_child_level.u64_store_other _ _ _ (by omega) (by omega) (by omega) _, mem1]
+    rw [ssz_child_level.u64_store_other _ _ _ (by omega) (by omega) (by omega) _,
+      ssz_child_level.u64_store_other _ _ _ (by omega) (by omega) (by omega) _, mem1]
     show u64At _ a.cursor = u64At m a.cursor + 0
     rw [Nat.add_zero, show m = e.cpu.mem.read from funext fun p => (h.adm.memory p).symm]
     apply ssz_child_level.u64_congr

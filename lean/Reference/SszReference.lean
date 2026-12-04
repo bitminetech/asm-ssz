@@ -42,6 +42,7 @@ import SszReference.Reference.LevelWalk
 import SszReference.Reference.Merkle
 import SszReference.Reference.SubtreeWalk
 import SszReference.Reference.V010
+import SszReference.Reference.V010Encode
 import SszReference.Reference.ValueLevelWalk
 import SszReference.Reference.VerifyMerkleProof
 import SszReference.Reference.VerifyWalk

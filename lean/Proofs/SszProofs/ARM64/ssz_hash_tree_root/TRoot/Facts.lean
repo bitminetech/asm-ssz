@@ -20,7 +20,7 @@ abbrev Bnd (m : Bytes) (a : LevelRoot.Args) : Nat := rootT (rootLv m a)
 
 /-- The admissible entry of the induction's `ssz_level_root`. -/
 abbrev Adm (e : Env) (m : Bytes) (a : LevelRoot.Args) : Prop :=
-  Admissible 5760 (rootArgs a) (Bnd m a) (LevelRoot.readable m a) (LevelRoot.writable m a) e m
+  Admissible 1056 (rootArgs a) (Bnd m a) (LevelRoot.readable m a) (LevelRoot.writable m a) e m
 
 theorem adm_of {e : Env} {m : Bytes} {a : LevelRoot.Args} (h : rootMT.admissible e m a) : Adm e m a := h
 

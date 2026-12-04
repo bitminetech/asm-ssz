@@ -88,9 +88,9 @@ variable {C : Call} (g : Good C)
 include g
 
 theorem Good.encFitE : pos C.m C.a ≤ endAddr C.m C.a ∧ endAddr C.m C.a ≤ 2 ^ 63 ∧
-    endAddr C.m C.a - pos C.m C.a < 2 ^ 32 := by
-  obtain ⟨-, -, -, -, -, -, hpe, -, -, -, -, -, -, -, -, hlt, he63, -⟩ := g.ent
-  exact ⟨hpe, he63, hlt⟩
+    endAddr C.m C.a - pos C.m C.a < 2 ^ 64 := by
+  obtain ⟨-, -, -, -, -, -, hpe, -, -, -, -, -, -, -, -, he56, -⟩ := g.ent
+  exact ⟨hpe, by omega, by omega⟩
 
 /-- An encoding byte is read only. -/
 theorem Good.encROE {x : Nat} (h1 : pos C.m C.a ≤ x) (h2 : x < endAddr C.m C.a) : RO C (ofN x) := by
@@ -101,7 +101,9 @@ theorem Good.encROE {x : Nat} (h1 : pos C.m C.a ≤ x) (h2 : x < endAddr C.m C.a
   refine ⟨Or.inr (Or.inr (Or.inr hw)), notW_of (C := C) (p := ofN x) ?_ fun hwr hv => ?_⟩
   · intro hc
     obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hce, _⟩ := g.ent
-    unfold Within at hc hw; unfold Apart at hce; omega
+    rcases hce with hz | hce
+    · unfold Within at hw; omega
+    · unfold Within at hc hw; unfold Apart at hce; omega
   · have hwr' := Ssz.Proofs.Reference.DecodeEntry3.writeRegion_of_entry C.m C.a g.ent
     obtain ⟨_, hap, _⟩ := (writeRegion_iff C.m C.a).mp hwr' hwr
     obtain ⟨_, _, h3, _⟩ := hap (ofN x) hv

@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_level_leaf.ChildD
 
-/-! `ssz_level_leaf`, not packed: the whole path from the mode test to 0x136a. -/
+/-! `ssz_level_leaf`, not packed: the whole path from the mode test to 0x35a. -/
 
 namespace Ssz.RISCV64.ssz_level_leaf
 
@@ -44,7 +44,7 @@ theorem pathChild (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 96 ≤ b) (h
     (eqR : ∀ mc, Ssz.Contract.LevelRoot.entry mc (rootArgs m a) → AgreeOn (descriptorBytes m a.desc) m mc →
       EqualAt Ssz.Contract.LevelRoot.spec .riscv64 sbR (Root.machine (b - 96)) mc (rootArgs m a))
     {K : Nat} (hK : ∀ mc, AgreeOn (descriptorBytes m a.desc) m mc → sbR mc (rootArgs m a) ≤ K)
-    {s0 : CPU} (st0 : St Tr e.base e.cpu 0x12f6 (enterWrites e.cpu) (viewM a (sp1 e) (L m a).mode) s0) :
+    {s0 : CPU} (st0 : St Tr e.base e.cpu 0x2e6 (enterWrites e.cpu) (viewM a (sp1 e) (L m a).mode) s0) :
     ∃ u A n cs, Seg e.base e.cpu.mem s0 0 u 0 A n cs ∧ (∀ x ∈ A, Q b e m a x) ∧
       n ≤ 16 + ssz_child_level.stepBound (fun p => s0.mem.read8 p) (clArgs a) + K ∧
       (∀ c ∈ cs, c ∈ spec.callees) ∧ AtFin b e m a u := by

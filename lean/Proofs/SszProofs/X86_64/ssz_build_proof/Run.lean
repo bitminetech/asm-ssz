@@ -20,9 +20,9 @@ structure Fin99 (e : Env) (m : Bytes) (a : Args) (u : Cpu) : Prop where
   keep : ∀ p, ¬stack e p → ¬writable m a p → u.mem.read p = m p
   res : result m a (u.regs.get .rax).toNat (fun p => u.mem.read p)
 
-/-- The step bound: 256 instructions of its own, `ssz_value_level` and `ssz_child_level` aside,
+/-- The step bound: 264 instructions of its own, `ssz_value_level` and `ssz_child_level` aside,
 and 12 levels of `lvS` in each pass. -/
-def stepBound (m : Bytes) (a : Args) : Nat := 256 + 24 * lvS m a
+def stepBound (m : Bytes) (a : Args) : Nat := 264 + 24 * lvS m a
 
 namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
@@ -55,12 +55,15 @@ theorem pass_run (hb : Big m a) {P : Nat} (hP : P ≤ 1) (hbig : P = 1 → 24 + 
   obtain ⟨t1, v1, n1, p1, n1le, a1⟩ := h.pass_top hb hu
   obtain ⟨l12, lf⟩ := h.root_levels
   obtain ⟨t4, v4, n4, p4, n4le, o4⟩ := h.levels hb hP hbig (valueFuel (descriptorAt m a.type)) lf a1
-  have e4 : proofLevels (descriptorAt m a.type) m (valueFuel (descriptorAt m a.type))
-      (refL m a (descriptorAt m a.type).root (MerkleLinks.topSlot m a.type a.value)) (index m a) (dOf m a - 0) =
-      topR m a := by rw [Nat.sub_zero]
-  rw [e4] at o4
   have mm := Nat.mul_le_mul_right (lvS m a) l12
-  exact ⟨_, _, _, p1.append p4, by omega, o4⟩
+  refine ⟨_, _, _, p1.append p4, ?_, ?_⟩
+  · omega
+  · have hX : proofLevels (descriptorAt m a.type) m (valueFuel (descriptorAt m a.type))
+        (refL m a (descriptorAt m a.type).root (MerkleLinks.topSlot m a.type a.value)) (index m a) (dOf m a - 0) =
+        topR m a := by
+      rw [Nat.sub_zero (dOf m a)]
+    rw [hX] at o4
+    exact o4
 
 /-- A refusal label of a pass to label 99. -/
 theorem refused {c : Nat} {v : Cpu} (i : Inv e m a v.mem) (hr : walkRef m a = .error c)

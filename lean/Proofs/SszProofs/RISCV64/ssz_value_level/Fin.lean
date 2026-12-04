@@ -45,7 +45,7 @@ def Whole (base : Addr) (a : Args) (P : Pub) (W : Bytes → List (Addr × Addr))
     ∃ out, Done base e.cpu out A n [] ∧ Out e (W m) out
 
 theorem entry_st {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P) :
-    St Tr base e.cpu 0x10a0 [] (regsOf (fixL a)) e.cpu where
+    St Tr base e.cpu 0x90 [] (regsOf (fixL a)) e.cpu where
   pc := by rw [g.adm.pc, ← g.base]; rfl
   mem := rfl
   auth := Ssz.RISCV64.Bytes.Auth.refl _
@@ -67,10 +67,10 @@ theorem entry_st {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : G
     exact Option.some.inj (key x v hx)
 
 theorem close {base : Addr} {a : Args} {P : Pub} {W : Bytes → List (Addr × Addr)} {c : Nat}
-    (h : RunB base a P 0x10a0 (fun _ => []) (fun _ => regsOf (fixL a)) 0x11e6 W (fun _ => regsOf (fixL a)) c) :
+    (h : RunB base a P 0x90 (fun _ => []) (fun _ => regsOf (fixL a)) 0x1d6 W (fun _ => regsOf (fixL a)) c) :
     Whole base a P W (c + 2) := by
   obtain ⟨A, n, hn, hr⟩ := h
-  refine ⟨A ++ ([.fetch (base + ofN 0x11e6) 2] ++ [.fetch (base + ofN 0x11e8) 2]), n + (1 + 1), by omega,
+  refine ⟨A ++ ([.fetch (base + ofN 0x1d6) 2] ++ [.fetch (base + ofN 0x1d8) 2]), n + (1 + 1), by omega,
     fun e m g => ⟨?_, ?_⟩⟩
   · intro x hx
     rcases List.mem_append.mp hx with h1 | h1

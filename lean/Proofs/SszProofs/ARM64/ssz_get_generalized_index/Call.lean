@@ -25,15 +25,15 @@ set_option linter.unusedSimpArgs false
 /-- Argument registers in ABI order. -/
 def argList (a : Args) : List Nat := [a.type, a.path, a.gindex]
 
-/-- The ARM64 machine of `ssz_get_generalized_index`: text offset 6704. -/
-def machine : Ssz.Contract.Machine Args := Ssz.ARM64.Contract.machine spec 6704 argList
+/-- The ARM64 machine of `ssz_get_generalized_index`: text offset 2000. -/
+def machine : Ssz.Contract.Machine Args := Ssz.ARM64.Contract.machine spec 2000 argList
 
 /-- The ARM64 instruction bound: 14 prologue steps, at most 60 per path step and
 60 for the pass that ends the loop, and at most 4 after it. -/
 def stepBound (m : Crypto.Baseline.Memory) (a : Args) : Nat := 64 * pathCount m a.path + 80
 
 abbrev Adm (e : Env) (m : Crypto.Baseline.Memory) (a : Args) : Prop :=
-  Admissible 6704 (argList a) 0 (readable m a) (writable m a) e m
+  Admissible 2000 (argList a) 0 (readable m a) (writable m a) e m
 
 theorem adm_of {e : Env} {m : Crypto.Baseline.Memory} {a : Args} (h : machine.admissible e m a) : Adm e m a := h
 
@@ -48,8 +48,8 @@ def ctxOf (e : Env) : Ctx := ⟨e.base, e.sha, ret e, e.state.sp, e.state.mem⟩
 def finEvs (C : Ctx) (o : Out) (x2 : BitVec 64) : List Event :=
   match o with
   | .done l =>
-    if l.x1 = 0#64 then evs C (Ps [7124]) ++ ev C 7128 [⟨true, x2, 8⟩] :: evs C (Ps [7132, 7136])
-    else evs C (Ps [7124, 7180, 7184])
+    if l.x1 = 0#64 then evs C (Ps [2420]) ++ ev C 2424 [⟨true, x2, 8⟩] :: evs C (Ps [2428, 2432])
+    else evs C (Ps [2420, 2476, 2480])
   | .fail o => evs C (Ps [o, o + 4])
   | .next _ => []
 

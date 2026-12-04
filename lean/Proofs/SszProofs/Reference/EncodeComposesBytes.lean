@@ -291,6 +291,175 @@ theorem varPass {α : Type} (var : α → Bool) (pos : α → Nat) (g : α → B
       congr 2
       rw [ha]; exact headZ_fixed pre _ p sl
 
+/-! ## The offset checks -/
+
+/-- The verdict of a call: its bytes, or `RANGE`. -/
+def verdict (ok : Bool) (b : ByteArray) : Except Nat ByteArray := if ok then .ok b else .error Status.RANGE
+
+theorem verdict_true (b : ByteArray) : verdict true b = .ok b := rfl
+
+theorem verdict_false (b : ByteArray) : verdict false b = .error Status.RANGE := rfl
+
+/-- Every offset of the fixed part of `slots`, whose first body begins at `s`, is below 2^32. -/
+def offsetsOk : Nat → Slots → Bool
+  | _, [] => true
+  | s, (true, _) :: rest => offsetsOk s rest
+  | s, (false, p) :: rest => decide (s < 2 ^ 32) && offsetsOk (s + p.size) rest
+
+theorem headFrom_eq (l : Slots) : ∀ s out,
+    V010Encode.headFrom s l out = verdict (offsetsOk s l) (headOfFrom s l out) := by
+  induction l with
+  | nil => intro s out; rfl
+  | cons x rest ih =>
+    intro s out; obtain ⟨b, p⟩ := x
+    cases b
+    · simp only [V010Encode.headFrom, offsetsOk, headOfFrom]
+      by_cases h : s < 2 ^ 32
+      · rw [if_pos h, ih]; simp [h]
+      · rw [if_neg h]; simp [h, verdict]
+    · simp only [V010Encode.headFrom, offsetsOk, headOfFrom]; exact ih _ _
+
+/-- The v0.1.0 layout: the bytes of EthLib's layout, or `RANGE`. -/
+theorem layout_eq (inline : List Bool) (parts : List ByteArray) :
+    V010Encode.layout inline parts =
+      verdict (offsetsOk (headWidth (List.zipWith Prod.mk inline parts)) (List.zipWith Prod.mk inline parts))
+        (headZ (List.zipWith Prod.mk inline parts).length (headWidth (List.zipWith Prod.mk inline parts))
+          (List.zipWith Prod.mk inline parts) ++ bodiesOfFrom (List.zipWith Prod.mk inline parts) .empty) := by
+  unfold V010Encode.layout
+  dsimp only
+  rw [headFrom_eq]
+  cases offsetsOk (headWidth (List.zipWith Prod.mk inline parts)) (List.zipWith Prod.mk inline parts)
+  · rfl
+  · simp only [verdict, if_true]
+    rw [bodies_out, headOfFrom_eq, empty_append]
+
+theorem offsetsOk_inline : ∀ (l : Slots) (s : Nat), (∀ x ∈ l, x.1 = true) → offsetsOk s l = true
+  | [], _, _ => rfl
+  | (b, p) :: l, s, h => by
+    have hb : b = true := h (b, p) (by simp)
+    subst hb
+    simp only [offsetsOk]
+    exact offsetsOk_inline l s (fun x hx => h x (by simp [hx]))
+
+/-! ## The passes with refusals -/
+
+theorem foldlM_ok {α β : Type} (f : β → α → β) (fC : β → α → Except Nat β) :
+    ∀ (xs : List α) (o : β), (∀ x ∈ xs, ∀ o', fC o' x = .ok (f o' x)) → xs.foldlM fC o = .ok (xs.foldl f o)
+  | [], _, _ => rfl
+  | x :: xs, o, h => by
+    rw [List.foldlM_cons, h x (by simp)]
+    exact foldlM_ok f fC xs _ (fun y hy => h y (by simp [hy]))
+
+/-- Pass 1 with refusals: no fixed slot refuses. -/
+theorem fixedPassC {α : Type} (var : α → Bool) (g : α → ByteArray → ByteArray)
+    (gC : α → ByteArray → Except Nat ByteArray) (xs : List α) (o : ByteArray)
+    (h : ∀ x ∈ xs, var x = false → ∀ o', gC x o' = .ok (g x o')) :
+    xs.foldlM (fun o x => if var x then .ok (o ++ holeBytes 4) else gC x o) o =
+      .ok (xs.foldl (fun o x => if var x then o ++ holeBytes 4 else g x o) o) := by
+  apply foldlM_ok
+  intro x hx o'
+  by_cases hv : var x = true
+  · simp [hv]
+  · have hv' : var x = false := by simpa using hv
+    simp only [hv', Bool.false_eq_true, if_false]
+    exact h x hx hv' o'
+
+/-- Pass 2 with refusals: each variable slot checks its offset, writes it into its hole,
+then its child appends its body or refuses. -/
+theorem varPassC {α : Type} (var : α → Bool) (pos : α → Nat) (gC : α → ByteArray → Except Nat ByteArray)
+    (A : ByteArray) (all : Slots) :
+    ∀ (xs : List α) (oks : List Bool) (pre sl : Slots) (o : ByteArray), all = pre ++ sl →
+      sl.length = xs.length → oks.length = xs.length →
+      (∀ k (h₁ : k < xs.length) (h₂ : k < sl.length) (h₃ : k < oks.length), var xs[k] = !sl[k].1 ∧
+        (sl[k].1 = false → ∀ o', gC xs[k] o' = verdict oks[k] (o' ++ sl[k].2)) ∧
+        (sl[k].1 = true → oks[k] = true) ∧ pos xs[k] = headWidth (pre ++ sl.take k)) →
+      o = A ++ headZ pre.length (headWidth all) all ++ bodiesOfFrom pre .empty →
+      xs.foldlM (fun o x =>
+          if var x then
+            if o.size - A.size < 2 ^ 32 then gC x (patchOffset o (A.size + pos x) (o.size - A.size))
+            else .error Status.RANGE
+          else .ok o) o =
+        verdict (offsetsOk (headWidth all + bodyWidth pre) sl && oks.all id)
+          (A ++ headZ all.length (headWidth all) all ++ bodiesOfFrom all .empty)
+  | [], [], pre, [], o, ha, _, _, _, ho => by
+    subst ha
+    rw [List.foldlM_nil]
+    simp only [offsetsOk, List.all_nil, Bool.and_self, verdict, if_true, List.append_nil] at ho ⊢
+    rw [ho]; rfl
+  | [], _ :: _, _, _, _, _, _, h, _, _ => by simp at h
+  | [], [], _, _ :: _, _, _, h, _, _, _ => by simp at h
+  | _ :: _, [], _, _, _, _, _, h, _, _ => by simp at h
+  | _ :: _, _ :: _, _, [], _, _, h, _, _, _ => by simp at h
+  | x :: xs, ok :: oks, pre, (b, p) :: sl, o, ha, hl, hol, hk, ho => by
+    obtain ⟨hv, hg, hfix, hp⟩ := hk 0 (by simp) (by simp) (by simp)
+    simp only [List.getElem_cons_zero, List.take_zero, List.append_nil] at hv hg hfix hp
+    have hl' : sl.length = xs.length := by simpa using hl
+    have hol' : oks.length = xs.length := by simpa using hol
+    have ha' : all = (pre ++ [(b, p)]) ++ sl := by simp [ha]
+    have hk' : ∀ k (h₁ : k < xs.length) (h₂ : k < sl.length) (h₃ : k < oks.length), var xs[k] = !sl[k].1 ∧
+        (sl[k].1 = false → ∀ o', gC xs[k] o' = verdict oks[k] (o' ++ sl[k].2)) ∧
+        (sl[k].1 = true → oks[k] = true) ∧
+          pos xs[k] = headWidth ((pre ++ [(b, p)]) ++ sl.take k) := fun k h₁ h₂ h₃ => by
+      have := hk (k + 1) (by simp; omega) (by simp; omega) (by simp; omega)
+      simpa using this
+    rw [List.foldlM_cons]
+    cases b
+    · simp only [hv, Bool.not_false, if_true]
+      have hsize : o.size - A.size = headWidth all + bodyWidth pre := by
+        rw [ho, ByteArray.size_append, ByteArray.size_append, headZ_size, bodies_size]; omega
+      have hroom : headWidth pre + 4 ≤ (headZ pre.length (headWidth all) all).size := by
+        rw [headZ_size, ha, hw_append, hw_cons]; simp
+      rw [hsize]
+      by_cases hfit : headWidth all + bodyWidth pre < 2 ^ 32
+      · rw [if_pos hfit, hg rfl]
+        cases ok
+        · simp [verdict, offsetsOk, bind, Except.bind]
+        · have hstep : patchOffset o (A.size + pos x) (headWidth all + bodyWidth pre) ++ p =
+              A ++ headZ (pre ++ [(false, p)]).length (headWidth all) all ++
+                bodiesOfFrom (pre ++ [(false, p)]) .empty := by
+            rw [patchOffset_eq, hp, ho, ByteArray.append_assoc, patchAt_left,
+              patchAt_right _ _ _ _ hroom]
+            conv => lhs; rw [ha]
+            rw [headZ_patch, ← ha, bodies_append]
+            simp only [bodiesOfFrom, List.length_append, List.length_cons, List.length_nil]
+            simp only [Nat.zero_add, ByteArray.append_assoc]
+          rw [verdict_true, hstep]
+          have hrec := varPassC var pos gC A all xs oks _ sl _ ha' hl' hol' hk' rfl
+          simp only [bind, Except.bind]
+          rw [hrec]
+          have hbw : bodyWidth (pre ++ [(false, p)]) = bodyWidth pre + p.size := by
+            unfold bodyWidth
+            have : ∀ (l : Slots) w, bodyWidthFrom (l ++ [(false, p)]) w = bodyWidthFrom l w + p.size := by
+              intro l
+              induction l with
+              | nil => intro w; rfl
+              | cons y l ih => intro w; obtain ⟨c, q⟩ := y; cases c <;> simp only [List.cons_append, bodyWidthFrom] <;> exact ih _
+            exact this pre 0
+          simp only [offsetsOk, hfit, decide_true, Bool.true_and, List.all_cons, id]
+          rw [hbw, Nat.add_assoc]
+      · rw [if_neg hfit]
+        simp [verdict, offsetsOk, hfit, bind, Except.bind]
+    · simp only [hv, Bool.not_true, Bool.false_eq_true, if_false]
+      have hok : ok = true := hfix rfl
+      subst hok
+      have hrec := varPassC var pos gC A all xs oks (pre ++ [(true, p)]) sl o ha' hl' hol' hk' (by
+        rw [ho, bodies_append]
+        simp only [bodiesOfFrom, List.length_append, List.length_cons, List.length_nil]
+        congr 2
+        rw [ha]; exact headZ_fixed pre _ p sl)
+      simp only [bind, Except.bind]
+      rw [hrec]
+      have hbw : bodyWidth (pre ++ [(true, p)]) = bodyWidth pre := by
+        unfold bodyWidth
+        have : ∀ (l : Slots) w, bodyWidthFrom (l ++ [(true, p)]) w = bodyWidthFrom l w := by
+          intro l
+          induction l with
+          | nil => intro w; rfl
+          | cons y l ih => intro w; obtain ⟨c, q⟩ := y; cases c <;> simp only [List.cons_append, bodyWidthFrom] <;> exact ih _
+        exact this pre 0
+      simp only [offsetsOk, List.all_cons, id, Bool.true_and]
+      rw [hbw]
+
 /-! ## EthLib's layout -/
 
 theorem assemble_eq (inline : List Bool) (parts : List ByteArray) (bytes : ByteArray)

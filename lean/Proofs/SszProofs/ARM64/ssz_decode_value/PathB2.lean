@@ -49,14 +49,7 @@ theorem part_facts (he : entry m a) (bl : BaseLe) {r b : Nat} {stp : DState}
     · rw [Ssz.Proofs.Reference.DecodeEntry3.node_getD_eq m a (node_of he).1] at h; exact h
   · exact ⟨rfl, rfl, hs, fun hw => bl m a he hw hpl hs⟩
 
-theorem scope_lt (he : entry m a) (hs : (nd m a).sszSize = 0) : scope m a < 2 ^ 32 := by
-  have hn := Ssz.Proofs.Reference.DecodeEntry3.node_getD_eq m a (node_of he).1
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he
-  rcases h with h | h
-  · exact h
-  · simp only [hn] at h
-    have hs' : (nodeRec (D m a) (nodeIndex m a)).sszSize = 0 := hs
-    omega
+theorem scope_lt (he : entry m a) (hs : (nd m a).sszSize = 0) : scope m a < 2 ^ 64 := u64_lt m _
 
 /-- An accepted walk state before `decFinish`. -/
 theorem walk_ok_facts (he : entry m a) {st : DState}

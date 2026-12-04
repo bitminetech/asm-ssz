@@ -62,17 +62,17 @@ theorem elem_lt (P : Pub) (st : GState) : (nodeRec P.D st.node).element < 2 ^ 64
 /-- A container step past the last field. -/
 theorem cont_fail (P : Pub) (k : Nat) (st : GState) (h9 : kindOf P st = 9)
     (hl : (nodeRec P.D st.node).length ≤ stepAt P k) :
-    RunB P 0x177c (viewP P k st) 0x1860 (regsOf [(10, BitVec.ofNat 64 21)]) 4 :=
+    RunB P 0x76c (viewP P k st) 0x850 (regsOf [(10, BitVec.ofNat 64 21)]) 4 :=
   (RunB.of (c := 2) ((brF (vx := BitVec.ofNat 64 (kindOf P st)) (vy := BitVec.ofNat 64 9) at_ac (by img) (by decide)
       rfl rfl (by rw [ne_tk (kind_lt P st) (by decide), h9]; rfl)).trans
     (brT (vx := BitVec.ofNat 64 (stepAt P k)) (vy := BitVec.ofNat 64 (nodeRec P.D st.node).length) at_b0 (by img)
       (by decide) rfl rfl (geu_true (stepAt_lt P k) (len_lt P st) hl) (by decide))) (le_refl _)).trans
-    (exit_at P (N := 0x1856) at_186 at_188 (by decide) (by decide) (by decide) rfl)
+    (exit_at P (N := 0x846) at_186 at_188 (by decide) (by decide) (by decide) rfl)
 
 /-- A container step: the leaf is the position, the next node the field's node. -/
 theorem cont_ok {P : Pub} (hg : Good P) (k : Nat) (st : GState) (hi : st.node < P.D.nodesCount)
     (h9 : kindOf P st = 9) (hl : stepAt P k < (nodeRec P.D st.node).length) :
-    RunB P 0x177c (viewP P k st) 0x17fe
+    RunB P 0x76c (viewP P k st) 0x7ee
       (view50 P k st false (stepAt P k) (fieldRec P.D ((nodeRec P.D st.node).element + stepAt P k)).node) 13 := by
   have nc := (hg.nodes _ hi).cont h9
   have sl := stepAt_lt P k
@@ -81,7 +81,7 @@ theorem cont_ok {P : Pub} (hg : Good P) (k : Nat) (st : GState) (hi : st.node < 
     have := hg.fs; unfold Pub.t1; omega
   have dF := hg.dF
   have tA : P.t1 % 8 = 0 := by have := hg.dA; have := hg.foA; unfold Pub.t1; omega
-  have h : RunB P 0x177c (viewP P k st) 0x17fe (vw P k [
+  have h : RunB P 0x76c (viewP P k st) 0x7ee (vw P k [
       (11, BitVec.ofNat 64 ((BitVec.ofNat 64 (fieldRec P.D ((nodeRec P.D st.node).element + stepAt P k)).node).toNat *
         (BitVec.ofNat 64 72).toNat) + BitVec.ofNat 64 P.t0),
       (31, BitVec.ofNat 64 (stepAt P k)), (13, b2 false),
@@ -112,17 +112,17 @@ theorem cont_ok {P : Pub} (hg : Good P) (k : Nat) (st : GState) (hi : st.node < 
 /-- A position at or past the length of a vector, list, byte or bit type. -/
 theorem pos_fail (P : Pub) (k : Nat) (st : GState) (h9 : kindOf P st ≠ 9)
     (hl : (nodeRec P.D st.node).length ≤ stepAt P k) :
-    RunB P 0x177c (viewP P k st) 0x1860 (regsOf [(10, BitVec.ofNat 64 22)]) 4 :=
+    RunB P 0x76c (viewP P k st) 0x850 (regsOf [(10, BitVec.ofNat 64 22)]) 4 :=
   (RunB.of (c := 2) ((brT (vx := BitVec.ofNat 64 (kindOf P st)) (vy := BitVec.ofNat 64 9) at_ac (by img) (by decide)
       rfl rfl (by rw [ne_tk (kind_lt P st) (by decide), decide_eq_false h9]; rfl) (by decide)).trans
     (brT (vx := BitVec.ofNat 64 (stepAt P k)) (vy := BitVec.ofNat 64 (nodeRec P.D st.node).length) at_ce (by img)
       (by decide) rfl rfl (geu_true (stepAt_lt P k) (len_lt P st) hl) (by decide))) (le_refl _)).trans
-    (exit_at P (N := 0x185a) at_18a at_18c (by decide) (by decide) (by decide) rfl)
+    (exit_at P (N := 0x84a) at_18a at_18c (by decide) (by decide) (by decide) rfl)
 
 /-- To `20:` past the length check. -/
 theorem pos_in (P : Pub) (k : Nat) (st : GState) (h9 : kindOf P st ≠ 9)
     (hl : stepAt P k < (nodeRec P.D st.node).length) :
-    RunB P 0x177c (viewP P k st) 0x17a2 (viewP P k st) 2 :=
+    RunB P 0x76c (viewP P k st) 0x792 (viewP P k st) 2 :=
   RunB.of ((brT (vx := BitVec.ofNat 64 (kindOf P st)) (vy := BitVec.ofNat 64 9) at_ac (by img) (by decide)
       rfl rfl (by rw [ne_tk (kind_lt P st) (by decide), decide_eq_false h9]; rfl) (by decide)).trans
     (brF (vx := BitVec.ofNat 64 (stepAt P k)) (vy := BitVec.ofNat 64 (nodeRec P.D st.node).length) at_ce (by img)
@@ -136,7 +136,7 @@ def viewQ (P : Pub) (k : Nat) (st : GState) : Regs :=
     (18, b2 st.over)]
 
 theorem to_bytes (P : Pub) (k : Nat) (st : GState) (hb : kindOf P st = 3 ∨ kindOf P st = 4) :
-    RunB P 0x17a2 (viewP P k st) 0x17ae (viewQ P k st) 4 := by
+    RunB P 0x792 (viewP P k st) 0x79e (viewQ P k st) 4 := by
   have kl := kind_lt P st
   rcases hb with h | h
   · exact RunB.of (Run.weaken ((addiR at_d2 (by img) (by decide) rfl (by decide) rfl).trans
@@ -150,7 +150,7 @@ theorem to_bytes (P : Pub) (k : Nat) (st : GState) (hb : kindOf P st = 3 ∨ kin
         (by rw [ne_tk kl (by decide), h]; rfl))) (by unfold viewP viewQ vw; wk)) (le_refl _)
 
 theorem to_22 (P : Pub) (k : Nat) (st : GState) (h3 : kindOf P st ≠ 3) (h4 : kindOf P st ≠ 4) :
-    RunB P 0x17a2 (viewP P k st) 0x17b8 (viewQ P k st) 4 := by
+    RunB P 0x792 (viewP P k st) 0x7a8 (viewQ P k st) 4 := by
   have kl := kind_lt P st
   exact RunB.of (Run.weaken ((((addiR at_d2 (by img) (by decide) rfl (by decide) rfl).trans
       (brF (vx := BitVec.ofNat 64 (kindOf P st)) (vy := BitVec.ofNat 64 3) at_d4 (by img) (by decide) rfl rfl
@@ -160,7 +160,7 @@ theorem to_22 (P : Pub) (k : Nat) (st : GState) (h3 : kindOf P st ≠ 3) (h4 : k
         (by rw [ne_tk kl (by decide), decide_eq_false h4]; rfl) (by decide))) (by unfold viewQ vw; wk)) (le_refl _)
 
 theorem to_bits (P : Pub) (k : Nat) (st : GState) (hb : kindOf P st = 5 ∨ kindOf P st = 6) :
-    RunB P 0x17b8 (viewQ P k st) 0x17c4 (viewQ P k st) 4 := by
+    RunB P 0x7a8 (viewQ P k st) 0x7b4 (viewQ P k st) 4 := by
   have kl := kind_lt P st
   rcases hb with h | h
   · exact RunB.of (Run.weaken ((addiR at_e8 (by img) (by decide) rfl (by decide) rfl).trans
@@ -174,7 +174,7 @@ theorem to_bits (P : Pub) (k : Nat) (st : GState) (hb : kindOf P st = 5 ∨ kind
         (by rw [ne_tk kl (by decide), h]; rfl))) (by unfold viewQ vw; wk)) (le_refl _)
 
 theorem to_24 (P : Pub) (k : Nat) (st : GState) (h5 : kindOf P st ≠ 5) (h6 : kindOf P st ≠ 6) :
-    RunB P 0x17b8 (viewQ P k st) 0x17ce (viewQ P k st) 4 := by
+    RunB P 0x7a8 (viewQ P k st) 0x7be (viewQ P k st) 4 := by
   have kl := kind_lt P st
   exact RunB.of (Run.weaken ((((addiR at_e8 (by img) (by decide) rfl (by decide) rfl).trans
       (brF (vx := BitVec.ofNat 64 (kindOf P st)) (vy := BitVec.ofNat 64 5) at_ea (by img) (by decide) rfl rfl
@@ -185,8 +185,8 @@ theorem to_24 (P : Pub) (k : Nat) (st : GState) (h5 : kindOf P st ≠ 5) (h6 : k
 
 /-- `21:`: a byte leaf, the position over 32. -/
 theorem bytes_leaf (P : Pub) (k : Nat) (st : GState) :
-    RunB P 0x17ae (viewQ P k st) 0x17fe (view50 P k st true (stepAt P k / 32) st.node) 4 := by
-  have h : RunB P 0x17ae (viewQ P k st) 0x17fe (vw P k [(11, naddr P st.node),
+    RunB P 0x79e (viewQ P k st) 0x7ee (view50 P k st true (stepAt P k / 32) st.node) 4 := by
+  have h : RunB P 0x79e (viewQ P k st) 0x7ee (vw P k [(11, naddr P st.node),
       (31, BitVec.ofNat 64 (stepAt P k) >>> (5 : BitVec 6).toNat), (13, b2 true),
       (16, BitVec.ofNat 64 (bitlen (chunksOf P st - 1))), (15, BitVec.ofNat 64 (kindOf P st)),
       (10, BitVec.ofNat 64 st.index), (18, b2 st.over)]) 4 :=
@@ -199,8 +199,8 @@ theorem bytes_leaf (P : Pub) (k : Nat) (st : GState) :
 
 /-- `23:`: a bit leaf, the position over 256. -/
 theorem bits_leaf (P : Pub) (k : Nat) (st : GState) :
-    RunB P 0x17c4 (viewQ P k st) 0x17fe (view50 P k st true (stepAt P k / 256) st.node) 4 := by
-  have h : RunB P 0x17c4 (viewQ P k st) 0x17fe (vw P k [(11, naddr P st.node),
+    RunB P 0x7b4 (viewQ P k st) 0x7ee (view50 P k st true (stepAt P k / 256) st.node) 4 := by
+  have h : RunB P 0x7b4 (viewQ P k st) 0x7ee (vw P k [(11, naddr P st.node),
       (31, BitVec.ofNat 64 (stepAt P k) >>> (8 : BitVec 6).toNat), (13, b2 true),
       (16, BitVec.ofNat 64 (bitlen (chunksOf P st - 1))), (15, BitVec.ofNat 64 (kindOf P st)),
       (10, BitVec.ofNat 64 st.index), (18, b2 st.over)]) 4 :=
@@ -228,8 +228,8 @@ def viewE (P : Pub) (k : Nat) (st : GState) (a7 : Nat) : Regs :=
     (10, BitVec.ofNat 64 st.index), (13, 0), (18, b2 st.over)]
 
 theorem seq_a {P : Pub} (hg : Good P) (k : Nat) (st : GState) (hi : st.node < P.D.nodesCount) :
-    RunB P 0x17ce (viewQ P k st) 0x17e0 (viewE P k st 32) 5 := by
-  have h : RunB P 0x17ce (viewQ P k st) 0x17e0 (vw P k [
+    RunB P 0x7be (viewQ P k st) 0x7d0 (viewE P k st 32) 5 := by
+  have h : RunB P 0x7be (viewQ P k st) 0x7d0 (vw P k [
       (11, BitVec.ofNat 64 ((BitVec.ofNat 64 (elemOf P st)).toNat * (BitVec.ofNat 64 72).toNat) + BitVec.ofNat 64 P.t0),
       (17, BitVec.ofNat 64 32), (16, BitVec.ofNat 64 (bitlen (chunksOf P st - 1))),
       (15, BitVec.ofNat 64 (kindOf P st)), (14, BitVec.ofNat 64 (stepAt P k)), (7, naddr P st.node),
@@ -244,7 +244,7 @@ theorem seq_a {P : Pub} (hg : Good P) (k : Nat) (st : GState) (hi : st.node < P.
   exact h
 
 theorem seq_b {P : Pub} (hg : Good P) (k : Nat) (st : GState) (he : elemOf P st < P.D.nodesCount) :
-    RunB P 0x17e0 (viewE P k st 32) 0x17ec (viewE P k st (sizeOf P st)) 5 := by
+    RunB P 0x7d0 (viewE P k st 32) 0x7dc (viewE P k st (sizeOf P st)) 5 := by
   have ek := (hg.nodes _ he).kind
   have ekl : (nodeRec P.D (elemOf P st)).kind < 2 ^ 64 := u64_lt _ _
   have pre := (load (R := viewE P k st 32) (vb := naddr P (elemOf P st)) at_110 (by img) (by decide) rfl (by decide) rfl
@@ -270,9 +270,9 @@ theorem size_lt (P : Pub) (st : GState) : sizeOf P st < 2 ^ 64 := by
   · decide
 
 theorem seq_c (P : Pub) (k : Nat) (st : GState) :
-    RunB P 0x17ec (viewE P k st (sizeOf P st)) 0x17fe
+    RunB P 0x7dc (viewE P k st (sizeOf P st)) 0x7ee
       (view50 P k st false (stepAt P k * sizeOf P st / 32 % 2 ^ 64) (elemOf P st)) 5 := by
-  have h : RunB P 0x17ec (viewE P k st (sizeOf P st)) 0x17fe (vw P k [(11, naddr P (elemOf P st)),
+  have h : RunB P 0x7dc (viewE P k st (sizeOf P st)) 0x7ee (vw P k [(11, naddr P (elemOf P st)),
       (31, BitVec.ofNat 64 ((BitVec.ofNat 64 (stepAt P k)).toNat * (BitVec.ofNat 64 (sizeOf P st)).toNat) >>>
         (5 : BitVec 6).toNat ||| BitVec.ofNat 64 ((BitVec.ofNat 64 (stepAt P k)).toNat *
           (BitVec.ofNat 64 (sizeOf P st)).toNat / 2 ^ 64) <<< (59 : BitVec 6).toNat),

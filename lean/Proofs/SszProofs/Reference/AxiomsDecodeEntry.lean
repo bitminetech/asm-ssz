@@ -19,13 +19,15 @@ the measured size, and the agreement with EthLib. -/
 #print axioms Ssz.Proofs.Reference.DecodeEntry2.vector_mem
 
 -- W1 to W4
-#print axioms Ssz.Proofs.Reference.DecodeBounds2.label10_nowrap
-#print axioms Ssz.Proofs.Reference.DecodeBounds2.label31_nowrap
-#print axioms Ssz.Proofs.Reference.DecodeBounds2.label33_nowrap
+#print axioms Ssz.Proofs.Reference.DecodeBounds2.cmp_left
+#print axioms Ssz.Proofs.Reference.DecodeBounds2.label10_fits
+#print axioms Ssz.Proofs.Reference.DecodeBounds2.label31_fits
+#print axioms Ssz.Proofs.Reference.DecodeBounds2.label33_fits
 #print axioms Ssz.Proofs.Reference.DecodeBounds2.offset4_nowrap
-#print axioms Ssz.Proofs.Reference.DecodeBounds2.table4_nowrap
+#print axioms Ssz.Proofs.Reference.DecodeBounds2.table4_cmp
+#print axioms Ssz.Proofs.Reference.DecodeBounds2.table4_fits
+#print axioms Ssz.Proofs.Reference.DecodeBounds2.mul_le
 #print axioms Ssz.Proofs.Reference.DecodeBounds2.table_offset_nowrap
-#print axioms Ssz.Proofs.Reference.DecodeBounds2.mul_nowrap
 #print axioms Ssz.Proofs.Reference.DecodeBounds2.cmp_of_nowrap
 #print axioms Ssz.Proofs.Reference.DecodeEntry2.call_nowrap
 
@@ -81,17 +83,14 @@ the measured size, and the agreement with EthLib. -/
 
 -- the entry in named parts, and the link from the entry alone (both modes)
 #print axioms Ssz.Contract.DecodeValue.writeRegion_iff
-#print axioms Ssz.Contract.DecodeValue.nodeBounds_iff
 #print axioms Ssz.Contract.DecodeValue.writeOk_iff
 #print axioms Ssz.Contract.DecodeValue.measureOk_iff
 #print axioms Ssz.Proofs.Reference.DecodeEntry3.node_getD_eq
 #print axioms Ssz.Proofs.Reference.DecodeEntry3.nodeOf_eq
 #print axioms Ssz.Proofs.Reference.DecodeEntry3.nodeIndex_lt_of_entry
 #print axioms Ssz.Proofs.Reference.DecodeEntry3.writeRegion_of_entry
-#print axioms Ssz.Proofs.Reference.DecodeEntry3.nodeBounds_of_entry
 #print axioms Ssz.Proofs.Reference.DecodeEntry3.writeOk_of_entry
 #print axioms Ssz.Proofs.Reference.DecodeEntry3.measureOk_of_entry
-#print axioms Ssz.Proofs.Reference.DecodeEntry3.vfB_of_entry
 #print axioms Ssz.Proofs.Reference.DecodeEntry3.mb_of_entry
 #print axioms Ssz.Proofs.Reference.DecodeEntry3.mok_of_entry
 #print axioms Ssz.Proofs.Reference.DecodeEntry3.measure_next_entry
@@ -103,3 +102,11 @@ the measured size, and the agreement with EthLib. -/
 #print axioms Ssz.Proofs.Reference.DecodeEntry3.decodeValue_entry_projects
 #print axioms Ssz.Proofs.Reference.DecodeEntry3.deserialize_entry_projects
 #print axioms Ssz.Proofs.Reference.DecodeEntry3.deserializeSize_entry_projects
+#print axioms Ssz.Proofs.Reference.DecodeEntry2.ssz_lt
+#print axioms Ssz.Proofs.Reference.DecodeEntry2.measure_vf24
+#print axioms Ssz.Proofs.Reference.DecodeEntry2.pass1_vf
+#print axioms Ssz.Proofs.Reference.DecodeEntry2.call_nowrap
+#print axioms Ssz.Proofs.Reference.DecodeEntry2.child_bounds
+#print axioms Ssz.Contract.DecodeValue.capacity
+#print axioms Ssz.Contract.Deserialize.capacity
+#print axioms Ssz.Contract.DeserializeSize.capacity

@@ -256,7 +256,8 @@ def Descriptor.BitLengthFits (D : Descriptor) : Prop :=
 
 /-- A valid `TypeDescriptor` at `d`: the layout rules of serialization.md, every
 node as the builder writes it, at most 12 levels of nested types, an EthLib
-type that EthLib accepts as a legal declaration, no empty vector node, and no bit
+type that EthLib accepts as a legal declaration (`wellFormed`: it holds no
+`ByteVector` or `BitVector` of length 0), no empty vector node, and no bit
 vector or bit list longer than 2^64 − 8. -/
 def DescriptorValid (m : Memory) (d : Nat) : Prop :=
   let D := descriptorAt m d

@@ -7,7 +7,9 @@ refusal to a status code.
 Every refusal code of asm-ssz names one ssz-specs v0.1.0 fault. EthLib's `Err`
 carries the same names through `Err.reason`. `statusOfErr` maps each EthLib
 refusal that a valid asm-ssz input can reach to its code; a refusal with no
-asm-ssz code maps to `none`.
+asm-ssz code maps to `none`. `RANGE` is the v0.1.0 fault of an offset that does
+not fit 4 bytes (`uint.py` line 94); the local encoder `Reference.V010Encode`
+gives it, no EthLib refusal maps to it.
 -/
 namespace Ssz.Status
 
@@ -44,6 +46,7 @@ def PATH_INTO_GAP : Nat := 27
 def COUNT : Nat := 28
 def ROOT_HAS_NO_BRANCH : Nat := 29
 def BRANCH_LENGTH : Nat := 30
+def RANGE : Nat := 31
 
 /-- The asm-ssz code of an EthLib refusal, by its v0.1.0 fault name. -/
 def statusOfErr : Err → Option Nat
@@ -87,7 +90,7 @@ def reasonOfStatus : Nat → Option String
   | 20 => some "NO_PARTS_MIXIN" | 21 => some "NO_SUCH_FIELD" | 22 => some "NO_SUCH_POSITION"
   | 24 => some "NOT_A_GINDEX" | 25 => some "PATH_INTO_MIXIN" | 26 => some "PATH_INTO_PACKED"
   | 27 => some "PATH_INTO_GAP" | 28 => some "COUNT" | 29 => some "ROOT_HAS_NO_BRANCH"
-  | 30 => some "BRANCH_LENGTH"
+  | 30 => some "BRANCH_LENGTH" | 31 => some "RANGE"
   | _ => none
 
 /-- Status meanings match: a code given to an EthLib refusal names that refusal's fault. -/

@@ -136,17 +136,17 @@ theorem fOff_val (he : entry m a) (A : Adm e m a) :
   have := dfacts he
   exact desc_val he A (k := 24) (by omega)
 
-theorem zA_toNat (A : Adm e m a) : (zA e.base).toNat = e.base.toNat + 8336 := by
+theorem zA_toNat (A : Adm e m a) : (zA e.base).toNat = e.base.toNat + 8400 := by
   have p := A.placed.1
-  have tb : textBytes = 10416 := rfl
-  rw [zA, BitVec.add_assoc, show BitVec.ofNat 64 7364 + 0x00000000000003cc#64 = BitVec.ofNat 64 8336 from rfl,
+  have tb : textBytes = 10480 := rfl
+  rw [zA, BitVec.add_assoc, show BitVec.ofNat 64 2660 + 0x000000000000166c#64 = BitVec.ofNat 64 8400 from rfl,
     BitVec.toNat_add, BitVec.toNat_ofNat]
   omega
 
 variable (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
 include he A big
 
-theorem ctxZero_c : ctxZero (mC e) (a.scratch + 96) = e.base.toNat + 8336 := by
+theorem ctxZero_c : ctxZero (mC e) (a.scratch + 96) = e.base.toNat + 8400 := by
   show u64At (mC e) (a.scratch + 96 + 40) = _
   rw [show a.scratch + 96 + 40 = a.scratch + 136 by omega, uC_scr he A big (k := 136) (by omega), rdS136,
     zA_toNat A]
@@ -169,7 +169,7 @@ theorem ctx_c : CtxFor (mC e) (a.scratch + 96) a.type := by
   have df := dfacts he
   have hD := descSame_of_agree he.1.1 ((agree_c he A big).mono fun p hp => Or.inl hp)
   have l : Linked e.base e.sha e.state.mem := A.linked
-  have tb : textBytes = 10416 := rfl
+  have tb : textBytes = 10480 := rfl
   have pl := A.placed.1
   refine ⟨by omega, by unfold Fits; omega, ?_, ?_, ?_, ?_, ?_⟩
   · show u64At (mC e) (a.scratch + 96) = _
@@ -189,7 +189,7 @@ theorem ctx_c : CtxFor (mC e) (a.scratch + 96) a.type := by
     apply mC_image he A big
     left
     unfold Ssz.Layout.Within
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : 8336 + k < 2 ^ 64)]
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : 8400 + k < 2 ^ 64)]
     rw [Nat.mod_eq_of_lt (by rw [tb] at pl; omega)]; rw [tb]; omega
   · left
     show u64At (mC e) (a.scratch + 96 + 16) = 0
@@ -197,9 +197,9 @@ theorem ctx_c : CtxFor (mC e) (a.scratch + 96) a.type := by
 
 /-- The zero table lies in the text, apart from every writable byte. -/
 theorem zero_apart {w n : Nat} (hw : w + n ≤ 2 ^ 64) (hn : 0 < n) (hW : ∀ p, Ssz.Layout.Within w n p → writable m a p) :
-    Ssz.Layout.Apart (e.base.toNat + 8336) (65 * 32) w n := by
+    Ssz.Layout.Apart (e.base.toNat + 8400) (65 * 32) w n := by
   have pl := A.placed.1
-  have tb : textBytes = 10416 := rfl
+  have tb : textBytes = 10480 := rfl
   apply MerkleRec.apart_of_disjoint (by rw [tb] at pl; omega) hw (by omega) hn
   intro p h1 h2
   apply A.dataApart p (hW p h2)

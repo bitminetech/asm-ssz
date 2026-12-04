@@ -18,8 +18,8 @@ set_option maxRecDepth 100000
 /-- Argument registers in ABI order. -/
 def argList (a : Args) : List Nat := [a.ctx, a.left, a.right, a.out]
 
-/-- The ARM64 machine of `ssz_hash_pair`: text offset 4704. -/
-def machine : Ssz.Contract.Machine Args := Ssz.ARM64.Contract.machine spec 4704 argList
+/-- The ARM64 machine of `ssz_hash_pair`: text offset 0. -/
+def machine : Ssz.Contract.Machine Args := Ssz.ARM64.Contract.machine spec 0 argList
 
 /-- The ARM64 instruction bound: 29 asm-ssz instructions and 6264 of `crypto_sha256`. -/
 def stepBound (_ : Crypto.Baseline.Memory) (_ : Args) : Nat := 6293
@@ -28,7 +28,7 @@ def stepBound (_ : Crypto.Baseline.Memory) (_ : Args) : Nat := 6293
 def bufOf (m : Crypto.Baseline.Memory) (a : Args) : BitVec 64 := BitVec.ofNat 64 (sha m a)
 
 abbrev Adm (e : Env) (m : Crypto.Baseline.Memory) (a : Args) : Prop :=
-  Admissible 4704 (argList a) 512 (readable m a) (writable m a) e m
+  Admissible 0 (argList a) 512 (readable m a) (writable m a) e m
 
 theorem adm_of {e : Env} {m : Crypto.Baseline.Memory} {a : Args} (h : machine.admissible e m a) : Adm e m a := h
 

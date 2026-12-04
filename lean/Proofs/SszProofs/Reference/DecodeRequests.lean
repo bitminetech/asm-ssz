@@ -12,7 +12,8 @@ handoff notes).
   `slot.p + value_fixed`, and `value_fixed ≥ 8` (walk level, any fuel).
 - `nested_room` (RISC-V `NestedRoom`): an accepted nested or top walk ends at or after
   `slot.p + 8`.
-- `nest_fit`: at the entry, a nested or top slot has `slot.p + value_fixed < 2^64`
+- `nest_fit`: at the entry, a nested or top slot has `slot.p + value_fixed < 2^64` (write mode; measure
+  mode for a type that is not a container)
   (ARM64 `NestFit`; measure mode from `MeasureOk`, write mode from `WriteOk`).
 - `size_store_288`: label 288, the walk's state before the size store of a nested or top
   value: `slot.p + value_fixed ≤ next < 2^64`, and for a nested slot the store is
@@ -164,16 +165,21 @@ theorem walk_succ_child (m : Memory) (a : Contract.DecodeValue.Args) (st : DStat
         (Contract.DecodeValue.slotRef m a) (Contract.DecodeValue.scope m a) st := by
   rw [CallSite.DecodeChild.valueFuel_eq]; rfl
 
-/-- **NestFit.** A nested or top slot has `slot.p + value_fixed` below 2^64. Measure mode:
-`MeasureOk` (the type has `ssz_size` 0) puts `slot.p` below 2^62 and `NodeBounds` puts
-`value_fixed` below 2^62. Write mode: the walk accepts (`WriteOk`), ends at or after
-`slot.p + value_fixed` (`nonplace_vf`) and below 2^64. -/
+/-- **NestFit.** A nested or top slot has `slot.p + value_fixed` below 2^64, in write mode
+and, in measure mode, for a type that is not a container. Write mode: the walk accepts
+(`WriteOk`), ends at or after `slot.p + value_fixed` (`nonplace_vf`) and below 2^64.
+Measure mode: `value_fixed` is 24 and `MeasureOk` puts `slot.p + 24` below 2^62. For a
+container in measure mode the sum is below 2^62 once pass 1 has accepted
+(`DecodeEntry2.pass1_vf`); before that the assembly holds it modulo 2^64 in `cursor.next`
+and forms no address from it. -/
 theorem nest_fit (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.DecodeValue.entry m a)
-    (hpl : (Contract.DecodeValue.slotRef m a).form ≠ formPlace) :
+    (hpl : (Contract.DecodeValue.slotRef m a).form ≠ formPlace)
+    (hok : Contract.DecodeValue.writes m a = true ∨
+      (nodeRec (Contract.DecodeValue.D m a) (Contract.DecodeValue.nodeIndex m a)).kind ≠ kindContainer) :
     (Contract.DecodeValue.slotRef m a).p +
       (nodeRec (Contract.DecodeValue.D m a) (Contract.DecodeValue.nodeIndex m a)).valueFixed < 2 ^ 64 := by
   have hi := nodeIndex_lt_of_entry m a he
-  obtain ⟨hco, hN, hE, _⟩ := callOk_of_entry m a he []
+  obtain ⟨hco, hN, hE⟩ := callOk_of_entry m a he []
   cases hwr : Contract.DecodeValue.writes m a with
   | true =>
     obtain ⟨r, hr, h64, _⟩ := walk_of_write m a he hwr
@@ -188,11 +194,12 @@ theorem nest_fit (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.Dec
     have := (nonplace_vf hN hE _ i s sc _ r hco hpl hr).1
     omega
   | false =>
-    have hmo := (Contract.DecodeValue.measureOk_iff m a).mp (measureOk_of_entry m a he) hwr
-    have hvb := vfB_of_entry m a he
-    rw [nodeOf_eq m a hi] at hmo
-    obtain ⟨_, h2⟩ := hmo
-    clear he
+    have hk : (nodeRec (Contract.DecodeValue.D m a) (Contract.DecodeValue.nodeIndex m a)).kind ≠ kindContainer := by
+      rcases hok with h | h
+      · rw [hwr] at h; cases h
+      · exact h
+    have hmok := (mok_of_entry m a he hwr []).1
+    clear he hok
     generalize Contract.DecodeValue.scope m a = sc at *
     generalize Contract.DecodeValue.D m a = D at *
     generalize Contract.DecodeValue.slotRef m a = s at *
@@ -204,9 +211,7 @@ theorem nest_fit (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.Dec
       rcases hco.1.1.2.1 with h | ⟨h, _⟩
       · exact absurd h hpl
       · exact h
-    have h3 := h2 hs
-    rw [if_neg hpl] at h3
-    have := hvb i _ (node_of_lt hi)
+    have := (measure_vf24 hN hmok hs hpl hk).2
     omega
 
 /-- **NestedRoom** (RISC-V R1). For a nested or top slot an accepted walk ends at or after
@@ -220,7 +225,7 @@ theorem nested_room (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.
     (Contract.DecodeValue.slotRef m a).p + 8 ≤ st.next ∧
       (Contract.DecodeValue.slotRef m a).p +
         (nodeRec (Contract.DecodeValue.D m a) (Contract.DecodeValue.nodeIndex m a)).valueFixed ≤ st.next := by
-  obtain ⟨hco, hN, hE, _⟩ := callOk_of_entry m a he []
+  obtain ⟨hco, hN, hE⟩ := callOk_of_entry m a he []
   clear he
   generalize Contract.DecodeValue.scope m a = sc at *
   generalize Contract.DecodeValue.D m a = D at *
@@ -259,7 +264,7 @@ theorem size_store_288 (m : Memory) (a : Contract.DecodeValue.Args) (he : Contra
   rw [← walk_succ_child] at hst
   rw [finish_ok] at hst
   have hb := walk_bounds_entry m a he _ hst
-  obtain ⟨hco, hN, hE, _⟩ := callOk_of_entry m a he []
+  obtain ⟨hco, hN, hE⟩ := callOk_of_entry m a he []
   clear he
   generalize Contract.DecodeValue.scope m a = sc at *
   generalize Contract.DecodeValue.D m a = D at *
@@ -284,7 +289,7 @@ theorem size_store_region (m : Memory) (a : Contract.DecodeValue.Args) (he : Con
     ∀ k, k < 8 → Contract.DecodeValue.valueRegion m a (addr ((Contract.DecodeValue.slotRef m a).p + k)) := by
   obtain ⟨r, hr, _, hroom⟩ := walk_of_write m a he hw1
   obtain ⟨hfits, _⟩ := (Contract.DecodeValue.writeRegion_iff m a).mp (writeRegion_of_entry m a he) hw1
-  obtain ⟨hco, hN, hE, _⟩ := callOk_of_entry m a he []
+  obtain ⟨hco, hN, hE⟩ := callOk_of_entry m a he []
   clear he
   unfold Contract.DecodeValue.valueRegion
   generalize Contract.DecodeValue.scope m a = sc at *
@@ -314,7 +319,7 @@ theorem reference_nonplace_next (m : Memory) (a : Contract.DecodeValue.Args) (he
       r.next < 2 ^ 64 := by
   obtain ⟨st, hst, _, hnx⟩ := walk_of_reference m a he r hr
   have hb := walk_bounds_entry m a he st hst
-  obtain ⟨hco, hN, hE, _⟩ := callOk_of_entry m a he []
+  obtain ⟨hco, hN, hE⟩ := callOk_of_entry m a he []
   clear he hr
   generalize Contract.DecodeValue.scope m a = sc at *
   generalize Contract.DecodeValue.D m a = D at *
@@ -351,7 +356,7 @@ theorem stores_nat (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.D
   simp only [Except.ok.injEq] at hw
   subst hw
   obtain ⟨hfits, _⟩ := (Contract.DecodeValue.writeRegion_iff m a).mp (writeRegion_of_entry m a he) hw1
-  obtain ⟨hco, hN, hE, _⟩ := callOk_of_entry m a he []
+  obtain ⟨hco, hN, hE⟩ := callOk_of_entry m a he []
   simp only [Contract.DecodeValue.inPlace, node_getD_eq m a hi] at hfits ⊢
   clear he hi
   generalize Contract.DecodeValue.scope m a = sc at *
@@ -724,7 +729,7 @@ theorem child_walk_prefix {m : Memory} {a : Contract.DecodeValue.Args} {j : Nat}
       shiftR st'.writes (decWalk (Contract.DecodeValue.D m a) m (Contract.DecodeValue.endAddr m a)
         (valueFuel (Contract.DecodeValue.D m a)) j t sc ⟨st'.pos, st'.next, []⟩) := by
   obtain ⟨hco, _⟩ := CallSite.DecodeChild.top_callOk he h
-  obtain ⟨_, hN, hE, _⟩ := callOk_of_entry m a he []
+  obtain ⟨_, hN, hE⟩ := callOk_of_entry m a he []
   have hco0 : CallOk (Contract.DecodeValue.D m a) (Contract.DecodeValue.endAddr m a) (Contract.DecodeValue.pos m a)
       (CallSite.DecodeChild.childFuel (Contract.DecodeValue.D m a)) j t sc ⟨st'.pos, st'.next, []⟩ := hco
   have hf := walk_fuel (m := m) hN hE _ (valueFuel (Contract.DecodeValue.D m a)) j t sc _ hco0
@@ -833,7 +838,7 @@ theorem child_walk_stores {m m' : Memory} {a : Contract.DecodeValue.Args} {j sl 
     CallSite.DecodeChild.child_nums (j := j) (room := room) hx hs
   have hpre := child_walk_prefix he h
   obtain ⟨hco, _⟩ := CallSite.DecodeChild.top_callOk he h
-  obtain ⟨_, hN, hE, _⟩ := callOk_of_entry m a he []
+  obtain ⟨_, hN, hE⟩ := callOk_of_entry m a he []
   have hda : Frame.AgreeOn (descriptorBytes m a.desc) m m' := hs.shared.mono fun p hp => Or.inl hp
   have hdv' := Frame.descriptorValid_frame hx.1 hda
   obtain ⟨⟨hjl, hform, hwf, hpe, hpart⟩, hp0, _⟩ := hco.1
@@ -907,7 +912,7 @@ theorem fields_end_lt (m : Memory) (a : Contract.DecodeValue.Args) (he : Contrac
           ((nodeRec (Contract.DecodeValue.D m a) j).element + (nodeRec (Contract.DecodeValue.D m a) j).length) =
         ctxFields m a.ctx + 32 * ((nodeRec (Contract.DecodeValue.D m a) j).element +
           (nodeRec (Contract.DecodeValue.D m a) j).length) := by
-  obtain ⟨_, hN, _, _⟩ := callOk_of_entry m a he []
+  obtain ⟨_, hN, _⟩ := callOk_of_entry m a he []
   have hde := descEnd_of_entry m a he
   obtain ⟨⟨hdv, hcx⟩, _⟩ := he
   obtain ⟨_, _, _, _, _, _, hfs, _⟩ := hdv
@@ -949,7 +954,7 @@ theorem nested_vf_room (m : Memory) (a : Contract.DecodeValue.Args) (he : Contra
     (hpl : (Contract.DecodeValue.slotRef m a).form ≠ formPlace) :
     (nodeRec (Contract.DecodeValue.D m a) (Contract.DecodeValue.nodeIndex m a)).valueFixed ≤ a.room := by
   obtain ⟨r, hr, _, hroom⟩ := walk_of_write m a he hw1
-  obtain ⟨hco, hN, hE, _⟩ := callOk_of_entry m a he []
+  obtain ⟨hco, hN, hE⟩ := callOk_of_entry m a he []
   clear he
   generalize Contract.DecodeValue.scope m a = sc at *
   generalize Contract.DecodeValue.D m a = D at *
@@ -972,10 +977,10 @@ theorem nested_part (m : Memory) (a : Contract.DecodeValue.Args) (he : Contract.
     24 ≤ a.room ∧
       (Contract.DecodeValue.slotRef m a).p +
         (nodeRec (Contract.DecodeValue.D m a) (Contract.DecodeValue.nodeIndex m a)).valueFixed < 2 ^ 64 := by
-  have hfit := nest_fit m a he hpl
+  have hfit := nest_fit m a he hpl (Or.inl hw1)
   have hroom := nested_vf_room m a he hw1 hpl
   have hi := nodeIndex_lt_of_entry m a he
-  obtain ⟨hco, hN, _, _⟩ := callOk_of_entry m a he []
+  obtain ⟨hco, hN, _⟩ := callOk_of_entry m a he []
   clear he
   generalize Contract.DecodeValue.scope m a = sc at *
   generalize Contract.DecodeValue.D m a = D at *
@@ -1100,7 +1105,7 @@ theorem walkStoresIn_call {m : Memory} {a : Contract.DecodeValue.Args} (he : Con
     (si : WalkStoresIn m a st') : WalkStoresIn m a st'' := by
   intro hw x y hx
   obtain ⟨_, _, _, _, v, N, hN64, _, hmap, hstep⟩ := write_inside_entry m a he hw
-  obtain ⟨_, hN, hE, _⟩ := callOk_of_entry m a he []
+  obtain ⟨_, hN, hE⟩ := callOk_of_entry m a he []
   have hacc := CallSite.DecodeRel.call_acc hN hE hstep h
   obtain ⟨_, hreg, st2, hw2, _, ws, hws, hin⟩ := room_clause hN hE _ j t sc st' hacc hN64
   have e2 : st2 = st'' := by

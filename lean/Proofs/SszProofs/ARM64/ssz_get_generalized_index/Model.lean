@@ -30,7 +30,7 @@ def evs (C : Ctx) (xs : List MEv) : List Event := xs.map (toEv C)
 /-- The load addresses of model steps. -/
 def loads (xs : List MEv) : List (BitVec 64) := xs.filterMap (·.2)
 
-/-- The loop state at `1:` (offset 6760). -/
+/-- The loop state at `1:` (offset 2056). -/
 structure Lp where
   x1 : BitVec 64
   x3 : BitVec 64
@@ -45,7 +45,7 @@ structure Kc where
   x12 : BitVec 64
   x13 : BitVec 64
 
-/-- Where one model piece ends: back at `1:`, at `90:` (offset 7124), or at a refusal exit. -/
+/-- Where one model piece ends: back at `1:`, at `90:` (offset 2420), or at a refusal exit. -/
 inductive Out where
   | next (l : Lp)
   | done (l : Lp)
@@ -63,19 +63,19 @@ def packed (x4 x7 : BitVec 64) : BitVec 64 :=
 
 /-- `50:`: whether the node is a list. -/
 def t50 (x5 : BitVec 64) : List MEv × Bool :=
-  if x5 = 8#64 then (Ps [7044, 7048], true)
-  else if x5 = 4#64 then (Ps [7044, 7048, 7052, 7056], true)
-  else (Ps [7044, 7048, 7052, 7056, 7060, 7064], decide (x5 = 6#64))
+  if x5 = 8#64 then (Ps [2340, 2344], true)
+  else if x5 = 4#64 then (Ps [2340, 2344, 2348, 2352], true)
+  else (Ps [2340, 2344, 2348, 2352, 2356, 2360], decide (x5 = 6#64))
 
 /-- `51:`: a list puts its data on the left of the length. -/
 def t51 (list : Bool) (x1 x15 : BitVec 64) : List MEv × BitVec 64 × BitVec 64 :=
-  if list then (Ps [7068, 7072], x1 ||| shift64 x15 .LSR 63, x15 <<< 1) else ([], x1, x15)
+  if list then (Ps [2364, 2368], x1 ||| shift64 x15 .LSR 63, x15 <<< 1) else ([], x1, x15)
 
 /-- `52:`: splice the chunk `x8` below a tree of depth `x6`. -/
 def t52 (x6 x8 x1 x15 : BitVec 64) : List MEv × BitVec 64 × BitVec 64 :=
-  if x6 = 0#64 then (Ps [7076], x1, x15)
+  if x6 = 0#64 then (Ps [2372], x1, x15)
   else
-    (Ps [7076, 7080, 7084, 7088, 7092, 7096, 7100, 7104, 7108],
+    (Ps [2372, 2376, 2380, 2384, 2388, 2392, 2396, 2400, 2404],
       x1 ||| (if shift64 x15 .LSR (64#64 - x6).toNat = 0#64 then 0#64 else 1#64),
       shift64 x15 .LSL x6.toNat ||| x8)
 
@@ -84,30 +84,30 @@ def tail (x5 x6 x8 x16 : BitVec 64) (l : Lp) : List MEv × Out :=
   let a := t50 x5
   let b := t51 a.2 l.x1 l.x15
   let c := t52 x6 x8 b.2.1 b.2.2
-  (a.1 ++ b.1 ++ c.1 ++ Ps [7112, 7116, 7120], .next ⟨c.2.1, l.x3, x16, l.x14 + 1#64, c.2.2⟩)
+  (a.1 ++ b.1 ++ c.1 ++ Ps [2408, 2412, 2416], .next ⟨c.2.1, l.x3, x16, l.x14 + 1#64, c.2.2⟩)
 
 /-- The kind test of the length step. -/
 def lenK (x5 : BitVec 64) : List MEv × Bool :=
-  if x5 = 4#64 then (Ps [6796, 6800], true)
-  else if x5 = 6#64 then (Ps [6796, 6800, 6804, 6808], true)
-  else (Ps [6796, 6800, 6804, 6808, 6812, 6816], decide (x5 = 8#64))
+  if x5 = 4#64 then (Ps [2092, 2096], true)
+  else if x5 = 6#64 then (Ps [2092, 2096, 2100, 2104], true)
+  else (Ps [2092, 2096, 2100, 2104, 2108, 2112], decide (x5 = 8#64))
 
 /-- The length step (`2:`): a list kind, and it must be the last step. -/
 def lenPath (K : Kc) (x5 : BitVec 64) (l : Lp) : List MEv × Out :=
   let eK := lenK x5
   if eK.2 then
     if l.x14 + 1#64 = K.x13 then
-      (eK.1 ++ Ps [6820, 6824, 6828, 6832, 6836, 6840, 6844],
+      (eK.1 ++ Ps [2116, 2120, 2124, 2128, 2132, 2136, 2140],
         .done ⟨l.x1 ||| shift64 l.x15 .LSR 63, l.x3, l.x11, l.x14, (l.x15 <<< 1) + 1#64⟩)
-    else (eK.1 ++ Ps [6820, 6824, 6828], .fail 7156)
-  else (eK.1, .fail 7148)
+    else (eK.1 ++ Ps [2116, 2120, 2124], .fail 2452)
+  else (eK.1, .fail 2444)
 
-/-- A container field (offset 6884). -/
+/-- A container field (offset 2180). -/
 def fieldPath (K : Kc) (rd : BitVec 64 → BitVec 64) (x4 x5 x6 x7 : BitVec 64) (l : Lp) : List MEv × Out :=
-  if x7.toNat ≤ x4.toNat then (Ps [6884, 6888], .fail 7164)
+  if x7.toNat ≤ x4.toNat then (Ps [2180, 2184], .fail 2460)
   else
     let fa := K.x10 + ((rd (l.x11 + 16#64) + x4) <<< 5)
-    pre ([P 6884, P 6888, P 6892, R 6896 (l.x11 + 16#64), P 6900, P 6904, R 6908 fa, P 6912, P 6916, P 6920])
+    pre ([P 2180, P 2184, P 2188, R 2192 (l.x11 + 16#64), P 2196, P 2200, R 2204 fa, P 2208, P 2212, P 2216])
       (tail x5 x6 x4 (K.x9 + rd fa * 72#64) l)
 
 /-- The element node of a vector or list. -/
@@ -115,50 +115,50 @@ def vecEn (K : Kc) (rd : BitVec 64 → BitVec 64) (l : Lp) : BitVec 64 := K.x9 +
 
 /-- The item size: the SSZ size of a basic element, else 32. -/
 def vecSz (rd : BitVec 64 → BitVec 64) (en : BitVec 64) : List MEv × BitVec 64 :=
-  if (rd en).toNat ≤ 2 then ([R 7024 (en + 24#64)], rd (en + 24#64)) else ([], 32#64)
+  if (rd en).toNat ≤ 2 then ([R 2320 (en + 24#64)], rd (en + 24#64)) else ([], 32#64)
 
-/-- A vector or list (offset 6996): the element node, its kind and size, the packed chunk. -/
+/-- A vector or list (offset 2292): the element node, its kind and size, the packed chunk. -/
 def vecPath (K : Kc) (rd : BitVec 64 → BitVec 64) (x4 x5 x6 : BitVec 64) (l : Lp) : List MEv × Out :=
-  pre ([R 6996 (l.x11 + 16#64), P 7000, P 7004, R 7008 (vecEn K rd l), P 7012, P 7016, P 7020] ++
-      (vecSz rd (vecEn K rd l)).1 ++ Ps [7028, 7032, 7036, 7040])
+  pre ([R 2292 (l.x11 + 16#64), P 2296, P 2300, R 2304 (vecEn K rd l), P 2308, P 2312, P 2316] ++
+      (vecSz rd (vecEn K rd l)).1 ++ Ps [2324, 2328, 2332, 2336])
     (tail x5 x6 (packed x4 (vecSz rd (vecEn K rd l)).2) (vecEn K rd l) l)
 
-/-- A position step in a node that is not a container (offset 6924). -/
+/-- A position step in a node that is not a container (offset 2220). -/
 def elemPath (K : Kc) (rd : BitVec 64 → BitVec 64) (x4 x5 x6 x7 : BitVec 64) (l : Lp) : List MEv × Out :=
-  if x7.toNat ≤ x4.toNat then (Ps [6924, 6928], .fail 7172)
+  if x7.toNat ≤ x4.toNat then (Ps [2220, 2224], .fail 2468)
   else if x5 = 3#64 then
-    pre (Ps [6924, 6928, 6932, 6936, 6948, 6952, 6956, 6960]) (tail x5 x6 (x4 >>> 5) l.x11 { l with x3 := 1#64 })
+    pre (Ps [2220, 2224, 2228, 2232, 2244, 2248, 2252, 2256]) (tail x5 x6 (x4 >>> 5) l.x11 { l with x3 := 1#64 })
   else if x5 = 4#64 then
-    pre (Ps [6924, 6928, 6932, 6936, 6940, 6944, 6948, 6952, 6956, 6960])
+    pre (Ps [2220, 2224, 2228, 2232, 2236, 2240, 2244, 2248, 2252, 2256])
       (tail x5 x6 (x4 >>> 5) l.x11 { l with x3 := 1#64 })
   else if x5 = 5#64 then
-    pre (Ps [6924, 6928, 6932, 6936, 6940, 6944, 6964, 6968, 6980, 6984, 6988, 6992])
+    pre (Ps [2220, 2224, 2228, 2232, 2236, 2240, 2260, 2264, 2276, 2280, 2284, 2288])
       (tail x5 x6 (x4 >>> 8) l.x11 { l with x3 := 1#64 })
   else if x5 = 6#64 then
-    pre (Ps [6924, 6928, 6932, 6936, 6940, 6944, 6964, 6968, 6972, 6976, 6980, 6984, 6988, 6992])
+    pre (Ps [2220, 2224, 2228, 2232, 2236, 2240, 2260, 2264, 2268, 2272, 2276, 2280, 2284, 2288])
       (tail x5 x6 (x4 >>> 8) l.x11 { l with x3 := 1#64 })
   else
-    pre (Ps [6924, 6928, 6932, 6936, 6940, 6944, 6964, 6968, 6972, 6976]) (vecPath K rd x4 x5 x6 l)
+    pre (Ps [2220, 2224, 2228, 2232, 2236, 2240, 2260, 2264, 2268, 2272]) (vecPath K rd x4 x5 x6 l)
 
-/-- A position step (`10:`, offset 6848): depth, length, then by kind. -/
+/-- A position step (`10:`, offset 2144): depth, length, then by kind. -/
 def posPath (K : Kc) (rd : BitVec 64 → BitVec 64) (x4 x5 : BitVec 64) (l : Lp) : List MEv × Out :=
   let x6 := dep (rd (l.x11 + 56#64))
   let x7 := rd (l.x11 + 8#64)
-  pre ([R 6848 (l.x11 + 56#64), P 6852, P 6856, P 6860, P 6864, P 6868, R 6872 (l.x11 + 8#64), P 6876, P 6880])
+  pre ([R 2144 (l.x11 + 56#64), P 2148, P 2152, P 2156, P 2160, P 2164, R 2168 (l.x11 + 8#64), P 2172, P 2176])
     (if x5 = 9#64 then fieldPath K rd x4 x5 x6 x7 l else elemPath K rd x4 x5 x6 x7 l)
 
-/-- One pass of the loop from `1:` (offset 6760). -/
+/-- One pass of the loop from `1:` (offset 2056). -/
 def iter (K : Kc) (rd : BitVec 64 → BitVec 64) (l : Lp) : List MEv × Out :=
-  if K.x13.toNat ≤ l.x14.toNat then (Ps [6760, 6764], .done l)
+  if K.x13.toNat ≤ l.x14.toNat then (Ps [2056, 2060], .done l)
   else
     let a4 := K.x12 + (l.x14 <<< 3)
     if l.x3 = 0#64 then
       let x5 := rd l.x11
-      if x5.toNat ≤ 2 then (Ps [6760, 6764] ++ [R 6768 a4, P 6772, R 6776 l.x11, P 6780, P 6784], .fail 7140)
+      if x5.toNat ≤ 2 then (Ps [2056, 2060] ++ [R 2064 a4, P 2068, R 2072 l.x11, P 2076, P 2080], .fail 2436)
       else
-        pre (Ps [6760, 6764] ++ [R 6768 a4, P 6772, R 6776 l.x11, P 6780, P 6784, P 6788, P 6792])
+        pre (Ps [2056, 2060] ++ [R 2064 a4, P 2068, R 2072 l.x11, P 2076, P 2080, P 2084, P 2088])
           (if (rd a4).toNat = 2 ^ 64 - 1 then lenPath K x5 l else posPath K rd (rd a4) x5 l)
-    else (Ps [6760, 6764] ++ [R 6768 a4, P 6772], .fail 7140)
+    else (Ps [2056, 2060] ++ [R 2064 a4, P 2068], .fail 2436)
 
 /-- The loop from `1:` with `fuel` passes at most: the steps, and where it leaves. -/
 def loop (K : Kc) (rd : BitVec 64 → BitVec 64) : Nat → Lp → List MEv × Out
@@ -168,10 +168,10 @@ def loop (K : Kc) (rd : BitVec 64 → BitVec 64) : Nat → Lp → List MEv × Ou
     | (e, .next l') => pre e (loop K rd fuel l')
     | res => res
 
-/-- The prologue (offset 6704 to 6756) from X0 = `type`, X1 = `path`. -/
+/-- The prologue (offset 2000 to 2052) from X0 = `type`, X1 = `path`. -/
 def proEvs (x0 x1 : BitVec 64) : List MEv :=
-  [R 6704 (x0 + 8#64), P 6708, R 6712 (x0 + 24#64), P 6716, R 6720 (x0 + 40#64), P 6724, P 6728,
-    R 6732 (x1 + 8#64), P 6736, R 6740 (x1 + 16#64), P 6744, P 6748, P 6752, P 6756]
+  [R 2000 (x0 + 8#64), P 2004, R 2008 (x0 + 24#64), P 2012, R 2016 (x0 + 40#64), P 2020, P 2024,
+    R 2028 (x1 + 8#64), P 2032, R 2036 (x1 + 16#64), P 2040, P 2044, P 2048, P 2052]
 
 def proK (rd : BitVec 64 → BitVec 64) (x0 x1 : BitVec 64) : Kc :=
   ⟨x0 + rd (x0 + 8#64), x0 + rd (x0 + 24#64), x1 + rd (x1 + 8#64), rd (x1 + 16#64)⟩
@@ -181,7 +181,7 @@ def proL (rd : BitVec 64 → BitVec 64) (x0 : BitVec 64) : Lp :=
 
 /-- The status of a refusal exit. -/
 def failStatus (o : Nat) : BitVec 64 :=
-  if o = 7140 then 18#64 else if o = 7148 then 19#64 else if o = 7156 then 20#64
-  else if o = 7164 then 21#64 else if o = 7172 then 22#64 else 0#64
+  if o = 2436 then 18#64 else if o = 2444 then 19#64 else if o = 2452 then 20#64
+  else if o = 2460 then 21#64 else if o = 2468 then 22#64 else 0#64
 
 end Ssz.ARM64.ssz_get_generalized_index

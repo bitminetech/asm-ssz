@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_level_root.Body
 
 /-!
-`ssz_level_root` from 5840 to its return, both paths.
+`ssz_level_root` from 1136 to its return, both paths.
 -/
 
 namespace Ssz.ARM64.ssz_level_root
@@ -21,18 +21,18 @@ theorem kept19 : Kept 19#5 := Or.inr ⟨by decide, by decide⟩
 theorem kept20 : Kept 20#5 := Or.inr ⟨by decide, by decide⟩
 theorem kept22 : Kept 22#5 := Or.inr ⟨by decide, by decide⟩
 
-/-- The tail as `Fin`, from 5884. -/
+/-- The tail as `Fin`, from 1180. -/
 theorem fin_tail (he : LevelRoot.entry m a) (A : Adm e m a) {g : State}
-    (c : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) g) (pc : g.pc = e.base + BitVec.ofNat 64 5884)
+    (c : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) g) (pc : g.pc = e.base + BitVec.ofNat 64 1180)
     (res : LevelRoot.result m a Status.OK (fun p => g.mem.read8 p))
     (kept : ∀ p, ¬LevelRoot.writable m a p → ¬stack e p → g.mem.read8 p = m p) :
-    ∃ fin, FinOut e m a g fin (pev e.base 5884 (S0 e.state) :: leaveTrace e.base 5888 (S0 e.state) 144) := by
+    ∃ fin, FinOut e m a g fin (pev e.base 1180 (S0 e.state) :: leaveTrace e.base 1184 (S0 e.state) 144) := by
   obtain ⟨fin, w, fm, ret, x0⟩ := tail he A c pc
   have fm' : (fun p => fin.mem.read8 p) = fun p => g.mem.read8 p := by rw [fm]
   refine ⟨fin, w, ret, x0, ?_, by simp [leaveTrace], by rw [fm']; exact res, fun p hw hs => by rw [fm]; exact kept p hw hs⟩
   have h := (good_of_own (names := names) (fun ev hev => by
     simp only [List.mem_singleton] at hev; subst hev; exact ownOk_pev' he A) :
-      Good e (LevelRoot.readable m a) (LevelRoot.writable m a) names (Bnd m a) [pev e.base 5884 (S0 e.state)]).append
+      Good e (LevelRoot.readable m a) (LevelRoot.writable m a) names (Bnd m a) [pev e.base 1180 (S0 e.state)]).append
     (good_leave he A)
   simpa only [List.singleton_append] using h
 
@@ -61,13 +61,13 @@ theorem after_sub (he : LevelRoot.entry m a) (A : Adm e m a) {u f : State} {evs1
     (so.kept p hw hs).trans (pre_byte he A c0 hs)
   have ok48 : RdOk (s0 e.state) (Wall e m a) (rL e.state + 48#64) := by
     rw [show (48#64 : BitVec 64) = BitVec.ofNat 64 48 from rfl, rL_add A]; exact level_rd he A (by omega)
-  obtain ⟨f1, s1, c1, r1⟩ := step_ld (ret := e.state.readReg64 (x 30)) so.ctx so.pc (by decide) i5840
+  obtain ⟨f1, s1, c1, r1⟩ := step_ld (ret := e.state.readReg64 (x 30)) so.ctx so.pc (by decide) i1136
     (by decide) (by decide) f20 ok48
   have x9 : f1.readReg64 (.gpr 9#5) = BitVec.ofNat 64 (LevelRoot.L m a).mixin := by
     rw [r1.val, show (48#64 : BitVec 64) = BitVec.ofNat 64 48 from rfl, rL_add A, level_val he A (by omega)]; rfl
   have ml : (LevelRoot.L m a).mixin < 2 ^ 64 := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt m (a.level + 48)
   have own2 : Good e (LevelRoot.readable m a) (LevelRoot.writable m a) names (Bnd m a)
-      [aev e.base 5840 (S0 e.state) false (rL e.state + 48#64), pev e.base 5844 (S0 e.state)] := by
+      [aev e.base 1136 (S0 e.state) false (rL e.state + 48#64), pev e.base 1140 (S0 e.state)] := by
     apply good_of_own
     intro ev hev
     simp only [List.mem_cons, List.mem_nil_iff, or_false] at hev
@@ -75,8 +75,8 @@ theorem after_sub (he : LevelRoot.entry m a) (A : Adm e m a) {u f : State} {evs1
     · exact ownOk_level he A (k := 48) (by omega)
     · exact ownOk_pev' he A
   by_cases hmix : (LevelRoot.L m a).mixin = 0
-  · obtain ⟨f2, s2, c2, j2⟩ := step_cbz_taken (ret := e.state.readReg64 (x 30)) (d := 5884) c1 r1.pc (by decide)
-      i5844 (by decide) (by rw [x9, hmix])
+  · obtain ⟨f2, s2, c2, j2⟩ := step_cbz_taken (ret := e.state.readReg64 (x 30)) (d := 1180) c1 r1.pc (by decide)
+      i1140 (by decide) (by rw [x9, hmix])
     have m2 : f2.mem = f.mem := by rw [j2.mem, r1.mem]
     have m2' : (fun p => f2.mem.read8 p) = fun p => f.mem.read8 p := by rw [m2]
     obtain ⟨fin, w, ret, x0, g, len, res, kept⟩ := fin_tail he A c2 j2.pc (by rw [m2']; exact so.noMix hmix)
@@ -91,7 +91,7 @@ theorem after_sub (he : LevelRoot.entry m a) (A : Adm e m a) {u f : State} {evs1
       have := congrArg BitVec.toNat h
       rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt ml] at this
       exact this
-    obtain ⟨f2, s2, c2, j2⟩ := step_cbz_next (ret := e.state.readReg64 (x 30)) c1 r1.pc (by decide) i5844 nz
+    obtain ⟨f2, s2, c2, j2⟩ := step_cbz_next (ret := e.state.readReg64 (x 30)) c1 r1.pc (by decide) i1140 nz
     have m2 : f2.mem = f.mem := by rw [j2.mem, r1.mem]
     have g2 : ∀ j, f2.readReg64 (.gpr j) = f1.readReg64 (.gpr j) := j2.regs
     have ok56 : RdOk (s0 e.state) (Wall e m a) (rL e.state + 56#64) := by

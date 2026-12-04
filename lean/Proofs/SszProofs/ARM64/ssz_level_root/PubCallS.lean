@@ -39,7 +39,7 @@ theorem call_sub_x (he : LevelRoot.entry m a) (A : Adm e m a) (ih : IHSub m a) {
     show measure (descriptorAt mc a.desc) a.node .subtree < measure (descriptorAt m a.desc) a.node .root
     rw [measure_agree he.1.1 hdesc]; exact measure_root_sub _ _
   have spu : u.sp = e.state.sp - BitVec.ofNat 64 144 := by rw [po.sp, S0_eq]
-  have pcT : u.pc + 84#64 = e.base + BitVec.ofNat 64 5920 := by rw [po.pc]; bv_omega
+  have pcT : u.pc + 84#64 = e.base + BitVec.ofNat 64 1216 := by rw [po.pc]; bv_omega
   have keepT : Ssz.ARM64.ssz_verify_merkle_proof.Keep e.state.mem u.mem := (enter_keep _).trans c0.keep
   have admC : subM.admissible (calleeEnv e.base e.sha (.bl 84#64) u (subStack .arm64 (rootLv m a))) mc
       (LevelRootCall.stArgs a (rA e.state)) := by
@@ -61,11 +61,11 @@ theorem call_sub_x (he : LevelRoot.entry m a) (A : Adm e m a) (ih : IHSub m a) {
       · exact Or.inr (Or.inr h)
     · intro p hp; rw [hmc] at hp; exact wrC p hp
   have callee := ih _ _ _ entC hmeas admC
-  have AC : Admissible 5920 (subArgs (LevelRootCall.stArgs a (rA e.state))) (subStack .arm64 (rootLv m a))
+  have AC : Admissible 1216 (subArgs (LevelRootCall.stArgs a (rA e.state))) (subStack .arm64 (rootLv m a))
       (SubtreeRoot.readable mc (LevelRootCall.stArgs a (rA e.state)))
       (SubtreeRoot.writable mc (LevelRootCall.stArgs a (rA e.state)))
       (calleeEnv e.base e.sha (.bl 84#64) u (subStack .arm64 (rootLv m a))) mc := by
-    have h : Admissible 5920 (subArgs (LevelRootCall.stArgs a (rA e.state)))
+    have h : Admissible 1216 (subArgs (LevelRootCall.stArgs a (rA e.state)))
         (subSpec.stackBound .arm64 mc (LevelRootCall.stArgs a (rA e.state)))
         (subSpec.readable mc (LevelRootCall.stArgs a (rA e.state)))
         (subSpec.writable mc (LevelRootCall.stArgs a (rA e.state)))
@@ -87,7 +87,7 @@ theorem call_sub_x (he : LevelRoot.entry m a) (A : Adm e m a) (ih : IHSub m a) {
     · exact h.elim
     · exact Or.inr (Or.inl ⟨by omega, h.2⟩)
     · exact Or.inr (Or.inr h))
-  obtain ⟨f, evs, sg, cf, fpc, fsp, fregs, g, unch, cwalk⟩ := step_lcall_x (ret := ret) c1 po.pc (by decide) i5836
+  obtain ⟨f, evs, sg, cf, fpc, fsp, fregs, g, unch, cwalk⟩ := step_lcall_x (ret := ret) c1 po.pc (by decide) i1132
     (fun j hj => by
       simp only [F18, beq_iff_eq] at hj
       exact Or.inl hj) admC callee
@@ -129,7 +129,7 @@ theorem call_sub_x (he : LevelRoot.entry m a) (A : Adm e m a) (ih : IHSub m a) {
       · rw [spu]
         have h144 : (e.state.sp - (e.state.sp - BitVec.ofNat 64 144)).toNat = 144 := by bv_omega
         rw [h144]; omega
-      · rw [pcT, name_at 5920 _ name5920 (local_ne_sha (by decide) A.placed)]; simp [names]
+      · rw [pcT, name_at 1216 _ name1216 (local_ne_sha (by decide) A.placed)]; simp [names]
     have gc : Good e (LevelRoot.readable m a) (LevelRoot.writable m a) names (Bnd m a) evs := by
       refine Good.of_callee (k := 144) (Bc := subStack .arm64 (rootLv m a)) inner gR gW gC gS ?_ ?_
         (fun c hc => hc) r.1 (by rw [callee_sp, spu]) hroom (by have := hb.1; omega)

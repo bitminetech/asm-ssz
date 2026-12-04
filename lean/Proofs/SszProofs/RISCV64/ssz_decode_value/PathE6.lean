@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_decode_value.PathE5
 
 /-! Group E assembled from its three continuations: `E55` (label 55, the empty part),
-`EFix` (0x9e2: fixed-size elements after the checks) and `ETab` (0xb00: variable-size
+`EFix` (0x166e: fixed-size elements after the checks) and `ETab` (0x1790: variable-size
 elements after the table checks). -/
 
 namespace Ssz.RISCV64.ssz_decode_value.PathE
@@ -23,10 +23,10 @@ theorem groupE_of (H55 : ∀ C, Good C → Is30 C → (nd C).kind ≠ kindContai
   intro C g h30 k1 k2 k3
   have hs := (Good.seqKindE g) h30 k1 k2 k3
   have hkL := (Good.kLgeE g)
-  show OutcomeP C 0x624 (V30 C) (ME C) (decPart (D C.m C.a) C.m (childOf C) (nodeIndex C.m C.a) (nd C) (rA C) (bA C)
+  show OutcomeP C 0x12a8 (V30 C) (ME C) (decPart (D C.m C.a) C.m (childOf C) (nodeIndex C.m C.a) (nd C) (rA C) (bA C)
     (scope C.m C.a) (endAddr C.m C.a) (stA C)) (kL C)
   rw [decPart_elems g k1 k2 k3]
-  show OutcomeP C 0x624 (V30 C) (ME C) (vE C) (kL C)
+  show OutcomeP C 0x12a8 (V30 C) (ME C) (vE C) (kL C)
   have P := pre50 g hs
   by_cases hes : (en C).sszSize = 0
   · rcases hs with hv | hl

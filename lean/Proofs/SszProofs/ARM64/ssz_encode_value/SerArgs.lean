@@ -21,7 +21,7 @@ set_option maxHeartbeats 4000000
 
 /-- The eight argument words of one `SER_CHILD` at `o`. -/
 structure SerCode (o : Nat) (p b n : BitVec 5) (form : BitVec 16) : Prop where
-  room : o + 32 < 920
+  room : 3632 ≤ o ∧ o + 32 < 4608
   al : o % 4 = 0
   w0 : instrAt o = some (.str .X64 (.gpr p) (.Offset .sp 0x60#64))
   w1 : instrAt (o + 4) = some (.str .X64 (.gpr b) (.Offset .sp 0x68#64))
@@ -32,10 +32,10 @@ structure SerCode (o : Nat) (p b n : BitVec 5) (form : BitVec 16) : Prop where
   w6 : instrAt (o + 24) = some (.addSubImm .W64 .ADD (.gpr 2#5) .sp 0x060#12 false)
   w7 : instrAt (o + 28) = some (.logicalShift .W64 .ORR (.gpr 3#5) .xzr (.gpr 21#5) .LSL 0)
 
-theorem serCode504 : SerCode 504 10#5 22#5 12#5 0#16 := ⟨by decide, by decide, i504, i508, i512, i516, i520, i524, i528, i532⟩
-theorem serCode620 : SerCode 620 10#5 22#5 12#5 0#16 := ⟨by decide, by decide, i620, i624, i628, i632, i636, i640, i644, i648⟩
-theorem serCode740 : SerCode 740 27#5 27#5 25#5 0#16 := ⟨by decide, by decide, i740, i744, i748, i752, i756, i760, i764, i768⟩
-theorem serCode836 : SerCode 836 27#5 27#5 25#5 1#16 := ⟨by decide, by decide, i836, i840, i844, i848, i852, i856, i860, i864⟩
+theorem serCode504 : SerCode 4144 10#5 22#5 12#5 0#16 := ⟨by decide, by decide, i4144, i4148, i4152, i4156, i4160, i4164, i4168, i4172⟩
+theorem serCode620 : SerCode 4272 10#5 22#5 12#5 0#16 := ⟨by decide, by decide, i4272, i4276, i4280, i4284, i4288, i4292, i4296, i4300⟩
+theorem serCode740 : SerCode 4396 27#5 27#5 25#5 0#16 := ⟨by decide, by decide, i4396, i4400, i4404, i4408, i4412, i4416, i4420, i4424⟩
+theorem serCode836 : SerCode 4504 27#5 27#5 25#5 1#16 := ⟨by decide, by decide, i4504, i4508, i4512, i4516, i4520, i4524, i4528, i4532⟩
 
 /-- The events of the eight argument words at `o` from SP `S`. -/
 def serTr (base : BitVec 64) (o : Nat) (S : BitVec 64) : List Event :=
@@ -111,7 +111,7 @@ theorem ser_args {o : Nat} {pr br nr : BitVec 5} {form : BitVec 16} (sc : SerCod
     ∃ u, Seg base sha ret t u (serTr base o s.sp) ∧ Ctx base sha s F W u ∧
       AtSer base o s.sp t u (t.readReg64 (.gpr pr)) (t.readReg64 (.gpr br)) (t.readReg64 (.gpr nr))
         (form.zeroExtend 64) := by
-  have pl : ∀ d, d ≤ 28 → d % 4 = 0 → Plain (o + d) := fun d h1 h2 => ⟨by have := sc.room; omega, by
+  have pl : ∀ d, d ≤ 28 → d % 4 = 0 → Plain (o + d) := fun d h1 h2 => ⟨by have := sc.room; omega, by have := sc.room; omega, by
     have := sc.al; omega⟩
   obtain ⟨a0, w0, r0⟩ := slot_store c sw 0 (by omega)
   obtain ⟨u1, s1, c1, pc1, m1, g1, _⟩ := step_str_sp (ret := ret) c pc (by simpa using pl 0 (by omega) rfl) sc.w0 a0
@@ -147,5 +147,86 @@ theorem ser_args {o : Nat} {pr br nr : BitVec 5} {form : BitVec 16} (sc : SerCod
   · rw [r8.val, r7.other _ (by decide), r6.other _ (by decide), r5.other _ (by decide), g4' _ (by decide)]
   · intro j a0 a1 a2 a3 a17
     rw [r8.other _ a3, r7.other _ a2, r6.other _ a1, r5.other _ a0, g4' _ a17]
+
+/-- The events of 28 to 60 (the prologue and the save of `cursor.out`) from SP `S` with X1 = `N`,
+X2 = `L` and X3 = `C`. -/
+def proTr (base S N L C : BitVec 64) : List Event :=
+  [pev base 3660 S, pev base 3664 S, pev base 3668 S, aev base 3672 S false (C + 0#64),
+    aev base 3676 S true (S + 0x88#64), aev base 3680 S false (L + 0#64), aev base 3684 S false (L + 8#64),
+    aev base 3688 S false (L + 16#64), aev base 3692 S false (N + 0#64)]
+
+/-- The registers after the prologue. -/
+structure ProOut (s u : State) : Prop where
+  pc : u.pc = base + BitVec.ofNat 64 3696
+  x19 : u.readReg64 (.gpr 19#5) = s.readReg64 (.gpr 0#5)
+  x20 : u.readReg64 (.gpr 20#5) = s.readReg64 (.gpr 1#5)
+  x21 : u.readReg64 (.gpr 21#5) = s.readReg64 (.gpr 3#5)
+  x22 : u.readReg64 (.gpr 22#5) = s.mem.read64 (s.readReg64 (.gpr 2#5) + 0#64)
+  x23 : u.readReg64 (.gpr 23#5) = s.mem.read64 (s.readReg64 (.gpr 2#5) + 8#64)
+  x9 : u.readReg64 (.gpr 9#5) = s.mem.read64 (s.readReg64 (.gpr 2#5) + 16#64)
+  x24 : u.readReg64 (.gpr 24#5) = s.mem.read64 (s.readReg64 (.gpr 1#5) + 0#64)
+  other : ∀ j : BitVec 5, j ≠ 9#5 → j ≠ 19#5 → j ≠ 20#5 → j ≠ 21#5 → j ≠ 22#5 → j ≠ 23#5 → j ≠ 24#5 →
+    u.readReg64 (.gpr j) = s.readReg64 (.gpr j)
+  mem : u.mem = s.mem.write64 (s.sp + 0x88#64) (s.mem.read64 (s.readReg64 (.gpr 3#5) + 0#64))
+  pstate : u.pstate = s.pstate
+
+theorem pro (c : Ctx base sha s F W s) (pc : s.pc = base + BitVec.ofNat 64 3660)
+    (f9 : F 9 = false) (f19 : F 19 = false) (f20 : F 20 = false) (f21 : F 21 = false) (f22 : F 22 = false)
+    (f23 : F 23 = false) (f24 : F 24 = false)
+    (al : s.sp.toNat % 16 = 0)
+    (rdC : s.mem.canRead (s.readReg64 (.gpr 3#5) + 0#64) 8 = true)
+    (wrS : s.mem.canWrite (s.sp + 0x88#64) 8 = true) (inW : ∀ p, Within (s.sp + 0x88#64) 8 p → W p)
+    (okP : RdOk s W (s.readReg64 (.gpr 2#5) + 0#64)) (okB : RdOk s W (s.readReg64 (.gpr 2#5) + 8#64))
+    (okF : RdOk s W (s.readReg64 (.gpr 2#5) + 16#64)) (okK : RdOk s W (s.readReg64 (.gpr 1#5) + 0#64)) :
+    ∃ u, Seg base sha ret s u (proTr base s.sp (s.readReg64 (.gpr 1#5)) (s.readReg64 (.gpr 2#5))
+        (s.readReg64 (.gpr 3#5))) ∧
+      Ctx base sha s F W u ∧ ProOut (base := base) s u := by
+  obtain ⟨u1, s1, c1, r1⟩ := step_mov (ret := ret) c pc (by decide) i3660 f19 (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := step_mov (ret := ret) c1 r1.pc (by decide) i3664 f20 (by decide)
+  obtain ⟨u3, s3, c3, r3⟩ := step_mov (ret := ret) c2 r2.pc (by decide) i3668 f21 (by decide)
+  have x3_3 : u3.readReg64 (.gpr 3#5) = s.readReg64 (.gpr 3#5) := by
+    rw [r3.other _ (by decide), r2.other _ (by decide), r1.other _ (by decide)]
+  have m3 : u3.mem = s.mem := by rw [r3.mem, r2.mem, r1.mem]
+  obtain ⟨v3, s3', c3', r3'⟩ := step_ldr (ret := ret) c3 r3.pc (by decide) i3672 f9 (by decide)
+    (by rw [x3_3, m3]; exact rdC)
+  have m3' : v3.mem = s.mem := by rw [r3'.mem, m3]
+  have sp3 : v3.sp = s.sp := c3'.sp
+  obtain ⟨u4, s4, c4, p4, m4, g4, pst4⟩ := step_str_sp (ret := ret) c3' r3'.pc (by decide) i3676
+    (by rw [sp3]; exact al) (by rw [sp3, m3']; exact wrS) (by rw [sp3]; exact inW)
+  rw [sp3] at s4
+  rw [x3_3] at s3'
+  have hv : ∀ j : BitVec 5, j ≠ 9#5 → u4.readReg64 (.gpr j) = u3.readReg64 (.gpr j) := fun j h => by
+    rw [g4, r3'.other _ h]
+  have x2_3 : u3.readReg64 (.gpr 2#5) = s.readReg64 (.gpr 2#5) := by
+    rw [r3.other _ (by decide), r2.other _ (by decide), r1.other _ (by decide)]
+  have x2_4 : u4.readReg64 (.gpr 2#5) = s.readReg64 (.gpr 2#5) := by rw [hv _ (by decide), x2_3]
+  have mem4 : u4.mem = s.mem.write64 (s.sp + 0x88#64) (s.mem.read64 (s.readReg64 (.gpr 3#5) + 0#64)) := by
+    rw [m4, m3', sp3, r3'.val, x3_3, m3]
+  obtain ⟨u5, s5, c5, r5⟩ := step_ld (ret := ret) c4 p4 (by decide) i3680 f22 (by decide) x2_4 okP
+  obtain ⟨u6, s6, c6, r6⟩ := step_ld (ret := ret) c5 r5.pc (by decide) i3684 f23 (by decide)
+    (by rw [r5.other _ (by decide), x2_4]) okB
+  obtain ⟨u7, s7, c7, r7⟩ := step_ld (ret := ret) c6 r6.pc (by decide) i3688 f9 (by decide)
+    (by rw [r6.other _ (by decide), r5.other _ (by decide), x2_4]) okF
+  have x20_7 : u7.readReg64 (.gpr 20#5) = s.readReg64 (.gpr 1#5) := by
+    rw [r7.other _ (by decide), r6.other _ (by decide), r5.other _ (by decide), hv _ (by decide),
+      r3.other _ (by decide), r2.val]
+    rw [r1.other _ (by decide)]
+  obtain ⟨u8, s8, c8, r8⟩ := step_ld (ret := ret) c7 r7.pc (by decide) i3692 f24 (by decide) x20_7 okK
+  refine ⟨u8, s1.trans (s2.trans (s3.trans (s3'.trans (s4.trans (s5.trans (s6.trans (s7.trans s8))))))), c8,
+    ⟨r8.pc, ?_, ?_, ?_, ?_, ?_, ?_, r8.val, ?_, ?_, ?_⟩⟩
+  · rw [r8.other _ (by decide), r7.other _ (by decide), r6.other _ (by decide), r5.other _ (by decide),
+      hv _ (by decide), r3.other _ (by decide), r2.other _ (by decide), r1.val]
+  · rw [r8.other _ (by decide)]; exact x20_7
+  · rw [r8.other _ (by decide), r7.other _ (by decide), r6.other _ (by decide), r5.other _ (by decide),
+      hv _ (by decide), r3.val, r2.other _ (by decide), r1.other _ (by decide)]
+  · rw [r8.other _ (by decide), r7.other _ (by decide), r6.other _ (by decide)]; exact r5.val
+  · rw [r8.other _ (by decide), r7.other _ (by decide)]; exact r6.val
+  · rw [r8.other _ (by decide)]; exact r7.val
+  · intro j h9 h19 h20 h21 h22 h23 h24
+    rw [r8.other _ h24, r7.other _ h9, r6.other _ h23, r5.other _ h22, hv _ h9, r3.other _ h21, r2.other _ h20,
+      r1.other _ h19]
+  · rw [r8.mem, r7.mem, r6.mem, r5.mem, mem4]
+  · rw [r8.pstate, r7.pstate, r6.pstate, r5.pstate, pst4, r3'.pstate, r3.pstate, r2.pstate, r1.pstate]
+
 
 end Ssz.ARM64.ssz_encode_value

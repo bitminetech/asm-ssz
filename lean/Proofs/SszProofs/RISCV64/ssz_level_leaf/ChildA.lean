@@ -3,7 +3,7 @@ import SszProofs.RISCV64.ssz_child_level.Main
 import SszProofs.Reference.CallSiteLeaf
 
 /-! `ssz_level_leaf` on a level that is not packed: from the mode test to the call of
-`ssz_child_level` at 0x134a, and that call through its `equal`. -/
+`ssz_child_level` at 0x33a, and that call through its `equal`. -/
 
 namespace Ssz.RISCV64.ssz_level_leaf
 
@@ -47,7 +47,7 @@ theorem enter_stack (adm : Adm b e m a) (hb : 96 ≤ b) : ∀ w ∈ enterWrites 
 
 /-- From the mode test to the first call. -/
 theorem toChild (ent : entry m a) (hm : (L m a).mode ≠ Ssz.Layout.modePacked) :
-    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x12f6 (enterWrites e.cpu) (viewM a (sp1 e) (L m a).mode) 0x134a
+    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x2e6 (enterWrites e.cpu) (viewM a (sp1 e) (L m a).mode) 0x33a
       (enterWrites e.cpu) (viewC a (sp1 e)) A 6 := by
   have hf : ∀ ad k, Q b e m a (.fetch ad k) := fun _ _ => Footprint.ok_fetch _ _
   have mx : (ofN (L m a).mode : Addr) ≠ 0 := by
@@ -56,10 +56,10 @@ theorem toChild (ent : entry m a) (hm : (L m a).mode ≠ Ssz.Layout.modePacked) 
     have hl : (L m a).mode < 2 ^ 64 := u64_lt m _
     rw [toNat_of hl] at this
     exact hm this
-  have B : RQ Tr e.base e.cpu (Q b e m a) 0x12f6 (enterWrites e.cpu) (viewM a (sp1 e) (L m a).mode) 0x133e
-      (enterWrites e.cpu) (viewM a (sp1 e) (L m a).mode) [.fetch (e.base + ofN 0x12f6) 4] 1 :=
+  have B : RQ Tr e.base e.cpu (Q b e m a) 0x2e6 (enterWrites e.cpu) (viewM a (sp1 e) (L m a).mode) 0x32e
+      (enterWrites e.cpu) (viewM a (sp1 e) (L m a).mode) [.fetch (e.base + ofN 0x2e6) 4] 1 :=
     q1 hf (brT (c := .ne) (vx := ofN (L m a).mode) (vy := 0) at_26 (by imgL) (by decide) rfl rfl
-      (by simp [Branch.taken]; exact mx) (T := 0x133e) (by decide))
+      (by simp [Branch.taken]; exact mx) (T := 0x32e) (by decide))
   have C := (((B.trans
     (q1 hf (addiR at_6e (by imgL) (by decide) rfl (by decide) rfl))).trans
     (q1 hf (mvR at_72 (by imgL) (by decide) rfl (by decide) rfl))).trans
@@ -91,7 +91,7 @@ theorem keepW (adm : Adm b e m a) (hb : 96 ≤ b) {s : CPU} (hs : s.mem = writes
 
 /-- The call of `ssz_child_level`. -/
 theorem callChild (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 96 ≤ b) (hm : (L m a).mode ≠ Ssz.Layout.modePacked)
-    {s : CPU} (st : St Tr e.base e.cpu 0x134a (enterWrites e.cpu) (viewC a (sp1 e)) s) :
+    {s : CPU} (st : St Tr e.base e.cpu 0x33a (enterWrites e.cpu) (viewC a (sp1 e)) s) :
     ∃ out A n cs, Seg e.base e.cpu.mem s 0 out 0 A n cs ∧ (∀ x ∈ A, Q b e m a x) ∧
       n ≤ 1 + ssz_child_level.stepBound (mcOf s) (clArgs a) ∧ (∀ c ∈ cs, c ∈ spec.callees) ∧
       Post Ssz.Contract.ChildLevel.spec b e (writable m a) m 96 128 (mcOf s) (clArgs a) s out ∧

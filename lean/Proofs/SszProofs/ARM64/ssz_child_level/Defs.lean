@@ -4,7 +4,7 @@ import SszProofs.ARM64.ssz_child_level.Call
 
 /-!
 The values of a call of `ssz_child_level` from its entry state `s` (text offset
-5248), read in the memory after ENTER (`m0`): the arguments, the index, the
+544), read in the memory after ENTER (`m0`): the arguments, the index, the
 mode, the child slot and the child's `TypeNode`, the memory at the BL
 (`memBl`), the events up to the BL (`preTr`), and the write sets: `W0` (the
 callee's `Slot` at SP + 96 and the child `Level`) and `W` (also the walk fields
@@ -55,15 +55,15 @@ def memW (s : State) : Memory :=
 def memBl (s : State) : Memory :=
   (((memW s).write64 (S0 s + 96#64) (slotP s)).write64 (S0 s + 104#64) (slotB s)).write64 (S0 s + 112#64) (slotF s)
 
-/-- The events of the mode paths, 5296 to 5480. -/
+/-- The events of the mode paths, 592 to 776. -/
 def modeTr (base : BitVec 64) (s : State) : List Event :=
   if cM s = 1#64 then fieldsTrace base (S0 s) (cL s) (fP s)
-  else if cM s = 2#64 then [pev base 5296 (S0 s), pev base 5300 (S0 s)] ++ varTr base (S0 s) (cL s) (cI s) (m0 s)
-  else [pev base 5296 (S0 s), pev base 5300 (S0 s)] ++ contTr base (S0 s) (cL s) (cC s) (cI s) (m0 s)
+  else if cM s = 2#64 then [pev base 592 (S0 s), pev base 596 (S0 s)] ++ varTr base (S0 s) (cL s) (cI s) (m0 s)
+  else [pev base 592 (S0 s), pev base 596 (S0 s)] ++ contTr base (S0 s) (cL s) (cC s) (cI s) (m0 s)
 
 /-- The events from the entry up to the BL. -/
 def preTr (base : BitVec 64) (s : State) : List Event :=
-  enterTrace base 5248 s.sp 128 ++ proTrace base (S0 s) (cL s) (cX s) ++ modeTr base s ++ argTrace base (S0 s)
+  enterTrace base 544 s.sp 128 ++ proTrace base (S0 s) (cL s) (cX s) ++ modeTr base s ++ argTrace base (S0 s)
 
 /-- The write sets. -/
 def W0 (s : State) (p : BitVec 64) : Prop := Within (S0 s + 96#64) 24 p ∨ Within (cH s) 80 p

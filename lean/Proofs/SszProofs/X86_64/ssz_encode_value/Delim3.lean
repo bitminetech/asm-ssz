@@ -7,12 +7,12 @@ open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.EncodeValue Ssz.Contract.L0 
 open Ssz.Proofs.Reference.CallSite.EncodeChild (encBody InSpan PartAt partBody)
 open Crypto.ARM64.Imported (DataAccess)
 
-theorem l_321 : listed ev 321 [i321] = true := by decide +kernel
-theorem l_337 : listed ev 337 [i337] = true := by decide +kernel
-theorem l_p316 : pathListed [(316, i316)] = true := by decide +kernel
-theorem l_p327 : pathListed [(327, i327)] = true := by decide +kernel
-theorem l_p332 : pathListed [(332, i332)] = true := by decide +kernel
-theorem l_p334 : pathListed [(334, i334)] = true := by decide +kernel
+theorem l_329 : listed ev 329 [i329] = true := by decide +kernel
+theorem l_345 : listed ev 345 [i345] = true := by decide +kernel
+theorem l_p324 : pathListed [(324, i324)] = true := by decide +kernel
+theorem l_p335 : pathListed [(335, i335)] = true := by decide +kernel
+theorem l_p340 : pathListed [(340, i340)] = true := by decide +kernel
+theorem l_p342 : pathListed [(342, i342)] = true := by decide +kernel
 
 theorem orb' (x : Val) (k : Nat) (hk : k < 8) :
     BitVec.setWidth 8 (((x ||| nv (2 ^ k) &&& Size.b.mask) &&& Size.b.mask) >>> (8 * 0)) =
@@ -54,25 +54,25 @@ theorem delim_bit {u : Cpu} {o : ByteArray} {c : Nat} (hW : W0 m a = markDelimit
   have sz : (W0 m a).size = o.size := by rw [hS, ba_set_size]
   have le := h.len_eq
   have k8 : c % 8 < 8 := Nat.mod_lt _ (by decide)
-  have pj := h.jcc_base hb 287 .ne 0x1b 2 l_287 316 (by decide) (by rw [ev_offset]; decide) Dl.rip
+  have pj := h.jcc_base hb 295 .ne 0x1b 2 l_295 324 (by decide) (by rw [ev_offset]; decide) Dl.rip
   have bz : (nv (c % 8) == 0) = false := by
     rw [beq_eq_false_iff_ne]; intro h0; exact hc ((nv_eq_iff (by omega) (by decide)).mp h0)
   rw [Dl.fl, bz] at pj
   simp only [Bool.not_false, if_pos] at pj
-  set u1 := {u with rip := pcAt e.link 316} with hu1
+  set u1 := {u with rip := pcAt e.link 324} with hu1
   have W16 := h.ctx_load hb.mem 16 (by decide)
-  have pA : PathOk e m a [(316, i316)] u1 := by
+  have pA : PathOk e m a [(324, i324)] u1 := by
     ev_path [hu1, hb.live, hb.rsp, hb.rbx, dsp, SP, h.text_of hb.mem]
     exact h.ctx_safe 16 (by decide)
-  obtain ⟨trA, qA⟩ := path_piece _ u1 l_p316 pA
-  set ua := runPath [(316, i316)] u1 with hua
-  have fa : ua.rip = pcAt e.link 321 ∧ ua.ms = none ∧ ua.flags.df = false ∧ ua.mem = u.mem ∧ ua.regs = u.regs ∧
+  obtain ⟨trA, qA⟩ := path_piece _ u1 l_p324 pA
+  set ua := runPath [(324, i324)] u1 with hua
+  have fa : ua.rip = pcAt e.link 329 ∧ ua.ms = none ∧ ua.flags.df = false ∧ ua.mem = u.mem ∧ ua.regs = u.regs ∧
       Cc.e.eval ua.flags = decide (nv (ctxWrite m a.ctx) = 0#64) := by
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
       ev_path [hua, hu1, hb.live, hb.df, df_sub, hb.rbx, W16, ssz_get_generalized_index.e_sub]
     all_goals rfl
   have hba := base_same hb fa.2.1 fa.2.2.1 fa.2.2.2.2.1 fa.2.2.2.1
-  have pj2 := h.jcc_base hba 321 .e 0x227 6 l_321 878 (by decide) (by rw [ev_offset]; decide) fa.1
+  have pj2 := h.jcc_base hba 329 .e 0x260 6 l_329 943 (by decide) (by rw [ev_offset]; decide) fa.1
   rw [fa.2.2.2.2.2] at pj2
   have cur0 : u64At u.mem.read a.cursor = out m a + (W0 m a).size := by rw [Dl.out.1, sz]
   by_cases hw : writes m a = true
@@ -81,21 +81,21 @@ theorem delim_bit {u : Cpu} {o : ByteArray} {c : Nat} (hW : W0 m a = markDelimit
       intro c0; exact (h.writes_iff.mp hw) ((nv_eq_iff (u64_lt _ _) (by decide)).mp c0)
     rw [hz] at pj2
     simp only [Bool.false_eq_true, if_false] at pj2
-    set ub := {ua with rip := pcAt e.link (321 + 6)} with hub
-    have pB : PathOk e m a [(327, i327)] ub := by
+    set ub := {ua with rip := pcAt e.link (329 + 6)} with hub
+    have pB : PathOk e m a [(335, i335)] ub := by
       ev_path [hub, fa.2.1, fa.2.2.2.2.1, hb.rsp, dsp, SP, h.text_of hba.mem]
-    obtain ⟨trB, qB⟩ := path_piece _ ub l_p327 pB
-    set uc := runPath [(327, i327)] ub with huc
-    have fc : uc.rip = pcAt e.link 332 ∧ uc.ms = none ∧ uc.flags = ua.flags ∧ uc.mem = u.mem ∧
+    obtain ⟨trB, qB⟩ := path_piece _ ub l_p335 pB
+    set uc := runPath [(335, i335)] ub with huc
+    have fc : uc.rip = pcAt e.link 340 ∧ uc.ms = none ∧ uc.flags = ua.flags ∧ uc.mem = u.mem ∧
         uc.regs = u.regs.set .rax (1#64 &&& Size.d.mask &&& Size.d.mask) := by
       refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> ev_path [huc, hub, fa.2.1, fa.2.2.2.1, fa.2.2.2.2.1]
-    have pC : PathOk e m a [(332, i332)] uc := by
+    have pC : PathOk e m a [(340, i340)] uc := by
       ev_path [fc.1, fc.2.1, fc.2.2.2.1, fc.2.2.2.2, hb.rsp, dsp, SP, h.text_of hb.mem]
-    obtain ⟨trC, qC⟩ := path_piece _ uc l_p332 pC
-    set ud := runPath [(332, i332)] uc with hud
+    obtain ⟨trC, qC⟩ := path_piece _ uc l_p340 pC
+    set ud := runPath [(340, i340)] uc with hud
     have rd := shlD_regs uc fc.2.1
     have rr := shlD_rest uc fc.2.1
-    have ed : ud = X86.step i332 uc := rfl
+    have ed : ud = X86.step i340 uc := rfl
     have rax_d : ud.regs.get .rax = nv (2 ^ (c % 8)) := by
       rw [ed, rd, Regs.get_set_same]
       simp only [shlV, fc.2.2.2.2, Regs.get_set_same, Regs.get_set_ne _ _ _ _ (show GPR.rax ≠ GPR.rcx by decide), Dl.rcx,
@@ -106,7 +106,7 @@ theorem delim_bit {u : Cpu} {o : ByteArray} {c : Nat} (hW : W0 m a = markDelimit
     have r0 := h.rR
     have fr := h.writable_not_frame wr
     rw [nv_toNat (by omega)] at fr
-    have fdl : ud.rip = pcAt e.link 334 ∧ ud.ms = none ∧ ud.mem = u.mem ∧ ud.flags.df = false ∧
+    have fdl : ud.rip = pcAt e.link 342 ∧ ud.ms = none ∧ ud.mem = u.mem ∧ ud.flags.df = false ∧
         ud.regs.get .rdi = nv (out m a + o.size) ∧ ud.regs.get .rsp = u.regs.get .rsp ∧
         ud.regs.get .rbx = u.regs.get .rbx ∧ ud.regs.get .r12 = u.regs.get .r12 ∧ ud.regs.get .r13 = u.regs.get .r13 := by
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -118,16 +118,16 @@ theorem delim_bit {u : Cpu} {o : ByteArray} {c : Nat} (hW : W0 m a = markDelimit
     have mP : nv (out m a + o.size + 18446744073709551615) = nv (out m a + (o.size - 1)) := by
       rw [show out m a + (o.size - 1) = out m a + o.size - 1 by omega]
       exact nv_m1 _ hos' (by omega)
-    have pD : PathOk e m a [(334, i334)] ud := by
+    have pD : PathOk e m a [(342, i342)] ud := by
       ev_path [fdl.1, fdl.2.1, fdl.2.2.1, fdl.2.2.2.2.1, fdl.2.2.2.2.2.1, hb.rsp, dsp, SP, h.text_of hb.mem, Acc.orMRb]
       rw [mP]
       exact safeAcc_append (h.safe_rw _ 1 (by omega) (fun j hj => by rw [show j = 0 by omega, Nat.add_zero]; exact wr))
         (h.safe_write _ 1 (by omega) (fun j hj => by rw [show j = 0 by omega, Nat.add_zero]; exact wr))
-    obtain ⟨trD, qD⟩ := path_piece _ ud l_p334 pD
-    set ue := runPath [(334, i334)] ud with hue
+    obtain ⟨trD, qD⟩ := path_piece _ ud l_p342 pD
+    set ue := runPath [(342, i342)] ud with hue
     set V := (u.mem.readSize .b (nv (out m a + (o.size - 1))) ||| nv (2 ^ (c % 8)) &&& Size.b.mask) &&& Size.b.mask
       with hV
-    have fe : ue.rip = pcAt e.link 337 ∧ ue.ms = none ∧ ue.flags.df = false ∧
+    have fe : ue.rip = pcAt e.link 345 ∧ ue.ms = none ∧ ue.flags.df = false ∧
         ue.mem = u.mem.writeSize .b (nv (out m a + (o.size - 1))) V ∧
         ue.regs.get .rsp = u.regs.get .rsp ∧ ue.regs.get .rbx = u.regs.get .rbx ∧
         ue.regs.get .r12 = u.regs.get .r12 ∧ ue.regs.get .r13 = u.regs.get .r13 := by
@@ -139,8 +139,8 @@ theorem delim_bit {u : Cpu} {o : ByteArray} {c : Nat} (hW : W0 m a = markDelimit
       by rw [fe.2.2.2.2.2.1]; exact hb.rbx, by rw [fe.2.2.2.2.2.2.1]; exact hb.r12,
       by rw [fe.2.2.2.2.2.2.2]; exact hb.r13,
       by rw [fe.2.2.2.1]; exact h.memOK_byte hb.mem _ (by omega) wr _,
-      by rw [fe.2.2.2.1, u64_byte _ _ _ (by omega) (by omega) (by omega)]; exact hb.kind⟩
-    have pE := h.jmp_base hbe 337 0x218 5 l_337 878 (by decide) (by rw [ev_offset]; decide) fe.1
+      by rw [fe.2.2.2.1, u64_byte _ _ _ (by omega) (by omega) (by omega)]; exact hb.kind, by rw [fe.2.2.2.1, u64_byte _ _ _ (by omega) (by omega) (by omega)]; exact hb.saved⟩
+    have pE := h.jmp_base hbe 345 0x251 5 l_345 943 (by decide) (by rw [ev_offset]; decide) fe.1
     refine ⟨_, _, _, (((((pj.append qA).append pj2).append qB).append qC).append qD).append pE,
       ⟨hbe.rip _, rfl, ?_⟩, by simp⟩
     show Out m a ue.mem _

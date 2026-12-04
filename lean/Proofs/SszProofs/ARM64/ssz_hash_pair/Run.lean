@@ -56,12 +56,12 @@ theorem hash_pair_run {base sha : BitVec 64} {s : State} {buf : BitVec 64} (e : 
   rw [msgSize] at bound22
   -- mov x0, #0
   obtain ⟨_, _, _, _, _, code22⟩ := body_code
-  have pc22 : t22.pc = base + BitVec.ofNat 64 4788 := by rw [ret.pc]; exact at21.x30
+  have pc22 : t22.pc = base + BitVec.ofNat 64 84 := by rw [ret.pc]; exact at21.x30
   let t23 := (t22.writeReg64 (x 0) ((0#16 : BitVec 16).zeroExtend 64)).advancePC
   have f23 : t23.mem = t22.mem ∧ t23.sp = t22.sp ∧ t23.status = t22.status ∧ t23.pc = t22.pc + 4#64 :=
     simple_facts t22 0#5 _
   have run23 : Run (program base sha) 1 t22 t23 := by
-    refine run_cons ret.linked ret.running pc22 (by decide) (by decide) (body_plain 4788 (by simp)) code22 ?_
+    refine run_cons ret.linked ret.running pc22 (by decide) (by decide) (body_plain 84 (by simp)) code22 ?_
     rw [exec_movz]; exact .refl _
   -- the frame record survives the copies and the call
   have frameSame : ∀ p, Within (fpOf s) 96 p →
@@ -81,7 +81,7 @@ theorem hash_pair_run {base sha : BitVec 64} {s : State} {buf : BitVec 64} (e : 
     rw [f23.1, f23.2.1, ret.sp, at21.sp,
       cell_canRead cellsSame (within_offset (fpOf s) k 96 hk (by omega)), at21.mem, bodyMem]
     exact copyMem_canRead _ _ _ _ _ (copyMem_canRead _ _ _ _ _ (enter_canRead _ _ _ _ _ (e.frameRead k hk)))
-  have lready : LeaveReady base sha 4792 t23 :=
+  have lready : LeaveReady base sha 88 t23 :=
     ⟨by rw [f23.1]; exact ret.linked, by rw [f23.2.2.1]; exact ret.running,
       by rw [f23.2.2.2, pc22, pc_step], by rw [f23.2.1, ret.sp, at21.sp]; exact fpA, frameRead23⟩
   obtain ⟨runL, memL, stL⟩ := leave_run leave_code lready

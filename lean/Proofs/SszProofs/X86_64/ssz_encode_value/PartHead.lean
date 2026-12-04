@@ -19,7 +19,7 @@ structure AtP (e : Env) (m : Bytes) (a : Args) (u : Cpu) (j r b : Nat) : Prop wh
   out0 : Out m a u.mem ByteArray.empty
 
 def pPart : List (Nat × Instr) :=
-  [(157, i157), (160, i160), (163, i163), (167, i167), (172, i172), (177, i177), (182, i182)]
+  [(165, i165), (168, i168), (171, i171), (175, i175), (180, i180), (185, i185), (190, i190)]
 theorem l_pPart : pathListed pPart = true := by decide +kernel
 
 namespace Setup
@@ -46,7 +46,7 @@ theorem ref_safe {r : Nat} (hs : InSpan (D m a) m (nodeIndex m a) (slotRef m a) 
 set_option maxHeartbeats 4000000 in
 /-- Label 30 up to the test of `Container`. -/
 theorem part_head {u : Cpu} {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b) (P : AtPart e m a u r b) :
-    ∃ tr t, Piece e m a u t tr 7 ∧ AtP e m a t 186 r b ∧
+    ∃ tr t, Piece e m a u t tr 7 ∧ AtP e m a t 194 r b ∧
       Cc.ne.eval t.flags = !decide (nv (nd m a).kind = 9#64) := by
   have hb := P.base
   have r0 := h.rR
@@ -68,7 +68,7 @@ theorem part_head {u : Cpu} {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b
   set ua := runPath pPart u with hua
   set M := (u.mem.writeSize .q (nv (R e - 136 + 48)) (nv (u64At m r + b % 18446744073709551616))).writeSize .q (nv (R e - 136 + 40))
     (nv (u64At m (r + 8))) with hM
-  have fa : ua.rip = pcAt e.link 186 ∧ ua.mem = M ∧ ua.ms = none ∧ ua.flags.df = false ∧
+  have fa : ua.rip = pcAt e.link 194 ∧ ua.mem = M ∧ ua.ms = none ∧ ua.flags.df = false ∧
       ua.regs.get .rsp = SP e ∧ ua.regs.get .rbx = nv a.ctx ∧ ua.regs.get .r12 = nv a.node ∧
       ua.regs.get .r13 = nv a.cursor ∧ ua.regs.get .rax = nv (u64At m r + b % 18446744073709551616) ∧
       ua.regs.get .rdx = nv (u64At m (r + 8)) ∧ ua.regs.get .rcx = nv (nd m a).kind ∧
@@ -88,7 +88,8 @@ theorem part_head {u : Cpu} {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b
   have hba : Base e m a ua := ⟨fa.2.2.1, fa.2.2.2.1, fa.2.2.2.2.1, fa.2.2.2.2.2.1, fa.2.2.2.2.2.2.1,
     fa.2.2.2.2.2.2.2.1, by rw [fa.2.1]; exact h.memOK_store (h.memOK_store hb.mem 48 (by decide) _) 40 (by decide) _,
     by rw [fa.2.1, hM, h.local_other _ 40 32 (by omega) (by omega) (by omega),
-      h.local_other _ 48 32 (by omega) (by omega) (by omega)]; exact hb.kind⟩
+      h.local_other _ 48 32 (by omega) (by omega) (by omega)]; exact hb.kind, by rw [fa.2.1, hM, h.local_other _ 40 72 (by omega) (by omega) (by omega),
+      h.local_other _ 48 72 (by omega) (by omega) (by omega)]; exact hb.saved⟩
   have cl : partCount m r < 2 ^ 64 := u64_lt _ _
   refine ⟨_, _, qA, ⟨hba, fa.1, fa.2.2.2.2.2.2.2.2.1, fa.2.2.2.2.2.2.2.2.2.1, fa.2.2.2.2.2.2.2.2.2.2.1, ?_, ?_, ?_⟩,
     fa.2.2.2.2.2.2.2.2.2.2.2⟩

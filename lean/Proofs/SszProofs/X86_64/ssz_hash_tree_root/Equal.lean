@@ -6,7 +6,7 @@ import SszProofs.X86_64.ssz_hash_tree_root.Aligned
 /-! `ssz_hash_tree_root` on x86-64: the whole run, its guarantees, and `equal_of_edge`.
 
 Two facts the run needs are not in the contract entry nor in `Admissible` (`Edge`):
-- `link.base % 8 = 0`: SETUP_CTX points `ctx.zero` at `link.base + 0x20f8`, and the
+- `link.base % 8 = 0`: SETUP_CTX points `ctx.zero` at `link.base + 0x2170`, and the
   `ssz_level_root` entry asks `ctxZero % 8 = 0`;
 - `type + fieldsOffset < 2^64`: SETUP_CTX stores `type + fieldsOffset` as a 64-bit word,
   and `CtxFor` asks it to equal the natural sum; `DescriptorValid` allows a descriptor with

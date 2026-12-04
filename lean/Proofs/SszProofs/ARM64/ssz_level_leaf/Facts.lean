@@ -6,7 +6,7 @@ import SszProofs.ARM64.MerkleRecLeave
 import SszProofs.ARM64.Bridge
 
 /-!
-Entry facts of `ssz_level_leaf` (text 5536, ENTER 0: a 96-byte frame, the frame
+Entry facts of `ssz_level_leaf` (text 832, ENTER 0: a 96-byte frame, the frame
 record only) under the cumulative stack bound `leafStack`: the argument registers,
 the stack grant, the frame's addresses, the bytes the loads read.
 
@@ -25,7 +25,7 @@ abbrev Bnd (m : Bytes) (a : LevelLeaf.Args) : Nat := leafStack .arm64 (leafLv m 
 
 /-- The admissible entry of the induction's `ssz_level_leaf`. -/
 abbrev Adm (e : Env) (m : Bytes) (a : LevelLeaf.Args) : Prop :=
-  Admissible 5536 (leafArgs a) (Bnd m a) (LevelLeaf.readable m a) (LevelLeaf.writable m a) e m
+  Admissible 832 (leafArgs a) (Bnd m a) (LevelLeaf.readable m a) (LevelLeaf.writable m a) e m
 
 abbrev Wall (e : Env) (m : Bytes) (a : LevelLeaf.Args) : BitVec 64 → Prop :=
   Wl e.state (LevelLeaf.writable m a) (Bnd m a)

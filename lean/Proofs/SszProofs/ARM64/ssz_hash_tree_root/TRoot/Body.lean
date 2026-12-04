@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_hash_tree_root.TDefs
 import SszProofs.ARM64.ssz_hash_tree_root.TRoot.Head
 
 /-!
-`ssz_level_root` from the return of `ssz_subtree_root` (5840) to its own return:
+`ssz_level_root` from the return of `ssz_subtree_root` (1136) to its own return:
 the mixin test, the mix-in through `ssz_hash_pair` when `mixin` ≠ 0, and the end.
 -/
 
@@ -80,7 +80,7 @@ theorem ownOk_pev' (he : LevelRoot.entry m a) (A : Adm e m a) {o : Nat} :
 /-- The LEAVE events. -/
 theorem good_leave (he : LevelRoot.entry m a) (A : Adm e m a) :
     Good e (LevelRoot.readable m a) (LevelRoot.writable m a) names (Bnd m a)
-      (leaveTrace e.base 5888 (S0 e.state) 144) := by
+      (leaveTrace e.base 1184 (S0 e.state) 144) := by
   apply good_of_own
   have d := S0_dist he A
   have pr : ∀ c, c + 16 ≤ 96 → ∀ p, Within (S0 e.state + BitVec.ofNat 64 c) 8 p ∨

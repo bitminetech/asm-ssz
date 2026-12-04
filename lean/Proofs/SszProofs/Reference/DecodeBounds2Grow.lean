@@ -313,11 +313,11 @@ theorem finish_inv (s : SlotRef) (r : Except Nat DState) (st' : DState) (h : dec
 theorem byteAt_lt (m : Memory) (p : Nat) : (byteAt m p).toNat < 256 := (byteAt m p).toNat_lt
 
 /-- Label 30 for a variable-size node (`decPart`). -/
-theorem part_grow (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63)
+theorem part_grow (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56)
     (i : Nat) (hi : i < D.nodesCount) (hwf : ∃ dd, D.descOf i = some dd ∧ dd.wellFormed = .ok ())
     (hs : (nodeRec D i).sszSize = 0) (F : Nat) (hF : 2 * (D.nodesCount - i) ≤ F + 1)
     (hFc : (nodeRec D i).kind = kindContainer → 2 * (D.nodesCount - i) ≤ F)
-    (hG : GrowAt D m e pos0 F) (r b scope : Nat) (hsc : scope < 2 ^ 32) (st st'' : DState)
+    (hG : GrowAt D m e pos0 F) (r b scope : Nat) (hsc : scope < 2 ^ 64) (st st'' : DState)
     (hI : pos0 ≤ st.pos ∧ st.pos ≤ e)
     (h : decPart D m (decWalk D m e F) i (nodeRec D i) r b scope e st = .ok st'') :
     st.pos ≤ st''.pos ∧ st''.next + 32 * st.pos ≤ st.next + 32 * st''.pos := by
@@ -395,7 +395,7 @@ theorem part_grow (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - p
     · simp only [if_pos h2] at h; cases h
     simp only [if_neg h2] at h
     unfold decFixedEntries at h
-    have hm := mul_nowrap D hN _ _ (node_of_lt hel) hes scope hsc
+    have hm := mul_le D hN _ _ (node_of_lt hel) hes scope
     have hdiv : (nodeRec D (nodeRec D i).element).sszSize * (scope / (nodeRec D (nodeRec D i).element).sszSize) =
         scope := Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero (by omega))
     obtain ⟨_, hx1, hx2⟩ := foldlM_exact (fun s' => pos0 ≤ s'.pos ∧ s'.pos ≤ e) _
@@ -438,7 +438,7 @@ theorem part_grow (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - p
       ⟨by simp only [DState.store]; omega, by simp only [DState.store]; omega⟩ (by
         intro s' k _ hP s2 hw2
         have hsc' : (if k + 1 < count then u32At m (st.pos + 4 * (k + 1)) else scope) -
-            u32At m (st.pos + 4 * k) < 2 ^ 32 := by
+            u32At m (st.pos + 4 * k) < 2 ^ 64 := by
           have := u32_lt m (st.pos + 4 * (k + 1)); split <;> omega
         have hcall : CallOk D e pos0 F (nodeRec D i).element ⟨s'.next, s'.next, formNested⟩
             ((if k + 1 < count then u32At m (st.pos + 4 * (k + 1)) else scope) - u32At m (st.pos + 4 * k)) s' :=
@@ -455,10 +455,10 @@ theorem part_grow (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - p
     constructor <;> omega
 
 /-- Label 40 for a variable-size container whose `cursor.next` is past its fixed part. -/
-theorem fields_grow (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 32 ∧ e ≤ 2 ^ 63)
+theorem fields_grow (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e - pos0 < 2 ^ 57 ∧ e ≤ 2 ^ 56)
     (i : Nat) (hi : i < D.nodesCount) (hwf : ∃ dd, D.descOf i = some dd ∧ dd.wellFormed = .ok ())
     (hk : (nodeRec D i).kind = kindContainer) (hs : (nodeRec D i).sszSize = 0) (F : Nat)
-    (hF : 2 * (D.nodesCount - i) ≤ F + 1) (hG : GrowAt D m e pos0 F) (v scope : Nat) (hsc : scope < 2 ^ 32)
+    (hF : 2 * (D.nodesCount - i) ≤ F + 1) (hG : GrowAt D m e pos0 F) (v scope : Nat) (hsc : scope < 2 ^ 64)
     (st st'' : DState) (hI : pos0 ≤ st.pos ∧ st.pos ≤ e) (hvf : v + (nodeRec D i).valueFixed ≤ st.next)
     (h : decFields D m (decWalk D m e F) (nodeRec D i) v scope e st = .ok st'') :
     st.pos ≤ st''.pos ∧ st''.next + 32 * st.pos + (nodeRec D i).valueFixed ≤ st.next + 32 * st''.pos ∧
@@ -534,7 +534,7 @@ theorem fields_grow (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hb : e -
         have h1'' := List.mem_filter.mp h1'
         obtain ⟨hlt, hlt2, hfv'⟩ := hff f h1''.1
         have hvar : (nodeRec D f.node).sszSize = 0 := hfv'.mp h1''.2
-        have hspan : stop - start < 2 ^ 32 := by
+        have hspan : stop - start < 2 ^ 64 := by
           rcases h2 with h2 | h2 <;> (dsimp only at h2; omega)
         have hcall : CallOk D e pos0 F f.node ⟨v + f.memOffset, v, formPlace⟩ (stop - start) s' :=
           ⟨⟨entry_field_var D hN hE e i _ hn hk hwf fs hfs f h1''.1 hvar v s' hP.2.1 hP.2.2, hP.1, hb.1, hb.2,

@@ -44,8 +44,14 @@ A container at `v` (label 40), fields in declaration order, two passes:
   `v + mem_offset`, offsets from `v`.
 
 The recursion goes through `encWalk` with fuel; each call spends one unit.
-`lean/Proofs/SszProofs/Reference/EncodeWalk*.lean` relates the walk to
-`Reference.encodeValue` and EthLib `serialize`.
+
+`encWalk` gives the bytes of a call that refuses no offset. `encWalkC` is the call
+with its refusals: before an offset entry is written, in both modes, an offset of 2^32
+or more is `.error RANGE` (labels 46 and 71), and a refusal of a recursive call is the
+call's refusal (`SER_CHILD`). The assembly then restores `cursor.out` (label 280), so
+a refusal leaves no state. An accepted `encWalkC` gives the bytes of `encWalk`.
+`lean/Proofs/SszProofs/Reference/EncodeWalk*.lean` and `EncodeComposes*.lean` relate
+both to `Reference.encodeValue`.
 -/
 namespace Ssz.Reference
 
@@ -142,24 +148,108 @@ def encWalk (D : Descriptor) (m : Memory) : Nat → EncChild
 def encodeWalk (D : Descriptor) (m : Memory) (i : Nat) (s : SlotRef) : ByteArray :=
   encWalk D m (valueFuel D) i s ByteArray.empty
 
+/-! ## The walk with its refusals -/
+
+/-- The recursive call with its status: the bytes written so far, or the refusal. -/
+abbrev EncChildC := Nat → SlotRef → ByteArray → Except Nat ByteArray
+
+/-- Label 60 with refusals: `count` entries of node `e` from `a`. -/
+def encElemsC (D : Descriptor) (m : Memory) (child : EncChildC) (e count a : Nat) (out : ByteArray) :
+    Except Nat ByteArray :=
+  let en := nodeRec D e
+  if en.sszSize ≠ 0 then
+    if en.kind ≤ kindBoolean then .ok (out ++ bytesAt m a (count * en.sszSize))
+    else (List.range count).foldlM
+      (fun o k => child e ⟨a + k * en.memSize, a + k * en.memSize, formPlace⟩ o) out
+  else
+    let start := out.size
+    (List.range count).foldlM
+      (fun o k =>
+        if o.size - start < 2 ^ 32 then
+          child e ⟨walkFrom m k a, walkFrom m k a, formNested⟩ (patchOffset o (start + 4 * k) (o.size - start))
+        else .error Status.RANGE)
+      (out ++ holeBytes (4 * count))
+
+/-- Label 40 with refusals, pass 1 over the fields of a container at `v`. -/
+def encFixedPassC (child : EncChildC) (v : Nat) (fs : List TypeField) (out : ByteArray) :
+    Except Nat ByteArray :=
+  fs.foldlM (fun o f =>
+    if fieldVariable f then .ok (o ++ holeBytes 4) else child f.node ⟨v + f.memOffset, v, formPlace⟩ o) out
+
+/-- Label 40 with refusals, pass 2: each variable field after its offset, which must be
+below 2^32. -/
+def encVarPassC (child : EncChildC) (v start : Nat) (fs : List TypeField) (out : ByteArray) :
+    Except Nat ByteArray :=
+  fs.foldlM (fun o f =>
+    if fieldVariable f then
+      if o.size - start < 2 ^ 32 then
+        child f.node ⟨v + f.memOffset, v, formPlace⟩ (patchOffset o (start + f.sszOffset) (o.size - start))
+      else .error Status.RANGE
+    else .ok o) out
+
+/-- Label 40 with refusals: a container at `v`. -/
+def encFieldsC (D : Descriptor) (child : EncChildC) (n : TypeNode) (v : Nat) (out : ByteArray) :
+    Except Nat ByteArray :=
+  let fs := fieldRecs D n
+  match encFixedPassC child v fs out with
+  | .error c => .error c
+  | .ok o => encVarPassC child v out.size fs o
+
+/-- Label 30 with refusals: the value of node `n` whose `PartRef` is at `r`, its offset
+from `b`. -/
+def encPartC (D : Descriptor) (m : Memory) (child : EncChildC) (n : TypeNode) (r b : Nat) (out : ByteArray) :
+    Except Nat ByteArray :=
+  let a := b + partOffset m r
+  let count := partCount m r
+  if n.kind = kindContainer then encFieldsC D child n a out
+  else if n.kind = kindByteList then .ok (out ++ bytesAt m a count)
+  else if n.kind = kindBitList then .ok (markDelimiter (out ++ bytesAt m a ((count + 7) / 8)) count)
+  else encElemsC D m child n.element count a out
+
+/-- One call of `ssz_encode_value` with its refusals, its recursive calls being `child`. -/
+def encStepC (D : Descriptor) (m : Memory) (child : EncChildC) (i : Nat) (s : SlotRef) (out : ByteArray) :
+    Except Nat ByteArray :=
+  let n := nodeRec D i
+  if s.form ≠ formPlace then
+    if n.kind = kindContainer then encFieldsC D child n s.p out
+    else encPartC D m child n (s.p + 8) s.p out
+  else if n.sszSize = 0 then encPartC D m child n s.p s.b out
+  else if n.kind = kindContainer then encFieldsC D child n s.p out
+  else if n.kind = kindVector then encElemsC D m child n.element n.length s.p out
+  else .ok (out ++ bytesAt m s.p n.sszSize)
+
+/-- The walk with its refusals, `fuel` levels of calls left. -/
+def encWalkC (D : Descriptor) (m : Memory) : Nat → EncChildC
+  | 0, _, _, out => .ok out
+  | fuel + 1, i, s, out => encStepC D m (encWalkC D m fuel) i s out
+
+/-- The bytes `ssz_encode_value` appends for node `i` and slot `s`, or its refusal. -/
+def encodeWalkC (D : Descriptor) (m : Memory) (i : Nat) (s : SlotRef) : Except Nat ByteArray :=
+  encWalkC D m (valueFuel D) i s ByteArray.empty
+
 /-- The slot the L2 entries build for the caller's value at `v`: `p` and `b` are `v`,
 `form` is `SSZ_FORM_TOP` (2) for a variable-size root type, else 0. -/
 def topSlot (D : Descriptor) (v : Nat) : SlotRef :=
   ⟨v, v, if (nodeRec D D.root).sszSize = 0 then formTop else formPlace⟩
 
-/-- `ssz_serialize_size`: `BUFFER_TOO_SMALL` when `scratch` is too small, else 24
-plus the measured length. -/
+/-- `ssz_serialize_size`: `BUFFER_TOO_SMALL` when `scratch` is too small, then the
+refusal of the measure pass, else 24 plus the measured length. -/
 def serializeSizeWalk (D : Descriptor) (m : Memory) (v scratchSize : Nat) : Except Nat Nat :=
   if scratchSize < (nodeRec D D.root).scratch then .error Status.BUFFER_TOO_SMALL
-  else .ok (24 + (encodeWalk D m D.root (topSlot D v)).size)
+  else
+    match encodeWalkC D m D.root (topSlot D v) with
+    | .error c => .error c
+    | .ok bytes => .ok (24 + bytes.size)
 
-/-- `ssz_serialize`: `BUFFER_TOO_SMALL` when `scratch` is too small, then when the
-`serialized` size is below 24 plus the measured length; else the encoding, which the
-write pass puts at `serialized + 24`, with `offset` 24 and `count` its length. -/
+/-- `ssz_serialize`: `BUFFER_TOO_SMALL` when `scratch` is too small, then the refusal of
+the measure pass, then `BUFFER_TOO_SMALL` when the `serialized` size is below 24 plus
+the measured length; else the encoding, which the write pass puts at `serialized + 24`,
+with `offset` 24 and `count` its length. -/
 def serializeWalk (D : Descriptor) (m : Memory) (v scratchSize outSize : Nat) : Except Nat ByteArray :=
   if scratchSize < (nodeRec D D.root).scratch then .error Status.BUFFER_TOO_SMALL
   else
-    let bytes := encodeWalk D m D.root (topSlot D v)
-    if outSize < 24 + bytes.size then .error Status.BUFFER_TOO_SMALL else .ok bytes
+    match encodeWalkC D m D.root (topSlot D v) with
+    | .error c => .error c
+    | .ok bytes => if outSize < 24 + bytes.size then .error Status.BUFFER_TOO_SMALL else .ok bytes
 
 end Ssz.Reference

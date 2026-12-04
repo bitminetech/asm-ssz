@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_subtree_root.CallH
 import SszProofs.RISCV64.MerkleRec
 
-/-! `ssz_subtree_root`: the call of `ssz_level_leaf` at offset 0x14c4 (`leafCall`), from the
+/-! `ssz_subtree_root`: the call of `ssz_level_leaf` at offset 0x4b4 (`leafCall`), from the
 leaf's `EqualAt` (the hypothesis of the joint induction) through `callStep`. Leaf `lo + k` lands in
 `h`; the loops keep their memory state, the frame and the frontier. -/
 
@@ -72,7 +72,7 @@ theorem lw_fr (ent : entry m a) {i : Nat} (hi : i ≤ dp m a) {p : Address} (h :
 
 /-- **The leaf call.** -/
 theorem leafCall (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (eqL : LeafEq b m a) {s : CPU} {k : Nat}
-    (pc : s.pc = e.base + ofN 0x14c4) (R9 : Regs9 e m a s) (M : MemOk b e m a s.mem) (hk : k < mm m a)
+    (pc : s.pc = e.base + ofN 0x4b4) (R9 : Regs9 e m a s) (M : MemOk b e m a s.mem) (hk : k < mm m a)
     (r10 : s.reg 10 = ofN a.ctx) (r11 : s.reg 11 = ofN a.level) (r12 : s.reg 12 = sp1 e)
     (r13 : s.reg 13 = ofN (lw m a)) (r14 : s.reg 14 = ofN (hN m a))
     (idx : s.mem.read64 (sp1 e + 0x0) = ofN (lo m a + k)) :

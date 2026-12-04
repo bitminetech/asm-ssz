@@ -14,7 +14,7 @@ abbrev W0 (m : Bytes) (a : Args) : ByteArray :=
 /-- The state at label 90 with the bytes `o` written. -/
 structure Done (e : Env) (m : Bytes) (a : Args) (t : Cpu) (o : ByteArray) : Prop where
   base : Base e m a t
-  rip : t.rip = pcAt e.link 878
+  rip : t.rip = pcAt e.link 943
   out : Out m a t.mem o
 
 theorem leaf_mem (D : Descriptor) (hN : Ssz.Proofs.Reference.MerkleSeq.AllValid D) (i : Nat) (n : TypeNode)
@@ -109,20 +109,16 @@ theorem place_span (hf : (sl m a).form = 0) (hs : (nd m a).sszSize ≠ 0) :
   show (sl m a).p ≤ (nv _).toNat ∧ (nv _).toNat < (sl m a).p + (nd m a).memSize
   rw [nv_toNat (by omega)]; omega
 
-/-- The reference encoding is the walk. -/
-theorem enc_walk : encodeValue (D m a) m (nodeIndex m a) (slotRef m a) = .ok (W0 m a) := by
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, ⟨pb, hpb, _⟩, _⟩ := h.entry
-  have hw := Ssz.Proofs.Reference.EncodeComposes.encodeComposes m a.desc _ _ pb h.dv hpb
-  have e1 : encodeWalk (D m a) m (nodeIndex m a) (slotRef m a) = W0 m a := by
-    unfold encodeWalk
-    rw [Ssz.Proofs.Reference.CallSite.EncodeChild.valueFuel_eq]; rfl
-  rw [← e1]; unfold D at *; rw [hw]; exact hpb
+/-- The contract's walk is the walk of the call. -/
+theorem walk_eq : encodeWalk (D m a) m (nodeIndex m a) (slotRef m a) = W0 m a := by
+  unfold encodeWalk
+  rw [Ssz.Proofs.Reference.CallSite.EncodeChild.valueFuel_eq]; rfl
 
 theorem len_eq : encodedLength m a = (W0 m a).size := by
-  unfold encodedLength; rw [h.enc_walk]
+  unfold encodedLength; rw [h.walk_eq]
 
 omit h in
-theorem l_leaf : listed ev 93 [i93] = true ∧ listed ev 120 [⟨.jmp (.rel 0x2f1#64), 5⟩] = true :=
+theorem l_leaf : listed ev 101 [i101] = true ∧ listed ev 128 [⟨.jmp (.rel 0x2f1#64), 5⟩] = true :=
   ⟨by decide +kernel, by decide +kernel⟩
 
 /-- The leaf path: offsets 0x5d to the jump to label 90. -/
@@ -135,19 +131,19 @@ theorem leaf_run (hf : (sl m a).form = 0) (hs : (nd m a).sszSize ≠ 0) (hk : (n
   have mem := leaf_mem _ h.allValid _ _ h.node_some hs hk hv
   obtain ⟨fit, sp⟩ := h.place_span hf hs
   rw [mem] at fit sp
-  have p1 := one_piece (m := m) (a := a) 93 i93 l_leaf.1 u at_.rip hb.live (h.text_of hb.mem) rfl rfl
+  have p1 := one_piece (m := m) (a := a) 93 i101 l_leaf.1 u at_.rip hb.live (h.text_of hb.mem) rfl rfl
     (by simp [accessOf_movReg, safeAcc_nil]) (by rw [hb.rsp]; exact h.depth_sp)
   have st := movReg_step u hb.live .rsi .r14 3
-  have hb1 : Base e m a (X86.step i93 u) := by
-    have e1 : X86.step i93 u = {u with regs := u.regs.set .rsi (u.regs.get .r14), rip := u.rip + BitVec.ofNat 64 3} := st
+  have hb1 : Base e m a (X86.step i101 u) := by
+    have e1 : X86.step i101 u = {u with regs := u.regs.set .rsi (u.regs.get .r14), rip := u.rip + BitVec.ofNat 64 3} := st
     rw [e1]
-    exact ⟨hb.live, hb.df, by simp [hb.rsp], by simp [hb.rbx], by simp [hb.r12], by simp [hb.r13], hb.mem, hb.kind⟩
-  obtain ⟨tr2, t2, p2, hb2, pc2, out2, _⟩ := h.copy_out (c := 96) (Or.inl rfl) (X86.step i93 u) hb1
+    exact ⟨hb.live, hb.df, by simp [hb.rsp], by simp [hb.rbx], by simp [hb.r12], by simp [hb.r13], hb.mem, hb.kind, hb.saved⟩
+  obtain ⟨tr2, t2, p2, hb2, pc2, out2, _⟩ := h.copy_out (c := 104) (Or.inl rfl) (X86.step i101 u) hb1
     (by rw [st]; show u.rip + _ = _; rw [at_.rip, pc_next]) (sl m a).p (nd m a).sszSize ByteArray.empty
     (by rw [st]; simp [at_.r14]) (by rw [st]; simp [at_.rdx]) (by rw [st]; exact at_.out0)
     (by rw [h.len_eq, hw]; simp [Ssz.Layout.bytesAt_size])
     (h.span_src _ _ (by omega) sp) (by omega)
-  have p3 := h.jmp_base hb2 120 0x2f1 5 l_leaf.2 878 (by decide) (by rw [ev_offset]; decide) pc2
+  have p3 := h.jmp_base hb2 128 0x32a 5 l_leaf.2 943 (by decide) (by rw [ev_offset]; decide) pc2
   refine ⟨_, _, ((p1.append p2).append p3).congr rfl (by omega), ⟨hb2.rip _, rfl, ?_⟩⟩
   rw [hw]; exact out2
 

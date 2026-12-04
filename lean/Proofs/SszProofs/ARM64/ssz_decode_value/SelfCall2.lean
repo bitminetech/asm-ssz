@@ -88,7 +88,7 @@ theorem child_rank (he : entry m a) {m' : Bytes} {sl j room : Nat} {t : SlotRef}
     rank m' (childArgs m a j sl room) + 1 ≤ rank m a := by
   obtain ⟨hco, _⟩ := Ssz.Proofs.Reference.CallSite.DecodeChild.top_callOk he h
   have hj : j < (D m a).nodesCount := hco.1.1.1
-  obtain ⟨hco0, hN, _, _⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry m a he []
+  obtain ⟨hco0, hN, _⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry m a he []
   have hco0' : Ssz.Proofs.Reference.DecodeEntry2.CallOk (D m a) (endAddr m a) (pos m a)
       (childFuel (D m a) + 1) (nodeIndex m a) (slotRef m a) (scope m a) ⟨pos m a, next m a, []⟩ := by
     rw [← Ssz.Proofs.Reference.CallSite.DecodeChild.valueFuel_eq]; exact hco0
@@ -106,7 +106,7 @@ theorem child_rank (he : entry m a) {m' : Bytes} {sl j room : Nat} {t : SlotRef}
 
 /-- The callee's admissible entry at the BL. -/
 theorem call_adm (he : entry m a) (A : Adm e m a) {u : State} {evs : List Event} (core : Core e m a u evs)
-    {off : BitVec 64} {j sl room : Nat} (tgt : u.pc + off = e.base + BitVec.ofNat 64 1504)
+    {off : BitVec 64} {j sl room : Nat} (tgt : u.pc + off = e.base + BitVec.ofNat 64 5200)
     (x0 : u.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
     (x1 : u.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m a).nodeAddr j))
     (x2 : u.readReg64 (.gpr 2#5) = BitVec.ofNat 64 sl)
@@ -130,7 +130,7 @@ theorem call_adm (he : entry m a) (A : Adm e m a) {u : State} {evs : List Event}
   have hsp : u.sp = e.state.sp - BitVec.ofNat 64 192 := by rw [usp]; unfold S0; bv_omega
   have al : u.sp.toNat % 16 = 0 := by rw [usp]; exact s3
   refine Ssz.ARM64.MerkleRec.callee_adm (k := 192) (L := fun p => Ssz.Layout.Within sl 32 p)
-    (Bc := levelStack (fun p => u.mem.read8 p) (childArgs m a j sl room)) (spec' := bspec) (d := 1504)
+    (Bc := levelStack (fun p => u.mem.read8 p) (childArgs m a j sl room)) (spec' := bspec) (d := 5200)
     (argsF := argList) A (keep_T0.trans core.ctx.keep) core.ctx.linked core.ctx.running ls hsp rfl hBc al
     tgt ?_ (by simp [argList]) ?_ ?_ (fun p hp => ?_) Cwr
   · intro i hi
@@ -156,7 +156,7 @@ theorem call_adm (he : entry m a) (A : Adm e m a) {u : State} {evs : List Event}
 theorem self_call (en : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) (ih : IHyp stB m a)
     {u : State} {evs : List Event} {o : Nat} {off : BitVec 64} {j : Nat} {t : SlotRef} {sc : Nat} {st' : DState}
     (core : Core e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 o) (ho : Plain o)
-    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 1504)
+    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 5200)
     (x0 : u.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
     (x1 : u.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m a).nodeAddr j))
     (x2 : u.readReg64 (.gpr 2#5) = S0 e.state + 96#64)
@@ -214,11 +214,11 @@ theorem self_call (en : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a
           unfold Within at hw
           bv_omega)
   have hne : u.pc + off ≠ e.sha := by
-    rw [tgt]; exact Ssz.ARM64.MerkleRec.local_ne_sha (by have ts : textBytes = 10416 := rfl; omega) A.placed
+    rw [tgt]; exact Ssz.ARM64.MerkleRec.local_ne_sha (by have ts : textBytes = 10480 := rfl; omega) A.placed
   have gbl : Good e (readable m a) (writable m a) ["ssz_decode_value"] (levelStack m a)
       [mkEvent e.sha (.bl off) u] :=
     Ssz.ARM64.MerkleRec.good_bl hne rfl (by rw [usp]; exact low0 A)
-      (by rw [tgt, Ssz.ARM64.MerkleRec.name_at 1504 _ name1504 (by rw [← tgt]; exact hne)]; simp)
+      (by rw [tgt, Ssz.ARM64.MerkleRec.name_at 5200 _ name5200 (by rw [← tgt]; exact hne)]; simp)
   have hcsp : (calleeEnv e.base e.sha (.bl off) u (levelStack (fun p => u.mem.read8 p) ac)).state.sp = u.sp :=
     Ssz.ARM64.MerkleRec.callee_sp _ _ _ _ _
   have gev : Good e (readable m a) (writable m a) ["ssz_decode_value"] (levelStack m a) evs' :=

@@ -5,6 +5,7 @@ import SszProofs.Reference.EncodeWalkLink
 import SszProofs.Reference.Composition
 import SszProofs.Reference.EncodeComposes
 import SszReference.Contract.ssz_encode_value
+import SszProofs.Reference.FrameCodecWalk
 
 /-!
 Call-site lemmas, part 7a: the call of `ssz_encode_value` on the caller's value by an L2
@@ -46,29 +47,6 @@ structure TopCall (m m' : Memory) (type value scratch sl c : Nat) : Prop where
 def encArgs (m : Memory) (type scratch sl c : Nat) : Ssz.Contract.EncodeValue.Args :=
   ⟨scratch + scrCtx, (descriptorAt m type).nodeAddr (descriptorAt m type).root, sl, c, type⟩
 
-/-- The encoding of the caller's value: `EncodingFits` gives it, shorter than 2^32 bytes. -/
-theorem top_bytes (m : Memory) (type value : Nat) (hv : DescriptorValid m type) (hf : EncodingFits m type value) :
-    ∃ bytes, encodeValue (descriptorAt m type) m (descriptorAt m type).root (topSlot (descriptorAt m type) value) =
-      .ok bytes ∧ bytes.size < 2 ^ 32 := by
-  obtain ⟨d, w, bytes, ht, hs, hlt⟩ := hf
-  unfold typedValue at ht
-  cases hd : (descriptorAt m type).rootDesc with
-  | none => simp [hd] at ht
-  | some d' =>
-  cases hw : valueOf m type value with
-  | none => simp [hd, hw] at ht
-  | some w' =>
-  simp only [hd, hw, bind, Option.bind, pure, Option.some.injEq, Prod.mk.injEq] at ht
-  obtain ⟨h1, h2⟩ := ht
-  subst h1; subst h2
-  have hr : (descriptorAt m type).root < (descriptorAt m type).nodesCount := hv.2.2.2.2.2.2.2.1
-  have hsv' : slotValue (descriptorAt m type) m (descriptorAt m type).root
-      (topSlot (descriptorAt m type) value) = some w' := by
-    rw [EncodeWalk.slotValue_top _ _ _ hr]; exact hw
-  refine ⟨bytes, ?_, hlt⟩
-  rw [Ssz.Proofs.Reference.encode_composes _ m _ d' w' hd hsv']
-  unfold Ssz.Reference.serialize; rw [hs]; rfl
-
 /-- The caller's slot agrees: the slot is `topSlot`, which names the caller's value. -/
 theorem topSlot_eq (m : Memory) (type value : Nat) (hr : (descriptorAt m type).root < (descriptorAt m type).nodesCount) :
     topSlot (descriptorAt m type) value = MerkleLinks.topSlot m type value := by
@@ -81,20 +59,65 @@ theorem topSlot_eq (m : Memory) (type value : Nat) (hr : (descriptorAt m type).r
   · simp [hs]
   · simp [hs]
 
+/-- The walk of the caller's valid value: its bytes, the reference's verdict (the bytes or
+`RANGE`), the walk with its refusals, and the length within the value's extent. -/
+theorem top_enc (m : Memory) (type value : Nat) (hv : DescriptorValid m type)
+    (hx : ∃ x, ValueValid m type value x) :
+    ∃ bytes ok, encodeValue (descriptorAt m type) m (descriptorAt m type).root (topSlot (descriptorAt m type) value) =
+        EncodeComposes.verdict ok bytes ∧
+      encodeWalk (descriptorAt m type) m (descriptorAt m type).root (topSlot (descriptorAt m type) value) = bytes ∧
+      encodeWalkC (descriptorAt m type) m (descriptorAt m type).root (topSlot (descriptorAt m type) value) =
+        EncodeComposes.verdict ok bytes ∧
+      bytes.size ≤ valueExtent m type value := by
+  obtain ⟨x, hx⟩ := hx
+  have hr : (descriptorAt m type).root < (descriptorAt m type).nodesCount := hv.2.2.2.2.2.2.2.1
+  have hN : MerkleSeq.AllValid (descriptorAt m type) := hv.2.2.2.2.2.2.2.2.1
+  have hne : (descriptorAt m type).NoEmptyVector := hv.2.2.2.2.2.2.2.2.2.2.2.1
+  have hsv := MerkleLinks.slotValid_root m type value x hv hx
+  rw [← topSlot_eq m type value hr] at hsv
+  obtain ⟨bytes, ok, h1, _, h2, h3, h4, h5⟩ := EncodeComposes.encode_all _ m hN hne _ hr _ hsv.2.1
+  refine ⟨bytes, ok, h1, h2, h3, ?_⟩
+  obtain ⟨n, hn⟩ := MerkleLinks.node_some _ _ hr
+  have hrec := EncodeComposes.nodeRec_of hn
+  unfold valueExtent topExtent
+  rw [hn]
+  dsimp only
+  by_cases hs : n.sszSize = 0
+  · rw [if_neg (by simp [hs])]
+    have hf : (topSlot (descriptorAt m type) value).form ≠ formPlace := by
+      unfold topSlot; rw [hrec, if_pos hs]; exact (show formTop ≠ formPlace by decide)
+    have := h5 hf
+    have hp : (topSlot (descriptorAt m type) value).p = value := rfl
+    rw [hp] at this
+    omega
+  · rw [if_pos hs]
+    have hf : (topSlot (descriptorAt m type) value).form = formPlace := by
+      unfold topSlot; rw [hrec, if_neg hs]
+    have := (h4 hf (by rw [hrec]; exact hs)).2
+    rw [this, hrec]
+    exact EncodeComposes.node_ssz_le _ hN _ n hn hs
+
 section
 variable {m m' : Memory} {type value scratch sl c : Nat}
 
-/-- The call of `ssz_encode_value` on the caller's value with `cursor.out = o`. -/
-theorem encodeTop_call (hs : TopCall m m' type value scratch sl c) {bytes : ByteArray} {o : Nat}
-    (hb : encodeValue (descriptorAt m type) m (descriptorAt m type).root (topSlot (descriptorAt m type) value) = .ok bytes)
-    (hlt : bytes.size < 2 ^ 32) (hc : HoldsU64 m' c o) (room : o + bytes.size < 2 ^ 64)
+/-- The call of `ssz_encode_value` on the caller's value with `cursor.out = o`: `bytes` are
+the walk's bytes and `ok` the reference's verdict (`top_enc`). In write mode the reference
+has accepted (`hwok`). -/
+theorem encodeTop_call (hs : TopCall m m' type value scratch sl c) {bytes : ByteArray} {ok : Bool} {o : Nat}
+    (hb : encodeValue (descriptorAt m type) m (descriptorAt m type).root (topSlot (descriptorAt m type) value) =
+      EncodeComposes.verdict ok bytes)
+    (hwalk : encodeWalk (descriptorAt m type) m (descriptorAt m type).root (topSlot (descriptorAt m type) value) =
+      bytes)
+    (hc : HoldsU64 m' c o) (room : o + bytes.size < 2 ^ 64)
+    (hwok : ctxWrite m' (scratch + scrCtx) = 1 → ok = true)
     (hwr : ctxWrite m' (scratch + scrCtx) = 1 →
       ApartFromShared m' (scratch + scrCtx) type o bytes.size ∧ Apart o bytes.size sl 32 ∧ Apart o bytes.size c 16 ∧
         ∀ p, valueBytes m type value p → ¬Within o bytes.size p) :
     Ssz.Contract.EncodeValue.entry m' (encArgs m type scratch sl c) ∧
     (∀ st m'', Ssz.Contract.EncodeValue.result m' (encArgs m type scratch sl c) st m'' →
-      st = Status.OK ∧ HoldsU64 m'' c (o + bytes.size) ∧
+      (ok = true → st = Status.OK ∧ HoldsU64 m'' c (o + bytes.size) ∧
         (ctxWrite m' (scratch + scrCtx) = 1 → HoldsBytes m'' o bytes)) ∧
+      (ok = false → st = Status.RANGE)) ∧
     (∀ p, Ssz.Contract.EncodeValue.readable m' (encArgs m type scratch sl c) p →
       descriptorBytes m type p ∨ valueBytes m type value p ∨ Within (scratch + scrSha) 152 p ∨
         Within (ctxZero m' (scratch + scrCtx)) (65 * 32) p ∨ Within sl 32 p ∨ Within c 16 p) ∧
@@ -107,7 +130,7 @@ theorem encodeTop_call (hs : TopCall m m' type value scratch sl c) {bytes : Byte
   rw [← hts] at hA
   have hS := hA.same
   have hbm : encodeValue (descriptorAt m' type) m' (descriptorAt m type).root (topSlot (descriptorAt m type) value) =
-      .ok bytes := by
+      EncodeComposes.verdict ok bytes := by
     rw [encodeValue_frame_at hA.valid hA.desc hA.slot hA.span]; exact hb
   have hspan : slotSpan (descriptorAt m' type) m' (descriptorAt m type).root (topSlot (descriptorAt m type) value) =
       valueBytes m type value := by
@@ -122,7 +145,7 @@ theorem encodeTop_call (hs : TopCall m m' type value scratch sl c) {bytes : Byte
   have hwrt : Ssz.Contract.EncodeValue.writes m' (encArgs m type scratch sl c) = decide (ctxWrite m' (scratch + scrCtx) = 1) := rfl
   have hlen : Ssz.Contract.EncodeValue.encodedLength m' (encArgs m type scratch sl c) = bytes.size := by
     unfold Ssz.Contract.EncodeValue.encodedLength
-    rw [hni, hsr, hD, hbm]
+    rw [hni, hsr, hD, encodeWalk_frame hA, hwalk]
   have fc : (encArgs m type scratch sl c).ctx = scratch + scrCtx := rfl
   have fs : (encArgs m type scratch sl c).slot = sl := rfl
   have fcu : (encArgs m type scratch sl c).cursor = c := rfl
@@ -132,10 +155,14 @@ theorem encodeTop_call (hs : TopCall m m' type value scratch sl c) {bytes : Byte
     rw [hlen, hout, hwrt, hni, hsr, hD, fc, fs, fcu, fd]
     refine ⟨⟨descriptorValid_frame hs.valid hs.desc, hs.ctx⟩, ?_, hs.sl8, hs.slFits,
       slotValid_frame_at hA.valid hA.desc hA.slot hA.span, hs.c8, hs.cFits, hs.cShared, hs.cSl, ?_,
-      ⟨bytes, hbm, hlt⟩, room, ?_, ?_⟩
+      ?_, room, ?_, ?_⟩
     · show (descriptorAt m' type).IsNodeAddr _
       rw [isNodeAddr_same hS]; exact ⟨_, hr, rfl⟩
     · unfold ApartFromValue; rw [hspan]; exact hs.cValue
+    · intro hw
+      have hok := hwok (of_decide_eq_true hw)
+      subst hok
+      exact ⟨bytes, hbm⟩
     · intro hw
       obtain ⟨w1, w2, w3, w4⟩ := hwr (of_decide_eq_true hw)
       refine ⟨w1, w2, w3, ?_⟩
@@ -143,11 +170,12 @@ theorem encodeTop_call (hs : TopCall m m' type value scratch sl c) {bytes : Byte
     · rw [fuel_same hS, info_same hS]; exact root_levels_le m type hs.valid
   · intro st m'' hres
     unfold Ssz.Contract.EncodeValue.result at hres
-    obtain ⟨b', hb', r1, r2, r3⟩ := hres
-    rw [hni, hsr, hD, hbm] at hb'
-    cases hb'
-    rw [hout] at r2 r3
-    exact ⟨r1, r2, fun hw => r3 (by rw [hwrt]; exact decide_eq_true hw)⟩
+    rw [hni, hsr, hD, hbm] at hres
+    cases ok
+    · exact ⟨fun h => absurd h (by decide), fun _ => hres⟩
+    · obtain ⟨r1, r2, r3⟩ := hres
+      rw [hout] at r2 r3
+      exact ⟨fun _ => ⟨r1, r2, fun hw => r3 (by rw [hwrt]; exact decide_eq_true hw)⟩, fun h => absurd h (by decide)⟩
   · intro p hp
     rcases hp with hp | hp | hp | hp
     · rw [fc, fd] at hp
