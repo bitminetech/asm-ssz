@@ -177,7 +177,7 @@ theorem span_ge : 0x270 ≤ Ssz.RISCV64.SailRun.imageSpan := by
 local notation "ofN" => BitVec.ofNat 64
 
 theorem u64_lt (m : Bytes) (x : Nat) : u64At m x < 2 ^ 64 :=
-  Ssz.Proofs.Reference.MerklePacked.readLE_lt m 8 x
+  Ssz.Proofs.ValueCover.u64At_lt m x
 
 theorem tk_eq {x y : Nat} (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) :
     Branch.taken .eq (ofN x) (ofN y) = decide (x = y) := by

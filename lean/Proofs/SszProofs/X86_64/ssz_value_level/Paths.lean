@@ -50,17 +50,17 @@ include h
 
 theorem walk_eq : valueLevelWalk (D m a) m (nodeIndex m a) (slotRef m a) =
     if F m a ≠ 0 then
-      (if K m a = 9 then vlFields (vlPrologue (levelDepth (C m a))) a.node (u64At m (a.node + 8)) (P m a)
+      (if K m a = 9 then vlContainer (D m a) (vlPrologue (levelDepth (C m a))) (nodeIndex m a) (P m a)
        else vlPart (D m a) (vlPrologue (levelDepth (C m a))) (nodeIndex m a) (P m a + u64At m (P m a + 8))
          (u64At m (P m a + 8 + 8)))
     else if u64At m (a.node + 24) = 0 then
       vlPart (D m a) (vlPrologue (levelDepth (C m a))) (nodeIndex m a) (B m a + u64At m (P m a)) (u64At m (P m a + 8))
-    else if K m a = 9 then vlFields (vlPrologue (levelDepth (C m a))) a.node (u64At m (a.node + 8)) (P m a)
+    else if K m a = 9 then vlContainer (D m a) (vlPrologue (levelDepth (C m a))) (nodeIndex m a) (P m a)
     else if K m a = 7 then
       vlElements (D m a) (vlPrologue (levelDepth (C m a))) (u64At m (a.node + 16)) (P m a) (u64At m (a.node + 8))
     else vlPacked (vlPrologue (levelDepth (C m a))) (P m a) (u64At m (a.node + 24)) := by
   unfold valueLevelWalk
-  rw [h.node_eq, ← h.node_index.2]
+  rw [h.node_eq]
   rfl
 
 omit h in
@@ -77,17 +77,17 @@ theorem top_nested {u : Cpu} {R : Regs} (st : At1 (e := e) (m := m) (a := a) u R
   have pw : Pre (WP R e.cpu.mem) a.level _ := h.pre_W1 st.rcx st.rdx
   have r10 : R.get .r10 ≠ 0 := by
     rw [st.r10]; intro c; have := congrArg BitVec.toNat c
-    rw [toNat_ofNat_lt (Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _)] at this; exact hF this
-  have Kl : K m a < 2 ^ 64 := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _
+    rw [toNat_ofNat_lt (Ssz.X86_64.ssz_value_level.Base.u64At_lt _ _)] at this; exact hF this
+  have Kl : K m a < 2 ^ 64 := Ssz.X86_64.ssz_value_level.Base.u64At_lt _ _
   have sn := h.slot_nested hF
   by_cases k9 : K m a = 9
   · obtain ⟨u1, k1, t1⟩ := at1_cont st.tt r10 (by rw [st.r11, k9]; rfl)
     obtain ⟨Mf, fin, kf, lf⟩ := h.run40 t1 kw pw st.rcx st.rsp _ hn.1 (by rw [st.rsi, hn.2]) st.rdi (P m a) st.r8
-      (Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _) (by rw [vlPrologue_depth, ← hn.2])
+      (Ssz.X86_64.ssz_value_level.Base.u64At_lt _ _) (by rw [vlPrologue_depth, ← hn.2])
       (fun _ => by rw [← hn.2]; exact h.container_fields k9)
-    refine ⟨Mf, (k1.fin fin).congr (by simp [trTail, hF, k9]) ?_, kf, fun _ _ => ?_⟩
+    refine ⟨Mf, (k1.fin fin).congr (by simp [trTail, hF, k9, ← hn.2]) ?_, kf, fun _ _ => ?_⟩
     · simp [trTail, hF, k9, A1, trA1, wr, st.rcx, ← hn.2]
-    · rw [h.walk_eq, if_pos hF, if_pos k9]; rw [← hn.2] at lf; exact lf
+    · rw [h.walk_eq, if_pos hF, if_pos k9]; exact lf
   · have r11 : R.get .r11 ≠ 9 := by
       rw [st.r11]; intro c; apply k9
       have := congrArg BitVec.toNat c; rwa [toNat_ofNat_lt Kl] at this
@@ -119,7 +119,7 @@ theorem top_nested {u : Cpu} {R : Regs} (st : At1 (e := e) (m := m) (a := a) u R
       (by unfold R20; rw [Regs.get_set_ne _ _ _ _ (show GPR.r8 ≠ .r10 by decide), Regs.get_set_same,
             Regs.get_set_same, st.r8, c1])
       (by rw [R20e _ (by decide) (by decide) (by decide) (by decide), st.r11]) (Nat.mod_lt _ (by decide))
-      (Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _) (by omega)
+      (Ssz.X86_64.ssz_value_level.Base.u64At_lt _ _) (by omega)
       (by rw [vlPrologue_depth]) (fun k9' _ => h.container_fields k9')
     refine ⟨Mf, ((k1.trans k2).fin fin).congr (by simp [trTail, hF, k9]) ?_, kf, fun nw pk => ?_⟩
     · simp [trTail, hF, k9, A1, trA1, wr, rd8, st.rcx, st.r8]
@@ -144,8 +144,8 @@ theorem top_place {u : Cpu} {R : Regs} (st : At1 (e := e) (m := m) (a := a) u R)
   have pw : Pre (WP R e.cpu.mem) a.level _ := h.pre_W1 st.rcx st.rdx
   have r10 : R.get .r10 = 0 := by rw [st.r10, hF]; rfl
   have nF : ¬F m a ≠ 0 := fun c => c hF
-  have Kl : K m a < 2 ^ 64 := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _
-  have Sl := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt m (a.node + 24)
+  have Kl : K m a < 2 ^ 64 := Ssz.X86_64.ssz_value_level.Base.u64At_lt _ _
+  have Sl := Ssz.X86_64.ssz_value_level.Base.u64At_lt m (a.node + 24)
   obtain ⟨u1, k1, t1⟩ := at1_place st.tt r10
   have ls : (WP R e.cpu.mem).readSize .q (R.get .rsi + 0x18) = nv (u64At m (a.node + 24)) := by
     rw [st.rsi, hn.2]; exact h.load_node kw _ hn.1 0x18 (by decide)
@@ -178,7 +178,7 @@ theorem top_place {u : Cpu} {R : Regs} (st : At1 (e := e) (m := m) (a := a) u R)
       (by unfold R20; rw [Regs.get_set_ne _ _ _ _ (show GPR.r8 ≠ .r10 by decide), Regs.get_set_same,
             Regs.get_set_ne _ _ _ _ (show GPR.rax ≠ .r8 by decide), st.r8, c1])
       (by rw [R20e _ (by decide) (by decide) (by decide), st.r11]) (Nat.mod_lt _ (by decide))
-      (Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _) hk
+      (Ssz.X86_64.ssz_value_level.Base.u64At_lt _ _) hk
       (by rw [vlPrologue_depth]) (fun k9' _ => h.container_fields k9')
     refine ⟨Mf, (((k1.trans k2).trans k3).fin fin).congr (by simp [trTail, hF, s0]) ?_, kf, fun nw pk => ?_⟩
     · simp [trTail, hF, s0, A1, trA1, wr, rd8, st.rcx, st.r8, st.rsi]
@@ -200,11 +200,11 @@ theorem top_place {u : Cpu} {R : Regs} (st : At1 (e := e) (m := m) (a := a) u R)
       (by rw [Regs.get_set_ne _ _ _ _ (by decide), st.rsp]) _ hn.1
       (by rw [Regs.get_set_ne _ _ _ _ (by decide), st.rsi, hn.2])
       (by rw [Regs.get_set_ne _ _ _ _ (by decide), st.rdi]) (P m a)
-      (by rw [Regs.get_set_ne _ _ _ _ (by decide), st.r8]) (Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _)
+      (by rw [Regs.get_set_ne _ _ _ _ (by decide), st.r8]) (Ssz.X86_64.ssz_value_level.Base.u64At_lt _ _)
       (by rw [vlPrologue_depth, ← hn.2]) (fun _ => by rw [← hn.2]; exact h.container_fields k9)
-    refine ⟨Mf, ((k1.trans k2).fin fin).congr (by simp [trTail, hF, s0, k9]) ?_, kf, fun _ _ => ?_⟩
+    refine ⟨Mf, ((k1.trans k2).fin fin).congr (by simp [trTail, hF, s0, k9, ← hn.2]) ?_, kf, fun _ _ => ?_⟩
     · simp [trTail, hF, s0, k9, A1, trA1, wr, rd8, st.rcx, st.rsi, ← hn.2]
-    · rw [h.walk_eq, if_neg nF, if_neg s0, if_pos k9]; rw [← hn.2] at lf; exact lf
+    · rw [h.walk_eq, if_neg nF, if_neg s0, if_pos k9]; exact lf
   by_cases k7 : K m a = 7
   · obtain ⟨u2, k2, t2⟩ := at10_vec t1 sv (by rw [st.r11, k7]; rfl)
     have ef := h.elem_facts (Or.inl k7)
@@ -214,7 +214,7 @@ theorem top_place {u : Cpu} {R : Regs} (st : At1 (e := e) (m := m) (a := a) u R)
     rw [ln] at t2
     obtain ⟨Mf, fin, kf, lf⟩ := h.run30 t2 kw pw (by simp [Regs.get_set_ne, st.rcx]) (by simp [Regs.get_set_ne, st.rsp])
       _ ef.1 (by simp [Regs.get_set_ne]) (u64At m (a.node + 8)) (P m a) (by simp) (by simp [Regs.get_set_ne, st.r8])
-      (Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _) (Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _)
+      (Ssz.X86_64.ssz_value_level.Base.u64At_lt _ _) (Ssz.X86_64.ssz_value_level.Base.u64At_lt _ _)
     refine ⟨Mf, ((k1.trans k2).fin fin).congr (by simp [trTail, hF, s0, k9, k7, ef.2]; try omega) ?_, kf,
       fun _ pk => ?_⟩
     · simp [trTail, hF, s0, k9, k7, ef.2, A1, trA1, wr, rd8, st.rcx, st.rsi, st.rdi]
@@ -232,7 +232,7 @@ theorem top_place {u : Cpu} {R : Regs} (st : At1 (e := e) (m := m) (a := a) u R)
     obtain ⟨Mf, fin, kf, lf⟩ := h.run50 t2 kw pw (by rw [Regs.get_set_ne _ _ _ _ (by decide), st.rcx])
       (by rw [Regs.get_set_ne _ _ _ _ (by decide), st.rsp]) (P m a) (u64At m (a.node + 24))
       (by rw [Regs.get_set_ne _ _ _ _ (by decide), st.r8]) (by rw [Regs.get_set_same])
-      (Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _)
+      (Ssz.X86_64.ssz_value_level.Base.u64At_lt _ _)
     refine ⟨Mf, ((k1.trans k2).fin fin).congr (by simp [trTail, hF, s0, k9, k7]) ?_, kf, fun _ pk => ?_⟩
     · simp [trTail, hF, s0, k9, k7, A1, trA1, wr, rd8, st.rcx, st.rsi]
     · rw [h.walk_eq, if_neg nF, if_neg s0, if_neg k9, if_neg k7]

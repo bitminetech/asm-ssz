@@ -232,11 +232,13 @@ theorem dvalid : DescriptorValid m desc := by
     rw [nodes_two] at hi
     rcases (show i = 0 ∨ i = 1 by omega) with rfl | rfl
     · exact ⟨n0, ⟨1, 1, 1, 1, 1, 248, 2, [(0, 0, 0)]⟩, node_zero, info_zero, rfl, rfl, rfl, rfl, rfl,
-        rfl, fun h => by revert h; decide,
+        rfl, fun h => absurd h (by decide),
         fun _ => ⟨by rw [fields_one]; decide, [⟨1, 0, 0, 0⟩], field_zero,
-          fun f hf => by simp at hf; subst hf; rw [nodes_two]; decide, rfl⟩⟩
+          fun f hf => by simp at hf; subst hf; rw [nodes_two]; decide, rfl⟩,
+        fun h => absurd h (by decide), fun _ => by decide, fun _ h => absurd h (by decide)⟩
     · exact ⟨n1, ⟨1, 1, 1, 1, 1, 72, 1, []⟩, node_one, info_one, rfl, rfl, rfl, rfl, rfl,
-        rfl, fun h => by revert h; decide, fun h => by revert h; decide⟩
+        rfl, fun h => absurd h (by decide), fun h => absurd h (by decide), fun h => absurd h (by decide),
+        fun _ => by decide, fun h => absurd h (by decide)⟩
   · exact ⟨⟨1, 1, 1, 1, 1, 248, 2, [(0, 0, 0)]⟩, info_zero, by decide⟩
   · have hs : (descriptorAt m desc).rootDesc.isSome = true := by decide +kernel
     obtain ⟨d, hd⟩ := Option.isSome_iff_exists.mp hs

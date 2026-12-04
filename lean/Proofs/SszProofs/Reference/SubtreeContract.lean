@@ -107,18 +107,24 @@ theorem walkOf_same (m : Memory) (W L : Level) (h : WalkOf m W L) :
       L.mixin = W.mixin ∧ L.length = W.length := by
   rcases h with rfl | ⟨_, _, _, rfl⟩ <;> exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-/-- A level that corresponds to a value has at most 2^depth leaves. -/
+/-- A level that corresponds to a value has at most 2^depth leaves, unless it is a spine level
+(`depth = depthSpine`, which has no bound of its own). -/
 theorem corr_count (D : Descriptor) (m : Memory) (L : Level) (d : Desc) (v : Value) (h : Corr D m L d v) :
-    L.count ≤ 2 ^ L.depth := by
+    L.depth = depthSpine ∨ L.count ≤ 2 ^ L.depth := by
   cases h with
-  | packed d v depth a len mixin length cap mix hl room hdepth hmix =>
+  | packed d v depth a len mixin length cap mix hl room hdepth hcap hmix =>
     rw [packBytes_size, bytesAt_size] at room
+    right
     simp only [packedLevel]
     rw [hdepth]
     exact Nat.le_trans room (le_two_pow_depthFor cap)
-  | nested L d v pairs cap mix hl hmode hcount hdepth room hmix hnest hchild =>
+  | nested L d v pairs cap mix hl hmode hmode2 hcount hdepth hcap room hmix hnest hchild =>
+    right
     rw [hcount, hdepth]
     exact Nat.le_trans room (le_two_pow_depthFor cap)
+  | packedSpine d v depth a len mixin length mix hl hdepth hmix => left; exact hdepth
+  | nestedSpine L d v pairs mix hl hmode hmode2 hcount hdepth hmix hnest hchild => left; exact hdepth
+  | positions L d v slots w hl hmode hcount hdepth hmix hnest hgap hfield hchild => left; exact hdepth
 
 /-- A leaf of a level whose walk fields `ssz_child_level` moved is the leaf of the
 level `ssz_value_level` wrote. -/

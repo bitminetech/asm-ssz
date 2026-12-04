@@ -1,4 +1,5 @@
 import SszProofs.X86_64.ssz_value_level.Safe
+import SszProofs.X86_64.ssz_value_level.Cover
 
 /-! `ssz_value_level` on x86-64 against its contract `Ssz.Contract.ValueLevel.spec`.
 
@@ -20,14 +21,19 @@ theorem setup_of {e : Env} {m : Bytes} {a : Args} (entry : spec.entry m a) (adm 
 theorem tr30_le (rd : Nat → Nat) (lv ea : Nat) (sp : Val) : (tr30 rd lv ea sp).1 ≤ 15 := by
   unfold tr30; split_ifs <;> simp
 
+theorem trL40_le (rd : Nat → Nat) (lv node ctx : Nat) (sp : Val) : (trL40 rd lv node ctx sp).1 ≤ 18 := by
+  unfold trL40; split_ifs <;> simp
+
 theorem trPart_le (rd : Nat → Nat) (lv node ctx : Nat) (sp : Val) : (trPart rd lv node ctx sp).1 ≤ 28 := by
   have := tr30_le rd lv (rd (node + 16) * 72 + rd ctx) sp
+  have := trL40_le rd lv node ctx sp
   unfold trPart; split_ifs <;> simp <;> omega
 
 theorem trTop_le (rd : Nat → Nat) (ctx node slot lv : Nat) (sp : Val) :
     (trTop rd ctx node slot lv sp).1 ≤ 64 := by
   have := trPart_le rd lv node ctx sp
   have := tr30_le rd lv (rd (node + 16) * 72 + rd ctx) sp
+  have := trL40_le rd lv node ctx sp
   unfold trTop trTail; split_ifs <;> simp <;> omega
 
 theorem apart_of {S : Crypto.Baseline.Address → Prop} (x n lv : Nat) (hspan : ∀ q, Within x n q → S q)
@@ -43,15 +49,16 @@ apart from the 96 bytes of `level`. -/
 theorem packedFits : PackedFits m a := by
   intro hp
   have hk := Ssz.Proofs.Reference.ValueLevelWalk.kind_ne_zero m a.desc h.valid
-  have hw := Ssz.Proofs.Reference.ValueLevelWalk.valueLevelWalk_eq (D m a) hk m (nodeIndex m a) (slotRef m a)
+  have hs := Ssz.Proofs.Reference.ValueLevelWalk.spineOk m a.desc h.valid
+  have hw := Ssz.Proofs.Reference.ValueLevelWalk.valueLevelWalk_eq (D m a) hk hs m (nodeIndex m a) (slotRef m a)
   rw [hw] at hp ⊢
-  have pc := Ssz.Proofs.Reference.MerkleWalkBounds.packed_cover (D m a) h.allValid m (nodeIndex m a) (slotRef m a)
+  have pc := Ssz.X86_64.ssz_value_level.Cover.packed_cover (D m a) h.allValid m (nodeIndex m a) (slotRef m a)
     h.slotValid hp
   obtain ⟨_, x, n, hx, hxa, hab, hspan⟩ := pc
   have hr : ∀ q, slotSpan (D m a) m (nodeIndex m a) (slotRef m a) q → ¬Within a.level 96 q := fun q hq =>
     h.readable_not_level (Or.inr (Or.inr hq))
   have hap := apart_of (S := slotSpan (D m a) m (nodeIndex m a) (slotRef m a)) x n a.level hspan hr
-  have := Ssz.Proofs.Reference.MerkleWalkBounds.apart_bound x n a.level 96 hx h.levelFits (by decide) hap
+  have := Ssz.X86_64.ssz_value_level.Reader.apart_bound x n a.level 96 hx h.levelFits (by decide) hap
   omega
 
 /-- The finished run, its projection, and every guarantee but `result`. -/

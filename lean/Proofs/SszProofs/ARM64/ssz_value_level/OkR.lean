@@ -29,6 +29,12 @@ theorem rd8 (he : entry m a) (adm : Adm e m a) (A c : Nat) (hA : A + c + 8 ≤ 2
   rw [within_nat_iff hA] at hp
   exact hr p hp
 
+theorem rd8_at (A : Nat) (hA : A + 8 ≤ 2 ^ 64)
+    (hr : ∀ p, Ssz.Layout.Within A 8 p → readable m a p) : Rd8 (readable m a) (BitVec.ofNat 64 A) := by
+  intro p hp
+  rw [within_nat_iff hA] at hp
+  exact hr p hp
+
 theorem r30_of (he : entry m a) (adm : Adm e m a) (hlt : (nd m a).element < (D m a).nodesCount) :
     R30 (readable m a) (EA e.state) (vEsz e.state) (vEkd e.state) := by
   rw [v_ea he adm]
@@ -37,7 +43,7 @@ theorem r30_of (he : entry m a) (adm : Adm e m a) (hlt : (nd m a).element < (D m
   exact ⟨r 24 (by decide), fun _ => r 0 (by decide), fun _ _ => r 32 (by decide)⟩
 
 theorem okR_of (he : entry m a) (adm : Adm e m a) : OkR (readable m a) e.state := by
-  have hN : MerkleSeq.AllValid (D m a) := by
+  have hN : Reader.AllValid (D m a) := by
     obtain ⟨_, _, _, _, _, _, _, _, hN, _⟩ := he.1.1; exact hN
   obtain ⟨n, hn, hpl, hpp⟩ := slot_cases (D m a) m hN _ _ he.2.2.2.2.1
   rw [nd_some he] at hn
@@ -48,16 +54,27 @@ theorem okR_of (he : entry m a) (adm : Adm e m a) : OkR (readable m a) e.state :
   have hcf : a.ctx + 64 ≤ 2 ^ 64 := he.1.2.2.1
   have c0 := rd8 he adm a.ctx 0 (by omega) (fun p hp => Or.inl (Or.inr (Or.inl (by
     unfold Ssz.Layout.Within at *; omega))))
+  have c8 := rd8 he adm a.ctx 8 (by omega) (fun p hp => Or.inl (Or.inr (Or.inl (by
+    unfold Ssz.Layout.Within at *; omega))))
   rw [← reg2 adm] at sl
   rw [← reg1 adm] at no
   rw [← reg0 adm] at c0
+  rw [← reg0 adm] at c8
   have fl := u64_lt (m := m) (a.slot + 16)
   have kl := u64_lt (m := m) a.node
   have pform : vForm e.state ≠ 0#64 ↔ (slotRef m a).form ≠ formPlace := by rw [v_form adm]; exact form_ne fl
   have pkind : ∀ c : Nat, c < 2 ^ 64 → (vKind e.state = BitVec.ofNat 64 c ↔ (nd m a).kind = c) := by
     intro c hc; rw [v_kind adm]; exact ofNat_eq_lit kl hc
   refine ⟨sl 0 (by decide), sl 8 (by decide), sl 16 (by decide), no 0 (by decide), no 8 (by decide),
-    no 16 (by decide), no 24 (by decide), no 56 (by decide), c0, ?_, ?_, ?_⟩
+    no 16 (by decide), no 24 (by decide), no 56 (by decide), c0, ?_, ?_, ?_, ?_⟩
+  · intro hk9
+    have hk := (pkind 9 (by decide)).mp hk9
+    refine ⟨no 56 (by decide), no 8 (by decide), fun _ => ⟨no 16 (by decide), c8, ?_⟩⟩
+    have h := fa_eq he adm hk
+    simp only [vFA, aC, aN]
+    rw [h]
+    obtain ⟨-, hfit, -, -⟩ := fa_facts he hk
+    exact rd8_at _ hfit (fun p hp => Or.inl (Or.inl (fl_read he hk p hp)))
   · intro hf hk
     have hf' := pform.mp hf
     have hk' : (nd m a).kind ≠ kindContainer := fun h => hk ((pkind 9 (by decide)).mpr h)

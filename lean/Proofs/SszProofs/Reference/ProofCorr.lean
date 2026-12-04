@@ -1,4 +1,5 @@
 import SszProofs.Reference.ProofEth
+import SszProofs.Reference.ProofSpine
 
 /-!
 EthLib's `nodeRoot` of one generalized index of a value is the node that
@@ -160,6 +161,161 @@ theorem rebase_agree (j b : Nat) : Agree (gindexRebase j b) j b := by
   rw [Nat.testBit_two_pow_add_gt hi, Nat.testBit_mod_two_pow]
   simp [hi]
 
+theorem mixWord_ok (D : Descriptor) (L : Level) (mix : Option ByteArray) (h : MixOk L mix) :
+    ProofSpine.MixWord D L mix := by
+  cases mix with
+  | none => exact h
+  | some w =>
+    obtain ⟨h1, rfl⟩ := h
+    show L.mixin ≠ mixinNone ∧ lengthWord L.length = walkMixinWord D L
+    refine ⟨by rw [h1]; decide, ?_⟩
+    unfold walkMixinWord
+    rw [if_pos (by rw [h1]; rfl)]
+
+theorem mixWord_positions (D : Descriptor) (L : Level) (w : ByteArray)
+    (h : L.mixin = 2 ∧ w = activeWordOf (D.positionsOf ((D.node? (D.nodeIndex L.a)).getD default))) :
+    ProofSpine.MixWord D L (some w) := by
+  obtain ⟨h2, rfl⟩ := h
+  show L.mixin ≠ mixinNone ∧ _ = walkMixinWord D L
+  refine ⟨by rw [h2]; decide, ?_⟩
+  unfold walkMixinWord
+  rw [if_neg (by rw [h2]; decide)]
+
+/-- The root of a nested value whose level corresponds to it, at any budget of at least its nesting. -/
+theorem root_of_corr (D : Descriptor) (m : Memory) (L' : Level) (d : Desc) (v : Value) (hc : Corr D m L' d v)
+    (B : Nat) (hB : d.nesting ≤ B) (hvf : d.nesting ≤ valueFuel D) :
+    hashTreeRootAt B d v = .ok (levelRoot D m (valueFuel D) L') := by
+  have hp := MerkleSeq.nesting_pos d
+  obtain ⟨b, rfl⟩ : ∃ b, B = b + 1 := ⟨B - 1, by omega⟩
+  obtain ⟨g, hg⟩ : ∃ g, valueFuel D = g + 1 := ⟨valueFuel D - 1, by omega⟩
+  rw [hg]
+  exact MerkleLevels.corr_root D m _ _ _ hc g b (by omega) (by omega)
+
+/-! ## Levels with one leaf per slot (values, and gaps of a progressive container) -/
+
+/-- The leaves of the first `n` positions of a level. -/
+def slotRoots (D : Descriptor) (m : Memory) (L : Level) (n : Nat) : Array ByteArray :=
+  ((List.range n).map (leafRoot D m (valueFuel D) L)).toArray
+
+theorem slotRoots_size (D : Descriptor) (m : Memory) (L : Level) (n : Nat) : (slotRoots D m L n).size = n := by
+  simp [slotRoots]
+
+theorem slotRoots_get (D : Descriptor) (m : Memory) (L : Level) (n k : Nat) (h : k < (slotRoots D m L n).size) :
+    leafRoot D m (valueFuel D) L k = (slotRoots D m L n)[k] := by
+  simp [slotRoots]
+
+/-- EthLib's leaves of a nested layout are `slotRoots`. -/
+theorem slotRoots_range (D : Descriptor) (m : Memory) (L : Level) (B' : Nat)
+    (slots : List (Option (Desc × Value))) (limit : Option Nat) (mix : Option ByteArray)
+    (hmode : L.mode ≠ modePacked)
+    (hgap : ∀ k (h : k < slots.length), slots[k] = none → childGap D L k = true)
+    (hfield : ∀ k (h : k < slots.length) p, slots[k] = some p → childGap D L k = false)
+    (hroot : ∀ k (h : k < slots.length) p, slots[k] = some p →
+      hashTreeRootAt B' p.1 p.2 = .ok (levelRoot D m (valueFuel D) (childLevel D m L k).1)) :
+    (∀ start stop, layoutChunksAt B' ⟨.nested slots, limit, mix⟩ start (some stop) =
+      .ok ((slotRoots D m L slots.length).extract start stop)) ∧
+    (∀ start, layoutChunksAt B' ⟨.nested slots, limit, mix⟩ start =
+      .ok ((slotRoots D m L slots.length).extract start (slotRoots D m L slots.length).size)) := by
+  have hlen : ((List.range slots.length).map (leafRoot D m (valueFuel D) L)).length = slots.length := by simp
+  have hnone : ∀ k (h₁ : k < slots.length)
+      (h₂ : k < ((List.range slots.length).map (leafRoot D m (valueFuel D) L)).length), slots[k] = none →
+      ((List.range slots.length).map (leafRoot D m (valueFuel D) L))[k] = zeroChunk := by
+    intro k h₁ h₂ hk
+    simp only [List.getElem_map, List.getElem_range]
+    rw [leafRoot_eq, if_neg hmode, if_pos (hgap k h₁ hk)]
+    rfl
+  have hsome : ∀ k (h₁ : k < slots.length)
+      (h₂ : k < ((List.range slots.length).map (leafRoot D m (valueFuel D) L)).length) p, slots[k] = some p →
+      hashTreeRootAt B' p.1 p.2 = .ok ((List.range slots.length).map (leafRoot D m (valueFuel D) L))[k] := by
+    intro k h₁ h₂ p hk
+    simp only [List.getElem_map, List.getElem_range]
+    rw [leafRoot_eq, if_neg hmode, if_neg (by simp [hfield k h₁ p hk])]
+    exact hroot k h₁ p hk
+  refine ⟨fun start stop => ?_, fun start => ?_⟩
+  · rw [layoutChunksAt_slots_range B' slots limit mix _ hlen hnone hsome start (some stop)]
+    try rfl
+  · rw [layoutChunksAt_slots_range B' slots limit mix _ hlen hnone hsome start none]
+    simp [slotRoots]
+
+/-- A turn that goes below a leaf of a level with one leaf per slot. -/
+theorem slots_below (D : Descriptor) (m : Memory) (L : Level) (d : Desc)
+    (slots : List (Option (Desc × Value))) (B' f : Nat) (hmode : L.mode ≠ modePacked)
+    (hcount : L.count = slots.length)
+    (hnest : ∀ k (h : k < slots.length) p, slots[k] = some p → p.1.nesting + 1 ≤ d.nesting)
+    (hgap : ∀ k (h : k < slots.length), slots[k] = none → childGap D L k = true)
+    (hfield : ∀ k (h : k < slots.length) p, slots[k] = some p → childGap D L k = false)
+    (hf : d.nesting ≤ f) (hB : d.nesting ≤ B' + 1) (hvf : d.nesting ≤ valueFuel D)
+    (ih : ∀ k (h : k < slots.length) p, slots[k] = some p → ∀ f B j t, 2 ≤ j → Nat.log2 j = t →
+      p.1.nesting ≤ f → p.1.nesting ≤ B → p.1.nesting ≤ valueFuel D →
+      withCodes (nodeRootAt B p.1 p.2 j) = nodeLevel D m f (childLevel D m L k).1 j t) :
+    ∀ j below, 1 ≤ below → ∀ lo,
+      withCodes (match (Leaves.nested slots) with
+        | .packed _ => (.error .pathIntoPacked : Except Err ByteArray)
+        | .nested values =>
+          match values[lo]? with
+          | some (some (s, v)) => nodeRootAt B' s v (gindexRebase j below)
+          | _ => .error .pathIntoGap) = nodeTree D m f L j below lo 0 := by
+  intro j below hb lo
+  have hp := MerkleSeq.nesting_pos d
+  obtain ⟨s, rfl⟩ : ∃ s, below = s + 1 := ⟨below - 1, by omega⟩
+  obtain ⟨f', rfl⟩ : ∃ f', f = f' + 1 := ⟨f - 1, by omega⟩
+  by_cases hlo : lo < slots.length
+  · cases hs : slots[lo] with
+    | none =>
+      have hg := hgap lo hlo hs
+      rw [nodeTree, if_neg hmode, if_neg (by omega), if_pos hg]
+      have hget : slots[lo]? = some none := by simp [hlo, hs]
+      simp only [hget]
+      rfl
+    | some p =>
+      have hn := hnest lo hlo p hs
+      have hfl := hfield lo hlo p hs
+      rw [nodeTree, if_neg hmode, if_neg (by omega), if_neg (by simp [hfl])]
+      have hget : slots[lo]? = some (some p) := by simp [hlo, hs]
+      simp only [hget]
+      rw [ih lo hlo p hs f' B' (gindexRebase j (s + 1)) (s + 1) (rebase_ge j s)
+        (rebase_log2 j (s + 1)) (by omega) (by omega) (by omega)]
+      exact node_bits D m f' _ _ _ (s + 1) (by omega) (rebase_agree j (s + 1))
+  · rw [nodeTree, if_neg hmode, if_pos (by omega)]
+    have hget : slots[lo]? = none := by simp; omega
+    simp only [hget]
+    rfl
+
+/-- The facts about `pairs.map some` that `slots_below` and `slotRoots_range` take, from the facts
+about the pairs. -/
+theorem pairs_facts (D : Descriptor) (m : Memory) (L : Level) (d : Desc) (pairs : List (Desc × Value))
+    (B' : Nat) (hmode2 : L.mode ≠ modePositions)
+    (hnest : ∀ k (h : k < pairs.length), pairs[k].1.nesting + 1 ≤ d.nesting)
+    (hchild : ∀ k (h : k < pairs.length), Corr D m (childLevel D m L k).1 pairs[k].1 pairs[k].2)
+    (hB : d.nesting ≤ B' + 1) (hvf : d.nesting ≤ valueFuel D)
+    (ih : ∀ k (h : k < pairs.length), ∀ f B j t, 2 ≤ j → Nat.log2 j = t →
+      pairs[k].1.nesting ≤ f → pairs[k].1.nesting ≤ B → pairs[k].1.nesting ≤ valueFuel D →
+      withCodes (nodeRootAt B pairs[k].1 pairs[k].2 j) = nodeLevel D m f (childLevel D m L k).1 j t) :
+    (∀ k (h : k < (pairs.map some).length), (pairs.map some)[k] = none → childGap D L k = true) ∧
+    (∀ k (h : k < (pairs.map some).length) p, (pairs.map some)[k] = some p → childGap D L k = false) ∧
+    (∀ k (h : k < (pairs.map some).length) p, (pairs.map some)[k] = some p → p.1.nesting + 1 ≤ d.nesting) ∧
+    (∀ k (h : k < (pairs.map some).length) p, (pairs.map some)[k] = some p →
+      hashTreeRootAt B' p.1 p.2 = .ok (levelRoot D m (valueFuel D) (childLevel D m L k).1)) ∧
+    (∀ k (h : k < (pairs.map some).length) p, (pairs.map some)[k] = some p → ∀ f B j t, 2 ≤ j →
+      Nat.log2 j = t → p.1.nesting ≤ f → p.1.nesting ≤ B → p.1.nesting ≤ valueFuel D →
+      withCodes (nodeRootAt B p.1 p.2 j) = nodeLevel D m f (childLevel D m L k).1 j t) := by
+  have hk' : ∀ k, k < (pairs.map some).length → k < pairs.length := fun k h => by simpa using h
+  have hp : ∀ k (h : k < (pairs.map some).length) p, (pairs.map some)[k] = some p → p = pairs[k]'(hk' k h) := by
+    intro k h p hk
+    simp at hk
+    exact hk.symm
+  refine ⟨fun k h hk => by simp at hk, fun k h p _ => childGap_of_ne D L k hmode2, ?_, ?_, ?_⟩
+  · intro k h p hk
+    subst (hp k h p hk)
+    exact hnest k (hk' k h)
+  · intro k h p hk
+    subst (hp k h p hk)
+    have := hnest k (hk' k h)
+    exact root_of_corr D m _ _ _ (hchild k (hk' k h)) B' (by omega) (by omega)
+  · intro k h p hk
+    subst (hp k h p hk)
+    exact ih k (hk' k h)
+
 /-- EthLib's `nodeRoot` at any index with turns, on a level that corresponds to the
 value, is the node `nodeLevel` reaches, refusals as codes. -/
 theorem node_corr (D : Descriptor) (m : Memory) :
@@ -168,7 +324,7 @@ theorem node_corr (D : Descriptor) (m : Memory) :
         withCodes (nodeRootAt B d v j) = nodeLevel D m f L j t := by
   intro L d v h
   induction h with
-  | packed d v depth a len mixin length cap mix hl room hdepth hmix =>
+  | packed d v depth a len mixin length cap mix hl room hdepth hcap hmix =>
     intro f B j t hj ht hf hB hvf
     have hp := MerkleSeq.nesting_pos d
     obtain ⟨B', rfl⟩ : ∃ B', B = B' + 1 := ⟨B - 1, by omega⟩
@@ -183,48 +339,61 @@ theorem node_corr (D : Descriptor) (m : Memory) :
     obtain ⟨f', rfl⟩ : ∃ f', f = f' + 1 := ⟨f - 1, by omega⟩
     rw [nodeTree, if_pos (show (packedLevel depth a len mixin length).mode = modePacked from rfl)]
     rfl
-  | nested L d v pairs cap mix hl hmode hcount hdepth room hmix hnest hchild ih =>
+  | nested L d v pairs cap mix hl hmode hmode2 hcount hdepth hcap room hmix hnest hchild ih =>
     intro f B j t hj ht hf hB hvf
     have hp := MerkleSeq.nesting_pos d
     obtain ⟨B', rfl⟩ : ∃ B', B = B' + 1 := ⟨B - 1, by omega⟩
-    let roots := (List.range pairs.length).map fun k => levelRoot D m (valueFuel D) (childLevel D m L k).1
-    have hlen : roots.length = pairs.length := by simp [roots]
-    have hroot : ∀ k (h₁ : k < pairs.length) (h₂ : k < roots.length),
-        hashTreeRootAt B' pairs[k].1 pairs[k].2 = .ok roots[k] := by
-      intro k h₁ h₂
-      have hn := hnest k h₁
-      have hpk := MerkleSeq.nesting_pos pairs[k].1
-      obtain ⟨b'', hb''⟩ : ∃ b'', B' = b'' + 1 := ⟨B' - 1, by omega⟩
-      obtain ⟨g, hg⟩ : ∃ g, valueFuel D = g + 1 := ⟨valueFuel D - 1, by unfold valueFuel; omega⟩
-      rw [hb'']
-      simp only [roots, List.getElem_map, List.getElem_range]
-      rw [hg]
-      exact MerkleLevels.corr_root D m _ _ _ (hchild k h₁) g b'' (by omega) (by omega)
-    apply level_step D m L d v _ cap mix roots.toArray B' f hl hmix hdepth (by simp [hlen, hcount])
-      (fun k hk => by
-        rw [leafRoot_eq, if_neg hmode]
-        simp [roots])
-      (fun start stop => layoutChunksAt_nested_range _ _ _ _ roots hlen hroot start stop) _ j t hj ht
+    obtain ⟨hgap, hfield, hnest', hroot, ih'⟩ := pairs_facts D m L d pairs B' hmode2 hnest hchild hB hvf ih
+    have hcount' : L.count = (pairs.map some).length := by simpa using hcount
+    obtain ⟨hr1, _⟩ := slotRoots_range D m L B' (pairs.map some) (some cap) mix hmode hgap hfield hroot
+    apply level_step D m L d v _ cap mix (slotRoots D m L (pairs.map some).length) B' f hl hmix hdepth
+      (by rw [slotRoots_size]; exact hcount')
+      (fun k hk => slotRoots_get D m L _ k hk) hr1 _ j t hj ht
     intro j' below hb lo _
+    exact slots_below D m L d (pairs.map some) B' f hmode hcount' hnest' hgap hfield hf hB hvf ih' j' below hb lo
+  | packedSpine d v depth a len mixin length mix hl hdepth hmix =>
+    intro f B j t hj ht hf hB hvf
+    have hp := MerkleSeq.nesting_pos d
+    obtain ⟨B', rfl⟩ : ∃ B', B = B' + 1 := ⟨B - 1, by omega⟩
+    refine ProofSpine.level_step_spine D m _ d v _ mix (packBytes (bytesAt m a len)) B' f hl
+      (mixWord_ok D _ mix hmix) hdepth ?_ j t hj ht
+    refine ⟨by simp [packedLevel, MerklePacked.packBytes_bytesAt_size, Leaves.count],
+      by simp [packedLevel, MerklePacked.packBytes_bytesAt_size],
+      fun k hk => by
+        rw [leafRoot_eq, if_pos (show (packedLevel depth a len mixin length).mode = modePacked from rfl)]
+        exact packedChunk_eq m (packedLevel depth a len mixin length) k hk,
+      fun start stop => layoutChunksAt_packed_range _ _ _ _ _ _,
+      fun start => layoutChunksAt_packed_rest _ _ _ _ _, ?_⟩
+    intro j' below hb lo
     obtain ⟨s, rfl⟩ : ∃ s, below = s + 1 := ⟨below - 1, by omega⟩
-    by_cases hlo : lo < pairs.length
-    · have hn := hnest lo hlo
-      have hpk := MerkleSeq.nesting_pos pairs[lo].1
-      obtain ⟨f', rfl⟩ : ∃ f', f = f' + 1 := ⟨f - 1, by omega⟩
-      rw [nodeTree, if_neg hmode, if_neg (by omega)]
-      have hget : (pairs.map some)[lo]? = some (some pairs[lo]) := by simp [hlo]
-      simp only [hget, List.get_eq_getElem]
-      rw [ih lo hlo f' B' (gindexRebase j' (s + 1)) (s + 1) (rebase_ge j' s)
-        (rebase_log2 j' (s + 1)) (by omega) (by omega) (by omega)]
-      exact node_bits D m f' _ _ _ (s + 1) (by omega) (rebase_agree j' (s + 1))
-    · obtain ⟨f', rfl⟩ : ∃ f', f = f' + 1 := ⟨f - 1, by
-        have := hnest 0
-        cases pairs with
-        | nil => simp at hcount; omega
-        | cons x xs => have := this (by simp); have := MerkleSeq.nesting_pos x.1; simp at this ⊢; omega⟩
-      rw [nodeTree, if_neg hmode, if_pos (by omega)]
-      have hget : (pairs.map some)[lo]? = none := by simp; omega
-      simp only [hget]
-      rfl
+    obtain ⟨f', rfl⟩ : ∃ f', f = f' + 1 := ⟨f - 1, by omega⟩
+    rw [nodeTree, if_pos (show (packedLevel depth a len mixin length).mode = modePacked from rfl)]
+    rfl
+  | nestedSpine L d v pairs mix hl hmode hmode2 hcount hdepth hmix hnest hchild ih =>
+    intro f B j t hj ht hf hB hvf
+    have hp := MerkleSeq.nesting_pos d
+    obtain ⟨B', rfl⟩ : ∃ B', B = B' + 1 := ⟨B - 1, by omega⟩
+    obtain ⟨hgap, hfield, hnest', hroot, ih'⟩ := pairs_facts D m L d pairs B' hmode2 hnest hchild hB hvf ih
+    have hcount' : L.count = (pairs.map some).length := by simpa using hcount
+    obtain ⟨hr1, hr2⟩ := slotRoots_range D m L B' (pairs.map some) none mix hmode hgap hfield hroot
+    refine ProofSpine.level_step_spine D m L d v _ mix (slotRoots D m L (pairs.map some).length) B' f hl
+      (mixWord_ok D L mix hmix) hdepth ?_ j t hj ht
+    exact ⟨hcount'.symm, by rw [slotRoots_size]; exact hcount', fun k hk => slotRoots_get D m L _ k hk, hr1, hr2,
+      slots_below D m L d (pairs.map some) B' f hmode hcount' hnest' hgap hfield hf hB hvf ih'⟩
+  | positions L d v slots w hl hmode hcount hdepth hmix hnest hgap hfield hchild ih =>
+    intro f B j t hj ht hf hB hvf
+    have hp := MerkleSeq.nesting_pos d
+    obtain ⟨B', rfl⟩ : ∃ B', B = B' + 1 := ⟨B - 1, by omega⟩
+    have hmode' : L.mode ≠ modePacked := by rw [hmode]; decide
+    have hroot : ∀ k (h : k < slots.length) p, slots[k] = some p →
+        hashTreeRootAt B' p.1 p.2 = .ok (levelRoot D m (valueFuel D) (childLevel D m L k).1) := by
+      intro k h p hk
+      have := hnest k h p hk
+      exact root_of_corr D m _ _ _ (hchild k h p hk) B' (by omega) (by omega)
+    obtain ⟨hr1, hr2⟩ := slotRoots_range D m L B' slots none (some w) hmode' hgap hfield hroot
+    refine ProofSpine.level_step_spine D m L d v _ (some w) (slotRoots D m L slots.length) B' f hl
+      (mixWord_positions D L w hmix) hdepth ?_ j t hj ht
+    exact ⟨hcount.symm, by rw [slotRoots_size]; exact hcount, fun k hk => slotRoots_get D m L _ k hk, hr1, hr2,
+      slots_below D m L d slots B' f hmode' hcount hnest hgap hfield hf hB hvf ih⟩
 
 end Ssz.Proofs.Reference.ProofCorr

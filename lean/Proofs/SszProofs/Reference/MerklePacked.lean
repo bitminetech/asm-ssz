@@ -79,11 +79,20 @@ theorem serialize_bool (m : Memory) (p : Nat) (b : Bool) (h : byteAt m p = if b 
 theorem root_packed (D : Descriptor) (m : Memory) (f b : Nat) (d : Desc) (v : Value)
     (a len mixin length cap : Nat) (mix : Option ByteArray)
     (hl : merkleLayout d v = .ok ⟨.packed (packBytes (bytesAt m a len)), some cap, mix⟩)
-    (room : (packBytes (bytesAt m a len)).size ≤ cap)
+    (room : (packBytes (bytesAt m a len)).size ≤ cap) (hcap : cap ≤ 2 ^ 63)
     (hmix : MixOk (packedLevel (depthFor cap) a len mixin length) mix) :
     hashTreeRootAt (b + 1) d v = .ok (levelRoot D m (f + 1) (packedLevel (depthFor cap) a len mixin length)) := by
   rw [hashTreeRootAt_succ b d v _ cap mix _ hl (layoutChunksAt_packed _ _ _ _) room,
-    levelRoot_packed D m f (depthFor cap) a len mixin length cap mix rfl hmix]
+    levelRoot_packed D m f (depthFor cap) a len mixin length cap mix rfl hcap hmix]
+
+theorem root_packed_spine (D : Descriptor) (m : Memory) (f b : Nat) (d : Desc) (v : Value)
+    (a len mixin length : Nat) (mix : Option ByteArray)
+    (hl : merkleLayout d v = .ok ⟨.packed (packBytes (bytesAt m a len)), none, mix⟩)
+    (hmix : MixOk (packedLevel depthSpine a len mixin length) mix) :
+    hashTreeRootAt (b + 1) d v = .ok (levelRoot D m (f + 1) (packedLevel depthSpine a len mixin length)) := by
+  rw [hashTreeRootAt_succ_spine b d v _ mix _ hl (layoutChunksAt_packed _ _ _ _),
+    levelRoot_spine D m f _ _ mix (by simp [packedLevel, packBytes_size, bytesAt_size]) rfl
+      (packed_leaf D m f depthSpine a len mixin length) hmix]
 
 theorem packBytes_bytesAt_size (m : Memory) (a len : Nat) :
     (packBytes (bytesAt m a len)).size = (len + 31) / 32 := by

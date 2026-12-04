@@ -1,4 +1,4 @@
-import SszProofs.Reference.ProofCorr
+import SszProofs.Reference.ProofEth
 import SszProofs.Progressive.Spine
 
 /-!
@@ -10,7 +10,6 @@ namespace Ssz.Proofs.Reference.ProofSpine
 
 open Crypto.Baseline Ssz.Layout Ssz.Reference EthLib.Serialization.Ssz
   Ssz.Proofs.Reference.MerkleBase Ssz.Proofs.Reference.ProofNode Ssz.Proofs.Reference.ProofEth
-  Ssz.Proofs.Reference.ProofCorr
 
 theorem boundedNode_inside_at (B : Nat) (layout : MerkleLayout) (j dep lo cap : Nat) (full : Array ByteArray)
     (hrange : ∀ start stop, layoutChunksAt B layout start (some stop) = .ok (full.extract start stop))
@@ -99,18 +98,35 @@ theorem spineWalk_right (n j t lo cap : Nat) (h : lo < n) (hb : gindexBit j t = 
   rw [EthLib.Serialization.Ssz.spineWalk]
   simp [show ¬ n ≤ lo by omega, hb, bind, Except.bind, pure, Except.pure]
 
-/-- The hypotheses of one progressive level: EthLib's layout of the value and the leaves of
-the level agree (as `tree_step_at` needs them), and the end of the spine is `spineWith`. -/
+/-- EthLib's progressive root of the chunks from level `k` on is `spineWith` over leaves that read
+the chunks. -/
+theorem spine_bridge (leaf : Nat → ByteArray) (full : Array ByteArray)
+    (hleaf : ∀ k (h : k < full.size), leaf k = full[k]) (k : Nat) :
+    merkleizeProgressiveFrom (full.extract (spineLo k) full.size) (4 ^ k) =
+      spineWith leaf full.size (spineLo k) (2 * k) := by
+  rw [Ssz.Proofs.Progressive.spineWith_eq_progressiveRoot leaf full.size (full.size - spineLo k) k (Nat.le_refl _)]
+  unfold merkleizeProgressiveFrom
+  have hlog : Nat.log2 (4 ^ k) / 2 = k := by
+    rw [show 4 ^ k = 2 ^ (2 * k) by rw [Nat.pow_mul]; rfl, Nat.log2_two_pow]; omega
+  rw [hlog, MerkleProgressiveRoot.merkleizeProgressive_eq]
+  congr 1
+  apply List.ext_getElem
+  · simp
+  · intro i h1 h2
+    simp only [Array.toList_extract, List.getElem_take, List.getElem_drop, List.getElem_map, List.getElem_range,
+      Array.getElem_toList]
+    rw [hleaf (spineLo k + i) (by simp at h1; omega)]
+
+/-- The hypotheses of one progressive level at fuel `f`: EthLib's layout of the value and the
+leaves of the level agree (as `tree_step_at` needs them). -/
 structure SpineLevel (D : Descriptor) (m : Memory) (L : Level) (B : Nat) (layout : MerkleLayout)
-    (full : Array ByteArray) : Prop where
+    (full : Array ByteArray) (f : Nat) : Prop where
   count : layout.leaves.count = L.count
   size : L.count = full.size
   leaf : ∀ k (h : k < full.size), leafRoot D m (valueFuel D) L k = full[k]
   range : ∀ start stop, layoutChunksAt B layout start (some stop) = .ok (full.extract start stop)
   rest : ∀ start, layoutChunksAt B layout start = .ok (full.extract start full.size)
-  bridge : ∀ k, merkleizeProgressiveFrom (full.extract (spineLo k) full.size) (4 ^ k) =
-    spineWith (leafRoot D m (valueFuel D) L) L.count (spineLo k) (2 * k)
-  below : ∀ j below, 1 ≤ below → ∀ f leaf,
+  below : ∀ j below, 1 ≤ below → ∀ leaf,
     withCodes (match layout.leaves with
         | .packed _ => (.error .pathIntoPacked : Except Err ByteArray)
         | .nested values =>
@@ -119,7 +135,7 @@ structure SpineLevel (D : Descriptor) (m : Memory) (L : Level) (B : Nat) (layout
           | _ => .error .pathIntoGap) = nodeTree D m f L j below leaf 0
 
 theorem spine_node (D : Descriptor) (m : Memory) (L : Level) (B : Nat) (layout : MerkleLayout)
-    (full : Array ByteArray) (h : SpineLevel D m L B layout full) (f : Nat) (j : Nat) :
+    (full : Array ByteArray) (f : Nat) (h : SpineLevel D m L B layout full f) (j : Nat) :
     ∀ t k, withCodes (progressiveNode B layout j t (spineLo k) (4 ^ k)) =
       nodeSpine D m f L j t (spineLo k) (2 * k) := by
   intro t
@@ -130,7 +146,7 @@ theorem spine_node (D : Descriptor) (m : Memory) (L : Level) (B : Nat) (layout :
     simp only [bind, Except.bind, Bool.false_eq_true, if_false]
     rw [h.rest]
     simp only [pure, Except.pure, withCodes]
-    rw [h.bridge k]
+    rw [spine_bridge _ full h.leaf k, ← h.size]
     rfl
   | succ t ih =>
     intro k
@@ -155,7 +171,7 @@ theorem spine_node (D : Descriptor) (m : Memory) (L : Level) (B : Nat) (layout :
         rw [spineWalk_left _ _ _ _ _ hlt (by rw [hgb, hb']), if_neg hb]
         simp only [bind, Except.bind, if_true]
         have := tree_step_at D m L layout.leaves layout.limit layout.mixin full B f (4 ^ k) (spineLo k) h.size
-          h.leaf h.range (fun j' below hb1 leaf _ _ => h.below j' below hb1 f leaf) j t
+          h.leaf h.range (fun j' below hb1 leaf _ _ => h.below j' below hb1 leaf) j t
         rw [depthFor_pow4] at this
         exact this
 
@@ -200,14 +216,14 @@ theorem nodeRootAt_unfold_none (B : Nat) (d : Desc) (v : Value) (j t : Nat) (lea
 theorem level_step_spine (D : Descriptor) (m : Memory) (L : Level) (d : Desc) (v : Value) (leaves : Leaves)
     (mix : Option ByteArray) (full : Array ByteArray) (B f : Nat)
     (hl : merkleLayout d v = .ok ⟨leaves, none, mix⟩) (hmix : MixWord D L mix)
-    (hdepth : L.depth = depthSpine) (hS : SpineLevel D m L B ⟨leaves, none, mix⟩ full)
+    (hdepth : L.depth = depthSpine) (hS : SpineLevel D m L B ⟨leaves, none, mix⟩ full f)
     (j t : Nat) (hj : 2 ≤ j) (ht : Nat.log2 j = t) :
     withCodes (nodeRootAt (B + 1) d v j) = nodeLevel D m f L j t := by
   rw [nodeRootAt_unfold_none B d v j t leaves mix hl hj ht, nodeLevel]
   have hts : ∀ t', withCodes (progressiveNode B ⟨leaves, none, mix⟩ j t' 0 1) = nodeData D m f L j t' := by
     intro t'
     rw [nodeData, if_pos hdepth]
-    have := spine_node D m L B _ full hS f j t' 0
+    have := spine_node D m L B _ full f hS j t' 0
     simpa [spineLo] using this
   cases mix with
   | none =>

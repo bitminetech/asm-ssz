@@ -9,6 +9,7 @@ namespace Ssz.Proofs.Reference.MerkleVar
 open Crypto.Baseline Ssz.Layout Ssz.Reference EthLib.Serialization.Ssz
   Ssz.Proofs.Reference.MerkleBase Ssz.Proofs.Reference.MerkleNodes Ssz.Proofs.Reference.MerkleLevels
   Ssz.Proofs.Reference.MerkleReaders Ssz.Proofs.Reference.MerkleSeq Ssz.Proofs.Reference.MerkleFixed
+  Ssz.Proofs.Reference.MerkleProgressiveContainer
 
 theorem filterMapM_mem {α β : Type} (g : α → Option (Option β)) :
     ∀ (l : List α) (out : List β), l.filterMapM g = some out → ∀ y ∈ out, ∃ x ∈ l, g x = some (some y) := by
@@ -101,46 +102,55 @@ theorem var_step (D : Descriptor) (m : Memory) (hN : AllValid D) (r : Nat) (ihF 
     obtain ⟨hvl, hvget⟩ := option_mapM_spec _ _ vs hvs
     obtain ⟨hdl, hdget⟩ := option_mapM_spec _ _ ds hds
     simp only [List.length_zip, List.length_range, Nat.min_self] at hvl
-    apply corr_container D m i v n hn fs hfs ds vs hdl hvl (depthFor n.chunks)
-      (by rw [node_container hv hn hco])
-    intro k h₁ h₂ h₃
-    have hG := hvget k (by simp; omega) h₂
-    simp only [List.getElem_zip, List.getElem_range] at hG
-    cases hc : D.node? fs[k].node with
-    | none => rw [hc] at hG; cases hG
-    | some c =>
-    rw [hc, Option.bind_some] at hG
-    by_cases hcs : c.sszSize ≠ 0
-    · rw [if_pos hcs] at hG
-      exact ihF _ _ _ g _ _ hG (hdget k h₃ h₁)
-    · rw [if_neg hcs] at hG
-      simp only [Option.bind_eq_some_iff] at hG
-      obtain ⟨z, hz, hrp⟩ := hG
-      have hzk : z.1 = k := by simpa using List.find?_some hz
-      obtain ⟨y, hy, hzy1, hzy2, hzy3⟩ := partCapacities_mem _ _ _ _ hcaps z (List.mem_of_find?_eq_some hz)
-      obtain ⟨x, hx, hpx⟩ := filterMapM_mem _ _ _ hparts y hy
-      obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hx
-      simp only [List.getElem_zip, List.getElem_range] at hpx
-      have hj' : j < fs.length := by simpa using hj
-      cases hcj : D.node? (fs[j]'hj').node with
-      | none => simp [hcj] at hpx
-      | some cj =>
-      simp only [hcj, Option.bind_some] at hpx
-      split at hpx
-      · simp only [Option.some.injEq] at hpx
-        subst hpx
-        simp only at hzy1 hzy2 hzy3
-        have hjk : j = k := by omega
-        subst hjk
-        have := ihP _ _ _ _ _ g _ hrp (hdget j h₃ h₁)
-        have hvl : valueLevel D m (fs[j]'h₃).node ⟨v + (fs[j]'h₃).memOffset, v, formPlace⟩ =
-            partLevel D (depthOf D (fs[j]'h₃).node) (fs[j]'h₃).node (v + z.2.1) z.2.2.1 := by
-          unfold depthOf
-          rw [hc, Option.getD_some, hzy2, hzy3]
-          simp [valueLevel, hc, show c.sszSize = 0 by omega]
-        rw [hvl]
-        exact this
-      · cases hpx
+    have hfield : ∀ k (h₁ : k < ds.length) (h₂ : k < vs.length) (h₃ : k < fs.length),
+        Corr D m (valueLevel D m fs[k].node ⟨v + fs[k].memOffset, v, formPlace⟩) ds[k] vs[k] := by
+      intro k h₁ h₂ h₃
+      have hG := hvget k (by simp; omega) h₂
+      simp only [List.getElem_zip, List.getElem_range] at hG
+      cases hc : D.node? fs[k].node with
+      | none => rw [hc] at hG; cases hG
+      | some c =>
+      rw [hc, Option.bind_some] at hG
+      by_cases hcs : c.sszSize ≠ 0
+      · rw [if_pos hcs] at hG
+        exact ihF _ _ _ g _ _ hG (hdget k h₃ h₁)
+      · rw [if_neg hcs] at hG
+        simp only [Option.bind_eq_some_iff] at hG
+        obtain ⟨z, hz, hrp⟩ := hG
+        have hzk : z.1 = k := by simpa using List.find?_some hz
+        obtain ⟨y, hy, hzy1, hzy2, hzy3⟩ := partCapacities_mem _ _ _ _ hcaps z (List.mem_of_find?_eq_some hz)
+        obtain ⟨x, hx, hpx⟩ := filterMapM_mem _ _ _ hparts y hy
+        obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hx
+        simp only [List.getElem_zip, List.getElem_range] at hpx
+        have hj' : j < fs.length := by simpa using hj
+        cases hcj : D.node? (fs[j]'hj').node with
+        | none => simp [hcj] at hpx
+        | some cj =>
+        simp only [hcj, Option.bind_some] at hpx
+        split at hpx
+        · simp only [Option.some.injEq] at hpx
+          subst hpx
+          simp only at hzy1 hzy2 hzy3
+          have hjk : j = k := by omega
+          subst hjk
+          have := ihP _ _ _ _ _ g _ hrp (hdget j h₃ h₁)
+          have hvl : valueLevel D m (fs[j]'h₃).node ⟨v + (fs[j]'h₃).memOffset, v, formPlace⟩ =
+              partLevel D (depthOf D (fs[j]'h₃).node) (fs[j]'h₃).node (v + z.2.1) z.2.2.1 := by
+            unfold depthOf
+            rw [hc, Option.getD_some, hzy2, hzy3]
+            simp [valueLevel, hc, show c.sszSize = 0 by omega]
+          rw [hvl]
+          exact this
+        · cases hpx
+    by_cases hsp : n.chunks = chunksSpine
+    · rw [if_pos hsp]
+      exact corr_pcontainer D m i v n hn hsp fs hfs (hv.positions hn hco hsp hfs)
+        (hv.container_fields hn hco).1 ds vs hdl hvl (depthFor n.chunks)
+        (by rw [hsp]; exact depthFor_chunksSpine) hfield
+    · rw [if_neg hsp]
+      have hc := node_container hv hn hco hsp
+      exact corr_container D m i v n hn hsp (by rw [← hc]; exact valid_bounded hv hn hsp) fs hfs ds vs
+        hdl hvl (depthFor n.chunks) (by rw [hc]) hfield
   · rename_i hco
     rw [if_neg hco]
     split at hr

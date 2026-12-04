@@ -102,10 +102,9 @@ theorem loop {O : BitVec 64} (f9 : F 9 = false) (f10 : F 10 = false) (f11 : F 11
     have mem10 : u13.mem = orByte t.mem O (s.mem.read64 (P + 24#64)) := by
       rw [j13.mem, r12.mem, r11.mem, m10, mem9, x2_9, x12_9, byte9] <;> rfl
     refine ⟨u, ?_, c14, pc14, ?_, ?_⟩
-    · have h := s1.trans (s2.trans (s3.trans (s4.trans (s5.trans (s6.trans (s7.trans (s8.trans (s9.trans
-        (s10.trans (s11.trans (s12.trans (s13.trans s14)))))))))))))
+    · have h := s1.trans (s2.trans (s3.trans (s4.trans (s5.trans (s6.trans (s7.trans (s8.trans (s9.trans (s10.trans (s11.trans (s12.trans (s13.trans s14))))))))))))
       simp only [loopTr]
-      simpa only [List.cons_append, List.nil_append] using h
+      simpa only [List.cons_append, List.nil_append, Nat.reduceAdd, x2_7, x12_7, x2_9, x12_9, addrOf] using h
     · rw [m14, mem10] <;> rfl
     · intro j a9 a10 a11 a12 a13 a14
       rw [rest j a9 a10 a11 a12 a13 a14, j13.regs, r12.other _ a10, r11.other _ a9, g10, r9.other _ a14,

@@ -30,10 +30,11 @@ theorem walk_small {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm
     (F : DFacts m a i) (hp : (Ssz.Reference.valueLevelWalk (D m a) m i (slotRef m a)).mode = Ssz.Layout.modePacked) :
     (Ssz.Reference.valueLevelWalk (D m a) m i (slotRef m a)).b ≤ 2 ^ 32 := by
   have hk := Ssz.Proofs.Reference.ValueLevelWalk.kind_ne_zero m a.desc ent.1.1
-  rw [Ssz.Proofs.Reference.ValueLevelWalk.valueLevelWalk_eq (D m a) hk] at hp ⊢
+  have hs := Ssz.Proofs.Reference.ValueLevelWalk.spineOk m a.desc ent.1.1
+  rw [Ssz.Proofs.Reference.ValueLevelWalk.valueLevelWalk_eq (D m a) hk hs] at hp ⊢
   have sv := ent.2.2.2.2.1
   rw [nodeIndex_eq F] at sv
-  obtain ⟨-, x, n, hx, hxa, hab, hsp⟩ := Ssz.Proofs.Reference.MerkleWalkBounds.packed_cover (D m a) F.all m i (slotRef m a) sv hp
+  obtain ⟨-, x, n, hx, hxa, hab, hsp⟩ := Ssz.Proofs.ValueCover.packed_cover (D m a) F.all m i (slotRef m a) sv hp
   generalize Ssz.Reference.valueLevel (D m a) m i (slotRef m a) = W at *
   by_contra hb
   have hq : Ssz.Layout.Within x n (ofN (W.a + W.b - 1)) := by

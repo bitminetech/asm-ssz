@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_value_level.Result
 import SszProofs.ARM64.ssz_value_level.OkR
 import SszProofs.ARM64.Projection
 import SszProofs.Reference.ValueLevelWalk
-import SszProofs.Reference.LevelBelow
+import SszProofs.ARM64.ssz_value_level.Fits
 
 /-!
 `ssz_value_level` on ARM64 against its contract `Ssz.Contract.ValueLevel.spec`
@@ -10,8 +10,7 @@ under the ARM64 `Machine` (`machine`), with the instruction bound 60.
 
 `equal_of` is `spec.Equal .arm64 stepBound machine` with one more entry
 hypothesis, `LevelFits64`: every field of the reference `Level` is below 2^64.
-`level_fits` derives it from the entry (the reference lemma
-`LevelBounds.value_level_walk_below`, under the strict `SlotFits`), so `equal`
+`level_fits` (Fits.lean) derives it from the entry (under the strict `SlotFits`), so `equal`
 holds with no extra hypothesis.
 -/
 
@@ -122,13 +121,6 @@ theorem equal_of : ∀ e m a, spec.entry m a → LevelFits64 m a → machine.adm
   · refine ⟨walk.back, out.ctx.sp, fun k h1 h2 => ?_, out.ctx.regs 18#5 rfl⟩
     have hk : (BitVec.ofNat 5 k).toNat = k := by rw [BitVec.toNat_ofNat]; omega
     exact out.ctx.regs (BitVec.ofNat 5 k) (by rw [hk]; simp [frzR, frz]; omega)
-
-/-- Under the contract entry every field of the reference `Level` is below 2^64. -/
-theorem level_fits {m : Crypto.Baseline.Memory} {a : Args} (he : spec.entry m a) : LevelFits64 m a := by
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := LevelBounds.value_level_walk_below m a he
-  intro k hk
-  interval_cases k
-  exacts [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9]
 
 theorem equal : spec.Equal .arm64 stepBound machine :=
   fun e m a he adm => equal_of e m a he (level_fits he) adm

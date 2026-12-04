@@ -162,12 +162,12 @@ theorem run30 {t : Cpu} {R : Regs} {M : Mem} {L : Level} (tt : To e.link t 256 R
   have hnz : M.readSize .q (R.get .rdx + 0x18) ≠ 0 := by
     rw [es]; intro c
     have := congrArg BitVec.toNat c
-    rw [toNat_ofNat_lt (Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _)] at this
+    rw [toNat_ofNat_lt (Ssz.X86_64.ssz_value_level.Base.u64At_lt _ _)] at this
     exact hz this
   have ek : M.readSize .q (R.get .rdx + 0) = nv (u64At m ((D m a).nodeAddr el)) := by
     rw [rdx]; simpa using ld 0 (by decide)
-  have ekl := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt m ((D m a).nodeAddr el)
-  have esl := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt m ((D m a).nodeAddr el + 24)
+  have ekl := Ssz.X86_64.ssz_value_level.Base.u64At_lt m ((D m a).nodeAddr el)
+  have esl := Ssz.X86_64.ssz_value_level.Base.u64At_lt m ((D m a).nodeAddr el + 24)
   by_cases hk2 : 2 < u64At m ((D m a).nodeAddr el)
   · -- label 32
     obtain ⟨u, k, tu⟩ := at30_fixed tt.ok (by rw [tt.pc]) (nv (u64At m ((D m a).nodeAddr el + 24))) (by rw [tm, tt.regs]; exact es)
@@ -187,7 +187,7 @@ theorem run30 {t : Cpu} {R : Regs} {M : Mem} {L : Level} (tt : To e.link t 256 R
     · simp only [tr30, hz, hk2, if_true, if_false, A32, tr32, wr, rd8, List.cons_append, List.nil_append, tt.regs, rdx,
         g .rcx (by decide), g .rdx (by decide), rcx, usp]
     · have := level32 M a.level L lf pre cnt ((D m a).nodeAddr el) st (u64At m ((D m a).nodeAddr el + 32)) hcnt hea hst
-        (Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _)
+        (Ssz.X86_64.ssz_value_level.Base.u64At_lt _ _)
       unfold M32 M32a
       rw [tu.mem, g .rcx (by decide), g .r10 (by decide), g .rdx (by decide), g .r8 (by decide), rcx, r10, rdx, r8]
       have hv : vlElements (D m a) L el st cnt =

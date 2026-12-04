@@ -58,12 +58,28 @@ theorem a50 {G : Nat → BitVec 64} {L : Level} {A N : BitVec 64} {addr len : Na
   interval_cases k <;> simp only [G50, upd, Function.update_apply, vlPacked, lvN, hA, hN, Nat.reduceEqDiff, ↓reduceIte]
   all_goals first | rfl | (rw [e31, shr_eq _ _ _ hl]; rfl) | exact h _ (by decide) (by decide)
 
-theorem a40 {G : Nat → BitVec 64} {L : Level} {A N len : BitVec 64} {addr node cnt : Nat} (h : Agree4 G L)
-    (hA : A = BitVec.ofNat 64 addr) (hN : N = BitVec.ofNat 64 node) (hc : len = BitVec.ofNat 64 cnt) :
-    Agree (G40 G A N len) (vlFields L node cnt addr) := by
-  intro k hk
-  interval_cases k <;> simp only [G40, upd, Function.update_apply, vlFields, lvN, hA, hN, hc, Nat.reduceEqDiff, ↓reduceIte]
-  all_goals first | rfl | exact h _ (by decide) (by decide)
+/-- Label 40: a container is `vlContainer`: the fields, or for a progressive container (`chunks` all
+ones, so depth 64) the layout positions, whose last one is the position in the `flags` word `fl`. -/
+theorem a40 {G : Nat → BitVec 64} {L : Level} {A N len Ch fl : BitVec 64} (D : Descriptor) (i addr : Nat)
+    (h : Agree4 G L) (hA : A = BitVec.ofNat 64 addr) (hN : N = BitVec.ofNat 64 (D.nodeAddr i))
+    (hc : len = BitVec.ofNat 64 ((D.node? i).getD default).length)
+    (hS : Ch = spineCh ↔ L.depth = depthSpine)
+    (hfl : Ch = spineCh → (fl >>> 8) + (1#12).zeroExtend 64 =
+      BitVec.ofNat 64 (D.lastPosition ((D.node? i).getD default) + 1)) :
+    Agree (G40 G A N len Ch fl) (vlContainer D L i addr) := by
+  unfold G40 vlContainer
+  dsimp only
+  by_cases hs : Ch = spineCh
+  · rw [if_pos hs, if_pos (hS.mp hs)]
+    intro k hk
+    interval_cases k <;> simp only [upd, Function.update_apply, vlPositions, lvN, hA, hN, Nat.reduceEqDiff,
+      ↓reduceIte]
+    all_goals first | rfl | exact h _ (by decide) (by decide) | exact hfl hs
+  · rw [if_neg hs, if_neg (fun hd => hs (hS.mpr hd))]
+    intro k hk
+    interval_cases k <;> simp only [upd, Function.update_apply, vlFields, lvN, hA, hN, hc, Nat.reduceEqDiff,
+      ↓reduceIte]
+    all_goals first | rfl | exact h _ (by decide) (by decide)
 
 theorem a32 {G : Nat → BitVec 64} {L : Level} {A Cn E ms : BitVec 64} {start cnt ea msz : Nat} (h : Agree4 G L)
     (hA : A = BitVec.ofNat 64 start) (hC : Cn = BitVec.ofNat 64 cnt) (hE : E = BitVec.ofNat 64 ea)
@@ -139,7 +155,7 @@ theorem a30 {G : Nat → BitVec 64} {L : Level} {A Cn E esz ekd ems : BitVec 64}
 
 /-! ## Label 20 against `vlPart` -/
 
-theorem a20 {G : Nat → BitVec 64} {L : Level} {N len st cnt kind E esz ekd ems : BitVec 64} (D : Descriptor)
+theorem a20 {G : Nat → BitVec 64} {L : Level} {N len st cnt kind E esz ekd ems Ch fl : BitVec 64} (D : Descriptor)
     (i part count : Nat) (h : Agree4 G L)
     (hN : N = BitVec.ofNat 64 (D.nodeAddr i)) (hl : len = BitVec.ofNat 64 ((D.node? i).getD default).length)
     (hst : st = BitVec.ofNat 64 part) (hc : cnt = BitVec.ofNat 64 count)
@@ -147,15 +163,18 @@ theorem a20 {G : Nat → BitVec 64} {L : Level} {N len st cnt kind E esz ekd ems
     (hel : ((D.node? i).getD default).kind ≠ kindContainer → ((D.node? i).getD default).kind ≠ kindByteList →
       ((D.node? i).getD default).kind ≠ kindBitList → ElemOk D ((D.node? i).getD default).element E esz ekd ems)
     (hbl : ((D.node? i).getD default).kind = kindBitList → count + 7 < 2 ^ 64)
-    (hpk : (vlPart D L i part count).mode = modePacked → (vlPart D L i part count).b + 31 < 2 ^ 64) :
-    Agree (G20 G N len st cnt kind E esz ekd ems) (vlPart D L i part count) := by
+    (hpk : (vlPart D L i part count).mode = modePacked → (vlPart D L i part count).b + 31 < 2 ^ 64)
+    (hS : Ch = spineCh ↔ L.depth = depthSpine)
+    (hfl : ((D.node? i).getD default).kind = kindContainer → Ch = spineCh → (fl >>> 8) + (1#12).zeroExtend 64 =
+      BitVec.ofNat 64 (D.lastPosition ((D.node? i).getD default) + 1)) :
+    Agree (G20 G N len st cnt kind E esz ekd ems Ch fl) (vlPart D L i part count) := by
   unfold G20
   unfold vlPart at hpk ⊢
-  generalize (D.node? i).getD default = n at hl hkd hkl hel hbl hpk
+  generalize hg : (D.node? i).getD default = n at hl hkd hkl hel hbl hpk
   dsimp only at hpk ⊢
   by_cases k9 : n.kind = kindContainer
   · rw [if_pos (by rw [hkd, k9]; rfl), if_pos k9]
-    exact a40 h hst hN hl
+    exact a40 D i part h hst hN (by rw [hl, hg]) hS (hfl (by rw [hg]; exact k9))
   rw [if_neg (by rw [hkd, ofNat_eq_lit hkl (by decide)]; exact k9), if_neg k9]
   rw [if_neg k9] at hpk
   by_cases k4 : n.kind = kindByteList

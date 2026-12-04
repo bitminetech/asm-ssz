@@ -6,7 +6,7 @@ import SszProofs.RISCV64.ContractBridge
 import SszReference.Contract.ssz_value_level
 import SszReference.Reference.ValueLevelWalk
 import SszProofs.Reference.ValueLevelWalk
-import SszProofs.Reference.MerklePacked
+import SszProofs.RISCV64.ssz_value_level.Cover
 
 /-! The machine view of `ssz_value_level`: the argument list, the admissible entry,
 the public values that fix the path (`Pub`), the `Level` as the RISC-V code computes

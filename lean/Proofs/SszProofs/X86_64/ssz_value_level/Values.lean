@@ -1,5 +1,5 @@
 import SszProofs.X86_64.ssz_value_level.Level
-import SszProofs.Reference.ChildShape
+import SszProofs.X86_64.ssz_value_level.Reader
 
 /-! The contract facts of an entry that the run needs: the node and its fields, the
 `Ctx`, the slot, the `PartRef` and the element node, each readable and below 2^64,
@@ -9,14 +9,15 @@ open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.ValueLevel Ssz.Contract.L0 S
 
 /-- A variable-size node that is not a container has `value_fixed` 24 (copy of
 `DecodeComposes.var_vf24`). -/
-theorem var_vf24 {D : Descriptor} (hN : Ssz.Proofs.Reference.MerkleSeq.AllValid D) (i : Nat) (n : TypeNode) (hn : D.node? i = some n)
+theorem var_vf24 {D : Descriptor} (hN : Ssz.X86_64.ssz_value_level.Reader.AllValid D) (i : Nat) (n : TypeNode) (hn : D.node? i = some n)
     (hs : n.sszSize = 0)
     (hk : n.kind = kindByteList ∨ n.kind = kindBitList ∨ n.kind = kindVector ∨ n.kind = kindList) :
     n.valueFixed = 24 := by
-  obtain ⟨n', info, hn', hi, hs', _, _, hvf, _⟩ := hN i (Ssz.Proofs.Reference.MerkleReaders.node_lt hn)
+  obtain ⟨n', info, hn', hi, hs', _, _, hvf, _⟩ := hN i (Ssz.X86_64.ssz_value_level.Reader.node_lt hn)
   rw [hn] at hn'; cases hn'
   have hi' : Builder.info D (D.nodesCount + 1) i = some info := hi
-  rw [Ssz.Proofs.Reference.MerkleNodes.info_succ D _ i n hn] at hi'
+  rw [Builder.info, hn] at hi'
+  simp only [Option.bind_some, bind, pure] at hi'
   rw [hvf]
   rcases hk with hk | hk | hk | hk
   · rw [if_neg (by rw [hk]; decide), if_neg (by rw [hk]; decide), if_neg (by rw [hk]; decide), if_pos hk] at hi'
@@ -25,7 +26,7 @@ theorem var_vf24 {D : Descriptor} (hN : Ssz.Proofs.Reference.MerkleSeq.AllValid 
       if_neg (by rw [hk]; decide), if_neg (by rw [hk]; decide), if_pos hk] at hi'
     cases hi'; rfl
   all_goals
-    obtain ⟨k1, k2, k3, k4, k5, k6⟩ := Ssz.Proofs.Reference.ChildBuild.kind_ne_basic (k := n.kind) (by omega)
+    obtain ⟨k1, k2, k3, k4, k5, k6⟩ := Ssz.X86_64.ssz_value_level.Reader.kind_ne_basic (k := n.kind) (by omega)
     rw [if_neg k1, if_neg k2, if_neg k3, if_neg k4, if_neg k5, if_neg k6, if_pos (by omega)] at hi'
     simp only [bind, Option.bind_eq_some_iff] at hi'
     obtain ⟨en, _, x, _, hx⟩ := hi'
@@ -43,7 +44,7 @@ include h
 theorem valid : DescriptorValid m a.desc := h.entry.1.1
 theorem ctxFor : CtxFor m a.ctx a.desc := h.entry.1.2
 theorem slotValid : SlotValid (D m a) m (nodeIndex m a) (slotRef m a) := h.entry.2.2.2.2.1
-theorem allValid : Ssz.Proofs.Reference.MerkleSeq.AllValid (D m a) := h.valid.2.2.2.2.2.2.2.2.1
+theorem allValid : Ssz.X86_64.ssz_value_level.Reader.AllValid (D m a) := h.valid.2.2.2.2.2.2.2.2.1
 
 /-- The descriptor's records lie inside it, and it lies below 2^64. -/
 theorem layout : a.desc + (D m a).size ≤ 2 ^ 64 ∧
@@ -83,7 +84,7 @@ theorem node_index : nodeIndex m a < (D m a).nodesCount ∧ a.node = (D m a).nod
   obtain ⟨j, hj, hn⟩ := h.entry.2.1
   have : nodeIndex m a = j := by
     show (D m a).nodeIndex a.node = j
-    rw [hn]; exact Ssz.Proofs.Reference.MerkleLevels.nodeIndex_nodeAddr _ _
+    rw [hn]; exact Ssz.X86_64.ssz_value_level.Reader.nodeIndex_nodeAddr _ _
   rw [this]; exact ⟨hj, hn⟩
 
 theorem node_some : (D m a).node? (nodeIndex m a) = some (nodeAt m a.node) := by

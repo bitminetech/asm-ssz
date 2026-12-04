@@ -72,7 +72,7 @@ theorem regs_agree (pc : Addr) (g : Nat → Addr) (mem : Memory) :
 
 theorem image_size : Crypto.RISCV64.image.size = 0x540 := by decide +kernel
 
-theorem span_eq : imageSpan = 0x2a00 := by
+theorem span_eq : imageSpan = 0x2d60 := by
   unfold imageSpan Image.shaOffset; rw [image_size]
 
 /-- The permission of a byte: the image is `r-x`, the data window `rw-`. -/
@@ -97,12 +97,12 @@ theorem base_toNat : base.toNat = 0x80000000 := rfl
 theorem sub_base (p : Addr) (h : 0x80000000 ≤ p.toNat) : (p - base).toNat = p.toNat - 0x80000000 := by
   unfold base; bv_omega
 
-theorem sub_base_low (p : Addr) (h : p.toNat < 0x80000000) : 0x2a00 ≤ (p - base).toNat := by
+theorem sub_base_low (p : Addr) (h : p.toNat < 0x80000000) : 0x2d60 ≤ (p - base).toNat := by
   unfold base; bv_omega
 
 /-- A byte with an image offset below the span lies in `[base, base + span)`. -/
 theorem in_image {p : Addr} (h : (p - base).toNat < imageSpan) :
-    0x80000000 ≤ p.toNat ∧ p.toNat < 0x80000000 + 0x2a00 := by
+    0x80000000 ≤ p.toNat ∧ p.toNat < 0x80000000 + 0x2d60 := by
   rw [span_eq] at h
   by_cases lo : 0x80000000 ≤ p.toNat
   · rw [sub_base p lo] at h; omega
@@ -170,7 +170,7 @@ theorem find_routine : ∀ (l : List Routine), l.Pairwise (fun a b => a.offset +
         simp only [decide_eq_false_iff_not, not_and, Nat.not_lt]; intro; omega]
       exact find_routine l hp.2 r hr q h1 h2
 
-theorem addr_off (i : Nat) (h : i < 0x2a00) : (base + BitVec.ofNat 64 i - base).toNat = i := by
+theorem addr_off (i : Nat) (h : i < 0x2d60) : (base + BitVec.ofNat 64 i - base).toNat = i := by
   unfold base; bv_omega
 
 theorem loaded (data : Nat → BitVec 8) : Ssz.RISCV64.Loaded base (cpuMem data) := by
@@ -191,7 +191,7 @@ theorem loaded (data : Nat → BitVec 8) : Ssz.RISCV64.Loaded base (cpuMem data)
     rw [if_neg (by omega)]
     simp
 
-theorem perm_image {i : Nat} (h : i < 0x2a00) : permOf (base + BitVec.ofNat 64 i) = some Arm64.Perm.rx := by
+theorem perm_image {i : Nat} (h : i < 0x2d60) : permOf (base + BitVec.ofNat 64 i) = some Arm64.Perm.rx := by
   unfold permOf; rw [addr_off i h, if_pos (by rw [span_eq]; exact h)]
 
 theorem placed (data : Nat → BitVec 8) : Placed base (cpuMem data) where

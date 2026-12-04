@@ -13,7 +13,6 @@ open Ssz.Reference
 open Ssz.Contract.L0 (sharedReads)
 open Ssz.RISCV64.Machine (Env)
 open Ssz.Proofs.Reference
-open Ssz.Proofs.Reference.ChildSlot (childSlot)
 open Ssz.RISCV64.ssz_value_level (usesElem eAddr)
 
 local notation "ofN" => BitVec.ofNat 64
@@ -31,19 +30,25 @@ theorem desc_shared {m : Bytes} {a : Args} {x : Nat} (hlo : a.desc ≤ x) (hhi :
     (hF : a.desc + (D m a).size ≤ 2 ^ 64) : ∀ i < 8, sharedReads m a.ctx a.desc (ofN (x + i)) := by
   intro i hi; left; unfold descriptorBytes Within; rw [toNat_of (by omega)]; unfold D at hhi; omega
 
-theorem vp_shared {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P) :
+theorem vp_shared {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P)
+    (ng : ¬IsGap m a) :
     VpShared m a P.node P.sform := by
   have he := g.ent
-  obtain ⟨hs, hn⟩ := slot_child g
-  obtain ⟨-, -, -, hf, -⟩ := slot_ref he
+  obtain ⟨hs, hn⟩ := slot_child g ng
+  obtain ⟨-, -, -, hf, -⟩ := slot_ref he ng
+  have hgap : childGap (D m a) (L m a) (idx m a) = false := by
+    cases h : childGap (D m a) (L m a) (idx m a)
+    · rfl
+    · exact absurd ((childGap_iff g.ent).mp h) ng
   have hP := g.pub
   obtain ⟨⟨hv, hctx⟩, hL, -, -, -, -, hmode, hk, -⟩ := he
-  have hN : MerkleSeq.AllValid (D m a) := hv.2.2.2.2.2.2.2.2.1
-  obtain ⟨-, hsv, -⟩ := ChildMain.child_slot m a.desc a.node a.slot (L m a) (idx m a) hv hL hmode hk
-  generalize hc : childSlot (D m a) m (L m a) (idx m a) = c at hs hn hf hsv
+  have hN : ∀ j, j < (D m a).nodesCount → (D m a).NodeValid j := by
+    obtain ⟨-, -, -, -, -, -, -, -, hN, -⟩ := hv; exact hN
+  obtain ⟨-, hsv, -⟩ := child_slot_all m a.desc a.node a.slot (L m a) (idx m a) hv hL hmode hk hgap
+  generalize hc : csOf (D m a) m (L m a) (idx m a) = c at hs hn hf hsv
   have hsv' : Ssz.Contract.L0.SlotValid (D m a) m c.1 c.2 := by rw [← hc]; exact hsv
   obtain ⟨hi, hsome, -, -⟩ := hsv'
-  obtain ⟨nd, hnd⟩ := MerkleLinks.node_some _ c.1 hi
+  obtain ⟨nd, hnd⟩ : ∃ nd, (D m a).node? c.1 = some nd := by unfold Descriptor.node?; simp [hi]
   have hnat : nd = nodeAt m ((D m a).nodeAddr c.1) := by
     unfold Descriptor.node? at hnd; rw [if_pos hi] at hnd; cases hnd; rfl
   obtain ⟨dA, dF, -, noA, h1, -, h2, -⟩ := hv
@@ -130,7 +135,7 @@ theorem vp_eq {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good
     unfold ssz_value_level.pubOf vpOf
     simp only [calleeB, Ssz.Proofs.Reference.Frame.calleeArgs, slotP, slotForm, w0, w16, Nat.mod_eq_of_lt hsf]
   rw [h1, hvp]
-  exact (vpOf_congr (vp_shared g) fun x hx => ssz_value_level.u64At_agree fun i hi =>
+  exact (vpOf_congr (vp_shared g ng) fun x hx => ssz_value_level.u64At_agree fun i hi =>
     (mc_out g fun hc => (chg_apart g hc).1 (hx i hi)).symm).symm
 
 end Ssz.RISCV64.ssz_child_level

@@ -209,7 +209,8 @@ theorem dvalid : DescriptorValid m desc := by
     have : i = 0 := by omega
     subst this
     exact ⟨⟨2, 0, 0, 1, 1, 1, 1, 1, 328⟩, ⟨1, 1, 1, 1, 1, 72, 1, []⟩, node_zero, info_zero, rfl, rfl, rfl, rfl, rfl,
-      rfl, fun h => by revert h; decide, fun h => by revert h; decide⟩
+      rfl, fun h => by revert h; decide, fun h => by revert h; decide,
+      fun h => absurd h (by decide), fun _ => by decide, fun hk => absurd hk (by decide)⟩
   · exact ⟨⟨1, 1, 1, 1, 1, 72, 1, []⟩, info_zero, by decide⟩
   · exact ⟨.bool, by rfl, rfl⟩
   · refine ⟨?_, ?_⟩

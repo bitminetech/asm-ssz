@@ -18,7 +18,6 @@ open Ssz.RISCV64.Seg (Seg Done)
 open Ssz.RISCV64.VL (St)
 open Ssz.RISCV64.FrameMacros (slot savedReg enterWrites)
 open Ssz.RISCV64.SailRun (Placed imageSpan)
-open Ssz.Proofs.Reference.ChildSlot (childSlot)
 
 local notation "ofN" => BitVec.ofNat 64
 
@@ -112,7 +111,8 @@ theorem image_of_chg {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g
   · exact g.adm.dataApart p (Or.inr hw)
 
 /-- The callee's admissible entry at the call, for every Sail state that agrees. -/
-theorem callee_adm {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P) {s : CPU}
+theorem callee_adm {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P)
+    (ng : ¬IsGap m a) {s : CPU}
     (stJ : St Tr base e.cpu 0x310 (Wmid a P e m) (viewJ a P) s) (sail : Crypto.RISCV64.SailPort.Machine)
     (board : Crypto.RISCV64.SailPort.ScalarBoard sail) (view : Crypto.RISCV64.SailPort.StateAgrees sail (jalOp.step s)) :
     MachineL.Admissible Image.ssz_value_level (ssz_value_level.args (calleeB a P)) ssz_value_level.bound
@@ -123,9 +123,9 @@ theorem callee_adm {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g :
   have F := facts g.ent g.adm
   have V := pubv g
   obtain ⟨hsl, hlo, hhi, hal⟩ := sl_facts g
-  obtain ⟨-, -, CR⟩ := callee_frame g
-  obtain ⟨-, hn⟩ := slot_child g
-  obtain ⟨-, -, -, -, -, -, hnl, -⟩ := slot_ref g.ent
+  obtain ⟨-, -, CR⟩ := callee_frame g ng
+  obtain ⟨-, hn⟩ := slot_child g ng
+  obtain ⟨-, -, -, -, -, -, hnl⟩ := slot_ref g.ent ng
   have placed : Placed base e.cpu.mem := hb ▸ adm.placed
   have auth := stJ.auth
   have hsp : s.reg 2 = P.sp + -(ofN 128) := stJ.known 2 _ rfl

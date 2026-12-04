@@ -17,7 +17,6 @@ open Ssz.RISCV64.Seg (Seg Done)
 open Ssz.RISCV64.VL (St)
 open Ssz.RISCV64.FrameMacros (slot savedReg enterWrites leaveAcc)
 open Ssz.RISCV64.SailRun (Placed imageSpan)
-open Ssz.Proofs.Reference.ChildSlot (childSlot)
 
 local notation "ofN" => BitVec.ofNat 64
 
@@ -108,10 +107,10 @@ theorem aligned_return (addr : Addr) (even : addr.toNat % 2 = 0) : addr &&& ~~~(
 
 /-- The callee's footprint check is the caller's: the callee writes `child`, and reads
 the caller's readable bytes or the slot (a stack byte). -/
-theorem calleeQ {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P) {e' : Env}
+theorem calleeQ {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P) (ng : ¬IsGap m a) {e' : Env}
     (he' : e'.base = base) {x : Access}
     (h : ssz_value_level.Q e' (mcOf e a P m) (calleeB a P) x) : Q e m a x := by
-  obtain ⟨-, -, CR⟩ := callee_frame g
+  obtain ⟨-, -, CR⟩ := callee_frame g ng
   intro p hp hs hi
   have hi' : ¬Machine.image e' p := by
     unfold Machine.image at hi ⊢; rw [he', ← g.base]; exact hi
@@ -145,13 +144,13 @@ theorem whole (base : Addr) (a : Args) (P : Pub) (hok : P.mode ≠ modePositions
     show [Access.fetch s.pc 4].all _ = true
     rw [stJ.pc]
     simp [Ssz.RISCV64.Ops.fetch_ok placed (N := 0x310) (w := 4) (by have := span_ge; omega) (by decide)]
-  have CF := callee_frame g
+  have CF := callee_frame g (not_gap g hok)
   have eqC : MachineL.EqualAt Ssz.Contract.ValueLevel.spec .riscv64 ssz_value_level.stepBound
       (MachineL.machine Image.ssz_value_level ssz_value_level.args ssz_value_level.bound
         Ssz.Contract.ValueLevel.spec.readable Ssz.Contract.ValueLevel.spec.writable) (mcOf e a P m) (calleeB a P) :=
     (MachineL.equal_iff _ _ _ _).mp ssz_value_level.equal _ _ CF.1
   obtain ⟨e', out, trace, he'c, he'b, adm', hrun, segC, G, opc, osp, osaved, -⟩ :=
-    LocalCallL.call eqC adm.view.ram 0 stJ.auth listed perms rfl (fun sail bd vw => callee_adm g stJ sail bd vw)
+    LocalCallL.call eqC adm.view.ram 0 stJ.auth listed perms rfl (fun sail bd vw => callee_adm g (not_gap g hok) stJ sail bd vw)
   have gC : ssz_value_level.Good base e' (mcOf e a P m) (calleeB a P) P.vp :=
     ⟨he'b, CF.1, adm', vp_eq g (not_gap g hok), by rw [← vp_eq g (not_gap g hok)]; exact ssz_value_level.safe CF.1⟩
   obtain ⟨qc, outc, ⟨evs, rc, accc, lenc, callc⟩, -⟩ := Hc e' (mcOf e a P m) gC
@@ -188,7 +187,7 @@ theorem whole (base : Addr) (a : Args) (P : Pub) (hok : P.mode ≠ modePositions
     rcases hx with (hx | hx | hx) | hx
     · exact Q1 x hx
     · subst hx; exact Footprint.ok_fetch _ _
-    · exact calleeQ g he'b (qc x hx)
+    · exact calleeQ g (not_gap g hok) he'b (qc x hx)
     · exact finQ g x hx
   · -- The memory after the call.
     have mcEq : ∀ p, ¬Within a.child levelSize p → out.mem.read8 p = mcOf e a P m p := by

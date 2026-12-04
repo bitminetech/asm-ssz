@@ -82,6 +82,7 @@ theorem corr_seq_fixed (D : Descriptor) (m : Memory) (hN : AllValid D) (r : Nat)
     (hreads : ∀ k (h : k < vs.length), readFixed D m r e (a + k * en.memSize) = some vs[k])
     (hmix : MixOk (packedLevel 0 0 0 mixin length) mix)
     (hdepth : depth = depthFor (if Descriptor.isBasicKind en.kind then (N * en.sszSize + 31) / 32 else N))
+    (hcap : (if Descriptor.isBasicKind en.kind then (N * en.sszSize + 31) / 32 else N) ≤ 2 ^ 63)
     (hnest : ed.nesting + 1 ≤ d.nesting) :
     Corr D m (elementsLevel D depth e a vs.length mixin length) d (.seq vs) := by
   unfold elementsLevel
@@ -89,13 +90,13 @@ theorem corr_seq_fixed (D : Descriptor) (m : Memory) (hN : AllValid D) (r : Nat)
   by_cases hbk : Descriptor.isBasicKind en.kind = true
   · obtain ⟨hbe, hw, hms, hs⟩ := basic_desc D hN g e en ed hen hbk hed
     rw [if_pos ⟨hs, hbk⟩]
-    rw [if_pos hbk] at hdepth
-    apply corr_seq_packed D m d ed vs N a en.sszSize depth mixin length mix hl hbe hw room hdepth hmix
+    rw [if_pos hbk] at hdepth hcap
+    apply corr_seq_packed D m d ed vs N a en.sszSize depth mixin length mix hl hbe hw room hdepth hcap hmix
     intro k hk
     have := (basic_read D m hN r g e (a + k * en.memSize) en vs[k] ed hen hbk (hreads k hk) hed).1
     rwa [hms] at this
   · have hbe : ed.isBasic = false := by rw [desc_isBasic D g e en ed hen hed]; simpa using hbk
-    rw [if_neg hbk] at hdepth
+    rw [if_neg hbk] at hdepth hcap
     have hl' := (hl.trans (sequenceLayout_nested ed vs N mix hbe))
     have hfix : ∀ k, k < vs.length → en.sszSize ≠ 0 := by
       intro k hk
@@ -106,8 +107,9 @@ theorem corr_seq_fixed (D : Descriptor) (m : Memory) (hN : AllValid D) (r : Nat)
     split
     · rename_i hs
       apply Corr.nested _ d (.seq vs) (vs.map fun v => (ed, v)) N mix hl'
-        (by exact (by decide : modeFixed ≠ modePacked)) (by simp)
-        (by simp [hdepth]) (by simpa using room) (by exact hmix) (fun k hk => by simpa using hnest)
+        (by exact (by decide : modeFixed ≠ modePacked)) (by exact (by decide : modeFixed ≠ modePositions))
+        (by simp) (by simp [hdepth]) hcap (by simpa using room) (by exact hmix)
+        (fun k hk => by simpa using hnest)
       intro k hk
       rw [childLevel_fixed D m _ e k rfl rfl]
       have hk' : k < vs.length := by simpa using hk
@@ -115,8 +117,54 @@ theorem corr_seq_fixed (D : Descriptor) (m : Memory) (hN : AllValid D) (r : Nat)
       exact ihF e _ (vs[k]'hk') g ed _ (hreads k hk') hed
     · rename_i hs
       apply Corr.nested _ d (.seq vs) (vs.map fun v => (ed, v)) N mix hl'
-        (by exact (by decide : modeVariable ≠ modePacked)) (by simp)
-        (by simp [hdepth]) (by simpa using room) (by exact hmix) (fun k hk => by simpa using hnest)
+        (by exact (by decide : modeVariable ≠ modePacked)) (by exact (by decide : modeVariable ≠ modePositions))
+        (by simp) (by simp [hdepth]) hcap (by simpa using room) (by exact hmix)
+        (fun k hk => by simpa using hnest)
+      intro k hk
+      exact absurd (hfix k (by simpa using hk)) hs
+
+/-- A progressive sequence of in-place elements: packed basic elements, or roots of fixed-size
+values, on the spine. -/
+theorem corr_seq_fixed_spine (D : Descriptor) (m : Memory) (hN : AllValid D) (r : Nat) (ihF : FixedOk D m r)
+    (e : Nat) (en : TypeNode) (hen : D.node? e = some en) (g : Nat) (ed : Desc) (hed : D.desc g e = some ed)
+    (d : Desc) (vs : List Value) (depth a mixin length : Nat) (mix : Option ByteArray)
+    (hl : merkleLayout d (.seq vs) = sequenceLayout ed vs none mix)
+    (hreads : ∀ k (h : k < vs.length), readFixed D m r e (a + k * en.memSize) = some vs[k])
+    (hmix : MixOk (packedLevel 0 0 0 mixin length) mix)
+    (hdepth : depth = depthSpine)
+    (hnest : ed.nesting + 1 ≤ d.nesting) :
+    Corr D m (elementsLevel D depth e a vs.length mixin length) d (.seq vs) := by
+  unfold elementsLevel
+  simp only [hen, Option.getD_some]
+  by_cases hbk : Descriptor.isBasicKind en.kind = true
+  · obtain ⟨hbe, hw, hms, hs⟩ := basic_desc D hN g e en ed hen hbk hed
+    rw [if_pos ⟨hs, hbk⟩]
+    apply corr_seq_packed_spine D m d ed vs a en.sszSize depth mixin length mix hl hbe hw hdepth hmix
+    intro k hk
+    have := (basic_read D m hN r g e (a + k * en.memSize) en vs[k] ed hen hbk (hreads k hk) hed).1
+    rwa [hms] at this
+  · have hbe : ed.isBasic = false := by rw [desc_isBasic D g e en ed hen hed]; simpa using hbk
+    have hl' := (hl.trans (sequenceLayout_nested_none ed vs mix hbe))
+    have hfix : ∀ k, k < vs.length → en.sszSize ≠ 0 := by
+      intro k hk
+      obtain ⟨en', hen', hs⟩ := readFixed_node D m r e _ _ (hreads k hk)
+      rw [hen] at hen'; cases hen'; exact hs
+    split
+    · rename_i h; exact absurd h.2 hbk
+    split
+    · rename_i hs
+      apply Corr.nestedSpine _ d (.seq vs) (vs.map fun v => (ed, v)) mix hl'
+        (by exact (by decide : modeFixed ≠ modePacked)) (by exact (by decide : modeFixed ≠ modePositions))
+        (by simp) (by simp [hdepth]) (by exact hmix) (fun k hk => by simpa using hnest)
+      intro k hk
+      rw [childLevel_fixed D m _ e k rfl rfl]
+      have hk' : k < vs.length := by simpa using hk
+      simp only [List.getElem_map]
+      exact ihF e _ (vs[k]'hk') g ed _ (hreads k hk') hed
+    · rename_i hs
+      apply Corr.nestedSpine _ d (.seq vs) (vs.map fun v => (ed, v)) mix hl'
+        (by exact (by decide : modeVariable ≠ modePacked)) (by exact (by decide : modeVariable ≠ modePositions))
+        (by simp) (by simp [hdepth]) (by exact hmix) (fun k hk => by simpa using hnest)
       intro k hk
       exact absurd (hfix k (by simpa using hk)) hs
 

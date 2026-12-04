@@ -22,6 +22,19 @@ open Crypto.Baseline Ssz.Layout Ssz.Reference Ssz.Contract.L0 Ssz.Contract.L2 Ss
 def clArgs (a : BArgs) (lv w x i : Nat) (s : SlotRef) : Ssz.Contract.ChildLevel.Args :=
   ⟨ctxOf a, lv, x, w + 8, a.type, i, s⟩
 
+theorem findPosition_same {D D' : Descriptor} (h : DescSame D D') (idx : Nat) :
+    ∀ r e, D'.findPosition idx e r = D.findPosition idx e r := by
+  intro r
+  induction r with
+  | zero => intro e; simp [Descriptor.findPosition]
+  | succ r ih => intro e; simp only [Descriptor.findPosition, h.field, ih]
+
+/-- A gap of a `POSITIONS` level reads only the descriptor's nodes and field records. -/
+theorem childGap_same {D D' : Descriptor} (h : DescSame D D') (L : Level) (k : Nat) :
+    childGap D' L k = childGap D L k := by
+  unfold childGap Descriptor.positionField
+  simp only [h.node, nodeIndex_same h, findPosition_same h]
+
 section
 variable {m m' : Memory} {a : BArgs}
 
@@ -35,7 +48,8 @@ theorem work_child {lv w i q : Nat} {s : SlotRef} (he : Ssz.Contract.BuildProof.
   unfold levelSize at hcw
   omega
 
-/-- The call of `ssz_child_level`: (a) its entry at `m'`; (b) its result is the child `Level`
+/-- The call of `ssz_child_level`: (a) its entry at `m'`; (b) its result at a gap of a `POSITIONS`
+level (`childGap` at `m`) is `SSZ_PATH_INTO_GAP` with `child` not written, else the child `Level`
 of leaf `q` and the walk fields at `m`; (c) its readable bytes are the caller's readable or
 writable bytes, the index word and the zero roots; its writable bytes the caller's. -/
 theorem childLevel_call {lv w i x q : Nat} {s : SlotRef} (he : Ssz.Contract.BuildProof.entry m a)
@@ -46,7 +60,12 @@ theorem childLevel_call {lv w i x q : Nat} {s : SlotRef} (he : Ssz.Contract.Buil
     Ssz.Contract.ChildLevel.entry m' (clArgs a lv w x i s) ∧
     (∀ st' m'', Ssz.Contract.ChildLevel.result m' (clArgs a lv w x i s) st' m'' →
       let r := childLevel (descriptorAt m a.type) m (levelAt m' lv) q
-      st' = Status.OK ∧ HoldsLevel m'' (w + 8) r.1 ∧ HoldsU64 m'' (lv + 64) r.2.1 ∧ HoldsU64 m'' (lv + 72) r.2.2) ∧
+      (childGap (descriptorAt m a.type) (levelAt m' lv) q = true →
+        st' = Status.PATH_INTO_GAP ∧ (∀ p, Within (w + 8) levelSize p → m'' p = m' p) ∧
+          HoldsU64 m'' (lv + 64) r.2.1 ∧ HoldsU64 m'' (lv + 72) r.2.2) ∧
+      (childGap (descriptorAt m a.type) (levelAt m' lv) q = false →
+        st' = Status.OK ∧ HoldsLevel m'' (w + 8) r.1 ∧ HoldsU64 m'' (lv + 64) r.2.1 ∧
+          HoldsU64 m'' (lv + 72) r.2.2)) ∧
     (∀ p, Ssz.Contract.ChildLevel.readable m' (clArgs a lv w x i s) p →
       Ssz.Contract.BuildProof.readable m a p ∨ Ssz.Contract.BuildProof.writable m a p ∨ Within x 8 p ∨
         Within (ctxZero m' (ctxOf a)) (65 * 32) p) ∧
@@ -86,7 +105,7 @@ theorem childLevel_call {lv w i x q : Nat} {s : SlotRef} (he : Ssz.Contract.Buil
     · exact apart_mono2 (by unfold scrLevel at hcR; omega) hcR.2 (Nat.le_refl x) (Nat.le_refl _) (apart_comm xScratch)
   · intro st' m'' hr
     unfold Ssz.Contract.ChildLevel.result at hr
-    rw [hD, hL, hI, fch, fl, childLevel_frame hA st.level hmode hq] at hr
+    rw [hD, hL, hI, fch, fl, childLevel_frame hA st.level hmode hq, childGap_same F.same] at hr
     exact hr
   · intro p hp
     rcases hp with hp | hp | hp | hp

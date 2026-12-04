@@ -68,7 +68,21 @@ def accTurn (R : Regs) (M : Mem) : List DataAccess :=
 def andv (p : Val) : Val := p &&& Size.d.mask &&& (7 &&& Size.d.mask) &&& Size.d.mask &&& Size.d.mask
 
 theorem and7_eq (x : Val) : andv x = x &&& 7 := by
-  sorry
+  unfold andv
+  have h : Size.d.mask = 0xffffffff#64 := rfl
+  rw [h]
+  apply BitVec.eq_of_getLsbD_eq
+  intro i hi
+  simp only [BitVec.getLsbD_and]
+  have h7 : (7 : Val).getLsbD i = decide (i < 3) := by
+    interval_cases i <;> decide
+  have hf : (0xffffffff#64).getLsbD i = decide (i < 32) := by
+    interval_cases i <;> decide
+  rw [h7, hf]
+  by_cases h3 : i < 3
+  · have : i < 32 := by omega
+    simp [h3, this]
+  · simp [h3]
 
 theorem and7_toNat (x : Val) : (x &&& 7).toNat = x.toNat % 8 := by
   rw [BitVec.toNat_and]

@@ -1,3 +1,5 @@
+import SszProofs.Reference.MerkleLinks
+import SszProofs.Reference.Composition
 import SszReference.Reference.BuildProof
 
 /-!

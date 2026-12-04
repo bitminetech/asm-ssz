@@ -36,7 +36,7 @@ theorem el_eq {m : Bytes} {a : Args} {i : Nat} (F : DFacts m a i) (L : Level) (s
     el m (pubOf m a) L (eAddr (pubOf m a).nodes (pubOf m a).elem) start cnt =
       vlElements (D m a) L (nodeAt m a.node).element start cnt := by
   have he := elem_lt F.all (node_eq F) hk
-  obtain ⟨-, -, -, pe, -, -, pn⟩ := pub_node (m := m) (a := a)
+  obtain ⟨-, -, -, pe, -, -, pn, -, -⟩ := pub_node (m := m) (a := a)
   have hea : eAddr (pubOf m a).nodes (pubOf m a).elem = (D m a).nodeAddr (nodeAt m a.node).element := by
     rw [pn, pe, F.nodes]; unfold eAddr Descriptor.nodeAddr nodeStride; rfl
   have hen : (D m a).node? (nodeAt m a.node).element = some (nodeAt m ((D m a).nodeAddr (nodeAt m a.node).element)) := by

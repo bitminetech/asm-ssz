@@ -36,7 +36,7 @@ theorem desc_nesting (D : Descriptor) : ∀ (g i : Nat) (d : Desc), D.desc g i =
     split at h; · cases h; simp [Desc.nesting]
     split at h; · cases h; simp [Desc.nesting]
     split at h; · cases h; simp [Desc.nesting]
-    split at h; · cases h; simp [Desc.nesting]
+    split at h; · cases h; split <;> simp [Desc.nesting]
     split at h
     · simp only [Option.map_eq_some_iff] at h
       obtain ⟨ed, hed, rfl⟩ := h
@@ -46,7 +46,7 @@ theorem desc_nesting (D : Descriptor) : ∀ (g i : Nat) (d : Desc), D.desc g i =
     · simp only [Option.map_eq_some_iff] at h
       obtain ⟨ed, hed, rfl⟩ := h
       have := desc_nesting D g _ ed hed
-      simp [Desc.nesting]; omega
+      split <;> (simp [Desc.nesting]; omega)
     split at h
     · simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
       obtain ⟨fs, _, ds, hds, rfl⟩ := h
@@ -56,7 +56,7 @@ theorem desc_nesting (D : Descriptor) : ∀ (g i : Nat) (d : Desc), D.desc g i =
         intro d' hd'
         obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp hd'
         exact desc_nesting D g _ _ (hget k (by omega) hk)
-      simp only [Desc.nesting]; omega
+      split <;> (simp only [Desc.nesting]; omega)
     · cases h
 
 /-- `corr_root` at the type's own nesting as budget. -/

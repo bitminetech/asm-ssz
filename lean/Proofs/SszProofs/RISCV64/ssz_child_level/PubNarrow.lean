@@ -12,7 +12,6 @@ namespace Ssz.RISCV64.ssz_child_level
 open Crypto.Baseline Ssz.Layout Ssz.Reference Ssz.Contract.L0
 open Ssz.Contract.ChildLevel
 open Ssz.Proofs.Reference
-open Ssz.Proofs.Reference.ChildSlot (childSlot)
 open Ssz.RISCV64.Machine (Env)
 
 local notation "ofN" => BitVec.ofNat 64
@@ -56,13 +55,15 @@ theorem rdW_index {m : Bytes} {a : Args} (ent : entry m a) : RdW m a a.index := 
 theorem rdW_walk {m : Bytes} {a : Args} (he : entry m a) (hm : (L m a).mode = modeVariable) {j : Nat}
     (hj : j < (L m a).count) : RdW m a (walkFrom m j (L m a).b) := by
   obtain ⟨⟨hv, -⟩, hL, -, -, -, -, hmode, -⟩ := he
-  have hN : MerkleSeq.AllValid (D m a) := hv.2.2.2.2.2.2.2.2.1
-  obtain ⟨-, hsv, hsp⟩ := ChildMain.child_slot m a.desc a.node a.slot (L m a) j hv hL hmode hj
-  rw [ChildSlot.childSlot_var _ m _ _ hm] at hsv hsp
+  have hN : ∀ j, j < (D m a).nodesCount → (D m a).NodeValid j := by
+    obtain ⟨-, -, -, -, -, -, -, -, hN, -⟩ := hv; exact hN
+  obtain ⟨-, hsv, hsp⟩ := child_slot_all m a.desc a.node a.slot (L m a) j hv hL hmode hj
+    (childGap_false_of_ne (by rw [hm]; decide))
+  rw [csOf_var _ m _ _ hm] at hsv hsp
   generalize walkFrom m j (L m a).b = w at hsv hsp ⊢
   dsimp only at hsv hsp
   obtain ⟨hi, hsome, hal, hfits⟩ := hsv
-  obtain ⟨c, hc⟩ := MerkleLinks.node_some (descriptorAt m a.desc) _ hi
+  obtain ⟨c, hc⟩ : ∃ c, (descriptorAt m a.desc).node? _ = some c := by unfold Descriptor.node?; simp [hi]
   generalize (descriptorAt m a.desc).nodeIndex (L m a).a = i at hc hsome hal hfits hsp
   have hne : formNested ≠ formPlace := by decide
   unfold SlotFits at hfits
@@ -74,7 +75,7 @@ theorem rdW_walk {m : Bytes} {a : Args} (he : entry m a) (hm : (L m a).mode = mo
   · next hs =>
     split at hsome
     · next hvf =>
-      have h8 := MerkleWalkBounds.node_vf_ge (descriptorAt m a.desc) hN i c hc hs.1
+      have h8 := node_vf_ge' (descriptorAt m a.desc) hN i c hc hs.1
       unfold Fits at hfits
       refine rdW_bytes (B := w) (n := u64At m w) (le_refl _) (by omega) hfits.1 fun p hp => ?_
       right; right; right; right
@@ -112,19 +113,25 @@ structure VpN (m : Bytes) (a : Args) (nd form : Nat) : Prop where
   elem : ssz_value_level.usesElem form (u64At m nd) (u64At m (nd + 24)) → ∀ k, k ≤ 32 → k % 8 = 0 →
     RdW m a (ssz_value_level.eAddr (ctxNodes m a.ctx) (u64At m (nd + 16)) + k)
 
-theorem vpN {base : Crypto.RISCV64.Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P) :
+theorem vpN {base : Crypto.RISCV64.Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P)
+    (ng : ¬IsGap m a) :
     VpN m a P.node P.sform := by
   have he := g.ent
-  obtain ⟨hs, hn⟩ := slot_child g
-  obtain ⟨-, -, -, hf, -⟩ := slot_ref he
+  obtain ⟨hs, hn⟩ := slot_child g ng
+  obtain ⟨-, -, -, hf, -⟩ := slot_ref he ng
+  have hgap : childGap (D m a) (L m a) (idx m a) = false := by
+    cases h : childGap (D m a) (L m a) (idx m a)
+    · rfl
+    · exact absurd ((childGap_iff g.ent).mp h) ng
   have hP := g.pub
   obtain ⟨⟨hv, hctx⟩, hL, -, -, -, -, hmode, hk, -⟩ := he
-  have hN : MerkleSeq.AllValid (D m a) := hv.2.2.2.2.2.2.2.2.1
-  obtain ⟨-, hsv, -⟩ := ChildMain.child_slot m a.desc a.node a.slot (L m a) (idx m a) hv hL hmode hk
-  generalize hc : childSlot (D m a) m (L m a) (idx m a) = c at hs hn hf hsv
+  have hN : ∀ j, j < (D m a).nodesCount → (D m a).NodeValid j := by
+    obtain ⟨-, -, -, -, -, -, -, -, hN, -⟩ := hv; exact hN
+  obtain ⟨-, hsv, -⟩ := child_slot_all m a.desc a.node a.slot (L m a) (idx m a) hv hL hmode hk hgap
+  generalize hc : csOf (D m a) m (L m a) (idx m a) = c at hs hn hf hsv
   have hsv' : Ssz.Contract.L0.SlotValid (D m a) m c.1 c.2 := by rw [← hc]; exact hsv
   obtain ⟨hi, hsome, -, -⟩ := hsv'
-  obtain ⟨nd, hnd⟩ := MerkleLinks.node_some _ c.1 hi
+  obtain ⟨nd, hnd⟩ : ∃ nd, (D m a).node? c.1 = some nd := by unfold Descriptor.node?; simp [hi]
   have hnat : nd = nodeAt m ((D m a).nodeAddr c.1) := by
     unfold Descriptor.node? at hnd; rw [if_pos hi] at hnd; cases hnd; rfl
   obtain ⟨dA, dF, -, noA, h1, -, h2, -⟩ := hv
@@ -217,7 +224,7 @@ theorem pub_agreeN {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} (ent : entry
     obtain ⟨w1, w2⟩ := walk_congr (m₂ := m₂) (idxOf m₁ a - i0Of m₁ a) (v0Of m₁ a) fun x hx => U x (by
       obtain ⟨hi, hv0'⟩ := start_walk ent hm'
       obtain ⟨j, hj, rfl⟩ := mem_walkList m₁ _ _ x hx
-      rw [hv0', ← MerkleLevels.walkFrom_add]
+      rw [hv0', ← walkFrom_add']
       rw [hix1] at hj
       exact rdW_walk ent hm' (by omega))
     constructor

@@ -8,10 +8,12 @@ Composition links for the ISA proofs of the merkleization functions.
 - `slotValid_root`: the caller's value is a valid slot of the root node, as the
   entry of `ssz_value_level` and `ssz_level_root` asks.
 - `levelRoot_contract`: on every level the L0 entries accept, `ssz_level_root`'s
-  reference with the contract fuel is `ssz_subtree_root`'s reference with the same
-  fuel, with the length mixed in by `ssz_hash_pair`. Every L0 contract states its
-  result with the one fuel `valueFuel`; this theorem removes the step of fuel that
-  `levelRoot_succ` shows.
+  reference with the contract fuel is the data root of the level (`dataRoot`: the
+  subtree `ssz_subtree_root` computes, or the progressive spine `ssz_progressive_root`
+  computes when the depth is `depthSpine`) with the length or the active fields word
+  mixed in by `ssz_hash_pair`, with the same fuel. Every L0 contract states its result
+  with the one fuel `valueFuel`; this theorem removes the step of fuel that
+  `levelRoot_succ` shows. `levelRoot_contract_of_ne_spine` is the bounded form.
 -/
 namespace Ssz.Proofs.Reference.MerkleLinks
 
@@ -30,6 +32,33 @@ theorem subtreeWith_congr (leaf leaf' : Nat → ByteArray) (count : Nat)
     unfold subtreeWith
     rw [subtreeWith_congr leaf leaf' count h d lo, subtreeWith_congr leaf leaf' count h d (lo + 2 ^ d)]
 
+theorem spineWith_congr (leaf leaf' : Nat → ByteArray) (count : Nat)
+    (h : ∀ k, k < count → leaf k = leaf' k) :
+    ∀ n lo d, count - lo ≤ n → spineWith leaf count lo d = spineWith leaf' count lo d := by
+  intro n
+  induction n with
+  | zero =>
+    intro lo d hn
+    rw [spineWith_of_le leaf d (by omega), spineWith_of_le leaf' d (by omega)]
+  | succ n ih =>
+    intro lo d hn
+    by_cases hc : count ≤ lo
+    · rw [spineWith_of_le leaf d hc, spineWith_of_le leaf' d hc]
+    · rw [spineWith_of_lt leaf d (by omega), spineWith_of_lt leaf' d (by omega),
+        subtreeWith_congr leaf leaf' count h d lo,
+        ih (lo + 2 ^ d) (d + 2) (by have := Nat.two_pow_pos d; omega)]
+
+/-- The data root of a level depends only on its leaves. -/
+theorem dataRoot_congr (D : Descriptor) (m : Memory) (f f' : Nat) (L : Level)
+    (h : ∀ k, k < L.count → leafRoot D m f L k = leafRoot D m f' L k) :
+    dataRoot D m f L = dataRoot D m f' L := by
+  unfold dataRoot
+  by_cases hd : L.depth = depthSpine
+  · rw [if_pos hd, if_pos hd]
+    exact spineWith_congr _ _ _ h L.count 0 0 (by omega)
+  · rw [if_neg hd, if_neg hd]
+    exact subtreeWith_congr _ _ _ h _ _
+
 /-- On a level that corresponds to a value, the leaves do not depend on the fuel. -/
 theorem corr_leaf_stable (D : Descriptor) (m : Memory) :
     ∀ (L : Level) (d : Desc) (v : Value), Corr D m L d v →
@@ -37,23 +66,49 @@ theorem corr_leaf_stable (D : Descriptor) (m : Memory) :
         ∀ k, k < L.count → leafRoot D m f L k = leafRoot D m f' L k := by
   intro L d v h
   induction h with
-  | packed d v depth a len mixin length cap mix hl room hdepth hmix =>
+  | packed d v depth a len mixin length cap mix hl room hdepth hcap hmix =>
     intro f f' _ _ k _
     rw [leafRoot_eq, leafRoot_eq]
     simp [packedLevel]
-  | nested L d v pairs cap mix hl hmode hcount hdepth room hmix hnest hchild ih =>
+  | packedSpine d v depth a len mixin length mix hl hdepth hmix =>
+    intro f f' _ _ k _
+    rw [leafRoot_eq, leafRoot_eq]
+    simp [packedLevel]
+  | nested L d v pairs cap mix hl hmode hmode2 hcount hdepth hcap room hmix hnest hchild ih =>
     intro f f' hf hf' k hk
     have hk' : k < pairs.length := by omega
     have hn := hnest k hk'
     have hp := nesting_pos pairs[k].1
     obtain ⟨g, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega⟩
     obtain ⟨g', rfl⟩ : ∃ g', f' = g' + 1 := ⟨f' - 1, by omega⟩
-    rw [leafRoot_eq, leafRoot_eq, if_neg hmode, if_neg hmode, levelRoot_succ, levelRoot_succ]
-    have hs : ∀ lo dd, subtreeRoot D m g (childLevel D m L k).1 lo dd =
-        subtreeRoot D m g' (childLevel D m L k).1 lo dd := by
-      intro lo dd
-      exact subtreeWith_congr _ _ _ (ih k hk' g g' (by omega) (by omega)) dd lo
-    rw [hs]
+    rw [leafRoot_eq, leafRoot_eq, if_neg hmode, if_neg hmode, childGap_of_ne D L k hmode2,
+      levelRoot_succ, levelRoot_succ,
+      dataRoot_congr D m g g' _ (ih k hk' g g' (by omega) (by omega))]
+  | nestedSpine L d v pairs mix hl hmode hmode2 hcount hdepth hmix hnest hchild ih =>
+    intro f f' hf hf' k hk
+    have hk' : k < pairs.length := by omega
+    have hn := hnest k hk'
+    have hp := nesting_pos pairs[k].1
+    obtain ⟨g, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega⟩
+    obtain ⟨g', rfl⟩ : ∃ g', f' = g' + 1 := ⟨f' - 1, by omega⟩
+    rw [leafRoot_eq, leafRoot_eq, if_neg hmode, if_neg hmode, childGap_of_ne D L k hmode2,
+      levelRoot_succ, levelRoot_succ,
+      dataRoot_congr D m g g' _ (ih k hk' g g' (by omega) (by omega))]
+  | positions L d v slots w hl hmode hcount hdepth hmix hnest hgap hfield hchild ih =>
+    intro f f' hf hf' k hk
+    have hk' : k < slots.length := by omega
+    have hnp : L.mode ≠ modePacked := by rw [hmode]; decide
+    cases hs : slots[k] with
+    | none =>
+      rw [leafRoot_of_gap D m f L k hnp (hgap k hk' hs), leafRoot_of_gap D m f' L k hnp (hgap k hk' hs)]
+    | some p =>
+      have hn := hnest k hk' p hs
+      have hp := nesting_pos p.1
+      obtain ⟨g, rfl⟩ : ∃ g, f = g + 1 := ⟨f - 1, by omega⟩
+      obtain ⟨g', rfl⟩ : ∃ g', f' = g' + 1 := ⟨f' - 1, by omega⟩
+      rw [leafRoot_of_not_gap D m (g + 1) L k hnp (hfield k hk' p hs),
+        leafRoot_of_not_gap D m (g' + 1) L k hnp (hfield k hk' p hs), levelRoot_succ, levelRoot_succ,
+        dataRoot_congr D m g g' _ (ih k hk' p hs g g' (by omega) (by omega))]
 
 /-- On a level that corresponds to a value, `ssz_subtree_root` does not depend on the fuel. -/
 theorem corr_subtree_stable (D : Descriptor) (m : Memory) (L : Level) (d : Desc) (v : Value)
@@ -83,35 +138,49 @@ theorem desc_exists (D : Descriptor) (hN : AllValid D) :
     intro i h hi
     obtain ⟨n, hn⟩ := node_some D i hi
     have hv := hN i hi
-    obtain ⟨n', info, hn', hinfo, _, _, _, _, _, _, hord, hcont⟩ := hv
+    obtain ⟨n', info, hn', hinfo, _, _, _, _, _, _, hord, hcont, _⟩ := hv
     rw [hn] at hn'; cases hn'
     rw [desc_succ D (N + 1) i n hn]
-    split; · exact ⟨_, rfl⟩
-    split; · exact ⟨_, rfl⟩
-    split; · exact ⟨_, rfl⟩
-    split; · exact ⟨_, rfl⟩
-    split; · exact ⟨_, rfl⟩
-    split; · exact ⟨_, rfl⟩
-    split
-    · rename_i hk
-      obtain ⟨h1, h2⟩ := hord (Or.inl hk)
+    by_cases k1 : n.kind = kindUint
+    · rw [if_pos k1]; exact ⟨_, rfl⟩
+    rw [if_neg k1]
+    by_cases k2 : n.kind = kindBoolean
+    · rw [if_pos k2]; exact ⟨_, rfl⟩
+    rw [if_neg k2]
+    by_cases k3 : n.kind = kindByteVector
+    · rw [if_pos k3]; exact ⟨_, rfl⟩
+    rw [if_neg k3]
+    by_cases k4 : n.kind = kindByteList
+    · rw [if_pos k4]; exact ⟨_, rfl⟩
+    rw [if_neg k4]
+    by_cases k5 : n.kind = kindBitVector
+    · rw [if_pos k5]; exact ⟨_, rfl⟩
+    rw [if_neg k5]
+    by_cases k6 : n.kind = kindBitList
+    · rw [if_pos k6]; exact ⟨_, rfl⟩
+    rw [if_neg k6]
+    by_cases k7 : n.kind = kindVector
+    · rw [if_pos k7]
+      obtain ⟨h1, h2⟩ := hord (Or.inl k7)
       obtain ⟨ed, hed⟩ := ih n.element (by omega) h2
       exact ⟨_, by rw [hed]; rfl⟩
-    split
-    · rename_i hk
-      obtain ⟨h1, h2⟩ := hord (Or.inr hk)
+    rw [if_neg k7]
+    by_cases k8 : n.kind = kindList
+    · rw [if_pos k8]
+      obtain ⟨h1, h2⟩ := hord (Or.inr k8)
       obtain ⟨ed, hed⟩ := ih n.element (by omega) h2
       exact ⟨_, by rw [hed]; rfl⟩
-    split
-    · rename_i hk
-      obtain ⟨_, fs, hfs, hfo, _⟩ := hcont hk
+    rw [if_neg k8]
+    by_cases k9 : n.kind = kindContainer
+    · rw [if_pos k9]
+      obtain ⟨_, fs, hfs, hfo, _⟩ := hcont k9
       obtain ⟨ds, hds⟩ := option_mapM_some (fun f => D.desc (N + 1) f.node) fs (fun f hf => by
         obtain ⟨h1, h2⟩ := hfo f hf
         exact ih f.node (by omega) h2)
       exact ⟨_, by rw [hfs, Option.bind_some, hds]; rfl⟩
-    · rename_i h1 h2 h3 h4 h5 h6 h7 h8 h9
-      rw [Descriptor.fuel, info_succ D _ i n hn, if_neg h2, if_neg h1, if_neg h3, if_neg h4, if_neg h5,
-        if_neg h6, if_neg (by omega), if_neg h9] at hinfo
+    · rw [if_neg k9]
+      rw [Descriptor.fuel, info_succ D _ i n hn, if_neg k2, if_neg k1, if_neg k3, if_neg k4, if_neg k5,
+        if_neg k6, if_neg (by omega), if_neg k9] at hinfo
       cases hinfo
 
 /-! ## Walk fields -/
@@ -132,8 +201,12 @@ theorem elements_wz (D : Descriptor) (depth e start count mixin length : Nat) :
   · exact ⟨rfl, fun h => by simp [modeFixed, modeVariable] at h⟩
   · exact ⟨rfl, fun _ => rfl⟩
 
-theorem fields_wz (D : Descriptor) (depth i start : Nat) : WalkZero (fieldsLevel D depth i start) :=
-  ⟨rfl, fun h => by simp [fieldsLevel, modeFields, modeVariable] at h⟩
+theorem fields_wz (D : Descriptor) (depth i start : Nat) : WalkZero (fieldsLevel D depth i start) := by
+  unfold fieldsLevel
+  dsimp only
+  split
+  · exact ⟨rfl, fun h => by simp [modePositions, modeVariable] at h⟩
+  · exact ⟨rfl, fun h => by simp [modeFields, modeVariable] at h⟩
 
 theorem part_wz (D : Descriptor) (depth i part count : Nat) : WalkZero (partLevel D depth i part count) := by
   unfold partLevel
@@ -179,16 +252,28 @@ theorem corr_walk (D : Descriptor) (m : Memory) (i : Nat) (s : SlotRef) (L : Lev
   · obtain ⟨hw0, hwv⟩ := value_wz D m i s
     generalize hW : valueLevel D m i s = W at h hm hk hw0 hwv
     cases h with
-    | packed d v depth a len mixin length cap mix hl room hdepth hmix =>
+    | packed d v depth a len mixin length cap mix hl room hdepth hcap hmix =>
       exact absurd hm (by simp [packedLevel, modePacked, modeVariable])
-    | nested _ d v pairs cap mix hl hmode hcount hdepth room hmix hnest hchild =>
-      refine Corr.nested ({ W with walkI := k, walkV := walkFrom m k W.b }) d v pairs cap mix hl hmode hcount
-        hdepth room (by exact hmix) hnest ?_
+    | packedSpine d v depth a len mixin length mix hl hdepth hmix =>
+      exact absurd hm (by simp [packedLevel, modePacked, modeVariable])
+    | nested _ d v pairs cap mix hl hmode hmode2 hcount hdepth hcap room hmix hnest hchild =>
+      refine Corr.nested ({ W with walkI := k, walkV := walkFrom m k W.b }) d v pairs cap mix hl hmode hmode2
+        hcount hdepth hcap room (by exact hmix) hnest ?_
       intro k' hk'
       have := hchild k' hk'
       rw [childLevel_var D m _ k' hm (fun _ => by rw [hwv hm, hw0]; rfl)] at this
       rw [childLevel_var D m ({ W with walkI := k, walkV := walkFrom m k W.b }) k' hm (fun _ => rfl)]
       exact this
+    | nestedSpine _ d v pairs mix hl hmode hmode2 hcount hdepth hmix hnest hchild =>
+      refine Corr.nestedSpine ({ W with walkI := k, walkV := walkFrom m k W.b }) d v pairs mix hl hmode hmode2
+        hcount hdepth (by exact hmix) hnest ?_
+      intro k' hk'
+      have := hchild k' hk'
+      rw [childLevel_var D m _ k' hm (fun _ => by rw [hwv hm, hw0]; rfl)] at this
+      rw [childLevel_var D m ({ W with walkI := k, walkV := walkFrom m k W.b }) k' hm (fun _ => rfl)]
+      exact this
+    | positions _ d v slots w hl hmode hcount hdepth hmix hnest hgap hfield hchild =>
+      exact absurd hm (by rw [hmode]; decide)
 
 /-! ## Levels the L0 entries accept -/
 
@@ -232,20 +317,40 @@ theorem corr_of_levelOf (m : Memory) (d i : Nat) (s : SlotRef) (L : Level) (hv :
       · cases hval
     · cases hval
 
-/-- `ssz_level_root` with the contract fuel is `ssz_subtree_root` with the same fuel over
-the whole tree of the level, with the length mixed in by `ssz_hash_pair`, on every
-level the L0 entries accept. -/
+/-- `ssz_level_root` with the contract fuel is the data root of the level (the subtree of
+`ssz_subtree_root`, or the spine of `ssz_progressive_root` at depth `depthSpine`) with the
+length or the active fields word mixed in by `ssz_hash_pair`, on every level the L0 entries
+accept. -/
 theorem levelRoot_contract (m : Memory) (d i : Nat) (s : SlotRef) (L : Level) (hv : DescriptorValid m d)
     (hL : Contract.L0.LevelOf (descriptorAt m d) m i s L) :
     levelRoot (descriptorAt m d) m (valueFuel (descriptorAt m d)) L =
       if L.mixin = 1 then
-        hashPair (subtreeRoot (descriptorAt m d) m (valueFuel (descriptorAt m d)) L 0 L.depth) (lengthWord L.length)
-      else subtreeRoot (descriptorAt m d) m (valueFuel (descriptorAt m d)) L 0 L.depth := by
+        hashPair (dataRoot (descriptorAt m d) m (valueFuel (descriptorAt m d)) L) (lengthWord L.length)
+      else if L.mixin = 2 then
+        hashPair (dataRoot (descriptorAt m d) m (valueFuel (descriptorAt m d)) L)
+          (activeWordOf ((descriptorAt m d).positionsOf
+            (((descriptorAt m d).node? ((descriptorAt m d).nodeIndex L.a)).getD default)))
+      else dataRoot (descriptorAt m d) m (valueFuel (descriptorAt m d)) L := by
   obtain ⟨dd, v, hc, hn⟩ := corr_of_levelOf m d i s L hv hL
   generalize hD : descriptorAt m d = D at hc hn ⊢
   have hvf : valueFuel D = (4 * D.nodesCount + 7) + 1 := by unfold valueFuel; omega
-  have hst := corr_subtree_stable D m L dd v hc (4 * D.nodesCount + 7) (valueFuel D) (by omega) (by omega) 0 L.depth
+  have hst := dataRoot_congr D m (4 * D.nodesCount + 7) (valueFuel D) L
+    (fun k hk => corr_leaf_stable D m L dd v hc (4 * D.nodesCount + 7) (valueFuel D) (by omega) (by omega) k hk)
   rw [hvf, levelRoot_succ, ← hvf, hst]
+
+/-- The bounded form of `levelRoot_contract`: a level below `depthSpine` that mixes in
+nothing or its length. -/
+theorem levelRoot_contract_of_ne_spine (m : Memory) (d i : Nat) (s : SlotRef) (L : Level)
+    (hv : DescriptorValid m d) (hL : Contract.L0.LevelOf (descriptorAt m d) m i s L)
+    (hd : L.depth ≠ depthSpine) (h2 : L.mixin ≠ 2) :
+    levelRoot (descriptorAt m d) m (valueFuel (descriptorAt m d)) L =
+      if L.mixin = 1 then
+        hashPair (subtreeRoot (descriptorAt m d) m (valueFuel (descriptorAt m d)) L 0 L.depth) (lengthWord L.length)
+      else subtreeRoot (descriptorAt m d) m (valueFuel (descriptorAt m d)) L 0 L.depth := by
+  rw [levelRoot_contract m d i s L hv hL, dataRoot_of_ne_spine _ _ _ _ hd]
+  by_cases h1 : L.mixin = 1
+  · rw [if_pos h1, if_pos h1]
+  · rw [if_neg h1, if_neg h1, if_neg h2]
 
 /-! ## The caller's value -/
 

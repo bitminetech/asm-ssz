@@ -14,7 +14,6 @@ open Ssz.Reference
 open Ssz.RISCV64.Machine (Env)
 open Ssz.RISCV64.Mem (writes)
 open Ssz.RISCV64.FrameMacros (slot enterWrites)
-open Ssz.Proofs.Reference.ChildSlot (childSlot)
 
 local notation "ofN" => BitVec.ofNat 64
 
@@ -77,15 +76,16 @@ theorem slot_words {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g :
     intro w hw; simp at hw
 
 /-- The call's slot holds the child slot of the reference. -/
-theorem slot_child {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P) :
-    slotAt (mcOf e a P m) (slAt P) = (childSlot (D m a) m (L m a) (idx m a)).2 ∧
-      P.node = (D m a).nodeAddr (childSlot (D m a) m (L m a) (idx m a)).1 := by
+theorem slot_child {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P)
+    (ng : ¬IsGap m a) :
+    slotAt (mcOf e a P m) (slAt P) = (csOf (D m a) m (L m a) (idx m a)).2 ∧
+      P.node = (D m a).nodeAddr (csOf (D m a) m (L m a) (idx m a)).1 := by
   obtain ⟨w0, w8, w16⟩ := slot_words g
-  obtain ⟨hn, hp, hb, hf, hpl, hbl, -, -⟩ := slot_ref g.ent
+  obtain ⟨hn, hp, hb, hf, hpl, hbl, -⟩ := slot_ref g.ent ng
   have hP := g.pub
   subst hP
   refine ⟨?_, hn⟩
-  have hfl : (childSlot (D m a) m (L m a) (idx m a)).2.form < 2 ^ 64 := by
+  have hfl : (csOf (D m a) m (L m a) (idx m a)).2.form < 2 ^ 64 := by
     rw [← hf]; unfold sformOf; split <;> decide
   have e1 : (pubOf e m a).sp0 = sp0Of m a := rfl
   have e2 : (pubOf e m a).sb = sbOf m a := rfl
@@ -107,7 +107,8 @@ theorem slot_chg {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : G
 
 /-- `Frame.calleeFrame` at the call: the callee's entry, its result is the child level,
 and its readable bytes are the caller's or the slot. -/
-theorem callee_frame {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P) :
+theorem callee_frame {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P)
+    (ng : ¬IsGap m a) :
     Ssz.Contract.ValueLevel.entry (mcOf e a P m) (calleeB a P) ∧
       valueLevel (Ssz.Contract.ValueLevel.D (mcOf e a P m) (calleeB a P)) (mcOf e a P m)
           (Ssz.Contract.ValueLevel.nodeIndex (mcOf e a P m) (calleeB a P))
@@ -115,10 +116,14 @@ theorem callee_frame {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g
         (childLevel (D m a) m (L m a) (idx m a)).1 ∧
       ∀ p, Ssz.Contract.ValueLevel.readable (mcOf e a P m) (calleeB a P) p →
         readable m a p ∨ Within (slAt P) 32 p := by
-  obtain ⟨hs, hn⟩ := slot_child g
+  obtain ⟨hs, hn⟩ := slot_child g ng
   obtain ⟨-, -, -, hA⟩ := sl_facts g
   obtain ⟨-, h2, h3, -⟩ := sl_facts g
-  have CF := Ssz.Proofs.Reference.Frame.calleeFrame m (mcOf e a P m) a (slAt P) (Chg e a) g.ent
+  have hgap : childGap (D m a) (L m a) (idx m a) = false := by
+    cases h : childGap (D m a) (L m a) (idx m a)
+    · rfl
+    · exact absurd ((childGap_iff g.ent).mp h) ng
+  have CF := calleeFrameC m (mcOf e a P m) a (slAt P) (Chg e a) g.ent hgap
     (fun p hp => chg_apart g hp) (fun p hp => mc_out g hp) (fun p hp => slot_chg g hp) (by omega)
     (by unfold Fits; omega) hs
   unfold calleeB

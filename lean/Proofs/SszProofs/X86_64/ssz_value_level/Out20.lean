@@ -46,6 +46,36 @@ theorem run50 {t : Cpu} {R : Regs} {M : Mem} {L : Level} (tt : To e.link t 428 R
     unfold M50; rw [tt.mem, tt.regs, rcx, r8, rax]
     exact level50 M a.level L h.levelFits pre st len hst hlen
 
+/-- The reference level of a container node is what label 40 writes: the positions level (stored
+depth 64) or the fields level. -/
+theorem vlContainer_eq (L : Level) (j : Nat) (hj : j < (D m a).nodesCount) (b : Nat)
+    (prog : L.depth = 64 → 1 ≤ u64At m ((D m a).nodeAddr j + 8) ∧
+      u64At m ((D m a).nodeAddr j + 16) + u64At m ((D m a).nodeAddr j + 8) ≤ (D m a).fieldsCount) :
+    vlContainer (D m a) L j b = vlCont m L ((D m a).nodeAddr j) a.ctx b := by
+  have hn : (D m a).node? j = some (nodeAt m ((D m a).nodeAddr j)) := by
+    unfold Descriptor.node?; rw [if_pos hj]; rfl
+  unfold vlContainer vlCont
+  rw [hn, Option.getD_some]
+  by_cases hD : L.depth = 64
+  · rw [if_pos (show L.depth = depthSpine from hD), if_pos hD]
+    obtain ⟨hl1, hfc⟩ := prog hD
+    have hk9 : u64At m ((D m a).nodeAddr j + 16) + u64At m ((D m a).nodeAddr j + 8) - 1 < (D m a).fieldsCount := by omega
+    have hfn : flagsN (u64At m) ((D m a).nodeAddr j) a.ctx =
+        (D m a).fieldAddr (u64At m ((D m a).nodeAddr j + 16) + u64At m ((D m a).nodeAddr j + 8) - 1) + 24 := by
+      unfold flagsN
+      rw [h.ctx_fields]
+      show _ = (D m a).base + (D m a).fieldsOffset + fieldStride * _ + 24
+      unfold fieldStride; rw [show (D m a).base = a.desc from rfl]; omega
+    rw [hfn]
+    unfold vlPositions Descriptor.lastPosition
+    have hf : (D m a).field? (u64At m ((D m a).nodeAddr j + 16) + u64At m ((D m a).nodeAddr j + 8) - 1) =
+        some (fieldAt m ((D m a).fieldAddr (u64At m ((D m a).nodeAddr j + 16) + u64At m ((D m a).nodeAddr j + 8) - 1))) := by
+      unfold Descriptor.field?; rw [if_pos hk9]; rfl
+    simp only [nodeAt, hf, Option.getD_some, Descriptor.node?]
+    simp only [TypeField.position, fieldAt, fieldPositionShift]
+  · rw [if_neg (show ¬L.depth = depthSpine from hD), if_neg hD]
+    rfl
+
 /-- Label 40 to the `ret`: the level of the container node at `node`. The facts about a progressive
 container (`prog`) are needed only when the stored depth is 64. -/
 theorem run40 {t : Cpu} {R : Regs} {M : Mem} {L : Level} (tt : To e.link t 337 R M) (hk : Keep e a M)
@@ -57,7 +87,8 @@ theorem run40 {t : Cpu} {R : Regs} {M : Mem} {L : Level} (tt : To e.link t 337 R
       u64At m ((D m a).nodeAddr j + 16) + u64At m ((D m a).nodeAddr j + 8) ≤ (D m a).fieldsCount) :
     ∃ Mf, Fin e.link t (trL40 (u64At m) a.level ((D m a).nodeAddr j) a.ctx (e.cpu.regs.get .rsp)).1
       (trL40 (u64At m) a.level ((D m a).nodeAddr j) a.ctx (e.cpu.regs.get .rsp)).2 Mf ∧ Keep e a Mf ∧
-      HoldsLevel Mf.read a.level (vlCont m L ((D m a).nodeAddr j) a.ctx b) := by
+      HoldsLevel Mf.read a.level (vlContainer (D m a) L j b) := by
+  rw [h.vlContainer_eq L j hj b prog]
   have rc : t.regs.get .rcx = e.cpu.regs.get .rcx := by rw [tt.regs, rcx, h.rcx]
   have kt : Keep e a t.mem := by rw [tt.mem]; exact hk
   have f := h.nodeAddr_fit j hj
@@ -75,9 +106,9 @@ theorem run40 {t : Cpu} {R : Regs} {M : Mem} {L : Level} (tt : To e.link t 337 R
     obtain ⟨fp, hfp⟩ : ∃ fp, fp = u64At m (a.ctx + 8) := ⟨_, rfl⟩
     simp only [← hlen] at hl1 hfc
     simp only [← hel] at hfc
-    have lenL := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt m ((D m a).nodeAddr j + 8)
-    have elL := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt m ((D m a).nodeAddr j + 16)
-    have fpL := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt m (a.ctx + 8)
+    have lenL := Ssz.X86_64.ssz_value_level.Base.u64At_lt m ((D m a).nodeAddr j + 8)
+    have elL := Ssz.X86_64.ssz_value_level.Base.u64At_lt m ((D m a).nodeAddr j + 16)
+    have fpL := Ssz.X86_64.ssz_value_level.Base.u64At_lt m (a.ctx + 8)
     simp only [← hlen] at lenL
     simp only [← hel] at elL
     simp only [← hfp] at fpL
@@ -129,7 +160,7 @@ theorem run40 {t : Cpu} {R : Regs} {M : Mem} {L : Level} (tt : To e.link t 337 R
     refine ⟨_, fin.congr rfl ?_, h.keep_M41 _ kt rc, ?_⟩
     · simp only [A41, tr41, wr, rd8, tt.regs, rcx, rsp, rsi, rdi, fa', List.cons.injEq, true_and]
     · unfold vlCont; rw [if_pos hD]; simp only [← hfl]
-      have flL := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt m (flagsN (u64At m) ((D m a).nodeAddr j) a.ctx)
+      have flL := Ssz.X86_64.ssz_value_level.Base.u64At_lt m (flagsN (u64At m) ((D m a).nodeAddr j) a.ctx)
       simp only [← hfl] at flL
       unfold M41; rw [tt.mem, tt.regs, rcx, r8, rsi, nv_shr8 _ flL, nv_succ]
       exact level41 M a.level L h.levelFits pre _ _ b (by omega) (by omega) hb
@@ -154,20 +185,21 @@ theorem run40 {t : Cpu} {R : Regs} {M : Mem} {L : Level} (tt : To e.link t 337 R
     · simp only [A40, tr40, wr, rd8, tt.regs, rcx, rsp, rsi, List.cons.injEq, true_and]
     · unfold vlCont; rw [if_neg hD]
       unfold M40; rw [tt.mem, tt.regs, rcx, r8, rsi]
-      exact level40 M a.level L h.levelFits pre _ _ b (by omega) (Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _) hb
+      exact level40 M a.level L h.levelFits pre _ _ b (by omega) (Ssz.X86_64.ssz_value_level.Base.u64At_lt _ _) hb
 
 /-- The kind of the node argument. -/
 abbrev K (m : Bytes) (a : Args) : Nat := u64At m a.node
 
 theorem vlPart_kind (L : Level) (pa cnt : Nat) :
     vlPart (D m a) L (nodeIndex m a) pa cnt =
-      if K m a = 9 then vlCont m L a.node a.ctx pa
+      if K m a = 9 then vlContainer (D m a) L (nodeIndex m a) pa
       else if K m a = 4 then vlPacked { L with length := cnt, mixin := 1 } pa cnt
       else if K m a = 6 then vlPacked { L with length := cnt, mixin := 1 } pa ((cnt + 7) / 8)
       else if K m a = 8 then vlElements (D m a) { L with length := cnt, mixin := 1 } (u64At m (a.node + 16)) pa cnt
       else vlElements (D m a) L (u64At m (a.node + 16)) pa cnt := by
-  sorry -- TODO: after contracts-merkle's `vlPart`/`vlContainer` land: unfold vlPart, vlContainer; match `vlCont`
-  -- (count = `u64At m (flagsN ..) / 256 + 1` is `D.lastPosition n + 1`).
+  unfold vlPart
+  rw [h.node_eq]
+  simp only [nodeAt, kindContainer, kindByteList, kindBitList, kindList, K]
 
 /-- The element node of a vector or list node argument, and its address as the run forms it. -/
 theorem elem_facts (hk : K m a = 7 ∨ K m a = 8) :
@@ -213,7 +245,7 @@ theorem runPart {t : Cpu} {R : Regs} {M : Mem} {L : Level} (tt : To e.link t 160
         (vlPart (D m a) L (nodeIndex m a) pa cnt).b + 31 < 2 ^ 64) →
         HoldsLevel Mf.read a.level (vlPart (D m a) L (nodeIndex m a) pa cnt)) := by
   have hn := h.node_index
-  have Kl : K m a < 2 ^ 64 := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _
+  have Kl : K m a < 2 ^ 64 := Ssz.X86_64.ssz_value_level.Base.u64At_lt _ _
   have kne : ∀ x : Nat, x < 2 ^ 64 → K m a ≠ x → R.get .r11 ≠ nv x := by
     intro x hx hne c; rw [r11] at c
     have := congrArg BitVec.toNat c; rw [toNat_ofNat_lt Kl, toNat_ofNat_lt hx] at this; exact hne this
@@ -222,7 +254,7 @@ theorem runPart {t : Cpu} {R : Regs} {M : Mem} {L : Level} (tt : To e.link t 160
     obtain ⟨Mf, fin, kf, lf⟩ := h.run40 tu hk pre rcx rsp _ hn.1 (by rw [rsi, hn.2]) (by rw [rdi]) pa r8 hpa
       (by rw [← hn.2]; exact hdepth) (fun hd => by rw [← hn.2]; exact prog k9 hd)
     refine ⟨Mf, (k.fin fin).congr (by simp [trPart, k9, ← hn.2]) (by simp [trPart, k9, ← hn.2]), kf, fun _ _ => ?_⟩
-    rw [h.vlPart_kind, if_pos k9]; rw [← hn.2] at lf; exact lf
+    rw [h.vlPart_kind, if_pos k9]; exact lf
   rw [h.vlPart_kind, if_neg k9]
   by_cases k4 : K m a = 4
   · obtain ⟨u, k, tu⟩ := at160_bytes tt (by rw [r11, k4]; rfl)

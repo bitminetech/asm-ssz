@@ -101,6 +101,68 @@ theorem layoutChunksAt_nested_range (b : Nat) (values : List (Desc × Value)) (l
   · intro i h₁ h₂
     simp
 
+
+/-- The leaves of a nested layout with gaps in any range: a gap is the zero chunk, a value its root. -/
+theorem layoutChunksAt_slots_range (b : Nat) (slots : List (Option (Desc × Value))) (limit : Option Nat)
+    (mixin : Option ByteArray) (roots : List ByteArray) (hlen : roots.length = slots.length)
+    (hnone : ∀ k (h₁ : k < slots.length) (h₂ : k < roots.length), slots[k] = none → roots[k] = zeroChunk)
+    (hsome : ∀ k (h₁ : k < slots.length) (h₂ : k < roots.length) p, slots[k] = some p →
+      hashTreeRootAt b p.1 p.2 = .ok roots[k]) (start : Nat) (stop : Option Nat) :
+    layoutChunksAt b ⟨.nested slots, limit, mixin⟩ start stop =
+      .ok (roots.toArray.extract start (stop.getD slots.length)) := by
+  have hm : ∀ (vs : List (Option (Desc × Value))) (rs : List ByteArray), rs.length = vs.length →
+      (∀ k (h₁ : k < vs.length) (h₂ : k < rs.length), vs[k] = none → rs[k] = zeroChunk) →
+      (∀ k (h₁ : k < vs.length) (h₂ : k < rs.length) p, vs[k] = some p →
+        hashTreeRootAt b p.1 p.2 = .ok rs[k]) →
+      (vs.mapM (fun slot => match slot with
+        | none => (pure zeroChunk : ExceptT Err Id ByteArray)
+        | some (shape, value) => hashTreeRootAtM sha256Hasher b shape value)).run = .ok rs := by
+    intro vs
+    induction vs with
+    | nil => intro rs h _ _; cases rs <;> simp_all <;> rfl
+    | cons x vs ih =>
+      intro rs h hn hs
+      cases rs with
+      | nil => simp at h
+      | cons r rs =>
+        have hrest := ih rs (by simpa using h)
+          (fun k h₁ h₂ => by simpa using hn (k + 1) (by simpa using h₁) (by simpa using h₂))
+          (fun k h₁ h₂ p => by simpa using hs (k + 1) (by simpa using h₁) (by simpa using h₂) p)
+        cases x with
+        | none =>
+          have hr : r = zeroChunk := by simpa using hn 0 (by simp) (by simp) rfl
+          subst hr
+          simp only [List.mapM_cons, ExceptT.run_bind, hrest]
+          rfl
+        | some p =>
+          have hx : (hashTreeRootAtM sha256Hasher b p.1 p.2).run = .ok r := by
+            simpa using hs 0 (by simp) (by simp) p rfl
+          simp only [List.mapM_cons, ExceptT.run_bind, hx, hrest]
+          rfl
+  unfold layoutChunksAt layoutChunksAtM layoutChunksWithM
+  simp only [Leaves.count]
+  generalize stop.getD slots.length = last
+  have hr := hm ((slots.drop start).take (last - start)) ((roots.drop start).take (last - start))
+    (by simp [hlen]) (fun k h₁ h₂ hk => by
+      simp only [List.getElem_take, List.getElem_drop] at hk ⊢
+      exact hnone _ (by simp at h₁; omega) (by simp at h₂; omega) hk)
+    (fun k h₁ h₂ p hk => by
+      simp only [List.getElem_take, List.getElem_drop] at hk ⊢
+      exact hsome _ (by simp at h₁; omega) (by simp at h₂; omega) p hk)
+  simp only [ExceptT.run_bind]
+  erw [hr]
+  show Except.ok ((roots.drop start).take (last - start)).toArray = _
+  congr 1
+  apply Array.ext
+  · simp [hlen] <;> omega
+  · intro i h₁ h₂
+    simp
+
+/-- The leaves of packed data from `start` on. -/
+theorem layoutChunksAt_packed_rest (b : Nat) (chunks : Array ByteArray) (limit : Option Nat)
+    (mixin : Option ByteArray) (start : Nat) :
+    layoutChunksAt b ⟨.packed chunks, limit, mixin⟩ start = .ok (chunks.extract start chunks.size) := rfl
+
 /-! ## A node walk reads only the low bits of its index -/
 
 /-- Two indices that agree on their last `t` turns. -/
@@ -134,33 +196,54 @@ theorem tree_bits (D : Descriptor) (m : Memory) (fuel : Nat)
       · exact ih L j j' t _ h'
       · exact ih L j j' t _ h'
 
+theorem spine_bits (D : Descriptor) (m : Memory) (fuel : Nat)
+    (hlev : ∀ f, f + 1 = fuel → ∀ L j j' t, 1 ≤ t → Agree j j' t → nodeLevel D m f L j t = nodeLevel D m f L j' t) :
+    ∀ t L j j' lo d, Agree j j' t → nodeSpine D m fuel L j t lo d = nodeSpine D m fuel L j' t lo d := by
+  intro t
+  induction t with
+  | zero => intro L j j' lo d h; rw [nodeSpine, nodeSpine]
+  | succ t ih =>
+    intro L j j' lo d h
+    rw [nodeSpine, nodeSpine]
+    have hb : turnRight j t = turnRight j' t := h t (by omega)
+    have h' : Agree j j' t := fun i hi => h i (by omega)
+    by_cases hc : L.count ≤ lo
+    · rw [if_pos hc, if_pos hc]
+    · rw [if_neg hc, if_neg hc, hb]
+      split
+      · exact ih L j j' _ _ h'
+      · exact tree_bits D m fuel hlev d L j j' t lo h'
+
+theorem data_bits (D : Descriptor) (m : Memory) (fuel : Nat)
+    (hlev : ∀ f, f + 1 = fuel → ∀ L j j' t, 1 ≤ t → Agree j j' t → nodeLevel D m f L j t = nodeLevel D m f L j' t) :
+    ∀ L j j' t, Agree j j' t → nodeData D m fuel L j t = nodeData D m fuel L j' t := by
+  intro L j j' t h
+  by_cases hd : L.depth = depthSpine
+  · rw [nodeData, nodeData, if_pos hd, if_pos hd]
+    exact spine_bits D m fuel hlev t L j j' 0 0 h
+  · rw [nodeData, nodeData, if_neg hd, if_neg hd]
+    exact tree_bits D m fuel hlev _ L j j' t 0 h
+
+theorem node_bits_step (D : Descriptor) (m : Memory) (fuel : Nat)
+    (hlev : ∀ f, f + 1 = fuel → ∀ L j j' t, 1 ≤ t → Agree j j' t → nodeLevel D m f L j t = nodeLevel D m f L j' t) :
+    ∀ L j j' t, 1 ≤ t → Agree j j' t → nodeLevel D m fuel L j t = nodeLevel D m fuel L j' t := by
+  intro L j j' t ht h
+  rw [nodeLevel, nodeLevel]
+  have hb : turnRight j (t - 1) = turnRight j' (t - 1) := h (t - 1) (by omega)
+  rw [hb]
+  split
+  · split
+    · rfl
+    · exact data_bits D m fuel hlev L j j' _ (fun i hi => h i (by omega))
+  · exact data_bits D m fuel hlev L j j' _ h
+
 theorem node_bits (D : Descriptor) (m : Memory) :
     ∀ fuel L j j' t, 1 ≤ t → Agree j j' t → nodeLevel D m fuel L j t = nodeLevel D m fuel L j' t := by
   intro fuel
   induction fuel with
-  | zero =>
-    intro L j j' t ht h
-    have ht' := tree_bits D m 0 (fun f hf => absurd hf (by omega))
-    rw [nodeLevel, nodeLevel]
-    have hb : turnRight j (t - 1) = turnRight j' (t - 1) := h (t - 1) (by omega)
-    rw [hb]
-    split
-    · split
-      · rfl
-      · exact ht' _ L j j' _ 0 (fun i hi => h i (by omega))
-    · exact ht' _ L j j' _ 0 h
-  | succ f ih =>
-    intro L j j' t ht h
-    have ht' := tree_bits D m (f + 1) (fun f' hf' => by
+  | zero => exact node_bits_step D m 0 (fun f hf => absurd hf (by omega))
+  | succ f ih => exact node_bits_step D m (f + 1) (fun f' hf' => by
       have : f' = f := by omega
       subst this; exact ih)
-    rw [nodeLevel, nodeLevel]
-    have hb : turnRight j (t - 1) = turnRight j' (t - 1) := h (t - 1) (by omega)
-    rw [hb]
-    split
-    · split
-      · rfl
-      · exact ht' _ L j j' _ 0 (fun i hi => h i (by omega))
-    · exact ht' _ L j j' _ 0 h
 
 end Ssz.Proofs.Reference.ProofEth

@@ -59,11 +59,11 @@ theorem sv_facts {D : Descriptor} {m : Bytes} {i : Nat} {s : SlotRef} {n : TypeN
     · simp at hs
 
 /-- A variable-size node other than a container has `value_fixed` 24. -/
-theorem vf24 {D : Descriptor} (hN : MerkleSeq.AllValid D) {j : Nat} {c : TypeNode} (hc : D.node? j = some c)
+theorem vf24 {D : Descriptor} (hN : Ssz.Proofs.ValueCover.AllValid D) {j : Nat} {c : TypeNode} (hc : D.node? j = some c)
     (hs : c.sszSize = 0) (hk : c.kind ≠ 9) : c.valueFixed = 24 := by
-  obtain ⟨x, hx, h1, -, h3⟩ := MerkleWalkBounds.node_info D hN j c hc
+  obtain ⟨x, hx, h1, -, h3⟩ := Ssz.Proofs.ValueCover.node_info D hN j c hc
   rw [h3]
-  rw [MerkleNodes.info_succ D _ j c hc] at hx
+  rw [Ssz.Proofs.ValueCover.info_succ D _ j c hc] at hx
   by_cases k1 : c.kind = kindBoolean
   · rw [if_pos k1] at hx; cases hx; simp [Builder.finish] at h1 ⊢; omega
   rw [if_neg k1] at hx
@@ -101,9 +101,9 @@ theorem vf24 {D : Descriptor} (hN : MerkleSeq.AllValid D) {j : Nat} {c : TypeNod
   cases hx
 
 /-- The element of a vector or list node is a node of the descriptor. -/
-theorem elem_lt {D : Descriptor} (hN : MerkleSeq.AllValid D) {j : Nat} {c : TypeNode} (hc : D.node? j = some c)
+theorem elem_lt {D : Descriptor} (hN : Ssz.Proofs.ValueCover.AllValid D) {j : Nat} {c : TypeNode} (hc : D.node? j = some c)
     (hk : c.kind = 7 ∨ c.kind = 8) : c.element < D.nodesCount := by
-  obtain ⟨c', x, hc', -, -, -, -, -, -, -, hvl, -⟩ := hN j (MerkleReaders.node_lt hc)
+  obtain ⟨c', x, hc', -, -, -, -, -, -, -, hvl, -⟩ := hN j (Ssz.Proofs.ValueCover.node_lt hc)
   rw [hc] at hc'; cases hc'
   exact (hvl (by simpa [kindVector, kindList] using hk)).2
 

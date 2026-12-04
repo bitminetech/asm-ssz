@@ -66,18 +66,22 @@ def FlagsOk (s : State) (W : BitVec 64 → Prop) : Nat → BitVec 64 → Prop
 theorem idx_lt {f : BitVec 64} (hp : (f >>> 8).toNat < 256) : (idxOf f).toNat < 32 := by
   have : ((f >>> 8) >>> 3).toNat = (f >>> 8).toNat / 8 := by
     simp [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow]
+    omega
   show ((f >>> 8) >>> 3).toNat < 32
   omega
 
 theorem r_lt (f : BitVec 64) : (rOf f).toNat < 8 := by
   show ((f >>> 8) &&& 7#64).toNat < 8
-  bv_omega
+  rw [BitVec.toNat_and]
+  have h := Nat.and_le_right (n := (f >>> 8).toNat) (m := (7#64).toNat)
+  have h7 : (7#64).toNat = 7 := rfl
+  omega
 
 theorem addr_within {O f : BitVec 64} (hO : O.toNat + 32 ≤ 2 ^ 64) (hp : (f >>> 8).toNat < 256) :
     Within O 32 (addrOf O f) := by
   have hi := idx_lt hp
   unfold Within addrOf
-  rw [BitVec.shiftLeft_zero, BitVec.add_sub_cancel_left]
+  rw [BitVec.shiftLeft_zero, BitVec.add_comm O, BitVec.add_sub_cancel]
   exact hi
 
 theorem within_one {a p : BitVec 64} (h : Within a 1 p) : p = a := by

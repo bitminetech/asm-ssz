@@ -51,28 +51,52 @@ theorem corr_at (m : Memory) (d i : Nat) (s : SlotRef) (L : Level) (hv : Descrip
       · cases hval
     · cases hval
 
-/-- The two forms of a corresponding level. -/
+/-- The two forms of a corresponding level: packed leaves, or leaves that are the roots of
+nested values with gaps (`none`; only a POSITIONS level has them). -/
 theorem corr_cases {D : Descriptor} {m : Memory} {L : Level} {dd : Desc} {v : Value} (h : Corr D m L dd v) :
-    (∃ depth a len mixin length cap mix, L = packedLevel depth a len mixin length ∧
-        merkleLayout dd v = .ok ⟨.packed (packBytes (bytesAt m a len)), some cap, mix⟩) ∨
-    (L.mode ≠ modePacked ∧ ∃ (pairs : List (Desc × Value)), ∃ cap mix,
-        merkleLayout dd v = .ok ⟨.nested (pairs.map some), some cap, mix⟩ ∧
-        L.count = pairs.length ∧ (∀ k (hk : k < pairs.length), pairs[k].1.nesting + 1 ≤ dd.nesting) ∧
-        ∀ k (hk : k < pairs.length), Corr D m (childLevel D m L k).1 pairs[k].1 pairs[k].2) := by
+    (∃ depth a len mixin length (lim : Option Nat) mix, L = packedLevel depth a len mixin length ∧
+        merkleLayout dd v = .ok ⟨.packed (packBytes (bytesAt m a len)), lim, mix⟩) ∨
+    (L.mode ≠ modePacked ∧ ∃ (slots : List (Option (Desc × Value))) (lim : Option Nat) mix,
+        merkleLayout dd v = .ok ⟨.nested slots, lim, mix⟩ ∧ L.count = slots.length ∧
+        (∀ k (hk : k < slots.length) p, slots[k] = some p →
+          p.1.nesting + 1 ≤ dd.nesting ∧ childGap D L k = false ∧
+            Corr D m (childLevel D m L k).1 p.1 p.2) ∧
+        (∀ k (hk : k < slots.length), slots[k] = none → childGap D L k = true)) := by
   cases h with
-  | packed d v depth a len mixin length cap mix hl _ _ _ =>
-    exact Or.inl ⟨depth, a, len, mixin, length, cap, mix, rfl, hl⟩
-  | nested L d v pairs cap mix hl hmode hcount _ _ _ hnest hchild =>
-    exact Or.inr ⟨hmode, pairs, cap, mix, hl, hcount, hnest, hchild⟩
+  | packed d v depth a len mixin length cap mix hl _ _ _ _ =>
+    exact Or.inl ⟨depth, a, len, mixin, length, some cap, mix, rfl, hl⟩
+  | packedSpine d v depth a len mixin length mix hl _ _ =>
+    exact Or.inl ⟨depth, a, len, mixin, length, none, mix, rfl, hl⟩
+  | nested L d v pairs cap mix hl hmode hmode2 hcount _ _ _ _ hnest hchild =>
+    refine Or.inr ⟨hmode, pairs.map some, some cap, mix, hl, by simpa using hcount, ?_, ?_⟩
+    · intro k hk p hp
+      have hk' : k < pairs.length := by simpa using hk
+      simp only [List.getElem_map, Option.some.injEq] at hp
+      subst hp
+      exact ⟨hnest k hk', childGap_of_ne D L k hmode2, hchild k hk'⟩
+    · intro k hk hp
+      simp at hp
+  | nestedSpine L d v pairs mix hl hmode hmode2 hcount _ _ hnest hchild =>
+    refine Or.inr ⟨hmode, pairs.map some, none, mix, hl, by simpa using hcount, ?_, ?_⟩
+    · intro k hk p hp
+      have hk' : k < pairs.length := by simpa using hk
+      simp only [List.getElem_map, Option.some.injEq] at hp
+      subst hp
+      exact ⟨hnest k hk', childGap_of_ne D L k hmode2, hchild k hk'⟩
+    · intro k hk hp
+      simp at hp
+  | positions L d v slots w hl hmode hcount _ hmix hnest hgap hfield hchild =>
+    exact Or.inr ⟨by rw [hmode]; decide, slots, none, some w, hl, hcount,
+      fun k hk p hp => ⟨hnest k hk p hp, hfield k hk p hp, hchild k hk p hp⟩, hgap⟩
 
 /-- Two levels that correspond to the same type and value, in two memories and views,
 have the same leaves. -/
 theorem corr_leaf_eq {D D' : Descriptor} {m m' : Memory} {L : Level} {dd : Desc} {v : Value}
     (c1 : Corr D m L dd v) (c2 : Corr D' m' L dd v) (f : Nat) (hf : dd.nesting ≤ f + 1) (k : Nat)
     (hk : k < L.count) : leafRoot D' m' f L k = leafRoot D m f L k := by
-  rcases corr_cases c1 with ⟨depth, a, len, mixin, length, cap, mix, hL1, hl1⟩ |
-    ⟨hm1, pairs, cap, mix, hl1, hc1, hn1, hch1⟩
-  · rcases corr_cases c2 with ⟨depth', a', len', mixin', length', cap', mix', hL2, hl2⟩ | ⟨hm2, _⟩
+  rcases corr_cases c1 with ⟨depth, a, len, mixin, length, lim, mix, hL1, hl1⟩ |
+    ⟨hm1, slots, lim, mix, hl1, hc1, hch1, hg1⟩
+  · rcases corr_cases c2 with ⟨depth', a', len', mixin', length', lim', mix', hL2, hl2⟩ | ⟨hm2, _⟩
     · have ha : a' = a := by
         have := congrArg Level.a (hL2.symm.trans hL1); simpa [packedLevel] using this
       have hb : len' = len := by
@@ -92,21 +116,24 @@ theorem corr_leaf_eq {D D' : Descriptor} {m m' : Memory} {L : Level} {dd : Desc}
       simp only [packedLevel] at e1 e2
       rw [e1, e2]; simp only [hpk]
     · exfalso; apply hm2; rw [hL1]; rfl
-  · rcases corr_cases c2 with ⟨_, _, _, _, _, _, _, hL2, _⟩ | ⟨hm2, pairs', cap', mix', hl2, hc2, hn2, hch2⟩
+  · rcases corr_cases c2 with ⟨_, _, _, _, _, _, _, hL2, _⟩ | ⟨hm2, slots', lim', mix', hl2, hc2, hch2, hg2⟩
     · exfalso; apply hm1; rw [hL2]; rfl
     · rw [hl1] at hl2
       simp only [Except.ok.injEq, MerkleLayout.mk.injEq, Leaves.nested.injEq] at hl2
-      have hp : pairs' = pairs := by
-        have := congrArg (List.filterMap id) hl2.1
-        simpa using this.symm
+      have hp : slots' = slots := hl2.1.symm
       subst hp
-      have hkp : k < pairs'.length := by omega
-      rw [leafRoot_eq, leafRoot_eq, if_neg hm1, if_neg hm1]
-      have hnk := hn1 k hkp
-      have r1 := MerkleComposes.root_of_corr D m _ _ _ (hch1 k hkp) f (by omega)
-      have r2 := MerkleComposes.root_of_corr D' m' _ _ _ (hch2 k hkp) f (by omega)
-      rw [r1] at r2
-      exact (Except.ok.inj r2).symm
+      have hkp : k < slots'.length := by omega
+      cases hs : slots'[k] with
+      | none =>
+        rw [leafRoot_of_gap D' m' f L k hm1 (hg2 k hkp hs), leafRoot_of_gap D m f L k hm1 (hg1 k hkp hs)]
+      | some p =>
+        obtain ⟨hn1, hgp1, hchild1⟩ := hch1 k hkp p hs
+        obtain ⟨hn2, hgp2, hchild2⟩ := hch2 k hkp p hs
+        rw [leafRoot_of_not_gap D' m' f L k hm1 hgp2, leafRoot_of_not_gap D m f L k hm1 hgp1]
+        have r1 := MerkleComposes.root_of_corr D m _ _ _ hchild1 f (by omega)
+        have r2 := MerkleComposes.root_of_corr D' m' _ _ _ hchild2 f (by omega)
+        rw [r1] at r2
+        exact (Except.ok.inj r2).symm
 
 /-- Under `SlotAgree`, an accepted level corresponds to the same type and value in both
 memories, a type of nesting at most the number of nodes plus one. -/

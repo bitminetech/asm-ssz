@@ -1,6 +1,6 @@
 import SszProofs.ARM64.ssz_value_level.Exec
 import SszProofs.ARM64.ssz_value_level.Code
-import SszProofs.ARM64.ssz_verify_merkle_proof.Step
+import SszProofs.ARM64.ssz_value_level.VfyStep
 
 /-!
 One traced step at a word of `ssz_value_level` or `ssz_child_level`, for each

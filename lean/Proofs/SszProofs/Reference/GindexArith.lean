@@ -188,8 +188,8 @@ theorem relx_double_one (x : Nat) (o : Bool) (A : Nat) (h : RelX x o A) :
   · rw [h1]; omega
   · rw [h2]
     by_cases hA : 2 ^ 64 ≤ A * 2
-    · simp [hA, show 2 ^ 64 ≤ A * 2 + 1 by omega]
-    · simp [hA, show ¬2 ^ 64 ≤ A * 2 + 1 by omega]
+    · rw [decide_eq_true hA, decide_eq_true (show 2 ^ 64 ≤ A * 2 + 1 by omega)]
+    · rw [decide_eq_false hA, decide_eq_false (show ¬2 ^ 64 ≤ A * 2 + 1 by omega)]
 
 /-- Once the flag stands for an index above 2^64, every later index of the walk is above 2^64. -/
 theorem rel_big_shift (o : Bool) (x A c t : Nat) (h : o = true ∧ 2 ^ 64 ≤ A) :

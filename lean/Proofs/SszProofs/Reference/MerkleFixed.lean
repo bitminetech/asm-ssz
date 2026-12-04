@@ -1,4 +1,4 @@
-import SszProofs.Reference.MerkleSeq
+import SszProofs.Reference.MerkleProgressiveContainer
 
 /-!
 `MerkleComposes` for in-place values of fixed-size types: one step of the
@@ -9,6 +9,7 @@ namespace Ssz.Proofs.Reference.MerkleFixed
 open Crypto.Baseline Ssz.Layout Ssz.Reference EthLib.Serialization.Ssz
   Ssz.Proofs.Reference.MerkleBase Ssz.Proofs.Reference.MerkleNodes Ssz.Proofs.Reference.MerkleLevels
   Ssz.Proofs.Reference.MerkleReaders Ssz.Proofs.Reference.MerkleSeq Ssz.Proofs.Reference.MerklePacked
+  Ssz.Proofs.Reference.MerkleProgressiveContainer
 
 theorem layout_container (names : List String) (ds : List Desc) (vs : List Value) (h : ds.length = vs.length) :
     merkleLayout (.container names ds) (.seq vs) = .ok ⟨.nested ((ds.zip vs).map some), some ds.length, none⟩ := by
@@ -21,23 +22,27 @@ theorem fieldsOf_get (D : Descriptor) (n : TypeNode) (fs : List TypeField) (h : 
   simp only [List.getElem_range] at this
   rw [this]; rfl
 
-theorem fieldsLevel_count (D : Descriptor) (depth i start : Nat) (n : TypeNode) (hn : D.node? i = some n) :
+theorem fieldsLevel_count (D : Descriptor) (depth i start : Nat) (n : TypeNode) (hn : D.node? i = some n)
+    (hsp : n.chunks ≠ chunksSpine) :
     fieldsLevel D depth i start = ⟨modeFields, n.length, D.nodeAddr i, start, 0, depth, 0, 0, 0, 0⟩ := by
-  simp [fieldsLevel, hn]
+  simp [fieldsLevel, hn, hsp]
 
 /-- A container's level against EthLib's container layout, given each field's level. -/
 theorem corr_container (D : Descriptor) (m : Memory) (i start : Nat) (n : TypeNode) (hn : D.node? i = some n)
+    (hsp : n.chunks ≠ chunksSpine) (hcap : n.length ≤ 2 ^ 63)
     (fs : List TypeField) (hfs : D.fieldsOf n = some fs) (ds : List Desc) (vs : List Value)
     (hds : ds.length = fs.length) (hvs : vs.length = fs.length) (depth : Nat) (hdepth : depth = depthFor n.length)
     (hfield : ∀ k (h₁ : k < ds.length) (h₂ : k < vs.length) (h₃ : k < fs.length),
       Corr D m (valueLevel D m fs[k].node ⟨start + fs[k].memOffset, start, formPlace⟩) ds[k] vs[k]) :
     Corr D m (fieldsLevel D depth i start) (.container (fieldNames n.length) ds) (.seq vs) := by
   have hlen := fieldsOf_length D n fs hfs
-  rw [fieldsLevel_count D depth i start n hn]
+  rw [fieldsLevel_count D depth i start n hn hsp]
   apply Corr.nested _ _ _ (ds.zip vs) ds.length none (layout_container _ ds vs (by omega))
-    (by exact (by decide : modeFields ≠ modePacked)) (by simp; omega)
+    (by exact (by decide : modeFields ≠ modePacked)) (by exact (by decide : modeFields ≠ modePositions))
+    (by simp; omega)
     (by show depth = depthFor ds.length; rw [hdepth, hds, hlen])
-    (by simp only [List.length_zip]; exact Nat.min_le_left _ _) (by exact (by decide : (0 : Nat) ≠ 1))
+    (by rw [hds, hlen]; exact hcap)
+    (by simp only [List.length_zip]; exact Nat.min_le_left _ _) (by exact rfl)
   · intro k hk
     have hk₁ : k < ds.length := by simp at hk; omega
     simp only [List.getElem_zip, Desc.nesting]
@@ -80,8 +85,8 @@ theorem fixed_step (D : Descriptor) (m : Memory) (hN : AllValid D) (r : Nat) (ih
   · obtain ⟨hsz, _, hc, h1, h32⟩ := node_uint hv hn hu
     rw [if_pos hu] at hr hd; cases hr; cases hd
     rw [if_neg (by rw [hu]; decide), if_neg (by rw [hu]; decide), hsz, hc]
-    refine Corr.packed _ _ _ p n.length 0 0 1 none ?_ (by rw [packBytes_bytesAt_size]; omega) rfl
-      (by exact (by decide : (0 : Nat) ≠ 1))
+    refine Corr.packed _ _ _ p n.length 0 0 1 none ?_ (by rw [packBytes_bytesAt_size] <;> omega) rfl
+      Nat.one_le_two_pow rfl
     simp only [merkleLayout, fixedLeaf, serialize_uint m p n.length, bind, Except.bind, pure, Except.pure,
       MerkleLayout.packing]
     rw [packBytes_bytesAt_size, show (n.length + 31) / 32 = 1 by omega]
@@ -98,8 +103,8 @@ theorem fixed_step (D : Descriptor) (m : Memory) (hN : AllValid D) (r : Nat) (ih
         · rw [if_pos h1] at hr; cases hr; exact ⟨true, rfl, by simp [h1]⟩
         · rw [if_neg h1] at hr; cases hr
     obtain ⟨bv, rfl, hbv⟩ := hser
-    refine Corr.packed _ _ _ p 1 0 0 1 none ?_ (by rw [packBytes_bytesAt_size]; omega) rfl
-      (by exact (by decide : (0 : Nat) ≠ 1))
+    refine Corr.packed _ _ _ p 1 0 0 1 none ?_ (by rw [packBytes_bytesAt_size] <;> omega) rfl
+      Nat.one_le_two_pow rfl
     simp only [merkleLayout, fixedLeaf, serialize_bool m p bv hbv, bind, Except.bind, pure, Except.pure,
       MerkleLayout.packing]
     rw [packBytes_bytesAt_size]
@@ -108,8 +113,10 @@ theorem fixed_step (D : Descriptor) (m : Memory) (hN : AllValid D) (r : Nat) (ih
   · obtain ⟨hsz, _, hc⟩ := node_byteVector hv hn hbv
     rw [if_pos hbv] at hr hd; cases hr; cases hd
     rw [if_neg (by rw [hbv]; decide), if_neg (by rw [hbv]; decide), hsz, hc]
+    have hle := chunks_le_of_kind hv hn (by rw [hbv]; decide) (by rw [hbv]; decide) (by rw [hbv]; decide)
+    rw [hc] at hle
     refine Corr.packed _ _ _ p n.length 0 0 ((n.length + 31) / 32) none ?_
-      (by rw [packBytes_bytesAt_size]; exact Nat.le_refl _) rfl (by exact (by decide : (0 : Nat) ≠ 1))
+      (by rw [packBytes_bytesAt_size] <;> exact Nat.le_refl _) rfl hle rfl
     simp [merkleLayout, bytesAt_size, bind, Except.bind, pure, Except.pure, MerkleLayout.packing,
       packBytes_bytesAt_size]
   rw [if_neg hbv] at hr hd
@@ -132,8 +139,10 @@ theorem fixed_step (D : Descriptor) (m : Memory) (hN : AllValid D) (r : Nat) (ih
         have : (unpackBits (bytesAt m p ((n.length + 7) / 8)) n.length).size = n.length := by
           simp [unpackBits]
         rw [this, MerkleBits.packBits_unpack _ _ hdata hpad]
+      have hle := chunks_le_of_kind hv hn (by rw [hbt]; decide) (by rw [hbt]; decide) (by rw [hbt]; decide)
+      rw [hc] at hle
       refine Corr.packed _ _ _ p ((n.length + 7) / 8) 0 0 ((n.length + 255) / 256) none ?_
-        (by rw [packBytes_bytesAt_size]; omega) rfl (by exact (by decide : (0 : Nat) ≠ 1))
+        (by rw [packBytes_bytesAt_size]; omega) rfl hle rfl
       have hsize : (bitsOf (bytesAt m p ((n.length + 7) / 8)) n.length).size = n.length := by
         simp [bitsOf, unpackBits]
       simp only [merkleLayout, hsize, bne_self_eq_false, Bool.false_eq_true, if_false, bind, Except.bind,
@@ -153,21 +162,28 @@ theorem fixed_step (D : Descriptor) (m : Memory) (hN : AllValid D) (r : Nat) (ih
     have hlen : vs.length = n.length := by simpa using hl
     obtain ⟨en', ei, hen', hei, hc⟩ := node_seq hv hn (Or.inl hvec)
     rw [hen] at hen'; cases hen'
-    have hdepth : depthFor n.chunks = depthFor (if Descriptor.isBasicKind en.kind then
+    have hle := chunks_le_of_kind hv hn (by rw [hvec]; decide) (by rw [hvec]; decide) (by rw [hvec]; decide)
+    have hnsp : n.chunks ≠ chunksSpine :=
+      ne_spine_of_kind hv hn (by rw [hvec]; decide) (by rw [hvec]; decide) (by rw [hvec]; decide)
+    have hform : n.chunks = (if Descriptor.isBasicKind en.kind then
         (n.length * en.sszSize + 31) / 32 else n.length) := by
-      rw [hc]
+      rw [hc hnsp]
       by_cases hbk : Descriptor.isBasicKind en.kind = true
       · rw [if_pos hbk, if_pos hbk]
         obtain ⟨c, hcount⟩ : ∃ c, D.nodesCount = c + 1 := ⟨D.nodesCount - 1, by have := node_lt hen; omega⟩
         rw [hcount] at hei
         rw [basic_ssz (hN _ (node_lt hen)) hen hbk c ei hei]
       · rw [if_neg hbk, if_neg hbk]
+    have hdepth : depthFor n.chunks = depthFor (if Descriptor.isBasicKind en.kind then
+        (n.length * en.sszSize + 31) / 32 else n.length) := by rw [hform]
+    have hcap : (if Descriptor.isBasicKind en.kind then
+        (n.length * en.sszSize + 31) / 32 else n.length) ≤ 2 ^ 63 := by rw [← hform]; exact hle
     have := corr_seq_fixed D m hN r ihF n.element en hen g ed hed (.vector ed n.length) vs n.length
       (depthFor n.chunks) p 0 0 none (layout_vector ed n.length vs hlen) (by omega)
       (fun k hk => by
         have := hget k (by simpa [hlen] using hk) hk
         simpa using this)
-      (by exact (by decide : (0 : Nat) ≠ 1)) hdepth (by simp [Desc.nesting])
+      rfl hdepth hcap (by simp [Desc.nesting])
     rw [hlen] at this
     exact this
   rw [if_neg hvec] at hr hd
@@ -181,10 +197,19 @@ theorem fixed_step (D : Descriptor) (m : Memory) (hN : AllValid D) (r : Nat) (ih
     rw [hfs] at hfs'; cases hfs'
     obtain ⟨hdl, hdget⟩ := option_mapM_spec _ _ ds hds
     obtain ⟨hvl, hvget⟩ := option_mapM_spec _ _ vs hvs
-    have hc := node_container hv hn hco
-    apply corr_container D m i p n hn fs hfs ds vs hdl hvl (depthFor n.chunks) (by rw [hc])
-    intro k h₁ h₂ h₃
-    exact ihF _ _ _ g _ _ (hvget k h₃ h₂) (hdget k h₃ h₁)
+    by_cases hsp : n.chunks = chunksSpine
+    · rw [if_pos hsp]
+      apply corr_pcontainer D m i p n hn hsp fs hfs (hv.positions hn hco hsp hfs)
+        (hv.container_fields hn hco).1 ds vs hdl hvl (depthFor n.chunks)
+        (by rw [hsp]; exact depthFor_chunksSpine)
+      intro k h₁ h₂ h₃
+      exact ihF _ _ _ g _ _ (hvget k h₃ h₂) (hdget k h₃ h₁)
+    · rw [if_neg hsp]
+      have hc := node_container hv hn hco hsp
+      apply corr_container D m i p n hn hsp (by rw [← hc]; exact valid_bounded hv hn hsp) fs hfs ds vs
+        hdl hvl (depthFor n.chunks) (by rw [hc])
+      intro k h₁ h₂ h₃
+      exact ihF _ _ _ g _ _ (hvget k h₃ h₂) (hdget k h₃ h₁)
   · rw [if_neg hco] at hr; cases hr
 
 end Ssz.Proofs.Reference.MerkleFixed

@@ -46,7 +46,8 @@ structure RangeOut (m m' : Memory) (a : BArgs) (lv r o lo dp : Nat) : Prop where
   loH : HoldsU64 m' r lo
   dpH : HoldsU64 m' (r + 8) dp
   dpLe : dp ≤ (levelAt m' lv).depth
-  loAligned : lo % 2 ^ dp = 0
+  /-- Aligned to `dp`, or inside one spine level of a level of depth `SSZ_DEPTH_SPINE`. -/
+  rangeStart : RangeStart (levelAt m' lv).depth lo dp
   o8 : o % 8 = 0
   oLo : a.branch + 24 ≤ o
   oHi : o + 32 ≤ a.branch + branchSize m a.branch
@@ -101,7 +102,7 @@ theorem subtreeRoot_call {lv w i r o lo dp : Nat} {s : SlotRef} (he : Ssz.Contra
   refine ⟨?_, ?_, ?_, ?_⟩
   · unfold Ssz.Contract.SubtreeRoot.entry
     rw [hD, hL, hlo, hdp, fc, fl, fr, fw, fo, fd, fn, fs]
-    refine ⟨F.context, levelOf_frame hA st.level, ?_, ?_, ro.r8, ro.rFits, ro.dpLe, ro.loAligned, ?_, ⟨ro.o8, ?_⟩,
+    refine ⟨F.context, levelOf_frame hA st.level, ?_, ?_, ro.r8, ro.rFits, ro.dpLe, ro.rangeStart, ?_, ⟨ro.o8, ?_⟩,
       ?_, ?_, ?_, ?_, ?_, sW, ?_, sL, vW, ?_, vL, ?_, zeroAligned, ?_, ?_, ?_, ?_, ?_⟩
     · have := st.wEq; have := st.w8; unfold levelSize at *; omega
     · show lv + levelSize ≤ 2 ^ 64

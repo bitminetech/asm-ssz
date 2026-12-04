@@ -1,6 +1,6 @@
 import SszProofs.X86_64.ssz_value_level.Entry
 import SszReference.Reference.ValueLevelWalk
-import SszProofs.Reference.MerkleWalkBounds2
+import SszProofs.X86_64.ssz_value_level.Base
 import SszProofs.Reference.ValueLevelWalk
 
 /-! The `Level` fields that the stores of `ssz_value_level` leave, read back as
@@ -36,7 +36,7 @@ theorem holds_read (M : Mem) (lv : Nat) (d : Val) (v : Nat) (hfit : lv + d.toNat
   have r := u64_read_local M.read M (lv + d.toNat) (fun _ _ => rfl)
   rw [← ofNat_add_val, h] at r
   have := congrArg BitVec.toNat r
-  rw [toNat_ofNat_lt hv, toNat_ofNat_lt (Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _)] at this
+  rw [toNat_ofNat_lt hv, toNat_ofNat_lt (Ssz.X86_64.ssz_value_level.Base.u64At_lt _ _)] at this
   exact this.symm
 
 /-- The six fields the prologue and the length stores set: `c`, `depth`, `mixin`, `length`, `walk_i`, `walk_v`. -/

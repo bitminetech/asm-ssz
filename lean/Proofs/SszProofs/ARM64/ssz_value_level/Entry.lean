@@ -50,7 +50,7 @@ theorem off_ofNat (A c : Nat) : BitVec.ofNat 64 A + BitVec.ofNat 64 c = BitVec.o
 theorem rd64 (adm : Adm e m a) (A : Nat) : e.state.mem.read64 (BitVec.ofNat 64 A) = BitVec.ofNat 64 (u64At m A) :=
   read64_u64At m _ adm.memory A
 
-theorem u64_lt (A : Nat) : u64At m A < 2 ^ 64 := MerkleWalkBounds.u64At_lt m A
+theorem u64_lt (A : Nat) : u64At m A < 2 ^ 64 := Reader.u64At_lt m A
 
 /-! ## Readable bytes are apart from the `Level` -/
 
@@ -123,7 +123,7 @@ theorem node_of (he : entry m a) :
       (D m a).node? (nodeIndex m a) = some (Ssz.Layout.nodeAt m a.node) := by
   obtain ⟨j, hj, hn⟩ := he.2.1
   have hi : nodeIndex m a = j := by
-    unfold nodeIndex; rw [hn]; exact MerkleLevels.nodeIndex_nodeAddr _ j
+    unfold nodeIndex; rw [hn]; exact Reader.nodeIndex_nodeAddr _ j
   rw [hi]
   refine ⟨hj, hn, ?_⟩
   unfold Descriptor.node?

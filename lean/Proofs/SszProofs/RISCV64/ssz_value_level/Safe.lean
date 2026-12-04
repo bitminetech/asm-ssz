@@ -1,5 +1,5 @@
 import SszProofs.RISCV64.ssz_value_level.Leaves
-import SszProofs.Reference.MerkleWalkBounds2
+
 
 /-! The entry of `ssz_value_level` gives the side conditions `Safe` of every load on the
 path of its public values: the slot, node and `Ctx` words, the `PartRef` of a variable-size
@@ -31,7 +31,7 @@ structure DFacts (m : Bytes) (a : Args) (i : Nat) : Prop where
   dF : a.desc + (D m a).size ≤ 2 ^ 64
   noA : (D m a).nodesOffset % 8 = 0
   nodesEnd : (D m a).nodesOffset + 72 * (D m a).nodesCount ≤ (D m a).size
-  all : MerkleSeq.AllValid (D m a)
+  all : Ssz.Proofs.ValueCover.AllValid (D m a)
   hi : i < (D m a).nodesCount
   node : a.node = (D m a).nodeAddr i
   ctxA : a.ctx % 8 = 0

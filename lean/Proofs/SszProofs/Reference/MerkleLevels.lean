@@ -23,8 +23,9 @@ open Crypto.Baseline Ssz.Layout Ssz.Reference EthLib.Serialization.Ssz
 theorem root_nested (D : Descriptor) (m : Memory) (f b : Nat) (d : Desc) (v : Value) (L : Level)
     (pairs : List (Desc × Value)) (cap : Nat) (mix : Option ByteArray)
     (hl : merkleLayout d v = .ok ⟨.nested (pairs.map some), some cap, mix⟩)
-    (hmode : L.mode ≠ modePacked) (hcount : L.count = pairs.length) (hdepth : L.depth = depthFor cap)
-    (room : pairs.length ≤ cap) (hmix : MixOk L mix)
+    (hmode : L.mode ≠ modePacked) (hmode2 : L.mode ≠ modePositions)
+    (hcount : L.count = pairs.length) (hdepth : L.depth = depthFor cap)
+    (hcap : cap ≤ 2 ^ 63) (room : pairs.length ≤ cap) (hmix : MixOk L mix)
     (hroot : ∀ k (h : k < pairs.length),
       hashTreeRootAt b pairs[k].1 pairs[k].2 = .ok (levelRoot D m f (childLevel D m L k).1)) :
     hashTreeRootAt (b + 1) d v = .ok (levelRoot D m (f + 1) L) := by
@@ -35,10 +36,61 @@ theorem root_nested (D : Descriptor) (m : Memory) (f b : Nat) (d : Desc) (v : Va
   rw [hashTreeRootAt_succ b d v _ cap mix _ hl hc (by simpa [hlen] using room)]
   congr 1
   symm
-  apply levelRoot_bounded D m f L roots.toArray cap mix (by simp [hlen, hcount]) hdepth _ hmix
+  apply levelRoot_bounded D m f L roots.toArray cap mix (by simp [hlen, hcount]) hdepth hcap _ hmix
   intro k hk
-  rw [leafRoot_eq, if_neg hmode]
+  rw [leafRoot_eq, if_neg hmode, childGap_of_ne D L k hmode2]
   simp [roots]
+
+/-- A nested level on the progressive spine. -/
+theorem root_nested_spine (D : Descriptor) (m : Memory) (f b : Nat) (d : Desc) (v : Value) (L : Level)
+    (pairs : List (Desc × Value)) (mix : Option ByteArray)
+    (hl : merkleLayout d v = .ok ⟨.nested (pairs.map some), none, mix⟩)
+    (hmode : L.mode ≠ modePacked) (hmode2 : L.mode ≠ modePositions)
+    (hcount : L.count = pairs.length) (hdepth : L.depth = depthSpine) (hmix : MixOk L mix)
+    (hroot : ∀ k (h : k < pairs.length),
+      hashTreeRootAt b pairs[k].1 pairs[k].2 = .ok (levelRoot D m f (childLevel D m L k).1)) :
+    hashTreeRootAt (b + 1) d v = .ok (levelRoot D m (f + 1) L) := by
+  let roots := (List.range pairs.length).map fun k => levelRoot D m f (childLevel D m L k).1
+  have hlen : roots.length = pairs.length := by simp [roots]
+  have hc := layoutChunksAt_nested b pairs none mix roots hlen (fun k h₁ h₂ => by
+    rw [hroot k h₁]; simp [roots])
+  rw [hashTreeRootAt_succ_spine b d v _ mix _ hl hc]
+  congr 1
+  symm
+  apply levelRoot_spine D m f L roots.toArray mix (by simp [hlen, hcount]) hdepth _ hmix
+  intro k hk
+  rw [leafRoot_eq, if_neg hmode, childGap_of_ne D L k hmode2]
+  simp [roots]
+
+/-- A POSITIONS level: a gap is the zero chunk, a field is the root of its child level. -/
+theorem root_positions (D : Descriptor) (m : Memory) (f b : Nat) (d : Desc) (v : Value) (L : Level)
+    (slots : List (Option (Desc × Value))) (w : ByteArray)
+    (hl : merkleLayout d v = .ok ⟨.nested slots, none, some w⟩)
+    (hmode : L.mode = modePositions) (hcount : L.count = slots.length) (hdepth : L.depth = depthSpine)
+    (hmix : L.mixin = 2 ∧
+      w = activeWordOf (D.positionsOf ((D.node? (D.nodeIndex L.a)).getD default)))
+    (hgap : ∀ k (h : k < slots.length), slots[k] = none → childGap D L k = true)
+    (hfield : ∀ k (h : k < slots.length) p, slots[k] = some p → childGap D L k = false)
+    (hroot : ∀ k (h : k < slots.length) p, slots[k] = some p →
+      hashTreeRootAt b p.1 p.2 = .ok (levelRoot D m f (childLevel D m L k).1)) :
+    hashTreeRootAt (b + 1) d v = .ok (levelRoot D m (f + 1) L) := by
+  have hnp : L.mode ≠ modePacked := by rw [hmode]; decide
+  let roots := (List.range slots.length).map fun k => leafRoot D m f L k
+  have hlen : roots.length = slots.length := by simp [roots]
+  have hc := layoutChunksAt_slots b slots none (some w) roots hlen
+    (fun k h₁ h₂ hk => by
+      simp only [roots, List.getElem_map, List.getElem_range]
+      rw [leafRoot_of_gap D m f L k hnp (hgap k h₁ hk)]
+      rfl)
+    (fun k h₁ h₂ p hk => by
+      simp only [roots, List.getElem_map, List.getElem_range]
+      rw [leafRoot_of_not_gap D m f L k hnp (hfield k h₁ p hk)]
+      exact hroot k h₁ p hk)
+  rw [hashTreeRootAt_succ_spine b d v _ (some w) _ hl hc]
+  congr 1
+  symm
+  exact levelRoot_positions D m f L roots.toArray w (by simp [hlen, hcount]) hdepth
+    (fun k hk => by simp [roots]) hmix
 
 theorem nodeIndex_nodeAddr (D : Descriptor) (e : Nat) : D.nodeIndex (D.nodeAddr e) = e := by
   unfold Descriptor.nodeIndex Descriptor.nodeAddr nodeStride
@@ -74,7 +126,7 @@ theorem childLevel_fields (D : Descriptor) (m : Memory) (L : Level) (k : Nat) (h
       let f := (D.field? (n.element + k)).getD default
       valueLevel D m f.node ⟨L.b + f.memOffset, L.b, formPlace⟩ := by
   unfold childLevel
-  rw [if_neg (by rw [hm]; decide), if_neg (by rw [hm]; decide)]
+  rw [if_neg (by rw [hm]; decide), if_neg (by rw [hm]; decide), if_neg (by rw [hm]; decide)]
 
 /-! ## Sequences -/
 
@@ -93,6 +145,17 @@ theorem sequenceLayout_nested (ed : Desc) (vs : List Value) (N : Nat) (mix : Opt
     sequenceLayout ed vs (some N) mix = .ok ⟨.nested ((vs.map fun v => (ed, v)).map some), some N, mix⟩ := by
   simp [sequenceLayout, hb, MerkleLayout.nesting, pure, Except.pure, List.map_map]
   rfl
+
+theorem sequenceLayout_nested_none (ed : Desc) (vs : List Value) (mix : Option ByteArray)
+    (hb : ed.isBasic = false) :
+    sequenceLayout ed vs none mix = .ok ⟨.nested ((vs.map fun v => (ed, v)).map some), none, mix⟩ := by
+  simp [sequenceLayout, hb, MerkleLayout.nesting, pure, Except.pure, List.map_map]
+  rfl
+
+theorem layout_progressiveList (ed : Desc) (vs : List Value) :
+    merkleLayout (.progressiveList ed none) (.seq vs) =
+      sequenceLayout ed vs none (some (lengthWord vs.length)) := by
+  simp [merkleLayout, boundCheck, bind, Except.bind]
 
 theorem serializeEachFrom_ok (e : Desc) :
     ∀ (vs : List Value) (parts done : List ByteArray), parts.length = vs.length →
@@ -151,7 +214,7 @@ theorem corr_seq_packed (D : Descriptor) (m : Memory) (d ed : Desc) (vs : List V
     (N a w depth mixin length : Nat) (mix : Option ByteArray)
     (hl : merkleLayout d (.seq vs) = sequenceLayout ed vs (some N) mix)
     (hb : ed.isBasic = true) (hw : ed.itemLength = w) (room : vs.length ≤ N)
-    (hdepth : depth = depthFor ((N * w + 31) / 32))
+    (hdepth : depth = depthFor ((N * w + 31) / 32)) (hcap : (N * w + 31) / 32 ≤ 2 ^ 63)
     (hmix : MixOk (packedLevel depth a (vs.length * w) mixin length) mix)
     (hser : ∀ k (h : k < vs.length), EthLib.Serialization.Ssz.serialize ed vs[k] = .ok (bytesAt m (a + k * w) w)) :
     Corr D m (packedLevel depth a (vs.length * w) mixin length) d (.seq vs) := by
@@ -168,11 +231,33 @@ theorem corr_seq_packed (D : Descriptor) (m : Memory) (d ed : Desc) (vs : List V
     simp only [sequenceLayout, hb, if_true, hs, bind, Except.bind, hp, hw, chunksForBytes, bytesPerChunk,
       Option.map_some, MerkleLayout.packing, pure, Except.pure]
     rfl
-  apply Corr.packed d _ depth a _ mixin length _ mix hl' _ hdepth hmix
+  apply Corr.packed d _ depth a _ mixin length _ mix hl' _ hdepth hcap hmix
   rw [MerklePacked.packBytes_bytesAt_size]
   apply Nat.div_le_div_right
   have := Nat.mul_le_mul_right w room
   omega
+
+/-- A progressive sequence of basic elements: their serializations are the packed bytes. -/
+theorem corr_seq_packed_spine (D : Descriptor) (m : Memory) (d ed : Desc) (vs : List Value)
+    (a w depth mixin length : Nat) (mix : Option ByteArray)
+    (hl : merkleLayout d (.seq vs) = sequenceLayout ed vs none mix)
+    (hb : ed.isBasic = true) (hw : ed.itemLength = w) (hdepth : depth = depthSpine)
+    (hmix : MixOk (packedLevel depth a (vs.length * w) mixin length) mix)
+    (hser : ∀ k (h : k < vs.length), EthLib.Serialization.Ssz.serialize ed vs[k] = .ok (bytesAt m (a + k * w) w)) :
+    Corr D m (packedLevel depth a (vs.length * w) mixin length) d (.seq vs) := by
+  have hs : serializeEach ed vs = .ok ((List.range vs.length).map fun k => bytesAt m (a + k * w) w) :=
+    serializeEach_ok ed vs _ (by simp) (fun k h₁ h₂ => by rw [hser k h₁]; simp)
+  have hp : packElements ((List.range vs.length).map fun k => bytesAt m (a + k * w) w) =
+      packBytes (bytesAt m a (vs.length * w)) := by
+    unfold packElements
+    rw [concat_parts]
+    simp
+  have hl' : merkleLayout d (.seq vs) =
+      .ok ⟨.packed (packBytes (bytesAt m a (vs.length * w))), none, mix⟩ := by
+    rw [hl]
+    simp only [sequenceLayout, hb, if_true, hs, bind, Except.bind, hp, hw, Option.map_none,
+      MerkleLayout.packing, pure, Except.pure]
+  exact Corr.packedSpine d _ depth a _ mixin length mix hl' hdepth hmix
 
 /-- A level that corresponds to an EthLib value has its root, for every budget and fuel
 of at least the type's nesting. -/
@@ -182,17 +267,37 @@ theorem corr_root (D : Descriptor) (m : Memory) :
         hashTreeRootAt (b + 1) d v = .ok (levelRoot D m (f + 1) L) := by
   intro L d v h
   induction h with
-  | packed d v depth a len mixin length cap mix hl room hdepth hmix =>
+  | packed d v depth a len mixin length cap mix hl room hdepth hcap hmix =>
     intro f b _ _
     subst hdepth
-    exact MerklePacked.root_packed D m f b d v a len mixin length cap mix hl room hmix
-  | nested L d v pairs cap mix hl hmode hcount hdepth room hmix hnest hchild ih =>
+    exact MerklePacked.root_packed D m f b d v a len mixin length cap mix hl room hcap hmix
+  | nested L d v pairs cap mix hl hmode hmode2 hcount hdepth hcap room hmix hnest hchild ih =>
     intro f b hf hb
-    apply root_nested D m f b d v L pairs cap mix hl hmode hcount hdepth room hmix
+    apply root_nested D m f b d v L pairs cap mix hl hmode hmode2 hcount hdepth hcap room hmix
     intro k hk
     have hn := hnest k hk
     obtain ⟨f', rfl⟩ : ∃ f', f = f' + 1 := ⟨f - 1, by have := MerkleSeqAux.nesting_pos pairs[k].1; omega⟩
     obtain ⟨b', rfl⟩ : ∃ b', b = b' + 1 := ⟨b - 1, by have := MerkleSeqAux.nesting_pos pairs[k].1; omega⟩
     exact ih k hk f' b' (by omega) (by omega)
+  | packedSpine d v depth a len mixin length mix hl hdepth hmix =>
+    intro f b _ _
+    subst hdepth
+    exact MerklePacked.root_packed_spine D m f b d v a len mixin length mix hl hmix
+  | nestedSpine L d v pairs mix hl hmode hmode2 hcount hdepth hmix hnest hchild ih =>
+    intro f b hf hb
+    apply root_nested_spine D m f b d v L pairs mix hl hmode hmode2 hcount hdepth hmix
+    intro k hk
+    have hn := hnest k hk
+    obtain ⟨f', rfl⟩ : ∃ f', f = f' + 1 := ⟨f - 1, by have := MerkleSeqAux.nesting_pos pairs[k].1; omega⟩
+    obtain ⟨b', rfl⟩ : ∃ b', b = b' + 1 := ⟨b - 1, by have := MerkleSeqAux.nesting_pos pairs[k].1; omega⟩
+    exact ih k hk f' b' (by omega) (by omega)
+  | positions L d v slots w hl hmode hcount hdepth hmix hnest hgap hfield hchild ih =>
+    intro f b hf hb
+    apply root_positions D m f b d v L slots w hl hmode hcount hdepth hmix hgap hfield
+    intro k hk p hp
+    have hn := hnest k hk p hp
+    obtain ⟨f', rfl⟩ : ∃ f', f = f' + 1 := ⟨f - 1, by have := MerkleSeqAux.nesting_pos p.1; omega⟩
+    obtain ⟨b', rfl⟩ : ∃ b', b = b' + 1 := ⟨b - 1, by have := MerkleSeqAux.nesting_pos p.1; omega⟩
+    exact ih k hk p hp f' b' (by omega) (by omega)
 
 end Ssz.Proofs.Reference.MerkleLevels

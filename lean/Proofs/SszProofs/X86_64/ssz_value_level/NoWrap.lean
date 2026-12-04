@@ -1,5 +1,5 @@
 import SszProofs.X86_64.ssz_value_level.Equal
-import SszProofs.Reference.LevelBelow
+import SszProofs.X86_64.ssz_value_level.Cover
 
 /-! The condition `NoWrap` follows from the contract entry since the strict `SlotFits`
 and `Descriptor.BitLengthFits` (Contract/CHANGES.md, 2026-12-03), so `equal` holds with no
@@ -15,7 +15,7 @@ theorem bitList_count (D : Descriptor) (m : Crypto.Baseline.Memory) (r i a cap c
   cases r with
   | zero => simp [readPart] at h
   | succ r =>
-    rw [Ssz.Proofs.Reference.MerklePart.readPart_succ D m r i a cap cnt n hn] at h
+    rw [Ssz.X86_64.ssz_value_level.Reader.readPart_succ D m r i a cap cnt n hn] at h
     by_cases hs : n.sszSize ≠ 0
     · rw [if_pos hs] at h; cases h
     rw [if_neg hs, if_neg (by rw [hk]; decide), if_pos hk] at h
@@ -61,7 +61,7 @@ theorem noWrap : NoWrap m a := by
     have c1 := bitList_count _ m _ _ _ _ _ _ _ hn hb' hx
     have c2 := h.bitFits hb'
     unfold partCount at c1 ⊢; omega
-  · refine ⟨Ssz.Proofs.Reference.LevelBounds.value_level_partBelow m a h.entry hf hs, fun hb => ?_⟩
+  · refine ⟨Ssz.X86_64.ssz_value_level.Reader.value_level_partBelow m a h.entry hf hs, fun hb => ?_⟩
     simp only [if_pos hf, if_neg (show ¬(nodeAt m a.node).sszSize ≠ 0 by rw [h.node_eq] at hs; simpa using hs)] at hsome
     obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hsome
     have hb' : (nodeAt m a.node).kind = kindBitList := by first | (rw [h.node_eq] at hb; exact hb) | exact hb

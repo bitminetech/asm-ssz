@@ -101,7 +101,8 @@ theorem dvalid : DescriptorValid mW desc := by
     have : i = 0 := by omega
     subst this
     exact ⟨n0, i0, node_zero, info_zero, rfl, rfl, rfl, rfl, rfl,
-      rfl, fun h => by revert h; decide, fun h => by revert h; decide⟩
+      rfl, fun h => by revert h; decide, fun h => by revert h; decide,
+      fun h => absurd h (by decide), fun _ => by decide, fun h => absurd h (by decide)⟩
   · exact ⟨i0, info_zero, by decide⟩
   · have hs : (descriptorAt mW desc).rootDesc.isSome = true := by decide +kernel
     obtain ⟨d, hd⟩ := Option.isSome_iff_exists.mp hs

@@ -13,7 +13,6 @@ open Ssz.Reference
 open Ssz.RISCV64.Machine (Env)
 open Ssz.RISCV64.Mem (writes)
 open Ssz.RISCV64.FrameMacros (slot enterWrites)
-open Ssz.Proofs.Reference.ChildSlot (childSlot)
 
 local notation "ofN" => BitVec.ofNat 64
 

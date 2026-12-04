@@ -1,4 +1,5 @@
 import SszProofs.ARM64.ssz_value_level.OkOf
+import SszProofs.ARM64.ssz_value_level.Cover
 
 /-!
 The `Level` fields that `ssz_value_level` writes agree with the branch-level
@@ -14,7 +15,7 @@ open Arm64 Ssz.ARM64 Ssz.ARM64.Contract Ssz.ARM64.Bridge Crypto.ARM64.Imported
 open Ssz.Contract.ValueLevel Ssz.Contract.L0
 open Ssz.Layout (u64At Fits Descriptor DescriptorValid descriptorAt CtxFor TypeNode slotAt SlotRef nodeAt
   formPlace kindContainer kindVector kindList kindByteList kindBitList readPart partOffset partCount Level
-  HoldsLevel HoldsU64 modePacked)
+  HoldsLevel HoldsU64 modePacked depthSpine chunksSpine)
 open Ssz.Reference (valueLevel valueLevelWalk vlPrologue levelDepth vlFields vlPart vlElements vlPacked)
 open Ssz.Proofs.Reference
 
@@ -34,14 +35,14 @@ theorem rdv2 (adm : Adm e m a) (A c d : Nat) :
   rw [off_ofNat, rdv adm]
 
 theorem agreeV (he : entry m a) (adm : Adm e m a) : Agree (GV e.state) (W m a) := by
-  have hN : MerkleSeq.AllValid (D m a) := by
+  have hN : Reader.AllValid (D m a) := by
     obtain ⟨_, _, _, _, _, _, _, _, hN, _⟩ := he.1.1; exact hN
   have hbf : (D m a).BitLengthFits := he.1.1.2.2.2.2.2.2.2.2.2.2.2.2
   have hkz := ValueLevelWalk.kind_ne_zero m a.desc he.1.1
   have hW : valueLevel (D m a) m (nodeIndex m a) (slotRef m a) = W m a :=
     (ValueLevelWalk.valueLevelWalk_eq _ hkz _ _ _).symm
   have HP : (W m a).mode = modePacked → (W m a).b + 31 < 2 ^ 64 := fun h =>
-    (MerkleWalkBounds.ValueLevel.packed_nowrap m a he _ hW h).2.2.1
+    (Cover.packed_nowrap m a he _ hW h).2.2.1
   obtain ⟨n, hn, hpl, hpp⟩ := slot_cases (D m a) m hN _ _ he.2.2.2.2.1
   rw [nd_some he] at hn
   cases hn
@@ -74,6 +75,17 @@ theorem agreeV (he : entry m a) (adm : Adm e m a) : Agree (GV e.state) (W m a) :
     omega
   have hpro : Agree4 (Gp e.state) (vlPrologue (levelDepth (nd m a).chunks)) := by
     rw [Gp, v_ch adm]; exact aPro _ _ (u64_lt _)
+  have hS : vCh e.state = spineCh ↔ (vlPrologue (levelDepth (nd m a).chunks)).depth = depthSpine := by
+    show vCh e.state = spineCh ↔ levelDepth (nd m a).chunks = depthSpine
+    rw [v_ch adm, ValueLevelWalk.levelDepth_eq,
+      (ValueLevelWalk.spineOk m a.desc he.1.1) _ _ (nd_some he)]
+    have esp : spineCh = BitVec.ofNat 64 chunksSpine := by first | rfl | decide
+    rw [esp]
+    exact ofNat_eq_lit (u64_lt (m := m) (a.node + 56)) (by decide)
+  have hfl : (((D m a).node? (nodeIndex m a)).getD default).kind = kindContainer → vCh e.state = spineCh →
+      (vFl e.state >>> 8) + (1#12).zeroExtend 64 =
+        BitVec.ofNat 64 ((D m a).lastPosition (((D m a).node? (nodeIndex m a)).getD default) + 1) :=
+    fun hk _ => fl_last he adm (by rw [hget] at hk; exact hk)
   unfold GV
   unfold W valueLevelWalk at HP ⊢
   rw [hget] at HP ⊢
@@ -87,13 +99,13 @@ theorem agreeV (he : entry m a) (adm : Adm e m a) : Agree (GV e.state) (W m a) :
       obtain ⟨hfit, r, cap, y, hr⟩ := hpp hf hz
       refine a20 (D m a) _ _ _ hpro hN1 (by rw [v_len adm, hget]) ?_ ?_ (by rw [v_kind adm, hget]) (by rw [hget]; exact kl)
         (by rw [hget]; exact fun k9 k4 k6 => hel k9 k4 k6 ⟨r, _, cap, _, y, hr⟩)
-        (by rw [hget]; exact hbl r _ cap _ y hr) HP
+        (by rw [hget]; exact hbl r _ cap _ y hr) HP hS hfl
       · rw [v_b adm, v_p adm, show (0#64 : BitVec 64) = BitVec.ofNat 64 0 from rfl, rdv adm, off_ofNat]; rfl
       · rw [v_p adm, rdv adm]; rfl
     · rw [if_neg (by rw [v_ssz adm]; exact (ofNat_eq_zero (u64_lt _)).not.mpr hz), if_neg hz]
       by_cases k9 : (nd m a).kind = kindContainer
       · rw [if_pos ((pkind 9 (by decide)).mpr k9), if_pos k9]
-        exact a40 hpro (v_p adm) hN1 (v_len adm)
+        exact a40 (D m a) _ _ hpro (v_p adm) hN1 (by rw [hget]; exact v_len adm) hS (fun _ => fl_last he adm k9)
       rw [if_neg (fun h => k9 ((pkind 9 (by decide)).mp h)), if_neg k9]
       rw [if_neg hz, if_neg k9] at HP
       by_cases k7 : (nd m a).kind = kindVector
@@ -107,14 +119,14 @@ theorem agreeV (he : entry m a) (adm : Adm e m a) : Agree (GV e.state) (W m a) :
     rw [if_pos hf] at HP
     by_cases k9 : (nd m a).kind = kindContainer
     · rw [if_pos ((pkind 9 (by decide)).mpr k9), if_pos k9]
-      exact a40 hpro (v_p adm) hN1 (v_len adm)
+      exact a40 (D m a) _ _ hpro (v_p adm) hN1 (by rw [hget]; exact v_len adm) hS (fun _ => fl_last he adm k9)
     rw [if_neg (fun h => k9 ((pkind 9 (by decide)).mp h)), if_neg k9]
     rw [if_neg k9] at HP
     obtain ⟨-, hfit, h24⟩ := hpl hf
     obtain ⟨-, r, cap, y, hr⟩ := h24 k9
     refine a20 (D m a) _ _ _ hpro hN1 (by rw [v_len adm, hget]) ?_ ?_ (by rw [v_kind adm, hget]) (by rw [hget]; exact kl)
       (by rw [hget]; exact fun k9 k4 k6 => hel k9 k4 k6 ⟨r, _, cap, _, y, hr⟩)
-      (by rw [hget]; exact hbl r _ cap _ y hr) HP
+      (by rw [hget]; exact hbl r _ cap _ y hr) HP hS hfl
     · rw [v_p adm, rdv2 adm, off_ofNat]; rfl
     · rw [v_p adm, rdv2 adm]; rfl
 

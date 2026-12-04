@@ -37,8 +37,8 @@ theorem slot_nested (hF : F m a ≠ 0) :
     unfold SlotFits at hfits; rw [h.node_eq] at hfits; simp only [if_neg hf] at hfits; exact hfits.1
   refine ⟨hv.1, hfit, fun q hq => Or.inr (Or.inr ?_), fun hk9 => ?_⟩
   · unfold slotSpan; simp only [if_neg hf]; exact hq
-  · obtain ⟨r', a', cap, cnt, y, hy⟩ := Ssz.Proofs.Reference.ChildShape.var_part _ m _ _ _ _ x _ hn hk9 hx
-    obtain ⟨_, hk⟩ := Ssz.Proofs.Reference.ChildFields.part_kind _ m _ _ _ _ _ _ _ hn hy
+  · obtain ⟨r', a', cap, cnt, y, hy⟩ := Ssz.X86_64.ssz_value_level.Reader.var_part _ m _ _ _ _ x _ hn hk9 hx
+    obtain ⟨_, hk⟩ := Ssz.X86_64.ssz_value_level.Reader.part_kind _ m _ _ _ _ _ _ _ hn hy
     have hk' : K m a = 4 ∨ K m a = 6 ∨ K m a = 7 ∨ K m a = 8 := by
       rcases hk with k | k | k | k | k
       · exact Or.inl k
@@ -68,7 +68,7 @@ theorem slot_place_part (hF : F m a = 0) (hS : (nodeAt m a.node).sszSize = 0) :
   rw [hn] at hsome
   simp only [if_pos hf, if_neg hs'] at hsome
   obtain ⟨x, hx⟩ := Option.isSome_iff_exists.mp hsome
-  obtain ⟨_, hk⟩ := Ssz.Proofs.Reference.ChildFields.part_kind _ m _ _ _ _ _ _ _ hn hx
+  obtain ⟨_, hk⟩ := Ssz.X86_64.ssz_value_level.Reader.part_kind _ m _ _ _ _ _ _ _ hn hx
   have hfit : P m a + 16 ≤ 2 ^ 64 := by
     unfold SlotFits at hfits; rw [h.node_eq] at hfits; simp only [if_pos hf, if_neg hs'] at hfits; exact hfits.1
   refine ⟨hfit, fun q hq => Or.inr (Or.inr ?_), hk⟩
@@ -78,8 +78,8 @@ theorem slot_place_part (hF : F m a = 0) (hS : (nodeAt m a.node).sszSize = 0) :
 the non-emptiness is in `Builder.info`, which refuses a container with no fields.) -/
 theorem container_fields (hk : K m a = 9) :
     1 ≤ u64At m (a.node + 8) ∧ u64At m (a.node + 16) + u64At m (a.node + 8) ≤ (D m a).fieldsCount := by
-  -- contracts-merkle's `Descriptor.NodeValid.container_fields` (staged, posted in NOTES.md)
-  sorry -- TODO when contracts-merkle lands: exact Descriptor.NodeValid.container_fields (h.allValid _ h.node_index.1) h.node_some hk
+  have := Descriptor.NodeValid.container_fields (h.allValid _ h.node_index.1) h.node_some hk
+  exact ⟨by have := this.1; exact this, by have := this.2; exact this⟩
 
 end Setup
 

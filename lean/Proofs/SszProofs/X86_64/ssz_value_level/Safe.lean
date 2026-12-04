@@ -125,11 +125,11 @@ theorem ok_trL40 (j : Nat) (hj : j < (D m a).nodesCount)
     · exact h.ok_wr 0 (by decide)
     · exact h.ok_node j hj 8 (by decide)
     · exact h.ok_node j hj 0x10 (by decide)
-    · exact h.ok_rd a.ctx 8 (by have := h.ctxFits; simp; omega) (fun k hk => by simpa using h.readable_ctx (8 + k) (by omega))
+    · exact h.ok_rd a.ctx 8 (by have := h.ctxFits; simp; omega) (fun k hk => by simpa [Nat.add_assoc] using h.readable_ctx (8 + k) (by omega))
     · have hf1 := h.nodeAddr_fit j hj
       refine h.ok_rd0 _ (by rw [hfn]; have := h.fieldAddr_fit _ hk9; have := h.layout.1; omega) (fun k hk => ?_)
-      rw [hfn, show (D m a).fieldAddr _ + 24 + k = (D m a).fieldAddr _ + (24 + k) by omega]
-      exact h.readable_field _ hk9 _ (by omega)
+      rw [hfn, Nat.add_assoc]
+      exact h.readable_field _ hk9 (24 + k) (by omega)
     · exact h.ok_wr 8 (by decide)
     · exact h.ok_wr 0x10 (by decide)
     · exact h.ok_wr 0x18 (by decide)
@@ -179,6 +179,7 @@ theorem ok_self (c : Val) (hc : c.toNat + 8 ≤ 72) : Ok1 e m a (rd8 (nv a.node 
   have := h.ok_node _ h.node_index.1 c hc
   rw [← h.node_index.2] at this; exact this
 
+set_option maxHeartbeats 1600000 in
 theorem ok_trPart (hkind : K m a = 4 ∨ K m a = 6 ∨ K m a = 7 ∨ K m a = 8 ∨ K m a = 9) :
     ∀ x ∈ (trPart (u64At m) a.level a.node a.ctx (e.cpu.regs.get .rsp)).2, Ok1 e m a x := by
   intro x hx
@@ -287,12 +288,12 @@ theorem ok_trTop : ∀ x ∈ (trTop (u64At m) a.ctx a.node a.slot a.level (e.cpu
       · exact h.ok_rd (P m a) 8 (by simp; omega) (fun j hj => rdb _ (within_of pf (by omega) (by simp; omega)))
     · exact h.ok_trPart hk x hx
   split at hx
-  · rcases List.mem_append.mp hx with hx | hx
+  · rename_i k9''
+    rcases List.mem_append.mp hx with hx | hx
     · exact a1 x hx
     rcases List.mem_append.mp hx with hx | hx
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at hx; rcases hx with rfl; exact h.ok_self _ (by decide)
-    · rename_i k9''
-      have := h.ok_trL40 _ hn.1 (fun _ => by rw [← hn.2]; exact h.container_fields k9'')
+    · have := h.ok_trL40 _ hn.1 (fun _ => by rw [← hn.2]; exact h.container_fields k9'')
       rw [← hn.2] at this; exact this x hx
   split at hx
   · rename_i k7

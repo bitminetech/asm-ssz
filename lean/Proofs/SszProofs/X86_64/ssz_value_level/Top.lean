@@ -29,7 +29,7 @@ theorem pro :
   have ls := fun (d : Val) (hd : d.toNat + 8 ≤ 32) => h.load_slot k0 d hd
   have cv : chunksV e.cpu.regs e.cpu.mem = nv (C m a) := by
     unfold chunksV; rw [h.rsi]; exact ln 0x38 (by decide)
-  have Cl : C m a < 2 ^ 64 := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _
+  have Cl : C m a < 2 ^ 64 := Ssz.X86_64.ssz_value_level.Base.u64At_lt _ _
   have q8 : (RP e.cpu.regs e.cpu.mem).get .r8 = nv (P m a) := by
     simp only [RP, Regs.get_set_ne _ _ _ _ (show GPR.rdx ≠ .r8 by decide), Regs.get_set_ne _ _ _ _ (show GPR.rax ≠ .r8 by decide),
       Regs.get_set_ne _ _ _ _ (show GPR.r11 ≠ .r8 by decide), Regs.get_set_ne _ _ _ _ (show GPR.r10 ≠ .r8 by decide),
@@ -120,8 +120,8 @@ theorem keep_W1 {R : Regs} (rcx : R.get .rcx = nv a.level) : Keep e a (W1 e R) :
 
 theorem pre_W1 {R : Regs} (rcx : R.get .rcx = nv a.level) (rdx : R.get .rdx = nv (levelDepth (C m a))) :
     Pre (W1 e R) a.level (vlPrologue (levelDepth (C m a))) := by
-  have c : C m a < 2 ^ 64 := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt m (a.node + 56)
-  have b := Ssz.Proofs.Reference.MerkleWalkBounds.bitLength_le (C m a - 1) (by omega)
+  have c : C m a < 2 ^ 64 := Ssz.X86_64.ssz_value_level.Base.u64At_lt m (a.node + 56)
+  have b := Ssz.X86_64.ssz_value_level.Base.bitLength_le (C m a - 1) (by omega)
   have : levelDepth (C m a) < 2 ^ 64 := by unfold levelDepth; omega
   unfold W1 WP; rw [rcx, rdx]
   exact pre_prologue _ _ _ this
