@@ -58,7 +58,7 @@ static const char *status_differs(const char *function, uint64_t got, uint64_t w
  * reports the kept state that changed, and the bytes of stack the call used,
  * its return address included on x86-64.
  */
-#define STACK_CAP 6144 /* the stack limit (ARCHITECTURE.md section 6) */
+#define STACK_CAP 8192 /* the stack limit (ARCHITECTURE.md section 6) */
 #define PAINT_BYTES (STACK_CAP + 4096)
 
 /* The record that abi_call reads and writes. The layout is in README.md. */

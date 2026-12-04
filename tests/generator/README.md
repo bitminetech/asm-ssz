@@ -10,14 +10,23 @@ tests/generator/run.sh ~/.cache/asm-ssz/vectors
 - It runs in the image from [platform/linux/Dockerfile](../../platform/linux/Dockerfile).
 - The output folder keeps the downloads, the consensus-specs clone and the Python environment. A second run downloads nothing.
 
+## Partial run
+
+- `SSZ_FORKS`: comma separated forks whose `<preset>-<fork>-*.bin` files are written. Default: every fork.
+- `SSZ_PRESETS`: comma separated presets for the same files. Default: every preset.
+- Example: `SSZ_FORKS=gloas SSZ_PRESETS=minimal tests/generator/run.sh ~/.cache/asm-ssz/vectors` writes `minimal-gloas-*.bin`, `gindex.bin`, the ssz-specs files and the generated files.
+- Forks and presets that are not selected still feed the generated files, so those files do not depend on the selection.
+- A partial run leaves the other files in the folder as they are, and keeps their `manifest.txt` lines.
+- CI sets neither variable and writes everything.
+
 ## Files
 
 | File | What it holds |
 |---|---|
 | `run.sh` | Runs the generator in Docker |
 | `generate.py` | Fetches the archives, checks their pins, writes the case files |
-| `descriptor.py` | The descriptor builder: turns an ssz-specs type into a `TypeDescriptor` |
-| `refusals.py` | Changes valid inputs and records what the Python spec does with each one |
+| `descriptor.py` | The descriptor builder: turns an ssz-specs type, progressive types included, into a `TypeDescriptor` |
+| `refusals.py` | Changes valid inputs and records what the Python spec does with each one; holds the small progressive types |
 | `requirements.txt` | Python packages, pinned |
 
 ## Output
@@ -27,8 +36,8 @@ tests/generator/run.sh ~/.cache/asm-ssz/vectors
 | `<preset>-<fork>-static.bin` | A type, its encoding and its root |
 | `<preset>-<fork>-proof.bin` | A type, an object, a generalized index, the leaf and the branch |
 | `<preset>-<fork>-verify.bin` | A leaf, a generalized index, a root, a branch and the expected result, for each proof case and changed copies of it |
-| `gindex.bin` | A type, a path of field indices and the generalized index |
-| `ssz-specs-static.bin` | A type, its encoding and its root, from the ssz-specs v0.1.0 vectors |
+| `gindex.bin` | A type, a path of field indices and the generalized index, from the light client tables of altair, capella, electra and gloas |
+| `ssz-specs-static.bin` | A type, its encoding and its root, from the ssz-specs v0.1.0 vectors, progressive groups included |
 | `generated-static.bin` | Valid encodings of small types, and changed encodings that the spec still accepts (`refusals.py`) |
 | `generated-reject.bin` | Changed encodings that the spec rejects, with the expected refusal (`refusals.py`) |
 | `generated-gindex.bin` | Random paths, valid and not, with the expected status and index (`refusals.py`) |
@@ -37,8 +46,9 @@ tests/generator/run.sh ~/.cache/asm-ssz/vectors
 | `hand-size-reject.bin` | Hand written encodings of types too large for any value buffer, with the expected refusal from the Lean reference (`refusals.py`) |
 | `manifest.txt` | Each file, its case count and its SHA-256 |
 
+- New cases come after the old ones in each generated file, from their own random generators, so no earlier case changes.
 - `<preset>`: `mainnet` or `minimal`.
-- `<fork>`: phase0, altair, bellatrix, capella, deneb, electra or fulu.
+- `<fork>`: phase0, altair, bellatrix, capella, deneb, electra, fulu or gloas.
 
 ## File format
 

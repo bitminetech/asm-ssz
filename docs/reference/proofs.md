@@ -306,7 +306,7 @@ A list of tree nodes.
 - Proofs: consensus-specs v1.7.0-beta.4, `merkle_proof/single_merkle_proof` and `light_client/single_merkle_proof` tests, phase0 to gloas, mainnet and minimal presets, from the archives in [serialization.md](serialization.md#test-vectors).
   - Check: the Python spec's `compute_merkle_proof` gives the same branch.
 - Generalized indices: the constant tables at [consensus-specs@aa16bb4](https://github.com/ethereum/consensus-specs/tree/aa16bb4c156184e9548a997d53efaf2a228a6304). Each row states a path and its index.
-  - Files: `specs/altair/light-client/sync-protocol.md`, `specs/capella/light-client/sync-protocol.md`, `specs/electra/light-client/sync-protocol.md`.
+  - Files: `specs/altair/light-client/sync-protocol.md`, `specs/capella/light-client/sync-protocol.md`, `specs/electra/light-client/sync-protocol.md`, `specs/gloas/light-client/sync-protocol.md`.
   - Check: the Python spec's `get_generalized_index` gives the stated index.
 - Verification: each proof case above with the root of its object, and 9 changed copies of it.
   - Changes: the leaf, the root, the first node or the last node changed; the sibling index; one node missing or extra; index 1; index 0.
@@ -314,9 +314,11 @@ A list of tree nodes.
 - Generated paths: random walks from every type in the `ssz_static` tests and the small types in [tests/generator/refusals.py](../../tests/generator/refusals.py), valid and not.
   - Expected results: ssz-specs v0.1.0 `get_generalized_index`. An index of 64 bits or more expects `SSZ_GINDEX_TOO_LARGE`.
   - Every path refusal constant has cases.
+  - Progressive paths: every one step path and many two step paths from each small progressive type, with `SSZ_STEP_LENGTH`, `SSZ_STEP_ACTIVE_FIELDS`, steps past the field count and positions up to 2^64 − 3.
 - Generated proofs: index 0, index 1 and random generalized indices into each proof object and into values of the small types.
   - Expected results: ssz-specs v0.1.0 `build_proof`.
-  - Every proof refusal constant has cases.
+  - Every proof refusal constant has cases, `SSZ_PATH_PAST_SPINE` included.
+  - Progressive proofs: indices into the spine nodes, the level subtrees, the gaps, past the spine, the mixed in word and the packed data, for lists with 0 to 86 leaves, bit lists and progressive containers, and for the gloas proof objects.
 
 ## Results
 

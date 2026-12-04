@@ -35,21 +35,25 @@ ARCHIVES = {
     "mainnet": "67762986572372a08d3b182535aa760433c86e174e14e0bbd756f350dd19398c",
     "minimal": "26d09aea70c62ed235a120a95082d544ab1c2e6fe36bd35ea1bd5da62f3b7b68",
 }
-FORKS = ("phase0", "altair", "bellatrix", "capella", "deneb", "electra", "fulu")
+FORKS = ("phase0", "altair", "bellatrix", "capella", "deneb", "electra", "fulu", "gloas")
+PRESETS = tuple(ARCHIVES)
 SSZ_SPECS_COMMIT = "7bce07ff7d51b1a3c66ff4e2bd3233ac248ede70"  # ssz-specs v0.1.0
 SSZ_SPECS_VECTORS = ("https://github.com/ethereum/ssz-specs/releases/download/v0.1.0/"
                      "ssz-test-vectors-v0.1.0.tar.gz",
                      "e2a65f032b59835c26127295293ea1bc07d7ca0ea1fe0e4f1128dffed333f878")
-# The ssz-specs vector groups whose types the live forks use. The other groups
-# test compatible unions and progressive types.
-SSZ_SPECS_GROUPS = ("test_basic_types", "test_decode_failure_smoke", "test_merkleization_boundaries")
+# The ssz-specs vector groups whose types the live forks use. The other group
+# tests compatible unions.
+SSZ_SPECS_GROUPS = ("test_basic_types", "test_decode_failure_smoke", "test_merkleization_boundaries",
+                    "test_progressive_containers", "test_progressive_types")
 # Spec files whose constant tables give a generalized index with its path.
 GINDEX_SOURCES = {
     "altair": "specs/altair/light-client/sync-protocol.md",
     "capella": "specs/capella/light-client/sync-protocol.md",
     "electra": "specs/electra/light-client/sync-protocol.md",
+    "gloas": "specs/gloas/light-client/sync-protocol.md",
 }
-GINDEX_ROW = re.compile(r'get_generalized_index\(((?:\w+\.)?\w+)((?:, "\w+")+)\)` \(= (\d+)\)')
+# A table value may carry thousands separators, as in "(= 2,945)".
+GINDEX_ROW = re.compile(r'get_generalized_index\(((?:\w+\.)?\w+)((?:, "\w+")+)\)` \(= ([\d,]+)\)')
 CASE = re.compile(
     r"tests/(mainnet|minimal)/(\w+)/(ssz_static|merkle_proof/single_merkle_proof|"
     r"light_client/single_merkle_proof)/(\w+)/(.+)/([^/]+)$"
@@ -222,7 +226,7 @@ def ssz_specs_cases(ssz_specs_dir, archive, codes):
                 continue
             group = m.group(1)
             if group not in SSZ_SPECS_GROUPS:
-                skipped.append((member.name, "union or progressive type"))
+                skipped.append((member.name, "compatible union type"))
                 continue
             types = filler_types(ssz_specs_dir / "tests/fillers/ssz" / f"{group}.py")
             for test_id, case in json.load(tar.extractfile(member)).items():
@@ -253,8 +257,12 @@ def ssz_specs_cases(ssz_specs_dir, archive, codes):
     return static, reject, skipped
 
 
-def refusal_outputs(codes, seeds, path_types, proof_values):
-    """The generated refusal vectors (refusals.py), as five outputs by file name."""
+def refusal_outputs(codes, seeds, path_types, proof_values, gloas):
+    """
+    The generated refusal vectors (refusals.py), as five outputs by file name. gloas holds the
+    seeds, path types and proof values of the gloas types: with the small progressive types,
+    they come after every other case, from their own random generators.
+    """
     def need(group, seen):
         missing = [name for name in group if name not in seen]
         if missing:
@@ -289,6 +297,30 @@ def refusal_outputs(codes, seeds, path_types, proof_values):
     for label, t, encoding, g, fault, branch in cases:
         proof_out.cases.append(blob(label.encode()) + u64(proof_out.descriptor(t)) + blob(encoding) + u64(g)
                                + u64(codes[fault] if fault else 0) + u64(len(branch)) + b"".join(branch))
+
+    # Progressive types and the gloas types: appended after every case above.
+    gloas_seeds, gloas_path_types, gloas_values = gloas
+    static, reject, _ = refusals.decode_cases(refusals.progressive_seeds() + gloas_seeds,
+                                              seed=refusals.PROGRESSIVE_SEED + 5)
+    for label, t, encoding, root in static + refusals.progressive_static_cases():
+        static_out.cases.append(blob(label.encode()) + u64(static_out.descriptor(t)) + blob(encoding) + root)
+    for label, t, encoding, fault in reject:
+        reject_out.cases.append(blob(label.encode()) + u64(reject_out.descriptor(t)) + blob(encoding)
+                                + u64(codes[fault]))
+    small = [(f"progressive/{t.__name__}", t) for t in refusals.PROGRESSIVE_TYPES]
+    cases, seen = refusals.progressive_path_cases(small)
+    more, more_seen = refusals.progressive_path_cases(gloas_path_types, pairs=False)
+    need(refusals.PROGRESSIVE_PATH_FAULTS, seen | more_seen)
+    for label, t, steps, fault, index in cases + more:
+        gindex_out.cases.append(blob(label.encode()) + u64(gindex_out.descriptor(t)) + u64(len(steps))
+                                + b"".join(u64(x) for x in steps) + u64(codes[fault] if fault else 0)
+                                + u64(index))
+    cases, seen = refusals.progressive_proof_cases(refusals.progressive_values())
+    more, more_seen = refusals.progressive_proof_cases(gloas_values, cap=40, per_outcome=6)
+    need(refusals.PROGRESSIVE_PROOF_FAULTS, seen | more_seen)
+    for label, t, encoding, g, fault, branch in cases + more:
+        proof_out.cases.append(blob(label.encode()) + u64(proof_out.descriptor(t)) + blob(encoding) + u64(g)
+                               + u64(codes[fault] if fault else 0) + u64(len(branch)) + b"".join(branch))
     return {"generated-static.bin": static_out, "generated-reject.bin": reject_out,
             "generated-gindex.bin": gindex_out, "generated-proof.bin": proof_out,
             "hand-size-reject.bin": size_reject_out}
@@ -307,6 +339,7 @@ def gindex_cases(spec_dir):
             ssz_type = getattr(spec, type_name)
             names = re.findall(r'"(\w+)"', steps)
             got = spec.get_generalized_index(ssz_type, *names)
+            expected = expected.replace(",", "")
             if got != int(expected):
                 fail(f"{path}: the spec gives {got} for {names}, its table says {expected}")
             indices, current = [], ssz_type
@@ -318,6 +351,15 @@ def gindex_cases(spec_dir):
                              + u64(len(indices)) + b"".join(u64(i) for i in indices) + u64(0)
                              + u64(int(expected)))
     return out
+
+
+def selection(variable, everything):
+    """The values that environment variable names (comma separated), or everything when it is not set."""
+    names = tuple(n.strip() for n in os.environ.get(variable, "").split(",") if n.strip())
+    unknown = [n for n in names if n not in everything]
+    if unknown:
+        fail(f"{variable} names {', '.join(unknown)}; the choices are {', '.join(everything)}")
+    return names or tuple(everything)
 
 
 def main():
@@ -351,18 +393,30 @@ def main():
         print(f"left out: {name}: {reason}")
 
     # Inputs for the generated refusal vectors: the two smallest minimal encodings
-    # of each type, each type once, and the value of every proof case.
-    seeds, path_types, proof_values, descriptors, built = {}, [], [], set(), {}
+    # of each type, each type once, and the value of every proof case. The gloas types
+    # go in lists of their own, which come after the others (refusals.py).
+    selected_forks, selected_presets = selection("SSZ_FORKS", FORKS), selection("SSZ_PRESETS", PRESETS)
+    inputs = {"old": ({}, [], []), "gloas": ({}, [], [])}
+    # The gloas descriptors are compared with the others only at the end, so that no case of an
+    # earlier fork depends on the order in which the archives are read.
+    descriptor_sets, built = {"old": set(), "gloas": set()}, {}
     for preset, sha256 in ARCHIVES.items():
         archive = cache / f"{preset}.tar.gz"
         fetch(RELEASE + f"{preset}.tar.gz", sha256, archive)
-        outputs, checked = {}, set()
+        outputs, discarded, checked = {}, {}, set()
         for _, fork, fmt, type_name, case, files in read_cases(archive):
+            # A pair that is not selected still feeds the generated vectors, so they do not
+            # depend on the selection. Its own files are not written, and its proofs not checked.
+            chosen = fork in selected_forks and preset in selected_presets
             spec = spec_module(fork, preset)
             ssz_type = getattr(spec, type_name)
             name = f"{preset}/{fork}/{fmt}/{type_name}/{case}"
+            group = "gloas" if fork == "gloas" else "old"
+            seeds, path_types, proof_values = inputs[group]
+            descriptors = descriptor_sets[group]
             if fmt == "ssz_static":
-                out = outputs.setdefault((fork, "static"), Output(KIND_STATIC))
+                target = outputs if chosen else discarded
+                out = target.setdefault((fork, "static"), Output(KIND_STATIC))
                 serialized, root = static_case(out, ssz_type, name, files)
                 if (fork, type_name) not in checked:
                     # One check per type that the descriptor's type is the one the case uses.
@@ -381,31 +435,44 @@ def main():
                         smallest = sorted(seeds[d][2] + [serialized], key=len)[:2]
                         seeds[d] = (seeds[d][0], seeds[d][1], smallest)
             else:
-                out = outputs.setdefault((fork, "proof"), Output(KIND_PROOF))
+                target = outputs if chosen else discarded
+                out = target.setdefault((fork, "proof"), Output(KIND_PROOF))
                 obj, leaf_index, leaf, branch = proof_case(out, ssz_type, name, files)
                 value = ssz_type.decode_bytes(obj)
-                if [bytes(n) for n in spec.compute_merkle_proof(value, leaf_index)] != branch:
+                if chosen and [bytes(n) for n in spec.compute_merkle_proof(value, leaf_index)] != branch:
                     fail(f"{name}: the spec proof differs from the case branch")
                 if not any(t is ssz_type and o == obj for _, t, o in proof_values):
                     proof_values.append((f"{preset}/{fork}/{type_name}/{case}", ssz_type, obj))
-                verify = outputs.setdefault((fork, "verify"), Output(KIND_VERIFY))
-                verify_cases(verify, codes, name, leaf, leaf_index, branch,
-                             bytes(value.hash_tree_root()))
+                if chosen:
+                    verify = outputs.setdefault((fork, "verify"), Output(KIND_VERIFY))
+                    verify_cases(verify, codes, name, leaf, leaf_index, branch,
+                                 bytes(value.hash_tree_root()))
         for (fork, what), out in sorted(outputs.items()):
             file_name = f"{preset}-{fork}-{what}.bin"
             count, digest = out.write(out_dir / file_name)
             written.append((file_name, count, digest))
             print(f"{file_name} {count}", flush=True)
 
-    values = [(label, t, t.decode_bytes(obj)) for label, t, obj in proof_values]
-    for file_name, out in refusal_outputs(codes, list(seeds.values()), path_types, values).items():
+    def decoded(group):
+        return [(label, t, t.decode_bytes(obj)) for label, t, obj in group[2]]
+
+    gloas_seeds = [v for d, v in inputs["gloas"][0].items() if d not in descriptor_sets["old"]]
+    gloas_paths = [(label, t) for label, t in inputs["gloas"][1] if built[t] not in descriptor_sets["old"]]
+    gloas = (gloas_seeds, gloas_paths, decoded(inputs["gloas"]))
+    for file_name, out in refusal_outputs(codes, list(inputs["old"][0].values()), inputs["old"][1],
+                                          decoded(inputs["old"]), gloas).items():
         count, digest = out.write(out_dir / file_name)
         written.append((file_name, count, digest))
         print(f"{file_name} {count}", flush=True)
 
-    lines = [f"{name} {count} {digest}" for name, count, digest in written]
-    (out_dir / "manifest.txt").write_text("\n".join(lines) + "\n")
-    print("\n".join(lines))
+    # A partial run keeps the manifest lines of the files it did not write.
+    lines = {name: f"{name} {count} {digest}" for name, count, digest in written}
+    manifest = out_dir / "manifest.txt"
+    if manifest.exists() and (selected_forks != FORKS or selected_presets != PRESETS):
+        for line in manifest.read_text().splitlines():
+            lines.setdefault(line.split()[0], line)
+    manifest.write_text("\n".join(lines.values()) + "\n")
+    print("\n".join(lines.values()))
 
 
 if __name__ == "__main__":

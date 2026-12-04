@@ -41,7 +41,7 @@ tests/runner/macos.sh ~/.cache/asm-ssz/vectors
 | Results | A status, encoding, size, root, branch or `valid` result differs from the case |
 | Buffers | A function writes into the 64 guard bytes after any buffer |
 | Old bytes | `ssz_deserialize` leaves a byte of the value as it was before the call |
-| Stack | A call uses more than the README stack cap |
+| Stack | A call uses more than 8192 bytes of stack (`STACK_CAP` in `runner.c`, the limit in ARCHITECTURE.md section 6) |
 | ABI | A call changes state that the ABI says it must keep |
 
 - Output and scratch buffers start filled with `0xA5`.

@@ -689,9 +689,10 @@ Where the next byte goes or comes from.
   - Valid cases: the encoding and its root, run like the `ssz_static` cases.
   - Decode failure cases: the rejected bytes and the `ValueFault` name. Both deserialize functions must return the refusal constant of that name.
   - Check: the Python spec decodes each valid case to its root, and rejects each decode failure case with its fault.
-  - Left out: the `Uint16` and `Uint128` cases, and the compatible union group. No fork up to gloas uses these types.
+  - Left out: the `Uint16` and `Uint128` cases, and the compatible union group. No fork up to gloas uses these types. The progressive cases that use `Uint16` are left out with them.
 - Generated refusal vectors: [tests/generator/refusals.py](../../tests/generator/refusals.py).
-  - Inputs: the two smallest minimal encodings of each `ssz_static` type, and values of small types made to reach each refusal, progressive types included.
+  - Inputs: the two smallest minimal encodings of each `ssz_static` type, and values of small types made to reach each refusal.
+  - Progressive inputs: lists with 0, 1, 2, 3, 4, 5, 6, 20, 21, 22, 23, 84, 85, 86 and 87 leaves, bit lists from 0 to 21761 bits, and progressive containers with gaps, fixed and variable fields, nested in and around ordinary types.
   - Changes: cut, extended, and one byte changed.
   - Expected results: ssz-specs v0.1.0 `decode_bytes`. A rejected input expects the refusal constant of its fault. An accepted one runs like an `ssz_static` case.
   - Every decode refusal constant has cases, except `SSZ_TRAILING_BYTES`.

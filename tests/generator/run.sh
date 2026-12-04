@@ -1,6 +1,8 @@
 #!/bin/sh
 # Generate the asm-ssz vectors inside the image from platform/linux/Dockerfile.
 # Usage: tests/generator/run.sh OUT_DIR    (OUT_DIR must be outside this repo)
+# To write only some forks and presets, set SSZ_FORKS and SSZ_PRESETS (comma separated), for example
+#   SSZ_FORKS=gloas SSZ_PRESETS=minimal tests/generator/run.sh OUT_DIR
 #
 # OUT_DIR keeps the downloads (sources/) and the Python environment (.venv/),
 # so a second run downloads nothing again.
@@ -13,7 +15,7 @@ case "$out/" in
 esac
 
 docker build -q -t asm-ssz-build -f "$root/platform/linux/Dockerfile" "$root/platform/linux" >/dev/null
-docker run --rm -v "$root:/src:ro" -v "$out:/out" asm-ssz-build sh -eu -c '
+docker run --rm -e SSZ_FORKS -e SSZ_PRESETS -v "$root:/src:ro" -v "$out:/out" asm-ssz-build sh -eu -c '
     commit=aa16bb4c156184e9548a997d53efaf2a228a6304    # consensus-specs v1.7.0-beta.4
     spec=/out/consensus-specs
     if [ "$(git -C $spec rev-parse HEAD 2>/dev/null)" != "$commit" ]; then
