@@ -1,0 +1,792 @@
+{
+  "standard": "https://github.com/bitminetech/asm-standard/blob/main/ARCHITECTURE.md",
+  "reference": {
+    "repository": "https://github.com/ethereum/EthLib",
+    "commit": "784bccaf1632af158cbe8fd7c056137cfd6c47b8",
+    "upstream_toolchain": "leanprover/lean4:v4.36.0",
+    "lean": "leanprover/lean4:v4.29.1",
+    "license": "CC0-1.0",
+    "path": "lean/Imports/ethlib",
+    "lean_lib": "ImportedEthLibSsz",
+    "base_closure": "asm-crypto c277755ea9445bffc28aa2494736050e716c651a, lean_lib ImportedEthLib: EthLib.Base.ByteOrder, EthLib.Base.Bytes, EthLib.Cryptography.Hash.Sha256",
+    "compatibility": "In EthLib/Serialization/Ssz/Merkle/Merkleize.lean, ite_eq_right is spelled if_neg on Lean 4.29.1, in the two proofs le_two_pow_depthFor and depthFor_le_of_le_two_pow. No other file is changed.",
+    "edits": [
+      {
+        "file": "EthLib/Serialization/Ssz/Merkle/Merkleize.lean",
+        "upstream_sha256": "b4a6c68782a8cabe4a2e7953a05ee745917ff60d21c65c8b0e5910c8abb0cc70",
+        "lines": [
+          77,
+          94
+        ],
+        "change": "rw [depthFor, ite_eq_right large ...] becomes rw [depthFor, if_neg large ...]"
+      }
+    ],
+    "files_sha256": {
+      "EthLib/Base/List.lean": "f204d24ac18e0bf19513171c652fdf080d5ef90dadaa71043e626348076e1878",
+      "EthLib/Cryptography/Merkle/Multiproof.lean": "e126a49c26195441a0ebb267d758c7ed124dd1ed71605688ec72ed1e5cf27264",
+      "EthLib/Cryptography/Merkle/Tree.lean": "02a217b028c8688cb2687d692d6c0cd5d8f3b12e3f9bc1700182dff075b83024",
+      "EthLib/Serialization/Ssz/Codec/Deserialize.lean": "68acb3644b5a97c52d097ba1bcbbfb70b1c21970233b34c00db1afab84d96603",
+      "EthLib/Serialization/Ssz/Codec/Layout.lean": "9d02c72c3743dfc38f97cf2098c00b7fe9c9f573cb52cfed41bccbeab8132d75",
+      "EthLib/Serialization/Ssz/Codec/Proof.lean": "dd25d7df99e770c2a97a0d071cbfc138ed66c67166121952cad5e7b70b598be8",
+      "EthLib/Serialization/Ssz/Codec/Root.lean": "83278a7fbaab4f6a5ad53970a0aa8dcc6b813892e688d4e110e8e75cab8c600f",
+      "EthLib/Serialization/Ssz/Codec/Serialize.lean": "77addb37540d44e1a79178d854059c65efc2d819de64953f29004833566f48b4",
+      "EthLib/Serialization/Ssz/Error.lean": "197ae3abc01720022527dd39eb22394140238a5425570bda3186732767039c61",
+      "EthLib/Serialization/Ssz/Merkle/Chunk.lean": "46062cc108f7be7c95f563180f7650a5474af83dbeaeb29a29ee6b4ad66a8aeb",
+      "EthLib/Serialization/Ssz/Merkle/Gindex.lean": "c2f1c60451641d1d46bb173a76633a339c79ed3b41141b8699f95f4387032545",
+      "EthLib/Serialization/Ssz/Merkle/Merkleize.lean": "fc98616f7eb4496e05a8aa5677f025e115859b96406f6c761c2bda19b52ad753",
+      "EthLib/Serialization/Ssz/Merkle/Tree.lean": "e961d8e69df48b23e509a4c3825904d9a763665d1ef5bf048d241f274e0079a6",
+      "EthLib/Serialization/Ssz/Merkle/Verify.lean": "a2c7d5767b5f72b5303a2011dbcf656748c5840653b2485039b9da91cf81d0fd",
+      "EthLib/Serialization/Ssz/Packing.lean": "0dfac4f60a878cd3308181e7f230c88e8586218057fe23629f30ffcfc27ef32c",
+      "EthLib/Serialization/Ssz/Type/Desc.lean": "a0961470a73e5f22a2530600a5fb17fee2da69a88724c66cb1958341f19b1ec8",
+      "EthLib/Serialization/Ssz/Type/Paths.lean": "2aceb39ab473ae8de3a932756949b0f8cc20d529743dc19950ecdac57d53c4b2",
+      "EthLib/Serialization/Ssz/Type/Valid.lean": "f8ae669e6590eb5d4b022e3c1738fe6184cd02d9d3e9cf6b13fa2cef7846a5b2",
+      "EthLib/Serialization/Ssz/Type/Value.lean": "155c617adc5055eb8c6a436ccca36c9494e3e184ba7c510afddfe981cdf51189",
+      "LICENSE": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673"
+    },
+    "entries": {
+      "serialize": "EthLib.Serialization.Ssz.serialize",
+      "deserialize": "EthLib.Serialization.Ssz.deserialize",
+      "hash_tree_root": "EthLib.Serialization.Ssz.hashTreeRoot",
+      "get_generalized_index": "EthLib.Serialization.Ssz.getGeneralizedIndex",
+      "build_proof": "EthLib.Serialization.Ssz.buildProof",
+      "verify_merkle_proof": "EthLib.Serialization.Ssz.verifyMerkleProof",
+      "node_hash": "EthLib.Serialization.Ssz.combine"
+    }
+  },
+  "reference_layer": {
+    "layouts": "lean/Reference/SszReference/Layout/",
+    "contracts": {
+      "ssz_hash_pair": "SszReference.Contract.ssz_hash_pair",
+      "ssz_verify_merkle_proof": "SszReference.Contract.ssz_verify_merkle_proof",
+      "ssz_get_generalized_index": "SszReference.Contract.ssz_get_generalized_index",
+      "ssz_value_level": "SszReference.Contract.ssz_value_level",
+      "ssz_child_level": "SszReference.Contract.ssz_child_level",
+      "ssz_level_leaf": "SszReference.Contract.ssz_level_leaf",
+      "ssz_subtree_root": "SszReference.Contract.ssz_subtree_root",
+      "ssz_level_root": "SszReference.Contract.ssz_level_root",
+      "ssz_hash_tree_root": "SszReference.Contract.ssz_hash_tree_root",
+      "ssz_build_proof": "SszReference.Contract.ssz_build_proof",
+      "ssz_encode_value": "SszReference.Contract.ssz_encode_value",
+      "ssz_serialize": "SszReference.Contract.ssz_serialize",
+      "ssz_serialize_size": "SszReference.Contract.ssz_serialize_size",
+      "ssz_decode_value": "SszReference.Contract.ssz_decode_value",
+      "ssz_deserialize": "SszReference.Contract.ssz_deserialize",
+      "ssz_deserialize_size": "SszReference.Contract.ssz_deserialize_size"
+    },
+    "vector_check": {
+      "lean_exe": "ssz-reference-vectors",
+      "root": "tests/runner/lean/SszVectors.lean",
+      "vectors": "tests/generator/run.sh, default ~/.cache/asm-ssz/vectors"
+    },
+    "decode_reference": {
+      "module": "SszReference.Reference.V010",
+      "source": "ssz-specs v0.1.0 7bce07ff7d51b1a3c66ff4e2bd3233ac248ede70 src/ssz/"
+    },
+    "loop_references": {
+      "ssz_get_generalized_index": {
+        "module": "SszReference.Reference.GindexWalk",
+        "equal_to_reference": "SszProofs.Reference.GindexWalk (gindexWalk_eq, result_iff_walk)"
+      },
+      "ssz_verify_merkle_proof": {
+        "module": "SszReference.Reference.VerifyWalk",
+        "equal_to_reference": "SszProofs.Reference.VerifyWalk (verifyWalk_eq, result_iff_walk)"
+      }
+    },
+    "call_edges": "SszProofs.Reference.ChildMain (child_slot), SszProofs.Reference.ProofRange; table in the reference agent report"
+  },
+  "equal": {
+    "about": "The registration of every `equal` claim (ARCHITECTURE.md section 8, Registration). tests/runner/check_proofs.sh reads it; tests/runner/generate_proof_files.py writes the expected statement checks in tests/runner/lean/Registered/ and the Proofs bullets from it. A function and ISA without an entry has no claim.",
+    "statement_review": "The user reviewed the expected statements, the contracts in lean/Reference/SszReference/Contract/ and the machines they name. CI does not check them against an external pin.",
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "isas": {
+      "x86_64": {
+        "label": "x86-64",
+        "profile": "x86-64-v1, System V AMD64 psABI 1.0 (x86-64-ABI@e1ce098)",
+        "targets": [
+          "linux-x86_64",
+          "windows-x86_64",
+          "macos-x86_64"
+        ],
+        "model": "docs/models/x86-64.md",
+        "machine": "Ssz.X86_64.Machine.machine (lean/Proofs/SszProofs/X86_64/Machine.lean)",
+        "audit_module": "CheckX86_64",
+        "external_callees": {
+          "crypto_sha256": {
+            "theorems": [
+              "Crypto.X86_64.sha256.equal",
+              "Crypto.X86_64.sha256_serial_contract"
+            ],
+            "modules": [
+              "Proofs.X86_64.NativeEqual",
+              "Proofs.X86_64.SerialContract"
+            ],
+            "object_check": "check_x86_64_ssz_artifacts.py: sha256.o has the identity asm-crypto binds to Crypto.X86_64.sha256.equal"
+          }
+        },
+        "assumptions": [
+          {
+            "assumption": "X86.step gives the meaning of each instruction on the target CPU",
+            "established_by": "trusted (upstream x86lean, differential tested against ACL2 x86isa)"
+          },
+          {
+            "assumption": "The local decoder reads each encoding as the CPU does",
+            "established_by": "trusted; instruction lengths match objdump for all 2168 instructions"
+          },
+          {
+            "assumption": "Every reachable byte of every routine decodes",
+            "established_by": "checked proof Ssz.X86_64.image_decodes_fully (per-routine certificates in lean/Models/SszModels/X86_64/Coverage/, checked by the kernel; the starts come from objdump and are not trusted)"
+          },
+          {
+            "assumption": "The Lean image equals the resolved .text of ssz.o and libasm-ssz.a on Linux, Windows and macOS",
+            "established_by": "CI script check_x86_64_ssz_artifacts.py"
+          },
+          {
+            "assumption": "The linked sha256.o is the object asm-crypto binds to Crypto.X86_64.sha256.equal",
+            "established_by": "CI script check_x86_64_ssz_artifacts.py (object SHA-256 identity)"
+          },
+          {
+            "assumption": "The loader places .text at link.base and crypto_sha256 at link.sha and fills each call operand (Ssz.X86_64.Loaded, Ssz.X86_64.Link.Valid)",
+            "established_by": "trusted external environment (static or dynamic linker)"
+          },
+          {
+            "assumption": "Entry state: the conjuncts of Ssz.X86_64.Machine.Admissible (listed under admissible)",
+            "established_by": "the calling asm-ssz function's proof for L0 helpers; the trusted external caller for L2 entries"
+          },
+          {
+            "assumption": "No other thread writes a byte borrowed by the call while it runs",
+            "established_by": "trusted external caller (section 6 serialization)"
+          },
+          {
+            "assumption": "Admissible `valid`: link.Valid: text and SHA-256 image fit below 2^64, do not overlap, are canonical; each call operand reaches crypto_sha256",
+            "established_by": "trusted external environment (linker and loader)"
+          },
+          {
+            "assumption": "Admissible `loaded`: Loaded: text, zero hash table and SHA-256 image bytes are in memory at link.base and link.sha",
+            "established_by": "trusted external environment (loader)"
+          },
+          {
+            "assumption": "Admissible `live`: the model has not stopped",
+            "established_by": "trusted external caller"
+          },
+          {
+            "assumption": "Admissible `pc`: RIP is the routine's entry",
+            "established_by": "the caller's call instruction (calling asm-ssz proof for helpers; trusted external caller for entries)"
+          },
+          {
+            "assumption": "Admissible `memory`: the machine memory equals the contract memory",
+            "established_by": "definition of the contract view (identity)"
+          },
+          {
+            "assumption": "Admissible `argCount, argFit, argValues`: integer arguments in RDI, RSI, RDX, RCX, R8, R9",
+            "established_by": "System V AMD64 calling convention: calling asm-ssz proof for helpers; trusted external caller for entries"
+          },
+          {
+            "assumption": "Admissible `direction`: DF clear at entry",
+            "established_by": "System V AMD64 psABI: calling asm-ssz proof for helpers; trusted external caller for entries"
+          },
+          {
+            "assumption": "Admissible `aligned`: RSP mod 16 = 8 at entry",
+            "established_by": "System V AMD64 psABI: caller"
+          },
+          {
+            "assumption": "Admissible `stackFits`: the stack region [rsp + 8 - bound, rsp + 8) does not wrap",
+            "established_by": "caller"
+          },
+          {
+            "assumption": "Admissible `returnCanonical`: the return address at [rsp] is canonical",
+            "established_by": "caller (its call instruction pushes a canonical address)"
+          },
+          {
+            "assumption": "Admissible `stackApart`: stack region apart from code and from contract readable and writable bytes",
+            "established_by": "caller"
+          },
+          {
+            "assumption": "Admissible `dataApart`: contract writable bytes apart from code (readable bytes may lie in the text, such as the zero hash table; reads of code bytes are left out of the run's reads)",
+            "established_by": "caller"
+          },
+          {
+            "assumption": "Admissible `codePerm, stackPerm, readPerm, writePerm`: authority grants: code readable and executable, stack readable and writable, readable bytes readable, writable bytes readable and writable",
+            "established_by": "trusted external environment (OS mappings) and caller"
+          },
+          {
+            "assumption": "Admissible `e.bound = spec.stackBound .x86_64 m a`: the stack region has the contract's stack bound",
+            "established_by": "caller"
+          }
+        ]
+      },
+      "arm64": {
+        "label": "ARM64",
+        "profile": "AAPCS64 2026Q3, Armv8.0-A, no X18, X29 frame chain",
+        "targets": [
+          "linux-arm64",
+          "windows-arm64",
+          "macos-arm64"
+        ],
+        "model": "docs/models/arm64.md",
+        "machine": "Ssz.ARM64.Contract.machine (lean/Proofs/SszProofs/ARM64/Contract.lean)",
+        "audit_module": "CheckARM64",
+        "external_callees": {
+          "crypto_sha256": {
+            "theorems": [
+              "Crypto.ARM64.sha256.equal",
+              "Crypto.ARM64.Imported.sha256_callable"
+            ],
+            "modules": [
+              "Proofs.ARM64.NativeEqual",
+              "Proofs.ARM64.ImportedVerifiedCall"
+            ],
+            "object_check": "check_arm64_ssz_artifacts.py: sha256.o text equals Crypto.ARM64.imageWords"
+          }
+        },
+        "assumptions": [
+          {
+            "assumption": "Imported ISA model matches Armv8.0-A hardware",
+            "established_by": "trusted model"
+          },
+          {
+            "assumption": "Built objects equal the Lean image on Linux, Windows and macOS",
+            "established_by": "tests/runner/check_arm64_ssz_artifacts.py"
+          },
+          {
+            "assumption": "Each relocated BL reaches crypto_sha256 (CallReach)",
+            "established_by": "linker; checked in each linked runner by the artifact check"
+          },
+          {
+            "assumption": "Both images loaded read and execute at their linked addresses (Linked)",
+            "established_by": "loader and caller"
+          },
+          {
+            "assumption": "crypto_sha256 guarantees",
+            "established_by": "checked theorem Crypto.ARM64.sha256.equal (asm-crypto c277755)"
+          },
+          {
+            "assumption": "Admissible `linked`: both images loaded read-execute at base and sha; every relocated BL reaches crypto_sha256",
+            "established_by": "loader and linker; artifact check confirms CallReach in each linked runner"
+          },
+          {
+            "assumption": "Admissible `placed`: both images below 2^64 and apart",
+            "established_by": "loader"
+          },
+          {
+            "assumption": "Admissible `running`: the machine runs",
+            "established_by": "caller"
+          },
+          {
+            "assumption": "Admissible `pc`: PC at the function's text offset",
+            "established_by": "caller (BL to the symbol)"
+          },
+          {
+            "assumption": "Admissible `memory`: the machine bytes are the contract memory",
+            "established_by": "definition of the contract view"
+          },
+          {
+            "assumption": "Admissible `argRegs, argFit`: arguments in X0 to X7, below 2^64",
+            "established_by": "caller (AAPCS64)"
+          },
+          {
+            "assumption": "Admissible `spAligned`: SP 16-byte aligned",
+            "established_by": "caller (AAPCS64)"
+          },
+          {
+            "assumption": "Admissible `stackBytes, stackRoom`: the caller grants stackBound bytes below SP without wrap",
+            "established_by": "caller and platform stack"
+          },
+          {
+            "assumption": "Admissible `return address`: none required; the call ends by call depth and Returned states that the PC is the entry X30",
+            "established_by": "not assumed"
+          },
+          {
+            "assumption": "Admissible `stackApart, dataApart`: the stack apart from the images and the contract bytes; the writable contract bytes apart from the images (readable bytes may lie in the text, such as the zero hash table; loads from image bytes drop out of Run.reads)",
+            "established_by": "caller"
+          },
+          {
+            "assumption": "Admissible `stackPerm, readPerm, writePerm`: read and write permissions on the stack grant and the contract's readable and writable bytes",
+            "established_by": "caller and platform mapping"
+          },
+          {
+            "assumption": "Admissible `X29 chain`: none required; ENTER saves X29 and LEAVE restores it",
+            "established_by": "not assumed"
+          }
+        ]
+      },
+      "riscv64": {
+        "label": "RISC-V",
+        "profile": "RV64GC, RISC-V ELF psABI 1.0 LP64D (riscv-elf-psabi-doc@74936a9), Linux only",
+        "targets": [
+          "linux-riscv64"
+        ],
+        "model": "docs/models/riscv64.md",
+        "machine": "Ssz.RISCV64.MachineL.machine (lean/Proofs/SszProofs/RISCV64/MachineL.lean)",
+        "audit_module": "CheckRISCV64",
+        "external_callees": {
+          "crypto_sha256": {
+            "theorems": [
+              "Crypto.RISCV64.modeled_baseline",
+              "Crypto.RISCV64.caller_result",
+              "Crypto.RISCV64.SailPort.sha256_sail_call"
+            ],
+            "modules": [
+              "Proofs.RISCV64.ModeledBaseline",
+              "Proofs.RISCV64.CallResults",
+              "Proofs.RISCV64.SailCall"
+            ],
+            "object_check": "check_riscv64_ssz_artifacts.py: the linked crypto_sha256 bytes equal Crypto.RISCV64.image"
+          }
+        },
+        "assumptions": [
+          {
+            "assumption": "Sail RV64 semantics match the hardware for the used scalar instructions",
+            "established_by": "trusted (pinned model)"
+          },
+          {
+            "assumption": "The Sail board profile: machine mode, compressed instructions, bare translation, PMP off (ScalarBoard)",
+            "established_by": "trusted correspondence to a Linux process, as in asm-crypto"
+          },
+          {
+            "assumption": "The loader places the image of Image.routines and crypto_sha256 at the recorded offsets from base (Ssz.RISCV64.Loaded)",
+            "established_by": "caller premise; the artifact check binds the bytes to the built runner, bench and a fresh link"
+          },
+          {
+            "assumption": "Caller entry state: LP64D registers, 16-byte aligned sp with the stack bound available, argument buffers valid and apart from stack, written buffers apart from image (read buffers may lie in the image)",
+            "established_by": "caller premise (contract entry plus ABI entry)"
+          },
+          {
+            "assumption": "Python ELF reading, listing and relocation walk",
+            "established_by": "trusted tool; every listed instruction is rechecked by a Sail decode certificate"
+          },
+          {
+            "assumption": "Placed: image loaded and executable at base, base 16-byte aligned, image and every mapped byte inside the RAM window [0x80000000, 0x100000000)",
+            "established_by": "caller/loader premise"
+          },
+          {
+            "assumption": "Admissible `board`: Sail machine on the scalar board profile",
+            "established_by": "trusted platform/loader (Linux process correspondence)"
+          },
+          {
+            "assumption": "Admissible `view`: symbolic view describes the Sail registers and RAM",
+            "established_by": "definition of the entry (caller constructs both)"
+          },
+          {
+            "assumption": "Admissible `placed`: image loaded, executable, in the RAM window; every mapped byte in RAM",
+            "established_by": "loader; bytes bound to build by check_riscv64_ssz_artifacts.py"
+          },
+          {
+            "assumption": "Admissible `imageRead`: image readable",
+            "established_by": "loader (R-X segment)"
+          },
+          {
+            "assumption": "Admissible `memory`: memory bytes equal the contract memory",
+            "established_by": "definition of the entry"
+          },
+          {
+            "assumption": "Admissible `pc`: pc at the function",
+            "established_by": "caller (call instruction)"
+          },
+          {
+            "assumption": "Admissible `argRegs, argFit`: arguments in a0..",
+            "established_by": "caller (LP64D)"
+          },
+          {
+            "assumption": "Admissible `spAligned`: sp 16-byte aligned",
+            "established_by": "caller (LP64D)"
+          },
+          {
+            "assumption": "Admissible `stackRAM`: bound bytes below sp inside RAM",
+            "established_by": "caller/shell stack allocation"
+          },
+          {
+            "assumption": "Admissible `raEven`: return address even; it may point anywhere, also into the image (a local jal), since the call ends at its depth-0 return",
+            "established_by": "caller (LP64D; jal ra gives an even address)"
+          },
+          {
+            "assumption": "Admissible `stackApart, dataApart`: stack apart from image and contract bytes; writable contract bytes apart from image (readable bytes may lie in the image, as the zero hash table Image.zeroTable does; Machine.dataBytes drops image bytes from reads and writes)",
+            "established_by": "caller memory preparation"
+          },
+          {
+            "assumption": "Admissible `stackPerm, readPerm, writePerm`: authority on stack, readable and writable bytes",
+            "established_by": "caller/OS mapping"
+          }
+        ]
+      }
+    },
+    "functions": {
+      "ssz_encode_value": {
+        "contract": "Ssz.Contract.EncodeValue",
+        "riscv64": {
+          "theorem": "Ssz.RISCV64.ssz_encode_value.equal",
+          "step_bound": "Ssz.RISCV64.ssz_encode_value.stepBound",
+          "machine": "Ssz.RISCV64.ssz_encode_value.machine",
+          "public_trace": "Ssz.RISCV64.ssz_encode_value.public_trace",
+          "modules": [
+            "SszProofs.RISCV64.ssz_encode_value.Main"
+          ]
+        }
+      },
+      "ssz_serialize": {
+        "contract": "Ssz.Contract.Serialize"
+      },
+      "ssz_serialize_size": {
+        "contract": "Ssz.Contract.SerializeSize"
+      },
+      "ssz_decode_value": {
+        "contract": "Ssz.Contract.DecodeValue"
+      },
+      "ssz_deserialize": {
+        "contract": "Ssz.Contract.Deserialize"
+      },
+      "ssz_deserialize_size": {
+        "contract": "Ssz.Contract.DeserializeSize"
+      },
+      "ssz_hash_pair": {
+        "contract": "Ssz.Contract.HashPair",
+        "x86_64": {
+          "theorem": "Ssz.X86_64.ssz_hash_pair.equal",
+          "step_bound": "Ssz.X86_64.ssz_hash_pair.stepBound",
+          "machine": "Ssz.X86_64.Machine.machine Ssz.X86_64.hash_pair (fun (a : Ssz.Contract.HashPair.Args) => [a.ctx, a.left, a.right, a.out]) (Ssz.Contract.HashPair.spec.stackBound .x86_64) Ssz.Contract.HashPair.spec.readable Ssz.Contract.HashPair.spec.writable",
+          "public_trace": "Ssz.X86_64.ssz_hash_pair.publicTrace",
+          "modules": [
+            "SszProofs.X86_64.ssz_hash_pair.Equal",
+            "SszProofs.X86_64.ssz_hash_pair.Witness"
+          ],
+          "non_vacuity": "Ssz.X86_64.ssz_hash_pair.Witness.nonvacuous"
+        },
+        "arm64": {
+          "theorem": "Ssz.ARM64.ssz_hash_pair.equal",
+          "step_bound": "Ssz.ARM64.ssz_hash_pair.stepBound",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.HashPair.spec 4704 (fun (a : Ssz.Contract.HashPair.Args) => [a.ctx, a.left, a.right, a.out])",
+          "public_trace": "Ssz.ARM64.ssz_hash_pair.public_trace",
+          "modules": [
+            "SszProofs.ARM64.ssz_hash_pair.Equal",
+            "SszProofs.ARM64.ssz_hash_pair.Public",
+            "SszProofs.ARM64.ssz_hash_pair.Example"
+          ],
+          "facts": [
+            "(Ssz.ARM64.findFunction? \"ssz_hash_pair\").map (·.offset) = some 4704"
+          ],
+          "non_vacuity": "Ssz.ARM64.ssz_hash_pair.Example.nonvacuous"
+        },
+        "riscv64": {
+          "theorem": "Ssz.RISCV64.ssz_hash_pair.equal",
+          "step_bound": "Ssz.RISCV64.ssz_hash_pair.stepBound",
+          "machine": "Ssz.RISCV64.MachineL.machine Ssz.RISCV64.Image.ssz_hash_pair (fun (a : Ssz.Contract.HashPair.Args) => [a.ctx, a.left, a.right, a.out]) 576 Ssz.Contract.HashPair.spec.readable Ssz.Contract.HashPair.spec.writable",
+          "public_trace": "Ssz.RISCV64.ssz_hash_pair.public_trace",
+          "modules": [
+            "SszProofs.RISCV64.ssz_hash_pair.Main",
+            "SszProofs.RISCV64.ssz_hash_pair.Example"
+          ],
+          "non_vacuity": "Ssz.RISCV64.ssz_hash_pair.Example.nonvacuous"
+        }
+      },
+      "ssz_value_level": {
+        "contract": "Ssz.Contract.ValueLevel",
+        "x86_64": {
+          "theorem": "Ssz.X86_64.ssz_value_level.equal",
+          "step_bound": "Ssz.X86_64.ssz_value_level.stepBound",
+          "machine": "Ssz.X86_64.Machine.machine Ssz.X86_64.value_level (fun (a : Ssz.Contract.ValueLevel.Args) => [a.ctx, a.node, a.slot, a.level]) (Ssz.Contract.ValueLevel.spec.stackBound .x86_64) Ssz.Contract.ValueLevel.spec.readable Ssz.Contract.ValueLevel.spec.writable",
+          "public_trace": "Ssz.X86_64.ssz_value_level.publicTrace",
+          "modules": [
+            "SszProofs.X86_64.ssz_value_level.NoWrap",
+            "SszProofs.X86_64.ssz_value_level.Public",
+            "SszProofs.X86_64.ssz_value_level.Witness"
+          ],
+          "non_vacuity": "Ssz.X86_64.ssz_value_level.Witness.nonvacuous"
+        },
+        "arm64": {
+          "theorem": "Ssz.ARM64.ssz_value_level.equal",
+          "step_bound": "Ssz.ARM64.ssz_value_level.stepBound",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.ValueLevel.spec 4832 (fun (a : Ssz.Contract.ValueLevel.Args) => [a.ctx, a.node, a.slot, a.level])",
+          "public_trace": "Ssz.ARM64.ssz_value_level.public_trace",
+          "modules": [
+            "SszProofs.ARM64.ssz_value_level.Equal",
+            "SszProofs.ARM64.ssz_value_level.Public",
+            "SszProofs.ARM64.ssz_value_level.Example"
+          ],
+          "facts": [
+            "(Ssz.ARM64.findFunction? \"ssz_value_level\").map (·.offset) = some 4832"
+          ],
+          "non_vacuity": "Ssz.ARM64.ssz_value_level.Example.nonvacuous"
+        },
+        "riscv64": {
+          "theorem": "Ssz.RISCV64.ssz_value_level.equal",
+          "step_bound": "Ssz.RISCV64.ssz_value_level.stepBound",
+          "machine": "Ssz.RISCV64.MachineL.machine Ssz.RISCV64.Image.ssz_value_level (fun (a : Ssz.Contract.ValueLevel.Args) => [a.ctx, a.node, a.slot, a.level]) 0 Ssz.Contract.ValueLevel.spec.readable Ssz.Contract.ValueLevel.spec.writable",
+          "public_trace": "Ssz.RISCV64.ssz_value_level.public_trace",
+          "modules": [
+            "SszProofs.RISCV64.ssz_value_level.Main",
+            "SszProofs.RISCV64.ssz_value_level.Example"
+          ],
+          "non_vacuity": "Ssz.RISCV64.ssz_value_level.Example.nonvacuous"
+        }
+      },
+      "ssz_child_level": {
+        "contract": "Ssz.Contract.ChildLevel",
+        "x86_64": {
+          "theorem": "Ssz.X86_64.ssz_child_level.equal",
+          "step_bound": "Ssz.X86_64.ssz_child_level.stepBound",
+          "machine": "Ssz.X86_64.Machine.machine Ssz.X86_64.child_level (fun (a : Ssz.Contract.ChildLevel.Args) => [a.ctx, a.level, a.index, a.child]) (Ssz.Contract.ChildLevel.spec.stackBound .x86_64) Ssz.Contract.ChildLevel.spec.readable Ssz.Contract.ChildLevel.spec.writable",
+          "public_trace": "Ssz.X86_64.ssz_child_level.publicTrace",
+          "modules": [
+            "SszProofs.X86_64.ssz_child_level.Equal",
+            "SszProofs.X86_64.ssz_child_level.Public",
+            "SszProofs.X86_64.ssz_child_level.Witness"
+          ],
+          "non_vacuity": "Ssz.X86_64.ssz_child_level.Witness.nonvacuous"
+        },
+        "arm64": {
+          "theorem": "Ssz.ARM64.ssz_child_level.equal",
+          "step_bound": "Ssz.ARM64.ssz_child_level.stepBound",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.ChildLevel.spec 5248 (fun (a : Ssz.Contract.ChildLevel.Args) => [a.ctx, a.level, a.index, a.child])",
+          "public_trace": "Ssz.ARM64.ssz_child_level.public_trace",
+          "modules": [
+            "SszProofs.ARM64.ssz_child_level.Equal",
+            "SszProofs.ARM64.ssz_child_level.Public",
+            "SszProofs.ARM64.ssz_child_level.Example"
+          ],
+          "facts": [
+            "(Ssz.ARM64.findFunction? \"ssz_child_level\").map (·.offset) = some 5248"
+          ],
+          "non_vacuity": "Ssz.ARM64.ssz_child_level.Example.nonvacuous"
+        },
+        "riscv64": {
+          "theorem": "Ssz.RISCV64.ssz_child_level.equal",
+          "step_bound": "Ssz.RISCV64.ssz_child_level.stepBound",
+          "machine": "Ssz.RISCV64.MachineL.machine Ssz.RISCV64.Image.ssz_child_level (fun (a : Ssz.Contract.ChildLevel.Args) => [a.ctx, a.level, a.index, a.child]) 128 Ssz.Contract.ChildLevel.spec.readable Ssz.Contract.ChildLevel.spec.writable",
+          "public_trace": "Ssz.RISCV64.ssz_child_level.public_trace",
+          "modules": [
+            "SszProofs.RISCV64.ssz_child_level.Main",
+            "SszProofs.RISCV64.ssz_child_level.Example"
+          ],
+          "non_vacuity": "Ssz.RISCV64.ssz_child_level.Example.nonvacuous"
+        }
+      },
+      "ssz_level_leaf": {
+        "contract": "Ssz.Contract.LevelLeaf",
+        "x86_64": {
+          "theorem": "Ssz.X86_64.ssz_level_leaf.equal",
+          "step_bound": "Ssz.X86_64.MerkleRec.sbL",
+          "machine": "Ssz.X86_64.MerkleRec.Leaf.machineAt (Ssz.Contract.LevelLeaf.spec.stackBound .x86_64)",
+          "public_trace": "Ssz.X86_64.ssz_level_leaf.publicTrace",
+          "modules": [
+            "SszProofs.X86_64.MerkleRec",
+            "SszProofs.X86_64.MerkleRecPubMain",
+            "SszProofs.X86_64.ssz_level_leaf.Witness"
+          ],
+          "non_vacuity": "Ssz.X86_64.ssz_level_leaf.Witness.nonvacuous"
+        },
+        "arm64": {
+          "theorem": "Ssz.ARM64.ssz_level_leaf.equal",
+          "step_bound": "Ssz.ARM64.MerkleRec.stLeaf",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.LevelLeaf.spec 5536 Ssz.ARM64.MerkleRec.leafArgs",
+          "public_trace": "Ssz.ARM64.ssz_level_leaf.publicTrace",
+          "modules": [
+            "SszProofs.ARM64.MerkleRecMain",
+            "SszProofs.ARM64.MerkleRecPubMain",
+            "SszProofs.ARM64.ssz_level_leaf.Witness"
+          ],
+          "facts": [
+            "(Ssz.ARM64.findFunction? \"ssz_level_leaf\").map (·.offset) = some 5536"
+          ],
+          "non_vacuity": "Ssz.ARM64.ssz_level_leaf.Witness.nonvacuous"
+        },
+        "riscv64": {
+          "theorem": "Ssz.RISCV64.ssz_level_leaf.equal",
+          "step_bound": "Ssz.RISCV64.MerkleRec.sbLeaf",
+          "machine": "Ssz.RISCV64.MerkleRec.Leaf.machine (Ssz.Contract.L0.recursiveStack .riscv64)",
+          "public_trace": "Ssz.RISCV64.ssz_level_leaf.publicTrace",
+          "modules": [
+            "SszProofs.RISCV64.ssz_subtree_root.Main",
+            "SszProofs.RISCV64.MerkleRecPubMain",
+            "SszProofs.RISCV64.ssz_level_leaf.Witness"
+          ],
+          "non_vacuity": "Ssz.RISCV64.ssz_level_leaf.Witness.nonvacuous"
+        }
+      },
+      "ssz_level_root": {
+        "contract": "Ssz.Contract.LevelRoot",
+        "x86_64": {
+          "theorem": "Ssz.X86_64.ssz_level_root.equal",
+          "step_bound": "Ssz.X86_64.MerkleRec.sbR",
+          "machine": "Ssz.X86_64.MerkleRec.Root.machineAt (Ssz.Contract.LevelRoot.spec.stackBound .x86_64)",
+          "public_trace": "Ssz.X86_64.ssz_level_root.publicTrace",
+          "modules": [
+            "SszProofs.X86_64.MerkleRec",
+            "SszProofs.X86_64.MerkleRecPubMain",
+            "SszProofs.X86_64.ssz_level_root.Witness"
+          ],
+          "non_vacuity": "Ssz.X86_64.ssz_level_root.Witness.nonvacuous"
+        },
+        "arm64": {
+          "theorem": "Ssz.ARM64.ssz_level_root.equal",
+          "step_bound": "Ssz.ARM64.MerkleRec.stRoot",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.LevelRoot.spec 5760 Ssz.ARM64.MerkleRec.rootArgs",
+          "public_trace": "Ssz.ARM64.ssz_level_root.publicTrace",
+          "modules": [
+            "SszProofs.ARM64.MerkleRecMain",
+            "SszProofs.ARM64.MerkleRecPubMain",
+            "SszProofs.ARM64.ssz_level_root.Witness"
+          ],
+          "facts": [
+            "(Ssz.ARM64.findFunction? \"ssz_level_root\").map (·.offset) = some 5760"
+          ],
+          "non_vacuity": "Ssz.ARM64.ssz_level_root.Witness.nonvacuous"
+        },
+        "riscv64": {
+          "theorem": "Ssz.RISCV64.ssz_level_root.equal",
+          "step_bound": "Ssz.RISCV64.MerkleRec.sbRoot",
+          "machine": "Ssz.RISCV64.MerkleRec.Root.machine (Ssz.Contract.L0.recursiveStack .riscv64)",
+          "public_trace": "Ssz.RISCV64.ssz_level_root.publicTrace",
+          "modules": [
+            "SszProofs.RISCV64.ssz_subtree_root.Main",
+            "SszProofs.RISCV64.MerkleRecPubMain",
+            "SszProofs.RISCV64.ssz_level_root.Witness"
+          ],
+          "non_vacuity": "Ssz.RISCV64.ssz_level_root.Witness.nonvacuous"
+        }
+      },
+      "ssz_subtree_root": {
+        "contract": "Ssz.Contract.SubtreeRoot",
+        "x86_64": {
+          "theorem": "Ssz.X86_64.ssz_subtree_root.equal",
+          "step_bound": "Ssz.X86_64.MerkleRec.sbS",
+          "machine": "Ssz.X86_64.MerkleRec.Sub.machineAt (Ssz.Contract.SubtreeRoot.spec.stackBound .x86_64)",
+          "public_trace": "Ssz.X86_64.ssz_subtree_root.publicTrace",
+          "modules": [
+            "SszProofs.X86_64.MerkleRec",
+            "SszProofs.X86_64.MerkleRecPubMain",
+            "SszProofs.X86_64.ssz_subtree_root.Witness"
+          ],
+          "non_vacuity": "Ssz.X86_64.ssz_subtree_root.Witness.nonvacuous"
+        },
+        "arm64": {
+          "theorem": "Ssz.ARM64.ssz_subtree_root.equal",
+          "step_bound": "Ssz.ARM64.MerkleRec.stSub",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.SubtreeRoot.spec 5920 Ssz.ARM64.MerkleRec.subArgs",
+          "public_trace": "Ssz.ARM64.ssz_subtree_root.publicTrace",
+          "modules": [
+            "SszProofs.ARM64.MerkleRecMain",
+            "SszProofs.ARM64.MerkleRecPubMain",
+            "SszProofs.ARM64.ssz_subtree_root.Witness"
+          ],
+          "facts": [
+            "(Ssz.ARM64.findFunction? \"ssz_subtree_root\").map (·.offset) = some 5920"
+          ],
+          "non_vacuity": "Ssz.ARM64.ssz_subtree_root.Witness.nonvacuous"
+        },
+        "riscv64": {
+          "theorem": "Ssz.RISCV64.ssz_subtree_root.equal",
+          "step_bound": "Ssz.RISCV64.MerkleRec.sbSub",
+          "machine": "Ssz.RISCV64.MerkleRec.Sub.machine (Ssz.Contract.L0.recursiveStack .riscv64)",
+          "public_trace": "Ssz.RISCV64.ssz_subtree_root.publicTrace",
+          "modules": [
+            "SszProofs.RISCV64.ssz_subtree_root.Main",
+            "SszProofs.RISCV64.MerkleRecPubMain",
+            "SszProofs.RISCV64.ssz_subtree_root.Witness"
+          ],
+          "non_vacuity": "Ssz.RISCV64.ssz_subtree_root.Witness.nonvacuous"
+        }
+      },
+      "ssz_hash_tree_root": {
+        "contract": "Ssz.Contract.HashTreeRoot",
+        "x86_64": {
+          "theorem": "Ssz.X86_64.ssz_hash_tree_root.equal",
+          "step_bound": "Ssz.X86_64.ssz_hash_tree_root.stepBound",
+          "machine": "Ssz.X86_64.ssz_hash_tree_root.alignedMachine",
+          "public_trace": "Ssz.X86_64.ssz_hash_tree_root.publicTrace",
+          "modules": [
+            "SszProofs.X86_64.ssz_hash_tree_root.Equal",
+            "SszProofs.X86_64.ssz_hash_tree_root.Pub",
+            "SszProofs.X86_64.ssz_hash_tree_root.Witness"
+          ],
+          "non_vacuity": "Ssz.X86_64.ssz_hash_tree_root.Witness.nonvacuous"
+        }
+      },
+      "ssz_get_generalized_index": {
+        "contract": "Ssz.Contract.GetGeneralizedIndex",
+        "x86_64": {
+          "theorem": "Ssz.X86_64.ssz_get_generalized_index.equal",
+          "step_bound": "Ssz.X86_64.ssz_get_generalized_index.stepBound",
+          "machine": "Ssz.X86_64.Machine.machine Ssz.X86_64.get_generalized_index (fun (a : Ssz.Contract.GetGeneralizedIndex.Args) => [a.type, a.path, a.gindex]) (Ssz.Contract.GetGeneralizedIndex.spec.stackBound .x86_64) Ssz.Contract.GetGeneralizedIndex.spec.readable Ssz.Contract.GetGeneralizedIndex.spec.writable",
+          "public_trace": "Ssz.X86_64.ssz_get_generalized_index.publicTrace",
+          "modules": [
+            "SszProofs.X86_64.ssz_get_generalized_index.Equal",
+            "SszProofs.X86_64.ssz_get_generalized_index.Public",
+            "SszProofs.X86_64.ssz_get_generalized_index.Witness"
+          ],
+          "non_vacuity": "Ssz.X86_64.ssz_get_generalized_index.Witness.nonvacuous"
+        },
+        "arm64": {
+          "theorem": "Ssz.ARM64.ssz_get_generalized_index.equal",
+          "step_bound": "Ssz.ARM64.ssz_get_generalized_index.stepBound",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.GetGeneralizedIndex.spec 6704 (fun (a : Ssz.Contract.GetGeneralizedIndex.Args) => [a.type, a.path, a.gindex])",
+          "public_trace": "Ssz.ARM64.ssz_get_generalized_index.public_trace",
+          "modules": [
+            "SszProofs.ARM64.ssz_get_generalized_index.Equal",
+            "SszProofs.ARM64.ssz_get_generalized_index.Public",
+            "SszProofs.ARM64.ssz_get_generalized_index.Example"
+          ],
+          "facts": [
+            "(Ssz.ARM64.findFunction? \"ssz_get_generalized_index\").map (·.offset) = some 6704"
+          ],
+          "non_vacuity": "Ssz.ARM64.ssz_get_generalized_index.Example.nonvacuous"
+        },
+        "riscv64": {
+          "theorem": "Ssz.RISCV64.ssz_get_generalized_index.equal",
+          "step_bound": "Ssz.RISCV64.ssz_get_generalized_index.stepBound",
+          "machine": "Ssz.RISCV64.MachineL.machine Ssz.RISCV64.Image.ssz_get_generalized_index (fun (a : Ssz.Contract.GetGeneralizedIndex.Args) => [a.type, a.path, a.gindex]) 96 Ssz.Contract.GetGeneralizedIndex.spec.readable Ssz.Contract.GetGeneralizedIndex.spec.writable",
+          "public_trace": "Ssz.RISCV64.ssz_get_generalized_index.public_trace",
+          "modules": [
+            "SszProofs.RISCV64.ssz_get_generalized_index.Equal",
+            "SszProofs.RISCV64.ssz_get_generalized_index.Main",
+            "SszProofs.RISCV64.ssz_get_generalized_index.Example"
+          ],
+          "non_vacuity": "Ssz.RISCV64.ssz_get_generalized_index.Example.nonvacuous"
+        }
+      },
+      "ssz_build_proof": {
+        "contract": "Ssz.Contract.BuildProof"
+      },
+      "ssz_verify_merkle_proof": {
+        "contract": "Ssz.Contract.VerifyMerkleProof",
+        "x86_64": {
+          "theorem": "Ssz.X86_64.ssz_verify_merkle_proof.equal",
+          "step_bound": "Ssz.X86_64.ssz_verify_merkle_proof.stepBound",
+          "machine": "Ssz.X86_64.Machine.machine Ssz.X86_64.verify_merkle_proof (fun (a : Ssz.Contract.VerifyMerkleProof.Args) => [a.leaf, a.branch, a.gindex, a.root, a.valid]) (Ssz.Contract.VerifyMerkleProof.spec.stackBound .x86_64) Ssz.Contract.VerifyMerkleProof.spec.readable Ssz.Contract.VerifyMerkleProof.spec.writable",
+          "public_trace": "Ssz.X86_64.ssz_verify_merkle_proof.publicTrace",
+          "modules": [
+            "SszProofs.X86_64.ssz_verify_merkle_proof.Equal",
+            "SszProofs.X86_64.ssz_verify_merkle_proof.Witness"
+          ],
+          "non_vacuity": "Ssz.X86_64.ssz_verify_merkle_proof.Witness.nonvacuous"
+        },
+        "arm64": {
+          "theorem": "Ssz.ARM64.ssz_verify_merkle_proof.equal",
+          "step_bound": "Ssz.ARM64.ssz_verify_merkle_proof.stepBound",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.VerifyMerkleProof.spec 7968 (fun (a : Ssz.Contract.VerifyMerkleProof.Args) => [a.leaf, a.branch, a.gindex, a.root, a.valid])",
+          "public_trace": "Ssz.ARM64.ssz_verify_merkle_proof.public_trace",
+          "modules": [
+            "SszProofs.ARM64.ssz_verify_merkle_proof.Equal",
+            "SszProofs.ARM64.ssz_verify_merkle_proof.Public",
+            "SszProofs.ARM64.ssz_verify_merkle_proof.Example"
+          ],
+          "facts": [
+            "(Ssz.ARM64.findFunction? \"ssz_verify_merkle_proof\").map (·.offset) = some 7968"
+          ],
+          "non_vacuity": "Ssz.ARM64.ssz_verify_merkle_proof.Example.nonvacuous"
+        },
+        "riscv64": {
+          "theorem": "Ssz.RISCV64.ssz_verify_merkle_proof.equal",
+          "step_bound": "Ssz.RISCV64.ssz_verify_merkle_proof.stepBound",
+          "machine": "Ssz.RISCV64.MachineL.machine Ssz.RISCV64.Image.ssz_verify_merkle_proof (fun (a : Ssz.Contract.VerifyMerkleProof.Args) => [a.leaf, a.branch, a.gindex, a.root, a.valid]) 704 Ssz.Contract.VerifyMerkleProof.spec.readable Ssz.Contract.VerifyMerkleProof.spec.writable",
+          "public_trace": "Ssz.RISCV64.ssz_verify_merkle_proof.public_trace",
+          "modules": [
+            "SszProofs.RISCV64.ssz_verify_merkle_proof.Main"
+          ]
+        }
+      }
+    }
+  }
+}

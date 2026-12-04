@@ -1,0 +1,119 @@
+import SszProofs.X86_64.ssz_encode_value.CallRun2
+import SszProofs.X86_64.ssz_child_level.Final
+
+/-! Label 90 (offset 0x36e): `xor %eax, %eax` and LEAVE, up to the `ret` at offset 894. -/
+namespace Ssz.X86_64.ssz_encode_value
+open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.EncodeValue Ssz.Contract.L0 Ssz.Reference
+open Crypto.ARM64.Imported (DataAccess)
+
+theorem l_leave : listed ev 880 (leaveCode 0x58 4) = true := by decide +kernel
+
+namespace Setup
+variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
+include h
+
+theorem slot_addr' (c : Nat) (hc : c ≤ 48) : SP e + 0x58 + BitVec.ofNat 64 c = nv (R e - 48 + c) := by
+  have r := h.rR
+  unfold SP
+  rw [show (0x58 : Val) = BitVec.ofNat 64 88 from rfl, ← BitVec.ofNat_add, ← BitVec.ofNat_add]
+  exact congrArg (BitVec.ofNat 64) (by omega)
+
+/-- The status and LEAVE: from label 90 to the `ret`. -/
+theorem post {f : Cpu} (hb : Base e m a f) (pc : f.rip = pcAt e.link 878) :
+    ∃ tr W, Piece e m a f W tr 8 ∧ W.ms = none ∧ W.rip = pcAt e.link 894 ∧
+      W.regs.get .rsp = e.cpu.regs.get .rsp ∧ (∀ g ∈ calleeSaved, W.regs.get g = e.cpu.regs.get g) ∧
+      W.regs.get .rax = 0 ∧ W.mem = f.mem ∧ W.flags.df = false := by
+  have r := h.rR
+  have hR : R e = (e.cpu.regs.get .rsp).toNat := rfl
+  have dsp := h.depth_sp
+  have p1 := one_piece (m := m) (a := a) 878 i878 i878_l f pc hb.live (h.text_of hb.mem) rfl rfl
+    (by simp [accessOf_binRegReg, safeAcc_nil]) (by rw [hb.rsp]; exact dsp)
+  have st := Ssz.X86_64.zeroD_step f hb.live .rax 2
+  set Z := X86.step i878 f with hZ
+  have lZ : Z.ms = none := by rw [st]; exact hb.live
+  have pZ : Z.rip = pcAt e.link 880 := by rw [st]; show f.rip + _ = _; rw [pc, pc_next]
+  have rZ : Z.regs.get .rsp = SP e := by rw [st]; show (f.regs.set .rax 0).get .rsp = _; simp [hb.rsp]
+  have aZ : Z.regs.get .rax = 0 := by rw [st]; show (f.regs.set .rax 0).get .rax = _; simp
+  have mZ : Z.mem = f.mem := by rw [st]
+  have dZ : Z.flags.df = false := by rw [st]; simp [Ssz.X86_64.df_logic, hb.df]
+  obtain ⟨lw, pw, rw', w15, w14, w13, w12, wbp, wbx, gw, mw⟩ := leave_final Z lZ 0x58 4
+  have sl (k : Nat) (hk : k ≤ 5) : slot Z 0x58 k = (M1 e).readSize .q (nv (R e - 48 + 8 * k)) := by
+    unfold slot
+    rw [rZ, h.slot_addr' (8 * k) (by omega), mZ]
+    apply load_congr
+    intro j hj
+    rw [nv_add, nv_toNat (show j < 2 ^ 64 by omega)]
+    exact hb.mem.saved _ (by rw [nv_toNat (by omega)]; omega) (by rw [nv_toNat (by omega)]; omega)
+  obtain ⟨s15, s14, s13, s12, sbp, sbx⟩ := ssz_hash_pair.pushMem_slot e.cpu.mem (e.cpu.regs.get .rsp) e.cpu
+    (by unfold R at r; omega)
+  have rsps := leave_rsp Z lZ 0x58 4
+  rw [rZ] at rsps
+  have st' (c : Nat) (hc : c ≤ 40) (j : Nat) (hj : j < 8) :
+      stack e (SP e + 0x58 + BitVec.ofNat 64 c + BitVec.ofNat 64 j) := by
+    rw [h.slot_addr' c (by omega), nv_add, nv_toNat (show j < 2 ^ 64 by omega),
+      show R e - 48 + c + j = R e - 136 + (88 + c + j) by omega]
+    exact h.frame_stack _ (by omega)
+  have safe : SafeAcc e m a (accessList (observe Z (leaveCode 0x58 4))) := by
+    rw [leave_access Z lZ, rZ]
+    intro acc hacc j hj
+    left
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hacc
+    rcases hacc with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only at hj ⊢
+    · have := st' 0 (by omega) j hj; simpa using this
+    · exact st' 8 (by omega) j hj
+    · exact st' 16 (by omega) j hj
+    · exact st' 24 (by omega) j hj
+    · exact st' 32 (by omega) j hj
+    · exact st' 40 (by omega) j hj
+  have dep : ∀ x ∈ observe Z (leaveCode 0x58 4), (e.cpu.regs.get .rsp + 8 - x.1.regs.get .rsp).toNat ≤ e.bound := by
+    intro x hx
+    have := List.mem_map_of_mem (f := fun x : Cpu × Instr => x.1.regs.get .rsp) hx
+    rw [rsps] at this
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at this
+    have d (c : Nat) (hc : c ≤ 48) : (e.cpu.regs.get .rsp + 8 - (SP e + 0x58 + BitVec.ofNat 64 c)).toNat ≤ e.bound := by
+      rw [h.slot_addr' c hc, show R e - 48 + c = R e - (48 - c) by omega]
+      exact h.depth_sub _ (by omega)
+    rcases this with c | c | c | c | c | c | c <;> rw [c]
+    · exact dsp
+    · have := d 0 (by omega); simpa using this
+    · exact d 8 (by omega)
+    · exact d 16 (by omega)
+    · exact d 24 (by omega)
+    · exact d 32 (by omega)
+    · exact d 40 (by omega)
+  obtain ⟨tr2, p2⟩ := block_piece 880 (leaveCode 0x58 4) l_leave Z pZ
+    (leave_straight Z lZ _ _ _ (by rw [mZ]; exact h.text_of hb.mem)) (leave_plain _ _) safe dep
+  have fl2 : (runBlock (leaveCode 0x58 4) Z).flags.df = false := by
+    simp only [runBlock, leaveCode, List.foldl]
+    simp only [pop_step, addRsp_step, lZ]
+    simp [Ssz.X86_64.df_add, dZ]
+  refine ⟨_, _, p1.append p2, lw, by rw [pw, pZ, pc_next], ?_, ?_, by rw [gw .rax (by simp), aZ], by rw [mw, mZ], fl2⟩
+  · rw [rw', rZ]; unfold SP
+    rw [show (0x58 : Val) = BitVec.ofNat 64 88 from rfl, ← BitVec.ofNat_add,
+      show (48 : Val) = BitVec.ofNat 64 48 from rfl, ← BitVec.ofNat_add, h.rspR]
+    exact congrArg (BitVec.ofNat 64) (by omega)
+  · intro g hg
+    simp only [calleeSaved, List.mem_cons, List.not_mem_nil, or_false] at hg
+    rcases hg with rfl | rfl | rfl | rfl | rfl | rfl
+    · rw [wbx, sl 5 (by omega), show R e - 48 + 8 * 5 = (e.cpu.regs.get .rsp).toNat - 8 by omega]; exact sbx
+    · rw [wbp, sl 4 (by omega), show R e - 48 + 8 * 4 = (e.cpu.regs.get .rsp).toNat - 16 by omega]; exact sbp
+    · rw [w12, sl 3 (by omega), show R e - 48 + 8 * 3 = (e.cpu.regs.get .rsp).toNat - 24 by omega]; exact s12
+    · rw [w13, sl 2 (by omega), show R e - 48 + 8 * 2 = (e.cpu.regs.get .rsp).toNat - 32 by omega]; exact s13
+    · rw [w14, sl 1 (by omega), show R e - 48 + 8 * 1 = (e.cpu.regs.get .rsp).toNat - 40 by omega]; exact s14
+    · rw [w15, sl 0 (by omega), show R e - 48 + 8 * 0 = (e.cpu.regs.get .rsp).toNat - 48 by omega]; exact s15
+
+/-- The return address in a memory with ENTER's bytes. -/
+theorem return_read {M : Mem} (ok : MemOK e m a M) :
+    M.readSize .q (e.cpu.regs.get .rsp) = e.cpu.mem.readSize .q (e.cpu.regs.get .rsp) := by
+  have r := h.rR
+  have hR : R e = (e.cpu.regs.get .rsp).toNat := rfl
+  rw [h.rspR]
+  apply load_congr
+  intro j hj
+  rw [nv_add, nv_toNat (show j < 2 ^ 64 by omega)]
+  rw [ok.saved _ (by rw [nv_toNat (by omega)]; omega) (by rw [nv_toNat (by omega)]; omega), M1,
+    pushMem_outside _ _ _ (by omega) _ (by rw [nv_toNat (by omega)]; omega)]
+
+end Setup
+
+end Ssz.X86_64.ssz_encode_value

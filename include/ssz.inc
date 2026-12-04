@@ -50,6 +50,9 @@
 .set SSZ_ROOT_HAS_NO_BRANCH, 29
 .set SSZ_BRANCH_LENGTH, 30
 
+/* Encode refusal of ssz_serialize and ssz_serialize_size: an offset in the encoding is 2^32 or more (v0.1.0 ValueFault RANGE). */
+.set SSZ_RANGE, 31
+
 /* ---------------------------------------------------------------- Type descriptor */
 
 /* Descriptor value: fixed fields. */

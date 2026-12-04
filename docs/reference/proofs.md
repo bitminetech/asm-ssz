@@ -22,6 +22,7 @@ Merkle proofs of tree nodes.
 - Section: `get_generalized_index` in `paths.py`, `gindex.py`, `build_proof` and `node_root` in `proofs.py`, and `verify_merkle_proof` and `calculate_merkle_root` in `verification.py`.
 - consensus-specs calls them `get_generalized_index`, `compute_merkle_proof` and `is_valid_merkle_branch`.
 - `is_valid_merkle_branch` takes a depth and an index in place of a generalized index. The generalized index is 2 to the power `depth`, plus `index`.
+- Data: every byte the functions read or write is public. No function handles secret data.
 
 ## Function `ssz_get_generalized_index`
 
@@ -78,6 +79,17 @@ ssz_get_generalized_index(type, path, gindex) -> status
 - Convention: the core ABI for each ISA (ARCHITECTURE.md section 6).
 - Argument order: `type`, `path`, `gindex`.
 
+### Reference
+
+- Adapter: [`Ssz.Reference.getGeneralizedIndex`](../../lean/Reference/SszReference/Reference/GetGeneralizedIndex.lean#L23).
+- EthLib: [`EthLib.Serialization.Ssz.getGeneralizedIndex`](https://github.com/ethereum/EthLib/blob/784bccaf1632af158cbe8fd7c056137cfd6c47b8/EthLib/Serialization/Ssz/Type/Paths.lean#L247).
+
+### Proofs
+
+- `equal` on x86-64: the x86-64 code meets [`Ssz.Contract.GetGeneralizedIndex.spec`](../../lean/Reference/SszReference/Contract/ssz_get_generalized_index.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/X86_64/ssz_get_generalized_index/Statement.lean](../../tests/runner/lean/Registered/X86_64/ssz_get_generalized_index/Statement.lean).
+- `equal` on ARM64: the ARM64 code meets [`Ssz.Contract.GetGeneralizedIndex.spec`](../../lean/Reference/SszReference/Contract/ssz_get_generalized_index.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/ARM64/ssz_get_generalized_index/Statement.lean](../../tests/runner/lean/Registered/ARM64/ssz_get_generalized_index/Statement.lean).
+- `equal` on RISC-V: the RISC-V code meets [`Ssz.Contract.GetGeneralizedIndex.spec`](../../lean/Reference/SszReference/Contract/ssz_get_generalized_index.lean) and keeps its trace public, on Linux. Statement: [Registered/RISCV64/ssz_get_generalized_index/Statement.lean](../../tests/runner/lean/Registered/RISCV64/ssz_get_generalized_index/Statement.lean).
+
 ## Function `ssz_build_proof`
 
 Builds the Merkle branch for one tree node of a value.
@@ -115,6 +127,7 @@ ssz_build_proof(type, value, gindex, scratch, branch) -> status
 - Pass a `GeneralizedIndex` in `gindex`. Its index can be anything.
 - Set the `size` field of `branch` and of `scratch` to their buffer sizes.
 - Keep `branch` and `scratch` apart from each other and from the inputs.
+- Give a `scratch` that ends below address 2^64.
 
 ### Function does
 
@@ -144,6 +157,11 @@ ssz_build_proof(type, value, gindex, scratch, branch) -> status
 - Symbol: `ssz_build_proof` (`_ssz_build_proof` on macOS).
 - Convention: the core ABI for each ISA (ARCHITECTURE.md section 6).
 - Argument order: `type`, `value`, `gindex`, `scratch`, `branch`.
+
+### Reference
+
+- Adapter: [`Ssz.Reference.buildProof`](../../lean/Reference/SszReference/Reference/Codec.lean#L32).
+- EthLib: [`EthLib.Serialization.Ssz.buildProof`](https://github.com/ethereum/EthLib/blob/784bccaf1632af158cbe8fd7c056137cfd6c47b8/EthLib/Serialization/Ssz/Codec/Proof.lean#L158).
 
 ## Function `ssz_verify_merkle_proof`
 
@@ -206,6 +224,17 @@ ssz_verify_merkle_proof(leaf, branch, gindex, root, valid) -> status
 - Symbol: `ssz_verify_merkle_proof` (`_ssz_verify_merkle_proof` on macOS).
 - Convention: the core ABI for each ISA (ARCHITECTURE.md section 6).
 - Argument order: `leaf`, `branch`, `gindex`, `root`, `valid`.
+
+### Reference
+
+- Adapter: [`Ssz.Reference.verifyMerkleProof`](../../lean/Reference/SszReference/Reference/VerifyMerkleProof.lean#L11).
+- EthLib: [`EthLib.Serialization.Ssz.verifyMerkleProof`](https://github.com/ethereum/EthLib/blob/784bccaf1632af158cbe8fd7c056137cfd6c47b8/EthLib/Serialization/Ssz/Merkle/Verify.lean#L74).
+
+### Proofs
+
+- `equal` on x86-64: the x86-64 code meets [`Ssz.Contract.VerifyMerkleProof.spec`](../../lean/Reference/SszReference/Contract/ssz_verify_merkle_proof.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/X86_64/ssz_verify_merkle_proof/Statement.lean](../../tests/runner/lean/Registered/X86_64/ssz_verify_merkle_proof/Statement.lean).
+- `equal` on ARM64: the ARM64 code meets [`Ssz.Contract.VerifyMerkleProof.spec`](../../lean/Reference/SszReference/Contract/ssz_verify_merkle_proof.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/ARM64/ssz_verify_merkle_proof/Statement.lean](../../tests/runner/lean/Registered/ARM64/ssz_verify_merkle_proof/Statement.lean).
+- `equal` on RISC-V: the RISC-V code meets [`Ssz.Contract.VerifyMerkleProof.spec`](../../lean/Reference/SszReference/Contract/ssz_verify_merkle_proof.lean) and keeps its trace public, on Linux. Statement: [Registered/RISCV64/ssz_verify_merkle_proof/Statement.lean](../../tests/runner/lean/Registered/RISCV64/ssz_verify_merkle_proof/Statement.lean).
 
 ## Type `Path`
 

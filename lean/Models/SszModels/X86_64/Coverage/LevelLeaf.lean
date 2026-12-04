@@ -1,0 +1,23 @@
+import SszModels.X86_64.Coverage.Check
+
+/-! Decode coverage of `ssz_level_leaf`, written by tests/runner/generate_x86_64_ssz_image.py.
+The starts come from a linear sweep; the kernel checks each one. -/
+namespace Ssz.X86_64.Coverage.LevelLeaf
+
+def part0 : List Nat := [0x0, 0x1, 0x2, 0x4, 0x6, 0x8, 0xa, 0xe, 0x11, 0x14, 0x17, 0x1a, 0x1d, 0x22, 0x24, 0x2b, 0x33, 0x3b, 0x43, 0x48, 0x4d, 0x51, 0x55, 0x58, 0x5b, 0x60, 0x63, 0x67, 0x6a, 0x6c, 0x6e, 0x72, 0x75, 0x78, 0x7b, 0x7e, 0x83, 0x87, 0x8a, 0x8e, 0x91, 0x94, 0x97, 0x9a, 0x9f, 0xa1, 0xa5, 0xa7]
+def part1 : List Nat := [0xa9, 0xab, 0xad, 0xae, 0xaf]
+
+def starts : List Nat := part0 ++ part1
+
+theorem part0_ok : ∀ o ∈ part0, siteOk level_leaf starts o = true := by decide +kernel
+theorem part1_ok : ∀ o ∈ part1, siteOk level_leaf starts o = true := by decide +kernel
+
+theorem cert : Cert level_leaf starts where
+  entry := by decide
+  sites o h := by
+    unfold starts at h
+    rcases List.mem_append.mp h with h | h
+    · exact part0_ok o h
+    exact part1_ok o h
+
+end Ssz.X86_64.Coverage.LevelLeaf

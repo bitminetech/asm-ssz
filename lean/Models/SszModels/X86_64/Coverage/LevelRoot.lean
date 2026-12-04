@@ -1,0 +1,19 @@
+import SszModels.X86_64.Coverage.Check
+
+/-! Decode coverage of `ssz_level_root`, written by tests/runner/generate_x86_64_ssz_image.py.
+The starts come from a linear sweep; the kernel checks each one. -/
+namespace Ssz.X86_64.Coverage.LevelRoot
+
+def part0 : List Nat := [0x0, 0x1, 0x2, 0x4, 0x6, 0x8, 0xa, 0xe, 0x11, 0x14, 0x17, 0x1a, 0x22, 0x27, 0x2c, 0x2f, 0x32, 0x35, 0x38, 0x3b, 0x40, 0x46, 0x48, 0x4d, 0x52, 0x5b, 0x64, 0x6d, 0x70, 0x73, 0x78, 0x7b, 0x80, 0x82, 0x86, 0x88, 0x8a, 0x8c, 0x8e, 0x8f, 0x90]
+
+def starts : List Nat := part0
+
+theorem part0_ok : ∀ o ∈ part0, siteOk level_root starts o = true := by decide +kernel
+
+theorem cert : Cert level_root starts where
+  entry := by decide
+  sites o h := by
+    unfold starts at h
+    exact part0_ok o h
+
+end Ssz.X86_64.Coverage.LevelRoot

@@ -25,6 +25,11 @@ tests/runner/macos.sh ~/.cache/asm-ssz/vectors
 | `macos.sh` | Links the runner on a Mac against the library that `docker.sh` built, then runs every file |
 | `tick_tables.py` | Writes the tick table of each function into its document, from the results of every target |
 | `heatmap.py` | Writes the verification heatmap into the README, from the tick tables |
+| `check_proofs.sh`, `check_proofs.py` | Fetch the Lean dependencies at their pins and check the registered `equal` proofs of each ISA ([docs/verification.md](../../docs/verification.md)) |
+| `proof_registration.py` | Reads and checks the `equal` registration in `lean/verification-scope.json` |
+| `generate_proof_files.py` | Writes the statement checks, axiom audits, library roots and `### Proofs` bullets from the registration; `--check` compares |
+| `check_lean_sources.py` | Rejects `sorry`, `admit`, `native_decide`, `bv_decide`, `axiom` and `debug.skipKernelTC` in the Lean sources |
+| `test_tick_tables.py`, `test_proof_checks.py` | Show that the `equal` cell and the proof checks reject what they must |
 
 - Linux ISAs other than the host's run under QEMU user mode.
 - [.github/workflows/ci.yml](../../.github/workflows/ci.yml) runs every file on all 7 targets.
@@ -35,6 +40,7 @@ tests/runner/macos.sh ~/.cache/asm-ssz/vectors
 |---|---|
 | Results | A status, encoding, size, root, branch or `valid` result differs from the case |
 | Buffers | A function writes into the 64 guard bytes after any buffer |
+| Old bytes | `ssz_deserialize` leaves a byte of the value as it was before the call |
 | Stack | A call uses more than the README stack cap |
 | ABI | A call changes state that the ABI says it must keep |
 
@@ -86,6 +92,24 @@ The record that `abi_call` reads and writes:
 | 4, verify | `ssz_verify_merkle_proof` |
 | 5, reject | `ssz_deserialize_size`, `ssz_deserialize` |
 | 6, proof outcome | `ssz_deserialize_size`, `ssz_deserialize`, `ssz_build_proof` |
+| 7, size reject | `ssz_deserialize_size` |
+| Large checks | `ssz_serialize_size`, `ssz_serialize`, `ssz_deserialize_size` |
+
+## Large checks
+
+- The large checks use values and encodings of 4 GiB or more. No vector file holds them.
+- They run after the files, as one more file named `large`.
+- Each check takes its memory with `calloc` and writes only the `PartRef` records and offsets. The library reads nothing else there.
+- They are on by default on Linux and on macOS ARM64. Build the runner with `-DSSZ_LARGE=0` to leave them out, or `-DSSZ_LARGE=1` to make them.
+
+| Check | Expected | Source |
+|---|---|---|
+| `Container{a: ByteList[2^33], b: ByteList[1]}`, `a` of 2^32 bytes | `SSZ_RANGE` from both serialize functions | ssz-specs v0.1.0 `serialize`: `Uint32` of the offset raises `RANGE` |
+| `List[ByteList[2^33], 2]`, first element of 2^32 bytes | `SSZ_RANGE` from both serialize functions | Same |
+| `List[Pair, 1]` and `Container{c: Pair}`, `Pair` the first check's value | `SSZ_RANGE` from both serialize functions | Same |
+| `Container{a: ByteList[2^33]}`, `a` of 2^32 bytes | `ssz_serialize_size` gives 24 + 4 + 2^32 | ssz-specs v0.1.0 `serialize`: the offset is 4 |
+| `ByteList[2^40]`, encoding of 2^32 + 1 bytes | `ssz_deserialize_size` gives 24 + 2^32 + 8 | ssz-specs v0.1.0 `decode_bytes` accepts; the size follows the `Value` layout |
+| `List[ByteList[2^40], 2]`, offsets 8 and 16 in 2^32 + 24 bytes | `ssz_deserialize_size` gives 24 + 32 + 24 + 2^32 + 8 | Same |
 
 ## Tick tables
 

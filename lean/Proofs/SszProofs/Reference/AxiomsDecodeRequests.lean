@@ -1,0 +1,59 @@
+import SszProofs.Reference.DecodeRequests
+import SszProofs.Reference.DecodeRequests2
+
+/-! Axioms of the reference lemmas the ISA proofs of `ssz_decode_value` asked for. -/
+
+#print axioms Ssz.Proofs.Reference.DecodeRequests.nonplace_vf
+#print axioms Ssz.Proofs.Reference.DecodeRequests.nest_fit
+#print axioms Ssz.Proofs.Reference.DecodeRequests.size_store_288
+#print axioms Ssz.Proofs.Reference.DecodeRequests.size_store_region
+#print axioms Ssz.Proofs.Reference.DecodeRequests.reference_nonplace_next
+#print axioms Ssz.Proofs.Reference.DecodeRequests.stores_nat
+#print axioms Ssz.Proofs.Reference.DecodeRequests.stores_in_region
+#print axioms Ssz.Proofs.Reference.DecodeRequests.stores_fit
+#print axioms Ssz.Proofs.Reference.DecodeRequests.lastStore_lt
+#print axioms Ssz.Proofs.Reference.DecodeRequests.walk_comm
+#print axioms Ssz.Proofs.Reference.DecodeRequests.walk_prefix
+#print axioms Ssz.Proofs.Reference.DecodeRequests.walk_prefix_cases
+#print axioms Ssz.Proofs.Reference.DecodeRequests.walk_fuel
+#print axioms Ssz.Proofs.Reference.DecodeRequests.child_walk_prefix
+#print axioms Ssz.Proofs.Reference.DecodeRequests.sRes_same
+#print axioms Ssz.Proofs.Reference.DecodeRequests.frame_stores
+#print axioms Ssz.Proofs.Reference.DecodeRequests.child_walk_stores
+#print axioms Ssz.Proofs.Reference.DecodeRequests.nested_room
+#print axioms Ssz.Proofs.Reference.DecodeEntry3.writeAligned_of_entry
+#print axioms Ssz.Proofs.Reference.CallSite.DecodeAlign.end_aligned
+#print axioms Ssz.Proofs.Reference.CallSite.DecodeAlign.call_aligned
+#print axioms Ssz.Proofs.Reference.CallSite.DecodeChild.child_writeAligned
+#print axioms Ssz.Proofs.Reference.Frame.DecodeValueFrame.entry_frame
+#print axioms Ssz.Proofs.Reference.DecodeEntry3.placeBase_of_entry
+#print axioms Ssz.Proofs.Reference.DecodeEntry3.descEnd_of_entry
+#print axioms Ssz.Proofs.Reference.CallSite.DecodeAlign.call_placeBase
+#print axioms Ssz.Proofs.Reference.CallSite.DecodeChild.child_placeBase
+#print axioms Ssz.Proofs.Reference.DecodeRequests.part_base_le
+#print axioms Ssz.Proofs.Reference.DecodeRequests.fields_end_lt
+#print axioms Ssz.Proofs.Reference.DecodeRequests.nested_vf_room
+#print axioms Ssz.Proofs.Reference.DecodeRequests.nested_part
+#print axioms Ssz.Proofs.Reference.DecodeRequests.walk_grows
+#print axioms Ssz.Proofs.Reference.DecodeRequests.foldlM_grows
+#print axioms Ssz.Proofs.Reference.DecodeRequests.region_apart
+#print axioms Ssz.Proofs.Reference.DecodeRequests.walkStoresIn_apart
+#print axioms Ssz.Proofs.Reference.DecodeRequests.walkStoresIn_store
+#print axioms Ssz.Proofs.Reference.DecodeRequests.walkStoresIn_call
+#print axioms Ssz.Proofs.Reference.DecodeRequests.walkStoresIn_prefix
+#print axioms Ssz.Proofs.Reference.DecodeRequests2.walk_err_ne0
+#print axioms Ssz.Proofs.Reference.DecodeRequests2.callOk_err
+#print axioms Ssz.Proofs.Reference.DecodeRequests2.child_err
+#print axioms Ssz.Proofs.Reference.DecodeRequests2.decodeComposes_conv
+#print axioms Ssz.Proofs.Reference.DecodeRequests2.holds_of_result
+#print axioms Ssz.Proofs.Reference.DecodeRequests2.child_holds
+#print axioms Ssz.Proofs.Reference.DecodeRequests2.fresh_region
+#print axioms Ssz.Proofs.Reference.DecodeRequests2.call_fresh
+#print axioms Ssz.Proofs.Reference.DecodeRequests2.pass_pos
+#print axioms Ssz.Proofs.Reference.DecodeRequests2.fixed_next
+#print axioms Ssz.Proofs.Reference.DecodeRequests2.part_next
+#print axioms Ssz.Proofs.Reference.DecodeRequests2.top_fresh
+#print axioms Ssz.Proofs.Reference.DecodeRequests2.write_call_fresh
+#print axioms Ssz.Proofs.Reference.DecodeRequests2.call_stores_hold
+#print axioms Ssz.Proofs.Reference.DecodeRequests2.storesRegion_call
+#print axioms Ssz.Proofs.Reference.DecodeRequests2.top_fit

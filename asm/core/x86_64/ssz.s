@@ -148,6 +148,8 @@
     mov     %rsp, %rdx
     mov     %r13, %rcx
     call    ssz_encode_value
+    test    %rax, %rax
+    jnz     280f
 .endm
 
 /* L2 entry: r12 = root TypeNode of the descriptor in rdi. */
@@ -189,821 +191,6 @@
     mov     %rax, SSZ_SLOT_FORM(%rsp)
 .endm
 
-/* ---------------------------------------------------------------- Serialize */
-
-/*
- * ssz_encode_value(ctx, node, slot, cursor): append the SSZ encoding of the value in
- * slot to cursor.out. rbx ctx, r12 node, r13 cursor, r14 p, r15 b, rbp element
- * or field. Locals: child slot 0, kind 32, count 40, base 48, index 56, start 64.
- */
-LOCAL_FUNCTION ssz_encode_value
-    ENTER   80
-    mov     %rdi, %rbx
-    mov     %rsi, %r12
-    mov     %rcx, %r13
-    mov     SSZ_SLOT_P(%rdx), %r14
-    mov     SSZ_SLOT_B(%rdx), %r15
-    mov     SSZ_SLOT_FORM(%rdx), %rax
-    mov     SSZ_NODE_KIND(%r12), %rcx
-    mov     %rcx, 32(%rsp)
-    test    %rax, %rax
-    jz      10f
-    /* A value of a variable size type starts at p. */
-    cmp     $SSZ_KIND_CONTAINER, %rcx
-    je      40f
-    mov     %r14, %r15
-    add     $8, %r14
-    jmp     30f
-10: mov     SSZ_NODE_SSZ_SIZE(%r12), %rdx
-    test    %rdx, %rdx
-    jz      30f
-    cmp     $SSZ_KIND_CONTAINER, %rcx
-    je      40f
-    cmp     $SSZ_KIND_VECTOR, %rcx
-    je      20f
-    /* uint, boolean, byte vector, bit vector: the bytes as they are */
-    mov     %r14, %rsi
-    COPY_OUT
-    jmp     90f
-20: /* fixed size vector: N entries in place */
-    mov     SSZ_NODE_ELEMENT(%r12), %rax
-    NODE    %rbp, %rax
-    mov     SSZ_NODE_LENGTH(%r12), %rax
-    mov     %rax, 40(%rsp)
-    mov     %r14, 48(%rsp)
-    jmp     60f
-30: /* variable size: a PartRef at p, offsets from b */
-    mov     SSZ_PART_OFFSET(%r14), %rax
-    add     %r15, %rax
-    mov     SSZ_PART_COUNT(%r14), %rdx
-    mov     %rax, 48(%rsp)
-    mov     %rdx, 40(%rsp)
-    mov     32(%rsp), %rcx
-    cmp     $SSZ_KIND_CONTAINER, %rcx
-    jne     31f
-    mov     %rax, %r14
-    jmp     40f
-31: cmp     $SSZ_KIND_BYTE_LIST, %rcx
-    jne     32f
-    mov     %rax, %rsi
-    COPY_OUT
-    jmp     90f
-32: cmp     $SSZ_KIND_BIT_LIST, %rcx
-    jne     33f
-    mov     %rax, %rsi
-    add     $7, %rdx
-    shr     $3, %rdx
-    COPY_OUT
-    /* the delimiter bit sits at bit position count */
-    mov     40(%rsp), %rcx
-    mov     SSZ_CUR_OUT(%r13), %rdi
-    and     $7, %ecx
-    jnz     34f
-    lea     1(%rdi), %rax
-    mov     %rax, SSZ_CUR_OUT(%r13)
-    cmpq    $0, SSZ_CTX_WRITE(%rbx)
-    je      90f
-    movb    $1, (%rdi)
-    jmp     90f
-34: cmpq    $0, SSZ_CTX_WRITE(%rbx)
-    je      90f
-    mov     $1, %eax
-    shl     %cl, %eax
-    or      %al, -1(%rdi)
-    jmp     90f
-33: /* vector or list in a part */
-    mov     SSZ_NODE_ELEMENT(%r12), %rax
-    NODE    %rbp, %rax
-    jmp     60f
-
-40: /* container at r14: the fixed part, then the variable fields */
-    mov     SSZ_NODE_ELEMENT(%r12), %rax
-    shl     $5, %rax
-    add     SSZ_CTX_FIELDS(%rbx), %rax
-    mov     %rax, %rbp
-    mov     SSZ_NODE_LENGTH(%r12), %rax
-    mov     %rax, 40(%rsp)
-    mov     SSZ_CUR_OUT(%r13), %rax
-    mov     %rax, 64(%rsp)
-    movq    $0, 56(%rsp)
-41: mov     56(%rsp), %rax
-    cmp     40(%rsp), %rax
-    jae     45f
-    shl     $5, %rax
-    lea     (%rbp,%rax), %rcx
-    testq   $1, SSZ_FIELD_FLAGS(%rcx)
-    jz      42f
-    addq    $SSZ_BYTES_PER_LENGTH_OFFSET, SSZ_CUR_OUT(%r13)
-    jmp     43f
-42: mov     SSZ_FIELD_MEM_OFFSET(%rcx), %rax
-    add     %r14, %rax
-    mov     %rax, SSZ_SLOT_P(%rsp)
-    mov     %r14, SSZ_SLOT_B(%rsp)
-    movq    $SSZ_FORM_PLACE, SSZ_SLOT_FORM(%rsp)
-    mov     SSZ_FIELD_NODE(%rcx), %rax
-    NODE    %rax, %rax
-    SER_CALL %rax
-43: incq    56(%rsp)
-    jmp     41b
-45: movq    $0, 56(%rsp)
-46: mov     56(%rsp), %rax
-    cmp     40(%rsp), %rax
-    jae     90f
-    shl     $5, %rax
-    lea     (%rbp,%rax), %rcx
-    testq   $1, SSZ_FIELD_FLAGS(%rcx)
-    jz      48f
-    cmpq    $0, SSZ_CTX_WRITE(%rbx)
-    je      47f
-    mov     SSZ_CUR_OUT(%r13), %rax
-    mov     64(%rsp), %rdx
-    sub     %rdx, %rax
-    mov     SSZ_FIELD_SSZ_OFFSET(%rcx), %rsi
-    mov     %eax, (%rdx,%rsi)
-47: mov     SSZ_FIELD_MEM_OFFSET(%rcx), %rax
-    add     %r14, %rax
-    mov     %rax, SSZ_SLOT_P(%rsp)
-    mov     %r14, SSZ_SLOT_B(%rsp)
-    movq    $SSZ_FORM_PLACE, SSZ_SLOT_FORM(%rsp)
-    mov     SSZ_FIELD_NODE(%rcx), %rax
-    NODE    %rax, %rax
-    SER_CALL %rax
-48: incq    56(%rsp)
-    jmp     46b
-
-60: /* count (rsp + 40) elements of type rbp from base (rsp + 48) */
-    mov     SSZ_NODE_SSZ_SIZE(%rbp), %rdx
-    test    %rdx, %rdx
-    jz      70f
-    cmpq    $SSZ_KIND_BOOLEAN, SSZ_NODE_KIND(%rbp)
-    ja      65f
-    /* basic elements: their bytes are already packed */
-    imul    40(%rsp), %rdx
-    mov     48(%rsp), %rsi
-    COPY_OUT
-    jmp     90f
-65: cmpq    $0, 40(%rsp)
-    je      90f
-    mov     48(%rsp), %rax
-    mov     %rax, SSZ_SLOT_P(%rsp)
-    mov     %rax, SSZ_SLOT_B(%rsp)
-    movq    $SSZ_FORM_PLACE, SSZ_SLOT_FORM(%rsp)
-    SER_CALL %rbp
-    mov     SSZ_NODE_MEM_SIZE(%rbp), %rax
-    add     %rax, 48(%rsp)
-    decq    40(%rsp)
-    jmp     65b
-70: /* variable size elements: the offset table, then each nested value */
-    mov     SSZ_CUR_OUT(%r13), %rax
-    mov     %rax, 64(%rsp)
-    mov     40(%rsp), %rcx
-    lea     (%rax,%rcx,4), %rax
-    mov     %rax, SSZ_CUR_OUT(%r13)
-    movq    $0, 56(%rsp)
-71: mov     56(%rsp), %rax
-    cmp     40(%rsp), %rax
-    jae     90f
-    cmpq    $0, SSZ_CTX_WRITE(%rbx)
-    je      72f
-    mov     SSZ_CUR_OUT(%r13), %rcx
-    mov     64(%rsp), %rdx
-    sub     %rdx, %rcx
-    mov     %ecx, (%rdx,%rax,4)
-72: mov     48(%rsp), %rax
-    mov     %rax, SSZ_SLOT_P(%rsp)
-    mov     %rax, SSZ_SLOT_B(%rsp)
-    movq    $SSZ_FORM_NESTED, SSZ_SLOT_FORM(%rsp)
-    SER_CALL %rbp
-    mov     48(%rsp), %rax
-    mov     SSZ_VALUE_SIZE(%rax), %rcx
-    add     %rcx, 48(%rsp)
-    incq    56(%rsp)
-    jmp     71b
-
-90: xor     %eax, %eax
-    LEAVE   80
-END_FUNCTION ssz_encode_value
-
-/* ssz_serialize_size(type, value, scratch, size). Locals: slot 0, cursor 32. */
-FUNCTION ssz_serialize_size
-    ENTER   48
-    mov     %rsi, %r14
-    mov     %rcx, %r15
-    mov     %rdx, %rbp
-    ROOT_NODE
-    mov     (%rbp), %rax
-    cmp     SSZ_NODE_SCRATCH(%r12), %rax
-    jb      80f
-    SETUP_CTX %rdi, %rbp
-    TOP_SLOT %r14
-    movq    $0, 32(%rsp)
-    mov     %rbx, %rdi
-    mov     %r12, %rsi
-    mov     %rsp, %rdx
-    lea     32(%rsp), %rcx
-    call    ssz_encode_value
-    mov     32(%rsp), %rax
-    add     $SSZ_BYTES_FIXED, %rax
-    mov     %rax, (%r15)
-    xor     %eax, %eax
-    jmp     90f
-80: mov     $SSZ_BUFFER_TOO_SMALL, %eax
-90: LEAVE   48
-END_FUNCTION ssz_serialize_size
-
-/* ssz_serialize(type, value, scratch, serialized). Locals: slot 0, cursor 32. */
-FUNCTION ssz_serialize
-    ENTER   48
-    mov     %rsi, %r14
-    mov     %rcx, %r15
-    mov     %rdx, %rbp
-    ROOT_NODE
-    mov     (%rbp), %rax
-    cmp     SSZ_NODE_SCRATCH(%r12), %rax
-    jb      80f
-    SETUP_CTX %rdi, %rbp
-    TOP_SLOT %r14
-    /* measure */
-    movq    $0, 32(%rsp)
-    mov     %rbx, %rdi
-    mov     %r12, %rsi
-    mov     %rsp, %rdx
-    lea     32(%rsp), %rcx
-    call    ssz_encode_value
-    mov     32(%rsp), %r13
-    lea     SSZ_BYTES_FIXED(%r13), %rax
-    cmp     SSZ_BYTES_SIZE(%r15), %rax
-    ja      80f
-    movq    $SSZ_BYTES_FIXED, SSZ_BYTES_OFFSET(%r15)
-    mov     %r13, SSZ_BYTES_COUNT(%r15)
-    /* write */
-    movq    $1, SSZ_CTX_WRITE(%rbx)
-    lea     SSZ_BYTES_FIXED(%r15), %rax
-    mov     %rax, 32(%rsp)
-    mov     %rbx, %rdi
-    mov     %r12, %rsi
-    mov     %rsp, %rdx
-    lea     32(%rsp), %rcx
-    call    ssz_encode_value
-    xor     %eax, %eax
-    jmp     90f
-80: mov     $SSZ_BUFFER_TOO_SMALL, %eax
-90: LEAVE   48
-END_FUNCTION ssz_serialize
-
-/* ---------------------------------------------------------------- Deserialize */
-
-/*
- * ssz_decode_value(ctx, node, slot, cursor): decode slot.scope bytes at cursor.pos into
- * the value in slot, as v0.1.0 deserialize does. On a refusal the cursor is
- * restored. rbx ctx, r12 node, r13 cursor, r14 p, r15 b, rbp scope.
- * Locals: child slot 0, cursor at entry 32 and 40, value start 48, form 56,
- * kind 64, then 72, 80, 88, 96, 104 for each case.
- */
-LOCAL_FUNCTION ssz_decode_value
-    ENTER   112
-    mov     %rdi, %rbx
-    mov     %rsi, %r12
-    mov     %rcx, %r13
-    mov     SSZ_CUR_POS(%rcx), %rax
-    mov     %rax, 32(%rsp)
-    mov     SSZ_CUR_NEXT(%rcx), %rax
-    mov     %rax, 40(%rsp)
-    mov     SSZ_SLOT_P(%rdx), %r14
-    mov     SSZ_SLOT_B(%rdx), %r15
-    mov     SSZ_SLOT_SCOPE(%rdx), %rbp
-    mov     SSZ_SLOT_FORM(%rdx), %rax
-    mov     %r14, 48(%rsp)
-    mov     %rax, 56(%rsp)
-    mov     SSZ_NODE_KIND(%r12), %rcx
-    mov     %rcx, 64(%rsp)
-    test    %rax, %rax
-    jz      10f
-    /* A value of a variable size type starts at p; its parts start at value_fixed. */
-    mov     SSZ_NODE_VALUE_FIXED(%r12), %rax
-    add     %r14, %rax
-    mov     %rax, SSZ_CUR_NEXT(%r13)
-    cmp     $SSZ_KIND_CONTAINER, %rcx
-    je      40f
-    mov     %r14, %r15
-    add     $8, %r14
-    jmp     30f
-
-10: mov     SSZ_NODE_SSZ_SIZE(%r12), %rdx
-    test    %rdx, %rdx
-    jz      30f
-    cmp     $SSZ_KIND_CONTAINER, %rcx
-    je      40f
-    cmp     $SSZ_KIND_VECTOR, %rcx
-    je      20f
-    /* uint, boolean, byte vector, bit vector */
-    cmp     %rdx, %rbp
-    jne     201f
-    mov     SSZ_CUR_POS(%r13), %rsi
-    lea     (%rsi,%rdx), %rdi
-    cmp     SSZ_CTX_END(%rbx), %rdi
-    ja      202f
-    cmp     $SSZ_KIND_BOOLEAN, %rcx
-    jne     11f
-    cmpb    $1, (%rsi)
-    ja      203f
-    jmp     15f
-11: cmp     $SSZ_KIND_BIT_VECTOR, %rcx
-    jne     15f
-    mov     SSZ_NODE_LENGTH(%r12), %rcx
-    and     $7, %ecx
-    jz      15f
-    movzbl  -1(%rdi), %eax
-    shr     %cl, %eax
-    test    %eax, %eax
-    jnz     204f
-15: mov     %rdi, SSZ_CUR_POS(%r13)
-    COPY_IN %r14, %rsi, %rdx
-    jmp     288f
-
-20: /* fixed size vector: the scope is the SSZ size, then each entry */
-    cmp     %rdx, %rbp
-    jne     201f
-    mov     SSZ_NODE_ELEMENT(%r12), %rax
-    NODE    %rax, %rax
-    mov     %rax, 72(%rsp)
-    mov     SSZ_NODE_LENGTH(%r12), %rax
-    mov     %rax, 80(%rsp)
-    mov     %r14, 88(%rsp)
-21: cmpq    $0, 80(%rsp)
-    je      288f
-    mov     72(%rsp), %rsi
-    mov     SSZ_NODE_SSZ_SIZE(%rsi), %r9
-    mov     88(%rsp), %r8
-    DE_CHILD %rsi, %r8, %r15, SSZ_FORM_PLACE, %r9
-    mov     72(%rsp), %rsi
-    mov     SSZ_NODE_MEM_SIZE(%rsi), %rax
-    add     %rax, 88(%rsp)
-    decq    80(%rsp)
-    jmp     21b
-
-30: /* variable size in place: a PartRef at p, offsets from b */
-    mov     64(%rsp), %rcx
-    cmp     $SSZ_KIND_CONTAINER, %rcx
-    jne     31f
-    mov     SSZ_CUR_NEXT(%r13), %r8
-    mov     %r8, 72(%rsp)
-    DE_CHILD %r12, %r8, %r8, SSZ_FORM_NESTED, %rbp
-    mov     72(%rsp), %r8
-    mov     $1, %r9d
-    WRITE_PARTREF %r8, %r9
-    jmp     288f
-31: cmp     $SSZ_KIND_BYTE_LIST, %rcx
-    jne     33f
-    cmp     SSZ_NODE_LENGTH(%r12), %rbp
-    ja      205f
-    mov     SSZ_CUR_POS(%r13), %rsi
-    lea     (%rsi,%rbp), %rax
-    cmp     SSZ_CTX_END(%rbx), %rax
-    ja      202f
-    mov     %rax, SSZ_CUR_POS(%r13)
-    mov     SSZ_CUR_NEXT(%r13), %r8
-    WRITE_PARTREF %r8, %rbp
-    COPY_IN %r8, %rsi, %rbp
-    lea     7(%rbp), %rax
-    and     $-8, %rax
-    add     %r8, %rax
-    mov     %rax, SSZ_CUR_NEXT(%r13)
-    jmp     288f
-33: cmp     $SSZ_KIND_BIT_LIST, %rcx
-    jne     50f
-    mov     SSZ_CUR_POS(%r13), %rsi
-    lea     (%rsi,%rbp), %rdi
-    cmp     SSZ_CTX_END(%rbx), %rdi
-    ja      202f
-    test    %rbp, %rbp
-    jz      206f
-    movzbl  -1(%rdi), %eax
-    test    %eax, %eax
-    jnz     35f
-    /* the last byte is zero: zero bytes past the delimiter, or no delimiter */
-    mov     %rsi, %rcx
-34: cmp     %rdi, %rcx
-    jae     207f
-    movzbl  (%rcx), %edx
-    inc     %rcx
-    test    %edx, %edx
-    jz      34b
-    jmp     208f
-35: bsr     %eax, %ecx                     /* delimiter bit in the last byte */
-    mov     %rcx, 96(%rsp)
-    lea     -1(%rbp), %rax
-    lea     (%rcx,%rax,8), %rax            /* bit count */
-    cmp     SSZ_NODE_LENGTH(%r12), %rax
-    ja      205f
-    mov     %rax, 72(%rsp)
-    mov     %rdi, SSZ_CUR_POS(%r13)
-    add     $7, %rax
-    shr     $3, %rax
-    mov     %rax, 80(%rsp)                 /* data bytes */
-    mov     SSZ_CUR_NEXT(%r13), %r8
-    mov     72(%rsp), %r9
-    WRITE_PARTREF %r8, %r9
-    mov     80(%rsp), %r9
-    COPY_IN %r8, %rsi, %r9
-    /* clear the delimiter when it shares the last data byte */
-    cmpq    $0, 96(%rsp)
-    je      36f
-    cmpq    $0, SSZ_CTX_WRITE(%rbx)
-    je      36f
-    mov     96(%rsp), %rcx
-    mov     $1, %eax
-    shl     %cl, %eax
-    not     %eax
-    mov     80(%rsp), %rdx
-    and     %al, -1(%r8,%rdx)
-36: mov     80(%rsp), %rax
-    add     $7, %rax
-    and     $-8, %rax
-    add     %r8, %rax
-    mov     %rax, SSZ_CUR_NEXT(%r13)
-    jmp     288f
-
-40: /* container at r14 */
-    mov     SSZ_NODE_ELEMENT(%r12), %rax
-    shl     $5, %rax
-    add     SSZ_CTX_FIELDS(%rbx), %rax
-    mov     %rax, 72(%rsp)                 /* field */
-    mov     SSZ_NODE_LENGTH(%r12), %rcx
-    shl     $5, %rcx
-    add     %rax, %rcx
-    mov     %rcx, 104(%rsp)                /* end of the fields */
-    mov     SSZ_CUR_POS(%r13), %rax
-    mov     %rax, 88(%rsp)                 /* start of the encoding */
-    movq    $0, 96(%rsp)                   /* first variable field */
-41: mov     72(%rsp), %rcx
-    cmp     104(%rsp), %rcx
-    jae     44f
-    testq   $1, SSZ_FIELD_FLAGS(%rcx)
-    jz      42f
-    cmpq    $0, 96(%rsp)
-    jne     45f
-    mov     %rcx, 96(%rsp)
-45: mov     SSZ_CUR_POS(%r13), %rax
-    add     $SSZ_BYTES_PER_LENGTH_OFFSET, %rax
-    cmp     SSZ_CTX_END(%rbx), %rax
-    ja      202f
-    mov     %rax, SSZ_CUR_POS(%r13)
-    jmp     43f
-42: mov     SSZ_FIELD_MEM_OFFSET(%rcx), %r8
-    add     %r14, %r8
-    mov     SSZ_FIELD_NODE(%rcx), %rsi
-    NODE    %rsi, %rsi
-    mov     SSZ_NODE_SSZ_SIZE(%rsi), %r9
-    DE_CHILD %rsi, %r8, %r14, SSZ_FORM_PLACE, %r9
-43: addq    $SSZ_FIELD_STRIDE, 72(%rsp)
-    jmp     41b
-44: mov     SSZ_CUR_POS(%r13), %rax
-    sub     88(%rsp), %rax                 /* bytes read */
-    mov     96(%rsp), %rcx
-    test    %rcx, %rcx
-    jnz     46f
-    cmp     %rax, %rbp
-    jne     201f
-    jmp     288f
-46: mov     SSZ_FIELD_SSZ_OFFSET(%rcx), %rdx
-    add     88(%rsp), %rdx
-    mov     (%rdx), %edx
-    cmp     %rax, %rdx
-    jne     211f
-    /* the spans of the variable fields */
-    mov     %rcx, 72(%rsp)
-47: NEXT_END
-    mov     72(%rsp), %rcx
-    mov     SSZ_FIELD_SSZ_OFFSET(%rcx), %rdx
-    add     88(%rsp), %rdx
-    mov     (%rdx), %edx                   /* start */
-    cmp     %rdx, %r9
-    jae     48f
-    test    %r8, %r8
-    jz      214f
-    jmp     215f
-48: test    %r8, %r8
-    jz      49f
-    mov     %r8, 72(%rsp)
-    jmp     47b
-49: /* the bodies of the variable fields */
-    mov     96(%rsp), %rax
-    mov     %rax, 72(%rsp)
-491:
-    NEXT_END
-    mov     %r8, 80(%rsp)                  /* next variable field */
-    mov     72(%rsp), %rcx
-    mov     SSZ_FIELD_SSZ_OFFSET(%rcx), %rdx
-    add     88(%rsp), %rdx
-    mov     (%rdx), %edx
-    sub     %rdx, %r9                      /* span */
-    mov     SSZ_FIELD_MEM_OFFSET(%rcx), %r8
-    add     %r14, %r8
-    mov     SSZ_FIELD_NODE(%rcx), %rsi
-    NODE    %rsi, %rsi
-    DE_CHILD %rsi, %r8, %r14, SSZ_FORM_PLACE, %r9
-    mov     80(%rsp), %rax
-    mov     %rax, 72(%rsp)
-    test    %rax, %rax
-    jnz     491b
-    jmp     288f
-
-50: /* vector or list in a part */
-    mov     SSZ_NODE_ELEMENT(%r12), %rax
-    NODE    %rax, %rax
-    mov     %rax, 72(%rsp)                 /* element */
-    mov     SSZ_NODE_SSZ_SIZE(%rax), %rcx
-    test    %rcx, %rcx
-    jz      60f
-    /* list of fixed size elements */
-    test    %rbp, %rbp
-    jz      55f
-    mov     %rbp, %rax
-    xor     %edx, %edx
-    div     %rcx
-    test    %rdx, %rdx
-    jnz     209f
-    cmp     SSZ_NODE_LENGTH(%r12), %rax
-    ja      205f
-    mov     %rax, 80(%rsp)                 /* count */
-    mov     SSZ_CUR_NEXT(%r13), %r8
-    mov     %r8, 88(%rsp)                  /* entry */
-    WRITE_PARTREF %r8, %rax
-    mov     72(%rsp), %rcx
-    mov     SSZ_NODE_MEM_SIZE(%rcx), %rax
-    imul    80(%rsp), %rax
-    add     $7, %rax
-    and     $-8, %rax
-    add     %r8, %rax
-    mov     %rax, SSZ_CUR_NEXT(%r13)
-52: cmpq    $0, 80(%rsp)
-    je      288f
-    mov     72(%rsp), %rsi
-    mov     SSZ_NODE_SSZ_SIZE(%rsi), %r9
-    mov     88(%rsp), %r8
-    DE_CHILD %rsi, %r8, %r15, SSZ_FORM_PLACE, %r9
-    mov     72(%rsp), %rsi
-    mov     SSZ_NODE_MEM_SIZE(%rsi), %rax
-    add     %rax, 88(%rsp)
-    decq    80(%rsp)
-    jmp     52b
-55: mov     SSZ_CUR_NEXT(%r13), %r8
-    xor     %r9d, %r9d
-    WRITE_PARTREF %r8, %r9
-    jmp     288f
-
-60: /* variable size elements: the offset table */
-    mov     64(%rsp), %rcx
-    cmp     $SSZ_KIND_VECTOR, %rcx
-    jne     62f
-    mov     SSZ_NODE_LENGTH(%r12), %rax
-    mov     %rax, 80(%rsp)
-    shl     $2, %rax
-    cmp     %rax, %rbp
-    jb      210f
-    mov     SSZ_CUR_POS(%r13), %rsi
-    lea     (%rsi,%rax), %rdx
-    cmp     SSZ_CTX_END(%rbx), %rdx
-    ja      202f
-    mov     (%rsi), %edx
-    cmp     %rax, %rdx
-    jne     211f
-    jmp     64f
-62: test    %rbp, %rbp
-    jz      55b
-    cmp     $SSZ_BYTES_PER_LENGTH_OFFSET, %rbp
-    jb      210f
-    mov     SSZ_CUR_POS(%r13), %rsi
-    lea     SSZ_BYTES_PER_LENGTH_OFFSET(%rsi), %rdx
-    cmp     SSZ_CTX_END(%rbx), %rdx
-    ja      202f
-    mov     (%rsi), %eax
-    cmp     $SSZ_BYTES_PER_LENGTH_OFFSET, %rax
-    jb      212f
-    test    $3, %al
-    jnz     213f
-    cmp     %rbp, %rax
-    ja      214f
-    mov     %rax, %rdx
-    shr     $2, %rdx
-    cmp     SSZ_NODE_LENGTH(%r12), %rdx
-    ja      205f
-    mov     %rdx, 80(%rsp)
-    add     %rsi, %rax
-    cmp     SSZ_CTX_END(%rbx), %rax
-    ja      202f
-64: /* count (rsp + 80) offsets at rsi: check the spans */
-    mov     80(%rsp), %r8
-    xor     %ecx, %ecx
-65: cmp     %r8, %rcx
-    jae     67f
-    mov     (%rsi,%rcx,4), %eax
-    lea     1(%rcx), %rdx
-    cmp     %r8, %rdx
-    jae     66f
-    mov     (%rsi,%rdx,4), %r9d
-    cmp     %rax, %r9
-    jb      215f
-    mov     %rdx, %rcx
-    jmp     65b
-66: cmp     %rax, %rbp
-    jb      214f
-67: /* the nested values */
-    mov     %rsi, 88(%rsp)                 /* offset table */
-    mov     SSZ_CUR_NEXT(%r13), %rax
-    WRITE_PARTREF %rax, %r8
-    lea     (%rsi,%r8,4), %rax
-    mov     %rax, SSZ_CUR_POS(%r13)
-    movq    $0, 96(%rsp)
-68: mov     96(%rsp), %rcx
-    cmp     80(%rsp), %rcx
-    jae     288f
-    mov     88(%rsp), %rsi
-    mov     (%rsi,%rcx,4), %eax
-    lea     1(%rcx), %rdx
-    mov     %rbp, %r9
-    cmp     80(%rsp), %rdx
-    jae     69f
-    mov     (%rsi,%rdx,4), %r9d
-69: sub     %rax, %r9                      /* span */
-    mov     SSZ_CUR_NEXT(%r13), %r8
-    mov     72(%rsp), %rsi
-    DE_CHILD %rsi, %r8, %r8, SSZ_FORM_NESTED, %r9
-    incq    96(%rsp)
-    jmp     68b
-
-288: /* success: a nested value records its size */
-    cmpq    $SSZ_FORM_NESTED, 56(%rsp)
-    jne     289f
-    cmpq    $0, SSZ_CTX_WRITE(%rbx)
-    je      289f
-    mov     48(%rsp), %rax
-    mov     SSZ_CUR_NEXT(%r13), %rcx
-    sub     %rax, %rcx
-    mov     %rcx, SSZ_VALUE_SIZE(%rax)
-289: xor    %eax, %eax
-    jmp     299f
-201: mov    $SSZ_SCOPE, %eax
-    jmp     280f
-202: mov    $SSZ_TRUNCATED, %eax
-    jmp     280f
-203: mov    $SSZ_NOT_A_BIT, %eax
-    jmp     280f
-204: mov    $SSZ_PADDING_BITS, %eax
-    jmp     280f
-205: mov    $SSZ_LIMIT, %eax
-    jmp     280f
-206: mov    $SSZ_EMPTY_ENCODING, %eax
-    jmp     280f
-207: mov    $SSZ_NO_DELIMITER, %eax
-    jmp     280f
-208: mov    $SSZ_TRAILING_ZEROS, %eax
-    jmp     280f
-209: mov    $SSZ_SCOPE_UNDIVIDED, %eax
-    jmp     280f
-210: mov    $SSZ_SCOPE_TOO_SMALL, %eax
-    jmp     280f
-211: mov    $SSZ_FIRST_OFFSET, %eax
-    jmp     280f
-212: mov    $SSZ_OFFSET_BELOW_TABLE, %eax
-    jmp     280f
-213: mov    $SSZ_OFFSET_UNALIGNED, %eax
-    jmp     280f
-214: mov    $SSZ_OFFSET_PAST_SCOPE, %eax
-    jmp     280f
-215: mov    $SSZ_OFFSET_UNORDERED, %eax
-280: /* refusal: restore the cursor */
-    mov     32(%rsp), %rcx
-    mov     %rcx, SSZ_CUR_POS(%r13)
-    mov     40(%rsp), %rcx
-    mov     %rcx, SSZ_CUR_NEXT(%r13)
-299: LEAVE  112
-END_FUNCTION ssz_decode_value
-
-/*
- * L2 deserialize, decode_bytes rules for the top value. Uses rbx ctx, r12 root
- * TypeNode, r13 serialized ByteList, r15 value start (0 when only measuring),
- * the slot at rsp + 0 and the cursor at rsp + 32. Sets rax to the status and
- * rsp + 48 to the size of the value.
- */
-.macro DE_CALL
-    mov     %rbx, %rdi
-    mov     %r12, %rsi
-    mov     %rsp, %rdx
-    lea     32(%rsp), %rcx
-    call    ssz_decode_value
-.endm
-
-.macro DE_TOP
-    mov     SSZ_BYTES_OFFSET(%r13), %rsi
-    add     %r13, %rsi
-    mov     SSZ_BYTES_COUNT(%r13), %rdx
-    lea     (%rsi,%rdx), %rax
-    mov     %rax, SSZ_CTX_END(%rbx)
-    mov     %rsi, (32 + SSZ_CUR_POS)(%rsp)
-    mov     %r15, SSZ_SLOT_P(%rsp)
-    mov     %r15, SSZ_SLOT_B(%rsp)
-    mov     %rdx, SSZ_SLOT_SCOPE(%rsp)
-    mov     SSZ_NODE_KIND(%r12), %rcx
-    mov     SSZ_NODE_SSZ_SIZE(%r12), %rax
-    test    %rax, %rax
-    jz      85f
-    /* fixed size: a basic value or a byte or bit vector must be exactly its size */
-    cmp     $SSZ_KIND_CONTAINER, %rcx
-    je      83f
-    cmp     $SSZ_KIND_VECTOR, %rcx
-    je      83f
-    cmp     %rax, %rdx
-    je      83f
-    mov     $SSZ_TRUNCATED, %eax
-    cmp     $SSZ_KIND_BYTE_VECTOR, %rcx
-    jne     89f
-    mov     $SSZ_COUNT, %eax
-    jmp     89f
-83: movq    $SSZ_FORM_PLACE, SSZ_SLOT_FORM(%rsp)
-    mov     SSZ_NODE_MEM_SIZE(%r12), %rax
-    add     %r15, %rax
-    mov     %rax, (32 + SSZ_CUR_NEXT)(%rsp)
-    DE_CALL
-    test    %rax, %rax
-    jnz     89f
-    mov     SSZ_NODE_MEM_SIZE(%r12), %rax
-    mov     %rax, 48(%rsp)
-    jmp     87f
-85: movq    $SSZ_FORM_TOP, SSZ_SLOT_FORM(%rsp)
-    DE_CALL
-    test    %rax, %rax
-    jnz     89f
-    mov     (32 + SSZ_CUR_NEXT)(%rsp), %rax
-    sub     %r15, %rax
-    mov     %rax, 48(%rsp)
-    mov     SSZ_NODE_KIND(%r12), %rcx
-    cmp     $SSZ_KIND_BYTE_LIST, %rcx
-    je      88f
-    cmp     $SSZ_KIND_BIT_LIST, %rcx
-    je      88f
-87: mov     (32 + SSZ_CUR_POS)(%rsp), %rcx
-    mov     $SSZ_TRAILING_BYTES, %eax
-    cmp     SSZ_CTX_END(%rbx), %rcx
-    jne     89f
-88: xor     %eax, %eax
-89:
-.endm
-
-/* ssz_deserialize_size(type, serialized, scratch, size). Locals: slot 0, cursor 32, size 48. */
-FUNCTION ssz_deserialize_size
-    ENTER   64
-    mov     %rsi, %r13
-    mov     %rcx, %r14
-    mov     %rdx, %rbp
-    ROOT_NODE
-    mov     (%rbp), %rax
-    cmp     SSZ_NODE_SCRATCH(%r12), %rax
-    jb      80f
-    SETUP_CTX %rdi, %rbp
-    xor     %r15d, %r15d
-    DE_TOP
-    test    %rax, %rax
-    jnz     90f
-    mov     48(%rsp), %rcx
-    mov     %rcx, (%r14)
-    xor     %eax, %eax
-    jmp     90f
-80: mov     $SSZ_BUFFER_TOO_SMALL, %eax
-90: LEAVE   64
-END_FUNCTION ssz_deserialize_size
-
-/* ssz_deserialize(type, serialized, scratch, value). Locals: slot 0, cursor 32, size 48. */
-FUNCTION ssz_deserialize
-    ENTER   64
-    mov     %rsi, %r13
-    mov     %rcx, %r14
-    mov     %rdx, %rbp
-    ROOT_NODE
-    mov     (%rbp), %rax
-    cmp     SSZ_NODE_SCRATCH(%r12), %rax
-    jb      80f
-    SETUP_CTX %rdi, %rbp
-    /* check and measure */
-    xor     %r15d, %r15d
-    DE_TOP
-    test    %rax, %rax
-    jnz     90f
-    cmpq    $0, SSZ_NODE_SSZ_SIZE(%r12)
-    jne     70f
-    mov     SSZ_VALUE_SIZE(%r14), %rax
-    cmp     48(%rsp), %rax
-    jb      80f
-70: /* write */
-    movq    $1, SSZ_CTX_WRITE(%rbx)
-    mov     %r14, %r15
-    DE_TOP
-    jmp     90f
-80: mov     $SSZ_BUFFER_TOO_SMALL, %eax
-90: LEAVE   64
-END_FUNCTION ssz_deserialize
-
 /* ---------------------------------------------------------------- Merkleization */
 
 /* ssz_hash_pair(ctx, left, right, out): out = SHA-256(left || right), 32 bytes each. */
@@ -1029,10 +216,9 @@ LOCAL_FUNCTION ssz_value_level
     mov     SSZ_SLOT_FORM(%rdx), %r10
     mov     SSZ_NODE_KIND(%rsi), %r11
     mov     SSZ_NODE_CHUNKS(%rsi), %rax
-    dec     %rax
     xor     %edx, %edx
-    test    %rax, %rax
-    jz      1f
+    sub     $1, %rax
+    jbe     1f                             /* no chunks or one chunk: depth 0 */
     bsr     %rax, %rdx
     inc     %rdx
 1:  mov     %rdx, SSZ_LEVEL_DEPTH(%rcx)
@@ -1294,7 +480,7 @@ LOCAL_FUNCTION ssz_subtree_root
     jmp     90f
 10: sub     %rcx, %rax                     /* leaves with data, m */
     mov     8(%rsp), %rcx
-    cmp     $63, %rcx
+    cmp     $64, %rcx                      /* a subtree of depth 64 holds every leaf */
     jae     11f
     mov     $1, %edx
     shl     %cl, %rdx
@@ -1478,10 +664,9 @@ FUNCTION ssz_get_generalized_index
     lea     1(%r8,%r8), %r8
     jmp     90f
 10: mov     SSZ_NODE_CHUNKS(%r14), %rax
-    dec     %rax
     xor     %ecx, %ecx
-    test    %rax, %rax
-    jz      11f
+    sub     $1, %rax
+    jbe     11f                            /* no chunks or one chunk: depth 0 */
     bsr     %rax, %rcx
     inc     %rcx
 11: mov     %rcx, 8(%rsp)                  /* tree depth */
@@ -1834,6 +1019,866 @@ FUNCTION ssz_verify_merkle_proof
 83: mov     $(SSZ_BRANCH_LENGTH), %eax
 90: LEAVE   128
 END_FUNCTION ssz_verify_merkle_proof
+
+/* ---------------------------------------------------------------- Serialize */
+
+/*
+ * ssz_encode_value(ctx, node, slot, cursor): append the SSZ encoding of the value in
+ * slot to cursor.out. When an offset of the encoding is 2^32 or more, the status
+ * is SSZ_RANGE and cursor.out is as it was at entry. rbx ctx, r12 node, r13 cursor,
+ * r14 p, r15 b, rbp element or field. Locals: child slot 0, kind 32, count 40,
+ * base 48, index 56, start 64, cursor.out at entry 72.
+ */
+LOCAL_FUNCTION ssz_encode_value
+    ENTER   80
+    mov     %rdi, %rbx
+    mov     %rsi, %r12
+    mov     %rcx, %r13
+    mov     SSZ_CUR_OUT(%rcx), %rax
+    mov     %rax, 72(%rsp)                 /* cursor.out at entry */
+    mov     SSZ_SLOT_P(%rdx), %r14
+    mov     SSZ_SLOT_B(%rdx), %r15
+    mov     SSZ_SLOT_FORM(%rdx), %rax
+    mov     SSZ_NODE_KIND(%r12), %rcx
+    mov     %rcx, 32(%rsp)
+    test    %rax, %rax
+    jz      10f
+    /* A value of a variable size type starts at p. */
+    cmp     $SSZ_KIND_CONTAINER, %rcx
+    je      40f
+    mov     %r14, %r15
+    add     $8, %r14
+    jmp     30f
+10: mov     SSZ_NODE_SSZ_SIZE(%r12), %rdx
+    test    %rdx, %rdx
+    jz      30f
+    cmp     $SSZ_KIND_CONTAINER, %rcx
+    je      40f
+    cmp     $SSZ_KIND_VECTOR, %rcx
+    je      20f
+    /* uint, boolean, byte vector, bit vector: the bytes as they are */
+    mov     %r14, %rsi
+    COPY_OUT
+    jmp     90f
+20: /* fixed size vector: N entries in place */
+    mov     SSZ_NODE_ELEMENT(%r12), %rax
+    NODE    %rbp, %rax
+    mov     SSZ_NODE_LENGTH(%r12), %rax
+    mov     %rax, 40(%rsp)
+    mov     %r14, 48(%rsp)
+    jmp     60f
+30: /* variable size: a PartRef at p, offsets from b */
+    mov     SSZ_PART_OFFSET(%r14), %rax
+    add     %r15, %rax
+    mov     SSZ_PART_COUNT(%r14), %rdx
+    mov     %rax, 48(%rsp)
+    mov     %rdx, 40(%rsp)
+    mov     32(%rsp), %rcx
+    cmp     $SSZ_KIND_CONTAINER, %rcx
+    jne     31f
+    mov     %rax, %r14
+    jmp     40f
+31: cmp     $SSZ_KIND_BYTE_LIST, %rcx
+    jne     32f
+    mov     %rax, %rsi
+    COPY_OUT
+    jmp     90f
+32: cmp     $SSZ_KIND_BIT_LIST, %rcx
+    jne     33f
+    mov     %rax, %rsi
+    add     $7, %rdx
+    shr     $3, %rdx
+    COPY_OUT
+    /* the delimiter bit sits at bit position count */
+    mov     40(%rsp), %rcx
+    mov     SSZ_CUR_OUT(%r13), %rdi
+    and     $7, %ecx
+    jnz     34f
+    lea     1(%rdi), %rax
+    mov     %rax, SSZ_CUR_OUT(%r13)
+    cmpq    $0, SSZ_CTX_WRITE(%rbx)
+    je      90f
+    movb    $1, (%rdi)
+    jmp     90f
+34: cmpq    $0, SSZ_CTX_WRITE(%rbx)
+    je      90f
+    mov     $1, %eax
+    shl     %cl, %eax
+    or      %al, -1(%rdi)
+    jmp     90f
+33: /* vector or list in a part */
+    mov     SSZ_NODE_ELEMENT(%r12), %rax
+    NODE    %rbp, %rax
+    jmp     60f
+
+40: /* container at r14: the fixed part, then the variable fields */
+    mov     SSZ_NODE_ELEMENT(%r12), %rax
+    shl     $5, %rax
+    add     SSZ_CTX_FIELDS(%rbx), %rax
+    mov     %rax, %rbp
+    mov     SSZ_NODE_LENGTH(%r12), %rax
+    mov     %rax, 40(%rsp)
+    mov     SSZ_CUR_OUT(%r13), %rax
+    mov     %rax, 64(%rsp)
+    movq    $0, 56(%rsp)
+41: mov     56(%rsp), %rax
+    cmp     40(%rsp), %rax
+    jae     45f
+    shl     $5, %rax
+    lea     (%rbp,%rax), %rcx
+    testq   $1, SSZ_FIELD_FLAGS(%rcx)
+    jz      42f
+    addq    $SSZ_BYTES_PER_LENGTH_OFFSET, SSZ_CUR_OUT(%r13)
+    jmp     43f
+42: mov     SSZ_FIELD_MEM_OFFSET(%rcx), %rax
+    add     %r14, %rax
+    mov     %rax, SSZ_SLOT_P(%rsp)
+    mov     %r14, SSZ_SLOT_B(%rsp)
+    movq    $SSZ_FORM_PLACE, SSZ_SLOT_FORM(%rsp)
+    mov     SSZ_FIELD_NODE(%rcx), %rax
+    NODE    %rax, %rax
+    SER_CALL %rax
+43: incq    56(%rsp)
+    jmp     41b
+45: movq    $0, 56(%rsp)
+46: mov     56(%rsp), %rax
+    cmp     40(%rsp), %rax
+    jae     90f
+    shl     $5, %rax
+    lea     (%rbp,%rax), %rcx
+    testq   $1, SSZ_FIELD_FLAGS(%rcx)
+    jz      48f
+    mov     SSZ_CUR_OUT(%r13), %rax
+    mov     64(%rsp), %rdx
+    sub     %rdx, %rax                     /* the offset */
+    mov     %rax, %rsi
+    shr     $32, %rsi
+    jnz     281f                           /* it does not fit 4 bytes */
+    cmpq    $0, SSZ_CTX_WRITE(%rbx)
+    je      47f
+    mov     SSZ_FIELD_SSZ_OFFSET(%rcx), %rsi
+    mov     %eax, (%rdx,%rsi)
+47: mov     SSZ_FIELD_MEM_OFFSET(%rcx), %rax
+    add     %r14, %rax
+    mov     %rax, SSZ_SLOT_P(%rsp)
+    mov     %r14, SSZ_SLOT_B(%rsp)
+    movq    $SSZ_FORM_PLACE, SSZ_SLOT_FORM(%rsp)
+    mov     SSZ_FIELD_NODE(%rcx), %rax
+    NODE    %rax, %rax
+    SER_CALL %rax
+48: incq    56(%rsp)
+    jmp     46b
+
+60: /* count (rsp + 40) elements of type rbp from base (rsp + 48) */
+    mov     SSZ_NODE_SSZ_SIZE(%rbp), %rdx
+    test    %rdx, %rdx
+    jz      70f
+    cmpq    $SSZ_KIND_BOOLEAN, SSZ_NODE_KIND(%rbp)
+    ja      65f
+    /* basic elements: their bytes are already packed */
+    imul    40(%rsp), %rdx
+    mov     48(%rsp), %rsi
+    COPY_OUT
+    jmp     90f
+65: cmpq    $0, 40(%rsp)
+    je      90f
+    mov     48(%rsp), %rax
+    mov     %rax, SSZ_SLOT_P(%rsp)
+    mov     %rax, SSZ_SLOT_B(%rsp)
+    movq    $SSZ_FORM_PLACE, SSZ_SLOT_FORM(%rsp)
+    SER_CALL %rbp
+    mov     SSZ_NODE_MEM_SIZE(%rbp), %rax
+    add     %rax, 48(%rsp)
+    decq    40(%rsp)
+    jmp     65b
+70: /* variable size elements: the offset table, then each nested value */
+    mov     SSZ_CUR_OUT(%r13), %rax
+    mov     %rax, 64(%rsp)
+    mov     40(%rsp), %rcx
+    lea     (%rax,%rcx,4), %rax
+    mov     %rax, SSZ_CUR_OUT(%r13)
+    movq    $0, 56(%rsp)
+71: mov     56(%rsp), %rax
+    cmp     40(%rsp), %rax
+    jae     90f
+    mov     SSZ_CUR_OUT(%r13), %rcx
+    mov     64(%rsp), %rdx
+    sub     %rdx, %rcx                     /* the offset */
+    mov     %rcx, %rsi
+    shr     $32, %rsi
+    jnz     281f
+    cmpq    $0, SSZ_CTX_WRITE(%rbx)
+    je      72f
+    mov     %ecx, (%rdx,%rax,4)
+72: mov     48(%rsp), %rax
+    mov     %rax, SSZ_SLOT_P(%rsp)
+    mov     %rax, SSZ_SLOT_B(%rsp)
+    movq    $SSZ_FORM_NESTED, SSZ_SLOT_FORM(%rsp)
+    SER_CALL %rbp
+    mov     48(%rsp), %rax
+    mov     SSZ_VALUE_SIZE(%rax), %rcx
+    add     %rcx, 48(%rsp)
+    incq    56(%rsp)
+    jmp     71b
+
+90: xor     %eax, %eax
+    jmp     299f
+281: mov    $SSZ_RANGE, %eax
+280: /* refusal: restore the cursor */
+    mov     72(%rsp), %rcx
+    mov     %rcx, SSZ_CUR_OUT(%r13)
+299: LEAVE  80
+END_FUNCTION ssz_encode_value
+
+/* ssz_serialize_size(type, value, scratch, size). Locals: slot 0, cursor 32. */
+FUNCTION ssz_serialize_size
+    ENTER   48
+    mov     %rsi, %r14
+    mov     %rcx, %r15
+    mov     %rdx, %rbp
+    ROOT_NODE
+    mov     (%rbp), %rax
+    cmp     SSZ_NODE_SCRATCH(%r12), %rax
+    jb      80f
+    SETUP_CTX %rdi, %rbp
+    TOP_SLOT %r14
+    movq    $0, 32(%rsp)
+    mov     %rbx, %rdi
+    mov     %r12, %rsi
+    mov     %rsp, %rdx
+    lea     32(%rsp), %rcx
+    call    ssz_encode_value
+    test    %rax, %rax
+    jnz     90f
+    mov     32(%rsp), %rax
+    add     $SSZ_BYTES_FIXED, %rax
+    mov     %rax, (%r15)
+    xor     %eax, %eax
+    jmp     90f
+80: mov     $SSZ_BUFFER_TOO_SMALL, %eax
+90: LEAVE   48
+END_FUNCTION ssz_serialize_size
+
+/* ssz_serialize(type, value, scratch, serialized). Locals: slot 0, cursor 32. */
+FUNCTION ssz_serialize
+    ENTER   48
+    mov     %rsi, %r14
+    mov     %rcx, %r15
+    mov     %rdx, %rbp
+    ROOT_NODE
+    mov     (%rbp), %rax
+    cmp     SSZ_NODE_SCRATCH(%r12), %rax
+    jb      80f
+    SETUP_CTX %rdi, %rbp
+    TOP_SLOT %r14
+    /* measure */
+    movq    $0, 32(%rsp)
+    mov     %rbx, %rdi
+    mov     %r12, %rsi
+    mov     %rsp, %rdx
+    lea     32(%rsp), %rcx
+    call    ssz_encode_value
+    test    %rax, %rax
+    jnz     90f
+    mov     32(%rsp), %r13
+    lea     SSZ_BYTES_FIXED(%r13), %rax
+    cmp     SSZ_BYTES_SIZE(%r15), %rax
+    ja      80f
+    movq    $SSZ_BYTES_FIXED, SSZ_BYTES_OFFSET(%r15)
+    mov     %r13, SSZ_BYTES_COUNT(%r15)
+    /* write */
+    movq    $1, SSZ_CTX_WRITE(%rbx)
+    lea     SSZ_BYTES_FIXED(%r15), %rax
+    mov     %rax, 32(%rsp)
+    mov     %rbx, %rdi
+    mov     %r12, %rsi
+    mov     %rsp, %rdx
+    lea     32(%rsp), %rcx
+    call    ssz_encode_value
+    xor     %eax, %eax
+    jmp     90f
+80: mov     $SSZ_BUFFER_TOO_SMALL, %eax
+90: LEAVE   48
+END_FUNCTION ssz_serialize
+
+/* ---------------------------------------------------------------- Deserialize */
+
+/*
+ * ssz_decode_value(ctx, node, slot, cursor): decode slot.scope bytes at cursor.pos into
+ * the value in slot, as v0.1.0 deserialize does. On a refusal the cursor is
+ * restored. rbx ctx, r12 node, r13 cursor, r14 p, r15 b, rbp scope.
+ * Locals: child slot 0, cursor at entry 32 and 40, value start 48, form 56,
+ * kind 64, then 72, 80, 88, 96, 104 for each case.
+ */
+LOCAL_FUNCTION ssz_decode_value
+    ENTER   112
+    mov     %rdi, %rbx
+    mov     %rsi, %r12
+    mov     %rcx, %r13
+    mov     SSZ_CUR_POS(%rcx), %rax
+    mov     %rax, 32(%rsp)
+    mov     SSZ_CUR_NEXT(%rcx), %rax
+    mov     %rax, 40(%rsp)
+    mov     SSZ_SLOT_P(%rdx), %r14
+    mov     SSZ_SLOT_B(%rdx), %r15
+    mov     SSZ_SLOT_SCOPE(%rdx), %rbp
+    mov     SSZ_SLOT_FORM(%rdx), %rax
+    mov     %r14, 48(%rsp)
+    mov     %rax, 56(%rsp)
+    mov     SSZ_NODE_KIND(%r12), %rcx
+    mov     %rcx, 64(%rsp)
+    test    %rax, %rax
+    jz      10f
+    /* A value of a variable size type starts at p; its parts start at value_fixed. */
+    mov     SSZ_NODE_VALUE_FIXED(%r12), %rax
+    add     %r14, %rax
+    mov     %rax, SSZ_CUR_NEXT(%r13)
+    cmp     $SSZ_KIND_CONTAINER, %rcx
+    je      40f
+    mov     %r14, %r15
+    add     $8, %r14
+    jmp     30f
+
+10: mov     SSZ_NODE_SSZ_SIZE(%r12), %rdx
+    test    %rdx, %rdx
+    jz      30f
+    cmp     $SSZ_KIND_CONTAINER, %rcx
+    je      40f
+    cmp     $SSZ_KIND_VECTOR, %rcx
+    je      20f
+    /* uint, boolean, byte vector, bit vector */
+    cmp     %rdx, %rbp
+    jne     201f
+    mov     SSZ_CUR_POS(%r13), %rsi
+    mov     SSZ_CTX_END(%rbx), %rdi
+    sub     %rsi, %rdi                     /* bytes left */
+    cmp     %rdx, %rdi
+    jb      202f
+    lea     (%rsi,%rdx), %rdi
+    cmp     $SSZ_KIND_BOOLEAN, %rcx
+    jne     11f
+    cmpb    $1, (%rsi)
+    ja      203f
+    jmp     15f
+11: cmp     $SSZ_KIND_BIT_VECTOR, %rcx
+    jne     15f
+    mov     SSZ_NODE_LENGTH(%r12), %rcx
+    and     $7, %ecx
+    jz      15f
+    movzbl  -1(%rdi), %eax
+    shr     %cl, %eax
+    test    %eax, %eax
+    jnz     204f
+15: mov     %rdi, SSZ_CUR_POS(%r13)
+    COPY_IN %r14, %rsi, %rdx
+    jmp     288f
+
+20: /* fixed size vector: the scope is the SSZ size, then each entry */
+    cmp     %rdx, %rbp
+    jne     201f
+    mov     SSZ_NODE_ELEMENT(%r12), %rax
+    NODE    %rax, %rax
+    mov     %rax, 72(%rsp)
+    mov     SSZ_NODE_LENGTH(%r12), %rax
+    mov     %rax, 80(%rsp)
+    mov     %r14, 88(%rsp)
+21: cmpq    $0, 80(%rsp)
+    je      288f
+    mov     72(%rsp), %rsi
+    mov     SSZ_NODE_SSZ_SIZE(%rsi), %r9
+    mov     88(%rsp), %r8
+    DE_CHILD %rsi, %r8, %r15, SSZ_FORM_PLACE, %r9
+    mov     72(%rsp), %rsi
+    mov     SSZ_NODE_MEM_SIZE(%rsi), %rax
+    add     %rax, 88(%rsp)
+    decq    80(%rsp)
+    jmp     21b
+
+30: /* variable size in place: a PartRef at p, offsets from b */
+    mov     64(%rsp), %rcx
+    cmp     $SSZ_KIND_CONTAINER, %rcx
+    jne     31f
+    mov     SSZ_CUR_NEXT(%r13), %r8
+    mov     %r8, 72(%rsp)
+    DE_CHILD %r12, %r8, %r8, SSZ_FORM_NESTED, %rbp
+    mov     72(%rsp), %r8
+    mov     $1, %r9d
+    WRITE_PARTREF %r8, %r9
+    jmp     288f
+31: cmp     $SSZ_KIND_BYTE_LIST, %rcx
+    jne     33f
+    cmp     SSZ_NODE_LENGTH(%r12), %rbp
+    ja      205f
+    mov     SSZ_CUR_POS(%r13), %rsi
+    mov     SSZ_CTX_END(%rbx), %rax
+    sub     %rsi, %rax                     /* bytes left */
+    cmp     %rbp, %rax
+    jb      202f
+    lea     (%rsi,%rbp), %rax
+    mov     %rax, SSZ_CUR_POS(%r13)
+    mov     SSZ_CUR_NEXT(%r13), %r8
+    WRITE_PARTREF %r8, %rbp
+    COPY_IN %r8, %rsi, %rbp
+    lea     7(%rbp), %rax
+    and     $-8, %rax
+    add     %r8, %rax
+    mov     %rax, SSZ_CUR_NEXT(%r13)
+    jmp     288f
+33: cmp     $SSZ_KIND_BIT_LIST, %rcx
+    jne     50f
+    mov     SSZ_CUR_POS(%r13), %rsi
+    mov     SSZ_CTX_END(%rbx), %rdi
+    sub     %rsi, %rdi                     /* bytes left */
+    cmp     %rbp, %rdi
+    jb      202f
+    lea     (%rsi,%rbp), %rdi
+    test    %rbp, %rbp
+    jz      206f
+    movzbl  -1(%rdi), %eax
+    test    %eax, %eax
+    jnz     35f
+    /* the last byte is zero: zero bytes past the delimiter, or no delimiter */
+    mov     %rsi, %rcx
+34: cmp     %rdi, %rcx
+    jae     207f
+    movzbl  (%rcx), %edx
+    inc     %rcx
+    test    %edx, %edx
+    jz      34b
+    jmp     208f
+35: bsr     %eax, %ecx                     /* delimiter bit in the last byte */
+    mov     %rcx, 96(%rsp)
+    lea     -1(%rbp), %rax
+    lea     (%rcx,%rax,8), %rax            /* bit count */
+    cmp     SSZ_NODE_LENGTH(%r12), %rax
+    ja      205f
+    mov     %rax, 72(%rsp)
+    mov     %rdi, SSZ_CUR_POS(%r13)
+    add     $7, %rax
+    shr     $3, %rax
+    mov     %rax, 80(%rsp)                 /* data bytes */
+    mov     SSZ_CUR_NEXT(%r13), %r8
+    mov     72(%rsp), %r9
+    WRITE_PARTREF %r8, %r9
+    mov     80(%rsp), %r9
+    COPY_IN %r8, %rsi, %r9
+    /* clear the delimiter when it shares the last data byte */
+    cmpq    $0, 96(%rsp)
+    je      36f
+    cmpq    $0, SSZ_CTX_WRITE(%rbx)
+    je      36f
+    mov     96(%rsp), %rcx
+    mov     $1, %eax
+    shl     %cl, %eax
+    not     %eax
+    mov     80(%rsp), %rdx
+    and     %al, -1(%r8,%rdx)
+36: mov     80(%rsp), %rax
+    add     $7, %rax
+    and     $-8, %rax
+    add     %r8, %rax
+    mov     %rax, SSZ_CUR_NEXT(%r13)
+    jmp     288f
+
+40: /* container at r14 */
+    mov     SSZ_NODE_ELEMENT(%r12), %rax
+    shl     $5, %rax
+    add     SSZ_CTX_FIELDS(%rbx), %rax
+    mov     %rax, 72(%rsp)                 /* field */
+    mov     SSZ_NODE_LENGTH(%r12), %rcx
+    shl     $5, %rcx
+    add     %rax, %rcx
+    mov     %rcx, 104(%rsp)                /* end of the fields */
+    mov     SSZ_CUR_POS(%r13), %rax
+    mov     %rax, 88(%rsp)                 /* start of the encoding */
+    movq    $0, 96(%rsp)                   /* first variable field */
+41: mov     72(%rsp), %rcx
+    cmp     104(%rsp), %rcx
+    jae     44f
+    testq   $1, SSZ_FIELD_FLAGS(%rcx)
+    jz      42f
+    cmpq    $0, 96(%rsp)
+    jne     45f
+    mov     %rcx, 96(%rsp)
+45: mov     SSZ_CUR_POS(%r13), %rax
+    add     $SSZ_BYTES_PER_LENGTH_OFFSET, %rax
+    cmp     SSZ_CTX_END(%rbx), %rax
+    ja      202f
+    mov     %rax, SSZ_CUR_POS(%r13)
+    jmp     43f
+42: mov     SSZ_FIELD_MEM_OFFSET(%rcx), %r8
+    add     %r14, %r8
+    mov     SSZ_FIELD_NODE(%rcx), %rsi
+    NODE    %rsi, %rsi
+    mov     SSZ_NODE_SSZ_SIZE(%rsi), %r9
+    DE_CHILD %rsi, %r8, %r14, SSZ_FORM_PLACE, %r9
+43: addq    $SSZ_FIELD_STRIDE, 72(%rsp)
+    jmp     41b
+44: mov     SSZ_CUR_POS(%r13), %rax
+    sub     88(%rsp), %rax                 /* bytes read */
+    mov     96(%rsp), %rcx
+    test    %rcx, %rcx
+    jnz     46f
+    cmp     %rax, %rbp
+    jne     201f
+    jmp     288f
+46: mov     SSZ_FIELD_SSZ_OFFSET(%rcx), %rdx
+    add     88(%rsp), %rdx
+    mov     (%rdx), %edx
+    cmp     %rax, %rdx
+    jne     211f
+    /* the spans of the variable fields */
+    mov     %rcx, 72(%rsp)
+47: NEXT_END
+    mov     72(%rsp), %rcx
+    mov     SSZ_FIELD_SSZ_OFFSET(%rcx), %rdx
+    add     88(%rsp), %rdx
+    mov     (%rdx), %edx                   /* start */
+    cmp     %rdx, %r9
+    jae     48f
+    test    %r8, %r8
+    jz      214f
+    jmp     215f
+48: test    %r8, %r8
+    jz      49f
+    mov     %r8, 72(%rsp)
+    jmp     47b
+49: /* the bodies of the variable fields */
+    mov     96(%rsp), %rax
+    mov     %rax, 72(%rsp)
+491:
+    NEXT_END
+    mov     %r8, 80(%rsp)                  /* next variable field */
+    mov     72(%rsp), %rcx
+    mov     SSZ_FIELD_SSZ_OFFSET(%rcx), %rdx
+    add     88(%rsp), %rdx
+    mov     (%rdx), %edx
+    sub     %rdx, %r9                      /* span */
+    mov     SSZ_FIELD_MEM_OFFSET(%rcx), %r8
+    add     %r14, %r8
+    mov     SSZ_FIELD_NODE(%rcx), %rsi
+    NODE    %rsi, %rsi
+    DE_CHILD %rsi, %r8, %r14, SSZ_FORM_PLACE, %r9
+    mov     80(%rsp), %rax
+    mov     %rax, 72(%rsp)
+    test    %rax, %rax
+    jnz     491b
+    jmp     288f
+
+50: /* vector or list in a part */
+    mov     SSZ_NODE_ELEMENT(%r12), %rax
+    NODE    %rax, %rax
+    mov     %rax, 72(%rsp)                 /* element */
+    mov     SSZ_NODE_SSZ_SIZE(%rax), %rcx
+    test    %rcx, %rcx
+    jz      60f
+    /* list of fixed size elements */
+    test    %rbp, %rbp
+    jz      55f
+    mov     %rbp, %rax
+    xor     %edx, %edx
+    div     %rcx
+    test    %rdx, %rdx
+    jnz     209f
+    cmp     SSZ_NODE_LENGTH(%r12), %rax
+    ja      205f
+    mov     %rax, 80(%rsp)                 /* count */
+    mov     SSZ_CUR_NEXT(%r13), %r8
+    mov     %r8, 88(%rsp)                  /* entry */
+    WRITE_PARTREF %r8, %rax
+    mov     72(%rsp), %rcx
+    mov     SSZ_NODE_MEM_SIZE(%rcx), %rax
+    imul    80(%rsp), %rax
+    add     $7, %rax
+    and     $-8, %rax
+    add     %r8, %rax
+    mov     %rax, SSZ_CUR_NEXT(%r13)
+52: cmpq    $0, 80(%rsp)
+    je      288f
+    mov     72(%rsp), %rsi
+    mov     SSZ_NODE_SSZ_SIZE(%rsi), %r9
+    mov     88(%rsp), %r8
+    DE_CHILD %rsi, %r8, %r15, SSZ_FORM_PLACE, %r9
+    mov     72(%rsp), %rsi
+    mov     SSZ_NODE_MEM_SIZE(%rsi), %rax
+    add     %rax, 88(%rsp)
+    decq    80(%rsp)
+    jmp     52b
+55: mov     SSZ_CUR_NEXT(%r13), %r8
+    xor     %r9d, %r9d
+    WRITE_PARTREF %r8, %r9
+    jmp     288f
+
+60: /* variable size elements: the offset table */
+    mov     64(%rsp), %rcx
+    cmp     $SSZ_KIND_VECTOR, %rcx
+    jne     62f
+    mov     SSZ_NODE_LENGTH(%r12), %rax
+    mov     %rax, 80(%rsp)
+    mov     %rbp, %rdx
+    shr     $2, %rdx                       /* scope / 4 */
+    cmp     %rax, %rdx
+    jb      210f                           /* scope < 4 * length */
+    shl     $2, %rax                       /* the table, at most the scope */
+    mov     SSZ_CUR_POS(%r13), %rsi
+    mov     SSZ_CTX_END(%rbx), %rdx
+    sub     %rsi, %rdx                     /* bytes left */
+    cmp     %rax, %rdx
+    jb      202f
+    mov     (%rsi), %edx
+    cmp     %rax, %rdx
+    jne     211f
+    jmp     64f
+62: test    %rbp, %rbp
+    jz      55b
+    cmp     $SSZ_BYTES_PER_LENGTH_OFFSET, %rbp
+    jb      210f
+    mov     SSZ_CUR_POS(%r13), %rsi
+    lea     SSZ_BYTES_PER_LENGTH_OFFSET(%rsi), %rdx
+    cmp     SSZ_CTX_END(%rbx), %rdx
+    ja      202f
+    mov     (%rsi), %eax
+    cmp     $SSZ_BYTES_PER_LENGTH_OFFSET, %rax
+    jb      212f
+    test    $3, %al
+    jnz     213f
+    cmp     %rbp, %rax
+    ja      214f
+    mov     %rax, %rdx
+    shr     $2, %rdx
+    cmp     SSZ_NODE_LENGTH(%r12), %rdx
+    ja      205f
+    mov     %rdx, 80(%rsp)
+    add     %rsi, %rax
+    cmp     SSZ_CTX_END(%rbx), %rax
+    ja      202f
+64: /* count (rsp + 80) offsets at rsi: check the spans */
+    mov     80(%rsp), %r8
+    xor     %ecx, %ecx
+65: cmp     %r8, %rcx
+    jae     67f
+    mov     (%rsi,%rcx,4), %eax
+    lea     1(%rcx), %rdx
+    cmp     %r8, %rdx
+    jae     66f
+    mov     (%rsi,%rdx,4), %r9d
+    cmp     %rax, %r9
+    jb      215f
+    mov     %rdx, %rcx
+    jmp     65b
+66: cmp     %rax, %rbp
+    jb      214f
+67: /* the nested values */
+    mov     %rsi, 88(%rsp)                 /* offset table */
+    mov     SSZ_CUR_NEXT(%r13), %rax
+    WRITE_PARTREF %rax, %r8
+    lea     (%rsi,%r8,4), %rax
+    mov     %rax, SSZ_CUR_POS(%r13)
+    movq    $0, 96(%rsp)
+68: mov     96(%rsp), %rcx
+    cmp     80(%rsp), %rcx
+    jae     288f
+    mov     88(%rsp), %rsi
+    mov     (%rsi,%rcx,4), %eax
+    lea     1(%rcx), %rdx
+    mov     %rbp, %r9
+    cmp     80(%rsp), %rdx
+    jae     69f
+    mov     (%rsi,%rdx,4), %r9d
+69: sub     %rax, %r9                      /* span */
+    mov     SSZ_CUR_NEXT(%r13), %r8
+    mov     72(%rsp), %rsi
+    DE_CHILD %rsi, %r8, %r8, SSZ_FORM_NESTED, %r9
+    incq    96(%rsp)
+    jmp     68b
+
+288: /* success: a nested value records its size */
+    cmpq    $SSZ_FORM_NESTED, 56(%rsp)
+    jne     289f
+    cmpq    $0, SSZ_CTX_WRITE(%rbx)
+    je      289f
+    mov     48(%rsp), %rax
+    mov     SSZ_CUR_NEXT(%r13), %rcx
+    sub     %rax, %rcx
+    mov     %rcx, SSZ_VALUE_SIZE(%rax)
+289: xor    %eax, %eax
+    jmp     299f
+201: mov    $SSZ_SCOPE, %eax
+    jmp     280f
+202: mov    $SSZ_TRUNCATED, %eax
+    jmp     280f
+203: mov    $SSZ_NOT_A_BIT, %eax
+    jmp     280f
+204: mov    $SSZ_PADDING_BITS, %eax
+    jmp     280f
+205: mov    $SSZ_LIMIT, %eax
+    jmp     280f
+206: mov    $SSZ_EMPTY_ENCODING, %eax
+    jmp     280f
+207: mov    $SSZ_NO_DELIMITER, %eax
+    jmp     280f
+208: mov    $SSZ_TRAILING_ZEROS, %eax
+    jmp     280f
+209: mov    $SSZ_SCOPE_UNDIVIDED, %eax
+    jmp     280f
+210: mov    $SSZ_SCOPE_TOO_SMALL, %eax
+    jmp     280f
+211: mov    $SSZ_FIRST_OFFSET, %eax
+    jmp     280f
+212: mov    $SSZ_OFFSET_BELOW_TABLE, %eax
+    jmp     280f
+213: mov    $SSZ_OFFSET_UNALIGNED, %eax
+    jmp     280f
+214: mov    $SSZ_OFFSET_PAST_SCOPE, %eax
+    jmp     280f
+215: mov    $SSZ_OFFSET_UNORDERED, %eax
+280: /* refusal: restore the cursor */
+    mov     32(%rsp), %rcx
+    mov     %rcx, SSZ_CUR_POS(%r13)
+    mov     40(%rsp), %rcx
+    mov     %rcx, SSZ_CUR_NEXT(%r13)
+299: LEAVE  112
+END_FUNCTION ssz_decode_value
+
+/*
+ * L2 deserialize, decode_bytes rules for the top value. Uses rbx ctx, r12 root
+ * TypeNode, r13 serialized ByteList, r15 value start (0 when only measuring),
+ * the slot at rsp + 0 and the cursor at rsp + 32. Sets rax to the status and
+ * rsp + 48 to the size of the value.
+ */
+.macro DE_CALL
+    mov     %rbx, %rdi
+    mov     %r12, %rsi
+    mov     %rsp, %rdx
+    lea     32(%rsp), %rcx
+    call    ssz_decode_value
+.endm
+
+.macro DE_TOP
+    mov     SSZ_BYTES_OFFSET(%r13), %rsi
+    add     %r13, %rsi
+    mov     SSZ_BYTES_COUNT(%r13), %rdx
+    lea     (%rsi,%rdx), %rax
+    mov     %rax, SSZ_CTX_END(%rbx)
+    mov     %rsi, (32 + SSZ_CUR_POS)(%rsp)
+    mov     %r15, SSZ_SLOT_P(%rsp)
+    mov     %r15, SSZ_SLOT_B(%rsp)
+    mov     %rdx, SSZ_SLOT_SCOPE(%rsp)
+    mov     SSZ_NODE_KIND(%r12), %rcx
+    mov     SSZ_NODE_SSZ_SIZE(%r12), %rax
+    test    %rax, %rax
+    jz      85f
+    /* fixed size: a basic value or a byte or bit vector must be exactly its size */
+    cmp     $SSZ_KIND_CONTAINER, %rcx
+    je      83f
+    cmp     $SSZ_KIND_VECTOR, %rcx
+    je      83f
+    cmp     %rax, %rdx
+    je      83f
+    mov     $SSZ_TRUNCATED, %eax
+    cmp     $SSZ_KIND_BYTE_VECTOR, %rcx
+    jne     89f
+    mov     $SSZ_COUNT, %eax
+    jmp     89f
+83: movq    $SSZ_FORM_PLACE, SSZ_SLOT_FORM(%rsp)
+    mov     SSZ_NODE_MEM_SIZE(%r12), %rax
+    add     %r15, %rax
+    mov     %rax, (32 + SSZ_CUR_NEXT)(%rsp)
+    DE_CALL
+    test    %rax, %rax
+    jnz     89f
+    mov     SSZ_NODE_MEM_SIZE(%r12), %rax
+    mov     %rax, 48(%rsp)
+    jmp     87f
+85: movq    $SSZ_FORM_TOP, SSZ_SLOT_FORM(%rsp)
+    DE_CALL
+    test    %rax, %rax
+    jnz     89f
+    mov     (32 + SSZ_CUR_NEXT)(%rsp), %rax
+    sub     %r15, %rax
+    mov     %rax, 48(%rsp)
+    mov     SSZ_NODE_KIND(%r12), %rcx
+    cmp     $SSZ_KIND_BYTE_LIST, %rcx
+    je      88f
+    cmp     $SSZ_KIND_BIT_LIST, %rcx
+    je      88f
+87: mov     (32 + SSZ_CUR_POS)(%rsp), %rcx
+    mov     $SSZ_TRAILING_BYTES, %eax
+    cmp     SSZ_CTX_END(%rbx), %rcx
+    jne     89f
+88: xor     %eax, %eax
+89:
+.endm
+
+/* ssz_deserialize_size(type, serialized, scratch, size). Locals: slot 0, cursor 32, size 48. */
+FUNCTION ssz_deserialize_size
+    ENTER   64
+    mov     %rsi, %r13
+    mov     %rcx, %r14
+    mov     %rdx, %rbp
+    ROOT_NODE
+    mov     (%rbp), %rax
+    cmp     SSZ_NODE_SCRATCH(%r12), %rax
+    jb      80f
+    SETUP_CTX %rdi, %rbp
+    xor     %r15d, %r15d
+    DE_TOP
+    test    %rax, %rax
+    jnz     90f
+    mov     48(%rsp), %rcx
+    mov     %rcx, (%r14)
+    xor     %eax, %eax
+    jmp     90f
+80: mov     $SSZ_BUFFER_TOO_SMALL, %eax
+90: LEAVE   64
+END_FUNCTION ssz_deserialize_size
+
+/* ssz_deserialize(type, serialized, scratch, value). Locals: slot 0, cursor 32, size 48. */
+FUNCTION ssz_deserialize
+    ENTER   64
+    mov     %rsi, %r13
+    mov     %rcx, %r14
+    mov     %rdx, %rbp
+    ROOT_NODE
+    mov     (%rbp), %rax
+    cmp     SSZ_NODE_SCRATCH(%r12), %rax
+    jb      80f
+    SETUP_CTX %rdi, %rbp
+    /* check and measure */
+    xor     %r15d, %r15d
+    DE_TOP
+    test    %rax, %rax
+    jnz     90f
+    mov     %r14, %rdi                     /* first byte to zero */
+    cmpq    $0, SSZ_NODE_SSZ_SIZE(%r12)
+    jne     70f
+    mov     SSZ_VALUE_SIZE(%r14), %rax
+    cmp     48(%rsp), %rax
+    jb      80f
+    add     $8, %rdi                       /* keep the size field */
+70: /* zero the value, so that every padding byte is 0 */
+    mov     48(%rsp), %rdx
+    add     %r14, %rdx
+71: mov     %rdx, %rax
+    sub     %rdi, %rax
+    cmp     $8, %rax
+    jb      72f
+    movq    $0, (%rdi)
+    add     $8, %rdi
+    jmp     71b
+72: cmp     %rdx, %rdi
+    jae     73f
+    movb    $0, (%rdi)
+    inc     %rdi
+    jmp     72b
+73: /* write */
+    movq    $1, SSZ_CTX_WRITE(%rbx)
+    mov     %r14, %r15
+    DE_TOP
+    jmp     90f
+80: mov     $SSZ_BUFFER_TOO_SMALL, %eax
+90: LEAVE   64
+END_FUNCTION ssz_deserialize
 
 /* ---------------------------------------------------------------- Constants */
 

@@ -57,6 +57,7 @@ CASE = re.compile(
 
 MAGIC = b"SSZVEC01"
 KIND_STATIC, KIND_PROOF, KIND_GINDEX, KIND_VERIFY, KIND_REJECT, KIND_PROOF_OUTCOME = 1, 2, 3, 4, 5, 6
+KIND_SIZE_REJECT = 7
 SSZ_INC = pathlib.Path(__file__).resolve().parents[2] / "include" / "ssz.inc"
 
 
@@ -253,7 +254,7 @@ def ssz_specs_cases(ssz_specs_dir, archive, codes):
 
 
 def refusal_outputs(codes, seeds, path_types, proof_values):
-    """The generated refusal vectors (refusals.py), as four outputs by file name."""
+    """The generated refusal vectors (refusals.py), as five outputs by file name."""
     def need(group, seen):
         missing = [name for name in group if name not in seen]
         if missing:
@@ -264,9 +265,14 @@ def refusal_outputs(codes, seeds, path_types, proof_values):
     need(refusals.DECODE_FAULTS, seen)
     for label, t, encoding, root in static:
         static_out.cases.append(blob(label.encode()) + u64(static_out.descriptor(t)) + blob(encoding) + root)
-    for label, t, encoding, fault in reject:
+    for label, t, encoding, fault in reject + refusals.edge_cases():
         reject_out.cases.append(blob(label.encode()) + u64(reject_out.descriptor(t)) + blob(encoding)
                                 + u64(codes[fault]))
+
+    size_reject_out = Output(KIND_SIZE_REJECT)
+    for label, t, encoding, fault in refusals.SIZE_REJECTS:
+        size_reject_out.cases.append(blob(label.encode()) + u64(size_reject_out.descriptor(t)) + blob(encoding)
+                                     + u64(codes[fault]))
 
     gindex_out = Output(KIND_GINDEX)
     small = [(f"small/{t.__name__}", t) for t in refusals.SMALL_TYPES + refusals.PATH_ONLY_TYPES]
@@ -284,7 +290,8 @@ def refusal_outputs(codes, seeds, path_types, proof_values):
         proof_out.cases.append(blob(label.encode()) + u64(proof_out.descriptor(t)) + blob(encoding) + u64(g)
                                + u64(codes[fault] if fault else 0) + u64(len(branch)) + b"".join(branch))
     return {"generated-static.bin": static_out, "generated-reject.bin": reject_out,
-            "generated-gindex.bin": gindex_out, "generated-proof.bin": proof_out}
+            "generated-gindex.bin": gindex_out, "generated-proof.bin": proof_out,
+            "hand-size-reject.bin": size_reject_out}
 
 
 def gindex_cases(spec_dir):

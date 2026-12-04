@@ -1,0 +1,114 @@
+import SszProofs.X86_64.ssz_encode_value.Delim
+
+/-! The `BitList` delimiter, case `count mod 8 = 0` (offsets 0x121 to 0x137): `cursor.out`
+moves past one more byte, and in write mode that byte is 1. -/
+namespace Ssz.X86_64.ssz_encode_value
+open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.EncodeValue Ssz.Contract.L0 Ssz.Reference
+open Crypto.ARM64.Imported (DataAccess)
+
+theorem l_287 : listed ev 287 [i287] = true := by decide +kernel
+theorem l_302 : listed ev 302 [i302] = true := by decide +kernel
+theorem l_311 : listed ev 311 [i311] = true := by decide +kernel
+theorem l_pZ : pathListed [(289, i289), (293, i293), (297, i297)] = true := by decide +kernel
+theorem l_p308 : pathListed [(308, i308)] = true := by decide +kernel
+
+/-- The state at offset 0x11f: the bytes `o` copied, `cursor.out` in RDI, `count mod 8` in RCX. -/
+structure AtDelim (e : Env) (m : Bytes) (a : Args) (u : Cpu) (o : ByteArray) (c : Nat) : Prop where
+  base : Base e m a u
+  rip : u.rip = pcAt e.link 287
+  rdi : u.regs.get .rdi = nv (out m a + o.size)
+  rcx : u.regs.get .rcx = nv (c % 8)
+  fl : Cc.ne.eval u.flags = !(nv (c % 8) == 0)
+  out : Out m a u.mem o
+
+namespace Setup
+variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
+include h
+
+set_option maxHeartbeats 8000000 in
+theorem delim_zero {u : Cpu} {o : ByteArray} {c : Nat} (hW : W0 m a = markDelimiter o c) (hc : c % 8 = 0)
+    (Dl : AtDelim e m a u o c) : ∃ tr t n, Piece e m a u t tr n ∧ Done e m a t (W0 m a) ∧ n ≤ 7 := by
+  have hb := Dl.base
+  have dsp := h.depth_sub 136 (by decide)
+  have room := h.outRoom
+  have cf := h.cursorFits
+  have hP : W0 m a = o.push 1 := by rw [hW]; unfold markDelimiter; rw [if_pos hc]
+  have sz : (W0 m a).size = o.size + 1 := by rw [hP, ba_push_size]
+  have le := h.len_eq
+  have pj := h.jcc_base hb 287 .ne 0x1b 2 l_287 316 (by decide) (by rw [ev_offset]; decide) Dl.rip
+  rw [Dl.fl, hc] at pj
+  simp only [show (nv 0 == 0) = true from rfl, Bool.not_true, Bool.false_eq_true, if_false] at pj
+  set u1 := {u with rip := pcAt e.link (287 + 2)} with hu1
+  have M1ok := h.memOK_cursor hb.mem (nv (out m a + o.size + 1))
+  have W16 := h.ctx_load M1ok 16 (by decide)
+  have pA : PathOk e m a [(289, i289), (293, i293), (297, i297)] u1 := by
+    ev_path [hu1, hb.live, hb.rsp, hb.r13, hb.rbx, dsp, SP, h.text_of hb.mem, Dl.rdi, h.text_of M1ok]
+    exact ⟨h.cursor_safe_w, h.ctx_safe 16 (by decide)⟩
+  obtain ⟨trA, qA⟩ := path_piece _ u1 l_pZ pA
+  set ua := runPath [(289, i289), (293, i293), (297, i297)] u1 with hua
+  set M1 := u.mem.writeSize .q (nv a.cursor) (nv (out m a + o.size + 1)) with hM1
+  rw [hM1] at W16
+  have fa : ua.rip = pcAt e.link 302 ∧ ua.ms = none ∧ ua.flags.df = false ∧ ua.mem = M1 ∧
+      ua.regs.get .rsp = u.regs.get .rsp ∧ ua.regs.get .rbx = u.regs.get .rbx ∧
+      ua.regs.get .r12 = u.regs.get .r12 ∧ ua.regs.get .r13 = u.regs.get .r13 ∧
+      ua.regs.get .rdi = nv (out m a + o.size) ∧
+      Cc.e.eval ua.flags = decide (nv (ctxWrite m a.ctx) = 0#64) := by
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
+      ev_path [hua, hu1, hb.live, hb.df, df_sub, hb.rbx, hb.r13, Dl.rdi, W16, ssz_get_generalized_index.e_sub]
+    all_goals rfl
+  have kindM1 : u64At M1.read (R e - 136 + 32) = (nd m a).kind := by
+    rw [hM1, h.local_cursor _ 32 (by decide), hb.kind]
+  have hba : Base e m a ua := ⟨fa.2.1, fa.2.2.1, by rw [fa.2.2.2.2.1]; exact hb.rsp,
+    by rw [fa.2.2.2.2.2.1]; exact hb.rbx, by rw [fa.2.2.2.2.2.2.1]; exact hb.r12,
+    by rw [fa.2.2.2.2.2.2.2.1]; exact hb.r13, by rw [fa.2.2.2.1]; exact M1ok, by rw [fa.2.2.2.1]; exact kindM1⟩
+  have pj2 := h.jcc_base hba 302 .e 0x23a 6 l_302 878 (by decide) (by rw [ev_offset]; decide) fa.1
+  rw [fa.2.2.2.2.2.2.2.2.2] at pj2
+  have cur1 : u64At M1.read a.cursor = out m a + (o.push 1).size := by
+    rw [hM1, h.u64_cursor_store, nv_toNat (by omega), ba_push_size]; omega
+  by_cases hw : writes m a = true
+  · have hz : decide (nv (ctxWrite m a.ctx) = 0#64) = false := by
+      simp only [decide_eq_false_iff_not]
+      intro c0; exact (h.writes_iff.mp hw) ((nv_eq_iff (u64_lt _ _) (by decide)).mp c0)
+    rw [hz] at pj2
+    simp only [Bool.false_eq_true, if_false] at pj2
+    set ub := {ua with rip := pcAt e.link (302 + 6)} with hub
+    have wr := h.out_writable hw o.size (by omega)
+    have pB : PathOk e m a [(308, i308)] ub := by
+      ev_path [hub, fa.2.1, fa.2.2.2.2.1, hb.rsp, dsp, SP, h.text_of hba.mem, fa.2.2.2.2.2.2.2.2.1]
+      exact h.safe_write _ 1 (by omega) (fun j hj => by
+        rw [show j = 0 by omega, Nat.add_zero]; exact wr)
+    obtain ⟨trB, qB⟩ := path_piece _ ub l_p308 pB
+    set uc := runPath [(308, i308)] ub with huc
+    set M2 := M1.writeSize .b (nv (out m a + o.size)) (1#64 &&& Size.b.mask) with hM2
+    have fc : uc.rip = pcAt e.link 311 ∧ uc.ms = none ∧ uc.flags.df = false ∧ uc.mem = M2 ∧
+        uc.regs = ua.regs := by
+      refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;>
+        ev_path [huc, hub, fa.2.1, fa.2.2.1, fa.2.2.2.1, fa.2.2.2.2.2.2.2.2.1]
+      all_goals rfl
+    have r0 := h.rR
+    have fr := h.writable_not_frame wr
+    rw [nv_toNat (by omega)] at fr
+    have hbc : Base e m a uc := ⟨fc.2.1, fc.2.2.1, by rw [fc.2.2.2.2]; exact hba.rsp,
+      by rw [fc.2.2.2.2]; exact hba.rbx, by rw [fc.2.2.2.2]; exact hba.r12, by rw [fc.2.2.2.2]; exact hba.r13,
+      by rw [fc.2.2.2.1]; exact h.memOK_byte M1ok _ (by omega) wr _,
+      by rw [fc.2.2.2.1, hM2, u64_byte _ _ _ (by omega) (by omega) (by omega)]; exact kindM1⟩
+    have pE := h.jmp_base hbc 311 0x232 5 l_311 878 (by decide) (by rw [ev_offset]; decide) fc.1
+    refine ⟨_, _, _, (((pj.append qA).append pj2).append qB).append pE, ⟨hbc.rip _, rfl, ?_⟩, by simp⟩
+    rw [hP]
+    show Out m a uc.mem _
+    rw [fc.2.2.2.1, hM2]
+    exact h.out_byte hw (h.out_store o (by omega) Dl.out.2 _ hw) (by rw [ba_push_size]; omega) o.size (by rw [ba_push_size]; omega) _
+      (Or.inr ⟨by rw [ba_push_size], rfl⟩) (fun i hi hi' _ => ba_push_lt o 1 i hi' hi)
+      (by rw [ba_push_eq]; rfl) cur1
+  · have hz : decide (nv (ctxWrite m a.ctx) = 0#64) = true := by
+      simp only [decide_eq_true_eq]
+      have : ctxWrite m a.ctx = 0 := by by_contra c0; exact hw (h.writes_iff.mpr c0)
+      rw [this]
+    rw [hz, if_pos rfl] at pj2
+    refine ⟨_, _, _, ((pj.append qA).append pj2), ⟨hba.rip _, rfl, ?_⟩, by simp⟩
+    rw [hP]
+    exact ⟨by show u64At ua.mem.read _ = _; rw [fa.2.2.2.1]; exact cur1, fun c0 => absurd c0 hw⟩
+
+end Setup
+
+end Ssz.X86_64.ssz_encode_value

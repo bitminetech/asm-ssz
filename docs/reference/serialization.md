@@ -30,6 +30,7 @@ SSZ types, encode and decode.
 
 - Document: [ssz-specs v0.1.0](https://github.com/ethereum/ssz-specs/tree/7bce07ff7d51b1a3c66ff4e2bd3233ac248ede70/src/ssz), the version that consensus-specs v1.7.0-beta.4 pins.
 - Section: the `serialize` and `deserialize` methods in `uint.py`, `boolean.py`, `byte_arrays.py`, `bitfields.py`, `collections.py` and `container.py`, with `offsets.py`.
+- Data: every byte the functions read or write is public. No function handles secret data.
 
 ## Function `ssz_serialize`
 
@@ -54,11 +55,14 @@ ssz_serialize(type, value, scratch, serialized) -> status
 
 - `SSZ_OK`: `serialized` holds the encoding.
 - `SSZ_BUFFER_TOO_SMALL`: `serialized` or `scratch` is too small. `serialized` is then invalid.
+- `SSZ_RANGE`: `scratch` is large enough and an offset in the encoding is 2^32 or more. v0.1.0 raises `RANGE` for this value.
+- `SSZ_RANGE` comes before the size check of `serialized`.
 
 ### Caller must
 
 - Pass a valid `TypeDescriptor` in `type`. It is not checked.
 - Pass a valid `Value` of that type in `value`. It is not checked.
+- Pass a value whose encoding is shorter than 2^32 bytes.
 - Set the `size` field of `serialized` and of `scratch` to their buffer sizes.
 - Keep `serialized` and `scratch` apart from each other and from the inputs.
 
@@ -87,6 +91,11 @@ ssz_serialize(type, value, scratch, serialized) -> status
 - Convention: the core ABI for each ISA (ARCHITECTURE.md section 6).
 - Argument order: `type`, `value`, `scratch`, `serialized`.
 
+### Reference
+
+- Adapter: [`Ssz.Reference.serialize`](../../lean/Reference/SszReference/Reference/Codec.lean#L18).
+- EthLib: [`EthLib.Serialization.Ssz.serialize`](https://github.com/ethereum/EthLib/blob/784bccaf1632af158cbe8fd7c056137cfd6c47b8/EthLib/Serialization/Ssz/Codec/Serialize.lean#L148).
+
 ## Function `ssz_serialize_size`
 
 Gives the buffer size that `ssz_serialize` needs for a value.
@@ -110,11 +119,13 @@ ssz_serialize_size(type, value, scratch, size) -> status
 
 - `SSZ_OK`: `size` holds the buffer size.
 - `SSZ_BUFFER_TOO_SMALL`: `scratch` is too small.
+- `SSZ_RANGE`: `scratch` is large enough and an offset in the encoding is 2^32 or more. v0.1.0 raises `RANGE` for this value.
 
 ### Caller must
 
 - Pass a valid `TypeDescriptor` in `type`. It is not checked.
 - Pass a valid `Value` of that type in `value`. It is not checked.
+- Pass a value whose encoding is shorter than 2^32 bytes.
 - Set the `size` field of `scratch` to its buffer size.
 - Keep `size` and `scratch` apart from each other and from the inputs.
 
@@ -139,6 +150,11 @@ ssz_serialize_size(type, value, scratch, size) -> status
 - Symbol: `ssz_serialize_size` (`_ssz_serialize_size` on macOS).
 - Convention: the core ABI for each ISA (ARCHITECTURE.md section 6).
 - Argument order: `type`, `value`, `scratch`, `size`.
+
+### Reference
+
+- Adapter: [`Ssz.Reference.serializeSize`](../../lean/Reference/SszReference/Reference/Codec.lean#L22).
+- EthLib: [`EthLib.Serialization.Ssz.serialize`](https://github.com/ethereum/EthLib/blob/784bccaf1632af158cbe8fd7c056137cfd6c47b8/EthLib/Serialization/Ssz/Codec/Serialize.lean#L148).
 
 ## Function `ssz_deserialize`
 
@@ -170,6 +186,11 @@ ssz_deserialize(type, serialized, scratch, value) -> status
 
 - Pass a valid `TypeDescriptor` in `type`. It is not checked.
 - Pass a valid `ByteList` header in `serialized`. The bytes in it can be anything.
+- Pass an encoding shorter than 2^32 bytes.
+- Keep the encoding below address 2^63.
+- Pass a type whose nodes have `ssz_size` below 2^62.
+- Pass a type whose `Vector` nodes have `length` below 2^62.
+- Pass a type whose nodes have `value_fixed` below 2^62.
 - For a variable size type, set the `size` field of `value` to its buffer size.
 - For a fixed size type, give `value` the `mem_size` bytes of the root `TypeNode`.
 - Set the `size` field of `scratch` to its buffer size.
@@ -181,7 +202,9 @@ ssz_deserialize(type, serialized, scratch, value) -> status
 - Accepts exactly the encodings that v0.1.0 `decode_bytes` accepts.
 - Checks each byte of the encoding before it uses it.
 - Puts the parts after the fixed fields, in field order.
-- Fills each part with its entries and leaves no room.
+- Fills each part with its entries.
+- Leaves room only after the last part, when `value` is larger than the size that `ssz_deserialize_size` gives.
+- Leaves the bytes of that room as they were.
 - Starts each nested value at a multiple of 8.
 - Fills every padding byte with 0.
 - Keeps the `size` field of `value`.
@@ -205,6 +228,11 @@ ssz_deserialize(type, serialized, scratch, value) -> status
 - Symbol: `ssz_deserialize` (`_ssz_deserialize` on macOS).
 - Convention: the core ABI for each ISA (ARCHITECTURE.md section 6).
 - Argument order: `type`, `serialized`, `scratch`, `value`.
+
+### Reference
+
+- [`Ssz.Reference.decode`](../../lean/Reference/SszReference/Reference/Decode.lean#L64), on the v0.1.0 decoder [`Ssz.Reference.V010.decodeBytes`](../../lean/Reference/SszReference/Reference/V010.lean#L222).
+- EthLib: [`EthLib.Serialization.Ssz.deserialize`](https://github.com/ethereum/EthLib/blob/784bccaf1632af158cbe8fd7c056137cfd6c47b8/EthLib/Serialization/Ssz/Codec/Deserialize.lean#L285), which accepts the same encodings with the same values.
 
 ## Function `ssz_deserialize_size`
 
@@ -235,6 +263,11 @@ ssz_deserialize_size(type, serialized, scratch, size) -> status
 
 - Pass a valid `TypeDescriptor` in `type`. It is not checked.
 - Pass a valid `ByteList` header in `serialized`. The bytes in it can be anything.
+- Pass an encoding shorter than 2^32 bytes.
+- Keep the encoding below address 2^63.
+- Pass a type whose nodes have `ssz_size` below 2^62.
+- Pass a type whose `Vector` nodes have `length` below 2^62.
+- Pass a type whose nodes have `value_fixed` below 2^62.
 - Set the `size` field of `scratch` to its buffer size.
 - Keep `size` and `scratch` apart from each other and from the inputs.
 
@@ -262,6 +295,11 @@ ssz_deserialize_size(type, serialized, scratch, size) -> status
 - Convention: the core ABI for each ISA (ARCHITECTURE.md section 6).
 - Argument order: `type`, `serialized`, `scratch`, `size`.
 
+### Reference
+
+- [`Ssz.Reference.decode`](../../lean/Reference/SszReference/Reference/Decode.lean#L64), on the v0.1.0 decoder [`Ssz.Reference.V010.decodeBytes`](../../lean/Reference/SszReference/Reference/V010.lean#L222).
+- EthLib: [`EthLib.Serialization.Ssz.deserialize`](https://github.com/ethereum/EthLib/blob/784bccaf1632af158cbe8fd7c056137cfd6c47b8/EthLib/Serialization/Ssz/Codec/Deserialize.lean#L285), which accepts the same encodings with the same values.
+
 ## Function `ssz_encode_value`
 
 Appends the SSZ encoding of one value at a cursor.
@@ -283,13 +321,15 @@ ssz_encode_value(ctx, node, slot, cursor) -> status
 
 ### Returns
 
-- `SSZ_OK`: always.
+- `SSZ_OK`: `cursor.out` is past the encoding.
+- `SSZ_RANGE`: an offset in the encoding is 2^32 or more. `cursor` is then as it was.
 
 ### Caller must
 
 - Pass a `Ctx` that an L2 function filled from a valid `TypeDescriptor`.
 - Pass a `TypeNode` of that descriptor in `node`.
 - Pass a valid `Value` of that type in `slot`.
+- Pass a value whose encoding is shorter than 2^32 bytes.
 - When `ctx.write` is 1, give `cursor.out` room for the whole encoding.
 
 ### Function does
@@ -314,6 +354,14 @@ ssz_encode_value(ctx, node, slot, cursor) -> status
 - Symbol: `ssz_encode_value`, local to the library.
 - Convention: the core ABI for each ISA (ARCHITECTURE.md section 6).
 - Argument order: `ctx`, `node`, `slot`, `cursor`.
+
+### Reference
+
+- [`Ssz.Reference.encodeValue`](../../lean/Reference/SszReference/Reference/Encode.lean#L15).
+
+### Proofs
+
+- `equal` on RISC-V: the RISC-V code meets [`Ssz.Contract.EncodeValue.spec`](../../lean/Reference/SszReference/Contract/ssz_encode_value.lean) and keeps its trace public, on Linux. Statement: [Registered/RISCV64/ssz_encode_value/Statement.lean](../../tests/runner/lean/Registered/RISCV64/ssz_encode_value/Statement.lean).
 
 ## Function `ssz_decode_value`
 
@@ -343,8 +391,19 @@ ssz_decode_value(ctx, node, slot, cursor) -> status
 
 - Pass a `Ctx` that an L2 function filled from a valid `TypeDescriptor`.
 - Pass a `TypeNode` of that descriptor in `node`.
+- Pass a `TypeNode` whose type holds no `ByteVector` or `BitVector` of length 0.
 - Set `ctx.end` to the end of the whole encoding.
-- When `ctx.write` is 1, give the value room at `cursor.next` for every part it adds.
+- Keep the encoding shorter than 2^32 bytes and below address 2^63.
+- Pass a descriptor whose nodes have `ssz_size` below 2^62.
+- Pass a descriptor whose `Vector` nodes have `length` below 2^62.
+- Pass a descriptor whose nodes have `value_fixed` below 2^62.
+- Give `slot.scope` a number below 2^32, or the `ssz_size` of a fixed size type.
+- When `ctx.write` is 0, keep the value start plus 24 + 32 × (`ctx.end` − `cursor.pos`) below 2^62. The value start is `cursor.next` for a value in place, else `slot.p`.
+- When `ctx.write` is 0, for a fixed size type keep `slot.p + mem_size` below 2^63.
+- When `ctx.write` is 1, pass an encoding that a call with `ctx.write` 0 accepted.
+- When `ctx.write` is 1, give the value room at `cursor.next` for every part it adds, ending below address 2^64.
+- For a value in place of a variable size type, keep its `PartRef` apart from the room at `cursor.next`.
+- When `ctx.write` is 1, start a variable size value, its `PartRef` and the room at `cursor.next` at multiples of 8.
 
 ### Function does
 
@@ -373,6 +432,10 @@ ssz_decode_value(ctx, node, slot, cursor) -> status
 - Symbol: `ssz_decode_value`, local to the library.
 - Convention: the core ABI for each ISA (ARCHITECTURE.md section 6).
 - Argument order: `ctx`, `node`, `slot`, `cursor`.
+
+### Reference
+
+- [`Ssz.Reference.decodeValue`](../../lean/Reference/SszReference/Reference/DecodeValue.lean#L33), on the v0.1.0 stream method [`Ssz.Reference.V010.deser`](../../lean/Reference/SszReference/Reference/V010.lean#L222).
 
 ## Type `Value`
 
@@ -413,6 +476,7 @@ An SSZ value in memory, laid out as ARCHITECTURE.md section 6 requires.
 - Each nested value in a part starts at a multiple of 8.
 - The size of a nested value is a multiple of 8. It gives the start of the next one.
 - Valid when these rules hold, each count is within the limit of its type, each `Boolean` is 0 or 1, and each padding bit is 0.
+- A value, each of its parts and each nested value end below address 2^64, even when empty.
 
 ## Type `PartRef`
 
@@ -450,6 +514,7 @@ Describes one SSZ type and every type inside it.
 - The descriptor builder, [tests/generator/descriptor.py](../../tests/generator/descriptor.py), writes it.
 - The `TypeNode` records come first, then the `TypeField` records.
 - Both start at multiples of 8.
+- Ends below address 2^64.
 - Every index is in range.
 - A type has a lower node index than every type inside it.
 - A type has at most 12 levels of nested types, itself included. A basic type has 1.
@@ -475,6 +540,9 @@ One SSZ type inside a `TypeDescriptor`.
 ### Rules
 
 - 72 bytes.
+- A `Vector` node has `length` at least 1.
+- A `ByteVector` or `BitVector` node has `length` at least 1.
+- A `BitVector` or `BitList` node has `length` at most 2^64 - 8.
 
 ## Type `TypeField`
 
@@ -552,6 +620,8 @@ Shared values for one call.
 
 - 64 bytes.
 - Each L2 function fills it in its `Scratch`.
+- It is apart from the `sha` `ByteList`.
+- The zero roots start at a multiple of 8, apart from the `sha` `ByteList`.
 - The functions it calls do not change it.
 
 ## Type `Slot`
@@ -574,6 +644,7 @@ Where one value is.
 - `SSZ_FORM_NESTED`: `p` starts a nested value in a part.
 - `SSZ_FORM_TOP`: `p` starts the caller's value.
 - When a deserialize function only measures, the caller's value starts at address 0.
+- A value of a fixed size type uses `SSZ_FORM_PLACE`. `SSZ_FORM_NESTED` and `SSZ_FORM_TOP` name a value of a variable size type.
 
 ## Type `Cursor`
 
@@ -614,6 +685,12 @@ Where the next byte goes or comes from.
   - Expected results: ssz-specs v0.1.0 `decode_bytes`. A rejected input expects the refusal constant of its fault. An accepted one runs like an `ssz_static` case.
   - Every decode refusal constant has cases, except `SSZ_TRAILING_BYTES`.
   - `SSZ_TRAILING_BYTES` cannot occur for these types: `decode_bytes` gives `deserialize` the whole input as its scope, and every type in scope reads its whole scope or refuses first.
+- Hand vector: `hand-size-reject.bin`, written by [tests/generator/refusals.py](../../tests/generator/refusals.py).
+  - Input: type `Container{ByteVector[2^64 − 64]}` and 16 bytes, run through `ssz_deserialize_size` only.
+  - Expected result: `SSZ_TRUNCATED`, from the Lean reference `V010.decodeBytes`. The Python spec cannot run it: `io.BytesIO.read` refuses a size above 2^63 − 1.
+- Large checks in [tests/runner/runner.c](../../tests/runner/runner.c), built with `SSZ_LARGE`: on Linux and on macOS ARM64.
+  - Inputs: values and encodings with an offset or a length of 2^32 bytes or more, in untouched virtual memory.
+  - Expected results: ssz-specs v0.1.0 `serialize` (`SSZ_RANGE` when an offset needs more than 4 bytes) and `decode_bytes`, worked out by hand from the spec; each check states its source in [tests/runner/README.md](../../tests/runner/README.md).
 
 ## Results
 

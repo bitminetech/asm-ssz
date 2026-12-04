@@ -161,6 +161,7 @@
     add     x2, sp, #96
     mov     x3, x21
     bl      ssz_encode_value
+    cbnz    x0, 280f
 .endm
 
 /* L2 entry: x20 = root TypeNode of the descriptor in x0. Uses x9, x10. */
@@ -195,759 +196,6 @@
     str     x9, [x19, #SSZ_CTX_ZERO]
 .endm
 
-/* ---------------------------------------------------------------- Serialize */
-
-/*
- * ssz_encode_value(ctx, node, slot, cursor): append the SSZ encoding of the value in
- * slot to cursor.out. Locals: child slot at sp + 96.
- * x19 ctx, x20 node, x21 cursor, x22 p, x23 b, x24 kind.
- */
-LOCAL_FUNCTION ssz_encode_value
-    ENTER   48
-    mov     x19, x0
-    mov     x20, x1
-    mov     x21, x3
-    ldr     x22, [x2, #SSZ_SLOT_P]
-    ldr     x23, [x2, #SSZ_SLOT_B]
-    ldr     x9, [x2, #SSZ_SLOT_FORM]
-    ldr     x24, [x20, #SSZ_NODE_KIND]
-    cbz     x9, 10f
-    /* A value of a variable size type starts at p. */
-    cmp     x24, #SSZ_KIND_CONTAINER
-    b.eq    40f
-    mov     x23, x22
-    add     x22, x22, #8
-    b       30f
-10: ldr     x10, [x20, #SSZ_NODE_SSZ_SIZE]
-    cbz     x10, 30f
-    cmp     x24, #SSZ_KIND_CONTAINER
-    b.eq    40f
-    cmp     x24, #SSZ_KIND_VECTOR
-    b.eq    20f
-    /* uint, boolean, byte vector, bit vector: the bytes as they are. */
-    mov     x1, x22
-    mov     x2, x10
-    COPY_OUT
-    b       90f
-20: /* fixed size vector: N entries in place */
-    ldr     x11, [x20, #SSZ_NODE_ELEMENT]
-    NODE    x25, x11, x19
-    ldr     x26, [x20, #SSZ_NODE_LENGTH]
-    mov     x27, x22
-    b       60f
-30: /* variable size: a PartRef at p, offsets from b */
-    ldr     x11, [x22, #SSZ_PART_OFFSET]
-    add     x27, x23, x11
-    ldr     x26, [x22, #SSZ_PART_COUNT]
-    cmp     x24, #SSZ_KIND_CONTAINER
-    b.ne    31f
-    mov     x22, x27
-    b       40f
-31: cmp     x24, #SSZ_KIND_BYTE_LIST
-    b.ne    32f
-    mov     x1, x27
-    mov     x2, x26
-    COPY_OUT
-    b       90f
-32: cmp     x24, #SSZ_KIND_BIT_LIST
-    b.ne    33f
-    add     x2, x26, #7
-    lsr     x2, x2, #3
-    mov     x1, x27
-    COPY_OUT
-    /* the delimiter bit sits at bit position count */
-    ldr     x11, [x19, #SSZ_CTX_WRITE]
-    ldr     x9, [x21, #SSZ_CUR_OUT]
-    ands    x10, x26, #7
-    b.ne    34f
-    add     x12, x9, #1
-    str     x12, [x21, #SSZ_CUR_OUT]
-    cbz     x11, 90f
-    mov     w12, #1
-    strb    w12, [x9]
-    b       90f
-34: cbz     x11, 90f
-    ldurb   w12, [x9, #-1]
-    mov     w13, #1
-    lsl     w13, w13, w10
-    orr     w12, w12, w13
-    sturb   w12, [x9, #-1]
-    b       90f
-33: /* vector or list in a part */
-    ldr     x11, [x20, #SSZ_NODE_ELEMENT]
-    NODE    x25, x11, x19
-    b       60f
-
-40: /* container at x22: the fixed part, then the variable fields */
-    ldr     x10, [x20, #SSZ_NODE_ELEMENT]
-    ldr     x11, [x19, #SSZ_CTX_FIELDS]
-    add     x25, x11, x10, lsl #5
-    ldr     x26, [x20, #SSZ_NODE_LENGTH]
-    ldr     x27, [x21, #SSZ_CUR_OUT]
-    mov     x28, #0
-41: cmp     x28, x26
-    b.hs    45f
-    add     x24, x25, x28, lsl #5
-    ldr     x10, [x24, #SSZ_FIELD_FLAGS]
-    tbz     x10, #0, 42f
-    ldr     x11, [x21, #SSZ_CUR_OUT]
-    add     x11, x11, #SSZ_BYTES_PER_LENGTH_OFFSET
-    str     x11, [x21, #SSZ_CUR_OUT]
-    b       43f
-42: ldr     x10, [x24, #SSZ_FIELD_MEM_OFFSET]
-    add     x10, x22, x10
-    ldr     x11, [x24, #SSZ_FIELD_NODE]
-    NODE    x12, x11, x19
-    SER_CHILD x12, x10, x22, SSZ_FORM_PLACE
-43: add     x28, x28, #1
-    b       41b
-45: mov     x28, #0
-46: cmp     x28, x26
-    b.hs    90f
-    add     x24, x25, x28, lsl #5
-    ldr     x10, [x24, #SSZ_FIELD_FLAGS]
-    tbz     x10, #0, 48f
-    ldr     x11, [x19, #SSZ_CTX_WRITE]
-    cbz     x11, 47f
-    ldr     x12, [x21, #SSZ_CUR_OUT]
-    sub     x12, x12, x27
-    ldr     x13, [x24, #SSZ_FIELD_SSZ_OFFSET]
-    str     w12, [x27, x13]
-47: ldr     x10, [x24, #SSZ_FIELD_MEM_OFFSET]
-    add     x10, x22, x10
-    ldr     x11, [x24, #SSZ_FIELD_NODE]
-    NODE    x12, x11, x19
-    SER_CHILD x12, x10, x22, SSZ_FORM_PLACE
-48: add     x28, x28, #1
-    b       46b
-
-60: /* x26 elements of type x25 from x27 */
-    ldr     x10, [x25, #SSZ_NODE_SSZ_SIZE]
-    cbz     x10, 70f
-    ldr     x11, [x25, #SSZ_NODE_KIND]
-    cmp     x11, #SSZ_KIND_BOOLEAN
-    b.hi    65f
-    /* basic elements: their bytes are already packed */
-    mul     x2, x26, x10
-    mov     x1, x27
-    COPY_OUT
-    b       90f
-65: cbz     x26, 90f
-    SER_CHILD x25, x27, x27, SSZ_FORM_PLACE
-    ldr     x10, [x25, #SSZ_NODE_MEM_SIZE]
-    add     x27, x27, x10
-    sub     x26, x26, #1
-    b       65b
-70: /* variable size elements: the offset table, then each nested value */
-    ldr     x28, [x21, #SSZ_CUR_OUT]
-    add     x10, x28, x26, lsl #2
-    str     x10, [x21, #SSZ_CUR_OUT]
-    mov     x24, #0
-71: cmp     x24, x26
-    b.hs    90f
-    ldr     x11, [x19, #SSZ_CTX_WRITE]
-    cbz     x11, 72f
-    ldr     x12, [x21, #SSZ_CUR_OUT]
-    sub     x12, x12, x28
-    str     w12, [x28, x24, lsl #2]
-72: SER_CHILD x25, x27, x27, SSZ_FORM_NESTED
-    ldr     x10, [x27, #SSZ_VALUE_SIZE]
-    add     x27, x27, x10
-    add     x24, x24, #1
-    b       71b
-
-90: mov     x0, #SSZ_OK
-    LEAVE   48
-END_FUNCTION ssz_encode_value
-
-/* ssz_serialize_size(type, value, scratch, size). Locals: slot at sp + 96, cursor at sp + 128. */
-FUNCTION ssz_serialize_size
-    ENTER   48
-    mov     x21, x1
-    mov     x22, x3
-    mov     x23, x2
-    ROOT_NODE
-    ldr     x9, [x23]
-    ldr     x10, [x20, #SSZ_NODE_SCRATCH]
-    cmp     x9, x10
-    b.lo    80f
-    SETUP_CTX x0, x23
-    str     x21, [sp, #(96 + SSZ_SLOT_P)]
-    str     x21, [sp, #(96 + SSZ_SLOT_B)]
-    ldr     x10, [x20, #SSZ_NODE_SSZ_SIZE]
-    cmp     x10, #0
-    cset    x11, eq
-    lsl     x11, x11, #1
-    str     x11, [sp, #(96 + SSZ_SLOT_FORM)]
-    str     xzr, [sp, #128]
-    mov     x0, x19
-    mov     x1, x20
-    add     x2, sp, #96
-    add     x3, sp, #128
-    bl      ssz_encode_value
-    ldr     x9, [sp, #128]
-    add     x9, x9, #SSZ_BYTES_FIXED
-    str     x9, [x22]
-    mov     x0, #SSZ_OK
-    b       90f
-80: mov     x0, #SSZ_BUFFER_TOO_SMALL
-90: LEAVE   48
-END_FUNCTION ssz_serialize_size
-
-/* ssz_serialize(type, value, scratch, serialized). Locals: slot at sp + 96, cursor at sp + 128. */
-FUNCTION ssz_serialize
-    ENTER   48
-    mov     x21, x1
-    mov     x22, x3
-    mov     x23, x2
-    ROOT_NODE
-    ldr     x9, [x23]
-    ldr     x10, [x20, #SSZ_NODE_SCRATCH]
-    cmp     x9, x10
-    b.lo    80f
-    SETUP_CTX x0, x23
-    str     x21, [sp, #(96 + SSZ_SLOT_P)]
-    str     x21, [sp, #(96 + SSZ_SLOT_B)]
-    ldr     x10, [x20, #SSZ_NODE_SSZ_SIZE]
-    cmp     x10, #0
-    cset    x11, eq
-    lsl     x11, x11, #1
-    str     x11, [sp, #(96 + SSZ_SLOT_FORM)]
-    /* measure */
-    str     xzr, [sp, #128]
-    mov     x0, x19
-    mov     x1, x20
-    add     x2, sp, #96
-    add     x3, sp, #128
-    bl      ssz_encode_value
-    ldr     x24, [sp, #128]
-    ldr     x9, [x22, #SSZ_BYTES_SIZE]
-    add     x10, x24, #SSZ_BYTES_FIXED
-    cmp     x9, x10
-    b.lo    80f
-    mov     x10, #SSZ_BYTES_FIXED
-    str     x10, [x22, #SSZ_BYTES_OFFSET]
-    str     x24, [x22, #SSZ_BYTES_COUNT]
-    /* write */
-    mov     x10, #1
-    str     x10, [x19, #SSZ_CTX_WRITE]
-    add     x10, x22, #SSZ_BYTES_FIXED
-    str     x10, [sp, #128]
-    mov     x0, x19
-    mov     x1, x20
-    add     x2, sp, #96
-    add     x3, sp, #128
-    bl      ssz_encode_value
-    mov     x0, #SSZ_OK
-    b       90f
-80: mov     x0, #SSZ_BUFFER_TOO_SMALL
-90: LEAVE   48
-END_FUNCTION ssz_serialize
-
-/* ---------------------------------------------------------------- Deserialize */
-
-/*
- * ssz_decode_value(ctx, node, slot, cursor): decode slot.scope bytes at cursor.pos into
- * the value in slot, as v0.1.0 deserialize does. On a refusal the cursor is
- * restored. Locals: child slot sp + 96, cursor at entry sp + 128, value start
- * sp + 144, form sp + 152, spare sp + 160 to sp + 192.
- * x19 ctx, x20 node, x21 cursor, x22 p, x23 b, x24 kind, x25 scope.
- */
-LOCAL_FUNCTION ssz_decode_value
-    ENTER   96
-    mov     x19, x0
-    mov     x20, x1
-    mov     x21, x3
-    ldp     x9, x10, [x3]
-    stp     x9, x10, [sp, #128]
-    ldr     x22, [x2, #SSZ_SLOT_P]
-    ldr     x23, [x2, #SSZ_SLOT_B]
-    ldr     x9, [x2, #SSZ_SLOT_FORM]
-    ldr     x25, [x2, #SSZ_SLOT_SCOPE]
-    str     x22, [sp, #144]
-    str     x9, [sp, #152]
-    ldr     x24, [x20, #SSZ_NODE_KIND]
-    cbz     x9, 10f
-    /* A value of a variable size type starts at p; its parts start at value_fixed. */
-    ldr     x10, [x20, #SSZ_NODE_VALUE_FIXED]
-    add     x10, x22, x10
-    str     x10, [x21, #SSZ_CUR_NEXT]
-    cmp     x24, #SSZ_KIND_CONTAINER
-    b.eq    40f
-    mov     x23, x22
-    add     x22, x22, #8
-    b       30f
-
-10: ldr     x10, [x20, #SSZ_NODE_SSZ_SIZE]
-    cbz     x10, 30f
-    cmp     x24, #SSZ_KIND_CONTAINER
-    b.eq    40f
-    cmp     x24, #SSZ_KIND_VECTOR
-    b.eq    20f
-    /* uint, boolean, byte vector, bit vector */
-    cmp     x25, x10
-    b.ne    201f
-    ldr     x11, [x21, #SSZ_CUR_POS]
-    add     x12, x11, x10
-    ldr     x13, [x19, #SSZ_CTX_END]
-    cmp     x12, x13
-    b.hi    202f
-    cmp     x24, #SSZ_KIND_BOOLEAN
-    b.ne    11f
-    ldrb    w14, [x11]
-    cmp     w14, #1
-    b.hi    203f
-    b       15f
-11: cmp     x24, #SSZ_KIND_BIT_VECTOR
-    b.ne    15f
-    ldr     x14, [x20, #SSZ_NODE_LENGTH]
-    ands    x14, x14, #7
-    b.eq    15f
-    ldurb   w15, [x12, #-1]
-    lsr     w15, w15, w14
-    cbnz    w15, 204f
-15: str     x12, [x21, #SSZ_CUR_POS]
-    COPY_IN x22, x11, x10
-    b       288f
-
-20: /* fixed size vector: the scope is the SSZ size, then each entry */
-    cmp     x25, x10
-    b.ne    201f
-    ldr     x11, [x20, #SSZ_NODE_ELEMENT]
-    NODE    x26, x11, x19
-    ldr     x27, [x20, #SSZ_NODE_LENGTH]
-    mov     x28, x22
-21: cbz     x27, 288f
-    ldr     x24, [x26, #SSZ_NODE_SSZ_SIZE]
-    DE_CHILD x26, x28, x23, SSZ_FORM_PLACE, x24
-    ldr     x10, [x26, #SSZ_NODE_MEM_SIZE]
-    add     x28, x28, x10
-    sub     x27, x27, #1
-    b       21b
-
-30: /* variable size in place: a PartRef at p, offsets from b */
-    cmp     x24, #SSZ_KIND_CONTAINER
-    b.ne    31f
-    ldr     x26, [x21, #SSZ_CUR_NEXT]
-    DE_CHILD x20, x26, x26, SSZ_FORM_NESTED, x25
-    mov     x27, #1
-    WRITE_PARTREF x26, x27
-    b       288f
-31: cmp     x24, #SSZ_KIND_BYTE_LIST
-    b.ne    33f
-    ldr     x10, [x20, #SSZ_NODE_LENGTH]
-    cmp     x25, x10
-    b.hi    205f
-    ldr     x11, [x21, #SSZ_CUR_POS]
-    add     x12, x11, x25
-    ldr     x13, [x19, #SSZ_CTX_END]
-    cmp     x12, x13
-    b.hi    202f
-    str     x12, [x21, #SSZ_CUR_POS]
-    ldr     x26, [x21, #SSZ_CUR_NEXT]
-    WRITE_PARTREF x26, x25
-    COPY_IN x26, x11, x25
-    mov     x10, x25
-    ROUND8  x10
-    add     x10, x26, x10
-    str     x10, [x21, #SSZ_CUR_NEXT]
-    b       288f
-33: cmp     x24, #SSZ_KIND_BIT_LIST
-    b.ne    50f
-    ldr     x11, [x21, #SSZ_CUR_POS]
-    add     x12, x11, x25
-    ldr     x13, [x19, #SSZ_CTX_END]
-    cmp     x12, x13
-    b.hi    202f
-    cbz     x25, 206f
-    ldurb   w14, [x12, #-1]
-    cbnz    w14, 35f
-    /* the last byte is zero: zero bytes past the delimiter, or no delimiter */
-    mov     x15, x11
-34: cmp     x15, x12
-    b.hs    207f
-    ldrb    w16, [x15], #1
-    cbz     w16, 34b
-    b       208f
-35: clz     w15, w14
-    mov     w16, #31
-    sub     w24, w16, w15                  /* delimiter bit in the last byte */
-    sub     x16, x25, #1
-    add     x26, x24, x16, lsl #3          /* bit count */
-    ldr     x10, [x20, #SSZ_NODE_LENGTH]
-    cmp     x26, x10
-    b.hi    205f
-    str     x12, [x21, #SSZ_CUR_POS]
-    add     x27, x26, #7
-    lsr     x27, x27, #3                   /* data bytes */
-    ldr     x28, [x21, #SSZ_CUR_NEXT]
-    WRITE_PARTREF x28, x26
-    COPY_IN x28, x11, x27
-    /* clear the delimiter when it shares the last data byte */
-    cbz     x24, 36f
-    ldr     x16, [x19, #SSZ_CTX_WRITE]
-    cbz     x16, 36f
-    add     x16, x28, x27
-    ldurb   w17, [x16, #-1]
-    mov     w14, #1
-    lsl     w14, w14, w24
-    bic     w17, w17, w14
-    sturb   w17, [x16, #-1]
-36: mov     x10, x27
-    ROUND8  x10
-    add     x10, x28, x10
-    str     x10, [x21, #SSZ_CUR_NEXT]
-    b       288f
-
-40: /* container at x22 */
-    ldr     x10, [x20, #SSZ_NODE_ELEMENT]
-    ldr     x11, [x19, #SSZ_CTX_FIELDS]
-    add     x26, x11, x10, lsl #5          /* first field */
-    ldr     x27, [x20, #SSZ_NODE_LENGTH]
-    add     x10, x26, x27, lsl #5
-    str     x10, [sp, #184]                /* end of the fields */
-    ldr     x12, [x21, #SSZ_CUR_POS]
-    str     x12, [sp, #168]                /* start of the encoding */
-    str     xzr, [sp, #176]                /* first variable field */
-    mov     x28, x26
-41: ldr     x10, [sp, #184]
-    cmp     x28, x10
-    b.hs    44f
-    ldr     x10, [x28, #SSZ_FIELD_FLAGS]
-    tbz     x10, #0, 42f
-    ldr     x11, [sp, #176]
-    cbnz    x11, 45f
-    str     x28, [sp, #176]
-45: ldr     x11, [x21, #SSZ_CUR_POS]
-    add     x12, x11, #SSZ_BYTES_PER_LENGTH_OFFSET
-    ldr     x13, [x19, #SSZ_CTX_END]
-    cmp     x12, x13
-    b.hi    202f
-    str     x12, [x21, #SSZ_CUR_POS]
-    b       43f
-42: ldr     x10, [x28, #SSZ_FIELD_MEM_OFFSET]
-    add     x10, x22, x10
-    ldr     x11, [x28, #SSZ_FIELD_NODE]
-    NODE    x24, x11, x19
-    ldr     x27, [x24, #SSZ_NODE_SSZ_SIZE]
-    DE_CHILD x24, x10, x22, SSZ_FORM_PLACE, x27
-43: add     x28, x28, #SSZ_FIELD_STRIDE
-    b       41b
-44: ldr     x10, [x21, #SSZ_CUR_POS]
-    ldr     x11, [sp, #168]
-    sub     x12, x10, x11                  /* bytes read */
-    ldr     x13, [sp, #176]
-    cbnz    x13, 46f
-    cmp     x25, x12
-    b.ne    201f
-    b       288f
-46: ldr     x14, [x13, #SSZ_FIELD_SSZ_OFFSET]
-    ldr     w15, [x11, x14]
-    cmp     x15, x12
-    b.ne    211f
-    /* the spans of the variable fields */
-    mov     x28, x13
-47: NEXT_END
-    ldr     x14, [x28, #SSZ_FIELD_SSZ_OFFSET]
-    ldr     x11, [sp, #168]
-    ldr     w15, [x11, x14]                /* start */
-    cmp     x10, x15
-    b.hs    48f
-    cbz     x9, 214f
-    b       215f
-48: cbz     x9, 49f
-    mov     x28, x9
-    b       47b
-49: /* the bodies of the variable fields */
-    ldr     x28, [sp, #176]
-491:
-    NEXT_END
-    str     x9, [sp, #160]                 /* next variable field */
-    ldr     x14, [x28, #SSZ_FIELD_SSZ_OFFSET]
-    ldr     x11, [sp, #168]
-    ldr     w15, [x11, x14]
-    sub     x27, x10, x15                  /* span */
-    ldr     x10, [x28, #SSZ_FIELD_MEM_OFFSET]
-    add     x10, x22, x10
-    ldr     x11, [x28, #SSZ_FIELD_NODE]
-    NODE    x24, x11, x19
-    DE_CHILD x24, x10, x22, SSZ_FORM_PLACE, x27
-    ldr     x28, [sp, #160]
-    cbnz    x28, 491b
-    b       288f
-
-50: /* vector or list in a part */
-    ldr     x11, [x20, #SSZ_NODE_ELEMENT]
-    NODE    x26, x11, x19
-    ldr     x10, [x26, #SSZ_NODE_SSZ_SIZE]
-    cbz     x10, 60f
-    /* list of fixed size elements */
-    cbz     x25, 55f
-    udiv    x27, x25, x10
-    msub    x11, x27, x10, x25
-    cbnz    x11, 209f
-    ldr     x12, [x20, #SSZ_NODE_LENGTH]
-    cmp     x27, x12
-    b.hi    205f
-    ldr     x28, [x21, #SSZ_CUR_NEXT]
-    WRITE_PARTREF x28, x27
-    ldr     x11, [x26, #SSZ_NODE_MEM_SIZE]
-    mul     x11, x11, x27
-    ROUND8  x11
-    add     x11, x28, x11
-    str     x11, [x21, #SSZ_CUR_NEXT]
-52: cbz     x27, 288f
-    ldr     x24, [x26, #SSZ_NODE_SSZ_SIZE]
-    DE_CHILD x26, x28, x23, SSZ_FORM_PLACE, x24
-    ldr     x10, [x26, #SSZ_NODE_MEM_SIZE]
-    add     x28, x28, x10
-    sub     x27, x27, #1
-    b       52b
-55: ldr     x28, [x21, #SSZ_CUR_NEXT]
-    WRITE_PARTREF x28, xzr
-    b       288f
-
-60: /* variable size elements: the offset table */
-    cmp     x24, #SSZ_KIND_VECTOR
-    b.ne    62f
-    ldr     x27, [x20, #SSZ_NODE_LENGTH]
-    lsl     x10, x27, #2
-    cmp     x25, x10
-    b.lo    210f
-    ldr     x11, [x21, #SSZ_CUR_POS]
-    add     x12, x11, x10
-    ldr     x13, [x19, #SSZ_CTX_END]
-    cmp     x12, x13
-    b.hi    202f
-    ldr     w14, [x11]
-    cmp     x14, x10
-    b.ne    211f
-    b       64f
-62: cbz     x25, 55b
-    cmp     x25, #SSZ_BYTES_PER_LENGTH_OFFSET
-    b.lo    210f
-    ldr     x11, [x21, #SSZ_CUR_POS]
-    add     x12, x11, #SSZ_BYTES_PER_LENGTH_OFFSET
-    ldr     x13, [x19, #SSZ_CTX_END]
-    cmp     x12, x13
-    b.hi    202f
-    ldr     w14, [x11]
-    cmp     x14, #SSZ_BYTES_PER_LENGTH_OFFSET
-    b.lo    212f
-    tst     x14, #3
-    b.ne    213f
-    cmp     x14, x25
-    b.hi    214f
-    lsr     x27, x14, #2
-    ldr     x10, [x20, #SSZ_NODE_LENGTH]
-    cmp     x27, x10
-    b.hi    205f
-    add     x12, x11, x14
-    cmp     x12, x13
-    b.hi    202f
-64: /* x27 offsets at x11: check the spans */
-    mov     x10, #0
-65: cmp     x10, x27
-    b.hs    67f
-    ldr     w12, [x11, x10, lsl #2]
-    add     x13, x10, #1
-    cmp     x13, x27
-    b.hs    66f
-    ldr     w14, [x11, x13, lsl #2]
-    cmp     x14, x12
-    b.lo    215f
-    mov     x10, x13
-    b       65b
-66: cmp     x25, x12
-    b.lo    214f
-67: /* the nested values */
-    ldr     x28, [x21, #SSZ_CUR_NEXT]
-    WRITE_PARTREF x28, x27
-    add     x12, x11, x27, lsl #2
-    str     x12, [x21, #SSZ_CUR_POS]
-    str     x11, [sp, #168]                /* offset table */
-    mov     x24, #0
-68: cmp     x24, x27
-    b.hs    288f
-    ldr     x11, [sp, #168]
-    ldr     w12, [x11, x24, lsl #2]
-    add     x13, x24, #1
-    mov     x14, x25
-    cmp     x13, x27
-    b.hs    69f
-    ldr     w14, [x11, x13, lsl #2]
-69: sub     x15, x14, x12                  /* span */
-    ldr     x28, [x21, #SSZ_CUR_NEXT]
-    DE_CHILD x26, x28, x28, SSZ_FORM_NESTED, x15
-    add     x24, x24, #1
-    b       68b
-
-288: /* success: a nested value records its size */
-    ldr     x9, [sp, #152]
-    cmp     x9, #SSZ_FORM_NESTED
-    b.ne    289f
-    ldr     x10, [x19, #SSZ_CTX_WRITE]
-    cbz     x10, 289f
-    ldr     x11, [sp, #144]
-    ldr     x12, [x21, #SSZ_CUR_NEXT]
-    sub     x12, x12, x11
-    str     x12, [x11, #SSZ_VALUE_SIZE]
-289: mov    x0, #SSZ_OK
-    b       299f
-201: mov    x0, #SSZ_SCOPE
-    b       280f
-202: mov    x0, #SSZ_TRUNCATED
-    b       280f
-203: mov    x0, #SSZ_NOT_A_BIT
-    b       280f
-204: mov    x0, #SSZ_PADDING_BITS
-    b       280f
-205: mov    x0, #SSZ_LIMIT
-    b       280f
-206: mov    x0, #SSZ_EMPTY_ENCODING
-    b       280f
-207: mov    x0, #SSZ_NO_DELIMITER
-    b       280f
-208: mov    x0, #SSZ_TRAILING_ZEROS
-    b       280f
-209: mov    x0, #SSZ_SCOPE_UNDIVIDED
-    b       280f
-210: mov    x0, #SSZ_SCOPE_TOO_SMALL
-    b       280f
-211: mov    x0, #SSZ_FIRST_OFFSET
-    b       280f
-212: mov    x0, #SSZ_OFFSET_BELOW_TABLE
-    b       280f
-213: mov    x0, #SSZ_OFFSET_UNALIGNED
-    b       280f
-214: mov    x0, #SSZ_OFFSET_PAST_SCOPE
-    b       280f
-215: mov    x0, #SSZ_OFFSET_UNORDERED
-280: /* refusal: restore the cursor */
-    ldp     x9, x10, [sp, #128]
-    stp     x9, x10, [x21]
-299: LEAVE  96
-END_FUNCTION ssz_decode_value
-
-/*
- * L2 deserialize, decode_bytes rules for the top value. Uses x19 ctx, x20 root
- * TypeNode, x21 serialized ByteList, x25 value start (0 when only measuring),
- * the slot at sp + 96 and the cursor at sp + 128. Sets x0 to the status and x26
- * to the size of the value.
- */
-.macro DE_TOP
-    ldr     x9, [x21, #SSZ_BYTES_OFFSET]
-    add     x9, x21, x9
-    ldr     x10, [x21, #SSZ_BYTES_COUNT]
-    add     x11, x9, x10
-    str     x11, [x19, #SSZ_CTX_END]
-    str     x9, [sp, #(128 + SSZ_CUR_POS)]
-    str     x25, [sp, #(96 + SSZ_SLOT_P)]
-    str     x25, [sp, #(96 + SSZ_SLOT_B)]
-    str     x10, [sp, #(96 + SSZ_SLOT_SCOPE)]
-    ldr     x24, [x20, #SSZ_NODE_KIND]
-    ldr     x12, [x20, #SSZ_NODE_SSZ_SIZE]
-    cbz     x12, 85f
-    /* fixed size: a basic value or a byte or bit vector must be exactly its size */
-    cmp     x24, #SSZ_KIND_CONTAINER
-    b.eq    83f
-    cmp     x24, #SSZ_KIND_VECTOR
-    b.eq    83f
-    cmp     x10, x12
-    b.eq    83f
-    mov     x0, #SSZ_TRUNCATED
-    cmp     x24, #SSZ_KIND_BYTE_VECTOR
-    b.ne    89f
-    mov     x0, #SSZ_COUNT
-    b       89f
-83: str     xzr, [sp, #(96 + SSZ_SLOT_FORM)]
-    ldr     x13, [x20, #SSZ_NODE_MEM_SIZE]
-    add     x13, x25, x13
-    str     x13, [sp, #(128 + SSZ_CUR_NEXT)]
-    mov     x0, x19
-    mov     x1, x20
-    add     x2, sp, #96
-    add     x3, sp, #128
-    bl      ssz_decode_value
-    cbnz    x0, 89f
-    ldr     x26, [x20, #SSZ_NODE_MEM_SIZE]
-    b       87f
-85: mov     x13, #SSZ_FORM_TOP
-    str     x13, [sp, #(96 + SSZ_SLOT_FORM)]
-    mov     x0, x19
-    mov     x1, x20
-    add     x2, sp, #96
-    add     x3, sp, #128
-    bl      ssz_decode_value
-    cbnz    x0, 89f
-    ldr     x26, [sp, #(128 + SSZ_CUR_NEXT)]
-    sub     x26, x26, x25
-    cmp     x24, #SSZ_KIND_BYTE_LIST
-    b.eq    88f
-    cmp     x24, #SSZ_KIND_BIT_LIST
-    b.eq    88f
-87: ldr     x13, [sp, #(128 + SSZ_CUR_POS)]
-    ldr     x14, [x19, #SSZ_CTX_END]
-    cmp     x13, x14
-    mov     x0, #SSZ_TRAILING_BYTES
-    b.ne    89f
-88: mov     x0, #SSZ_OK
-89:
-.endm
-
-/* ssz_deserialize_size(type, serialized, scratch, size). Locals: slot sp + 96, cursor sp + 128. */
-FUNCTION ssz_deserialize_size
-    ENTER   64
-    mov     x21, x1
-    mov     x22, x3
-    mov     x23, x2
-    ROOT_NODE
-    ldr     x9, [x23]
-    ldr     x10, [x20, #SSZ_NODE_SCRATCH]
-    cmp     x9, x10
-    b.lo    80f
-    SETUP_CTX x0, x23
-    mov     x25, #0
-    DE_TOP
-    cbnz    x0, 90f
-    str     x26, [x22]
-    mov     x0, #SSZ_OK
-    b       90f
-80: mov     x0, #SSZ_BUFFER_TOO_SMALL
-90: LEAVE   64
-END_FUNCTION ssz_deserialize_size
-
-/* ssz_deserialize(type, serialized, scratch, value). Locals: slot sp + 96, cursor sp + 128. */
-FUNCTION ssz_deserialize
-    ENTER   64
-    mov     x21, x1
-    mov     x22, x3
-    mov     x23, x2
-    ROOT_NODE
-    ldr     x9, [x23]
-    ldr     x10, [x20, #SSZ_NODE_SCRATCH]
-    cmp     x9, x10
-    b.lo    80f
-    SETUP_CTX x0, x23
-    /* check and measure */
-    mov     x25, #0
-    DE_TOP
-    cbnz    x0, 90f
-    ldr     x9, [x20, #SSZ_NODE_SSZ_SIZE]
-    cbnz    x9, 70f
-    ldr     x9, [x22, #SSZ_VALUE_SIZE]
-    cmp     x9, x26
-    b.lo    80f
-70: /* write */
-    mov     x10, #1
-    str     x10, [x19, #SSZ_CTX_WRITE]
-    mov     x25, x22
-    DE_TOP
-    b       90f
-80: mov     x0, #SSZ_BUFFER_TOO_SMALL
-90: LEAVE   64
-END_FUNCTION ssz_deserialize
-
 /* ---------------------------------------------------------------- Merkleization */
 
 /* ssz_hash_pair(ctx, left, right, out): out = SHA-256(left || right), 32 bytes each. */
@@ -973,7 +221,8 @@ LOCAL_FUNCTION ssz_value_level
     ldr     x11, [x2, #SSZ_SLOT_FORM]
     ldr     x12, [x1, #SSZ_NODE_KIND]
     ldr     x13, [x1, #SSZ_NODE_CHUNKS]
-    sub     x13, x13, #1
+    subs    x13, x13, #1
+    csel    x13, xzr, x13, lo              /* no chunks: depth 0 */
     clz     x13, x13
     mov     x14, #64
     sub     x13, x14, x13
@@ -1236,7 +485,7 @@ LOCAL_FUNCTION ssz_subtree_root
     COPY32  x24, x10
     b       90f
 10: sub     x25, x9, x21                   /* leaves with data, m */
-    cmp     x22, #63
+    cmp     x22, #64                       /* a subtree of depth 64 holds every leaf */
     b.hs    11f
     mov     x10, #1
     lsl     x10, x10, x22
@@ -1406,7 +655,8 @@ FUNCTION ssz_get_generalized_index
     add     x15, x15, #1
     b       90f
 10: ldr     x6, [x11, #SSZ_NODE_CHUNKS]
-    sub     x6, x6, #1
+    subs    x6, x6, #1
+    csel    x6, xzr, x6, lo                /* no chunks: depth 0 */
     clz     x6, x6
     mov     x7, #64
     sub     x6, x7, x6                     /* tree depth */
@@ -1746,6 +996,790 @@ FUNCTION ssz_verify_merkle_proof
 83: mov     x0, #SSZ_BRANCH_LENGTH
 90: LEAVE   128
 END_FUNCTION ssz_verify_merkle_proof
+
+/* ---------------------------------------------------------------- Serialize */
+
+/*
+ * ssz_encode_value(ctx, node, slot, cursor): append the SSZ encoding of the value in
+ * slot to cursor.out. When an offset of the encoding is 2^32 or more, the status
+ * is SSZ_RANGE and cursor.out is as it was at entry. Locals: child slot at sp + 96,
+ * cursor.out at entry at sp + 136.
+ * x19 ctx, x20 node, x21 cursor, x22 p, x23 b, x24 kind.
+ */
+LOCAL_FUNCTION ssz_encode_value
+    ENTER   48
+    mov     x19, x0
+    mov     x20, x1
+    mov     x21, x3
+    ldr     x9, [x3, #SSZ_CUR_OUT]
+    str     x9, [sp, #136]                 /* cursor.out at entry */
+    ldr     x22, [x2, #SSZ_SLOT_P]
+    ldr     x23, [x2, #SSZ_SLOT_B]
+    ldr     x9, [x2, #SSZ_SLOT_FORM]
+    ldr     x24, [x20, #SSZ_NODE_KIND]
+    cbz     x9, 10f
+    /* A value of a variable size type starts at p. */
+    cmp     x24, #SSZ_KIND_CONTAINER
+    b.eq    40f
+    mov     x23, x22
+    add     x22, x22, #8
+    b       30f
+10: ldr     x10, [x20, #SSZ_NODE_SSZ_SIZE]
+    cbz     x10, 30f
+    cmp     x24, #SSZ_KIND_CONTAINER
+    b.eq    40f
+    cmp     x24, #SSZ_KIND_VECTOR
+    b.eq    20f
+    /* uint, boolean, byte vector, bit vector: the bytes as they are. */
+    mov     x1, x22
+    mov     x2, x10
+    COPY_OUT
+    b       90f
+20: /* fixed size vector: N entries in place */
+    ldr     x11, [x20, #SSZ_NODE_ELEMENT]
+    NODE    x25, x11, x19
+    ldr     x26, [x20, #SSZ_NODE_LENGTH]
+    mov     x27, x22
+    b       60f
+30: /* variable size: a PartRef at p, offsets from b */
+    ldr     x11, [x22, #SSZ_PART_OFFSET]
+    add     x27, x23, x11
+    ldr     x26, [x22, #SSZ_PART_COUNT]
+    cmp     x24, #SSZ_KIND_CONTAINER
+    b.ne    31f
+    mov     x22, x27
+    b       40f
+31: cmp     x24, #SSZ_KIND_BYTE_LIST
+    b.ne    32f
+    mov     x1, x27
+    mov     x2, x26
+    COPY_OUT
+    b       90f
+32: cmp     x24, #SSZ_KIND_BIT_LIST
+    b.ne    33f
+    add     x2, x26, #7
+    lsr     x2, x2, #3
+    mov     x1, x27
+    COPY_OUT
+    /* the delimiter bit sits at bit position count */
+    ldr     x11, [x19, #SSZ_CTX_WRITE]
+    ldr     x9, [x21, #SSZ_CUR_OUT]
+    ands    x10, x26, #7
+    b.ne    34f
+    add     x12, x9, #1
+    str     x12, [x21, #SSZ_CUR_OUT]
+    cbz     x11, 90f
+    mov     w12, #1
+    strb    w12, [x9]
+    b       90f
+34: cbz     x11, 90f
+    ldurb   w12, [x9, #-1]
+    mov     w13, #1
+    lsl     w13, w13, w10
+    orr     w12, w12, w13
+    sturb   w12, [x9, #-1]
+    b       90f
+33: /* vector or list in a part */
+    ldr     x11, [x20, #SSZ_NODE_ELEMENT]
+    NODE    x25, x11, x19
+    b       60f
+
+40: /* container at x22: the fixed part, then the variable fields */
+    ldr     x10, [x20, #SSZ_NODE_ELEMENT]
+    ldr     x11, [x19, #SSZ_CTX_FIELDS]
+    add     x25, x11, x10, lsl #5
+    ldr     x26, [x20, #SSZ_NODE_LENGTH]
+    ldr     x27, [x21, #SSZ_CUR_OUT]
+    mov     x28, #0
+41: cmp     x28, x26
+    b.hs    45f
+    add     x24, x25, x28, lsl #5
+    ldr     x10, [x24, #SSZ_FIELD_FLAGS]
+    tbz     x10, #0, 42f
+    ldr     x11, [x21, #SSZ_CUR_OUT]
+    add     x11, x11, #SSZ_BYTES_PER_LENGTH_OFFSET
+    str     x11, [x21, #SSZ_CUR_OUT]
+    b       43f
+42: ldr     x10, [x24, #SSZ_FIELD_MEM_OFFSET]
+    add     x10, x22, x10
+    ldr     x11, [x24, #SSZ_FIELD_NODE]
+    NODE    x12, x11, x19
+    SER_CHILD x12, x10, x22, SSZ_FORM_PLACE
+43: add     x28, x28, #1
+    b       41b
+45: mov     x28, #0
+46: cmp     x28, x26
+    b.hs    90f
+    add     x24, x25, x28, lsl #5
+    ldr     x10, [x24, #SSZ_FIELD_FLAGS]
+    tbz     x10, #0, 48f
+    ldr     x12, [x21, #SSZ_CUR_OUT]
+    sub     x12, x12, x27                  /* the offset */
+    lsr     x13, x12, #32
+    cbnz    x13, 281f                      /* it does not fit 4 bytes */
+    ldr     x11, [x19, #SSZ_CTX_WRITE]
+    cbz     x11, 47f
+    ldr     x13, [x24, #SSZ_FIELD_SSZ_OFFSET]
+    str     w12, [x27, x13]
+47: ldr     x10, [x24, #SSZ_FIELD_MEM_OFFSET]
+    add     x10, x22, x10
+    ldr     x11, [x24, #SSZ_FIELD_NODE]
+    NODE    x12, x11, x19
+    SER_CHILD x12, x10, x22, SSZ_FORM_PLACE
+48: add     x28, x28, #1
+    b       46b
+
+60: /* x26 elements of type x25 from x27 */
+    ldr     x10, [x25, #SSZ_NODE_SSZ_SIZE]
+    cbz     x10, 70f
+    ldr     x11, [x25, #SSZ_NODE_KIND]
+    cmp     x11, #SSZ_KIND_BOOLEAN
+    b.hi    65f
+    /* basic elements: their bytes are already packed */
+    mul     x2, x26, x10
+    mov     x1, x27
+    COPY_OUT
+    b       90f
+65: cbz     x26, 90f
+    SER_CHILD x25, x27, x27, SSZ_FORM_PLACE
+    ldr     x10, [x25, #SSZ_NODE_MEM_SIZE]
+    add     x27, x27, x10
+    sub     x26, x26, #1
+    b       65b
+70: /* variable size elements: the offset table, then each nested value */
+    ldr     x28, [x21, #SSZ_CUR_OUT]
+    add     x10, x28, x26, lsl #2
+    str     x10, [x21, #SSZ_CUR_OUT]
+    mov     x24, #0
+71: cmp     x24, x26
+    b.hs    90f
+    ldr     x12, [x21, #SSZ_CUR_OUT]
+    sub     x12, x12, x28                  /* the offset */
+    lsr     x13, x12, #32
+    cbnz    x13, 281f
+    ldr     x11, [x19, #SSZ_CTX_WRITE]
+    cbz     x11, 72f
+    str     w12, [x28, x24, lsl #2]
+72: SER_CHILD x25, x27, x27, SSZ_FORM_NESTED
+    ldr     x10, [x27, #SSZ_VALUE_SIZE]
+    add     x27, x27, x10
+    add     x24, x24, #1
+    b       71b
+
+90: mov     x0, #SSZ_OK
+    b       299f
+281: mov    x0, #SSZ_RANGE
+280: /* refusal: restore the cursor */
+    ldr     x9, [sp, #136]
+    str     x9, [x21, #SSZ_CUR_OUT]
+299: LEAVE  48
+END_FUNCTION ssz_encode_value
+
+/* ssz_serialize_size(type, value, scratch, size). Locals: slot at sp + 96, cursor at sp + 128. */
+FUNCTION ssz_serialize_size
+    ENTER   48
+    mov     x21, x1
+    mov     x22, x3
+    mov     x23, x2
+    ROOT_NODE
+    ldr     x9, [x23]
+    ldr     x10, [x20, #SSZ_NODE_SCRATCH]
+    cmp     x9, x10
+    b.lo    80f
+    SETUP_CTX x0, x23
+    str     x21, [sp, #(96 + SSZ_SLOT_P)]
+    str     x21, [sp, #(96 + SSZ_SLOT_B)]
+    ldr     x10, [x20, #SSZ_NODE_SSZ_SIZE]
+    cmp     x10, #0
+    cset    x11, eq
+    lsl     x11, x11, #1
+    str     x11, [sp, #(96 + SSZ_SLOT_FORM)]
+    str     xzr, [sp, #128]
+    mov     x0, x19
+    mov     x1, x20
+    add     x2, sp, #96
+    add     x3, sp, #128
+    bl      ssz_encode_value
+    cbnz    x0, 90f
+    ldr     x9, [sp, #128]
+    add     x9, x9, #SSZ_BYTES_FIXED
+    str     x9, [x22]
+    mov     x0, #SSZ_OK
+    b       90f
+80: mov     x0, #SSZ_BUFFER_TOO_SMALL
+90: LEAVE   48
+END_FUNCTION ssz_serialize_size
+
+/* ssz_serialize(type, value, scratch, serialized). Locals: slot at sp + 96, cursor at sp + 128. */
+FUNCTION ssz_serialize
+    ENTER   48
+    mov     x21, x1
+    mov     x22, x3
+    mov     x23, x2
+    ROOT_NODE
+    ldr     x9, [x23]
+    ldr     x10, [x20, #SSZ_NODE_SCRATCH]
+    cmp     x9, x10
+    b.lo    80f
+    SETUP_CTX x0, x23
+    str     x21, [sp, #(96 + SSZ_SLOT_P)]
+    str     x21, [sp, #(96 + SSZ_SLOT_B)]
+    ldr     x10, [x20, #SSZ_NODE_SSZ_SIZE]
+    cmp     x10, #0
+    cset    x11, eq
+    lsl     x11, x11, #1
+    str     x11, [sp, #(96 + SSZ_SLOT_FORM)]
+    /* measure */
+    str     xzr, [sp, #128]
+    mov     x0, x19
+    mov     x1, x20
+    add     x2, sp, #96
+    add     x3, sp, #128
+    bl      ssz_encode_value
+    cbnz    x0, 90f
+    ldr     x24, [sp, #128]
+    ldr     x9, [x22, #SSZ_BYTES_SIZE]
+    add     x10, x24, #SSZ_BYTES_FIXED
+    cmp     x9, x10
+    b.lo    80f
+    mov     x10, #SSZ_BYTES_FIXED
+    str     x10, [x22, #SSZ_BYTES_OFFSET]
+    str     x24, [x22, #SSZ_BYTES_COUNT]
+    /* write */
+    mov     x10, #1
+    str     x10, [x19, #SSZ_CTX_WRITE]
+    add     x10, x22, #SSZ_BYTES_FIXED
+    str     x10, [sp, #128]
+    mov     x0, x19
+    mov     x1, x20
+    add     x2, sp, #96
+    add     x3, sp, #128
+    bl      ssz_encode_value
+    mov     x0, #SSZ_OK
+    b       90f
+80: mov     x0, #SSZ_BUFFER_TOO_SMALL
+90: LEAVE   48
+END_FUNCTION ssz_serialize
+
+/* ---------------------------------------------------------------- Deserialize */
+
+/*
+ * ssz_decode_value(ctx, node, slot, cursor): decode slot.scope bytes at cursor.pos into
+ * the value in slot, as v0.1.0 deserialize does. On a refusal the cursor is
+ * restored. Locals: child slot sp + 96, cursor at entry sp + 128, value start
+ * sp + 144, form sp + 152, spare sp + 160 to sp + 192.
+ * x19 ctx, x20 node, x21 cursor, x22 p, x23 b, x24 kind, x25 scope.
+ */
+LOCAL_FUNCTION ssz_decode_value
+    ENTER   96
+    mov     x19, x0
+    mov     x20, x1
+    mov     x21, x3
+    ldp     x9, x10, [x3]
+    stp     x9, x10, [sp, #128]
+    ldr     x22, [x2, #SSZ_SLOT_P]
+    ldr     x23, [x2, #SSZ_SLOT_B]
+    ldr     x9, [x2, #SSZ_SLOT_FORM]
+    ldr     x25, [x2, #SSZ_SLOT_SCOPE]
+    str     x22, [sp, #144]
+    str     x9, [sp, #152]
+    ldr     x24, [x20, #SSZ_NODE_KIND]
+    cbz     x9, 10f
+    /* A value of a variable size type starts at p; its parts start at value_fixed. */
+    ldr     x10, [x20, #SSZ_NODE_VALUE_FIXED]
+    add     x10, x22, x10
+    str     x10, [x21, #SSZ_CUR_NEXT]
+    cmp     x24, #SSZ_KIND_CONTAINER
+    b.eq    40f
+    mov     x23, x22
+    add     x22, x22, #8
+    b       30f
+
+10: ldr     x10, [x20, #SSZ_NODE_SSZ_SIZE]
+    cbz     x10, 30f
+    cmp     x24, #SSZ_KIND_CONTAINER
+    b.eq    40f
+    cmp     x24, #SSZ_KIND_VECTOR
+    b.eq    20f
+    /* uint, boolean, byte vector, bit vector */
+    cmp     x25, x10
+    b.ne    201f
+    ldr     x11, [x21, #SSZ_CUR_POS]
+    ldr     x13, [x19, #SSZ_CTX_END]
+    sub     x12, x13, x11                  /* bytes left */
+    cmp     x12, x10
+    b.lo    202f
+    add     x12, x11, x10
+    cmp     x24, #SSZ_KIND_BOOLEAN
+    b.ne    11f
+    ldrb    w14, [x11]
+    cmp     w14, #1
+    b.hi    203f
+    b       15f
+11: cmp     x24, #SSZ_KIND_BIT_VECTOR
+    b.ne    15f
+    ldr     x14, [x20, #SSZ_NODE_LENGTH]
+    ands    x14, x14, #7
+    b.eq    15f
+    ldurb   w15, [x12, #-1]
+    lsr     w15, w15, w14
+    cbnz    w15, 204f
+15: str     x12, [x21, #SSZ_CUR_POS]
+    COPY_IN x22, x11, x10
+    b       288f
+
+20: /* fixed size vector: the scope is the SSZ size, then each entry */
+    cmp     x25, x10
+    b.ne    201f
+    ldr     x11, [x20, #SSZ_NODE_ELEMENT]
+    NODE    x26, x11, x19
+    ldr     x27, [x20, #SSZ_NODE_LENGTH]
+    mov     x28, x22
+21: cbz     x27, 288f
+    ldr     x24, [x26, #SSZ_NODE_SSZ_SIZE]
+    DE_CHILD x26, x28, x23, SSZ_FORM_PLACE, x24
+    ldr     x10, [x26, #SSZ_NODE_MEM_SIZE]
+    add     x28, x28, x10
+    sub     x27, x27, #1
+    b       21b
+
+30: /* variable size in place: a PartRef at p, offsets from b */
+    cmp     x24, #SSZ_KIND_CONTAINER
+    b.ne    31f
+    ldr     x26, [x21, #SSZ_CUR_NEXT]
+    DE_CHILD x20, x26, x26, SSZ_FORM_NESTED, x25
+    mov     x27, #1
+    WRITE_PARTREF x26, x27
+    b       288f
+31: cmp     x24, #SSZ_KIND_BYTE_LIST
+    b.ne    33f
+    ldr     x10, [x20, #SSZ_NODE_LENGTH]
+    cmp     x25, x10
+    b.hi    205f
+    ldr     x11, [x21, #SSZ_CUR_POS]
+    ldr     x13, [x19, #SSZ_CTX_END]
+    sub     x12, x13, x11                  /* bytes left */
+    cmp     x12, x25
+    b.lo    202f
+    add     x12, x11, x25
+    str     x12, [x21, #SSZ_CUR_POS]
+    ldr     x26, [x21, #SSZ_CUR_NEXT]
+    WRITE_PARTREF x26, x25
+    COPY_IN x26, x11, x25
+    mov     x10, x25
+    ROUND8  x10
+    add     x10, x26, x10
+    str     x10, [x21, #SSZ_CUR_NEXT]
+    b       288f
+33: cmp     x24, #SSZ_KIND_BIT_LIST
+    b.ne    50f
+    ldr     x11, [x21, #SSZ_CUR_POS]
+    ldr     x13, [x19, #SSZ_CTX_END]
+    sub     x12, x13, x11                  /* bytes left */
+    cmp     x12, x25
+    b.lo    202f
+    add     x12, x11, x25
+    cbz     x25, 206f
+    ldurb   w14, [x12, #-1]
+    cbnz    w14, 35f
+    /* the last byte is zero: zero bytes past the delimiter, or no delimiter */
+    mov     x15, x11
+34: cmp     x15, x12
+    b.hs    207f
+    ldrb    w16, [x15], #1
+    cbz     w16, 34b
+    b       208f
+35: clz     w15, w14
+    mov     w16, #31
+    sub     w24, w16, w15                  /* delimiter bit in the last byte */
+    sub     x16, x25, #1
+    add     x26, x24, x16, lsl #3          /* bit count */
+    ldr     x10, [x20, #SSZ_NODE_LENGTH]
+    cmp     x26, x10
+    b.hi    205f
+    str     x12, [x21, #SSZ_CUR_POS]
+    add     x27, x26, #7
+    lsr     x27, x27, #3                   /* data bytes */
+    ldr     x28, [x21, #SSZ_CUR_NEXT]
+    WRITE_PARTREF x28, x26
+    COPY_IN x28, x11, x27
+    /* clear the delimiter when it shares the last data byte */
+    cbz     x24, 36f
+    ldr     x16, [x19, #SSZ_CTX_WRITE]
+    cbz     x16, 36f
+    add     x16, x28, x27
+    ldurb   w17, [x16, #-1]
+    mov     w14, #1
+    lsl     w14, w14, w24
+    bic     w17, w17, w14
+    sturb   w17, [x16, #-1]
+36: mov     x10, x27
+    ROUND8  x10
+    add     x10, x28, x10
+    str     x10, [x21, #SSZ_CUR_NEXT]
+    b       288f
+
+40: /* container at x22 */
+    ldr     x10, [x20, #SSZ_NODE_ELEMENT]
+    ldr     x11, [x19, #SSZ_CTX_FIELDS]
+    add     x26, x11, x10, lsl #5          /* first field */
+    ldr     x27, [x20, #SSZ_NODE_LENGTH]
+    add     x10, x26, x27, lsl #5
+    str     x10, [sp, #184]                /* end of the fields */
+    ldr     x12, [x21, #SSZ_CUR_POS]
+    str     x12, [sp, #168]                /* start of the encoding */
+    str     xzr, [sp, #176]                /* first variable field */
+    mov     x28, x26
+41: ldr     x10, [sp, #184]
+    cmp     x28, x10
+    b.hs    44f
+    ldr     x10, [x28, #SSZ_FIELD_FLAGS]
+    tbz     x10, #0, 42f
+    ldr     x11, [sp, #176]
+    cbnz    x11, 45f
+    str     x28, [sp, #176]
+45: ldr     x11, [x21, #SSZ_CUR_POS]
+    add     x12, x11, #SSZ_BYTES_PER_LENGTH_OFFSET
+    ldr     x13, [x19, #SSZ_CTX_END]
+    cmp     x12, x13
+    b.hi    202f
+    str     x12, [x21, #SSZ_CUR_POS]
+    b       43f
+42: ldr     x10, [x28, #SSZ_FIELD_MEM_OFFSET]
+    add     x10, x22, x10
+    ldr     x11, [x28, #SSZ_FIELD_NODE]
+    NODE    x24, x11, x19
+    ldr     x27, [x24, #SSZ_NODE_SSZ_SIZE]
+    DE_CHILD x24, x10, x22, SSZ_FORM_PLACE, x27
+43: add     x28, x28, #SSZ_FIELD_STRIDE
+    b       41b
+44: ldr     x10, [x21, #SSZ_CUR_POS]
+    ldr     x11, [sp, #168]
+    sub     x12, x10, x11                  /* bytes read */
+    ldr     x13, [sp, #176]
+    cbnz    x13, 46f
+    cmp     x25, x12
+    b.ne    201f
+    b       288f
+46: ldr     x14, [x13, #SSZ_FIELD_SSZ_OFFSET]
+    ldr     w15, [x11, x14]
+    cmp     x15, x12
+    b.ne    211f
+    /* the spans of the variable fields */
+    mov     x28, x13
+47: NEXT_END
+    ldr     x14, [x28, #SSZ_FIELD_SSZ_OFFSET]
+    ldr     x11, [sp, #168]
+    ldr     w15, [x11, x14]                /* start */
+    cmp     x10, x15
+    b.hs    48f
+    cbz     x9, 214f
+    b       215f
+48: cbz     x9, 49f
+    mov     x28, x9
+    b       47b
+49: /* the bodies of the variable fields */
+    ldr     x28, [sp, #176]
+491:
+    NEXT_END
+    str     x9, [sp, #160]                 /* next variable field */
+    ldr     x14, [x28, #SSZ_FIELD_SSZ_OFFSET]
+    ldr     x11, [sp, #168]
+    ldr     w15, [x11, x14]
+    sub     x27, x10, x15                  /* span */
+    ldr     x10, [x28, #SSZ_FIELD_MEM_OFFSET]
+    add     x10, x22, x10
+    ldr     x11, [x28, #SSZ_FIELD_NODE]
+    NODE    x24, x11, x19
+    DE_CHILD x24, x10, x22, SSZ_FORM_PLACE, x27
+    ldr     x28, [sp, #160]
+    cbnz    x28, 491b
+    b       288f
+
+50: /* vector or list in a part */
+    ldr     x11, [x20, #SSZ_NODE_ELEMENT]
+    NODE    x26, x11, x19
+    ldr     x10, [x26, #SSZ_NODE_SSZ_SIZE]
+    cbz     x10, 60f
+    /* list of fixed size elements */
+    cbz     x25, 55f
+    udiv    x27, x25, x10
+    msub    x11, x27, x10, x25
+    cbnz    x11, 209f
+    ldr     x12, [x20, #SSZ_NODE_LENGTH]
+    cmp     x27, x12
+    b.hi    205f
+    ldr     x28, [x21, #SSZ_CUR_NEXT]
+    WRITE_PARTREF x28, x27
+    ldr     x11, [x26, #SSZ_NODE_MEM_SIZE]
+    mul     x11, x11, x27
+    ROUND8  x11
+    add     x11, x28, x11
+    str     x11, [x21, #SSZ_CUR_NEXT]
+52: cbz     x27, 288f
+    ldr     x24, [x26, #SSZ_NODE_SSZ_SIZE]
+    DE_CHILD x26, x28, x23, SSZ_FORM_PLACE, x24
+    ldr     x10, [x26, #SSZ_NODE_MEM_SIZE]
+    add     x28, x28, x10
+    sub     x27, x27, #1
+    b       52b
+55: ldr     x28, [x21, #SSZ_CUR_NEXT]
+    WRITE_PARTREF x28, xzr
+    b       288f
+
+60: /* variable size elements: the offset table */
+    cmp     x24, #SSZ_KIND_VECTOR
+    b.ne    62f
+    ldr     x27, [x20, #SSZ_NODE_LENGTH]
+    cmp     x27, x25, lsr #2               /* length against scope / 4 */
+    b.hi    210f                           /* scope < 4 * length */
+    lsl     x10, x27, #2                   /* the table, at most the scope */
+    ldr     x11, [x21, #SSZ_CUR_POS]
+    ldr     x13, [x19, #SSZ_CTX_END]
+    sub     x12, x13, x11                  /* bytes left */
+    cmp     x12, x10
+    b.lo    202f
+    ldr     w14, [x11]
+    cmp     x14, x10
+    b.ne    211f
+    b       64f
+62: cbz     x25, 55b
+    cmp     x25, #SSZ_BYTES_PER_LENGTH_OFFSET
+    b.lo    210f
+    ldr     x11, [x21, #SSZ_CUR_POS]
+    add     x12, x11, #SSZ_BYTES_PER_LENGTH_OFFSET
+    ldr     x13, [x19, #SSZ_CTX_END]
+    cmp     x12, x13
+    b.hi    202f
+    ldr     w14, [x11]
+    cmp     x14, #SSZ_BYTES_PER_LENGTH_OFFSET
+    b.lo    212f
+    tst     x14, #3
+    b.ne    213f
+    cmp     x14, x25
+    b.hi    214f
+    lsr     x27, x14, #2
+    ldr     x10, [x20, #SSZ_NODE_LENGTH]
+    cmp     x27, x10
+    b.hi    205f
+    add     x12, x11, x14
+    cmp     x12, x13
+    b.hi    202f
+64: /* x27 offsets at x11: check the spans */
+    mov     x10, #0
+65: cmp     x10, x27
+    b.hs    67f
+    ldr     w12, [x11, x10, lsl #2]
+    add     x13, x10, #1
+    cmp     x13, x27
+    b.hs    66f
+    ldr     w14, [x11, x13, lsl #2]
+    cmp     x14, x12
+    b.lo    215f
+    mov     x10, x13
+    b       65b
+66: cmp     x25, x12
+    b.lo    214f
+67: /* the nested values */
+    ldr     x28, [x21, #SSZ_CUR_NEXT]
+    WRITE_PARTREF x28, x27
+    add     x12, x11, x27, lsl #2
+    str     x12, [x21, #SSZ_CUR_POS]
+    str     x11, [sp, #168]                /* offset table */
+    mov     x24, #0
+68: cmp     x24, x27
+    b.hs    288f
+    ldr     x11, [sp, #168]
+    ldr     w12, [x11, x24, lsl #2]
+    add     x13, x24, #1
+    mov     x14, x25
+    cmp     x13, x27
+    b.hs    69f
+    ldr     w14, [x11, x13, lsl #2]
+69: sub     x15, x14, x12                  /* span */
+    ldr     x28, [x21, #SSZ_CUR_NEXT]
+    DE_CHILD x26, x28, x28, SSZ_FORM_NESTED, x15
+    add     x24, x24, #1
+    b       68b
+
+288: /* success: a nested value records its size */
+    ldr     x9, [sp, #152]
+    cmp     x9, #SSZ_FORM_NESTED
+    b.ne    289f
+    ldr     x10, [x19, #SSZ_CTX_WRITE]
+    cbz     x10, 289f
+    ldr     x11, [sp, #144]
+    ldr     x12, [x21, #SSZ_CUR_NEXT]
+    sub     x12, x12, x11
+    str     x12, [x11, #SSZ_VALUE_SIZE]
+289: mov    x0, #SSZ_OK
+    b       299f
+201: mov    x0, #SSZ_SCOPE
+    b       280f
+202: mov    x0, #SSZ_TRUNCATED
+    b       280f
+203: mov    x0, #SSZ_NOT_A_BIT
+    b       280f
+204: mov    x0, #SSZ_PADDING_BITS
+    b       280f
+205: mov    x0, #SSZ_LIMIT
+    b       280f
+206: mov    x0, #SSZ_EMPTY_ENCODING
+    b       280f
+207: mov    x0, #SSZ_NO_DELIMITER
+    b       280f
+208: mov    x0, #SSZ_TRAILING_ZEROS
+    b       280f
+209: mov    x0, #SSZ_SCOPE_UNDIVIDED
+    b       280f
+210: mov    x0, #SSZ_SCOPE_TOO_SMALL
+    b       280f
+211: mov    x0, #SSZ_FIRST_OFFSET
+    b       280f
+212: mov    x0, #SSZ_OFFSET_BELOW_TABLE
+    b       280f
+213: mov    x0, #SSZ_OFFSET_UNALIGNED
+    b       280f
+214: mov    x0, #SSZ_OFFSET_PAST_SCOPE
+    b       280f
+215: mov    x0, #SSZ_OFFSET_UNORDERED
+280: /* refusal: restore the cursor */
+    ldp     x9, x10, [sp, #128]
+    stp     x9, x10, [x21]
+299: LEAVE  96
+END_FUNCTION ssz_decode_value
+
+/*
+ * L2 deserialize, decode_bytes rules for the top value. Uses x19 ctx, x20 root
+ * TypeNode, x21 serialized ByteList, x25 value start (0 when only measuring),
+ * the slot at sp + 96 and the cursor at sp + 128. Sets x0 to the status and x26
+ * to the size of the value.
+ */
+.macro DE_TOP
+    ldr     x9, [x21, #SSZ_BYTES_OFFSET]
+    add     x9, x21, x9
+    ldr     x10, [x21, #SSZ_BYTES_COUNT]
+    add     x11, x9, x10
+    str     x11, [x19, #SSZ_CTX_END]
+    str     x9, [sp, #(128 + SSZ_CUR_POS)]
+    str     x25, [sp, #(96 + SSZ_SLOT_P)]
+    str     x25, [sp, #(96 + SSZ_SLOT_B)]
+    str     x10, [sp, #(96 + SSZ_SLOT_SCOPE)]
+    ldr     x24, [x20, #SSZ_NODE_KIND]
+    ldr     x12, [x20, #SSZ_NODE_SSZ_SIZE]
+    cbz     x12, 85f
+    /* fixed size: a basic value or a byte or bit vector must be exactly its size */
+    cmp     x24, #SSZ_KIND_CONTAINER
+    b.eq    83f
+    cmp     x24, #SSZ_KIND_VECTOR
+    b.eq    83f
+    cmp     x10, x12
+    b.eq    83f
+    mov     x0, #SSZ_TRUNCATED
+    cmp     x24, #SSZ_KIND_BYTE_VECTOR
+    b.ne    89f
+    mov     x0, #SSZ_COUNT
+    b       89f
+83: str     xzr, [sp, #(96 + SSZ_SLOT_FORM)]
+    ldr     x13, [x20, #SSZ_NODE_MEM_SIZE]
+    add     x13, x25, x13
+    str     x13, [sp, #(128 + SSZ_CUR_NEXT)]
+    mov     x0, x19
+    mov     x1, x20
+    add     x2, sp, #96
+    add     x3, sp, #128
+    bl      ssz_decode_value
+    cbnz    x0, 89f
+    ldr     x26, [x20, #SSZ_NODE_MEM_SIZE]
+    b       87f
+85: mov     x13, #SSZ_FORM_TOP
+    str     x13, [sp, #(96 + SSZ_SLOT_FORM)]
+    mov     x0, x19
+    mov     x1, x20
+    add     x2, sp, #96
+    add     x3, sp, #128
+    bl      ssz_decode_value
+    cbnz    x0, 89f
+    ldr     x26, [sp, #(128 + SSZ_CUR_NEXT)]
+    sub     x26, x26, x25
+    cmp     x24, #SSZ_KIND_BYTE_LIST
+    b.eq    88f
+    cmp     x24, #SSZ_KIND_BIT_LIST
+    b.eq    88f
+87: ldr     x13, [sp, #(128 + SSZ_CUR_POS)]
+    ldr     x14, [x19, #SSZ_CTX_END]
+    cmp     x13, x14
+    mov     x0, #SSZ_TRAILING_BYTES
+    b.ne    89f
+88: mov     x0, #SSZ_OK
+89:
+.endm
+
+/* ssz_deserialize_size(type, serialized, scratch, size). Locals: slot sp + 96, cursor sp + 128. */
+FUNCTION ssz_deserialize_size
+    ENTER   64
+    mov     x21, x1
+    mov     x22, x3
+    mov     x23, x2
+    ROOT_NODE
+    ldr     x9, [x23]
+    ldr     x10, [x20, #SSZ_NODE_SCRATCH]
+    cmp     x9, x10
+    b.lo    80f
+    SETUP_CTX x0, x23
+    mov     x25, #0
+    DE_TOP
+    cbnz    x0, 90f
+    str     x26, [x22]
+    mov     x0, #SSZ_OK
+    b       90f
+80: mov     x0, #SSZ_BUFFER_TOO_SMALL
+90: LEAVE   64
+END_FUNCTION ssz_deserialize_size
+
+/* ssz_deserialize(type, serialized, scratch, value). Locals: slot sp + 96, cursor sp + 128. */
+FUNCTION ssz_deserialize
+    ENTER   64
+    mov     x21, x1
+    mov     x22, x3
+    mov     x23, x2
+    ROOT_NODE
+    ldr     x9, [x23]
+    ldr     x10, [x20, #SSZ_NODE_SCRATCH]
+    cmp     x9, x10
+    b.lo    80f
+    SETUP_CTX x0, x23
+    /* check and measure */
+    mov     x25, #0
+    DE_TOP
+    cbnz    x0, 90f
+    ldr     x9, [x20, #SSZ_NODE_SSZ_SIZE]
+    mov     x11, x22                       /* first byte to zero */
+    cbnz    x9, 70f
+    ldr     x9, [x22, #SSZ_VALUE_SIZE]
+    cmp     x9, x26
+    b.lo    80f
+    add     x11, x22, #8                   /* keep the size field */
+70: /* zero the value, so that every padding byte is 0 */
+    add     x12, x22, x26
+71: sub     x13, x12, x11
+    cmp     x13, #8
+    b.lo    72f
+    str     xzr, [x11], #8
+    b       71b
+72: cmp     x11, x12
+    b.hs    73f
+    strb    wzr, [x11], #1
+    b       72b
+73: /* write */
+    mov     x10, #1
+    str     x10, [x19, #SSZ_CTX_WRITE]
+    mov     x25, x22
+    DE_TOP
+    b       90f
+80: mov     x0, #SSZ_BUFFER_TOO_SMALL
+90: LEAVE   64
+END_FUNCTION ssz_deserialize
 
 /* ---------------------------------------------------------------- Constants */
 
