@@ -1,0 +1,77 @@
+import SszProofs.Reference.CallSiteEncodeChildFields
+
+/-! Axioms of the encode child call edge (`CallSiteEncodeChild*.lean`). -/
+
+open Ssz.Proofs.Reference.CallSite.EncodeChild
+
+#print axioms walk_size
+#print axioms call_after
+#print axioms step_elems
+#print axioms step_fields
+#print axioms fixed_kid
+#print axioms part_kid
+#print axioms nest_kid
+#print axioms seq_get
+#print axioms fixed_vector_kids
+#print axioms fixed_container_kids
+#print axioms part_elem_kids
+#print axioms var_field_kids
+#print axioms elems_ok
+#print axioms fields_ok
+#print axioms call_levels
+#print axioms call_ok
+#print axioms body_elems_level
+#print axioms body_fields_level
+#print axioms call_slot
+#print axioms child_walk
+#print axioms child_slot
+#print axioms encode_call_child
+#print axioms encode_call_elem_fixed
+#print axioms encode_call_elem_var
+#print axioms encode_call_field_fixed
+#print axioms encode_call_field_var
+#print axioms fixed_size
+#print axioms nest_pre_size
+#print axioms var_pre_size
+#print axioms call_pos
+#print axioms call_pre_cb_pos
+#print axioms call_len_pos
+#print axioms ref_top
+#print axioms ref_place
+#print axioms packed_in
+#print axioms part_level
+#print axioms part_byteList
+#print axioms part_bitList
+#print axioms elems_kind
+#print axioms elem_node
+#print axioms field_node
+#print axioms place_fixed_in
+#print axioms place_var_in
+#print axioms elems_basic_in
+#print axioms elems_comp_in
+#print axioms elems_var_in
+#print axioms fields_in
+#print axioms reads_of_span
+#print axioms entry_parts
+#print axioms ref_top_reads
+#print axioms ref_place_reads
+#print axioms part_byteList_reads
+#print axioms part_bitList_reads
+#print axioms elems_basic_reads
+#print axioms elems_comp_reads
+#print axioms elems_var_reads
+#print axioms fields_reads
+#print axioms fieldRecs_length
+#print axioms fields_count
+#print axioms fixedStep_size
+#print axioms offset_sum
+#print axioms pass1_offset
+#print axioms pass1_hole
+#print axioms fields_count_entry
+#print axioms pass1_offset_entry
+#print axioms pass1_hole_entry
+#print axioms stepC_elems
+#print axioms stepC_fields
+#print axioms callC_ok
+#print axioms value_of_encode
+#print axioms parent_parts

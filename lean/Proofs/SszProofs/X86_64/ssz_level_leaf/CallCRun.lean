@@ -1,0 +1,94 @@
+import SszProofs.X86_64.ssz_level_leaf.CallC
+
+/-! The `call` of `ssz_child_level` at 0x7e as a piece (`MerkleRec.call_piece` with
+`ssz_child_level.equal`), and the state after it (`AfterC`). -/
+namespace Ssz.X86_64.ssz_level_leaf
+open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.LevelLeaf Ssz.Contract.L0 MerkleRec Ssz.Reference
+  Ssz.Proofs.Reference Ssz.Proofs.Reference.CallSite.LeafCall Ssz.Proofs.Reference.Frame
+open Ssz.X86_64.ssz_level_root (nv nv_add M1 Keep0 Saved leaI)
+open Crypto.ARM64.Imported (DataAccess)
+
+namespace Setup
+variable {e : Env} {m : Bytes} {a : Args} {N : Nat} (h : Setup e m a N)
+include h
+
+theorem call_child (v : Cpu) (c : AtC e m a v) (hm : (L m a).mode ≠ modePacked) :
+    ∃ tr f k, k ≤ 110 + 5 * idx m a ∧ LPiece e m a N v f tr (1 + k) ∧ AfterC e m a f := by
+  have r := h.room
+  have := h.big
+  have xf := h.indexFits
+  have st := h.callC_step_eq v c
+  have agree : AgreeOn (readable m a) m (mcC v) := fun p hp => h.mcC_off v c p (h.readable_not_stack hp)
+  obtain ⟨ent, res, incl, inclW⟩ := childLevel_call h.entry hm agree
+  have adm := h.adm_child v c hm incl inclW
+  have eq := (LocalCall.equal_iff _ _ _ _).mp ssz_child_level.equal _ _ ent
+  have text0 : TextLoaded e.link v.mem := by rw [c.mem]; exact h.keep0_text h.keep0_M1
+  have fetched := fetch_listed ll member e.link 0x7e callC l_callC v c.rip c.live text0
+  have ra : (cenvC e v).cpu.mem.readSize .q ((cenvC e v).cpu.regs.get .rsp) = pcAt e.link 0x83 := by
+    show (X86.step callC v).mem.readSize .q ((X86.step callC v).regs.get .rsp) = _
+    rw [st]; simp only [Regs.get_set_same]; exact load_store _ _ _
+  have notRet : ∀ t : Cpu, t.rip = (cenvC e v).cpu.mem.readSize .q ((cenvC e v).cpu.regs.get .rsp) →
+      TextLoaded e.link t.mem → ∀ j, fetchLinked e.link t = some j → Crypto.X86_64.isReturn j = false := by
+    intro t tr tt j fj
+    have f2 := fetch_listed ll member e.link 0x83 (leaI .rdx .rbp 0x60 4) l_rootI {t with ms := none}
+      (tr.trans ra) rfl tt
+    have e2 : fetchLinked e.link t = fetchLinked e.link {t with ms := none} := rfl
+    rw [e2, f2] at fj
+    cases fj; rfl
+  have sp64 : SP e - 8 = e.cpu.regs.get .rsp - 64 := by
+    unfold SP; rw [← h.rsp_sub 56 (by omega)]; bv_omega
+  have hR : ((cenvC e v).cpu.regs.get .rsp).toNat + 8 + 64 = (e.cpu.regs.get .rsp).toNat + 8 := by
+    rw [h.cenvC_rsp v c, toNat_ofNat_lt (by omega)]; omega
+  have hcn : callName e.link v callC = some "ssz_child_level" := by
+    simp only [callName, callC]
+    rw [c.rip, callC_target, calleeName_cl e.link h.adm.valid]
+  obtain ⟨trace, f, run, P, hr, ex, G, R, fl, ft⟩ := call_piece (N := N) (Al := Allowed m a) (C := CallOk)
+    (spec := Ssz.Contract.ChildLevel.spec) eq c.live fetched rfl (cenvC e v) rfl rfl ⟨adm, rfl⟩ notRet
+    (by rw [callC, accessOf_call])
+    (fun j hj => by rw [c.rsp, sp64]; exact h.stack_sub 64 (by decide) j hj)
+    (by rw [c.rsp, h.depth_sp]; omega)
+    (h.cstackC_sub v c) (Nat.le_refl _)
+    (depC_of hR (by rw [h.cenvC_rsp v c, toNat_ofNat_lt (by omega)]; show 104 ≤ _; omega) (by show 64 + 104 ≤ N; omega) r.2)
+    (fun p hp _ => Or.inl (incl p hp)) (fun p hp _ => ⟨inclW p hp, Or.inr (inclW p hp)⟩)
+    (fun c' hc => by rw [hcn] at hc; cases hc; show _ ∈ closure; simp [closure])
+    (fun c' hc => by
+      simp [Ssz.Contract.ChildLevel.spec] at hc
+      subst hc; show _ ∈ closure; simp [closure])
+  have idxEq : Ssz.Contract.ChildLevel.idx (mcC v) (clArgs a) = idx m a :=
+    Frame.u64At_same (fun i hi => agree _ (h.within_index i hi))
+  have stepsle : trace.length ≤ 110 + 5 * idx m a := by
+    have := G.steps; rw [hr] at this
+    have e2 : ssz_child_level.stepBound (mcC v) (clArgs a) = 110 + 5 * idx m a := by
+      unfold ssz_child_level.stepBound; rw [idxEq]
+    rw [← e2]; exact this
+  have after_eq : ∀ p, ¬Ssz.Contract.ChildLevel.writable (mcC v) (clArgs a) p → ¬stack (cenvC e v) p →
+      f.mem.read p = mcC v p := by
+    intro p n1 n2
+    have := G.unchanged p n1 n2
+    rw [hr] at this; exact this
+  have cs_ns : ∀ p, ¬stack e p → ¬stack (cenvC e v) p := fun p n c' => n (h.cstackC_sub v c p c')
+  have g (q : GPR) (hq : q ∈ calleeSaved) (w : Val) (hv : v.regs.get q = w) : f.regs.get q = w := by
+    rw [R.2.2.1 q hq]
+    show (X86.step callC v).regs.get q = w
+    have : q ≠ .rsp := by intro c'; subst c'; simp [calleeSaved] at hq
+    rw [st]; simp [Regs.get_set_ne _ _ _ _ (Ne.symm this), hv]
+  have gr := G.result
+  rw [hr] at gr
+  obtain ⟨_, hhold, hwI, hwV⟩ := res _ _ gr
+  refine ⟨_, f, trace.length, stepsle, P, ⟨fl, ft, R.2.2.2, by rw [R.1, ra], ?_, g .rbx (by simp [calleeSaved]) _ c.rbx,
+    g .rbp (by simp [calleeSaved]) _ c.rbp, g .r12 (by simp [calleeSaved]) _ c.r12, g .r13 (by simp [calleeSaved]) _ c.r13,
+    g .r14 (by simp [calleeSaved]) _ c.r14, g .r15 (by simp [calleeSaved]) _ c.r15, ?_, ?_, hhold, hwI, hwV⟩⟩
+  · rw [R.2.1, h.cenvC_rsp v c]; unfold SP; rw [nv_add]
+    exact congrArg nv (by show (e.cpu.regs.get .rsp).toNat - 64 + 8 = _; omega)
+  · intro p lo hi
+    have ns' : ¬stack (cenvC e v) p := fun cs' => by rw [h.cstackC_iff v c] at cs'; omega
+    have nw : ¬Ssz.Contract.ChildLevel.writable (mcC v) (clArgs a) p := fun w =>
+      h.writable_not_stack (inclW p w) (h.stack_frame p (by omega) hi)
+    rw [after_eq p nw ns', h.mcC_eq v c p (by omega)]
+  · intro p ns hw hk
+    rw [after_eq p (fun w => w.elim hw hk) (cs_ns p ns)]
+    exact h.mcC_off v c p ns
+
+end Setup
+
+end Ssz.X86_64.ssz_level_leaf

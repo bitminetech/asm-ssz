@@ -53,7 +53,7 @@ OS_NAMES = {"linux": "Linux", "windows": "Windows", "macos": "macOS"}
 ISA_NAMES = {"x86_64": "x86-64", "arm64": "ARM64", "riscv64": "RISC-V"}
 LABELS = {
     "build": "Build", "build-macos": "Build", "key": "Vector cache key", "vectors": "Vectors",
-    "trusted-setup": "Trusted setup", "docs": "Docs check", "supporting-proofs": "Lean proofs",
+    "trusted-setup": "Trusted setup", "docs": "Docs check", "supporting-proofs": "Lean proofs", "proofs": "Lean proofs",
     "interop": "Interop", "interop-tcp": "Interop over TCP", "interop-quic": "Interop over QUIC",
     "gossipsub": "gossipsub interop", "devnet": "Following each client", "restart": "Restart",
     "fork": "Fork", "checkpoint": "Checkpoint start", "assertoor": "Assertoor",
@@ -61,7 +61,7 @@ LABELS = {
     "validator": "Validator clients", "results": "Results", "interop-results": "Interop results",
 }
 GROUPS = {"interop": "Interop", "interop-tcp": "Interop", "interop-quic": "Interop",
-          "gossipsub": "Interop", "supporting-proofs": "Proofs", "devnet": "Devnets",
+          "gossipsub": "Interop", "supporting-proofs": "Proofs", "proofs": "Proofs", "devnet": "Devnets",
           "restart": "Devnets", "fork": "Devnets", "checkpoint": "Devnets",
           "assertoor": "Devnets", "sync": "Devnets", "differential": "Devnets",
           "validator": "Devnets"}

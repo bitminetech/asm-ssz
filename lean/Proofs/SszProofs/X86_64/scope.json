@@ -1,0 +1,393 @@
+{
+  "isa": "x86_64",
+  "profile": "x86-64-v1, System V AMD64 psABI 1.0 (x86-64-ABI@e1ce098)",
+  "targets": [
+    "linux-x86_64",
+    "windows-x86_64",
+    "macos-x86_64"
+  ],
+  "model": {
+    "isa": "x86lean@cb33c2dcb6ccdb6fe8ebab1abef3907e8a74ab6d X86.step, through asm-crypto@160e3959870a236ec4affc7b8c9d89bd58dbb77e",
+    "image": "lean/Models/SszModels/X86_64/Image.lean",
+    "decoder": "lean/Models/SszModels/X86_64/Decode.lean",
+    "machine": "lean/Models/SszModels/X86_64/Machine.lean",
+    "coverage_theorem": "Ssz.X86_64.image_decodes_fully",
+    "artifact_check": "tests/runner/check_x86_64_ssz_artifacts.py",
+    "axiom_check": "tests/runner/lean/CheckX86_64.lean",
+    "machine_contract": "lean/Proofs/SszProofs/X86_64/Machine.lean (Ssz.X86_64.Machine.machine: Env, Admissible, stack, Exec, Returned, SamePublic)"
+  },
+  "assumptions": [
+    {
+      "assumption": "X86.step gives the meaning of each instruction on the target CPU",
+      "established_by": "trusted (upstream x86lean, differential tested against ACL2 x86isa)"
+    },
+    {
+      "assumption": "The local decoder reads each encoding as the CPU does",
+      "established_by": "trusted; instruction lengths match objdump for all 2168 instructions"
+    },
+    {
+      "assumption": "Every reachable byte of every routine decodes",
+      "established_by": "checked proof Ssz.X86_64.image_decodes_fully (per-routine certificates in lean/Models/SszModels/X86_64/Coverage/, checked by the kernel; the starts come from objdump and are not trusted)"
+    },
+    {
+      "assumption": "The Lean image equals the resolved .text of ssz.o and libasm-ssz.a on Linux, Windows and macOS",
+      "established_by": "CI script check_x86_64_ssz_artifacts.py"
+    },
+    {
+      "assumption": "The linked sha256.o is the object asm-crypto binds to Crypto.X86_64.sha256.equal",
+      "established_by": "CI script check_x86_64_ssz_artifacts.py (object SHA-256 identity)"
+    },
+    {
+      "assumption": "The loader places .text at link.base and crypto_sha256 at link.sha and fills each call operand (Ssz.X86_64.Loaded, Ssz.X86_64.Link.Valid)",
+      "established_by": "trusted external environment (static or dynamic linker)"
+    },
+    {
+      "assumption": "Entry state: the conjuncts of Ssz.X86_64.Machine.Admissible (listed under admissible)",
+      "established_by": "the calling asm-ssz function's proof for L0 helpers; the trusted external caller for L2 entries"
+    },
+    {
+      "assumption": "No other thread writes a byte borrowed by the call while it runs",
+      "established_by": "trusted external caller (section 6 serialization)"
+    }
+  ],
+  "functions": [
+    {
+      "function": "ssz_hash_pair",
+      "proof_id": "equal",
+      "theorem": "Ssz.X86_64.ssz_hash_pair.equal",
+      "expected_statement": "Ssz.Contract.HashPair.spec.Equal .x86_64 Ssz.X86_64.ssz_hash_pair.stepBound Ssz.X86_64.ssz_hash_pair.machine",
+      "status": "proved",
+      "public_trace": "Ssz.X86_64.ssz_hash_pair.publicTrace : Ssz.Contract.HashPair.spec.PublicTrace Ssz.X86_64.ssz_hash_pair.machine",
+      "non_vacuity": "Ssz.X86_64.ssz_hash_pair.Witness.nonvacuous",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "files": "lean/Proofs/SszProofs/X86_64/ssz_hash_pair/"
+    },
+    {
+      "function": "ssz_verify_merkle_proof",
+      "proof_id": "equal",
+      "theorem": "Ssz.X86_64.ssz_verify_merkle_proof.equal",
+      "expected_statement": "Ssz.Contract.VerifyMerkleProof.spec.Equal .x86_64 Ssz.X86_64.ssz_verify_merkle_proof.stepBound Ssz.X86_64.ssz_verify_merkle_proof.machine",
+      "status": "proved",
+      "public_trace": "Ssz.X86_64.ssz_verify_merkle_proof.publicTrace : Ssz.Contract.VerifyMerkleProof.spec.PublicTrace Ssz.X86_64.ssz_verify_merkle_proof.machine",
+      "non_vacuity": "Ssz.X86_64.ssz_verify_merkle_proof.Witness.nonvacuous",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "files": "lean/Proofs/SszProofs/X86_64/ssz_verify_merkle_proof/"
+    },
+    {
+      "function": "ssz_get_generalized_index",
+      "proof_id": "equal",
+      "theorem": "Ssz.X86_64.ssz_get_generalized_index.equal",
+      "expected_statement": "Ssz.Contract.GetGeneralizedIndex.spec.Equal .x86_64 Ssz.X86_64.ssz_get_generalized_index.stepBound Ssz.X86_64.ssz_get_generalized_index.machine",
+      "status": "proved",
+      "public_trace": "Ssz.X86_64.ssz_get_generalized_index.publicTrace : Ssz.Contract.GetGeneralizedIndex.spec.PublicTrace Ssz.X86_64.ssz_get_generalized_index.machine",
+      "non_vacuity": "Ssz.X86_64.ssz_get_generalized_index.Witness.nonvacuous",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "files": "lean/Proofs/SszProofs/X86_64/ssz_get_generalized_index/"
+    },
+    {
+      "function": "ssz_value_level",
+      "proof_id": "equal",
+      "theorem": "Ssz.X86_64.ssz_value_level.equal",
+      "expected_statement": "Ssz.Contract.ValueLevel.spec.Equal .x86_64 Ssz.X86_64.ssz_value_level.stepBound Ssz.X86_64.ssz_value_level.machine",
+      "status": "proved",
+      "public_trace": "Ssz.X86_64.ssz_value_level.publicTrace",
+      "non_vacuity": "Ssz.X86_64.ssz_value_level.Witness.nonvacuous",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "files": "lean/Proofs/SszProofs/X86_64/ssz_value_level/"
+    },
+    {
+      "function": "ssz_child_level",
+      "proof_id": "equal",
+      "theorem": "Ssz.X86_64.ssz_child_level.equal",
+      "expected_statement": "Ssz.Contract.ChildLevel.spec.Equal .x86_64 Ssz.X86_64.ssz_child_level.stepBound Ssz.X86_64.ssz_child_level.machine",
+      "status": "proved",
+      "public_trace": "Ssz.X86_64.ssz_child_level.publicTrace : Ssz.Contract.ChildLevel.spec.PublicTrace Ssz.X86_64.ssz_child_level.machine",
+      "non_vacuity": "Ssz.X86_64.ssz_child_level.Witness.nonvacuous",
+      "callee_calls": "ssz_value_level through Ssz.X86_64.LocalCall.call with Ssz.X86_64.ssz_value_level.equal",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "files": "lean/Proofs/SszProofs/X86_64/ssz_child_level/"
+    },
+    {
+      "function": "ssz_level_leaf",
+      "proof_id": "equal",
+      "theorem": "Ssz.X86_64.ssz_level_leaf.equal",
+      "expected_statement": "Ssz.Contract.LevelLeaf.spec.Equal .x86_64 Ssz.X86_64.MerkleRec.sbL (Ssz.X86_64.MerkleRec.Leaf.machineAt (Ssz.Contract.LevelLeaf.spec.stackBound .x86_64))",
+      "status": "proved",
+      "public_trace": "Ssz.X86_64.ssz_level_leaf.publicTrace : Ssz.Contract.LevelLeaf.spec.PublicTrace (Ssz.X86_64.MerkleRec.Leaf.machineAt (Ssz.Contract.LevelLeaf.spec.stackBound .x86_64))",
+      "non_vacuity": "Ssz.X86_64.ssz_level_leaf.Witness.nonvacuous",
+      "callee_calls": "ssz_child_level through Ssz.X86_64.ssz_child_level.equal; ssz_level_root through the joint induction Ssz.X86_64.MerkleRec.joint",
+      "step_bound": "leafS, subS, rootS of the node nesting levelsOf (lean/Proofs/SszProofs/X86_64/MerkleRecSteps.lean), leaf counts and indices bounded by 2^64",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "files": "lean/Proofs/SszProofs/X86_64/ssz_level_leaf/, lean/Proofs/SszProofs/X86_64/MerkleRec.lean, MerkleRecSteps.lean, MerkleRec*.lean"
+    },
+    {
+      "function": "ssz_level_root",
+      "proof_id": "equal",
+      "theorem": "Ssz.X86_64.ssz_level_root.equal",
+      "expected_statement": "Ssz.Contract.LevelRoot.spec.Equal .x86_64 Ssz.X86_64.MerkleRec.sbR (Ssz.X86_64.MerkleRec.Root.machineAt (Ssz.Contract.LevelRoot.spec.stackBound .x86_64))",
+      "status": "proved",
+      "public_trace": "Ssz.X86_64.ssz_level_root.publicTrace : Ssz.Contract.LevelRoot.spec.PublicTrace (Ssz.X86_64.MerkleRec.Root.machineAt (Ssz.Contract.LevelRoot.spec.stackBound .x86_64))",
+      "non_vacuity": "Ssz.X86_64.ssz_level_root.Witness.nonvacuous",
+      "callee_calls": "ssz_subtree_root through the joint induction Ssz.X86_64.MerkleRec.joint; ssz_hash_pair through Ssz.X86_64.ssz_hash_pair.equal",
+      "step_bound": "leafS, subS, rootS of the node nesting levelsOf (lean/Proofs/SszProofs/X86_64/MerkleRecSteps.lean), leaf counts and indices bounded by 2^64",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "files": "lean/Proofs/SszProofs/X86_64/ssz_level_root/, lean/Proofs/SszProofs/X86_64/MerkleRec.lean, MerkleRecSteps.lean, MerkleRec*.lean"
+    },
+    {
+      "function": "ssz_subtree_root",
+      "proof_id": "equal",
+      "theorem": "Ssz.X86_64.ssz_subtree_root.equal",
+      "expected_statement": "Ssz.Contract.SubtreeRoot.spec.Equal .x86_64 Ssz.X86_64.MerkleRec.sbS (Ssz.X86_64.MerkleRec.Sub.machineAt (Ssz.Contract.SubtreeRoot.spec.stackBound .x86_64))",
+      "status": "proved",
+      "public_trace": "Ssz.X86_64.ssz_subtree_root.publicTrace : Ssz.Contract.SubtreeRoot.spec.PublicTrace (Ssz.X86_64.MerkleRec.Sub.machineAt (Ssz.Contract.SubtreeRoot.spec.stackBound .x86_64))",
+      "non_vacuity": "Ssz.X86_64.ssz_subtree_root.Witness.nonvacuous",
+      "callee_calls": "ssz_level_leaf through the joint induction Ssz.X86_64.MerkleRec.joint; ssz_hash_pair through Ssz.X86_64.ssz_hash_pair.equal",
+      "step_bound": "leafS, subS, rootS of the node nesting levelsOf (lean/Proofs/SszProofs/X86_64/MerkleRecSteps.lean), leaf counts and indices bounded by 2^64",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "files": "lean/Proofs/SszProofs/X86_64/ssz_subtree_root/, lean/Proofs/SszProofs/X86_64/MerkleRec.lean, MerkleRecSteps.lean, MerkleRec*.lean"
+    },
+    {
+      "function": "ssz_hash_tree_root",
+      "proof_id": "equal",
+      "theorem": "Ssz.X86_64.ssz_hash_tree_root.equal",
+      "expected_statement": "Ssz.Contract.HashTreeRoot.spec.Equal .x86_64 Ssz.X86_64.ssz_hash_tree_root.stepBound Ssz.X86_64.ssz_hash_tree_root.alignedMachine",
+      "status": "proved",
+      "machine": "aligned machine: Ssz.X86_64.ssz_hash_tree_root.alignedMachine = Ssz.X86_64.Aligned.alignedMachine (ssz_hash_tree_root/Aligned.lean), the shared machine with e.link.base.toNat % 8 = 0 added to admissible (.p2align 3 before the zero hash table; the artifact check checks the section alignment); every other field is the shared machine's",
+      "descriptor_end": "type + fieldsOffset < 2^64 from the contract entry through Ssz.Proofs.Reference.DescriptorEnd.HashTreeRoot.fields_nowrap",
+      "public_trace": "Ssz.X86_64.ssz_hash_tree_root.publicTrace : Ssz.Contract.HashTreeRoot.spec.PublicTrace Ssz.X86_64.ssz_hash_tree_root.alignedMachine",
+      "non_vacuity": "Ssz.X86_64.ssz_hash_tree_root.Witness.nonvacuous",
+      "callee_calls": "ssz_value_level through Ssz.X86_64.ssz_value_level.equal; ssz_level_root through Ssz.X86_64.MerkleTight.root (joint induction at tight bounds root l*304+512, sub l*304+400, leaf l*304+272; the MerkleRec bound l*304+576 exceeds 4256 - 96)",
+      "step_bound": "128 + MerkleRec.rootS (levels of the root type)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "files": "lean/Proofs/SszProofs/X86_64/ssz_hash_tree_root/"
+    },
+    {
+      "function": "ssz_build_proof",
+      "proof_id": "equal",
+      "theorem": "Ssz.X86_64.ssz_build_proof.equal",
+      "expected_statement": "Ssz.Contract.BuildProof.spec.Equal .x86_64 Ssz.X86_64.ssz_build_proof.stepBound Ssz.X86_64.ssz_build_proof.machine",
+      "status": "proved",
+      "machine": "Ssz.X86_64.ssz_build_proof.machine = Aligned.alignedMachine (the machine of ssz_hash_tree_root): the shared Machine.machine with admissible extended by link.base % 8 = 0 (SETUP_CTX points ctx.zero at link.base + 0x2170; the ssz_subtree_root entry asks ctxZero % 8 = 0; the shared Admissible has no alignment of link.base; the assembly puts .p2align 3 before the zero table)",
+      "non_vacuity": "Ssz.X86_64.ssz_build_proof.Witness.nonvacuous",
+      "descriptor_end": "type + fieldsOffset < 2^64 from the contract entry (Setup.fields_fit)",
+      "callee_calls": "ssz_value_level and ssz_child_level through their equal; ssz_subtree_root through MerkleTight.sub (bound l*304+400 at most 12 levels, 4048)",
+      "step_bound": "264 + 24 * lvS (Ssz.X86_64.ssz_build_proof.stepBound)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "progress": "equal proved: the whole run (head, SETUP_CTX, ssz_value_level call, work block, level induction `levels` over both passes with the mixin turn, the tree loop and the ssz_subtree_root and ssz_child_level calls, label 70, exits) against Reference.buildProof through BuildProof.result_iff_walk; publicTrace: public_trace_of_callee (hE : SerTop.CalleeEqual) (hN : ssz_encode_value.TraceN) proved (PubMain.lean); the final publicTrace needs ssz_encode_value.publicTraceN",
+      "files": "lean/Proofs/SszProofs/X86_64/ssz_build_proof/"
+    },
+    {
+      "function": "ssz_encode_value",
+      "proof_id": "equal",
+      "theorem": "Ssz.X86_64.ssz_encode_value.equal",
+      "expected_statement": "Ssz.Contract.EncodeValue.spec.Equal .x86_64 Ssz.X86_64.ssz_encode_value.stepB Ssz.X86_64.ssz_encode_value.machine",
+      "status": "proved",
+      "public_trace": "Ssz.X86_64.ssz_encode_value.publicTrace",
+      "non_vacuity": "Ssz.X86_64.ssz_encode_value.Witness.nonvacuous",
+      "step_bound": "stepB m a = 128 * (2 * levels * encodedLength + 1)",
+      "progress": "Exact functional equality includes the cursor rollback on RANGE. The two-run proof composes the actual paths for the leaf, bit list, fixed and variable sequences, and both container passes, including refused offsets and recursive calls.",
+      "files": "lean/Proofs/SszProofs/X86_64/ssz_encode_value/"
+    },
+    {
+      "function": "ssz_serialize",
+      "proof_id": "equal",
+      "theorem": "Ssz.X86_64.ssz_serialize.equal",
+      "expected_statement": "Ssz.Contract.Serialize.spec.Equal .x86_64 Ssz.X86_64.ssz_serialize.stepBound Ssz.X86_64.ssz_serialize.machine",
+      "status": "proved",
+      "public_trace": "Ssz.X86_64.ssz_serialize.publicTrace",
+      "non_vacuity": "Ssz.X86_64.ssz_serialize.Witness.nonvacuous",
+      "step_bound": "80 + 2 * SBF (SerTop.SBF (walk length) (levels), the callee bound of ssz_encode_value)",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"],
+      "progress": "Exact functional equality and the public trace compose the checked native measurement and write calls, including the refusal of a measurement and the capacity test.",
+      "files": "lean/Proofs/SszProofs/X86_64/ssz_serialize/"
+    },
+    {
+      "function": "ssz_serialize_size",
+      "proof_id": "equal",
+      "theorem": "Ssz.X86_64.ssz_serialize_size.equal",
+      "expected_statement": "Ssz.Contract.SerializeSize.spec.Equal .x86_64 Ssz.X86_64.ssz_serialize_size.stepBound Ssz.X86_64.ssz_serialize_size.machine",
+      "status": "proved",
+      "public_trace": "Ssz.X86_64.ssz_serialize_size.publicTrace",
+      "non_vacuity": "Ssz.X86_64.ssz_serialize_size.Witness.nonvacuous",
+      "step_bound": "66 + SBF (SerTop.SBF (walk length) (levels), the callee bound of ssz_encode_value)",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"],
+      "progress": "Exact functional equality and the public trace compose the checked native measurement call, including status propagation on refusal.",
+      "files": "lean/Proofs/SszProofs/X86_64/ssz_serialize_size/"
+    },
+    {
+      "function": "ssz_decode_value",
+      "proof_id": "equal",
+      "theorem": "Ssz.X86_64.ssz_decode_value.equal",
+      "expected_statement": "Ssz.Contract.DecodeValue.spec.Equal .x86_64 Ssz.X86_64.ssz_decode_value.stepBound Ssz.X86_64.ssz_decode_value.machine",
+      "status": "proved",
+      "public_trace": "Ssz.X86_64.ssz_decode_value.publicTrace",
+      "non_vacuity": "Ssz.X86_64.ssz_decode_value.Witness.nonvacuous",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"],
+      "progress": "Exact functional equality and public trace cover both measurement and writing, including recursive calls, refusals and the decoder's value and cursor stores.",
+      "files": "lean/Proofs/SszProofs/X86_64/ssz_decode_value/"
+    },
+    {
+      "function": "ssz_deserialize",
+      "proof_id": "equal",
+      "theorem": "Ssz.X86_64.ssz_deserialize.equal",
+      "expected_statement": "Ssz.Contract.Deserialize.spec.Equal .x86_64 Ssz.X86_64.ssz_deserialize.stepBound Ssz.X86_64.ssz_deserialize.machine",
+      "status": "proved",
+      "public_trace": "Ssz.X86_64.ssz_deserialize.publicTrace",
+      "non_vacuity": "Ssz.X86_64.ssz_deserialize.Witness.nonvacuous",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"],
+      "progress": "Exact functional equality and public trace cover the native measurement call, capacity checks, clearing, writing call and return.",
+      "files": "lean/Proofs/SszProofs/X86_64/ssz_deserialize/"
+    },
+    {
+      "function": "ssz_deserialize_size",
+      "proof_id": "equal",
+      "theorem": "Ssz.X86_64.ssz_deserialize_size.equal",
+      "expected_statement": "Ssz.Contract.DeserializeSize.spec.Equal .x86_64 Ssz.X86_64.DeSer.stepBound Ssz.X86_64.DeSer.machine",
+      "status": "proved",
+      "public_trace": "Ssz.X86_64.ssz_deserialize_size.publicTrace",
+      "non_vacuity": "Ssz.X86_64.ssz_deserialize_size.Witness.nonvacuous",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"],
+      "progress": "The native wrapper composes the bounded decoder proof and its measured public trace, including the refusal and successful size return.",
+      "files": "lean/Proofs/SszProofs/X86_64/ssz_deserialize_size/"
+    }
+  ],
+  "shared_lemmas": [
+    "Ssz.X86_64.fetch_at",
+    "Ssz.X86_64.Run.local",
+    "Ssz.X86_64.run_block",
+    "Ssz.X86_64.lift_sha",
+    "Ssz.X86_64.enter_run",
+    "Ssz.X86_64.TextLoaded.store",
+    "Ssz.X86_64.store_apart",
+    "Ssz.X86_64.store_load_byte",
+    "Ssz.X86_64.load_store",
+    "Ssz.X86_64.push_step",
+    "Ssz.X86_64.pop_step",
+    "Ssz.X86_64.call_step",
+    "Ssz.X86_64.ret_step",
+    "Ssz.X86_64.Machine.finished_unique",
+    "Ssz.X86_64.Machine.closes_callee",
+    "Ssz.X86_64.Machine.sha_part",
+    "Ssz.X86_64.Machine.dataBytes_congr",
+    "Ssz.X86_64.blockOk_of_straight",
+    "Ssz.X86_64.run_block_instrs",
+    "Ssz.X86_64.enter_final",
+    "Ssz.X86_64.leave_final",
+    "Ssz.X86_64.linked_loaded",
+    "Ssz.X86_64.u64_read",
+    "Ssz.X86_64.copy4_inside"
+  ],
+  "note": "Machine pieces are in Machine.lean. ssz_hash_pair, ssz_verify_merkle_proof, ssz_get_generalized_index, ssz_value_level and ssz_child_level are proved; the other 11 functions are missing.",
+  "admissible": [
+    {
+      "conjunct": "valid",
+      "meaning": "link.Valid: text and SHA-256 image fit below 2^64, do not overlap, are canonical; each call operand reaches crypto_sha256",
+      "established_by": "trusted external environment (linker and loader)"
+    },
+    {
+      "conjunct": "loaded",
+      "meaning": "Loaded: text, zero hash table and SHA-256 image bytes are in memory at link.base and link.sha",
+      "established_by": "trusted external environment (loader)"
+    },
+    {
+      "conjunct": "live",
+      "meaning": "the model has not stopped",
+      "established_by": "trusted external caller"
+    },
+    {
+      "conjunct": "pc",
+      "meaning": "RIP is the routine's entry",
+      "established_by": "the caller's call instruction (calling asm-ssz proof for helpers; trusted external caller for entries)"
+    },
+    {
+      "conjunct": "memory",
+      "meaning": "the machine memory equals the contract memory",
+      "established_by": "definition of the contract view (identity)"
+    },
+    {
+      "conjunct": "argCount, argFit, argValues",
+      "meaning": "integer arguments in RDI, RSI, RDX, RCX, R8, R9",
+      "established_by": "System V AMD64 calling convention: calling asm-ssz proof for helpers; trusted external caller for entries"
+    },
+    {
+      "conjunct": "direction",
+      "meaning": "DF clear at entry",
+      "established_by": "System V AMD64 psABI: calling asm-ssz proof for helpers; trusted external caller for entries"
+    },
+    {
+      "conjunct": "aligned",
+      "meaning": "RSP mod 16 = 8 at entry",
+      "established_by": "System V AMD64 psABI: caller"
+    },
+    {
+      "conjunct": "stackFits",
+      "meaning": "the stack region [rsp + 8 - bound, rsp + 8) does not wrap",
+      "established_by": "caller"
+    },
+    {
+      "conjunct": "returnCanonical",
+      "meaning": "the return address at [rsp] is canonical",
+      "established_by": "caller (its call instruction pushes a canonical address)"
+    },
+    {
+      "conjunct": "stackApart",
+      "meaning": "stack region apart from code and from contract readable and writable bytes",
+      "established_by": "caller"
+    },
+    {
+      "conjunct": "dataApart",
+      "meaning": "contract writable bytes apart from code (readable bytes may lie in the text, such as the zero hash table; reads of code bytes are left out of the run's reads)",
+      "established_by": "caller"
+    },
+    {
+      "conjunct": "codePerm, stackPerm, readPerm, writePerm",
+      "meaning": "authority grants: code readable and executable, stack readable and writable, readable bytes readable, writable bytes readable and writable",
+      "established_by": "trusted external environment (OS mappings) and caller"
+    },
+    {
+      "conjunct": "e.bound = spec.stackBound .x86_64 m a",
+      "meaning": "the stack region has the contract's stack bound",
+      "established_by": "caller"
+    }
+  ]
+}

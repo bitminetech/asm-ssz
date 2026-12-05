@@ -1,0 +1,105 @@
+import SszProofs.ARM64.ssz_deserialize_size.Facts
+
+/-!
+`ssz_deserialize_size` from the end of ENTER (7276) to the size check (7316 CMP):
+X21 := serialized, X22 := size, X23 := scratch, X20 := the root `TypeNode`
+(ROOT_NODE), X9 := `scratch.size`, X10 := the node's `scratch` field, flags of
+`X9 − X10`. Machine level, over the entry state `s`.
+-/
+
+namespace Ssz.ARM64.ssz_deserialize_size
+
+open Arm64 Ssz.ARM64 Crypto.ARM64.Imported Ssz.ARM64.MerkleRec
+open Ssz.ARM64.ssz_verify_merkle_proof (RegOut FlagOut subFlags pc_next)
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+/-- The bytes the run may change, besides the frame record: the caller's writable bytes
+`Wc`, the stack below the frame (`B` bytes granted), and the slot. -/
+def Wr (s : State) (Wc : BitVec 64 → Prop) (B : Nat) (p : BitVec 64) : Prop :=
+  Wc p ∨ (s.sp.toNat - B ≤ p.toNat ∧ p.toNat < (S0 s).toNat) ∨ Within (S0 s + 96#64) 48 p
+
+abbrev m0 (s : State) : Arm64.Memory := (s0 s).mem
+/-- `nodes.offset` of the descriptor. -/
+abbrev nOff (s : State) : BitVec 64 := (m0 s).read64 (rT s + 8#64)
+/-- `root` of the descriptor. -/
+abbrev rootI (s : State) : BitVec 64 := (m0 s).read64 (rT s + 40#64)
+/-- The address of the root `TypeNode`. -/
+abbrev nodeA (s : State) : BitVec 64 := (rT s + nOff s) + rootI s * (0x0048#16 : BitVec 16).zeroExtend 64
+/-- `scratch.size`. -/
+abbrev szW (s : State) : BitVec 64 := (m0 s).read64 (rS s + 0#64)
+/-- The root node's `scratch` field. -/
+abbrev needW (s : State) : BitVec 64 := (m0 s).read64 (nodeA s + 64#64)
+
+def headTr (base : BitVec 64) (s : State) : List Event :=
+  [pev base 7276 (S0 s), pev base 7280 (S0 s), pev base 7284 (S0 s),
+   aev base 7288 (S0 s) false (rT s + 8#64), pev base 7292 (S0 s),
+   aev base 7296 (S0 s) false (rT s + 40#64), pev base 7300 (S0 s), pev base 7304 (S0 s),
+   aev base 7308 (S0 s) false (rS s + 0#64), aev base 7312 (S0 s) false (nodeA s + 64#64),
+   pev base 7316 (S0 s)]
+
+/-- The state after the CMP. -/
+structure HeadOut (base : BitVec 64) (s u : State) : Prop where
+  pc : u.pc = base + BitVec.ofNat 64 7320
+  mem : u.mem = m0 s
+  sp : u.sp = S0 s
+  x0 : u.readReg64 (.gpr 0#5) = rT s
+  x20 : u.readReg64 (.gpr 20#5) = nodeA s
+  x21 : u.readReg64 (.gpr 21#5) = rB s
+  x22 : u.readReg64 (.gpr 22#5) = rZ s
+  x23 : u.readReg64 (.gpr 23#5) = rS s
+  flags : u.pstate = subFlags (szW s) (needW s)
+
+variable {base sha ret : BitVec 64} {s : State} {W : BitVec 64 → Prop}
+
+theorem head_steps (c : Ctx base sha (s0 s) F18 W (s0 s)) (pc : (s0 s).pc = base + BitVec.ofNat 64 7276)
+    (ok8 : RdOk (s0 s) W (rT s + 8#64)) (ok40 : RdOk (s0 s) W (rT s + 40#64))
+    (okS : RdOk (s0 s) W (rS s + 0#64)) (okN : RdOk (s0 s) W (nodeA s + 64#64)) :
+    ∃ u, Seg base sha ret (s0 s) u (headTr base s) ∧ Ctx base sha (s0 s) F18 W u ∧ HeadOut base s u := by
+  have ne : ∀ j : BitVec 5, j ≠ 29#5 → (s0 s).readReg64 (.gpr j) = s.readReg64 (.gpr j) := s0_reg s
+  obtain ⟨u1, s1, c1, r1⟩ := qstep_mov (ret := ret) c pc (by decide) i7276 (by decide) (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := qstep_mov (ret := ret) c1 r1.pc (by decide) i7280 (by decide) (by decide)
+  obtain ⟨u3, s3, c3, r3⟩ := qstep_mov (ret := ret) c2 r2.pc (by decide) i7284 (by decide) (by decide)
+  have x0_3 : u3.readReg64 (.gpr 0#5) = rT s := by
+    rw [r3.other _ (by decide), r2.other _ (by decide), r1.other _ (by decide), ne _ (by decide)]
+  obtain ⟨u4, s4, c4, r4⟩ := qstep_ld (ret := ret) c3 r3.pc (by decide) i7288 (by decide) (by decide) x0_3 ok8
+  obtain ⟨u5, s5, c5, r5⟩ := qstep_addr (ret := ret) c4 r4.pc (by decide) i7292 (by decide) (by decide)
+  have x0_5 : u5.readReg64 (.gpr 0#5) = rT s := by rw [r5.other _ (by decide), r4.other _ (by decide), x0_3]
+  obtain ⟨u6, s6, c6, r6⟩ := qstep_ld (ret := ret) c5 r5.pc (by decide) i7296 (by decide) (by decide) x0_5 ok40
+  obtain ⟨u7, s7, c7, r7⟩ := qstep_movz (ret := ret) c6 r6.pc (by decide) i7300 (by decide) (by decide)
+  obtain ⟨u8, s8, c8, r8⟩ := qstep_madd (ret := ret) c7 r7.pc (by decide) i7304 (by decide) (by decide)
+  have a9 : u7.readReg64 (.gpr 9#5) = rT s + nOff s := by
+    rw [r7.other 9#5 (by decide), r6.other 9#5 (by decide), r5.val, r4.other 0#5 (by decide), r4.val, x0_3]
+  have a10 : u7.readReg64 (.gpr 10#5) = rootI s := by
+    rw [r7.other 10#5 (by decide), r6.val]
+  have x20_8 : u8.readReg64 (.gpr 20#5) = nodeA s := by
+    rw [r8.val, a9, a10, r7.val]
+  have x23_8 : u8.readReg64 (.gpr 23#5) = rS s := by
+    rw [r8.other _ (by decide), r7.other _ (by decide), r6.other _ (by decide), r5.other _ (by decide),
+      r4.other _ (by decide), r3.val, r2.other _ (by decide), r1.other _ (by decide), ne _ (by decide)]
+  obtain ⟨u9, s9, c9, r9⟩ := qstep_ld (ret := ret) c8 r8.pc (by decide) i7308 (by decide) (by decide) x23_8 okS
+  have x20_9 : u9.readReg64 (.gpr 20#5) = nodeA s := by rw [r9.other _ (by decide), x20_8]
+  obtain ⟨u10, s10, c10, r10⟩ := qstep_ld (ret := ret) c9 r9.pc (by decide) i7312 (by decide) (by decide) x20_9 okN
+  obtain ⟨u11, s11, c11, f11⟩ := qstep_cmp (ret := ret) c10 r10.pc (by decide) i7316
+  have g10 : ∀ j : BitVec 5, j ≠ 9#5 → j ≠ 10#5 → j ≠ 20#5 → u10.readReg64 (.gpr j) = u3.readReg64 (.gpr j) :=
+    fun j h9 h10 h20 => by
+      rw [r10.other _ h10, r9.other _ h9, r8.other _ h20, r7.other _ h20, r6.other _ h10, r5.other _ h9,
+        r4.other _ h9]
+  refine ⟨u11, ?_, c11, ⟨f11.pc, ?_, c11.sp, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
+  · have h := s1.trans (s2.trans (s3.trans (s4.trans (s5.trans (s6.trans (s7.trans (s8.trans (s9.trans
+      (s10.trans s11)))))))))
+    simp only [headTr, List.cons_append, List.nil_append] at h ⊢
+    exact h
+  · rw [f11.mem, r10.mem, r9.mem, r8.mem, r7.mem, r6.mem, r5.mem, r4.mem, r3.mem, r2.mem, r1.mem]
+  · rw [f11.regs, g10 _ (by decide) (by decide) (by decide), x0_3]
+  · rw [f11.regs, r10.other _ (by decide), x20_9]
+  · rw [f11.regs, g10 _ (by decide) (by decide) (by decide), r3.other _ (by decide), r2.other _ (by decide),
+      r1.val, ne _ (by decide)]
+  · rw [f11.regs, g10 _ (by decide) (by decide) (by decide), r3.other _ (by decide), r2.val,
+      r1.other _ (by decide), ne _ (by decide)]
+  · rw [f11.regs, g10 _ (by decide) (by decide) (by decide), r3.val, r2.other _ (by decide),
+      r1.other _ (by decide), ne _ (by decide)]
+  · rw [f11.pstate, r10.val, r10.other 9#5 (by decide), r9.val]
+
+end Ssz.ARM64.ssz_deserialize_size

@@ -1,0 +1,689 @@
+{
+  "isa": "RISC-V",
+  "profile": "RV64GC, RISC-V ELF psABI 1.0 LP64D (riscv-elf-psabi-doc@74936a9), Linux only",
+  "model": {
+    "repository": "https://github.com/opencompl/sail-riscv-lean",
+    "commit": "51c635c460125ac87955d061fcd902ce03b8011f",
+    "imported_through": "asm-crypto 160e3959870a236ec4affc7b8c9d89bd58dbb77e, library ImportedRISCV64, local platform module lean/Models/SszModels/RISCV64/Sail.lean",
+    "extension": "lean/Models/SszModels/RISCV64/Sail.lean adds the Sail DIV and REM cases (divu, remu) to asm-crypto's executeScalar, each specialized from the pinned execute and checked against it"
+  },
+  "build": {
+    "image": "lean/Models/SszModels/RISCV64/Image.lean",
+    "listing": "lean/Models/SszModels/RISCV64/Program.lean",
+    "decode_certificates": "lean/Models/SszModels/RISCV64/Decode (2312 instructions)",
+    "generator": "tests/runner/generate_riscv64_ssz_image.py (--check compares)",
+    "check": "tests/runner/check_riscv64_ssz_artifacts.py [--lld ld.lld]",
+    "object": "build/linux-riscv64/ssz.o",
+    "object_sha256": "77594608e3b6657678fb9baea480822bb4de5975e7a60941c8d442e10ddb780e",
+    "linked_image_sha256": "24205c6f0a7814a911852d84441158b0031d49f235d6cfe1b6880bef6c760b9e",
+    "load_mapping": "ssz_encode_value at base; crypto_sha256 at base + 0x2480 (runner, bench and a fresh ld.lld link agree)",
+    "targets": [
+      "linux-riscv64"
+    ]
+  },
+  "callee": {
+    "function": "crypto_sha256",
+    "theorem": "Crypto.RISCV64.modeled_baseline",
+    "used_result": "Crypto.RISCV64.caller_result (symbolic), Crypto.RISCV64.sha256_sail_call (Sail)",
+    "image_check": "linked crypto_sha256 bytes equal Crypto.RISCV64.image (0x540 bytes)"
+  },
+  "shared": {
+    "image_decodes": "Ssz.RISCV64.Decode.<function>_full",
+    "control_flow": "Ssz.RISCV64.Layout.<function>",
+    "frame_discipline": "Ssz.RISCV64.Frame.<function>",
+    "instruction_retirement": "Ssz.RISCV64.SailPort.ssz_retires",
+    "asm_crypto_transfer": "Ssz.RISCV64.SailPort.retireSsz_of_retireScalar",
+    "program_semantics": "Ssz.RISCV64.runCall, Ssz.RISCV64.runWith_unique, Ssz.RISCV64.runWith_length",
+    "axiom_audit": "lean/Proofs/SszProofs/RISCV64/Axioms.lean (lake build SszProofs.RISCV64.Axioms), tests/runner/lean/CheckRISCV64.lean",
+    "whole_run": "Ssz.RISCV64.SailRun.sail_of_runCall: a finished Ssz.RISCV64.runCall is a finished Sail hart loop Ssz.RISCV64.SailRun.sailCall (stepSsz) with agreeing final state, under Ssz.RISCV64.SailRun.Placed and ScalarBoard",
+    "single_step": "Ssz.RISCV64.SailRun.step_sail (local_sail_step, sha_sail_step)"
+  },
+  "assumptions": [
+    {
+      "assumption": "Sail RV64 semantics match the hardware for the used scalar instructions",
+      "established_by": "trusted (pinned model)"
+    },
+    {
+      "assumption": "The Sail board profile: machine mode, compressed instructions, bare translation, PMP off (ScalarBoard)",
+      "established_by": "trusted correspondence to a Linux process, as in asm-crypto"
+    },
+    {
+      "assumption": "The loader places the image of Image.routines and crypto_sha256 at the recorded offsets from base (Ssz.RISCV64.Loaded)",
+      "established_by": "caller premise; the artifact check binds the bytes to the built runner, bench and a fresh link"
+    },
+    {
+      "assumption": "Caller entry state: LP64D registers, 16-byte aligned sp with the stack bound available, argument buffers valid and apart from stack, written buffers apart from image (read buffers may lie in the image)",
+      "established_by": "caller premise (contract entry plus ABI entry)"
+    },
+    {
+      "assumption": "Python ELF reading, listing and relocation walk",
+      "established_by": "trusted tool; every listed instruction is rechecked by a Sail decode certificate"
+    },
+    {
+      "assumption": "Placed: image loaded and executable at base, base 16-byte aligned, image and every mapped byte inside the RAM window [0x80000000, 0x100000000)",
+      "established_by": "caller/loader premise"
+    }
+  ],
+  "functions": [
+    {
+      "function": "ssz_encode_value",
+      "proof": "equal",
+      "theorem": "Ssz.RISCV64.ssz_encode_value.equal",
+      "expected_statement": "Ssz.Contract.EncodeValue.spec.Equal .riscv64 Ssz.RISCV64.ssz_encode_value.stepBound Ssz.RISCV64.ssz_encode_value.machine",
+      "targets": [
+        "linux-riscv64"
+      ],
+      "status": "proved",
+      "partial": [
+        "Ssz.RISCV64.ssz_encode_value.decodes",
+        "Ssz.RISCV64.ssz_encode_value.closed",
+        "Ssz.RISCV64.ssz_encode_value.frame"
+      ],
+      "guarantee_groups_partial": {
+        "decodes": "Built code",
+        "closed": "Calls and concurrency (call targets), Termination and bounds (control stays in the function)",
+        "frame": "Calls and concurrency (register preservation, static), Memory safety (stack accesses in frame, static)",
+        "callees_declared": "Calls and concurrency",
+        "stack_budget": "Termination and bounds (stack, static budget)"
+      },
+      "file": "lean/Proofs/SszProofs/RISCV64/ssz_encode_value/Main.lean",
+      "also": [
+        "Ssz.RISCV64.ssz_encode_value.public_trace (Spec.PublicTrace)",
+        "Ssz.RISCV64.ssz_encode_value.encAll (EncAll: EqualAt and TraceAt at every entry and every stack bound B with 144 x levels <= B <= 1728, by induction on levels)"
+      ],
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "machine": "Ssz.RISCV64.MachineL.machine (general), stack bound 1728 (machineB bound)",
+      "callee": "ssz_encode_value itself through Ssz.RISCV64.LocalCallL.call at bound B - 144 (ssz_encode_value/CallG.lean), its EncAt from the induction hypothesis",
+      "non_vacuity": "Ssz.RISCV64.ssz_encode_value.Witness.nonvacuous"
+    },
+    {
+      "function": "ssz_serialize_size",
+      "proof": "equal",
+      "theorem": "Ssz.RISCV64.ssz_serialize_size.equal",
+      "expected_statement": "Ssz.Contract.SerializeSize.spec.Equal .riscv64 Ssz.RISCV64.ssz_serialize_size.stepBound Ssz.RISCV64.ssz_serialize_size.machine",
+      "targets": [
+        "linux-riscv64"
+      ],
+      "status": "proved",
+      "partial": [
+        "Ssz.RISCV64.ssz_serialize_size.decodes",
+        "Ssz.RISCV64.ssz_serialize_size.closed",
+        "Ssz.RISCV64.ssz_serialize_size.frame",
+        "Ssz.RISCV64.ssz_serialize_size.callees_declared"
+      ],
+      "guarantee_groups_partial": {
+        "decodes": "Built code",
+        "closed": "Calls and concurrency (call targets), Termination and bounds (control stays in the function)",
+        "frame": "Calls and concurrency (register preservation, static), Memory safety (stack accesses in frame, static)",
+        "callees_declared": "Calls and concurrency",
+        "stack_budget": "Termination and bounds (stack, static budget)"
+      },
+      "file": "lean/Proofs/SszProofs/RISCV64/ssz_serialize_size/Equal.lean",
+      "also": [
+        "Ssz.RISCV64.ssz_serialize_size.equal_of (from the callee equal statement, EncEq)",
+        "Ssz.RISCV64.ssz_serialize_size.public_trace (Spec.PublicTrace; public_trace_of from ssz_encode_value.equal and the TraceAt half of ssz_encode_value.encAll, ssz_serialize_size/PubMain.lean and PubTrace.lean)"
+      ],
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "machine": "Ssz.RISCV64.MachineL.machine (general), stack bound 1872",
+      "callee": "ssz_encode_value through Ssz.RISCV64.LocalCallL.call at bound 1728, its EncAt from Ssz.RISCV64.ssz_encode_value.encAll",
+      "non_vacuity": "Ssz.RISCV64.ssz_serialize_size.Witness.nonvacuous"
+    },
+    {
+      "function": "ssz_serialize",
+      "proof": "equal",
+      "theorem": "Ssz.RISCV64.ssz_serialize.equal",
+      "expected_statement": "Ssz.Contract.Serialize.spec.Equal .riscv64 Ssz.RISCV64.ssz_serialize.stepBound Ssz.RISCV64.ssz_serialize.machine",
+      "targets": [
+        "linux-riscv64"
+      ],
+      "status": "proved",
+      "partial": [
+        "Ssz.RISCV64.ssz_serialize.decodes",
+        "Ssz.RISCV64.ssz_serialize.closed",
+        "Ssz.RISCV64.ssz_serialize.frame",
+        "Ssz.RISCV64.ssz_serialize.callees_declared"
+      ],
+      "guarantee_groups_partial": {
+        "decodes": "Built code",
+        "closed": "Calls and concurrency (call targets), Termination and bounds (control stays in the function)",
+        "frame": "Calls and concurrency (register preservation, static), Memory safety (stack accesses in frame, static)",
+        "callees_declared": "Calls and concurrency",
+        "stack_budget": "Termination and bounds (stack, static budget)"
+      },
+      "file": "lean/Proofs/SszProofs/RISCV64/ssz_serialize/Equal.lean",
+      "also": [
+        "Ssz.RISCV64.ssz_serialize.equal_of (from the callee equal statement, EncEq)",
+        "Ssz.RISCV64.ssz_serialize.public_trace (Spec.PublicTrace; public_trace_of from ssz_encode_value.equal and the TraceAt half of ssz_encode_value.encAll for both calls, ssz_serialize/PubTrace.lean)"
+      ],
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "machine": "Ssz.RISCV64.MachineL.machine (general), stack bound 1872; stepBound = 100 + 2 x ssz_encode_value.stepsFor (encoding length, levels)",
+      "callee": "ssz_encode_value twice (measure, then write) through Ssz.RISCV64.ssz_serialize.callStep (LocalCallL.call at bound 1728), its EncAt from Ssz.RISCV64.ssz_encode_value.encAll",
+      "non_vacuity": "Ssz.RISCV64.ssz_serialize.Witness.nonvacuous"
+    },
+    {
+      "function": "ssz_decode_value",
+      "proof": "equal",
+      "theorem": "Ssz.RISCV64.ssz_decode_value.equal",
+      "expected_statement": "Ssz.Contract.DecodeValue.spec.Equal .riscv64 Ssz.RISCV64.ssz_decode_value.stepBound Ssz.RISCV64.ssz_decode_value.machine",
+      "targets": [
+        "linux-riscv64"
+      ],
+      "status": "proved",
+      "partial": [
+        "Ssz.RISCV64.ssz_decode_value.decodes",
+        "Ssz.RISCV64.ssz_decode_value.closed",
+        "Ssz.RISCV64.ssz_decode_value.frame"
+      ],
+      "guarantee_groups_partial": {
+        "decodes": "Built code",
+        "closed": "Calls and concurrency (call targets), Termination and bounds (control stays in the function)",
+        "frame": "Calls and concurrency (register preservation, static), Memory safety (stack accesses in frame, static)",
+        "callees_declared": "Calls and concurrency",
+        "stack_budget": "Termination and bounds (stack, static budget)"
+      },
+      "file": "lean/Proofs/SszProofs/RISCV64/ssz_decode_value/Main.lean",
+      "also": [
+        "Ssz.RISCV64.ssz_decode_value.equal_of_pathsBF (equal from the path groups B to F; group A is groupAP, PathsP.lean)",
+        "Ssz.RISCV64.ssz_decode_value.groupBP, groupCP, groupDP, PathE.groupE, groupFP (each path group, no hypothesis)"
+      ],
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "machine": "Ssz.RISCV64.MachineL.machine (general), stack bound 4608 (machineB bound; the contract's stack bound of a call is 192 x rank, DecAt at every B from 192 x rank, DecStep at the tight bound)",
+      "callee": "ssz_decode_value itself (six call sites), the child's DecAt from the induction hypothesis at bound B - 192 (SelfCall*.lean, MerkleRec.callStep)",
+      "non_vacuity": "Ssz.RISCV64.ssz_decode_value.Witness.nonvacuous"
+    },
+    {
+      "function": "ssz_deserialize_size",
+      "proof": "equal",
+      "theorem": "Ssz.RISCV64.ssz_deserialize_size.equal",
+      "expected_statement": "no contract in lean/Reference/SszReference/Contract yet",
+      "targets": [
+        "linux-riscv64"
+      ],
+      "status": "not proved",
+      "partial": [
+        "Ssz.RISCV64.ssz_deserialize_size.decodes",
+        "Ssz.RISCV64.ssz_deserialize_size.closed",
+        "Ssz.RISCV64.ssz_deserialize_size.frame"
+      ],
+      "guarantee_groups_partial": {
+        "decodes": "Built code",
+        "closed": "Calls and concurrency (call targets), Termination and bounds (control stays in the function)",
+        "frame": "Calls and concurrency (register preservation, static), Memory safety (stack accesses in frame, static)",
+        "callees_declared": "Calls and concurrency",
+        "stack_budget": "Termination and bounds (stack, static budget)"
+      }
+    },
+    {
+      "function": "ssz_deserialize",
+      "proof": "equal",
+      "theorem": "Ssz.RISCV64.ssz_deserialize.equal",
+      "expected_statement": "Ssz.Contract.Deserialize.spec.Equal .riscv64 Ssz.RISCV64.ssz_deserialize.stepBound Ssz.RISCV64.ssz_deserialize.machine",
+      "public_trace": "Ssz.RISCV64.ssz_deserialize.publicTrace",
+      "non_vacuity": "Ssz.RISCV64.ssz_deserialize.Witness.nonvacuous",
+      "targets": [
+        "linux-riscv64"
+      ],
+      "status": "proved",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"],
+      "progress": "The native caller measures, checks capacity, clears the canonical value extent, and invokes the checked decoder in write mode. The decoder preserves padding and the capacity header. Both decoder traces and the exact refusal and return paths are composed in PubFinal.",
+      "files": "lean/Proofs/SszProofs/RISCV64/ssz_deserialize/"
+    },
+    {
+      "function": "ssz_hash_pair",
+      "proof": "equal",
+      "theorem": "Ssz.RISCV64.ssz_hash_pair.equal",
+      "expected_statement": "Ssz.Contract.HashPair.spec.Equal .riscv64 Ssz.RISCV64.ssz_hash_pair.stepBound Ssz.RISCV64.ssz_hash_pair.machine",
+      "targets": [
+        "linux-riscv64"
+      ],
+      "status": "proved",
+      "partial": [
+        "Ssz.RISCV64.ssz_hash_pair.decodes",
+        "Ssz.RISCV64.ssz_hash_pair.closed",
+        "Ssz.RISCV64.ssz_hash_pair.frame",
+        "Ssz.RISCV64.ssz_hash_pair.callees_declared",
+        "Ssz.RISCV64.ssz_hash_pair.stack_budget"
+      ],
+      "guarantee_groups_partial": {
+        "decodes": "Built code",
+        "closed": "Calls and concurrency (call targets), Termination and bounds (control stays in the function)",
+        "frame": "Calls and concurrency (register preservation, static), Memory safety (stack accesses in frame, static)",
+        "callees_declared": "Calls and concurrency",
+        "stack_budget": "Termination and bounds (stack, static budget)"
+      },
+      "file": "lean/Proofs/SszProofs/RISCV64/ssz_hash_pair/Main.lean",
+      "also": [
+        "Ssz.RISCV64.ssz_hash_pair.public_trace (Spec.PublicTrace)"
+      ],
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "open": "Non-vacuity: Ssz.RISCV64.ssz_hash_pair.Example.nonvacuous (one concrete entry meets entry and Admissible).",
+      "machine": "Ssz.RISCV64.MachineL.machine (general: any return address, call ends by call depth)"
+    },
+    {
+      "function": "ssz_value_level",
+      "proof": "equal",
+      "theorem": "Ssz.RISCV64.ssz_value_level.equal",
+      "expected_statement": "Ssz.Contract.<ssz_value_level>.spec.Equal .riscv64 stepBound exec, with exec the Sail run of the linked image (lean/Reference/SszReference/Contract/ssz_value_level.lean)",
+      "targets": [
+        "linux-riscv64"
+      ],
+      "status": "proved",
+      "partial": [
+        "Ssz.RISCV64.ssz_value_level.decodes",
+        "Ssz.RISCV64.ssz_value_level.closed",
+        "Ssz.RISCV64.ssz_value_level.frame",
+        "Ssz.RISCV64.ssz_value_level.callees_declared",
+        "Ssz.RISCV64.ssz_value_level.stack_budget"
+      ],
+      "guarantee_groups_partial": {
+        "decodes": "Built code",
+        "closed": "Calls and concurrency (call targets), Termination and bounds (control stays in the function)",
+        "frame": "Calls and concurrency (register preservation, static), Memory safety (stack accesses in frame, static)",
+        "callees_declared": "Calls and concurrency",
+        "stack_budget": "Termination and bounds (stack, static budget)"
+      },
+      "machine": "Ssz.RISCV64.MachineL.machine (general: any return address, call ends by call depth)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "file": "lean/Proofs/SszProofs/RISCV64/ssz_value_level/Main.lean",
+      "also": [
+        "Ssz.RISCV64.ssz_value_level.public_trace (Spec.PublicTrace)",
+        "Ssz.RISCV64.ssz_value_level.Example.nonvacuous"
+      ]
+    },
+    {
+      "function": "ssz_child_level",
+      "proof": "equal",
+      "theorem": "Ssz.RISCV64.ssz_child_level.equal",
+      "expected_statement": "Ssz.Contract.ChildLevel.spec.Equal .riscv64 Ssz.RISCV64.ssz_child_level.stepBound Ssz.RISCV64.ssz_child_level.machine",
+      "targets": [
+        "linux-riscv64"
+      ],
+      "status": "proved",
+      "partial": [
+        "Ssz.RISCV64.ssz_child_level.decodes",
+        "Ssz.RISCV64.ssz_child_level.closed",
+        "Ssz.RISCV64.ssz_child_level.frame",
+        "Ssz.RISCV64.ssz_child_level.callees_declared",
+        "Ssz.RISCV64.ssz_child_level.stack_budget"
+      ],
+      "guarantee_groups_partial": {
+        "decodes": "Built code",
+        "closed": "Calls and concurrency (call targets), Termination and bounds (control stays in the function)",
+        "frame": "Calls and concurrency (register preservation, static), Memory safety (stack accesses in frame, static)",
+        "callees_declared": "Calls and concurrency",
+        "stack_budget": "Termination and bounds (stack, static budget)"
+      },
+      "file": "lean/Proofs/SszProofs/RISCV64/ssz_child_level/Main.lean",
+      "also": [
+        "Ssz.RISCV64.ssz_child_level.public_trace (Spec.PublicTrace)",
+        "Ssz.RISCV64.ssz_child_level.equal_machine0 (old machine, by MachineL.equal_restrict)",
+        "Ssz.RISCV64.ssz_child_level.calleeFrame_holds (the frame need at the call, from Ssz.Proofs.Reference.Frame.calleeFrame)",
+        "Ssz.RISCV64.ssz_child_level.Example.nonvacuous"
+      ],
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "machine": "Ssz.RISCV64.MachineL.machine (general: any return address, call ends by call depth)",
+      "callee": "ssz_value_level through Ssz.RISCV64.LocalCallL.call and Ssz.RISCV64.ssz_value_level.equal"
+    },
+    {
+      "function": "ssz_level_leaf",
+      "proof": "equal",
+      "theorem": "Ssz.RISCV64.ssz_level_leaf.equal",
+      "expected_statement": "Ssz.Contract.LevelLeaf.spec.Equal .riscv64 Ssz.RISCV64.MerkleRec.sbLeaf (Ssz.RISCV64.MerkleRec.Leaf.machine (Ssz.Contract.L0.recursiveStack .riscv64))",
+      "targets": [
+        "linux-riscv64"
+      ],
+      "status": "proved",
+      "partial": [
+        "Ssz.RISCV64.ssz_level_leaf.decodes",
+        "Ssz.RISCV64.ssz_level_leaf.closed",
+        "Ssz.RISCV64.ssz_level_leaf.frame",
+        "Ssz.RISCV64.ssz_level_leaf.callees_declared"
+      ],
+      "guarantee_groups_partial": {
+        "decodes": "Built code",
+        "closed": "Calls and concurrency (call targets), Termination and bounds (control stays in the function)",
+        "frame": "Calls and concurrency (register preservation, static), Memory safety (stack accesses in frame, static)",
+        "callees_declared": "Calls and concurrency",
+        "stack_budget": "Termination and bounds (stack, static budget)"
+      },
+      "file": "lean/Proofs/SszProofs/RISCV64/ssz_subtree_root/Main.lean",
+      "also": [
+        "Ssz.RISCV64.MerkleRec.subStep (the ssz_subtree_root step of the joint induction)",
+        "Ssz.RISCV64.MerkleRec.joint_all (joint induction of the three helpers on the measure)",
+        "Ssz.RISCV64.MerkleRec.publicTrace_leaf_of (Spec.PublicTrace from the three two-run steps RootPubStep, SubPubStep, LeafPubStep)"
+      ],
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "machine": "Ssz.RISCV64.MachineL.machine (general: any return address, call ends by call depth), stack bound recursiveStack",
+      "callee": "the three helpers by the joint induction (MerkleRec.joint_all); ssz_hash_pair and ssz_child_level through MerkleRec.callStep and their equal",
+      "public_trace": "Ssz.RISCV64.ssz_level_leaf.publicTrace",
+      "non_vacuity": "Ssz.RISCV64.ssz_level_leaf.Witness.nonvacuous"
+    },
+    {
+      "function": "ssz_level_root",
+      "proof": "equal",
+      "theorem": "Ssz.RISCV64.ssz_level_root.equal",
+      "expected_statement": "Ssz.Contract.LevelRoot.spec.Equal .riscv64 Ssz.RISCV64.MerkleRec.sbRoot (Ssz.RISCV64.MerkleRec.Root.machine (Ssz.Contract.L0.recursiveStack .riscv64))",
+      "targets": [
+        "linux-riscv64"
+      ],
+      "status": "proved",
+      "partial": [
+        "Ssz.RISCV64.ssz_level_root.decodes",
+        "Ssz.RISCV64.ssz_level_root.closed",
+        "Ssz.RISCV64.ssz_level_root.frame",
+        "Ssz.RISCV64.ssz_level_root.callees_declared"
+      ],
+      "guarantee_groups_partial": {
+        "decodes": "Built code",
+        "closed": "Calls and concurrency (call targets), Termination and bounds (control stays in the function)",
+        "frame": "Calls and concurrency (register preservation, static), Memory safety (stack accesses in frame, static)",
+        "callees_declared": "Calls and concurrency",
+        "stack_budget": "Termination and bounds (stack, static budget)"
+      },
+      "file": "lean/Proofs/SszProofs/RISCV64/ssz_subtree_root/Main.lean",
+      "also": [
+        "Ssz.RISCV64.MerkleRec.subStep (the ssz_subtree_root step of the joint induction)",
+        "Ssz.RISCV64.MerkleRec.joint_all (joint induction of the three helpers on the measure)",
+        "Ssz.RISCV64.MerkleRec.publicTrace_root_of (Spec.PublicTrace from the three two-run steps RootPubStep, SubPubStep, LeafPubStep)",
+        "Ssz.RISCV64.MerkleRec.root_pub (RootPubStep, proved)"
+      ],
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "machine": "Ssz.RISCV64.MachineL.machine (general: any return address, call ends by call depth), stack bound recursiveStack",
+      "callee": "the three helpers by the joint induction (MerkleRec.joint_all); ssz_hash_pair and ssz_child_level through MerkleRec.callStep and their equal",
+      "public_trace": "Ssz.RISCV64.ssz_level_root.publicTrace",
+      "non_vacuity": "Ssz.RISCV64.ssz_level_root.Witness.nonvacuous"
+    },
+    {
+      "function": "ssz_subtree_root",
+      "proof": "equal",
+      "theorem": "Ssz.RISCV64.ssz_subtree_root.equal",
+      "expected_statement": "Ssz.Contract.SubtreeRoot.spec.Equal .riscv64 Ssz.RISCV64.MerkleRec.sbSub (Ssz.RISCV64.MerkleRec.Sub.machine (Ssz.Contract.L0.recursiveStack .riscv64))",
+      "targets": [
+        "linux-riscv64"
+      ],
+      "status": "proved",
+      "partial": [
+        "Ssz.RISCV64.ssz_subtree_root.decodes",
+        "Ssz.RISCV64.ssz_subtree_root.closed",
+        "Ssz.RISCV64.ssz_subtree_root.frame",
+        "Ssz.RISCV64.ssz_subtree_root.callees_declared"
+      ],
+      "guarantee_groups_partial": {
+        "decodes": "Built code",
+        "closed": "Calls and concurrency (call targets), Termination and bounds (control stays in the function)",
+        "frame": "Calls and concurrency (register preservation, static), Memory safety (stack accesses in frame, static)",
+        "callees_declared": "Calls and concurrency",
+        "stack_budget": "Termination and bounds (stack, static budget)"
+      },
+      "file": "lean/Proofs/SszProofs/RISCV64/ssz_subtree_root/Main.lean",
+      "also": [
+        "Ssz.RISCV64.MerkleRec.subStep (the ssz_subtree_root step of the joint induction)",
+        "Ssz.RISCV64.MerkleRec.joint_all (joint induction of the three helpers on the measure)",
+        "Ssz.RISCV64.MerkleRec.publicTrace_sub_of (Spec.PublicTrace from the three two-run steps RootPubStep, SubPubStep, LeafPubStep)"
+      ],
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "machine": "Ssz.RISCV64.MachineL.machine (general: any return address, call ends by call depth), stack bound recursiveStack",
+      "callee": "the three helpers by the joint induction (MerkleRec.joint_all); ssz_hash_pair and ssz_child_level through MerkleRec.callStep and their equal",
+      "public_trace": "Ssz.RISCV64.ssz_subtree_root.publicTrace",
+      "non_vacuity": "Ssz.RISCV64.ssz_subtree_root.Witness.nonvacuous"
+    },
+    {
+      "function": "ssz_hash_tree_root",
+      "proof": "equal",
+      "theorem": "Ssz.RISCV64.ssz_hash_tree_root.equal",
+      "expected_statement": "Ssz.Contract.HashTreeRoot.spec.Equal .riscv64 Ssz.RISCV64.ssz_hash_tree_root.stepBound Ssz.RISCV64.ssz_hash_tree_root.machine",
+      "targets": [
+        "linux-riscv64"
+      ],
+      "status": "proved",
+      "partial": [
+        "Ssz.RISCV64.ssz_hash_tree_root.decodes",
+        "Ssz.RISCV64.ssz_hash_tree_root.closed",
+        "Ssz.RISCV64.ssz_hash_tree_root.frame",
+        "Ssz.RISCV64.ssz_hash_tree_root.callees_declared"
+      ],
+      "guarantee_groups_partial": {
+        "decodes": "Built code",
+        "closed": "Calls and concurrency (call targets), Termination and bounds (control stays in the function)",
+        "frame": "Calls and concurrency (register preservation, static), Memory safety (stack accesses in frame, static)",
+        "callees_declared": "Calls and concurrency",
+        "stack_budget": "Termination and bounds (stack, static budget)"
+      },
+      "file": "lean/Proofs/SszProofs/RISCV64/ssz_hash_tree_root/Main.lean",
+      "also": [
+        "Ssz.RISCV64.ssz_hash_tree_root.Tight.subStepT (the ssz_subtree_root step at the tight stack bound subT l = 368 l + 336)",
+        "Ssz.RISCV64.ssz_hash_tree_root.Tight.rootT_equal (ssz_level_root at every stack bound from rootT l = 368 l + 480; the callee bound 5024 - 128 = 4896 = rootT 12 is below MerkleRec's rootStack 12 = 4992)",
+        "Ssz.RISCV64.MerkleRec.callStepI (callStep where the callee also reads image bytes: the zero table)",
+        "Ssz.RISCV64.ssz_hash_tree_root.PubT.rootPubT (public trace of ssz_level_root at stack bounds from rootT l, narrow sets)"
+      ],
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "machine": "Ssz.RISCV64.MachineL.machine (general: any return address, call ends by call depth), stack bound 5024 = hashTreeRootStack .riscv64; zero table alignment from Placed.aligned (base % 16 = 0), no extra hypothesis",
+      "callee": "ssz_value_level through MerkleRec.callStepI and ssz_value_level.equal; ssz_level_root through callStepI and the tight joint induction (Tight.rootT_equal) at stack bound 4896",
+      "public_trace": "Ssz.RISCV64.ssz_hash_tree_root.publicTrace",
+      "non_vacuity": "Ssz.RISCV64.ssz_hash_tree_root.Witness.nonvacuous"
+    },
+    {
+      "function": "ssz_get_generalized_index",
+      "proof": "equal",
+      "theorem": "Ssz.RISCV64.ssz_get_generalized_index.equal",
+      "expected_statement": "Ssz.Contract.GetGeneralizedIndex.spec.Equal .riscv64 Ssz.RISCV64.ssz_get_generalized_index.stepBound Ssz.RISCV64.ssz_get_generalized_index.machine",
+      "targets": [
+        "linux-riscv64"
+      ],
+      "status": "proved",
+      "partial": [
+        "Ssz.RISCV64.ssz_get_generalized_index.decodes",
+        "Ssz.RISCV64.ssz_get_generalized_index.closed",
+        "Ssz.RISCV64.ssz_get_generalized_index.frame",
+        "Ssz.RISCV64.ssz_get_generalized_index.callees_declared",
+        "Ssz.RISCV64.ssz_get_generalized_index.stack_budget"
+      ],
+      "guarantee_groups_partial": {
+        "decodes": "Built code",
+        "closed": "Calls and concurrency (call targets), Termination and bounds (control stays in the function)",
+        "frame": "Calls and concurrency (register preservation, static), Memory safety (stack accesses in frame, static)",
+        "callees_declared": "Calls and concurrency",
+        "stack_budget": "Termination and bounds (stack, static budget)"
+      },
+      "file": "lean/Proofs/SszProofs/RISCV64/ssz_get_generalized_index/Equal.lean",
+      "also": [
+        "Ssz.RISCV64.ssz_get_generalized_index.public_trace (Spec.PublicTrace)",
+        "Ssz.RISCV64.ssz_get_generalized_index.equal_machine0 (old machine, by MachineL.equal_restrict)",
+        "Ssz.RISCV64.ssz_get_generalized_index.Example.nonvacuous"
+      ],
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "machine": "Ssz.RISCV64.MachineL.machine (general: any return address, call ends by call depth)"
+    },
+    {
+      "function": "ssz_build_proof",
+      "proof": "equal",
+      "theorem": "Ssz.RISCV64.ssz_build_proof.equal",
+      "expected_statement": "Ssz.Contract.BuildProof.spec.Equal .riscv64 Ssz.RISCV64.ssz_build_proof.stepBound Ssz.RISCV64.ssz_build_proof.machine",
+      "targets": [
+        "linux-riscv64"
+      ],
+      "status": "proved",
+      "partial": [
+        "Ssz.RISCV64.ssz_build_proof.decodes",
+        "Ssz.RISCV64.ssz_build_proof.closed",
+        "Ssz.RISCV64.ssz_build_proof.frame",
+        "Ssz.RISCV64.ssz_build_proof.callees_declared"
+      ],
+      "guarantee_groups_partial": {
+        "decodes": "Built code",
+        "closed": "Calls and concurrency (call targets), Termination and bounds (control stays in the function)",
+        "frame": "Calls and concurrency (register preservation, static), Memory safety (stack accesses in frame, static)",
+        "callees_declared": "Calls and concurrency",
+        "stack_budget": "Termination and bounds (stack, static budget)"
+      },
+      "file": "lean/Proofs/SszProofs/RISCV64/ssz_build_proof/Main.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "machine": "Ssz.RISCV64.MachineL.machine (general: any return address, call ends by call depth), stack bound 4944 = buildProofStack .riscv64; zero table alignment from Placed.aligned",
+      "callee": "ssz_value_level, ssz_child_level and ssz_subtree_root through the call steps (callStepI) and their equal theorems (ssz_subtree_root at the tight bound 4752); the level induction over valueFuel levels with the ssz_child_level call per level",
+      "public_trace": "Ssz.RISCV64.ssz_build_proof.publicTrace",
+      "non_vacuity": "Ssz.RISCV64.ssz_build_proof.Witness.nonvacuous"
+    },
+    {
+      "function": "ssz_verify_merkle_proof",
+      "proof": "equal",
+      "theorem": "Ssz.RISCV64.ssz_verify_merkle_proof.equal",
+      "expected_statement": "Ssz.Contract.VerifyMerkleProof.spec.Equal .riscv64 Ssz.RISCV64.ssz_verify_merkle_proof.stepBound Ssz.RISCV64.ssz_verify_merkle_proof.machine",
+      "targets": [
+        "linux-riscv64"
+      ],
+      "status": "proved",
+      "partial": [
+        "Ssz.RISCV64.ssz_verify_merkle_proof.decodes",
+        "Ssz.RISCV64.ssz_verify_merkle_proof.closed",
+        "Ssz.RISCV64.ssz_verify_merkle_proof.frame",
+        "Ssz.RISCV64.ssz_verify_merkle_proof.callees_declared",
+        "Ssz.RISCV64.ssz_verify_merkle_proof.stack_budget"
+      ],
+      "guarantee_groups_partial": {
+        "decodes": "Built code",
+        "closed": "Calls and concurrency (call targets), Termination and bounds (control stays in the function)",
+        "frame": "Calls and concurrency (register preservation, static), Memory safety (stack accesses in frame, static)",
+        "callees_declared": "Calls and concurrency",
+        "stack_budget": "Termination and bounds (stack, static budget)"
+      },
+      "file": "lean/Proofs/SszProofs/RISCV64/ssz_verify_merkle_proof/Main.lean",
+      "also": [
+        "Ssz.RISCV64.ssz_verify_merkle_proof.public_trace (Spec.PublicTrace)",
+        "Ssz.RISCV64.ssz_verify_merkle_proof.equal_machine0 (old machine, by MachineL.equal_restrict)"
+      ],
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "machine": "Ssz.RISCV64.MachineL.machine (general: any return address, call ends by call depth)",
+      "non_vacuity": "Ssz.RISCV64.ssz_verify_merkle_proof.Example.nonvacuous"
+    }
+  ],
+  "machine": {
+    "file": "lean/Proofs/SszProofs/RISCV64/MachineL.lean (general machine; Machine.lean holds the shared pieces and the old machine)",
+    "Env": "Ssz.RISCV64.Machine.Env (Sail machine, symbolic view with permissions, load base)",
+    "Final": "Ssz.RISCV64.Machine.Final",
+    "admissible": "Ssz.RISCV64.MachineL.Admissible r args bound (spec.readable m a) (spec.writable m a) e m (Machine.Admissible without raOutside)",
+    "stack": "Ssz.RISCV64.Machine.stack bound e (the bound bytes below the entry sp)",
+    "exec": "Ssz.RISCV64.Machine.Exec bound (runCall finishes, sailCall finishes with an agreeing final state, project)",
+    "returned": "Ssz.RISCV64.Machine.Returned (pc = entry ra, sp and s0-s11 restored)",
+    "samePublic": "Ssz.RISCV64.Machine.SamePublic",
+    "admissible_conjuncts": [
+      {
+        "name": "board",
+        "meaning": "Sail machine on the scalar board profile",
+        "established_by": "trusted platform/loader (Linux process correspondence)"
+      },
+      {
+        "name": "view",
+        "meaning": "symbolic view describes the Sail registers and RAM",
+        "established_by": "definition of the entry (caller constructs both)"
+      },
+      {
+        "name": "placed",
+        "meaning": "image loaded, executable, in the RAM window; every mapped byte in RAM",
+        "established_by": "loader; bytes bound to build by check_riscv64_ssz_artifacts.py"
+      },
+      {
+        "name": "imageRead",
+        "meaning": "image readable",
+        "established_by": "loader (R-X segment)"
+      },
+      {
+        "name": "memory",
+        "meaning": "memory bytes equal the contract memory",
+        "established_by": "definition of the entry"
+      },
+      {
+        "name": "pc",
+        "meaning": "pc at the function",
+        "established_by": "caller (call instruction)"
+      },
+      {
+        "name": "argRegs, argFit",
+        "meaning": "arguments in a0..",
+        "established_by": "caller (LP64D)"
+      },
+      {
+        "name": "spAligned",
+        "meaning": "sp 16-byte aligned",
+        "established_by": "caller (LP64D)"
+      },
+      {
+        "name": "stackRAM",
+        "meaning": "bound bytes below sp inside RAM",
+        "established_by": "caller/shell stack allocation"
+      },
+      {
+        "name": "raEven",
+        "meaning": "return address even; it may point anywhere, also into the image (a local jal), since the call ends at its depth-0 return",
+        "established_by": "caller (LP64D; jal ra gives an even address)"
+      },
+      {
+        "name": "stackApart, dataApart",
+        "meaning": "stack apart from image and contract bytes; writable contract bytes apart from image (readable bytes may lie in the image, as the zero hash table Image.zeroTable does; Machine.dataBytes drops image bytes from reads and writes)",
+        "established_by": "caller memory preparation"
+      },
+      {
+        "name": "stackPerm, readPerm, writePerm",
+        "meaning": "authority on stack, readable and writable bytes",
+        "established_by": "caller/OS mapping"
+      }
+    ],
+    "non_vacuity": "not proved yet",
+    "old_machine": "Ssz.RISCV64.MachineL.machine0 (Machine.Admissible with raOutside); each proved function also has equal_machine0 by MachineL.equal_restrict"
+  }
+}

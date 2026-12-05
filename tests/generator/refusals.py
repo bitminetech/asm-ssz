@@ -4,6 +4,8 @@ The official vectors test valid encodings, paths and proofs, and one decode
 failure. These cases change valid inputs in set ways, and ssz-specs v0.1.0
 decides each result: the Python spec's decode_bytes, get_generalized_index and
 build_proof. The generator fails when a refusal code gets no case.
+The size reject cases (SIZE_REJECTS) are written by hand, with expected results
+from the Lean reference.
 """
 import random
 from typing import ClassVar
@@ -144,10 +146,73 @@ class DeepList(List[Uint64List40]):
     ELEMENT_TYPE = Uint64List40
 
 
+class ByteList0(ByteList):
+    LIMIT = 0
+
+
+class BitList0(BitList):
+    LIMIT: ClassVar[int] = 0
+
+
+class Uint32List0(List[Uint32]):
+    LIMIT: ClassVar[int] = 0
+    ELEMENT_TYPE = Uint32
+
+
+class ByteList8List0(List[ByteList8]):
+    LIMIT: ClassVar[int] = 0
+    ELEMENT_TYPE = ByteList8
+
+
+class ZeroLimits(Container):
+    a: Uint64
+    b: Uint32List0
+    c: BitList0
+    d: ByteList0
+    e: ByteList8List0
+
+
+# Types with lengths near 2^64, where an encoding position plus a length, or 4 times a
+# length, does not fit in 64 bits.
+class ByteList1(ByteList):
+    LIMIT = 1
+
+
+class ByteList1Vector62(Vector[ByteList1]):
+    LENGTH: ClassVar[int] = 2**62    # its offset table would take 2^64 bytes
+    ELEMENT_TYPE = ByteList1
+
+
+class BytesHuge(ByteVector):
+    LENGTH = 2**64 - 64
+
+
+class HugeField(Container):
+    v: BytesHuge
+
+
 SMALL_TYPES = (Uint8, Uint32, Uint64, Boolean, Bytes4, ByteList8, Bits1, Bits7, Bits9, BitList8,
                BitList16, Uint32List4, Bytes4List3, Uint64Vector2, BooleanVector3, FixedFields,
-               VariableFields, ByteList8List3, ByteList8Vector2, Nested, VariableFieldsList2)
+               VariableFields, ByteList8List3, ByteList8Vector2, Nested, VariableFieldsList2,
+               ByteList0, BitList0, Uint32List0, ByteList8List0, ZeroLimits)
 PATH_ONLY_TYPES = (DeepList,)
+
+# Encodings of the types above that the spec rejects before it reads past them.
+EDGE_INPUTS = (
+    (ByteList1Vector62, b"\x04\x00\x00\x00"),
+    (ByteList1Vector62, b"\x00\x00\x00\x00"),
+)
+
+# Size reject cases: (label, type, encoding, fault). No buffer holds a value of the type,
+# so only ssz_deserialize_size runs them. The Python spec cannot decode them:
+# ByteVector.deserialize reads LENGTH bytes with io.BytesIO.read, which raises
+# OverflowError for a length above 2^63 - 1. The fault comes from the Lean reference
+# Ssz.Reference.V010.decodeBytes (lean/Reference/SszReference/Reference/V010.lean),
+# evaluated with #eval and proved as a theorem in a scratch Lean file: the read of
+# LENGTH bytes at position 0 of 16 bytes is short.
+SIZE_REJECTS = (
+    ("hand/HugeField/truncated-1", HugeField, bytes(16), "TRUNCATED"),
+)
 
 
 def fields(t):
@@ -217,6 +282,12 @@ def decode_cases(seeds):
     static, reject, seen = [], [], set()
     for label, t, encodings in seeds:
         kept, accepted, done = {}, 0, set(encodings)
+        if label.startswith("small/"):
+            for i, e in enumerate(encodings, 1):
+                fault, value = decode(t, e)
+                if fault is not None:
+                    raise ValueError(f"{label}: the spec rejects its own encoding with {fault}")
+                static.append((f"{label}/valid-{i}", t, e, bytes(value.hash_tree_root())))
         for e in encodings:
             for m in changed_copies(e, rng):
                 if m in done:
@@ -233,6 +304,18 @@ def decode_cases(seeds):
                     seen.add(fault)
                     reject.append((f"{label}/{fault.lower()}-{kept[fault]}", t, m, fault))
     return static, reject, seen
+
+
+def edge_cases():
+    """(label, type, encoding, fault) for each EDGE_INPUTS encoding. The spec must reject it."""
+    cases, kept = [], {}
+    for t, e in EDGE_INPUTS:
+        fault, _ = decode(t, e)
+        if fault is None:
+            raise ValueError(f"{t.__name__}: the spec accepts {e.hex()}")
+        kept[(t, fault)] = kept.get((t, fault), 0) + 1
+        cases.append((f"edge/{t.__name__}/{fault.lower()}-{kept[(t, fault)]}", t, e, fault))
+    return cases
 
 
 def small_seeds():
@@ -266,6 +349,8 @@ def path_step(t, rng):
             return limit, limit
         if r < 0.24:
             return LENGTH_KEY, STEP_LENGTH
+        if limit == 0:
+            return 0, 0    # a list with limit 0 has no position
         p = rng.choice((0, limit - 1, rng.randrange(limit)))
         return p, p
     return (LENGTH_KEY, STEP_LENGTH) if r < 0.3 else (0, 0)

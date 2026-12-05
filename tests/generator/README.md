@@ -34,6 +34,7 @@ tests/generator/run.sh ~/.cache/asm-ssz/vectors
 | `generated-gindex.bin` | Random paths, valid and not, with the expected status and index (`refusals.py`) |
 | `generated-proof.bin` | Random generalized indices into proof objects, with the expected status and branch (`refusals.py`) |
 | `ssz-specs-reject.bin` | A type, an encoding the spec rejects and the expected refusal, from the ssz-specs v0.1.0 vectors |
+| `hand-size-reject.bin` | Hand written encodings of types too large for any value buffer, with the expected refusal from the Lean reference (`refusals.py`) |
 | `manifest.txt` | Each file, its case count and its SHA-256 |
 
 - `<preset>`: `mainnet` or `minimal`.
@@ -44,7 +45,7 @@ tests/generator/run.sh ~/.cache/asm-ssz/vectors
 | Part | Content |
 |---|---|
 | Magic | The 8 bytes `SSZVEC01` |
-| Kind | u64: 1 static, 2 proof, 3 generalized index, 4 verify, 5 reject, 6 proof outcome |
+| Kind | u64: 1 static, 2 proof, 3 generalized index, 4 verify, 5 reject, 6 proof outcome, 7 size reject |
 | Descriptors | u64 count, then each `TypeDescriptor` as a blob |
 | Cases | u64 count, then each case |
 
@@ -61,3 +62,4 @@ tests/generator/run.sh ~/.cache/asm-ssz/vectors
 | 4, verify | The 32 byte leaf, the u64 generalized index, the 32 byte root, a u64 node count, the 32 byte nodes from the leaf up, the u64 expected status, then the u64 expected `valid` |
 | 5, reject | The encoding as a blob, then the u64 expected status |
 | 6, proof outcome | The object's encoding as a blob, the u64 generalized index, the u64 expected status, a u64 node count, then the 32 byte nodes from the leaf up |
+| 7, size reject | The encoding as a blob, then the u64 expected status |

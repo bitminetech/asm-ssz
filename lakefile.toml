@@ -1,0 +1,60 @@
+name = "asm-ssz"
+version = "0.1.0"
+defaultTargets = ["SszReference", "SszModels", "SszProofs"]
+
+# asm-crypto gives the pinned ISA models, the shared baseline predicates,
+# the EthLib base closure and the checked proofs of crypto_sha256.
+[[require]]
+name = "asm-crypto"
+git = "https://github.com/bitminetech/asm-crypto.git"
+rev = "160e3959870a236ec4affc7b8c9d89bd58dbb77e"
+
+# The EthLib SSZ closure at the commit that asm-crypto pins. asm-crypto's
+# ImportedEthLib gives the base and SHA-256 modules; this library gives only
+# the modules it lacks. lean/verification-scope.json records each file.
+[[lean_lib]]
+name = "ImportedEthLibSsz"
+srcDir = "lean/Imports/ethlib"
+roots = ["EthLib"]
+globs = ["EthLib.Base.List", "EthLib.Cryptography.Merkle.Tree", "EthLib.Cryptography.Merkle.Multiproof", "EthLib.Serialization.Ssz.Error", "EthLib.Serialization.Ssz.Packing", "EthLib.Serialization.Ssz.Type.Desc", "EthLib.Serialization.Ssz.Type.Value", "EthLib.Serialization.Ssz.Type.Valid", "EthLib.Serialization.Ssz.Type.Paths", "EthLib.Serialization.Ssz.Codec.Serialize", "EthLib.Serialization.Ssz.Codec.Deserialize", "EthLib.Serialization.Ssz.Codec.Layout", "EthLib.Serialization.Ssz.Codec.Root", "EthLib.Serialization.Ssz.Codec.Proof", "EthLib.Serialization.Ssz.Merkle.Chunk", "EthLib.Serialization.Ssz.Merkle.Gindex", "EthLib.Serialization.Ssz.Merkle.Merkleize", "EthLib.Serialization.Ssz.Merkle.Tree", "EthLib.Serialization.Ssz.Merkle.Verify"]
+
+[[lean_lib]]
+name = "SszReference"
+srcDir = "lean/Reference"
+
+[[lean_lib]]
+name = "SszModels"
+srcDir = "lean/Models"
+moreLeanArgs = ["--tstack=400000"]
+
+[[lean_lib]]
+name = "SszProofs"
+srcDir = "lean/Proofs"
+moreLeanArgs = ["--tstack=400000"]
+
+# Check files under tests/runner/lean build through Lake: `lake build CheckRISCV64`.
+# Plain `lake env lean` cannot load them, because Lean's search path takes the first
+# build folder with an `EthLib` directory, and the EthLib modules are split between
+# asm-crypto's build folder (base, SHA-256) and this one (SSZ).
+[[lean_lib]]
+name = "SszRunnerChecks"
+srcDir = "tests/runner/lean"
+roots = ["CheckRISCV64", "CheckX86_64", "CheckARM64"]
+moreLeanArgs = ["--tstack=400000"]
+
+# Generated from lean/verification-scope.json by tests/runner/generate_proof_files.py:
+# the expected statement and axiom checks of each registered `equal` (Registered.*),
+# and one module per ISA that imports every Lean module (Modules.*). Build them by
+# module name: `lake build Registered.X86_64`.
+[[lean_lib]]
+name = "SszRegistered"
+srcDir = "tests/runner/lean"
+roots = ["Registered", "Modules"]
+globs = ["Registered.*", "Modules.*"]
+moreLeanArgs = ["--tstack=400000"]
+
+# Runs the function test vectors against the Lean references (tests/generator/README.md).
+[[lean_exe]]
+name = "ssz-reference-vectors"
+root = "SszVectors"
+srcDir = "tests/runner/lean"
