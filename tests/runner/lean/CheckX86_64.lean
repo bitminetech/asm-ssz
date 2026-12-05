@@ -261,11 +261,9 @@ import SszProofs.X86_64.ssz_serialize_size.Public
 -- The native serialization callers compose the encoder equality and public trace.
 #print axioms Ssz.X86_64.ssz_serialize_size.equal
 #print axioms Ssz.X86_64.ssz_serialize_size.publicTrace
-#print axioms Ssz.X86_64.ssz_serialize_size.publicTrace_of_callee
 #print axioms Ssz.X86_64.ssz_serialize_size.Witness.nonvacuous
 #print axioms Ssz.X86_64.ssz_serialize_size.public_trace_of_callee
 #print axioms Ssz.X86_64.ssz_serialize.equal
 #print axioms Ssz.X86_64.ssz_serialize.publicTrace
-#print axioms Ssz.X86_64.ssz_serialize.publicTrace_of_callee
 #print axioms Ssz.X86_64.ssz_serialize.Witness.nonvacuous
 #print axioms Ssz.X86_64.ssz_serialize.public_trace_of_callee
