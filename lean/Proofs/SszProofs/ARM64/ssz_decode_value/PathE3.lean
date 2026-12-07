@@ -129,6 +129,11 @@ theorem pe_end (he : entry m a) (A : Adm e m a) {u : State} {evs : List Event} {
   obtain ⟨v, s, c, r⟩ := step_ld (ret := ret e) core.ctx pc ho code hF h31 core.x19 okE
   exact ⟨v, s, c, ⟨r.pc, r.mem, by rw [r.val, vE]; rfl, r.other, r.pstate⟩, gE⟩
 
+theorem pe_lsr2 {x : Nat} (hx : x < 2 ^ 64) : BitVec.ofNat 64 x >>> 2 = BitVec.ofNat 64 (x / 4) := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hx,
+    Nat.mod_eq_of_lt (show x / 4 < 2 ^ 64 by omega), Nat.shiftRight_eq_div_pow]
+
 theorem pe_shl2 {x : Nat} (h : 4 * x < 2 ^ 64) : BitVec.ofNat 64 x <<< 2 = BitVec.ofNat 64 (4 * x) := by
   apply BitVec.eq_of_toNat_eq
   have h1 : x < 2 ^ 64 := by omega

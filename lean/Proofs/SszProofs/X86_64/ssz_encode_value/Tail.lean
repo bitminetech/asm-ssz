@@ -6,6 +6,8 @@ namespace Ssz.X86_64.ssz_encode_value
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.EncodeValue Ssz.Contract.L0 Ssz.Reference
 open Crypto.ARM64.Imported (DataAccess)
 
+theorem l_pref : pathListed [(952, i952), (957, i957)] = true := by decide +kernel
+
 theorem l_leave : listed ev 961 (leaveCode 0x58 4) = true := by decide +kernel
 
 namespace Setup
@@ -17,8 +19,6 @@ theorem slot_addr' (c : Nat) (hc : c ≤ 48) : SP e + 0x58 + BitVec.ofNat 64 c =
   unfold SP
   rw [show (0x58 : Val) = BitVec.ofNat 64 88 from rfl, ← BitVec.ofNat_add, ← BitVec.ofNat_add]
   exact congrArg (BitVec.ofNat 64) (by omega)
-
-theorem l_pref : pathListed [(952, i952), (957, i957)] = true := by decide +kernel
 
 /-- LEAVE and the `ret`'s address: from the state at label 299 (`add $0x58, %rsp` and six pops) to the `ret`. -/
 theorem leave_exit {Z : Cpu} (lZ : Z.ms = none) (pZ : Z.rip = pcAt e.link 961) (rZ : Z.regs.get .rsp = SP e)
@@ -67,7 +67,7 @@ theorem leave_exit {Z : Cpu} (lZ : Z.ms = none) (pZ : Z.rip = pcAt e.link 961) (
       rw [h.slot_addr' c hc, show R e - 48 + c = R e - (48 - c) by omega]
       exact h.depth_sub _ (by omega)
     rcases this with c | c | c | c | c | c | c <;> rw [c]
-    · rw [← rZ]; exact (by rw [rZ]; exact dsp)
+    · exact dsp
     · have := d 0 (by omega); simpa using this
     · exact d 8 (by omega)
     · exact d 16 (by omega)
@@ -123,14 +123,14 @@ theorem post_ref {f : Cpu} (hb : Base e m a f) (pc : f.rip = pcAt e.link 952) :
       W.regs.get .rsp = e.cpu.regs.get .rsp ∧ (∀ g ∈ calleeSaved, W.regs.get g = e.cpu.regs.get g) ∧
       W.regs.get .rax = f.regs.get .rax ∧
       W.mem = f.mem.writeSize .q (nv a.cursor) (nv (out m a)) ∧ W.flags.df = false := by
-  have dsp := h.depth_sp
+  have dsp := h.depth_sub 136 (by decide)
   have r := h.rR
   have L72 := h.local_read f.mem 72 (by decide)
   rw [hb.saved] at L72
   have text := h.text_of hb.mem
   have pA : PathOk e m a [(952, i952), (957, i957)] f := by
     ev_path [hb.live, pc, hb.rsp, dsp, SP, text, L72, hb.r13]
-    exact ⟨h.safe_frame false 72 8 (by decide), h.cursor_safe_w, h.text_of (h.memOK_cursor hb.mem _)⟩
+    exact ⟨h.safe_frame false 72 8 (by decide), h.cursor_safe_w⟩
   obtain ⟨trA, qA⟩ := path_piece _ f l_pref pA
   set ua := runPath [(952, i952), (957, i957)] f with hua
   have fa : ua.rip = pcAt e.link 961 ∧ ua.ms = none ∧ ua.flags.df = false ∧

@@ -48,7 +48,6 @@ def regFile (g : Nat → Addr) : Vector Addr 32 := Vector.ofFn fun i => if i.val
 
 theorem board_regs (pc : Addr) (g : Nat → Addr) : ScalarBoard (regMachine pc g) := by
   constructor <;> simp [regMachine, sailRegs, scalarBoardState, scalarRAMState, Std.ExtDHashMap.get?_insert]
-  rfl
 
 theorem regs_agree (pc : Addr) (g : Nat → Addr) (mem : Memory) :
     RegistersAgree (regMachine pc g) ⟨pc, regFile g, mem⟩ := by
@@ -121,7 +120,7 @@ theorem lazy_mem (data : Nat → BitVec 8) (p : Addr) : (cpuMem data).isLazyFree
 theorem keys_nodup : keys.Nodup := by
   unfold keys
   rw [List.nodup_append]
-  refine ⟨List.Pairwise.map (0x80000000 + ·) (fun a b h => by simp only; omega) List.nodup_range, List.nodup_range', ?_⟩
+  refine ⟨List.Pairwise.map (0x80000000 + ·) (fun a b h => by omega) List.nodup_range, List.nodup_range', ?_⟩
   intro a ha b hb
   simp only [List.mem_map, List.mem_range] at ha
   simp only [List.mem_range'_1] at hb

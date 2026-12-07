@@ -219,4 +219,3 @@ theorem root_pubT : MerkleTight.RootPubStepT := by
   exact sameRun_of_obs S L
 
 end Ssz.X86_64.MerkleRec
-

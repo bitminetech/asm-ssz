@@ -85,12 +85,12 @@ theorem equalAt_of_body {SB : Bytes → Args → Nat} (hB : BodyOK SB) (m : Byte
     · show resultW m a (project e fin T).status (project e fin T).after
       rw [hst, haft]; exact O.res
     · intro p hp
-      rw [hwr, obs, dataBytes_append] at hp
+      rw [hwr, obs, dataBytes_append e true _ [(W, i2163)]] at hp
       rcases List.mem_append.mp hp with hp | hp
       · have := P12.safe true p hp; simp only [Allowed, if_true] at this; exact this
       · exact absurd hp (ret_none true p)
     · intro p hp
-      rw [hrd, obs, dataBytes_append] at hp
+      rw [hrd, obs, dataBytes_append e false _ [(W, i2163)]] at hp
       rcases List.mem_append.mp hp with hp | hp
       · have := P12.safe false p hp; simp only [Allowed, Bool.false_eq_true, if_false] at this; exact this
       · exact absurd hp (ret_none false p)

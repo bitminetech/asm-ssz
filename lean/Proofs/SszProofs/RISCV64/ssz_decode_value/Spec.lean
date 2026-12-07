@@ -31,6 +31,7 @@ namespace Ssz.RISCV64.ssz_decode_value
 open Crypto.RISCV64
 open Ssz.Contract.DecodeValue
 open Ssz.Layout
+open Ssz.Reference
 open Ssz.RISCV64.Machine (Env Bytes)
 open Ssz.RISCV64.MachineL (Admissible EqualAt)
 open Ssz.Proofs.Reference.CallSite.DecodeBounds (decRank decStack dvFrame frames extra)
@@ -87,6 +88,28 @@ rank (the child calls). This is what the path lemmas prove. -/
 def DecStep : Prop :=
   ∀ B m a, entry m a → B = frameBytes * rank m a → DecBelow (rank m a) → DecAt B m a
 
+/-- A completed write keeps a byte outside the cursor and stack when the walk never stores to it. -/
+def RunKeep (B : Nat) (e : Env) (m : Bytes) (a : Args) (mem : Memory) : Prop :=
+  writes m a = true → ∀ st,
+    decWalk (D m a) m (endAddr m a) (valueFuel (D m a)) (nodeIndex m a)
+      (slotRef m a) (scope m a) ⟨pos m a, next m a, []⟩ = .ok st →
+    ∀ p, ¬Machine.stack B e p → ¬Within a.cursor 16 p →
+      Ssz.Proofs.Reference.DecodeWalk.lastStore st.writes p.toNat = none → mem.read8 p = m p
+
+def KeepAt (B : Nat) (m : Bytes) (a : Args) : Prop :=
+  ∀ e, AdmB B e m a → ∀ f run, (machineB B).exec e f run → RunKeep B e m a f.cpu.mem
+
+def DecAtExact (B : Nat) (m : Bytes) (a : Args) : Prop := DecAt B m a ∧ KeepAt B m a
+
+def DecBelowExact (r : Nat) : Prop :=
+  ∀ B m a, rank m a < r → entry m a → frameBytes * rank m a ≤ B → B ≤ bound → DecAtExact B m a
+
+def DecAllExact : Prop :=
+  ∀ B m a, entry m a → frameBytes * rank m a ≤ B → B ≤ bound → DecAtExact B m a
+
+def DecStepExact : Prop :=
+  ∀ B m a, entry m a → B = frameBytes * rank m a → DecBelowExact (rank m a) → DecAtExact B m a
+
 /-! ## Larger stack bounds -/
 
 theorem stack_mono {B' B : Nat} (h : B' ≤ B) {e : Env} {p : Machine.Address} (hp : Machine.stack B' e p) :
@@ -107,6 +130,7 @@ theorem stackUse_eq {B' B : Nat} (hle : B' ≤ B) (e : Env) (trace : List Ssz.RI
       l.foldl (fun acc p => if Machine.stack B e p then max acc (e.cpu.reg 2 - p).toNat else acc) a =
       l.foldl (fun acc p => if Machine.stack B' e p then max acc (e.cpu.reg 2 - p).toNat else acc) a from
     this 0 h
+  clear h
   induction l with
   | nil => intro a _; rfl
   | cons p l ih =>
@@ -127,7 +151,7 @@ readable or writable byte, but the larger region is apart from those. -/
 theorem decAt_mono {B' B : Nat} {m : Bytes} {a : Args} (h : DecAt B' m a) (hle : B' ≤ B) : DecAt B m a := by
   intro e adm
   have adm0 : AdmB B e m a := adm
-  have adm' : (machineB B').admissible e m a :=
+  have adm' : AdmB B' e m a :=
     { adm0 with
       stackRAM := ⟨by have := adm0.stackRAM.1; omega, adm0.stackRAM.2⟩
       stackApart := fun p hp => adm0.stackApart p (stack_mono hle hp)
@@ -155,7 +179,7 @@ theorem decAt_mono {B' B : Nat} {m : Bytes} {a : Args} (h : DecAt B' m a) (hle :
       subst hxk
       have hm : p ∈ Machine.dataBytes B' e Machine.Access.isRead trace2 := by
         simp only [Machine.dataBytes, List.mem_filter, List.mem_flatMap, Bool.and_eq_true, decide_eq_true_eq]
-        exact ⟨⟨x, ⟨hx, by simp [Machine.Access.isRead]⟩, hpx⟩, hs', hap.1⟩
+        exact ⟨⟨_, ⟨hx, by simp [Machine.Access.isRead]⟩, hpx⟩, hs', hap.1⟩
       rcases hG.reads p hm with hr | hw
       · exact hap.2.1 hr
       · exact hap.2.2 hw
@@ -163,7 +187,7 @@ theorem decAt_mono {B' B : Nat} {m : Bytes} {a : Args} (h : DecAt B' m a) (hle :
       subst hxk
       have hm : p ∈ Machine.dataBytes B' e Machine.Access.isWrite trace2 := by
         simp only [Machine.dataBytes, List.mem_filter, List.mem_flatMap, Bool.and_eq_true, decide_eq_true_eq]
-        exact ⟨⟨x, ⟨hx, by simp [Machine.Access.isWrite]⟩, hpx⟩, hs', hap.1⟩
+        exact ⟨⟨_, ⟨hx, by simp [Machine.Access.isWrite]⟩, hpx⟩, hs', hap.1⟩
       exact hap.2.2 (hG.writes p hm)
   exact
     { result := hG.result
@@ -177,6 +201,33 @@ theorem decAt_mono {B' B : Nat} {m : Bytes} {a : Args} (h : DecAt B' m a) (hle :
         rw [stackUse_eq hle e trace2 hno]
         exact hG.stack
       steps := hG.steps }
+
+theorem keepAt_mono {B' B : Nat} {m : Bytes} {a : Args} (h : KeepAt B' m a)
+    (hle : B' ≤ B) : KeepAt B m a := by
+  intro e adm f run ex
+  have adm' : AdmB B' e m a :=
+    { adm with
+      stackRAM := ⟨by have := adm.stackRAM.1; omega, adm.stackRAM.2⟩
+      stackApart := fun p hp => adm.stackApart p (stack_mono hle hp)
+      stackPerm := fun p hp => adm.stackPerm p (stack_mono hle hp) }
+  obtain ⟨fuel, trace, hrun, hsail, hagree, _⟩ := ex
+  have ex' : (machineB B').exec e f (Machine.project B' e f.cpu trace) :=
+    ⟨fuel, trace, hrun, hsail, hagree, rfl⟩
+  intro hw st walk p hs hc hp
+  exact h e adm' f _ ex' hw st walk p (fun hx => hs (stack_mono hle hx)) hc hp
+
+theorem decAllExact_of_step (h : DecStepExact) : DecAllExact := by
+  suffices strong : ∀ n, DecBelowExact n by
+    intro B m a he hB hb
+    exact strong (rank m a + 1) B m a (Nat.lt_succ_self _) he hB hb
+  intro n
+  induction n with
+  | zero => intro B m a hr; omega
+  | succ n ih =>
+    intro B m a hr he hB hb
+    obtain ⟨hfun, hkeep⟩ := h (frameBytes * rank m a) m a he rfl
+      (fun B' m' a' hr' => ih B' m' a' (by omega))
+    exact ⟨decAt_mono hfun hB, keepAt_mono hkeep hB⟩
 
 /-! ## The closing argument -/
 
@@ -208,6 +259,11 @@ theorem equal_of_step (h : DecStep) : spec.Equal .riscv64 stepBound machine := b
   rw [MachineL.equal_iff]
   intro m a he
   exact decAll_of_step h bound m a he (rank_fits he) (Nat.le_refl _)
+
+theorem equal_of_exact_step (h : DecStepExact) : spec.Equal .riscv64 stepBound machine := by
+  rw [MachineL.equal_iff]
+  intro m a he
+  exact (decAllExact_of_step h bound m a he (rank_fits he) (Nat.le_refl _)).1
 
 /-! ## Facts of the measure and the step bound -/
 

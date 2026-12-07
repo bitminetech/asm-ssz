@@ -67,7 +67,7 @@ theorem tail288 (st : DState) (hs : SizeOk C st) :
         have ef : finOf C st = st.store ((slotRef C.m C.a).p, u64Bytes (st.next - (slotRef C.m C.a).p)) := by
           unfold finOf; rw [if_pos hn]
         rw [ef]
-        exact ⟨F, cu.pos, cu.next, fun h => absurd h (by rw [hw]; decide), fun h => absurd h (by rw [hw]; decide)⟩
+        exact ⟨F, cu.pos, cu.next, fun h => absurd h (by rw [hw]; decide), fun h => absurd h (by rw [hw]; decide), fun h => absurd h (by rw [hw]; decide)⟩
     · -- write mode: the size store
       have hw : writes C.m C.a = true := g.writes_iff.mpr h1
       obtain ⟨p8, hle, hlt, hreg⟩ := hs hn hw

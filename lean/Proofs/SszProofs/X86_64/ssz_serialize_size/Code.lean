@@ -34,6 +34,12 @@ def argB : List Instr := [movR .rdi .rbx, movR .rsi .r12, movR .rdx .rsp, leaI .
 
 def callI (d : Val) : Instr := ⟨.call (.rel d), 5⟩
 
+/-- Offset 0xbf: `test %rax, %rax` after the measuring call. -/
+def testI : Instr := ⟨.bin .test .q (.reg .rax) (.reg .rax), 3⟩
+
+/-- Offset 0xc2: `jne` to LEAVE 48 with the status of a refusing call. -/
+def jneI (d : Val) : Instr := ⟨.jcc .ne d, 2⟩
+
 /-- A call of `ssz_encode_value` at offset `j` of `r` and the instruction after it. -/
 structure Site (r : Routine) (j : Nat) where
   dc : Val
@@ -58,18 +64,25 @@ structure TopCode (r : Routine) where
   l_cur : listed r 0xa3 [curI] = true
   l_arg : listed r 0xac argB = true
   call : Site r 0xba
+  dn : Val
+  l_test : listed r 0xbf [testI] = true
+  l_jne : listed r 0xc2 [jneI dn] = true
   l_err : listed r jE [movE] = true
   l_leave : listed r (jE + 5) (leaveCode 0x38 4) = true
   l_ret : listed r (jE + 19) [retI] = true
   size : r.bytes.size = jE + 20
   jb_t : BitVec.ofNat 64 (r.offset + 0x2f) + BitVec.ofNat 64 6 + dj = BitVec.ofNat 64 (r.offset + jE)
   zero_t : BitVec.ofNat 64 (r.offset + 0x7d) + BitVec.ofNat 64 7 + dz = BitVec.ofNat 64 zeroHashesOffset
+  jne_t : BitVec.ofNat 64 (r.offset + 0xc2) + BitVec.ofNat 64 2 + dn = BitVec.ofNat 64 (r.offset + (jE + 5))
 
 section
 variable {r : Routine}
 
 theorem jb_target (C : TopCode r) (link : Link) : pcOf r link 0x2f + BitVec.ofNat 64 6 + C.dj = pcOf r link C.jE :=
   pcOf_jump r link 0x2f 6 C.jE C.dj C.jb_t
+
+theorem jne_target (C : TopCode r) (link : Link) : pcOf r link 0xc2 + BitVec.ofNat 64 2 + C.dn = pcOf r link (C.jE + 5) :=
+  pcOf_jump r link 0xc2 2 (C.jE + 5) C.dn C.jne_t
 
 theorem zero_addr (C : TopCode r) (link : Link) :
     pcOf r link 0x7d + BitVec.ofNat 64 7 + C.dz = link.base + BitVec.ofNat 64 zeroHashesOffset := by
@@ -85,15 +98,15 @@ end
 
 /-! ## `ssz_serialize_size` -/
 
-/-- Offsets 0xbf to 0xcd of `ssz_serialize_size`: the size word `24 + cursor.out`. -/
+/-- Offsets 0xc4 to 0xd2 of `ssz_serialize_size`: the size word `24 + cursor.out`. -/
 def sizeTail : List Instr :=
   [ld .rax .rsp 0x20 5, ⟨.bin .add .q (.reg .rax) (.imm 0x18), 4⟩, stR .r15 .rax 0 3]
 
 def sizeCode : TopCode serialize_size where
   member := by simp [routines]
-  jE := 207
-  dj := 0x9a
-  dz := 0x1cf4
+  jE := 212
+  dj := 0x9f
+  dz := 0xe7c
   l_enter := by decide +kernel
   l_pre := by decide +kernel
   l_jb := by decide +kernel
@@ -102,25 +115,29 @@ def sizeCode : TopCode serialize_size where
   l_cur := by decide +kernel
   l_arg := by decide +kernel
   call := {
-    dc := 0xfffffffffffffbc1
-    nxt := ld .rax .rsp 0x20 5
+    dc := 0xfffffffffffffb71
+    nxt := testI
     l_call := by decide +kernel
     l_nxt := by decide +kernel
     nr := rfl
     tgt := by decide
     lt := by decide +kernel }
+  dn := 0x15
+  l_test := by decide +kernel
+  l_jne := by decide +kernel
   l_err := by decide +kernel
   l_leave := by decide +kernel
   l_ret := by decide +kernel
   size := by decide +kernel
   jb_t := by decide
   zero_t := by decide
+  jne_t := by decide
 
-theorem l_sizeTail : listed serialize_size 0xbf sizeTail = true := by decide +kernel
-theorem l_sizeZero : listed serialize_size 0xcb [zeroD] = true := by decide +kernel
-theorem l_sizeJmp : listed serialize_size 0xcd [jmpI] = true := by decide +kernel
+theorem l_sizeTail : listed serialize_size 0xc4 sizeTail = true := by decide +kernel
+theorem l_sizeZero : listed serialize_size 0xd0 [zeroD] = true := by decide +kernel
+theorem l_sizeJmp : listed serialize_size 0xd2 [jmpI] = true := by decide +kernel
 
-theorem sizeJmp_target (link : Link) : pcOf serialize_size link 0xcd + BitVec.ofNat 64 2 + 5 = pcOf serialize_size link 0xd4 :=
-  pcOf_jump serialize_size link 0xcd 2 0xd4 5 (by decide)
+theorem sizeJmp_target (link : Link) : pcOf serialize_size link 0xd2 + BitVec.ofNat 64 2 + 5 = pcOf serialize_size link 0xd9 :=
+  pcOf_jump serialize_size link 0xd2 2 0xd9 5 (by decide)
 
 end Ssz.X86_64.SerTop

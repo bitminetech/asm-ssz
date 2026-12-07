@@ -114,7 +114,7 @@ def tick(function, role, os_name, isa, results_dir, graph, roles):
 PROOF_CHECKS = ("registration", "statement", "callees", "axioms", "kernel_replay")
 
 
-def load_proofs(proofs_dir, commit):
+def load_proofs(proofs_dir, commit, *, context=None):
     """{isa: result} of the proof results from this commit."""
     found = {}
     if not proofs_dir:
@@ -127,6 +127,9 @@ def load_proofs(proofs_dir, commit):
             continue
         if result.get("commit") != commit:
             print(f"{path}: from commit {result.get('commit')}, not {commit}; ignored")
+            continue
+        if context is not None and any(not value or result.get(key) != value for key, value in context.items()):
+            print(f"{path}: proof result does not match this run and its reviewed revision; ignored")
             continue
         if isa in found:
             sys.exit(f"{path}: a second proof result for {isa}")
@@ -223,7 +226,14 @@ def write_coverage(proofs, docs):
 
 def main(results_dir, build_dir, proofs_dir=None):
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() if proofs_dir else None
-    proofs = load_proofs(proofs_dir, commit)
+    context = None
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        context = {
+            "expected_commit": os.environ.get("SSZ_EXPECTED_COMMIT"),
+            "ci_run": os.environ.get("GITHUB_RUN_ID"),
+            "ci_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+        }
+    proofs = load_proofs(proofs_dir, commit, context=context)
     docs = documented()
     roles = {f: r for _, functions in docs for f, r in functions}
     graphs = {isa: callers(build_dir, isa) for isa, _ in ISAS}

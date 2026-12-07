@@ -127,7 +127,15 @@ theorem top_vr (hs : TopSetup m m' d ctx sl c start count v nx) {size R : Nat}
   unfold Within
   exact top_vr_nat _ v nx size q.toNat hs.nxFix hfsz
 
-set_option maxHeartbeats 4000000 in
+private theorem restrictWritable {memory : Memory} {args : DecodeValue.Args} {v size : Nat}
+    (region : ∀ p, DecodeValue.valueRegion memory args p ↔ v ≤ p.toNat ∧ p.toNat < v + size)
+    (p : Address) (hp : DecodeValue.writable memory args p) :
+    Within args.cursor 16 p ∨ (v ≤ p.toNat ∧ p.toNat < v + size) := by
+  rcases hp with h | ⟨_, h⟩
+  · exact Or.inl h
+  · exact Or.inr ((region p).mp h)
+
+set_option maxHeartbeats 12000000 in
 /-- Write pass: (a) the callee's entry at `m'` with room `topRoom`; (b) its result as the
 walk inside `deTopWalk`; (c) reads as `top_readable`, writes `cursor` and `[v, v + size)`. -/
 theorem top_write (hs : TopSetup m m' d ctx sl c start count v nx) (hw1 : ctxWrite m' ctx = 1) (st0 : DState)
@@ -207,7 +215,7 @@ theorem top_write (hs : TopSetup m m' d ctx sl c start count v nx) (hw1 : ctxWri
     · rw [if_pos h0]; exact ⟨fun h => absurd rfl h, fun _ h => absurd h h0⟩
     · rw [if_neg h0]; exact ⟨fun _ => hv8, fun h => absurd h (show ¬formTop = formPlace by decide)⟩
   refine ⟨top_entry_core hs ?_ ?_ ?_ hWA, fun status m'' hres => top_result hs status m'' hres,
-    fun p hp' => top_readable hs p hp', fun p hp' => ?_⟩
+    fun p hp' => top_readable hs p hp', restrictWritable hvr⟩
   · -- WriteRegion
     rw [DecodeValue.writeRegion_iff]
     intro _
@@ -250,9 +258,6 @@ theorem top_write (hs : TopSetup m m' d ctx sl c start count v nx) (hw1 : ctxWri
     exact ⟨r, hR, h64, key⟩
   · -- MeasureOk: write mode
     rw [DecodeValue.measureOk_iff, hwr]; intro h'; cases h'
-  · rcases hp' with hp' | ⟨_, hq⟩
-    · exact Or.inl hp'
-    · exact Or.inr ((hvr p).mp hq)
 
 end
 

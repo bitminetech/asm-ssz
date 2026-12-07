@@ -1,4 +1,5 @@
 import SszProofs.ARM64.ssz_decode_value.SelfCall
+import SszProofs.ARM64.ssz_decode_value.KeepFrame
 
 /-!
 Group (g), label 288 (7052 to 7084) to label 289 (7088): `decFinish`. A nested value in
@@ -162,10 +163,12 @@ theorem g_wrp (A : Adm e m a) (hw : writes m a = true) {p : Nat} (hp : p + 8 ≤
   exact Or.inr (Or.inr ⟨fun _ => wq, fun _ => Or.inr wq⟩)
 
 /-- `Done` from `Core` at 7088. -/
-theorem g_done {stB : Bytes → Args → Nat} {v : State} {evs : List Event} {st : DState}
+private theorem g_doneKeeping {stB : Bytes → Args → Nat} {v : State} {evs : List Event} {st : DState}
     (core : Core e m a v evs) (pc : v.pc = e.base + BitVec.ofNat 64 7088) (hl : evs.length + 16 ≤ stB m a)
-    (hw : wv m a = .ok st) (cur : CurAt m a v st) : Done e m a stB :=
-  Or.inl ⟨v, evs, st, ⟨core.seg, core.ctx, pc, core.good, hw, cur.pos, cur.next, cur.stores, hl⟩⟩
+    (hw : wv m a = .ok st) (cur : CurAt m a v st)
+    {track : Prop} (kept : track → KeepsUnstored m a v st) :
+    ∃ u evs st, DoneOk e m a stB u evs st ∧ (track → KeepsUnstored m a u st) :=
+  ⟨v, evs, st, ⟨core.seg, core.ctx, pc, core.good, hw, cur.pos, cur.next, cur.stores, hl⟩, kept⟩
 
 /-- The walk's verdict from `J288`'s step. -/
 theorem g_walk {st : DState}
@@ -176,7 +179,7 @@ theorem g_walk {st : DState}
   rw [wv_eq, hstep, Ssz.Proofs.Reference.DecodeWalk.finish_ok]
 
 /-- Write mode, a nested value: 7072 to 7084, the size store, then `Done` at 7088. -/
-theorem g_write {stB : Bytes → Args → Nat} (sf : SizeFacts) (he : entry m a) (A : Adm e m a)
+private theorem g_writeKeeping {stB : Bytes → Args → Nat} (sf : SizeFacts) (he : entry m a) (A : Adm e m a)
     (hw : writes m a = true) (hn : (slotRef m a).form = Ssz.Layout.formNested)
     {u v : State} {evs evs' : List Event} {st : DState} (hl : evs.length + 32 ≤ stB m a)
     (hstep : decStep (D m a) m (kid m a) (endAddr m a) (nodeIndex m a) (slotRef m a) (scope m a) (st0 m a) =
@@ -184,11 +187,13 @@ theorem g_write {stB : Bytes → Args → Nat} (sf : SizeFacts) (he : entry m a)
     (hwk : wv m a = .ok (if (slotRef m a).form = Ssz.Layout.formNested then
       st.store ((slotRef m a).p, u64Bytes (st.next - (slotRef m a).p)) else st))
     (cur : CurAt m a u st) (core : Core e m a v evs') (hl' : evs'.length + 21 ≤ stB m a)
-    (pc : v.pc = e.base + BitVec.ofNat 64 7072) (hm : v.mem = u.mem) : Done e m a stB := by
+    (pc : v.pc = e.base + BitVec.ofNat 64 7072) (hm : v.mem = u.mem)
+    {track : Prop} (kept : track → KeepsUnstored m a u st) :
+    ∃ u evs st, DoneOk e m a stB u evs st ∧ (track → KeepsUnstored m a u st) := by
   obtain ⟨hp8, hn64, hreg, hfit⟩ := sf m a st he hw hn hstep
   rw [if_pos hn] at hwk
   generalize hP : (slotRef m a).p = p at hp8 hreg hwk core
-  have usp : v.sp = S0 e.state := by rw [core.ctx.sp, sp_T0]
+  have usp : v.sp = S0 e.state := core.ctx.sp.trans (sp_T0 (e := e))
   obtain ⟨s1N, s2N, s3N⟩ := s0_nat A
   have al : v.sp.toNat % 16 = 0 := by rw [usp]; exact s3N
   have hp64 : p + 8 ≤ 2 ^ 64 := by omega
@@ -264,14 +269,26 @@ theorem g_write {stB : Bytes → Args → Nat} (sf : SizeFacts) (he : entry m a)
     unfold Ssz.Layout.Within Ssz.Layout.addr
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
     omega
-  refine g_done core9 pc9 (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) hwk
-    ⟨?_, ?_, fun _ => ?_⟩
+  have after : track → KeepsUnstored m a u9 (st.store (p, u64Bytes (st.next - p))) := by
+    intro ht
+    have before : KeepsUnstored m a u8 st := (kept ht).mem_eq (by rw [r8.mem, r7.mem, r6.mem, hm])
+    apply before.snoc
+    · intro _
+      simpa only [Ssz.Proofs.Reference.DecodeComposes.u64Bytes_size] using hp64
+    · intro q outside
+      rw [m9]
+      apply read8_write64_out
+      intro hit
+      obtain ⟨k, hk, eq⟩ := inW q hit
+      exact outside hw k (by simpa only [Ssz.Proofs.Reference.DecodeComposes.u64Bytes_size] using hk) eq
+  refine g_doneKeeping core9 pc9 (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) hwk
+    ⟨?_, ?_, fun _ => ?_⟩ after
   · show u64At (fun q => u9.mem.read8 q) a.cursor = st.pos
     rw [← cur.pos]
     apply Ssz.ARM64.Contract.u64At_congr
     intro i hi
     rw [m9, read8_write64_out _ _ _ _ (curb i (by omega)), r8.mem, r7.mem, r6.mem, hm]
-  · show u64At (fun q => u9.mem.read8 q) (a.cursor + 8) = st.next
+  · show u64At (fun q => u9.mem.read8 q) (a.cursor + 8) = st.next % 2 ^ 64
     rw [← cur.next]
     apply Ssz.ARM64.Contract.u64At_congr
     intro i hi
@@ -283,10 +300,17 @@ theorem g_write {stB : Bytes → Args → Nat} (sf : SizeFacts) (he : entry m a)
 
 end
 
-theorem path_g_of {stB : Bytes → Args → Nat} (sf : SizeFacts) : PathG stB := by
-  intro e m a he adm u evs st core hl pc hstep cur
+private theorem path_g_success {stB : Bytes → Args → Nat} (sf : SizeFacts)
+    {e : Env} {m : Bytes} {a : Args} (he : entry m a) (adm : bmachine.admissible e m a)
+    {u : State} {evs : List Event} {st : DState}
+    (core : Core e m a u evs) (hl : evs.length + 32 ≤ stB m a)
+    (pc : u.pc = e.base + BitVec.ofNat 64 7052)
+    (hstep : decStep (D m a) m (kid m a) (endAddr m a) (nodeIndex m a) (slotRef m a) (scope m a) (st0 m a) =
+      decFinish (slotRef m a) (.ok st))
+    (cur : CurAt m a u st) {track : Prop} (kept : track → KeepsUnstored m a u st) :
+    ∃ v evs' st', DoneOk e m a stB v evs' st' ∧ (track → KeepsUnstored m a v st') := by
   have A : Adm e m a := adm
-  have usp : u.sp = S0 e.state := by rw [core.ctx.sp, sp_T0]
+  have usp : u.sp = S0 e.state := core.ctx.sp.trans (sp_T0 (e := e))
   obtain ⟨s1N, s2N, s3N⟩ := s0_nat A
   have al : u.sp.toNat % 16 = 0 := by rw [usp]; exact s3N
   have hwk := g_walk hstep
@@ -322,9 +346,9 @@ theorem path_g_of {stB : Bytes → Args → Nat} (sf : SizeFacts) : PathG stB :=
       obtain ⟨u5, q5, c5, j5⟩ := step_cbz_next (ret := ret e) c4 r4.pc (by decide) i7068
         (by rw [x10, hw1]; decide)
       have core5 := core4.ext q5 c5 (good_pev1 A 7068) (fun j _ => j5.regs j) (fun p _ => by rw [j5.mem])
-      exact g_write sf he A hw hn hl hstep hwk cur core5
+      exact g_writeKeeping sf he A hw hn hl hstep hwk cur core5
         (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) j5.pc
-        (by rw [j5.mem, r4.mem, j3.mem, m2])
+        (by rw [j5.mem, r4.mem, j3.mem, m2]) kept
     · have hw0 : ctxWrite m a.ctx = 0 := by
         rcases h01 with h | h
         · exact h
@@ -333,8 +357,8 @@ theorem path_g_of {stB : Bytes → Args → Nat} (sf : SizeFacts) : PathG stB :=
         (by rw [x10, hw0])
       have core5 := core4.ext q5 c5 (good_pev1 A 7068) (fun j _ => j5.regs j) (fun p _ => by rw [j5.mem])
       rw [if_pos hn] at hwk
-      refine g_done core5 j5.pc (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) hwk
-        ⟨?_, ?_, fun h => absurd h hw⟩
+      refine g_doneKeeping core5 j5.pc (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) hwk
+        ⟨?_, ?_, fun h => absurd h hw⟩ (fun _ h => absurd h hw)
       · rw [j5.mem, r4.mem, j3.mem, m2]; exact cur.pos
       · rw [j5.mem, r4.mem, j3.mem, m2]; exact cur.next
   · obtain ⟨u3, q3, c3, j3⟩ := step_bcond_taken (ret := ret e) (d := 7088) c2 f2.pc (by decide) i7060 (by decide)
@@ -344,7 +368,23 @@ theorem path_g_of {stB : Bytes → Args → Nat} (sf : SizeFacts) : PathG stB :=
           exact hn ((ofNat_eq_iff flt (by decide)).mp h))
     have core3 := core2.ext q3 c3 (good_pev1 A 7060) (fun j _ => j3.regs j) (fun p _ => by rw [j3.mem])
     rw [if_neg hn] at hwk
-    exact g_done core3 j3.pc (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) hwk
-      (g_cur cur (by rw [j3.mem, m2]))
+    exact g_doneKeeping core3 j3.pc (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) hwk
+      (g_cur cur (by rw [j3.mem, m2])) (fun ht => (kept ht).mem_eq (by rw [j3.mem, m2]))
+
+theorem path_g_of {stB : Bytes → Args → Nat} (sf : SizeFacts) : PathG stB := by
+  intro e m a he adm u evs st core hl pc hstep cur
+  obtain ⟨v, evs', st', done, _⟩ := path_g_success sf he adm core hl pc hstep cur (track := False) False.elim
+  exact Or.inl ⟨v, evs', st', done⟩
+
+theorem path_g_keeping {stB : Bytes → Args → Nat} (sf : SizeFacts)
+    {e : Env} {m : Bytes} {a : Args} (he : entry m a) (adm : bmachine.admissible e m a)
+    {u : State} {evs : List Event} {st : DState}
+    (core : Core e m a u evs) (hl : evs.length + 32 ≤ stB m a)
+    (pc : u.pc = e.base + BitVec.ofNat 64 7052)
+    (hstep : decStep (D m a) m (kid m a) (endAddr m a) (nodeIndex m a) (slotRef m a) (scope m a) (st0 m a) =
+      decFinish (slotRef m a) (.ok st))
+    (cur : CurAt m a u st) (kept : KeepsUnstored m a u st) : DoneKeeping e m a stB := by
+  obtain ⟨v, evs', st', done, keep⟩ := path_g_success sf he adm core hl pc hstep cur (track := True) (fun _ => kept)
+  exact Or.inl ⟨v, evs', st', done, keep trivial⟩
 
 end Ssz.ARM64.ssz_decode_value

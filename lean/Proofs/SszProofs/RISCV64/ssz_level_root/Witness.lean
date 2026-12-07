@@ -220,10 +220,17 @@ theorem value_apart (w n : Nat) (h : B + 0x401 ≤ w ∨ w + n ≤ B + 0x400) :
 walk and `sha` input bytes lie in `[B, zero + 2080)`. -/
 theorem shared_range (p : Crypto.Baseline.Address) (h : sharedReads mW ctx desc p) :
     B ≤ p.toNat ∧ p.toNat < zero + 2080 := by
-  simp only [sharedReads, descriptorBytes] at h
+  change Within desc (descriptorAt mW desc).size p ∨ Within ctx 64 p ∨
+    Within (ctxSha mW ctx) 88 p ∨ Within (ctxZero mW ctx) (65 * 32) p at h
   rw [size_eq, sha_eq, zero_eq] at h
-  simp only [Within, desc, ctx, zero] at h
-  unfold zero; omega
+  change
+    (B ≤ p.toNat ∧ p.toNat < B + 224) ∨
+    (B + 0x200 ≤ p.toNat ∧ p.toNat < B + 0x200 + 64) ∨
+    (B + 0x300 ≤ p.toNat ∧ p.toNat < B + 0x300 + 88) ∨
+    (B + 0x10000 ≤ p.toNat ∧ p.toNat < B + 0x10000 + 65 * 32) at h
+  change B ≤ p.toNat ∧ p.toNat < B + 0x10000 + 2080
+  omega
+
 
 theorem sha_range (p : Crypto.Baseline.Address) (h : shaInput mW ctx p) : B ≤ p.toNat ∧ p.toNat < zero + 2080 := by
   simp only [shaInput, Within] at h; rw [sha_eq] at h; unfold zero; omega

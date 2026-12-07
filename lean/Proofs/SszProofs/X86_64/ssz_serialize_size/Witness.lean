@@ -14,7 +14,7 @@ open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.SerializeSize Ssz.Contract.L
 namespace Witness
 
 open Ssz.X86_64.ssz_level_root.Witness (desc rsp link mem m mem_m dvalid return_zero code_nat)
-open Ssz.X86_64.ssz_hash_tree_root.Witness (value scratch dsize ss_eq typed value_span)
+open Ssz.X86_64.ssz_hash_tree_root.Witness (value scratch dsize ss_eq typed value_span ext_eq)
 
 set_option maxRecDepth 100000
 
@@ -30,25 +30,9 @@ def env : Env := ⟨link, cpu, ⟨fun _ => True, fun _ => True, fun _ => True⟩
 
 def a0 : Args := ⟨desc, value, scratch, size⟩
 
-theorem tv_some : (typedValue m desc value).isSome = true := by decide +kernel
-
-theorem fits_ok : (match EthLib.Serialization.Ssz.serialize ((typedValue m desc value).get tv_some).1
-    ((typedValue m desc value).get tv_some).2 with
-    | .ok b => decide (b.size < 2 ^ 32)
-    | .error _ => false) = true := by decide +kernel
-
-/-- The encoding of the witness value fits. -/
-theorem encFits : EncodingFits m desc value := by
-  have h := fits_ok
-  generalize hs : EthLib.Serialization.Ssz.serialize ((typedValue m desc value).get tv_some).1
-    ((typedValue m desc value).get tv_some).2 = r at h
-  cases r with
-  | error _ => cases h
-  | ok b => exact ⟨_, _, b, (Option.some_get tv_some).symm, hs, by simpa using h⟩
-
 theorem entry : spec.entry m a0 := by
-  refine ⟨typed, encFits, ?_, by show size % 8 = 0; unfold size; decide, by show Fits size 8; unfold Fits size; decide,
-    ?_, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
+  refine ⟨typed, ?_, by show size % 8 = 0; unfold size; decide, by show Fits size 8; unfold Fits size; decide,
+    ?_, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_⟩
   · show scratch % 8 = 0 ∧ 8 ≤ scratchSize m scratch ∧ Fits scratch (scratchSize m scratch)
     rw [ss_eq]; unfold Fits scratch; decide
   · show Apart size 8 scratch (scratchSize m scratch)
@@ -68,6 +52,9 @@ theorem entry : spec.entry m a0 := by
     omega
   · show desc + (descriptorAt m desc).size < 2 ^ 64
     rw [dsize]; unfold desc; decide
+  · show value + valueExtent m desc value ≤ 2 ^ 56
+    have h : valueExtent m desc value = 1 := ext_eq
+    rw [h]; unfold value; decide
 
 theorem rsp_eq : env.cpu.regs.get .rsp = rsp := rfl
 
@@ -124,13 +111,13 @@ theorem admissible : machine.admissible env m a0 := by
     intro p hp
     rw [stack_nat] at hp
     refine ⟨fun c => ?_, fun r => ?_, fun w => ?_⟩
-    · have ts : textSize = 0x2918 := rfl
+    · have ts : textSize = 0x2990 := rfl
       rcases code_nat p c with c | c <;> omega
     · have := data_range p (Or.inl r); omega
     · have := data_range p (Or.inr w); omega
   case dataApart =>
     intro p hp c
-    have ts : textSize = 0x2918 := rfl
+    have ts : textSize = 0x2990 := rfl
     have c := code_nat p c
     have := data_range p (Or.inr hp)
     rcases c with c | c <;> omega

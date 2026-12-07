@@ -19,11 +19,14 @@ variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
 include h
 
 /-- 450 to 465. -/
-theorem d_pre {s : Cpu} {st : DState} (hc : Core e m a s) (cur : CurAt e m a s st) (pc : s.rip = pcOf dv e.link 456)
+theorem d_pre_observed {s : Cpu} {st : DState} (hc : Core e m a s) (cur : CurAt e m a s st) (pc : s.rip = pcOf dv e.link 456)
     (l48 : s.mem.readSize .q (nv (rE e - 168 + 0x48)) = nv (next m a)) :
     ∃ tr v, DPiece e m a s v tr 3 ∧ v.ms = none ∧ v.rip = pcOf dv e.link 472 ∧ v.mem = s.mem ∧
       (∀ g, g ≠ .r8 → g ≠ .r9 → v.regs.get g = s.regs.get g) ∧ v.regs.get .r8 = nv (next m a) ∧
-      v.regs.get .r9 = nv 1 ∧ Cc.e.eval v.flags = decide (nv (ctxWrite m a.ctx) = nv 0) := by
+      v.regs.get .r9 = nv 1 ∧ Cc.e.eval v.flags = decide (nv (ctxWrite m a.ctx) = nv 0) ∧
+      tr.map Prod.snd = [i456, i461, i467] ∧
+      accessList (observe s (tr.map Prod.snd)) =
+        [⟨false, SP e + 0x48#64, 8⟩, ⟨false, nv a.ctx + 0x10#64, 8⟩] := by
   have ds := h.dsp
   obtain ⟨⟨live, text, _, rsp, _, _, _, _⟩, rbx, _, _, _, _⟩ := hc
   have hc64 : a.ctx + 64 ≤ 2 ^ 64 := ctxFits_of_entry h.entry
@@ -47,7 +50,7 @@ theorem d_pre {s : Cpu} {st : DState} (hc : Core e m a s) (cur : CurAt e m a s s
     rw [st1]; simp only [Regs.get_set_same, rsp]; rw [h.sp_add]; exact l48
   have sp1 : s1.regs.get .rsp = SP e := by rw [g1 .rsp (by decide)]; exact rsp
   -- 455: r9d := 1
-  have st2 := movImmD_step s1 l1 .r9 0x1#64 6
+  have st2 := Ssz.X86_64.ssz_get_generalized_index.movImmD_step s1 l1 .r9 0x1#64 6
   have p2 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 461 i461 i461_l s1 r1
     l1 (by rw [m1]; exact text) rfl rfl (by
       rw [show accessOf i461 s1 = _ from accessOf_movImmD_r9 s1 6 0x1#64]; exact safeAcc_nil _ _)
@@ -62,7 +65,7 @@ theorem d_pre {s : Cpu} {st : DState} (hc : Core e m a s) (cur : CurAt e m a s s
   have sp2 : s2.regs.get .rsp = SP e := by rw [g2 .rsp (by decide)]; exact sp1
   have b2 : s2.regs.get .rbx = nv a.ctx := by rw [g2 .rbx (by decide), g1 .rbx (by decide)]; exact rbx
   -- 461: cmp $0, 0x10(%rbx)
-  have st3 := cmpMI_step s2 l2 .rbx 0x10#64 0x0#64 5
+  have st3 := Ssz.X86_64.ssz_get_generalized_index.cmpMI_step s2 l2 .rbx 0x10#64 0x0#64 5
   have p3 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 467 i467 i467_l s2 r2
     l2 (by rw [m2]; exact text) rfl rfl (by
       rw [show accessOf i467 s2 = _ from accessOf_cmpMI .rbx 0x10#64 0x0#64 5 s2]
@@ -78,17 +81,34 @@ theorem d_pre {s : Cpu} {st : DState} (hc : Core e m a s) (cur : CurAt e m a s s
       unfold Within; rw [toNat_ofNat_lt (by omega)]; omega)
     (by rw [sp2]; exact ds)
   generalize hs3 : X86.step i467 s2 = s3 at p3 st3
+  have o1 : accessList (observe s [i456]) = [⟨false, SP e + 0x48#64, 8⟩] := by
+    change accessOf i456 s ++ [] = _
+    rw [show accessOf i456 s = _ from accessOf_load s 5 .r8 .rsp 0x48#64, rsp] <;> rfl
+  have o2 : accessList (observe s1 [i461]) = [] := by
+    change accessOf i461 s1 ++ [] = _
+    rw [show accessOf i461 s1 = _ from accessOf_movImmD_r9 s1 6 0x1#64] <;> rfl
+  have o3 : accessList (observe s2 [i467]) = [⟨false, nv a.ctx + 0x10#64, 8⟩] := by
+    change accessOf i467 s2 ++ [] = _
+    rw [show accessOf i467 s2 = _ from accessOf_cmpMI .rbx 0x10#64 0x0#64 5 s2, b2] <;> rfl
+  have obs := piece_access_append (p1.append p2) p3 (piece_access_append p1 p2 o1 o2) o3
   refine ⟨_, s3, (p1.append p2).append p3, by rw [st3]; exact l2,
     by rw [st3]; show s2.rip + _ = _; rw [r2, pcOf_next], by rw [st3]; exact m2,
     fun g h8 h9 => by rw [st3]; show s2.regs.get g = _; rw [g2 g h9, g1 g h8],
     by rw [st3]; show s2.regs.get .r8 = _; rw [g2 .r8 (by decide)]; exact x1,
-    by rw [st3]; exact x2, ?_⟩
+    by rw [st3]; exact x2, ?_, rfl, obs⟩
   rw [st3]
   show Cc.e.eval (Flags.sub .q (s2.mem.readSize .q (s2.regs.get .rbx + 0x10#64)) 0x0#64 s2.flags) = _
   rw [e_sub, b2, m2]
   have := h.ctx_write_word cur
   rw [show nv a.ctx + 0x10#64 = nv a.ctx + 0x10 from rfl, this]
-  rfl
+
+theorem d_pre {s : Cpu} {st : DState} (hc : Core e m a s) (cur : CurAt e m a s st) (pc : s.rip = pcOf dv e.link 456)
+    (l48 : s.mem.readSize .q (nv (rE e - 168 + 0x48)) = nv (next m a)) :
+    ∃ tr v, DPiece e m a s v tr 3 ∧ v.ms = none ∧ v.rip = pcOf dv e.link 472 ∧ v.mem = s.mem ∧
+      (∀ g, g ≠ .r8 → g ≠ .r9 → v.regs.get g = s.regs.get g) ∧ v.regs.get .r8 = nv (next m a) ∧
+      v.regs.get .r9 = nv 1 ∧ Cc.e.eval v.flags = decide (nv (ctxWrite m a.ctx) = nv 0) := by
+  obtain ⟨tr, v, P, live, rip, mem, regs, r8, r9, flag, _, _⟩ := h.d_pre_observed hc cur pc l48
+  exact ⟨tr, v, P, live, rip, mem, regs, r8, r9, flag⟩
 
 end Setup
 

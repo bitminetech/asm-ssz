@@ -17,40 +17,40 @@ open LeanRV64D LeanRV64D.Functions
 open Ssz.RISCV64 (Op Alu AluI sszInstruction)
 
 private theorem alu' (m : Machine) (s : CPU) (view : StateAgrees m s) (k : Alu) (r l d : regidx) :
-    RetiresToSsz m 4 (.RTYPE (r, l, d, k.rop)) ((Op.alu k (index d) (index l) (index r)).step s) := by
+    RetiresToSsz m 4 (.Make_instruction_R (.RTYPE (r, l, d, k.rop))) ((Op.alu k (index d) (index l) (index r)).step s) := by
   cases r; cases l; cases d; exact RetiresTo.ssz (alu_retires m s view k _ _ _)
 
 private theorem alui' (m : Machine) (s : CPU) (view : StateAgrees m s) (k : AluI) (imm : BitVec 12)
     (r d : regidx) :
-    RetiresToSsz m 4 (.ITYPE (imm, r, d, k.iop))
+    RetiresToSsz m 4 (.Make_instruction_I (.ITYPE (imm, r, d, k.iop)))
       ((Op.alui k (index d) (index r) (imm.signExtend 64)).step s) := by
   cases r; cases d; exact RetiresTo.ssz (alui_retires m s view k _ _ imm)
 
 private theorem mul' (m : Machine) (s : CPU) (view : StateAgrees m s) (high : Bool) (r l d : regidx) :
-    RetiresToSsz m 4 (.MUL (r, l, d,
-        if high then ⟨.High, .Unsigned, .Unsigned⟩ else ⟨.Low, .Signed, .Signed⟩))
+    RetiresToSsz m 4 (.Make_instruction_M (.MUL (r, l, d,
+        if high then ⟨.High, .Unsigned, .Unsigned⟩ else ⟨.Low, .Signed, .Signed⟩)))
       ((Op.mul high (index d) (index l) (index r)).step s) := by
   cases r; cases l; cases d; exact RetiresTo.ssz (mul_retires m s view high _ _ _)
 
 private theorem divu' (m : Machine) (s : CPU) (view : StateAgrees m s) (r l d : regidx) :
-    RetiresToSsz m 4 (.DIV (r, l, d, true)) ((Op.divu (index d) (index l) (index r)).step s) := by
+    RetiresToSsz m 4 (.Make_instruction_D (.DIV (r, l, d, true))) ((Op.divu (index d) (index l) (index r)).step s) := by
   cases r; cases l; cases d; exact divu_retires m s view _ _ _
 
 private theorem remu' (m : Machine) (s : CPU) (view : StateAgrees m s) (r l d : regidx) :
-    RetiresToSsz m 4 (.REM (r, l, d, true)) ((Op.remu (index d) (index l) (index r)).step s) := by
+    RetiresToSsz m 4 (.Make_instruction_R (.REM (r, l, d, true))) ((Op.remu (index d) (index l) (index r)).step s) := by
   cases r; cases l; cases d; exact remu_retires m s view _ _ _
 
 private theorem bge' (m : Machine) (s : CPU) (view : StateAgrees m s) (board : ScalarBoard m)
     (off : BitVec 13) (r l : regidx)
     (aligned : Sail.BitVec.access (s.pc + off.signExtend 64) 0 = 0#1) :
-    RetiresToSsz m 4 (.BTYPE (off, r, l, .BGE)) ((Op.bge (index l) (index r) (off.signExtend 64)).step s) := by
+    RetiresToSsz m 4 (.Make_instruction_B (.BTYPE (off, r, l, .BGE))) ((Op.bge (index l) (index r) (off.signExtend 64)).step s) := by
   cases r; cases l; exact RetiresTo.ssz (bge_retires m s view board _ _ off aligned)
 
 private theorem lwu' (m : Machine) (s : CPU) (view : StateAgrees m s) (board : ScalarBoard m)
     (off : BitVec 12) (r d : regidx)
     (place : DataPlacement (.read (s.reg (index r) + off.signExtend 64) .word))
     (allowed : s.mem.canRead (s.reg (index r) + off.signExtend 64) 4 = true) :
-    RetiresToSsz m 4 (.LOAD (off, r, d, true, 4))
+    RetiresToSsz m 4 (.Make_instruction_L (.LOAD (off, r, d, true, 4)))
       ((Op.lwu (index d) (index r) (off.signExtend 64)).step s) := by
   cases r; cases d; exact RetiresTo.ssz (lwu_retires m s view board _ _ off place allowed)
 

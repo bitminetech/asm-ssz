@@ -36,14 +36,16 @@ theorem and_m8 (x : Nat) (hx : x < 2 ^ 64) : x &&& (2 ^ 64 - 8) = x / 8 * 8 := b
       simp [h3, show ¬ (i - 3 < 61) by omega, show i - 3 + 3 = i by omega, this]
   · simp [h3]
 
-/-- `ROUND8` of `x` (`x + 7` below 2^64). -/
-theorem round8 {x : Nat} (hx : x + 7 < 2 ^ 64) : (ofN x + 0x7 &&& 0xfffffffffffffff8) = ofN (roundUp8 x) := by
+/-- `ROUND8` of `x` (the register holds the walk's number modulo 2^64). -/
+theorem round8 (x : Nat) : (ofN x + 0x7 &&& 0xfffffffffffffff8) = ofN (roundUp8 x) := by
   apply BitVec.eq_of_toNat_eq
   have e : ofN x + 0x7 = ofN (x + 7) := (BitVec.ofNat_add _ _).symm
-  rw [e, BitVec.toNat_and, toNat_ofN_small hx, show (0xfffffffffffffff8 : Addr).toNat = 2 ^ 64 - 8 from rfl,
-    and_m8 _ hx]
+  have hy : (x + 7) % 2 ^ 64 < 2 ^ 64 := Nat.mod_lt _ (by decide)
+  rw [e, BitVec.toNat_and, BitVec.toNat_ofNat, show (0xfffffffffffffff8 : Addr).toNat = 2 ^ 64 - 8 from rfl,
+    and_m8 _ hy]
   unfold roundUp8
-  rw [toNat_ofN_small (by omega)]
+  rw [BitVec.toNat_ofNat]
+  omega
 
 /-- The state at loop 52. -/
 def st52 (C : Call) : DState :=
@@ -74,7 +76,7 @@ theorem nextSt {mem : Memory} {st : DState} (F : Frm C mem) (cu : Cur C st mem)
     fun i hi => by
       show C.a.cursor + 8 ≤ (ofN C.a.cursor + ofN 8 + ofN i).toNat ∧ (ofN C.a.cursor + ofN 8 + ofN i).toNat < _
       rw [addr3 (by omega)]; omega
-  refine ⟨F.curStore g (k := 8) (by decide) _, ⟨?_, ?_, fun hw => ?_, cu.fit⟩⟩
+  refine ⟨F.curStore g (k := 8) (by decide) _, ⟨?_, ?_, fun hw => ?_, cu.fit, ?_⟩⟩
   · have hpos : (mem.write64 (cur C + 0x8) (ofN n')).read64 (cur C) = mem.read64 (cur C) := by
       apply Ssz.RISCV64.Bytes.read64_eq
       intro i hi
@@ -92,6 +94,9 @@ theorem nextSt {mem : Memory} {st : DState} (F : Frm C mem) (cu : Cur C st mem)
     show (mem.write64 (cur C + 0x8) (ofN n')).read8 (ofN x) = b.toBitVec
     rw [read8_away mem hq hc]
     exact congrArg UInt8.toBitVec (cu.holds hw x b hx)
+  · intro hw b hs hc hn
+    rw [read8_away mem hq hc]
+    exact cu.keep hw b hs hc hn
 
 omit g in
 theorem stA_writes (C : Call) : (stA C).writes = [] := by
@@ -123,13 +128,9 @@ theorem fixPre (h30 : Is30 C) (hs : (nd C).kind = kindVector ∨ (nd C).kind = k
   have hM : ∀ mem, ME C mem → Frm C mem := fun _ h => h.1
   have scl := Good.scopeLtE g h30
   have hel := Good.elemLtE g hs
-  have mw := Ssz.Proofs.Reference.DecodeBounds2.mul_nowrap (D C.m C.a) (Good.allValidE g) (nd C).element (en C)
-    (Ssz.Proofs.Reference.DecodeEntry2.node_of_lt hel) hes (scope C.m C.a) scl
   have cl : cnt C < 2 ^ 64 := by unfold cnt; have := Nat.div_le_self (scope C.m C.a) (en C).sszSize; omega
   have ms : u64At C.m ((D C.m C.a).nodeAddr (nd C).element + 32) = (en C).memSize := (nodeWords C _).2.2.2
   have msl : (en C).memSize < 2 ^ 64 := by rw [← ms]; exact MerkleRec.u64_lt _ _
-  obtain ⟨mw1, mw2⟩ := mw
-  have mw1' : (en C).memSize * cnt C + 7 < 2 ^ 64 := mw1
   -- the tail from 0x1686, after the `PartRef`
   have T : ∀ R : Regs, (∀ x v, V52 C x = some v → R x = some v) → R 24 = some (ofN (eAddr C)) →
       R 25 = some (ofN (cnt C)) → R 26 = some (ofN (stA C).next) → R 19 = some (cur C) →
@@ -145,7 +146,7 @@ theorem fixPre (h30 : Is30 C) (hs : (nd C).kind = kindVector ∨ (nd C).kind = k
     have S3 := RunC.snoc S2 (RunC.f1 (ssz_encode_value.E.addi (val := ofN ((en C).memSize * cnt C) + 0x7) at_50e
       (by omega) (by decide) (by decide) rfl rfl))
     have S4 := RunC.snoc S3 (RunC.f1 (ssz_encode_value.E.andi (val := ofN (roundUp8 ((en C).memSize * cnt C))) at_510
-      (by omega) (by decide) (by decide) rfl (round8 mw1')))
+      (by omega) (by decide) (by decide) rfl (round8 _)))
     have S5 := RunC.snoc S4 (RunC.f1 (ssz_encode_value.E.add
       (val := ofN ((stA C).next + roundUp8 ((en C).memSize * cnt C))) at_514 (by omega) (by decide) (by decide) rfl
       (by rw [Function.update_of_ne (by decide), Function.update_of_ne (by decide), Function.update_of_ne (by decide),

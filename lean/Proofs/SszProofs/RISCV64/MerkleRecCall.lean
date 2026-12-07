@@ -104,9 +104,12 @@ theorem reg_ne {i j : Nat} (h : i < 32 ∧ j < 32 ∧ i ≠ j) : BitVec.ofNat 5 
   omega
 
 /-- **The call step.** -/
-theorem callStep {spec : Ssz.Contract.Spec Args} {sb : Bytes → Args → Nat} {r : Routine}
+theorem callStepWith {spec : Ssz.Contract.Spec Args} {sb : Bytes → Args → Nat} {r : Routine}
     {argsOf : Args → List Nat} {bc : Nat} {mc : Bytes} {ac : Args}
     (eq : EqualAt spec .riscv64 sb (MachineL.machine r argsOf bc spec.readable spec.writable) mc ac)
+    {extra : Env → Memory → Prop}
+    (proveExtra : ∀ ec, Admissible r (argsOf ac) bc (spec.readable mc ac) (spec.writable mc ac) ec mc →
+      ∀ f run, Machine.Exec bc ec f run → extra ec f.cpu.mem)
     {rC : Routine} {argsC : List Nat} {b : Nat} {R W : Address → Prop} {e : Env} {m : Bytes}
     (adm : Admissible rC argsC b R W e m)
     {s : CPU} {N : Nat} {rel : Addr}
@@ -121,7 +124,8 @@ theorem callStep {spec : Ssz.Contract.Spec Args} {sb : Bytes → Args → Nat} {
     (wr : ∀ p, spec.writable mc ac p → W p) :
     ∃ out A n cs, Seg e.base e.cpu.mem s 0 out 0 A n cs ∧ (∀ x ∈ A, Footprint.Ok b e R W x) ∧
       n ≤ 1 + sb mc ac ∧ (∀ c ∈ cs, c = calleeName e.base (routineBase e.base r) ∨ c ∈ spec.callees) ∧
-      Post spec b e W m F bc mc ac s out := by
+      Post spec b e W m F bc mc ac s out ∧
+      ∃ ec, ec.cpu = (Op.base (.jal 1 rel)).step s ∧ extra ec out.mem := by
   have placed : Placed e.base e.cpu.mem := adm.placed
   have spR := adm.stackRAM
   have spA := adm.spAligned
@@ -210,7 +214,7 @@ theorem callStep {spec : Ssz.Contract.Spec Args} {sb : Bytes → Args → Nat} {
   have cstE : ∀ p, stack bc e' p → CStack e F bc p := by
     exact cst e' he'c
   have imgE : ∀ p, Machine.image e' p ↔ Machine.image e p := by intro p; unfold Machine.image; rw [he'b]
-  refine ⟨out, _, _, _, seg, ?_, ?_, ?_, ?_⟩
+  refine ⟨out, _, _, _, seg, ?_, ?_, ?_, ?_, ?_⟩
   · intro x hx
     rcases List.mem_append.mp hx with hx | hx
     · have ea : (Op.base (.jal 1 rel)).accesses s = [.fetch s.pc 4] := rfl
@@ -264,6 +268,37 @@ theorem callStep {spec : Ssz.Contract.Spec Args} {sb : Bytes → Args → Nat} {
     · intro p hp
       refine kp p (fun hw => (adm.stackApart p (frame_stack (by omega) hp)).2.2 (wr p hw)) ?_
       intro hc; unfold Frame at hp; unfold CStack at hc; omega
+  · have hrun' : runCall e'.base e'.cpu 0 trace.length = some (out, trace) := by
+      rw [he'b, he'c]
+      exact hrun
+    obtain ⟨f, ex, hfinal⟩ := MachineL.exec_of_runCall adm' hrun'
+    have hx := proveExtra e' adm' f _ ex
+    rw [hfinal] at hx
+    exact ⟨e', he'c, hx⟩
+
+/-- Compose a call with its ordinary contract postcondition. -/
+theorem callStep {spec : Ssz.Contract.Spec Args} {sb : Bytes → Args → Nat} {r : Routine}
+    {argsOf : Args → List Nat} {bc : Nat} {mc : Bytes} {ac : Args}
+    (eq : EqualAt spec .riscv64 sb (MachineL.machine r argsOf bc spec.readable spec.writable) mc ac)
+    {rC : Routine} {argsC : List Nat} {b : Nat} {R W : Address → Prop} {e : Env} {m : Bytes}
+    (adm : Admissible rC argsC b R W e m)
+    {s : CPU} {N : Nat} {rel : Addr}
+    (auth : Auth e.cpu.mem s.mem) (pc : s.pc = e.base + ofN N)
+    (listed : localAt N = some (.base (.jal 1 rel))) (hN : N + 4 ≤ imageSpan) (even : N % 2 = 0)
+    (target : ofN N + rel = ofN r.offset)
+    (mem : ∀ p, s.mem.read8 p = mc p) (chg : Chg b e W m s.mem)
+    {F : Nat} (sp : s.reg 2 = e.cpu.reg 2 - ofN F) (hF : bc + F ≤ b) (hF16 : F % 16 = 0)
+    (args : ∀ i (h : i < (argsOf ac).length), s.reg (BitVec.ofNat 5 (10 + i)) = ofN (argsOf ac)[i])
+    (fit : ∀ x ∈ argsOf ac, x < 2 ^ 64) (hlen : (argsOf ac).length ≤ 8)
+    (rd : ∀ p, spec.readable mc ac p → R p ∨ W p ∨ Frame e F p)
+    (wr : ∀ p, spec.writable mc ac p → W p) :
+    ∃ out A n cs, Seg e.base e.cpu.mem s 0 out 0 A n cs ∧ (∀ x ∈ A, Footprint.Ok b e R W x) ∧
+      n ≤ 1 + sb mc ac ∧ (∀ c ∈ cs, c = calleeName e.base (routineBase e.base r) ∨ c ∈ spec.callees) ∧
+      Post spec b e W m F bc mc ac s out := by
+  obtain ⟨out, A, n, cs, seg, hq, hn, hcs, post, _⟩ :=
+    callStepWith (extra := fun _ _ => True) eq (fun _ _ _ _ _ => trivial)
+      adm auth pc listed hN even target mem chg sp hF hF16 args fit hlen rd wr
+  exact ⟨out, A, n, cs, seg, hq, hn, hcs, post⟩
 
 end
 

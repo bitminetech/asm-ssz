@@ -34,7 +34,7 @@ theorem byteVector_pos (n s : Nat) :
       else .ok (2 ^ depthFor ((n + 31) / 32) + s / 32, some (.uint 1)) := by
   by_cases h : n ≤ s
   · simp [Desc.resolveStep, Desc.chunkPosition, Desc.elementType, Desc.positionCount, h, bind,
-      Except.bind, pure, Except.pure, throw]
+      Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw]
   · simp [Desc.resolveStep, Desc.chunkPosition, Desc.elementType, Desc.positionCount, Desc.chunkCount,
       Desc.itemLength, nextPow2, bytesPerChunk, h, bind, Except.bind, pure, Except.pure]
 
@@ -44,7 +44,7 @@ theorem byteList_pos (n s : Nat) :
       else .ok (2 ^ (depthFor ((n + 31) / 32) + 1) + s / 32, some (.uint 1)) := by
   by_cases h : n ≤ s
   · simp [Desc.resolveStep, Desc.chunkPosition, Desc.elementType, Desc.positionCount, h, bind,
-      Except.bind, pure, Except.pure, throw]
+      Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw]
   · have hc : s / 32 < 2 ^ depthFor ((n + 31) / 32) := by
       have := le_pow_depth ((n + 31) / 32); omega
     have hcat := concat_eq 2 (2 ^ depthFor ((n + 31) / 32) + s / 32) (by decide) (by omega)
@@ -59,7 +59,7 @@ theorem bitVector_pos (n s : Nat) :
       else .ok (2 ^ depthFor ((n + 255) / 256) + s / 256, some .bool) := by
   by_cases h : n ≤ s
   · simp [Desc.resolveStep, Desc.chunkPosition, Desc.elementType, Desc.positionCount, h, bind,
-      Except.bind, pure, Except.pure, throw]
+      Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw]
   · simp [Desc.resolveStep, Desc.chunkPosition, Desc.elementType, Desc.positionCount, Desc.chunkCount,
       Desc.itemLength, nextPow2, bytesPerChunk, h, bind, Except.bind, pure, Except.pure]
 
@@ -69,7 +69,7 @@ theorem bitList_pos (n s : Nat) :
       else .ok (2 ^ (depthFor ((n + 255) / 256) + 1) + s / 256, some .bool) := by
   by_cases h : n ≤ s
   · simp [Desc.resolveStep, Desc.chunkPosition, Desc.elementType, Desc.positionCount, h, bind,
-      Except.bind, pure, Except.pure, throw]
+      Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw]
   · have hc : s / 256 < 2 ^ depthFor ((n + 255) / 256) := by
       have := le_pow_depth ((n + 255) / 256); omega
     have hcat := concat_eq 2 (2 ^ depthFor ((n + 255) / 256) + s / 256) (by decide) (by omega)
@@ -90,7 +90,7 @@ theorem vector_pos (e : Desc) (n s : Nat) :
       else .ok (2 ^ depthFor ((n * e.itemLength + 31) / 32) + s * e.itemLength / 32, some e) := by
   by_cases h : n ≤ s
   · simp [Desc.resolveStep, Desc.chunkPosition, Desc.elementType, Desc.positionCount, h, bind,
-      Except.bind, pure, Except.pure, throw]
+      Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw]
   · simp [Desc.resolveStep, Desc.chunkPosition, Desc.elementType, Desc.positionCount, Desc.chunkCount,
       nextPow2, bytesPerChunk, h, bind, Except.bind, pure, Except.pure]
 
@@ -100,7 +100,7 @@ theorem list_pos (e : Desc) (n s : Nat) (hw : 1 ≤ e.itemLength) :
       else .ok (2 ^ (depthFor ((n * e.itemLength + 31) / 32) + 1) + s * e.itemLength / 32, some e) := by
   by_cases h : n ≤ s
   · simp [Desc.resolveStep, Desc.chunkPosition, Desc.elementType, Desc.positionCount, h, bind,
-      Except.bind, pure, Except.pure, throw]
+      Except.bind, pure, Except.pure, throw, throwThe, MonadExceptOf.throw]
   · have hc := chunk_lt s n e.itemLength (by omega) hw
     have hcat := concat_eq 2 (2 ^ depthFor ((n * e.itemLength + 31) / 32) + s * e.itemLength / 32)
       (by decide) (by omega)

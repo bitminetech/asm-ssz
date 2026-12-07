@@ -60,7 +60,7 @@ theorem bl_tail (he : entry m a) (A : Adm e m a) (j288 : J288 stB e m a) (hB : 2
     (hst : decStep (D m a) m (kid m a) (endAddr m a) (nodeIndex m a) (slotRef m a) (scope m a) (st0 m a) =
       decFinish (slotRef m a) (.ok (blSt m a r b stp)))
     (hsw : stp.writes = []) (hbc : writes m a = true → b ≤ stp.next) (nlt : stp.next < 2 ^ 64)
-    (sclt : scope m a < 2 ^ 32) (hpe : pos m a ≤ stp.pos) (hfit : stp.pos + scope m a ≤ endAddr m a)
+    (sclt : scope m a < 2 ^ 64) (hpe : pos m a ≤ stp.pos) (hfit : stp.pos + scope m a ≤ endAddr m a)
     (x22 : u.readReg64 (.gpr 22#5) = BitVec.ofNat 64 r) (x23 : u.readReg64 (.gpr 23#5) = BitVec.ofNat 64 b)
     (x25 : u.readReg64 (.gpr 25#5) = BitVec.ofNat 64 (scope m a))
     (x26 : u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 stp.next)
@@ -149,9 +149,8 @@ theorem bl_tail (he : entry m a) (A : Adm e m a) (j288 : J288 stB e m a) (hB : 2
       intro i hi
       rw [m8, read8_write64_out _ _ _ _ (by unfold Within Ssz.Layout.addr; bv_omega)]
       exact curb i hi
-    · show u64At (fun p => u8.mem.read8 p) (a.cursor + 8) = stp.next + roundUp8 (scope m a)
-      rw [u64At_read64 _ u8.mem (fun _ => rfl), ← ofNat_add, m8, read64_write64_same, BitVec.toNat_ofNat,
-        Nat.mod_eq_of_lt nxt]
+    · show u64At (fun p => u8.mem.read8 p) (a.cursor + 8) = (stp.next + roundUp8 (scope m a)) % 2 ^ 64
+      rw [u64At_read64 _ u8.mem (fun _ => rfl), ← ofNat_add, m8, read64_write64_same, BitVec.toNat_ofNat]
     · intro hw
       rw [hwr]
       apply holds_snoc

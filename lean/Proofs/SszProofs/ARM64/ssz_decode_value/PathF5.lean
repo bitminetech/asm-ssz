@@ -103,7 +103,7 @@ theorem var_tail (hB : ∀ m a, 2 ^ 72 * Cb m a ≤ stB m a) (he : entry m a) (A
     have x21 : u5.readReg64 (.gpr 21#5) = BitVec.ofNat 64 a.cursor := by
       rw [j5.regs, k4 _ (by decide) (by decide) (by decide)]; exact core.x21
     obtain ⟨u6, s6, c6, pc6, m6, g6, _⟩ := step_str (ret := ret e) c5 j5.pc (by decide) i6120
-      (by rw [x21]; exact cur_wr he A c5) (by rw [x21]; exact cur_ws he)
+      (by rw [x21]; exact cur_wr he A c5) (by rw [x21]; exact cur_wsF he)
     rw [x21, j5.regs, f4.regs, r3.other 12#5 (by decide), v12, j5.mem, m4] at m6
     rw [x21] at s6
     obtain ⟨u7, s7, c7, j7⟩ := step_b (ret := ret e) (d := 6200) c6 pc6 (by decide) i6124 (by decide)

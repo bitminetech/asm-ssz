@@ -3,7 +3,7 @@ import SszProofs.ARM64.ssz_serialize_size.Head
 /-!
 `ssz_serialize_size` and `ssz_serialize` from the size check's fall-through (`o0 + 76`) to
 the first BL to `ssz_encode_value` (`o0 + 200`): SETUP_CTX (the `Ctx` at scratch + 96, the
-`sha` ByteList at scratch + 8, `ctx.zero` := the table at text 8336), the slot at SP + 96,
+`sha` ByteList at scratch + 8, `ctx.zero` := the table at text 8400), the slot at SP + 96,
 the cursor word at SP + 128 := 0, and the arguments. Machine level; the memory at the BL is
 `memB`.
 -/
@@ -22,8 +22,8 @@ abbrev cA (s : State) : BitVec 64 := rS s + (0x060#12 : BitVec 12).zeroExtend 64
 abbrev hA (s : State) : BitVec 64 := rS s + (0x008#12 : BitVec 12).zeroExtend 64
 /-- `fields.offset` of the descriptor. -/
 abbrev fOff (s : State) : BitVec 64 := (m0 s).read64 (rT s + 24#64)
-/-- The zero table (text 8336). -/
-abbrev zA (base : BitVec 64) : BitVec 64 := base + BitVec.ofNat 64 8336
+/-- The zero table (text 8400). -/
+abbrev zA (base : BitVec 64) : BitVec 64 := base + BitVec.ofNat 64 8400
 /-- The root node's `ssz_size`. -/
 abbrev szz (s : State) : BitVec 64 := (m0 s).read64 (nodeA s + 24#64)
 /-- The slot's form: 2 when `ssz_size` is 0, else 0. -/
@@ -79,7 +79,7 @@ structure SetOut (o0 : Nat) (base : BitVec 64) (s u : State) : Prop where
   x22 : u.readReg64 (.gpr 22#5) = rX s
   x23 : u.readReg64 (.gpr 23#5) = rS s
 
-theorem adr_eq {o0 : Nat} (h : Off o0) : BitVec.ofNat 64 (o0 + 144) + adO o0 = BitVec.ofNat 64 8336 := by
+theorem adr_eq {o0 : Nat} (h : Off o0) : BitVec.ofNat 64 (o0 + 144) + adO o0 = BitVec.ofNat 64 8400 := by
   rcases h with rfl | rfl <;> rfl
 
 theorem cA_add (S : BitVec 64) (k : Nat) :

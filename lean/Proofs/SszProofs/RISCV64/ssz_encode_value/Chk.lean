@@ -45,20 +45,20 @@ theorem chkOffset {N : Nat} {rS : Reg} {imm : Addr} (hr28 : rS ≠ 28) (hr7 : rS
   have e8 : (N + 8) % 2 = 0 := by omega
   have e12 : (N + 12) % 2 = 0 := by omega
   have S1 := G.ld l0 (by omega) ev (by decide) (C := C) (R := R) (M := fun e m' => Inv C e m' W H)
-    (b := 19) (vb := ofN C.a.cursor) (imm := 0x0) (val := fun _ _ => ofN (out C.m C.a + W.size))
+    (b := 19) (vb := ofN C.a.cursor) (imm := 0x0) (val := fun _ _ => ofN (out C.m C.a + W.size)) (N' := N + 4)
     (fun e m' g => (T e m' g).2.2.2.2) (fun e m' g => by rw [add0]; exact g.curAl)
     (fun e m' g => by rw [add0]; exact g.canRCur)
     (fun e m' g mem I => by rw [add0]; exact I.cur64 g) (fun e m' g => by rw [add0]; exact g.qCurR)
   have S2 := G.sub l1 (by omega) e4 (by decide) (C := C)
     (R := upd R 28 fun _ _ => ofN (out C.m C.a + W.size)) (M := fun e m' => Inv C e m' W H)
     (vx := fun _ _ => ofN (out C.m C.a + W.size)) (vy := fun _ _ => ofN (out C.m C.a))
-    (val := fun _ _ => ofN W.size) (fun _ _ _ => by simp [upd])
+    (val := fun _ _ => ofN W.size) (N' := N + 8) (fun _ _ _ => by simp [upd])
     (fun e m' g => by simp only [upd, Function.update_of_ne hr28]; exact hS e m' g)
     (fun _ _ _ => ofN_sub_add _ _)
   have S3 := G.srli l2 (by omega) e8 (by decide) (C := C)
     (R := upd (upd R 28 fun _ _ => ofN (out C.m C.a + W.size)) 28 fun _ _ => ofN W.size)
     (M := fun e m' => Inv C e m' W H) (dst := 7) (x := 28) (c := 32)
-    (vx := fun _ _ => ofN W.size) (val := fun _ _ => ofN (W.size / 2 ^ 32)) (fun _ _ _ => by simp [upd])
+    (vx := fun _ _ => ofN W.size) (val := fun _ _ => ofN (W.size / 2 ^ 32)) (N' := N + 12) (fun _ _ _ => by simp [upd])
     (fun _ _ _ => ofN_shr32 (by omega))
   have T1 : Tail C (upd (upd (upd R 28 fun _ _ => ofN (out C.m C.a + W.size)) 28 fun _ _ => ofN W.size) 7
       fun _ _ => ofN (W.size / 2 ^ 32)) :=

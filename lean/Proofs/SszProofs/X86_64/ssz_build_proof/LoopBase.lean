@@ -131,7 +131,8 @@ theorem store_scr {M : Mem} (x : Nat) (lo : a.scratch + 160 ≤ x) (hi : x + 8 �
 
 theorem work_part (hb : Big m a) {P : Nat} {u : Cpu} (hu : AfterV e m a P u) :
     ∃ tr v, BPiece e m a u v tr 6 ∧ At31 e m a P (a.scratch + 160) (a.scratch + 256) (descriptorAt m a.type).root
-      (MerkleLinks.topSlot m a.type a.value) 0 [] v := by
+      (MerkleLinks.topSlot m a.type a.value) 0 [] v ∧
+      HoldsLevel (fun p => v.mem.read p) (a.scratch + scrLevel) (topLv m a) := by
   obtain ⟨s256, sfit, s8⟩ := h.scr_big hb
   have r := h.room
   have dsp := h.dsp
@@ -178,7 +179,7 @@ theorem work_part (hb : Big m a) {P : Nat} {u : Cpu} (hu : AfterV e m a P u) :
     have := ssz_value_level.holds_read (u.mem.writeSize .q (nv (a.scratch + 256)) (nv (scratchSize m a.scratch - 256)))
       (a.scratch + 256) 0 (scratchSize m a.scratch - 256) (by simp; omega) (by omega)
       (by rw [add0]; exact load_store _ _ _)
-    simpa using this
+    exact this
   have stt := CallSite.BuildProofCall.initState h.entry hb hold' work'
   have hpass : (runBlock workB u).mem.readSize .q (SP e + 0x38) = nv P := by
     rw [show (0x38 : Val) = BitVec.ofNat 64 56 from rfl, h.frame_word mod 56 (by omega)]; exact hu.pass
@@ -188,7 +189,7 @@ theorem work_part (hb : Big m a) {P : Nat} {u : Cpu} (hu : AfterV e m a P u) :
     (by decide) (by decide), hu.rsp], by rw [g _ (by decide) (by decide) (by decide) (by decide), hu.rbx],
     by rw [g _ (by decide) (by decide) (by decide) (by decide), hu.rbp],
     by rw [g _ (by decide) (by decide) (by decide) (by decide), hu.r15], ?_, by rw [r13, addr], by rw [r14]; rfl,
-    h.inv_frame hb hu.inv mod, hpass, ?_, stt, Nat.zero_le _, fun _ => rfl, fun _ k hk => absurd hk (by simp)⟩⟩
+    h.inv_frame hb hu.inv mod, hpass, ?_, stt, Nat.zero_le _, fun _ => rfl, fun _ k hk => absurd hk (by simp)⟩, hold'⟩
   · rw [g _ (by decide) (by decide) (by decide) (by decide), hu.r12]
   · intro hP
     obtain ⟨_, _, _, ⟨_, b24, bF⟩, _⟩ := h.entry

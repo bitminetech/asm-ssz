@@ -18,13 +18,21 @@ include h
 
 set_option maxHeartbeats 4000000 in
 /-- 392 to 435: the child slot and the arguments of the `contPart` call. -/
-theorem d_setup (rs : RegionOffStack e m a) {u : Cpu} (hc : Core e m a u) (pc : u.rip = pcOf dv e.link 398)
+theorem d_setup_observed (rs : RegionOffStack e m a) {u : Cpu} (hc : Core e m a u) (pc : u.rip = pcOf dv e.link 398)
     (cur : CurAt e m a u (st0 m a)) (rbp : u.regs.get .rbp = nv (scope m a))
     (top : TopCall m a (nodeIndex m a) ⟨next m a, next m a, formNested⟩ (scope m a) (st0 m a)) :
     ∃ tr v, DPiece e m a u v tr 10 ∧
       CallAt e m a v 442 (nodeIndex m a) ⟨next m a, next m a, formNested⟩ (scope m a) (st0 m a) ∧
       v.mem.readSize .q (nv (rE e - 168 + 0x48)) = nv (next m a) ∧
-      v.regs.get .r14 = u.regs.get .r14 ∧ v.regs.get .r15 = u.regs.get .r15 := by
+      v.regs.get .r14 = u.regs.get .r14 ∧ v.regs.get .r15 = u.regs.get .r15 ∧
+      tr.map Prod.snd = [i398, i402, i407, i411, i416, i425, i430, i433, i436, i439] ∧
+      accessList (observe u (tr.map Prod.snd)) =
+        [⟨false, nv a.cursor + 0x8#64, 8⟩,
+         ⟨true, SP e + 0x48#64, 8⟩,
+         ⟨true, SP e + 0x0#64, 8⟩,
+         ⟨true, SP e + 0x8#64, 8⟩,
+         ⟨true, SP e + 0x10#64, 8⟩,
+         ⟨true, SP e + 0x18#64, 8⟩] := by
   have ds := h.dsp
   have he := h.entry
   have cf := h.cursor_fits
@@ -54,7 +62,8 @@ theorem d_setup (rs : RegionOffStack e m a) {u : Cpu} (hc : Core e m a u) (pc : 
   have x1 : s1.regs.get .r8 = nv (next m a) := by
     have : s1.regs.get .r8 = nv (st0 m a).next := by
       rw [st1]; simp only [Regs.get_set_same, r13]
-      rw [h.cur8', u64_read u.mem.read u.mem (fun _ => rfl), cur.next]
+      rw [h.cur8']
+      exact cur.nextWord
     exact this
   have sp1 : s1.regs.get .rsp = SP e := by rw [g1 _ (by decide)]; exact rsp
   -- 396: [SP + 0x48] := r8
@@ -249,18 +258,76 @@ theorem d_setup (rs : RegionOffStack e m a) {u : Cpu} (hc : Core e m a u) (pc : 
   have w48 : v.mem.readSize .q (nv (rE e - 168 + 0x48)) = nv (next m a) := by
     rw [mm10, F6.2.1 0x48 (by omega) (by omega), F5.2.1 0x48 (by omega) (by omega), F4.2.1 0x48 (by omega) (by omega),
       F3.2.1 0x48 (by omega) (by omega), F2.2.2.1]
+  have o1 : accessList (observe u [i398]) = [⟨false, nv a.cursor + 0x8#64, 8⟩] := by
+    change accessOf i398 u ++ [] = _
+    rw [show accessOf i398 u = _ from accessOf_load u 4 .r8 .r13 0x8#64, r13] <;> rfl
+  have o2 : accessList (observe s1 [i402]) = [⟨true, SP e + 0x48#64, 8⟩] := by
+    change accessOf i402 s1 ++ [] = _
+    rw [show accessOf i402 s1 = _ from accessOf_store s1 5 .rsp .r8 0x48#64, sp1] <;> rfl
+  have o3 : accessList (observe s2 [i407]) = [⟨true, SP e + 0x0#64, 8⟩] := by
+    change accessOf i407 s2 ++ [] = _
+    rw [show accessOf i407 s2 = _ from accessOf_store s2 4 .rsp .r8 0x0#64, sp2] <;> rfl
+  have o4 : accessList (observe s3 [i411]) = [⟨true, SP e + 0x8#64, 8⟩] := by
+    change accessOf i411 s3 ++ [] = _
+    rw [show accessOf i411 s3 = _ from accessOf_store s3 5 .rsp .r8 0x8#64, sp3] <;> rfl
+  have o5 : accessList (observe s4 [i416]) = [⟨true, SP e + 0x10#64, 8⟩] := by
+    change accessOf i416 s4 ++ [] = _
+    rw [show accessOf i416 s4 = _ from accessOf_stImm s4 9 .rsp 0x10#64 0x1#64, sp4] <;> rfl
+  have o6 : accessList (observe s5 [i425]) = [⟨true, SP e + 0x18#64, 8⟩] := by
+    change accessOf i425 s5 ++ [] = _
+    rw [show accessOf i425 s5 = _ from accessOf_store s5 5 .rsp .rbp 0x18#64, sp5] <;> rfl
+  have o7 : accessList (observe s6 [i430]) = [] := by
+    change accessOf i430 s6 ++ [] = _
+    rw [show accessOf i430 s6 = _ from accessOf_movReg s6 3 .rsi .r12] <;> rfl
+  have o8 : accessList (observe s7 [i433]) = [] := by
+    change accessOf i433 s7 ++ [] = _
+    rw [show accessOf i433 s7 = _ from accessOf_movReg s7 3 .rdi .rbx] <;> rfl
+  have o9 : accessList (observe s8 [i436]) = [] := by
+    change accessOf i436 s8 ++ [] = _
+    rw [show accessOf i436 s8 = _ from accessOf_movReg s8 3 .rdx .rsp] <;> rfl
+  have o10 : accessList (observe s9 [i439]) = [] := by
+    change accessOf i439 s9 ++ [] = _
+    rw [show accessOf i439 s9 = _ from accessOf_movReg s9 3 .rcx .r13] <;> rfl
+  have prefix2 := p1.append p2
+  have obs2 := piece_access_append p1 p2 o1 o2
+  have obs3 := piece_access_append prefix2 p3 obs2 o3
+  have prefix3 := prefix2.append p3
+  have obs4 := piece_access_append prefix3 p4 obs3 o4
+  have prefix4 := prefix3.append p4
+  have obs5 := piece_access_append prefix4 p5 obs4 o5
+  have prefix5 := prefix4.append p5
+  have obs6 := piece_access_append prefix5 p6 obs5 o6
+  have prefix6 := prefix5.append p6
+  have obs7 := piece_access_append prefix6 p7 obs6 o7
+  have prefix7 := prefix6.append p7
+  have obs8 := piece_access_append prefix7 p8 obs7 o8
+  have prefix8 := prefix7.append p8
+  have obs9 := piece_access_append prefix8 p9 obs8 o9
+  have prefix9 := prefix8.append p9
+  have obs10 := piece_access_append prefix9 p10 obs9 o10
   refine ⟨_, v, P, ⟨core, h.curAt_stack rs cur off, rp10, top, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, w48,
     G _ (by decide) (by decide) (by decide) (by decide) (by decide),
-    G _ (by decide) (by decide) (by decide) (by decide) (by decide)⟩
+    G _ (by decide) (by decide) (by decide) (by decide) (by decide), rfl, obs10⟩
   · rw [g10 _ (by decide), g9 _ (by decide), x8, g7 _ (by decide), g6, G5 _ (by decide)]; exact rbx
   · rw [g10 _ (by decide), g9 _ (by decide), g8 _ (by decide), x7, g6, G5 _ (by decide), r12, node_self he]
   · rw [g10 _ (by decide), x9, g8 _ (by decide), g7 _ (by decide), g6, sp5]
   · rw [x10, g9 _ (by decide), g8 _ (by decide), g7 _ (by decide), g6, G5 _ (by decide)]; exact r13
-  · show v.mem.readSize .q (nv (rE e - 168 + 0x0)) = _; exact w0
+  · have e0 : SP e = nv (rE e - 168 + 0x0) := by rw [Nat.add_zero]; rfl
+    rw [e0]; exact w0
   · rw [show SP e + (8 : Val) = nv (rE e - 168 + 0x8) from h.sp_add 8]; exact w8
   · rw [show SP e + (0x10 : Val) = nv (rE e - 168 + 0x10) from h.sp_add 0x10]; exact w16
   · rw [show SP e + (0x18 : Val) = nv (rE e - 168 + 0x18) from h.sp_add 0x18]; exact w24
-  · exact ⟨hn64, hn64, by decide, hs64⟩
+  · exact ⟨hn64, by show formNested < 2 ^ 64; decide, hs64⟩
+
+theorem d_setup (rs : RegionOffStack e m a) {u : Cpu} (hc : Core e m a u) (pc : u.rip = pcOf dv e.link 398)
+    (cur : CurAt e m a u (st0 m a)) (rbp : u.regs.get .rbp = nv (scope m a))
+    (top : TopCall m a (nodeIndex m a) ⟨next m a, next m a, formNested⟩ (scope m a) (st0 m a)) :
+    ∃ tr v, DPiece e m a u v tr 10 ∧
+      CallAt e m a v 442 (nodeIndex m a) ⟨next m a, next m a, formNested⟩ (scope m a) (st0 m a) ∧
+      v.mem.readSize .q (nv (rE e - 168 + 0x48)) = nv (next m a) ∧
+      v.regs.get .r14 = u.regs.get .r14 ∧ v.regs.get .r15 = u.regs.get .r15 := by
+  obtain ⟨tr, v, P, call, local48, dest, base, _, _⟩ := h.d_setup_observed rs hc pc cur rbp top
+  exact ⟨tr, v, P, call, local48, dest, base⟩
 
 end Setup
 

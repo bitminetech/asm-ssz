@@ -67,7 +67,8 @@ theorem vec_run (hf : (sl m a).form = 0) (hs : (nd m a).sszSize ≠ 0) (hk : (nd
   have hba : Base e m a ua := ⟨fa.2.2.1, fa.2.2.2.1, fa.2.2.2.2.1, fa.2.2.2.2.2.1, fa.2.2.2.2.2.2.1,
     fa.2.2.2.2.2.2.2.1, by rw [fa.2.1]; exact h.memOK_store (h.memOK_store hb.mem 40 (by decide) _) 48 (by decide) _,
     by rw [fa.2.1, hM, h.local_other _ 48 32 (by omega) (by omega) (by omega),
-      h.local_other _ 40 32 (by omega) (by omega) (by omega)]; exact hb.kind, by rw [fa.2.1, hM, h.local_other _ 48 72 (by omega) (by omega) (by omega),
+      h.local_other _ 40 32 (by omega) (by omega) (by omega)]; exact hb.kind,
+      by rw [fa.2.1, hM, h.local_other _ 48 72 (by omega) (by omega) (by omega),
       h.local_other _ 40 72 (by omega) (by omega) (by omega)]; exact hb.saved⟩
   have pj := h.jmp_base hba 160 0x1fa 5 l_160 671 (by decide) (by rw [ev_offset]; decide) fa.1
   have ll : (nd m a).length < 2 ^ 64 := by rw [← h.length_eq]; exact u64_lt _ _

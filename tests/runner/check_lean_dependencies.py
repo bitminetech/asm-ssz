@@ -4,7 +4,8 @@
 Mirrors tests/runner/check_lean_dependencies.py of asm-crypto. It checks:
 - every Lake dependency is a Git package at an exact 40-hex pin and is unmodified;
 - the vendored EthLib SSZ closure in lean/Imports/ethlib matches the SHA-256 of
-  each file in lean/verification-scope.json, at the recorded EthLib commit;
+  each file in lean/verification-scope.json, at the recorded EthLib commit,
+  including the shared modules supplied by asm-crypto;
 - the closure has no symbolic links and no unrecorded file;
 - the closure and asm-crypto's ImportedEthLib name disjoint modules;
 - asm-crypto's submodules (the ARM64 and Sail RISC-V models) are checked out
@@ -59,16 +60,18 @@ def check(root):
                          if files[k] != reference["files_sha256"][k])
         raise ValueError(f"imported EthLib SSZ closure differs from the pin: "
                          f"extra {extra}, missing {missing}, changed {changed}")
-    edited = {edit["file"] for edit in reference["edits"]}
-    if not edited <= set(files):
-        raise ValueError("a recorded compatibility edit names a file outside the closure")
     crypto = root / manifest["packagesDir"] / "asm-crypto" / "lean/Imports/ethlib"
     overlap = modules(directory) & modules(crypto)
     if overlap:
         raise ValueError("modules given by both asm-crypto and asm-ssz: " + ", ".join(sorted(overlap)))
+    base_files = reference["base_closure_sha256"]
+    for name, digest in base_files.items():
+        source = crypto / name
+        if source.is_symlink() or hashlib.sha256(source.read_bytes()).hexdigest() != digest:
+            raise ValueError(f"asm-crypto's {name} differs from the imported EthLib pin")
     report.append({"name": "EthLib", "commit": reference["commit"],
                    "url": reference["repository"], "path": reference["path"],
-                   "files_sha256": files})
+                   "files_sha256": files, "base_closure_sha256": base_files})
     # asm-crypto brings the ARM64 and Sail RISC-V models as Git submodules, which
     # Lake does not fetch: each must be checked out at asm-crypto's gitlink.
     crypto_root = root / manifest["packagesDir"] / "asm-crypto"

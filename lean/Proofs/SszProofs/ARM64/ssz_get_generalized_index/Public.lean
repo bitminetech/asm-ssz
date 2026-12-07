@@ -13,6 +13,7 @@ open Arm64 Ssz.ARM64 Ssz.ARM64.Contract Ssz.ARM64.Bridge Crypto.ARM64.Imported
 open Ssz.Layout Ssz.Reference Ssz.Contract.GetGeneralizedIndex
 
 set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
 set_option linter.constructorNameAsVariable false
 
 section
@@ -51,20 +52,26 @@ theorem public_trace : spec.PublicTrace machine := by
   have adm₂ := adm_of adm₂'
   obtain ⟨t₁, w₁, -⟩ := call he₁ adm₁
   obtain ⟨t₂, w₂, -⟩ := call he₂ adm₂
-  obtain ⟨-, rfl⟩ := exec_unique x₁ w₁
-  obtain ⟨-, rfl⟩ := exec_unique x₂ w₂
+  obtain ⟨rfl, rfl⟩ := exec_unique x₁ w₁
+  obtain ⟨rfl, rfl⟩ := exec_unique x₂ w₂
   have ag : ∀ p, readable m₁ a p → m₁ p = m₂ p := fun p h => agree p h (fun hs => hs)
   have hrd := rdR_agree he₁ ag
   have hcnt : pathCount m₁ a.path = pathCount m₂ a.path := u64_agree he₁ ag (path_rd he₁ 16 (by decide))
   obtain ⟨hb, hs, hk, hpc, hsp, hr⟩ := same
-  have tr : traceOf (ctxOf e₁) a (rdR m₁ a) (pathCount m₁ a.path) =
-      traceOf (ctxOf e₂) a (rdR m₂ a) (pathCount m₂ a.path) := by
-    rw [hrd, hcnt]; exact trace_congr hb hsp a _ _
+  let tr₁ := traceOf (ctxOf e₁) a (rdR m₁ a) (pathCount m₁ a.path)
+  let tr₂ := traceOf (ctxOf e₂) a (rdR m₂ a) (pathCount m₂ a.path)
+  have tr : tr₁ = tr₂ := by
+    dsimp only [tr₁, tr₂]
+    rw [hrd, hcnt]
+    exact trace_congr hb hsp a _ _
   have same' : SamePublic e₁ e₂ := ⟨hb, hs, hk, hpc, hsp, hr⟩
+  have rd := (dataBytes_congr same' false tr₁).trans (congrArg (dataBytes e₂ false) tr)
+  have wr := (dataBytes_congr same' true tr₁).trans (congrArg (dataBytes e₂ true) tr)
+  have cs := (calls_congr same' tr₁).trans (congrArg (calls e₂) tr)
   refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [project_reads, project_reads, dataBytes_congr same', tr]
-  · rw [project_writes, project_writes, dataBytes_congr same', tr]
-  · rw [project_calls, project_calls, calls_congr same', tr]
-  · rw [project_steps, project_steps, tr]
+  · exact (project_reads e₁ f₁ tr₁).trans (rd.trans (project_reads e₂ f₂ tr₂).symm)
+  · exact (project_writes e₁ f₁ tr₁).trans (wr.trans (project_writes e₂ f₂ tr₂).symm)
+  · exact (project_calls e₁ f₁ tr₁).trans (cs.trans (project_calls e₂ f₂ tr₂).symm)
+  · exact (project_steps e₁ f₁ tr₁).trans ((congrArg List.length tr).trans (project_steps e₂ f₂ tr₂).symm)
 
 end Ssz.ARM64.ssz_get_generalized_index

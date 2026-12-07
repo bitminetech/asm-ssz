@@ -91,7 +91,7 @@ theorem logLoop (hl : (lastB C).toNat ≠ 0) :
   | succ k ih =>
     intro i hd hi
     have hid : i < dB C := by omega
-    have hnz : (lastB C).toNat >>> (i + 1) ≠ 0 := shr_ne hl (by omega)
+    have hnz : (lastB C).toNat >>> (i + 1) ≠ 0 := shr_ne hl (by unfold dB at hid; omega)
     have R1 := RunC.f1 (C := C) (ssz_encode_value.E.srli (R := bZ C i) (M := MA C)
       (vx := ofN ((lastB C).toNat >>> i)) (val := ofN ((lastB C).toNat >>> (i + 1))) at_20e (by omega)
       (by decide) (by decide) rfl
@@ -121,7 +121,7 @@ theorem logLoop (hl : (lastB C).toNat ≠ 0) :
       Function.update_of_ne e30, Function.update_of_ne e30, Function.update_of_ne e22]
     exact h
 
-theorem blsBits (h0 : scope C.m C.a ≠ 0) (hS : scope C.m C.a < 2 ^ 32) :
+theorem blsBits (h0 : scope C.m C.a ≠ 0) (hS : scope C.m C.a < 2 ^ 57) :
     RunC C 0x139a (bZE C) (MA C) 0x13a8 (bW8 C) (MA C) 4 := by
   have hsp := span_ge
   have R1 := RunC.f1 (C := C) (ssz_encode_value.E.addi (R := bZE C) (M := MA C) (v := ofN (scope C.m C.a))
@@ -138,10 +138,10 @@ theorem blsBits (h0 : scope C.m C.a ≠ 0) (hS : scope C.m C.a < 2 ^ 32) :
     (fun mem h => by rw [g.lengthEq]; exact g.ndRd h.1 (k := 8) (by decide)))
     (g.roQ (g.argRO (k := 8) (by decide))))
 
-theorem bitsLt (hS : scope C.m C.a < 2 ^ 32) : bitsB C < 2 ^ 40 := by
+theorem bitsLt (hS : scope C.m C.a < 2 ^ 57) : bitsB C < 2 ^ 60 := by
   have := dLt C; unfold bitsB; omega
 
-theorem blsLimit (hS : scope C.m C.a < 2 ^ 32) (hL : (nd C).length < bitsB C) :
+theorem blsLimit (hS : scope C.m C.a < 2 ^ 57) (hL : (nd C).length < bitsB C) :
     RunC C 0x13a8 (bW8 C) (MA C) 0x18fe (viewErr C 17) (Frm C) 3 := by
   have hsp := span_ge
   have hb := bitsLt g hS

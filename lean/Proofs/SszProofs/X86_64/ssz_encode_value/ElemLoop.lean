@@ -28,7 +28,8 @@ theorem elem_exit {ee c A : Nat} {u : Cpu} (L : LoopE e m a u ee c A c) :
         ssz_get_generalized_index.e_sub, df_sub, hb.df]
   have hba : Base e m a ua := ⟨fa.2.2.2.2.2, fa.2.2.2.2.1, by rw [fa.2.2.2.1]; exact hb.rsp,
     by rw [fa.2.2.2.1]; exact hb.rbx, by rw [fa.2.2.2.1]; exact hb.r12, by rw [fa.2.2.2.1]; exact hb.r13,
-    by rw [fa.2.2.1]; exact hb.mem, by rw [fa.2.2.1]; exact hb.kind, by rw [fa.2.2.1]; exact hb.saved⟩
+    by rw [fa.2.2.1]; exact hb.mem, by rw [fa.2.2.1]; exact hb.kind,
+      by rw [fa.2.2.1]; exact hb.saved⟩
   have pj := h.jcc_base hba 733 .e 0xcc 6 l_e733 943 (by decide) (by rw [ev_offset]; decide) fa.1
   rw [fa.2.1, if_pos rfl] at pj
   exact ⟨_, _, qA.append pj, ⟨hba.rip _, rfl, by show Out m a ua.mem _; rw [fa.2.2.1]; exact L.out⟩⟩

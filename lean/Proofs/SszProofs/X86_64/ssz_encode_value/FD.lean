@@ -81,7 +81,8 @@ theorem f1_var {v k : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotRef m a
   have ok1 : MemOK e m a M1 := h.memOK_cursor hb1.mem _
   have hba : Base e m a ua := ⟨fa.2.2.2.1, fa.2.2.2.2, by rw [fa.2.2.1]; exact hb1.rsp,
     by rw [fa.2.2.1]; exact hb1.rbx, by rw [fa.2.2.1]; exact hb1.r12, by rw [fa.2.2.1]; exact hb1.r13,
-    by rw [fa.2.1]; exact ok1, by rw [fa.2.1, hM1, h.local_cursor _ 32 (by decide)]; exact hb1.kind, by rw [fa.2.1, hM1, h.local_cursor _ 72 (by decide)]; exact hb1.saved⟩
+    by rw [fa.2.1]; exact ok1, by rw [fa.2.1, hM1, h.local_cursor _ 32 (by decide)]; exact hb1.kind,
+      by rw [fa.2.1, hM1, h.local_cursor _ 72 (by decide)]; exact hb1.saved⟩
   have pj := h.jmp_base hba 447 0x3d 2 l_447 510 (by decide) (by rw [ev_offset]; decide) fa.1
   set ub := {ua with rip := pcAt e.link 510} with hub
   have I56 : ub.mem.readSize .q (nv (R e - 136 + 56)) = nv k := by
@@ -104,7 +105,8 @@ theorem f1_var {v k : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotRef m a
   have ok2 : MemOK e m a M2 := h.memOK_store ok1 56 (by decide) _
   have hbc : Base e m a uc := ⟨fc.2.2.2.1, fc.2.2.2.2, by rw [fc.2.2.1]; exact hba.rsp,
     by rw [fc.2.2.1]; exact hba.rbx, by rw [fc.2.2.1]; exact hba.r12, by rw [fc.2.2.1]; exact hba.r13,
-    by rw [fc.2.1]; exact ok2, by rw [fc.2.1, hM2, h.local_other _ 56 32 (by omega) (by omega) (by omega), hM1, h.local_cursor _ 32 (by decide)]; exact hb1.kind, by rw [fc.2.1, hM2, h.local_other _ 56 72 (by omega) (by omega) (by omega), hM1, h.local_cursor _ 72 (by decide)]; exact hb1.saved⟩
+    by rw [fc.2.1]; exact ok2, by rw [fc.2.1, hM2, h.local_other _ 56 32 (by omega) (by omega) (by omega), hM1, h.local_cursor _ 32 (by decide)]; exact hb1.kind,
+      by rw [fc.2.1, hM2, h.local_other _ 56 72 (by omega) (by omega) (by omega), hM1, h.local_cursor _ 72 (by decide)]; exact hb1.saved⟩
   have pE := h.jmp_base hbc 515 0xffffffffffffff96 2 l_515 411 (by decide) (by rw [ev_offset]; decide) fc.1
   have lo : ∀ d, d + 8 ≤ 144 → (d + 8 ≤ 56 ∨ 64 ≤ d) →
       u64At uc.mem.read (R e - 136 + d) = u64At u.mem.read (R e - 136 + d) := by

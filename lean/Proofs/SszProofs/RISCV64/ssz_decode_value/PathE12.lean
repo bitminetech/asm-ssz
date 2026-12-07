@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_decode_value.PathE11
 import SszProofs.RISCV64.ssz_decode_value.PathF2
-import SszProofs.RISCV64.ssz_decode_value.SelfCall
+import SszProofs.RISCV64.ssz_decode_value.SelfCall3
 import SszProofs.Reference.DecodeRequests2
 
 /-! Group E, the tools of the loops with calls (52 and 68).
@@ -36,7 +36,8 @@ below 2^64 (the slot words, the scope, and the cursor words of the walk state). 
 def CallFit : Prop :=
   ∀ (m : Bytes) (a : Args) (j : Nat) (t : SlotRef) (sc : Nat) (st' : DState), entry m a →
     TopCall m a j t sc st' →
-      (t.p < 2 ^ 64 ∧ t.b < 2 ^ 64 ∧ t.form < 2 ^ 64 ∧ sc < 2 ^ 64) ∧ (st'.pos < 2 ^ 64 ∧ st'.next < 2 ^ 64)
+      (t.b < 2 ^ 64 ∧ t.form < 2 ^ 64 ∧ sc < 2 ^ 64) ∧ st'.pos < 2 ^ 64 ∧
+        ((writes m a = true ∨ (nodeRec (D m a) j).sszSize = 0) → t.p < 2 ^ 64 ∧ st'.next < 2 ^ 64)
 
 theorem callFit : CallFit := fun m a _ _ _ _ he h => Ssz.Proofs.Reference.DecodeRequests2.top_fit m a he h
 

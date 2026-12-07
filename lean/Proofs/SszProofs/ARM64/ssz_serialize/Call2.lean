@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_serialize.Mid
 
 /-!
-`ssz_serialize`: the second (writing) call of `ssz_encode_value` at 1452 (`call2`). Its call
+`ssz_serialize`: the second (writing) call of `ssz_encode_value` at 5152 (`call2`). Its call
 memory `memW` is the memory after the first call with four new words (`serialized.offset`,
 `serialized.count`, `ctx.write = 1`, `cursor = serialized + 24`); `stack_setup2` gives
 `EncodeTop.StackSetup` for it from `stack_setup` of the first call memory.
@@ -11,7 +11,7 @@ namespace Ssz.ARM64.ssz_serialize
 
 open Arm64 Ssz.ARM64 Crypto.ARM64.Imported Ssz.ARM64.MerkleRec Ssz.ARM64.Contract Ssz.ARM64.Bridge
 open Ssz.Contract Ssz.Layout Ssz.Contract.L2 Ssz.Contract.Serialize Ssz.Proofs.Reference.CallSite
-open Ssz.ARM64.ssz_serialize_size hiding argList machine stepBound equal equal_at run_all ok_path sIn sAdm size_fit
+open Ssz.ARM64.ssz_serialize_size hiding argList machine stepBound equal_of_enc equal_at run_all ok_path sIn sAdm size_fit
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 8000000
@@ -132,7 +132,7 @@ theorem img_byte {p : BitVec 64} (hp : image e p) : mW2 e f.mem n p = mB e p := 
   · intro h; apply hns; rw [stack_iff A]; rw [curN_eq A] at h; unfold Ssz.Layout.Within at h; have := room A; omega
   · exact fun h => hns h.1
 
-theorem ctxZero_w : ctxZero (mW2 e f.mem n) (a.scratch + 96) = e.base.toNat + 8336 := by
+theorem ctxZero_w : ctxZero (mW2 e f.mem n) (a.scratch + 96) = e.base.toNat + 8400 := by
   have L := sIn he
   show u64At _ (a.scratch + 96 + 40) = _
   rw [show a.scratch + 96 + 40 = a.scratch + 136 by omega, scr_word he A big hs kept (k := 136) (by omega) (by omega)]
@@ -168,7 +168,7 @@ theorem ctx_w (hw1 : u64At (mW2 e f.mem n) (a.scratch + 112) = 1) : CtxFor (mW2 
   have hD2 : Ssz.Proofs.Reference.Frame.DescSame (descriptorAt m a.type) (descriptorAt (mW2 e f.mem n) a.type) :=
     Ssz.Proofs.Reference.Frame.descSame_of_agree L.tv.1 (fun p hp => in_w he A big hs kept (n := n) p (Or.inl hp))
   have l : Linked e.base e.sha e.state.mem := A.linked
-  have tb : textBytes = 10416 := rfl
+  have tb : textBytes = 10480 := rfl
   have pl := A.placed.1
   refine ⟨c8, cf, ?_, ?_, ?_, ?_, Or.inr ?_⟩
   · show u64At _ (a.scratch + 96) = _
@@ -192,10 +192,10 @@ theorem ctx_w (hw1 : u64At (mW2 e f.mem n) (a.scratch + 112) = 1) : CtxFor (mW2 
   · rw [ctxZero_w he A big hs kept]
     apply Ssz.ARM64.ssz_hash_tree_root.zero_table l.library (by rw [tb] at pl ⊢; omega)
     intro k hk
-    have hi : image e (e.base + BitVec.ofNat 64 (8336 + k)) := by
+    have hi : image e (e.base + BitVec.ofNat 64 (8400 + k)) := by
       left
       unfold Ssz.Layout.Within
-      rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : 8336 + k < 2 ^ 64)]
+      rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : 8400 + k < 2 ^ 64)]
       rw [Nat.mod_eq_of_lt (by rw [tb] at pl; omega)]; rw [tb]; omega
     rw [img_byte he A big hs kept hi, mB_image L A big hi]
   · show u64At _ (a.scratch + 96 + 16) = 1
@@ -265,17 +265,19 @@ theorem cur_mW (A : SAdm e m a) {M : Arm64.Memory} {n : Nat} (hs : a.serialized 
     toNat_ofNat_lt hs]
 
 /-- The second call of `ssz_encode_value`: the write pass. -/
-theorem call2 (he : entry m a) (A : SAdm e m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
+theorem call2 (hEnc : EncEqual) (he : entry m a) (A : SAdm e m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
     {f t : State} {bytes : ByteArray}
     (hb : Ssz.Reference.encodeValue (descriptorAt m a.type) m (descriptorAt m a.type).root
-      (Ssz.Reference.topSlot (descriptorAt m a.type) a.value) = .ok bytes) (hlt : bytes.size < 2 ^ 32)
+      (Ssz.Reference.topSlot (descriptorAt m a.type) a.value) = .ok bytes)
+    (hwalk : Ssz.Reference.encodeWalk (descriptorAt m a.type) m (descriptorAt m a.type).root
+      (Ssz.Reference.topSlot (descriptorAt m a.type) a.value) = bytes) (hlt : bytes.size ≤ 2 ^ 56)
     (fits : 24 + bytes.size ≤ outSize m a)
     (kept : ∀ p, ¬Ssz.Layout.Within (curN e.state) 8 p → ¬(stack e p ∧ p.toNat < (S0 e.state).toNat) →
       f.mem.read8 p = (memF e.base e.state).read8 p)
     (c : Ctx e.base e.sha (s0 e.state) F18 (Wall e (writable m a)) t)
     (so : SetOut2 e.base e.state t f.mem bytes.size) :
-    ∃ f2 evs, Seg e.base e.sha (ret e) t f2 (mkEvent e.sha (.bl 0xfffffffffffffa54#64) t :: evs) ∧
-      COut e (readable m a) (writable m a) 1452 0xfffffffffffffa54#64 (mW2 e f.mem bytes.size)
+    ∃ f2 evs, Seg e.base e.sha (ret e) t f2 (mkEvent e.sha (.bl 0xfffffffffffffa10#64) t :: evs) ∧
+      COut e (readable m a) (writable m a) 5152 0xfffffffffffffa10#64 (mW2 e f.mem bytes.size)
         (encA m a.type a.scratch e) t f2 evs ∧
       evs.length ≤ encSteps bytes.size ∧
       HoldsBytes (fun p => f2.mem.read8 p) (a.serialized + 24) bytes ∧
@@ -288,27 +290,24 @@ theorem call2 (he : entry m a) (A : SAdm e m a) (big : ¬scratchSize m a.scratch
   have hw1 := w1_mW he A big (M := f.mem) (n := bytes.size)
   have S2 := stack_setup2 he A big hs kept hw1
   have T := EncodeTop.topCall_of L.tv.1 L.tv.2 L.sb.1 big S2
-  obtain ⟨_, _, _, _, _, _, _, ⟨hI1, hI2⟩, _, _⟩ := id he
+  obtain ⟨_, _, _, _, _, _, ⟨hI1, hI2⟩, _, _, _⟩ := id he
   have hwa := EncodeTop.write_apart L.tv.1 L.sb.1 big S2 (o := a.serialized + 24) (len := bytes.size)
     (by omega) (by omega) hI1 (out_scr he) hI2
   have hwr : ctxWrite (mW2 e f.mem bytes.size) (a.scratch + scrCtx) = 1 := hw1
-  obtain ⟨e1, e2, e3, e4⟩ := EncodeTop.encodeTop_call T hb hlt (cur_mW A (by omega)) (by omega) (fun _ => hwa)
+  obtain ⟨e1, e2, e3, e4⟩ := EncodeTop.encodeTop_call T (ok := true) hb hwalk (cur_mW A (by omega)) (by omega) (fun _ => rfl) (fun _ => hwa)
   rw [← hmc] at e1 e2 e3 e4 hwr
-  have hz : ctxZero (fun p => t.mem.read8 p) (a.scratch + scrCtx) = e.base.toNat + 8336 := by
+  have hz : ctxZero (fun p => t.mem.read8 p) (a.scratch + scrCtx) = e.base.toNat + 8400 := by
     rw [hmc]; exact ctxZero_w he A big hs kept
-  have tgt : t.pc + 0xfffffffffffffa54#64 = e.base + BitVec.ofNat 64 0 := by rw [so.pc, BitVec.add_assoc]; rfl
-  obtain ⟨f2, evs, sg, co⟩ := call_enc L A big c so.pc (by decide) i1452 tgt so.sp so.x0 so.x1 so.x2 so.x3 e1 hz e3
+  have tgt : t.pc + 0xfffffffffffffa10#64 = e.base + BitVec.ofNat 64 3632 := by rw [so.pc, BitVec.add_assoc]; rfl
+  obtain ⟨f2, evs, sg, co⟩ := call_enc hEnc L A big c so.pc (by decide) i5152 tgt so.sp so.x0 so.x1 so.x2 so.x3 e1 hz e3
     (fun p hp => by
       rcases e4 p hp with h' | ⟨_, h'⟩
       · exact Or.inl h'
       · exact Or.inr (Or.inl (by unfold Ssz.Layout.Within at h' ⊢; omega)))
-  obtain ⟨st, rs⟩ := co.res
-  obtain ⟨_, hcur, hby⟩ := e2 st _ rs
+  have rs := co.res
+  have hby := ((e2 _ _ rs).1 rfl).2.2
   have hl : EncodeValue.encodedLength (fun p => t.mem.read8 p) (encA m a.type a.scratch e) = bytes.size := by
-    apply len_of_res rs
-    have hoc : EncodeValue.out (fun p => t.mem.read8 p) (encA m a.type a.scratch e) = a.serialized + 24 := by
-      rw [hmc]; exact (cur_mW A (by omega)).2
-    rw [hoc]; exact hcur
+    rw [hmc]; exact len_top T hwalk
   have steps := callee_steps e1 hl co.steps
   have hwt : EncodeValue.writes (fun p => t.mem.read8 p) (encA m a.type a.scratch e) = true := by
     unfold EncodeValue.writes; rw [show (encA m a.type a.scratch e).ctx = a.scratch + scrCtx from rfl, hwr]; rfl

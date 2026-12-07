@@ -20,12 +20,11 @@ local notation "ofN" => BitVec.ofNat 64
 set_option maxRecDepth 100000
 set_option maxHeartbeats 1000000
 
-/-- The encoding length of the caller's value (0 when the reference refuses). -/
+/-- The length of the walk's bytes of the caller's value (the encoding length when the
+reference accepts). -/
 def lenTop (m : Bytes) (a : Args) : Nat :=
-  match Ssz.Reference.encodeValue (descriptorAt m a.type) m (descriptorAt m a.type).root
-      (Ssz.Reference.topSlot (descriptorAt m a.type) a.value) with
-  | .ok b => b.size
-  | .error _ => 0
+  (Ssz.Reference.encodeWalk (descriptorAt m a.type) m (descriptorAt m a.type).root
+    (Ssz.Reference.topSlot (descriptorAt m a.type) a.value)).size
 
 /-- The nesting levels of the root type. -/
 def lvTop (m : Bytes) (a : Args) : Nat :=
@@ -62,10 +61,10 @@ theorem big_of (hp : P.nScr ≤ P.scr) : ¬scratchSize m a.scratch < (rootNode m
   rw [this]; unfold scratchSize; have := V.2.2.2.2.1; have := V.2.2.2.2.2.1; unfold scr at *; omega
 
 /-- The first call's footprint. -/
-theorem foot1 (hp : P.nScr ≤ P.scr) : ∃ bytes, CalleeFacts m a P (mcOf base e a P) bytes ∧
+theorem foot1 (hp : P.nScr ≤ P.scr) : ∃ bytes ok, CalleeFacts m a P (mcOf base e a P) bytes ok ∧
     CalleeFoot base m a P (mcOf base e a P) := by
-  obtain ⟨bytes, CF⟩ := callee g W hp
-  refine ⟨bytes, CF, CF.entry, fun p hp => ?_, fun p hp => Or.inl (CF.writes p hp)⟩
+  obtain ⟨bytes, ok, CF⟩ := callee g W hp
+  refine ⟨bytes, ok, CF, CF.entry, fun p hp => ?_, fun p hp => Or.inl (CF.writes p hp)⟩
   rcases CF.reads p hp with h | h | h | h | h | h
   · exact Or.inl h
   · exact Or.inr (Or.inl h)
@@ -160,17 +159,20 @@ theorem setup2 : StackSetup m (mc2 c0 a P len) a.type a.value a.scratch a.serial
 /-- The second call's footprint and result. -/
 theorem foot2 {bytes : ByteArray}
     (hb : Ssz.Reference.encodeValue (descriptorAt m a.type) m (descriptorAt m a.type).root
-      (Ssz.Reference.topSlot (descriptorAt m a.type) a.value) = .ok bytes) (hlt : bytes.size < 2 ^ 32)
+      (Ssz.Reference.topSlot (descriptorAt m a.type) a.value) = .ok bytes)
+    (hwalk : Ssz.Reference.encodeWalk (descriptorAt m a.type) m (descriptorAt m a.type).root
+      (Ssz.Reference.topSlot (descriptorAt m a.type) a.value) = bytes)
     (fits : 24 + bytes.size ≤ outSize m a) :
     CalleeFoot base m a P (mc2 c0 a P len) ∧
       (∀ p, Ssz.Contract.EncodeValue.writable (mc2 c0 a P len) (calleeA m a P) p →
         Within (slN P + 32) 8 p ∨ Within (a.serialized + 24) bytes.size p) ∧
+      Ssz.Contract.EncodeValue.encodedLength (mc2 c0 a P len) (calleeA m a P) = bytes.size ∧
       ∀ st m'', Ssz.Contract.EncodeValue.result (mc2 c0 a P len) (calleeA m a P) st m'' →
         st = Status.OK ∧ HoldsU64 m'' (slN P + 32) (a.serialized + 24 + bytes.size) ∧
           HoldsBytes m'' (a.serialized + 24) bytes := by
   have hv := g.ent.1.1
   have F := facts g.ent g.adm
-  obtain ⟨-, -, -, -, -, -, hSS, hSI, -⟩ := g.ent
+  obtain ⟨-, -, -, -, -, hSS, hSI, -⟩ := g.ent
   have S2 := setup2 g W hp K1 h24 (len := len)
   have big := big_of g W hp
   have T := topCall_of hv g.ent.1.2 F.sA big S2
@@ -178,11 +180,12 @@ theorem foot2 {bytes : ByteArray}
     hSI.1 hSS hSI.2
   have hc : HoldsU64 (mc2 c0 a P len) (slN P + 32) (a.serialized + 24) :=
     ⟨by have := F.oF; omega, w2_cur g W hp K1 h24⟩
-  obtain ⟨e1, e2, e3, e4⟩ := encodeTop_call T hb hlt hc (by have := F.oF; omega) (fun _ => hwa)
+  obtain ⟨e1, e2, e3, e4⟩ := encodeTop_call T (ok := true) hb hwalk hc (by have := F.oF; omega) (fun _ => rfl)
+    (fun _ => hwa)
   have hz : ctxZero (mc2 c0 a P len) (a.scratch + scrCtx) = (zv base).toNat := by
     have sc := mc2_scr g W hp K1 h24 (len := len) (j := 136) (by omega) (by omega)
     unfold ctxZero scrCtx; rw [show a.scratch + 96 + 40 = a.scratch + 136 by omega, sc]; exact w_zero W
-  refine ⟨⟨e1, fun p hp => ?_, fun p hp => ?_⟩, fun p hp => ?_, fun st m'' h => ?_⟩
+  refine ⟨⟨e1, fun p hp => ?_, fun p hp => ?_⟩, fun p hp => ?_, encLen_top T hwalk, fun st m'' h => ?_⟩
   · rcases e3 p hp with h | h | h | h | h | h
     · exact Or.inl h
     · exact Or.inr (Or.inl h)
@@ -196,7 +199,7 @@ theorem foot2 {bytes : ByteArray}
   · rcases e4 p hp with h | ⟨-, h⟩
     · exact Or.inl h
     · exact Or.inr h
-  · obtain ⟨r1, r2, r3⟩ := e2 st m'' h
+  · obtain ⟨r1, r2, r3⟩ := (e2 st m'' h).1 rfl
     exact ⟨r1, r2, r3 (w2_write g W hp K1 h24)⟩
 
 end

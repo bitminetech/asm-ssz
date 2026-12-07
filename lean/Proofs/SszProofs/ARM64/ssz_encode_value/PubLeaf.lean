@@ -29,15 +29,15 @@ def leafTr (base sp : BitVec 64) (a : Args) (src O : BitVec 64) (n : Nat) (wr : 
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
-theorem leaf_x (he : entry m a) (A : Adm e m a) (hf : (slotRef m a).form = formPlace)
+theorem leaf_x (he : EntryK m a) (A : Adm e m a) (hf : (slotRef m a).form = formPlace)
     (hs : (nd m a).sszSize ≠ 0) (hc : (nd m a).kind ≠ kindContainer) (hv : (nd m a).kind ≠ kindVector) :
     ∃ u, DoneW e m a u (leafTr e.base (T0 e).sp a (BitVec.ofNat 64 (slotRef m a).p) (Oc m a) (nd m a).sszSize
       (wrc m a)) := by
-  obtain ⟨u0, h0, pc0, mem0, x22, _, x9, x24⟩ := pro_at he A
-  obtain ⟨n_lt_k, n_lt_s, _, _⟩ := nd_lt he
-  obtain ⟨ok24, v24, f24⟩ := nfld he A 24 (by omega)
+  obtain ⟨u0, h0, pc0, mem0, x22, _, x9, x24⟩ := pro_at he.entry A
+  obtain ⟨n_lt_k, n_lt_s, _, _⟩ := nd_lt he.entry
+  obtain ⟨ok24, v24, f24⟩ := nfld he.entry A 24 (by omega)
   have v24' : (T0 e).mem.read64 (BitVec.ofNat 64 a.node + 24#64) = BitVec.ofNat 64 (nd m a).sszSize := by
-    rw [v24]; show _ = BitVec.ofNat 64 (nodeRec (D m a) (nodeIndex m a)).sszSize; rw [(node_of he).2.2]; rfl
+    rw [v24]; show _ = BitVec.ofNat 64 (nodeRec (D m a) (nodeIndex m a)).sszSize; rw [(node_of he.entry).2.2]; rfl
   have hz : (T0 e).mem.read64 (BitVec.ofNat 64 a.node + 24#64) ≠ 0#64 := by
     rw [v24']; exact lt64 _ n_lt_s 0 hs (by decide)
   obtain ⟨u1, s1, c1, mem1, x10, r1, pc1⟩ := place_sized (ret := ret e) h0.ctx pc0 rfl
@@ -51,17 +51,17 @@ theorem leaf_x (he : entry m a) (A : Adm e m a) (hf : (slotRef m a).form = formP
   have m2 : u2.mem = M1 e m a := by rw [t2.mem, mem1, mem0]
   have r2 : ∀ j : BitVec 5, j ≠ 10#5 → u2.readReg64 (.gpr j) = u0.readReg64 (.gpr j) := fun j hj => by
     rw [t2.regs, r1 _ hj]
-  have cs := curS he A
+  have cs := curS he.entry A
   have cur := cs.cur c2
-  obtain ⟨ps, fs⟩ := place_span he hf hs
-  have hmem := leaf_mem (D m a) he.1.1.2.2.2.2.2.2.2.2.1 _ _ (node_some he) hs hc hv
+  obtain ⟨ps, fs⟩ := place_span he.entry hf hs
+  have hmem := leaf_mem (D m a) he.1.1.1.2.2.2.2.2.2.2.2.1 _ _ (node_some he.entry) hs hc hv
   rw [hmem] at ps fs
   have hk : (nd m a).sszSize ≤ encodedLength m a := by rw [len_eq he, wb_leaf hf hs hc hv, Ssz.Layout.bytesAt_size]
-  have so := srcOk he A (x := (slotRef m a).p) (k := (nd m a).sszSize) (by omega) fs hk
+  have so := srcOk he.entry A (x := (slotRef m a).p) (k := (nd m a).sszSize) (by omega) fs hk
   have x22' : u2.readReg64 (.gpr 22#5) = BitVec.ofNat 64 (slotRef m a).p := by rw [r2 _ (by decide), x22]
   have x10' : u2.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (nd m a).sszSize := by rw [t2.regs, x10, v24']
-  have hO : u2.mem.read64 (Kc a + 0#64) = Oc m a := by rw [m2]; exact out_T0 he A
-  have hwr : u2.mem.read64 (Xc a + 16#64) = wrc m a := by rw [m2]; exact wr_T0 he A
+  have hO : u2.mem.read64 (Kc a + 0#64) = Oc m a := by rw [m2]; exact out_M1 he.entry A
+  have hwr : u2.mem.read64 (Xc a + 16#64) = wrc m a := by rw [m2]; exact wr_M1 he.entry A
   obtain ⟨rK, wK, WK, rX, XK⟩ := cur
   have nt : (BitVec.ofNat 64 (nd m a).sszSize).toNat = (nd m a).sszSize := toNat_ofNat_lt n_lt_s
   obtain ⟨u3, s3, c3, pc3, _, _, _, _⟩ := bytes_out (ret := ret e) c2 pc2 rfl rfl rfl rfl rfl rfl
@@ -77,7 +77,7 @@ theorem leaf_two {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} (P : Run2 e₁
     (hf : (slotRef m₁ a).form = formPlace) (hs : (nd m₁ a).sszSize ≠ 0) (hc : (nd m₁ a).kind ≠ kindContainer)
     (hv : (nd m₁ a).kind ≠ kindVector) : DoneW2 e₁ e₂ m₁ m₂ a := by
   obtain ⟨u₁, d₁⟩ := leaf_x P.he₁ P.A₁ hf hs hc hv
-  obtain ⟨u₂, d₂⟩ := leaf_x P.he₂ P.A₂ (by rw [P.slot]; exact hf) (by rw [P.nd]; exact hs) (by rw [P.nd]; exact hc)
+  obtain ⟨u₂, d₂⟩ := leaf_x P.k₂ P.A₂ (by rw [P.slot]; exact hf) (by rw [P.nd]; exact hs) (by rw [P.nd]; exact hc)
     (by rw [P.nd]; exact hv)
   rw [P.slot, P.nd, P.oc, P.wrc, P.hb, P.hT] at d₂
   exact ⟨u₁, u₂, _, d₁, d₂⟩

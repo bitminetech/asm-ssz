@@ -25,4 +25,3 @@ theorem publicTrace : Ssz.Contract.LevelLeaf.spec.PublicTrace
     (MerkleRec.Leaf.machine (Ssz.Contract.L0.recursiveStack .riscv64)) :=
   MerkleRec.publicTrace_leaf_of MerkleRec.root_pub MerkleRec.sub_pub MerkleRec.leaf_pub
 end Ssz.RISCV64.ssz_level_leaf
-

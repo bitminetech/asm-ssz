@@ -1,4 +1,5 @@
 import SszProofs.X86_64.ssz_decode_value.PathD6
+import SszProofs.Reference.DecodeRequests2
 
 /-! **Group (d)** on x86-64: label 30 (offsets 381 to 485), the container part with its self
 call. `path_dv : PathDV stepBound` (PathsP.lean): from `Setup`, `RegionOffStack`, the

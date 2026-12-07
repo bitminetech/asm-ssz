@@ -111,7 +111,7 @@ theorem d_write (bl : BaseLe) (he : entry m a) (A : Adm e m a) (hw : writes m a 
   · show u64At (fun q => u4.mem.read8 q) a.cursor = st1.pos
     rw [← cur.pos]
     exact Ssz.ARM64.Contract.u64At_congr fun i hi => cb i (by omega)
-  · show u64At (fun q => u4.mem.read8 q) (a.cursor + 8) = st1.next
+  · show u64At (fun q => u4.mem.read8 q) (a.cursor + 8) = st1.next % 2 ^ 64
     rw [← cur.next]
     apply Ssz.ARM64.Contract.u64At_congr
     intro i hi

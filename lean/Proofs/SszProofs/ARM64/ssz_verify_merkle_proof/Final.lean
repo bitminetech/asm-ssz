@@ -272,4 +272,3 @@ theorem final_run {t : State} (E : MEntry base sha s) (inv : LoopInv base sha s 
     exact (memF ▸ k18.same p h1 h2)
   · rw [memF, j18.mem, r17.mem, mem16, x23, read64_write64_same]
     exact v15
-

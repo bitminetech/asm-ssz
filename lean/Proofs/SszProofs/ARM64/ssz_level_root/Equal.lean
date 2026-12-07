@@ -75,14 +75,14 @@ theorem root_finish (he : LevelRoot.entry m a) {fn : State} {L : List Event}
   subst h1 h2 hrun
   refine ⟨?_, rt⟩
   exact
-    { result := by rw [rootSpec_result, project_status, hst]; exact res
-      writes := fun p hp => by rw [rootSpec_writable]; rw [project_writes] at hp; exact G.wr p hp
-      reads := fun p hp => by rw [rootSpec_readable, rootSpec_writable]; rw [project_reads] at hp; exact G.rd p hp
-      unchanged := fun p hw hs => by rw [rootSpec_writable] at hw; rw [project_after]; exact kept p hw hs
-      rollback := fun h => absurd (by rw [project_status, hst]; rfl) h
-      calls := fun c hc => by rw [rootSpec_callees]; rw [project_calls] at hc; exact G.cl c hc
-      stack := by rw [rootSpec_stack, project_stack]; exact stackUse_le G.st
-      steps := by rw [project_steps]; exact len }
+    { result := by erw [rootSpec_result, project_status, hst]; exact res
+      writes := fun p hp => by rw [rootSpec_writable]; erw [project_writes] at hp; exact G.wr p hp
+      reads := fun p hp => by rw [rootSpec_readable, rootSpec_writable]; erw [project_reads] at hp; exact G.rd p hp
+      unchanged := fun p hw hs => by rw [rootSpec_writable] at hw; erw [project_after]; exact kept p hw hs
+      rollback := fun h => absurd (by erw [project_status, hst]; rfl) h
+      calls := fun c hc => by rw [rootSpec_callees]; erw [project_calls] at hc; exact G.cl c hc
+      stack := by erw [rootSpec_stack, project_stack]; exact stackUse_le G.st
+      steps := by erw [project_steps]; exact len }
 
 theorem root_step (he : LevelRoot.entry m a) (adm : rootM.admissible e m a) (ih : IHSub m a) :
     EqualAt rootSpec stRoot rootM e m a := by

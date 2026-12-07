@@ -73,7 +73,7 @@ theorem pe_next_val {u : State} {st : DState} (cur : CurAt m a u st) :
   rw [cur.next] at h
   rw [show (8#64 : BitVec 64) = BitVec.ofNat 64 8 from rfl, ofNat_add]
   apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_ofNat, h, Nat.mod_eq_of_lt (BitVec.isLt _)]
+  rw [BitVec.toNat_ofNat, h]
 
 /-- The load of `cursor.next`. -/
 theorem pe_curN (he : entry m a) (A : Adm e m a) {u : State} {evs : List Event} {o : Nat} {rd : BitVec 5}
@@ -118,7 +118,7 @@ theorem pe_cur_store (he : entry m a) (A : Adm e m a) {u v : State} {st : DState
   refine ⟨?_, ?_, fun hw => ?_⟩
   · show u64At _ a.cursor = st.pos
     rw [← cur.pos]; exact Ssz.ARM64.Contract.u64At_congr fun i hi => cb i (by omega)
-  · show u64At _ (a.cursor + 8) = st.next
+  · show u64At _ (a.cursor + 8) = st.next % 2 ^ 64
     rw [← cur.next]; exact Ssz.ARM64.Contract.u64At_congr fun i hi => by rw [Nat.add_assoc]; exact cb (8 + i) (by omega)
   · apply pe_holds_snoc
     · intro j hj; exact hbytes hw j (by omega)
@@ -154,7 +154,7 @@ theorem pe55 (pb : PartBase) (hB : ∀ m a, 2 ^ 72 ≤ stB m a) (he : entry m a)
     intro hw q y hl
     obtain ⟨w, hw', h1, h2⟩ := Ssz.Proofs.Reference.DecodeRequests.lastStore_mem stp.writes q y hl
     exact (pe_stores he hw hwv (hsub w (List.mem_append_left _ hw'))).1 q h1 h2
-  have nlt : stp.next < 2 ^ 64 := by rw [← pe.cur.next]; exact u64_lt _ _
+  have nlt : stp.next < 2 ^ 64 := part_next_lt he pe.part
   -- 6684: X28 = next
   obtain ⟨u1, s1, c1, r1, g1⟩ := pe_curN he A core pe.cur pc (by decide) i6684 rfl (by decide)
   have core1 := core.reg s1 c1 g1 r1

@@ -1,5 +1,6 @@
 import SszProofs.ARM64.ssz_decode_value.SelfCall3
 import SszProofs.ARM64.ssz_decode_value.PathG
+import SszProofs.ARM64.ssz_decode_value.PathB2
 
 /-!
 Group (d), label 30 (5572 to 5652): a part. Not a container: to label 31 (`J31`). A
@@ -7,9 +8,9 @@ container (a variable-size container in place): the self call as a nested value 
 `cursor.next` (`DE_CHILD` 5584 to 5620), a refusal to 280, else `WRITE_PARTREF` (the
 `PartRef` `(next − b, 1)` at `r` in write mode) and label 288 (`J288`).
 
-- `BaseLe`: finding D1 (contract), carried as a hypothesis: for a variable-size value in
-  place in write mode the entry does not bound `slot.b ≤ cursor.next`; the assembly stores
-  `next − b` modulo 2^64, the reference `next − b` cut at 0.
+- `BaseLe` (defined in PathB2; proved by `baseLeI`, IntFacts): `slot.b ≤ cursor.next` for a
+  variable-size value in place in write mode; the assembly stores `next − b` modulo 2^64, the
+  reference `next − b` cut at 0.
 - `ctx_word`, `pr_region`, `wr_good`, `pr_stores`, `part_cont`: tools.
 - `path_d_of`: `PathD stB` from `ErrNZ`, `CallStores` and `BaseLe`.
 -/
@@ -27,12 +28,6 @@ open Ssz.Proofs.Reference.CallSite.DecodeRel (PartAt DecCall)
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
-
-/-- Finding D1, carried as a hypothesis: `slot.b ≤ cursor.next` for a variable-size value in
-place in write mode. -/
-def BaseLe : Prop :=
-  ∀ (m : Bytes) (a : Args), entry m a → writes m a = true → (slotRef m a).form = Ssz.Layout.formPlace →
-    (nd m a).sszSize = 0 → (slotRef m a).b ≤ next m a
 
 theorem part_cont (D : Ssz.Layout.Descriptor) (m : Bytes) (c : DecChild) (i : Nat) (n : Ssz.Layout.TypeNode)
     (r b sc en : Nat) (st : DState) (hk : n.kind = Ssz.Layout.kindContainer) :

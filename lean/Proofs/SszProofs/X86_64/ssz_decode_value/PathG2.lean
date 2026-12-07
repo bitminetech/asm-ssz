@@ -81,7 +81,7 @@ theorem out_288 {u t : Cpu} {st : DState} (cur : CurAt e m a u st) (hw : writes 
       exact cur.pos
     · show u64At t.mem.read (a.cursor + 8) = st.next
       rw [u64At_congr' (M' := u.mem.read) (a.cursor + 8) (fun j hj => hout _ (curOut _ (curByte 8 j (by omega))))]
-      exact cur.next
+      exact cur.next_eq hn
     · intro _
       show HoldsStores t.mem.read (st.writes ++ [(p, u64Bytes (st.next - p))])
       rw [hm]

@@ -214,4 +214,3 @@ theorem rdL_agreeT {e₁ e₂ : Env} {m₁ m₂ : Bytes} {N₁ N₂ : Nat} (h₁
     exact ag p (Or.inr (Or.inr (Or.inr spn)))
 
 end Ssz.X86_64.ssz_subtree_root
-

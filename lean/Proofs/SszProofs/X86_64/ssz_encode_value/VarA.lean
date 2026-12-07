@@ -13,7 +13,7 @@ theorem patch_in (W : ByteArray) (at_ v k : Nat) (h : at_ + 4 ≤ W.size) (hk : 
   unfold patchOffset
   have s1 : (W.extract 0 at_).size = at_ := by simp; omega
   have s2 : (u32Bytes v).size = 4 := Ssz.Proofs.Reference.CallSite.EncodeChild.u32Bytes_size v
-  rw [ByteArray.getElem_append_left (by simp only [ByteArray.size_append, s1, s2]; omega),
+  erw [ByteArray.getElem_append_left (by simp only [ByteArray.size_append, s1, s2]; omega),
     ByteArray.getElem_append_right (by rw [s1]; omega)]
   simp only [s1, Nat.add_sub_cancel_left]
   simp [u32Bytes, ByteArray.getElem_eq_getElem_data]
@@ -25,11 +25,10 @@ theorem patch_out (W : ByteArray) (at_ v i : Nat) (h : at_ + 4 ≤ W.size) (hi :
   have s1 : (W.extract 0 at_).size = at_ := by simp; omega
   have s2 : (u32Bytes v).size = 4 := Ssz.Proofs.Reference.CallSite.EncodeChild.u32Bytes_size v
   by_cases hlt : i < at_
-  · rw [ByteArray.getElem_append_left (by simp only [ByteArray.size_append, s1, s2]; omega),
+  · erw [ByteArray.getElem_append_left (by simp only [ByteArray.size_append, s1, s2]; omega),
       ByteArray.getElem_append_left (by rw [s1]; omega)]
     simp [ByteArray.getElem_eq_getElem_data, Array.getElem_extract]
-    rfl
-  · rw [ByteArray.getElem_append_right (by simp only [ByteArray.size_append, s1, s2]; omega)]
+  · erw [ByteArray.getElem_append_right (by simp only [ByteArray.size_append, s1, s2]; omega)]
     simp only [ByteArray.size_append, s1, s2]
     simp [ByteArray.getElem_eq_getElem_data, Array.getElem_extract]
     congr 1; omega

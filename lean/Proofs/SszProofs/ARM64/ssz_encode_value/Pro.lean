@@ -53,31 +53,31 @@ theorem x2_T0 (A : Adm e m a) : (T0 e).readReg64 (.gpr 2#5) = BitVec.ofNat 64 a.
 theorem x3_T0 (A : Adm e m a) : (T0 e).readReg64 (.gpr 3#5) = BitVec.ofNat 64 a.cursor := by
   rw [(enter_regs e.state 144).2.2.2.2.1 _ (by decide)]; exact A.argRegs 3 (by simp [argList])
 
-theorem slot_fits (he : EntryK m a) : a.slot + 32 ≤ 2 ^ 64 := he.1.2.2.2.1
+theorem slot_fits (he : entry m a) : a.slot + 32 ≤ 2 ^ 64 := he.2.2.2.1
 
 theorem slot_rdv {c : Nat} (hc : c + 8 ≤ 32) : ∀ q, Ssz.Layout.Within (a.slot + c) 8 q → RdV m a q := fun q hq =>
   Or.inr (Or.inl (by unfold Ssz.Layout.Within at hq ⊢; omega))
 
 /-- The node of the call. -/
-theorem node_of (he : EntryK m a) :
+theorem node_of (he : entry m a) :
     nodeIndex m a < (D m a).nodesCount ∧ a.node = (D m a).nodeAddr (nodeIndex m a) ∧
       nodeRec (D m a) (nodeIndex m a) = Ssz.Layout.nodeAt m a.node := by
-  obtain ⟨j, hj, hn⟩ := he.1.2.1
+  obtain ⟨j, hj, hn⟩ := he.2.1
   have hi : nodeIndex m a = j := by
     unfold nodeIndex; rw [hn]; exact Ssz.Proofs.Reference.MerkleLevels.nodeIndex_nodeAddr _ j
   rw [hi]
   exact ⟨hj, hn, by rw [hn]; rfl⟩
 
 /-- Bytes of node record `j` at offset `c`. -/
-theorem node_bytes (he : EntryK m a) (j : Nat) (hj : j < (D m a).nodesCount) (c : Nat) (hc : c + 8 ≤ 72) :
+theorem node_bytes (he : entry m a) (j : Nat) (hj : j < (D m a).nodesCount) (c : Nat) (hc : c + 8 ≤ 72) :
     (D m a).nodeAddr j + c + 8 ≤ 2 ^ 64 ∧ ∀ p, Ssz.Layout.Within ((D m a).nodeAddr j + c) 8 p → RdV m a p := by
-  have := Ssz.ARM64.ssz_value_level.node_rec he.1.1.1 j hj
-  have hf : a.desc + (D m a).size ≤ 2 ^ 64 := he.1.1.1.2.1
+  have := Ssz.ARM64.ssz_value_level.node_rec he.1.1 j hj
+  have hf : a.desc + (D m a).size ≤ 2 ^ 64 := he.1.1.2.1
   rw [show D m a = Ssz.Layout.descriptorAt m a.desc from rfl] at *
   refine ⟨by omega, fun p hp => Or.inl (Or.inl ?_)⟩
   unfold Ssz.Layout.descriptorBytes Ssz.Layout.Within at *; exact ⟨by omega, by omega⟩
 
-theorem node_rdv (he : EntryK m a) (c : Nat) (hc : c + 8 ≤ 72) :
+theorem node_rdv (he : entry m a) (c : Nat) (hc : c + 8 ≤ 72) :
     a.node + c + 8 ≤ 2 ^ 64 ∧ ∀ p, Ssz.Layout.Within (a.node + c) 8 p → RdV m a p := by
   obtain ⟨hi, hn, _⟩ := node_of he
   have := node_bytes he _ hi c hc
@@ -86,7 +86,7 @@ theorem node_rdv (he : EntryK m a) (c : Nat) (hc : c + 8 ≤ 72) :
 theorem ofNat_add (x c : Nat) : BitVec.ofNat 64 x + BitVec.ofNat 64 c = BitVec.ofNat 64 (x + c) :=
   (BitVec.ofNat_add x c).symm
 
-theorem low0' (he : EntryK m a) (A : Adm e m a) : (e.state.sp - (T0 e).sp).toNat ≤ levelStack m a := by
+theorem low0' (he : entry m a) (A : Adm e m a) : (e.state.sp - (T0 e).sp).toNat ≤ levelStack m a := by
   rw [sp_T0]; exact low0 A he
 
 end

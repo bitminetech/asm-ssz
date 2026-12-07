@@ -84,11 +84,13 @@ theorem rw_perm {p : BitVec 64} (h : perms p = some Perm.rw) :
     Perm.rw, Perm.rwx]
 
 theorem not_lib {p : BitVec 64} (h : (0x200000 : Nat) ≤ p.toNat) : inLib p = false := by
-  simp only [inLib, decide_eq_false_iff_not, base]
+  apply decide_eq_false_iff_not.mpr
+  change ¬ (p - 0x100000#64).toNat < 10480
   bv_omega
 
 theorem not_sha {p : BitVec 64} (h : (0x200000 : Nat) ≤ p.toNat) : inSha p = false := by
-  simp only [inSha, decide_eq_false_iff_not, shaAt]
+  apply decide_eq_false_iff_not.mpr
+  change ¬ (p - 0x1028F0#64).toNat < 896
   bv_omega
 
 theorem perms_rw {p : BitVec 64} (h : (0x200000 : Nat) ≤ p.toNat ∧ p.toNat < 0x210820) :
@@ -140,7 +142,8 @@ theorem linked : Linked base shaAt mem := by
     have off : (shaAt + BitVec.ofNat 64 i - shaAt).toNat = i := by
       rw [BitVec.add_comm, BitVec.add_sub_cancel, toNat_ofNat_lt (by omega)]
     have nl : inLib (shaAt + BitVec.ofNat 64 i) = false := by
-      simp only [inLib, decide_eq_false_iff_not, base, shaAt]
+      apply decide_eq_false_iff_not.mpr
+      change ¬ (0x1028F0#64 + BitVec.ofNat 64 i - 0x100000#64).toNat < 10480
       bv_omega
     have s : inSha (shaAt + BitVec.ofNat 64 i) = true := by
       simp only [inSha, off, decide_eq_true_eq]; exact hi
@@ -285,7 +288,8 @@ theorem span (p : Address) (hp : slotSpan (descriptorAt m desc) m 0 slot0 p) :
     0x200400 ≤ p.toNat ∧ p.toNat < 0x200401 := by
   have hn : (descriptorAt m desc).node? 0 = some n0 := node_zero
   simp only [slotSpan, hn, Option.getD_some, Ssz.Layout.Within, n0, slot0] at hp
-  simpa using hp
+  rw [if_pos (show 0 = formPlace from rfl)] at hp
+  exact hp
 
 theorem ws_eq : workSize m work = 512 := by decide +kernel
 

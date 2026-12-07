@@ -86,37 +86,37 @@ theorem equal_of : ∀ e m a, spec.entry m a → LevelFits64 m a → machine.adm
     have h : f'.readReg64 (x 0) = 0#64 := out.x0
     rw [h]; rfl
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
-  · rw [project_status, project_after]
+  · erw [project_status, project_after]
     refine (ValueLevelWalk.ValueLevel.result_iff_walk m a _ _ he).mpr ⟨x0, ?_⟩
     exact holds_of he adm fits out.lv
   · intro p hp
-    rw [project_writes] at hp
+    erw [project_writes] at hp
     obtain ⟨ev, hev, -, acc, hacc, hw, hpa, -, -⟩ := data_of hp
     exact lv_writable he adm (((good ev hev).acc acc hacc).1 hw p (mem_addr_within hpa))
   · intro p hp
-    rw [project_reads] at hp
+    erw [project_reads] at hp
     obtain ⟨ev, hev, -, acc, hacc, hw, hpa, -, -⟩ := data_of hp
     exact Or.inl (((good ev hev).acc acc hacc).2 hw p (mem_addr_within hpa))
   · intro p h1 _
-    rw [project_after]
+    erw [project_after]
     beta_reduce
     rw [out.ctx.same p (fun h => h1 (lv_writable he adm h)), adm.memory]
   · intro _ p hp
     exact hp.elim
   · intro c hc
-    rw [project_calls] at hc
+    erw [project_calls] at hc
     simp only [calls, List.mem_filterMap, List.mem_filter] at hc
     obtain ⟨ev, ⟨hev, _⟩, hname⟩ := hc
     rw [(good ev hev).target] at hname
     cases hname
-  · rw [project_stack]
+  · erw [project_stack]
     apply foldl_max_le _ _ _ (Nat.zero_le _)
     intro v hv
     simp only [List.mem_map, List.mem_filter] at hv
     obtain ⟨ev, ⟨hev, _⟩, rfl⟩ := hv
     rw [(good ev hev).low, BitVec.sub_self]
     exact Nat.zero_le _
-  · rw [project_steps]
+  · erw [project_steps]
     exact trOf_len e.base e.state
   · refine ⟨walk.back, out.ctx.sp, fun k h1 h2 => ?_, out.ctx.regs 18#5 rfl⟩
     have hk : (BitVec.ofNat 5 k).toNat = k := by rw [BitVec.toNat_ofNat]; omega

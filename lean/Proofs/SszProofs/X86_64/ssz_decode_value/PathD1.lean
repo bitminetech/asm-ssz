@@ -35,15 +35,24 @@ theorem CurAt.same {e : Env} {m : Bytes} {a : Args} {u v : Cpu} {st : DState} (c
   ⟨by rw [hm]; exact c.pos, by rw [hm]; exact c.next, fun hw => by rw [hm]; exact c.stores hw,
     fun p ns nc hs => by rw [hm]; exact c.keep p ns nc hs, c.inR⟩
 
+theorem piece_access_append {e : Env} {m : Bytes} {a : Args} {u v w : Cpu}
+    {ts xs : List (Val × Instr)} {b c : List DataAccess} {n k : Nat}
+    (P : DPiece e m a u v ts n) (Q : DPiece e m a v w xs k)
+    (bp : accessList (observe u (ts.map Prod.snd)) = b) (cp : accessList (observe v (xs.map Prod.snd)) = c) :
+    accessList (observe u ((ts ++ xs).map Prod.snd)) = b ++ c := by
+  rw [List.map_append, observe_append, Run.final P.run, accessList_append, bp, cp]
+
 namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
 include h
 
 /-- 381 and 386: the kind loaded into RCX and compared with `Container`. -/
-theorem d_head {u : Cpu} (hc : Core e m a u) (pc : u.rip = pcOf dv e.link 387) :
+theorem d_head_observed {u : Cpu} (hc : Core e m a u) (pc : u.rip = pcOf dv e.link 387) :
     ∃ tr s, DPiece e m a u s tr 2 ∧ s.ms = none ∧ s.rip = pcOf dv e.link 396 ∧ s.mem = u.mem ∧
       (∀ g, g ≠ .rcx → s.regs.get g = u.regs.get g) ∧ s.regs.get .rcx = nv (nd m a).kind ∧
-      Cc.ne.eval s.flags = !decide (nv (nd m a).kind = (9 : Val)) := by
+      Cc.ne.eval s.flags = !decide (nv (nd m a).kind = (9 : Val)) ∧
+      tr.map Prod.snd = [i387, i392] ∧
+      accessList (observe u (tr.map Prod.snd)) = [⟨false, SP e + 0x40, 8⟩] := by
   have ds := h.dsp
   obtain ⟨⟨live, text, _, rsp, _, _, _, _⟩, _, _, _, _, kind⟩ := hc
   -- 381: rcx := [SP + 0x40]
@@ -72,11 +81,25 @@ theorem d_head {u : Cpu} (hc : Core e m a u) (pc : u.rip = pcOf dv e.link 387) :
     (by rw [sp1]; exact ds)
   generalize hs2 : X86.step i392 s1 = s2 at p2 st2
   refine ⟨_, s2, p1.append p2, by rw [st2]; exact l1, by rw [st2]; show s1.rip + _ = _; rw [r1, pcOf_next],
-    by rw [st2]; exact m1, fun g hg => by rw [st2]; exact g1 g hg, by rw [st2]; exact x1, ?_⟩
-  rw [st2]
-  show Cc.ne.eval (Flags.sub .q (s1.regs.get .rcx) 0x9#64 s1.flags) = _
-  rw [ne_sub, x1]
-  rfl
+    by rw [st2]; exact m1, fun g hg => by rw [st2]; exact g1 g hg, by rw [st2]; exact x1, ?_, rfl, ?_⟩
+  · rw [st2]
+    show Cc.ne.eval (Flags.sub .q (s1.regs.get .rcx) 0x9#64 s1.flags) = _
+    rw [ne_sub, x1]
+    rfl
+  · change accessList (observe u [i387, i392]) = _
+    have load : accessOf i387 u = [⟨false, SP e + 0x40, 8⟩] := by
+      rw [show accessOf i387 u = _ from accessOf_load u 5 .rcx .rsp 0x40#64, rsp]
+      rfl
+    have compare : accessOf i392 (X86.step i387 u) = [] :=
+      accessOf_binRegImm _ 4 .cmp .q .rcx 0x9#64
+    simp [accessList, observe, load, compare] <;> rfl
+
+theorem d_head {u : Cpu} (hc : Core e m a u) (pc : u.rip = pcOf dv e.link 387) :
+    ∃ tr s, DPiece e m a u s tr 2 ∧ s.ms = none ∧ s.rip = pcOf dv e.link 396 ∧ s.mem = u.mem ∧
+      (∀ g, g ≠ .rcx → s.regs.get g = u.regs.get g) ∧ s.regs.get .rcx = nv (nd m a).kind ∧
+      Cc.ne.eval s.flags = !decide (nv (nd m a).kind = (9 : Val)) := by
+  obtain ⟨tr, s, P, live, rip, mem, regs, kind, branch, _, _⟩ := h.d_head_observed hc pc
+  exact ⟨tr, s, P, live, rip, mem, regs, kind, branch⟩
 
 end Setup
 

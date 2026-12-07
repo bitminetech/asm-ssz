@@ -40,7 +40,7 @@ theorem sib_args (hb : Big m a) {lv w i : Nat} {s : SlotRef} {used0 : Nat} {acc 
     (w72 : x.mem.readSize .q (SP e + BitVec.ofNat 64 72) = nv (step + 1))
     (w80 : x.mem.readSize .q (SP e + BitVec.ofNat 64 80) = nv T)
     (w88 : x.mem.readSize .q (SP e + BitVec.ofNat 64 88) = nv (refL m a i s).depth) :
-    ∃ tr v, BPiece e m a x v tr 15 ∧
+    ∃ tr v, BPiece e m a x v tr 15 ∧ SameBytes (fun p => x.mem.read p) (fun p => v.mem.read p) lv 80 ∧
       AtS e m a lv w i s (used0 + step) acc (sibLo m a i s T step q) ((refL m a i s).depth - (step + 1)) 611 v ∧
       v.mem.readSize .q (SP e + BitVec.ofNat 64 64) = nv (qNext m a T step q) ∧
       v.mem.readSize .q (SP e + BitVec.ofNat 64 72) = nv (step + 1) ∧
@@ -122,7 +122,7 @@ theorem sib_args (hb : Big m a) {lv w i : Nat} {s : SlotRef} {used0 : Nat} {acc 
       h.frame_store 32 104 (by omega) (by omega) (by omega),
       show SP e + BitVec.ofNat 64 104 = SP e + 0x68 from rfl, c.inv.slots.branch]
     exact node_val _ _ _ ul dl (by omega)
-  refine ⟨_, v, p1, ⟨l1, by rw [df1]; exact c.df, by rw [rip1, rip, pcOf_next],
+  refine ⟨_, v, p1, fun j hj => outW _ (h.scr_w _ (by omega) (by omega)), ⟨l1, by rw [df1]; exact c.df, by rw [rip1, rip, pcOf_next],
     by rw [g _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact c.rsp,
     by rw [g _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact c.rbx,
     by rw [g _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact c.rbp,
@@ -158,7 +158,7 @@ theorem tree_turn (hb : Big m a) {P lv w i : Nat} {s : SlotRef} {used0 : Nat} {a
   have q2 : qNext m a T step q < 2 ^ (step + 1) :=
     MerkleWalkBounds.q_step_lt _ _ _ qlt (Nat.mod_lt _ (by decide))
   obtain ⟨t1, v1, p1, cv, mv, rip1, rax1⟩ := h.tree_go c hs hdp
-  obtain ⟨t2, g, p2, cg, ripg, raxg, w64, w72, w80, w88⟩ := h.turn_core hb hbig c hs hdp cv mv rip1 rax1
+  obtain ⟨t2, g, p2, -, cg, ripg, raxg, w64, w72, w80, w88⟩ := h.turn_core hb hbig c hs hdp cv mv rip1 rax1
   obtain ⟨t3, g3, p3, a3, rg3, mm3, e3, _⟩ := h.pass_cmp hP l_passC (cg.at h ripg) cg.pass
   have c3 := cg.same a3.live a3.df rg3 mm3
   obtain ⟨t4, g4, p4, l4, pc4, rg4, mm4, fl4⟩ := h.jcc_piece l_je36 (je36_target e.link) (by decide) a3
@@ -173,10 +173,10 @@ theorem tree_turn (hb : Big m a) {P lv w i : Nat} {s : SlotRef} {used0 : Nat} {a
   rw [decide_eq_false qP, if_neg (by decide)] at pc4
   have q1 : P = 1 := by omega
   subst q1
-  obtain ⟨t5, x5, p5, as5, x64, x72, x80, x88⟩ := h.sib_args hb (hbig rfl) c4 pc4 hs hdp hT qlt
+  obtain ⟨t5, x5, p5, -, as5, x64, x72, x80, x88⟩ := h.sib_args hb (hbig rfl) c4 pc4 hs hdp hT qlt
     (by rw [rg4, rg3]; exact raxg) (by rw [mm]; exact w64) (by rw [mm]; exact w72) (by rw [mm]; exact w80)
     (by rw [mm]; exact w88)
-  obtain ⟨t6, f, k, kle, p6, cr6, rip6, _, sm6⟩ := h.call_sub hb (d := 0xfffffffffffff838)
+  obtain ⟨t6, f, k, kle, p6, cr6, rip6, _, sm6, -⟩ := h.call_sub hb (d := 0xfffffffffffff838)
     (d' := 0xffffffffffffff75) l_callS2 (callS2_target e.link) l_jmp36 (by decide) x5 as5
   have kl := as5.kLt
   have hn : nodeAt m a (used0 + step) = a.branch + 24 + 32 * (dOf m a - 1 - (used0 + step)) := rfl

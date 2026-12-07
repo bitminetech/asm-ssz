@@ -56,7 +56,6 @@ theorem var_iter (ih : IH stepB m a) {ee c A k : Nat}
   rcases cs with ⟨hok, aft⟩ | ⟨hok, Rf⟩
   swap
   · refine ⟨_, _, _, cb, ok, ((q1.append q2).append qD), hcb, hsucc, hsz, ?_, Or.inr (Or.inr ⟨hlt, hok, Rf⟩)⟩
-    simp only [List.length_cons, List.length_nil] at n1le ⊢
     omega
   obtain ⟨_, sp8, hstep, hfit⟩ := h.var_span hbd hs hk
   set X := walkFrom m k A with hX
@@ -98,11 +97,14 @@ theorem var_iter (ih : IH stepB m a) {ee c A k : Nat}
     intro d hd hn
     rw [hM6, h.local_other _ 56 d (by omega) hd (by omega), hM5, h.local_other _ 48 d (by omega) hd (by omega)]
   have hbC : Base e m a uC := ⟨fC.2.2.1, fC.2.2.2.1, fC.2.2.2.2.1, fC.2.2.2.2.2.1, fC.2.2.2.2.2.2.1,
-    fC.2.2.2.2.2.2.2.1, by rw [fC.1]; exact ok6, by rw [fC.1, lo6 32 (by decide) (by decide)]; exact hbf.kind, by rw [fC.1, lo6 72 (by decide) (by decide)]; exact hbf.saved⟩
+    fC.2.2.2.2.2.2.2.1, by rw [fC.1]; exact ok6, by rw [fC.1, lo6 32 (by decide) (by decide)]; exact hbf.kind,
+      by rw [fC.1, lo6 72 (by decide) (by decide)]; exact hbf.saved⟩
   have pE := h.jmp_base hbC 941 0xffffffffffffff94 2 l_941 835 (by decide) (by rw [ev_offset]; decide) fC.2.1
   have cl : c < 2 ^ 64 := by rw [← L.cnt]; exact u64_lt _ _
   refine ⟨_, _, _, cb, ok, (((q1.append q2).append qD).append qC).append pE, hcb, hsucc, hsz, ?_,
     Or.inl ⟨hlt, hok, ⟨hbC.rip _, rfl, ?_, ?_, ?_, ?_, ?_, ?_, by omega⟩⟩⟩
+  · simp only [List.length_cons, List.length_nil, pV5] at n1le ⊢
+    omega
   · show uC.regs.get .rbp = _
     rw [fC.2.2.2.2.2.2.2.2, aft.saved .rbp (by simp [calleeSaved]), rbpc]; exact V.rbp
   · show u64At uC.mem.read _ = _
@@ -118,8 +120,6 @@ theorem var_iter (ih : IH stepB m a) {ee c A k : Nat}
     rw [hsucc, fC.1, hM6, hM5]
     exact h.outH_frameX (h.outH_frameX aft.out (by rw [ByteArray.size_append]; exact hroom) _ (by omega) (by omega) _)
       (by rw [ByteArray.size_append]; exact hroom) _ (by omega) (by omega) _
-  · simp only [List.length_cons, List.length_nil, pV5] at n1le ⊢
-    omega
 
 end Setup
 

@@ -148,7 +148,8 @@ theorem var_call {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + BitV
       ∃ f evs, Seg base sha ret u f (mkEvent sha (.bl bl904) u :: evs) ∧ Ctx base sha s F W f ∧
         CallRes base 4536 u f ∧ Q u f evs) :
     ∃ u f evs t', Seg base sha ret t t' (serTr base 4504 s.sp ++ (mkEvent sha (.bl bl904) u :: evs) ++
-        [aev base 4544 s.sp false (P + 0#64), pev base 4548 s.sp, pev base 4552 s.sp, pev base 4556 s.sp]) ∧
+        [pev base 4540 s.sp, aev base 4544 s.sp false (P + 0#64), pev base 4548 s.sp, pev base 4552 s.sp,
+          pev base 4556 s.sp]) ∧
       Ctx base sha s F W t' ∧ Q u f evs ∧ AtSer base 4504 s.sp t u P P E 1#64 ∧ t'.mem = f.mem ∧
       VarStep base s t t' P := by
   obtain ⟨u, s1, c1, at1⟩ := ser_args (ret := ret) serCode836 c pc sw f0 f1 f2 f3 f17 (by decide) (by decide)
@@ -158,17 +159,18 @@ theorem var_call {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + BitV
   have k : ∀ j, KeptR j → f.readReg64 (.gpr j) = t.readReg64 (.gpr j) := fun j hj => by
     rw [cr.kept j hj, at1.other j]
     all_goals (intro h; subst h; simp [KeptR] at hj)
-  obtain ⟨f1, s3, c3, r3⟩ := step_ld (ret := ret) c2 cr.pc (by decide) i4544 f10 (by decide)
-    (by rw [k _ (keptR_of (by decide)), h27]) okS
+  obtain ⟨g0, s2', c2', j2'⟩ := step_cbnz_next (ret := ret) c2 cr.pc (by decide) i4540 cr.x0
+  obtain ⟨f1, s3, c3, r3⟩ := step_ld (ret := ret) c2' j2'.pc (by decide) i4544 f10 (by decide)
+    (by rw [j2'.regs, k _ (keptR_of (by decide)), h27]) okS
   obtain ⟨f2, s4, c4, r4⟩ := step_addr (ret := ret) c3 r3.pc (by decide) i4548 f27 (by decide)
   obtain ⟨f3, s5, c5, r5⟩ := step_addi (ret := ret) c4 r4.pc (by decide) i4552 f24 (by decide)
   obtain ⟨f4, s6, c6, j6⟩ := step_b (d := 4468) (ret := ret) c5 r5.pc (by decide) i4556 (by decide)
-  refine ⟨u, f, evs, f4, ?_, c6, q, at1, by rw [j6.mem, r5.mem, r4.mem, r3.mem], ⟨j6.pc, ?_, ?_, ?_⟩⟩
-  · have h := s1.trans (s2.trans (s3.trans (s4.trans (s5.trans s6))))
+  refine ⟨u, f, evs, f4, ?_, c6, q, at1, by rw [j6.mem, r5.mem, r4.mem, r3.mem, j2'.mem], ⟨j6.pc, ?_, ?_, ?_⟩⟩
+  · have h := s1.trans (s2.trans (s2'.trans (s3.trans (s4.trans (s5.trans s6)))))
     simpa only [List.cons_append, List.nil_append, List.append_assoc] using h
-  · rw [j6.regs, r5.val, r4.other _ (by decide), r3.other _ (by decide), k _ (keptR_of (by decide)), one12]
-  · rw [j6.regs, r5.other _ (by decide), r4.val, r3.other _ (by decide), r3.val, k _ (keptR_of (by decide)), h27]
+  · rw [j6.regs, r5.val, r4.other _ (by decide), r3.other _ (by decide), j2'.regs, k _ (keptR_of (by decide)), one12]
+  · rw [j6.regs, r5.other _ (by decide), r4.val, r3.other _ (by decide), r3.val, j2'.regs, k _ (keptR_of (by decide)), h27]
   · intro j hj a b
-    rw [j6.regs, r5.other _ a, r4.other _ b, r3.other _ (by intro h; subst h; simp [KeptR] at hj), k j hj]
+    rw [j6.regs, r5.other _ a, r4.other _ b, r3.other _ (by intro h; subst h; simp [KeptR] at hj), j2'.regs, k j hj]
 
 end Ssz.ARM64.ssz_encode_value

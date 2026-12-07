@@ -5,10 +5,7 @@ Group (a), the dispatch at 5276 for a nested or top value (`slot.form ≠ SSZ_FO
 5280 `value_fixed`, 5288 `cursor.next := slot.p + value_fixed`, 5296 to label 40
 (container), else 5300 to 5308: X23 = `slot.p`, X22 = `slot.p + 8`, to label 30.
 
-- `NestFit`: `slot.p + value_fixed` is below 2^64 for such a value (a reference request:
-  in read mode it follows from `MeasureOk` and `NodeBounds`, in write mode from `WriteOk`
-  and the growth of `cursor.next` along the walk).
-- `disp_nested`, and `path_a_of`: `PathA` from the leaf continuation and `NestFit`.
+- `disp_nested`, and `path_a_of`: `PathA` from the leaf continuation.
 -/
 
 namespace Ssz.ARM64.ssz_decode_value
@@ -23,16 +20,12 @@ open Ssz.Proofs.Reference.CallSite.DecodeRel (FieldsAt PartAt)
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
-/-- A nested or top value starts its parts below 2^64. -/
-def NestFit : Prop :=
-  ∀ m a, entry m a → (slotRef m a).form ≠ Ssz.Layout.formPlace → (slotRef m a).p + (nd m a).valueFixed < 2 ^ 64
-
 section
 variable {stB : Bytes → Args → Nat} {e : Env} {m : Bytes} {a : Args}
 
 /-- The cursor after `cursor.next := v` at 5288. -/
 theorem cur_next {u v : State} {x : BitVec 64} (he : entry m a) (cur : CurAt m a u (st0 m a))
-    (hm : v.mem = u.mem.write64 (BitVec.ofNat 64 a.cursor + 8#64) x) {n : Nat} (hx : x.toNat = n) :
+    (hm : v.mem = u.mem.write64 (BitVec.ofNat 64 a.cursor + 8#64) x) {n : Nat} (hx : x = BitVec.ofNat 64 n) :
     CurAt m a v { st0 m a with next := n } := by
   have hc : a.cursor + 16 ≤ 2 ^ 64 := he.2.2.2.2.2.1
   refine ⟨?_, ?_, fun _ p y h => by simp [st0, Ssz.Proofs.Reference.DecodeWalk.lastStore] at h⟩
@@ -42,9 +35,10 @@ theorem cur_next {u v : State} {x : BitVec 64} (he : entry m a) (cur : CurAt m a
     rw [hm]
     apply read8_write64_out
     unfold Within Ssz.Layout.addr; bv_omega
-  · rw [u64At_read64 _ v.mem (fun _ => rfl), ← ofNat_add, hm, read64_write64_same, hx]
+  · rw [u64At_read64 _ v.mem (fun _ => rfl), ← ofNat_add, hm, read64_write64_same, hx, BitVec.toNat_ofNat]
 
-theorem disp_nested (he : entry m a) (A : Adm e m a) (fit : NestFit) (j30 : J30 stB e m a) (j40 : J40 stB e m a)
+theorem disp_nested (he : entry m a) (A : Adm e m a) (j30 : J30 stB e m a)
+    (j40 : J40 stB e m a)
     {u : State} {evs : List Event} (core : Core e m a u evs)
     (hl : evs.length ≤ 16) (pc : u.pc = e.base + BitVec.ofNat 64 5276)
     (pr : PartRegs m a u (slotRef m a).p (slotRef m a).b)
@@ -52,7 +46,6 @@ theorem disp_nested (he : entry m a) (A : Adm e m a) (fit : NestFit) (j30 : J30 
     (cur : CurAt m a u (st0 m a)) (hpl : (slotRef m a).form ≠ Ssz.Layout.formPlace) : Done e m a stB := by
   have klt := kind_lt he
   have hc : a.cursor + 16 ≤ 2 ^ 64 := he.2.2.2.2.2.1
-  have hfit := fit m a he hpl
   have flt : (slotRef m a).form < 2 ^ 64 := u64_lt m _
   obtain ⟨u1, s1, c1, j1⟩ := step_cbz_next (ret := ret e) core.ctx pc (by decide) i5276
     (by rw [r9]; intro h; exact hpl ((ofNat_eq_iff flt (by decide)).mp h))
@@ -79,7 +72,7 @@ theorem disp_nested (he : entry m a) (A : Adm e m a) (fit : NestFit) (j30 : J30 
   have k4 : ∀ j, j ≠ 10#5 → u4.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j hj => by
     rw [g4, r3.other _ hj, r2.other _ hj, j1.regs]
   have cur4 : CurAt m a u4 { st0 m a with next := (slotRef m a).p + (nd m a).valueFixed } :=
-    cur_next he cur (by rw [m4, r3.mem, r2.mem, j1.mem]) (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hfit])
+    cur_next he cur (by rw [m4, r3.mem, r2.mem, j1.mem]) rfl
   have fr4 : ∀ p, Within (S0 e.state + 128#64) 32 p → u4.mem.read8 p = u.mem.read8 p := by
     intro p hp
     rw [m4, r3.mem, r2.mem, j1.mem]
@@ -127,15 +120,15 @@ theorem disp_nested (he : entry m a) (A : Adm e m a) (fit : NestFit) (j30 : J30 
     · rw [k9 _ (by decide) (by decide) (by decide)]; exact pr.x24
     · rw [k9 _ (by decide) (by decide) (by decide)]; exact pr.x25
 
-/-- **Group (a), given the leaf**: `PathA` from the leaf continuation at 5336 and `NestFit`. -/
-theorem path_a_of (fit : NestFit) (leaf : ∀ e m a, entry m a → bmachine.admissible e m a → J288 stB e m a →
+/-- **Group (a), given the leaf**: `PathA` from the leaf continuation at 5336. -/
+theorem path_a_of (leaf : ∀ e m a, entry m a → bmachine.admissible e m a → J288 stB e m a →
     JLeaf stB e m a) : PathA stB := by
   intro e m a he adm j20 j30 j40 j288 u evs core hl pc r22 r23 r9 r25 r24 cur
   have A : Adm e m a := adm
   have pr : PartRegs m a u (slotRef m a).p (slotRef m a).b := ⟨r22, r23, r24, r25⟩
   by_cases hpl : (slotRef m a).form = Ssz.Layout.formPlace
   · exact disp_place he A j20 j30 j40 (leaf e m a he adm j288) core hl pc pr r9 cur hpl
-  · exact disp_nested he A fit j30 j40 core hl pc pr r9 cur hpl
+  · exact disp_nested he A j30 j40 core hl pc pr r9 cur hpl
 
 end
 

@@ -135,4 +135,3 @@ theorem groupE : GroupEP := by
   · exact (OutcomeP.preE P (fix50 g h30 hs hes (e55 g hP) HF)).leE (by omega)
 
 end Ssz.RISCV64.ssz_decode_value.PathE
-

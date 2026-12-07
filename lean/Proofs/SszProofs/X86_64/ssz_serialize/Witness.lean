@@ -12,7 +12,7 @@ open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.Serialize Ssz.Contract.L2
 namespace Witness
 
 open Ssz.X86_64.ssz_level_root.Witness (desc rsp link mem m mem_m dvalid return_zero code_nat)
-open Ssz.X86_64.ssz_hash_tree_root.Witness (value scratch dsize ss_eq typed value_span)
+open Ssz.X86_64.ssz_hash_tree_root.Witness (value scratch dsize ss_eq typed value_span ext_eq)
 
 set_option maxRecDepth 100000
 
@@ -31,8 +31,8 @@ def a0 : Args := ⟨desc, value, scratch, serialized⟩
 theorem os_eq : outSize m a0 = 88 := by decide +kernel
 
 theorem entry : spec.entry m a0 := by
-  refine ⟨typed, ssz_serialize_size.Witness.encFits, ?_, by show serialized % 8 = 0; unfold serialized; decide,
-    by rw [os_eq]; decide, by rw [os_eq]; unfold a0 serialized; decide, ?_, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
+  refine ⟨typed, ?_, by show serialized % 8 = 0; unfold serialized; decide,
+    by rw [os_eq]; decide, by rw [os_eq]; unfold a0 serialized; decide, ?_, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_⟩
   · show scratch % 8 = 0 ∧ 8 ≤ scratchSize m scratch ∧ Fits scratch (scratchSize m scratch)
     rw [ss_eq]; unfold Fits scratch; decide
   · show Apart serialized (outSize m a0) scratch (scratchSize m scratch)
@@ -53,6 +53,9 @@ theorem entry : spec.entry m a0 := by
     omega
   · show desc + (descriptorAt m desc).size < 2 ^ 64
     rw [dsize]; unfold desc; decide
+  · show value + valueExtent m desc value ≤ 2 ^ 56
+    have h : valueExtent m desc value = 1 := ext_eq
+    rw [h]; unfold value; decide
 
 theorem rsp_eq : env.cpu.regs.get .rsp = rsp := rfl
 
@@ -113,13 +116,13 @@ theorem admissible : machine.admissible env m a0 := by
     intro p hp
     rw [stack_nat] at hp
     refine ⟨fun c => ?_, fun r => ?_, fun w => ?_⟩
-    · have ts : textSize = 0x2918 := rfl
+    · have ts : textSize = 0x2990 := rfl
       rcases code_nat p c with c | c <;> omega
     · have := data_range p (Or.inl r); omega
     · have := data_range p (Or.inr w); omega
   case dataApart =>
     intro p hp c
-    have ts : textSize = 0x2918 := rfl
+    have ts : textSize = 0x2990 := rfl
     have c := code_nat p c
     have := data_range p (Or.inr hp)
     rcases c with c | c <;> omega

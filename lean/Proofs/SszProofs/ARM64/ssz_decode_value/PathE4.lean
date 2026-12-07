@@ -39,11 +39,6 @@ theorem pe_ne_tst {x : Nat} (hx : x < 2 ^ 64) :
   · have h' : BitVec.ofNat 64 (x % 4) ≠ 0#64 := fun e => h ((ofNat_eq_iff (by omega) (by decide)).mp e)
     simp [h, h']
 
-theorem pe_lsr2 {x : Nat} (hx : x < 2 ^ 64) : BitVec.ofNat 64 x >>> 2 = BitVec.ofNat 64 (x / 4) := by
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hx,
-    Nat.mod_eq_of_lt (show x / 4 < 2 ^ 64 by omega), Nat.shiftRight_eq_div_pow]
-
 section
 variable {stB : Bytes → Args → Nat} {e : Env} {m : Bytes} {a : Args}
 

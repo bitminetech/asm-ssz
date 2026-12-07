@@ -47,6 +47,11 @@ theorem c_step (D : Descriptor) (m : Bytes) (c : DecChild) (en i : Nat) (s : Slo
 /-- The element of the call's node. -/
 abbrev el (m : Bytes) (a : Args) : TypeNode := nodeRec (D m a) (nd m a).element
 
+/-- A node's length is a u64 read from memory. -/
+theorem nd_length_lt (m : Bytes) (a : Args) : (nd m a).length < 2 ^ 64 := by
+  unfold nd nodeRec nodeAt
+  exact Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _
+
 /-- The facts of the vector the loop needs. -/
 structure CFacts (m : Bytes) (a : Args) : Prop where
   hpl : (slotRef m a).form = formPlace
@@ -54,17 +59,16 @@ structure CFacts (m : Bytes) (a : Args) : Prop where
   hk9 : (nd m a).kind ≠ kindContainer
   hk7 : (nd m a).kind = kindVector
   hel : (nd m a).element < (D m a).nodesCount
-  lenlt : (nd m a).length < 2 ^ 62
+  lenlt : (nd m a).length < 2 ^ 64
 
 theorem c_facts (he : entry m a) (hpl : (slotRef m a).form = formPlace) (hs : (nd m a).sszSize ≠ 0)
     (hk7 : (nd m a).kind = kindVector) : CFacts m a := by
   have hi := Ssz.Proofs.Reference.DecodeEntry3.nodeIndex_lt_of_entry m a he
-  obtain ⟨_, hN, _, _⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry m a he []
+  obtain ⟨_, hN, _⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry m a he []
   have hn := Ssz.Proofs.Reference.DecodeEntry2.node_of_lt hi
   have hel := (Ssz.Proofs.Reference.DecodeEntry2.elem_order hN hn (Or.inl hk7)).2
   have hk9 : (nd m a).kind ≠ kindContainer := by rw [hk7]; decide
-  obtain ⟨_, b2, _⟩ := (nodeBounds_iff m a).mp (Ssz.Proofs.Reference.DecodeEntry3.nodeBounds_of_entry m a he)
-  exact ⟨hpl, hs, hk9, hk7, hel, b2 _ _ hn hk7⟩
+  exact ⟨hpl, hs, hk9, hk7, hel, nd_length_lt m a⟩
 
 end
 

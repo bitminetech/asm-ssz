@@ -133,7 +133,7 @@ theorem size_store {st : DState} {mem : Memory} (F : Frm C mem) (cu : Cur C st m
   have curKeep : ∀ {k : Nat}, k + 8 ≤ 16 → (mem.write64 (ofN p) (ofN (st.next - p))).read64 (cur C + ofN k) =
       mem.read64 (cur C + ofN k) := fun hk =>
     read64_away (X := fun q => ¬Within C.a.cursor 16 q) mem hC fun i hi hn' => hn' (g.curByte hk hi)
-  refine ⟨F.wStore g hX _, ?_, ?_, fun _ => ?_, fun _ x hx => ?_⟩
+  refine ⟨F.wStore g hX _, ?_, ?_, fun _ => ?_, fun _ x hx => ?_, ?_⟩
   · have := curKeep (k := 0) (by decide)
     rw [BitVec.add_zero] at this
     rw [this]; exact cu.pos
@@ -168,6 +168,19 @@ theorem size_store {st : DState} {mem : Memory} (F : Frm C mem) (cu : Cur C st m
     rw [Ssz.Proofs.Reference.DecodeStores.lastStore_append, Ssz.Proofs.Reference.DecodeStores.lastStore_single,
       Ssz.Proofs.Reference.DecodeComposes.u64Bytes_size, if_neg (by omega), cu.fit hw x hx]
     rfl
+  · intro hwrite b hstack hcursor hlast
+    simp only [DState.store] at hlast
+    rw [Ssz.Proofs.Reference.DecodeStores.lastStore_append, Ssz.Proofs.Reference.DecodeStores.lastStore_single,
+      Ssz.Proofs.Reference.DecodeComposes.u64Bytes_size] at hlast
+    have hout : ¬(p ≤ b.toNat ∧ b.toNat < p + 8) := by
+      intro h
+      simp [h] at hlast
+    simp only [ite_eq_right hout, Option.none_or] at hlast
+    rw [Ssz.RISCV64.Bytes.read8_write64_outside]
+    · exact cu.keep hwrite b hstack hcursor hlast
+    · rw [BitVec.toNat_sub, toNat_ofN_small (by omega : p < 2 ^ 64)]
+      have := b.isLt
+      omega
 
 end
 

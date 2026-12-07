@@ -62,9 +62,9 @@ def K792 (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args) : Prop :=
     encBody (D m₁ a) m₁ (nodeIndex m₁ a) (slotRef m₁ a) = .elems E c v →
     (nodeRec (D m₁ a) E).sszSize = 0 → c < 2 ^ 64 → DoneW2 e₁ e₂ m₁ m₂ a
 
-namespace Run2
+namespace EntryPair
 
-variable {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} (P : Run2 e₁ e₂ m₁ m₂ a)
+variable {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} (P : EntryPair e₁ e₂ m₁ m₂ a)
 include P
 
 theorem part_same {r b : Nat} (hrb : PartAt (slotRef m₁ a) (ssz_encode_value.nd m₁ a) r b) :
@@ -103,6 +103,22 @@ theorem body_eq : encBody (D m₂ a) m₂ (nodeIndex m₂ a) (slotRef m₂ a) =
     · rw [if_pos hc, if_pos hc]
     · rw [if_neg hc, if_neg hc]; exact pb _ _ (Or.inl ⟨hf, hc, rfl, rfl⟩)
 
+end EntryPair
+
+namespace Run2
+
+variable {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} (P : Run2 e₁ e₂ m₁ m₂ a)
+include P
+
+theorem part_same {r b : Nat} (hrb : PartAt (slotRef m₁ a) (ssz_encode_value.nd m₁ a) r b) :
+    partOffset m₂ r = partOffset m₁ r ∧ partCount m₂ r = partCount m₁ r := P.entries.part_same hrb
+
+theorem partAt {r b : Nat} (hrb : PartAt (slotRef m₁ a) (ssz_encode_value.nd m₁ a) r b) :
+    PartAt (slotRef m₂ a) (ssz_encode_value.nd m₂ a) r b := P.entries.partAt hrb
+
+theorem body_eq : encBody (D m₂ a) m₂ (nodeIndex m₂ a) (slotRef m₂ a) =
+    encBody (D m₁ a) m₁ (nodeIndex m₁ a) (slotRef m₁ a) := P.entries.body_eq
+
 end Run2
 
 section
@@ -119,7 +135,7 @@ theorem two_280 (P : Run2 e₁ e₂ m₁ m₂ a) {r b : Nat} {u₁ u₂ : State}
     DoneW2 e₁ e₂ m₁ m₂ a := by
   obtain ⟨o, c⟩ := P.part_same hrb
   obtain ⟨w₁, d₁⟩ := bits_x P.he₁ P.A₁ h.h₁ h.pc₁ x26₁ x27₁ hrb hk h.m₁
-  obtain ⟨w₂, d₂⟩ := bits_x P.he₂ P.A₂ h.h₂ h.pc₂ (by rw [c]; exact x26₂) (by rw [o]; exact x27₂)
+  obtain ⟨w₂, d₂⟩ := bits_x P.k₂ P.A₂ h.h₂ h.pc₂ (by rw [c]; exact x26₂) (by rw [o]; exact x27₂)
     (P.partAt hrb) (by rw [P.nd]; exact hk) h.m₂
   rw [o, c, P.oc, P.wrc, P.hb, P.hT] at d₂
   exact ⟨w₁, w₂, _, d₁, d₂⟩
@@ -133,10 +149,10 @@ theorem two_664 (P : Run2 e₁ e₂ m₁ m₂ a) (k736 : K736 e₁ e₂ m₁ m�
     (x27₁ : u₁.readReg64 (.gpr 27#5) = BitVec.ofNat 64 v) (x27₂ : u₂.readReg64 (.gpr 27#5) = BitVec.ofNat 64 v)
     (hb : encBody (D m₁ a) m₁ (nodeIndex m₁ a) (slotRef m₁ a) = .elems E c v) (hc64 : c < 2 ^ 64) :
     DoneW2 e₁ e₂ m₁ m₂ a := by
-  have hE := elem_lt P.he₁ hb
+  have hE := elem_lt P.he₁.entry hb
   have hR := P.nodeRec hE
   have hA := P.nodeAddr E
-  obtain ⟨z₁, p₁, n₁⟩ := elems_x P.he₁ P.A₁ h.h₁ h.pc₁ x25₁ x26₁ x27₁ hb hc64 h.m₁
+  obtain ⟨z₁, p₁, n₁⟩ := elems_x P.he₁.entry P.A₁ h.h₁ h.pc₁ x25₁ x26₁ x27₁ hb hc64 h.m₁
   obtain ⟨z₂, p₂, n₂⟩ := elems_x P.he₂ P.A₂ h.h₂ h.pc₂ (by rw [hA]; exact x25₂) x26₂ x27₂
     (by rw [P.body_eq]; exact hb) hc64 h.m₂
   rw [hR, hA] at z₂ p₂ n₂

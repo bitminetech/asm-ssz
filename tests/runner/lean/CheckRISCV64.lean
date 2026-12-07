@@ -17,6 +17,7 @@ import SszProofs.RISCV64.ssz_get_generalized_index.Static
 import SszProofs.RISCV64.ssz_build_proof.Static
 import SszProofs.RISCV64.ssz_verify_merkle_proof.Static
 import SszProofs.RISCV64.ssz_verify_merkle_proof.Main
+import SszProofs.RISCV64.ssz_verify_merkle_proof.Example
 import SszProofs.RISCV64.SailProjection
 import SszProofs.RISCV64.SailRun
 import SszProofs.RISCV64.Machine
@@ -46,15 +47,27 @@ import SszProofs.RISCV64.ssz_level_leaf.Pub
 import SszProofs.RISCV64.MerkleRecPubMain
 import SszProofs.RISCV64.ssz_hash_tree_root.Main
 import SszProofs.RISCV64.ssz_hash_tree_root.Witness
+import SszProofs.RISCV64.ssz_hash_tree_root.PubNJoint
+import SszProofs.RISCV64.ssz_hash_tree_root.PubB
+import SszProofs.RISCV64.ssz_hash_tree_root.PubH
 import SszProofs.RISCV64.ssz_encode_value.Main
 import SszProofs.RISCV64.ssz_serialize_size.Equal
-import SszProofs.RISCV64.ssz_build_proof.Pass0
+import SszProofs.RISCV64.ssz_build_proof.Main
+import SszProofs.RISCV64.ssz_build_proof.Witness
+import SszProofs.RISCV64.ssz_build_proof.PubSubX4
 import SszProofs.RISCV64.ssz_serialize.Equal
 import SszProofs.RISCV64.ssz_serialize.PubTrace
 import SszProofs.RISCV64.ssz_serialize_size.PubMain
+import SszProofs.RISCV64.ssz_serialize_size.PubTrace
 import SszProofs.RISCV64.ssz_serialize_size.Witness
 import SszProofs.RISCV64.ssz_serialize.Witness
 import SszProofs.RISCV64.ssz_encode_value.Witness
+import SszProofs.RISCV64.ssz_decode_value.Witness
+import SszProofs.RISCV64.ssz_decode_value.PubFinal
+import SszProofs.RISCV64.ssz_deserialize_size.PubFinal
+import SszProofs.RISCV64.ssz_deserialize_size.Witness
+import SszProofs.RISCV64.ssz_deserialize.PubFinal
+import SszProofs.RISCV64.ssz_deserialize.Witness
 
 #print axioms Ssz.RISCV64.SailPort.retireSsz_of_retireScalar
 #print axioms Ssz.RISCV64.SailPort.ssz_retires
@@ -165,6 +178,7 @@ import SszProofs.RISCV64.ssz_encode_value.Witness
 #print axioms Ssz.RISCV64.ssz_get_generalized_index.public_trace
 #print axioms Ssz.RISCV64.ssz_get_generalized_index.Example.nonvacuous
 #print axioms Ssz.RISCV64.ssz_verify_merkle_proof.equal_machine0
+#print axioms Ssz.RISCV64.ssz_verify_merkle_proof.Example.nonvacuous
 #print axioms Ssz.RISCV64.ssz_get_generalized_index.equal_machine0
 #print axioms Ssz.RISCV64.ssz_child_level.calleeFrame_holds
 #print axioms Ssz.RISCV64.ssz_child_level.equal
@@ -198,17 +212,17 @@ import SszProofs.RISCV64.ssz_encode_value.Witness
 #print axioms Ssz.RISCV64.ssz_hash_tree_root.Tight.subStepT
 #print axioms Ssz.RISCV64.ssz_hash_tree_root.Tight.rootT_equal
 #print axioms Ssz.RISCV64.ssz_hash_tree_root.Witness.nonvacuous
+#print axioms Ssz.RISCV64.ssz_hash_tree_root.PubT.rootPubT
+#print axioms Ssz.RISCV64.ssz_hash_tree_root.call1T
+#print axioms Ssz.RISCV64.ssz_hash_tree_root.call2T
+#print axioms Ssz.RISCV64.ssz_hash_tree_root.publicTrace
 #print axioms Ssz.RISCV64.ssz_encode_value.equal
 #print axioms Ssz.RISCV64.ssz_encode_value.public_trace
 #print axioms Ssz.RISCV64.ssz_encode_value.encAll
 #print axioms Ssz.RISCV64.ssz_serialize_size.equal
-#print axioms Ssz.RISCV64.ssz_build_proof.pathZero
-#print axioms Ssz.RISCV64.ssz_build_proof.pathOne
-#print axioms Ssz.RISCV64.ssz_build_proof.pathSmall
-#print axioms Ssz.RISCV64.ssz_build_proof.finish
-#print axioms Ssz.RISCV64.ssz_build_proof.start
-#print axioms Ssz.RISCV64.ssz_build_proof.Inv.mono
-#print axioms Ssz.RISCV64.ssz_build_proof.Inv.setup
+#print axioms Ssz.RISCV64.ssz_build_proof.equal
+#print axioms Ssz.RISCV64.ssz_build_proof.Witness.nonvacuous
+#print axioms Ssz.RISCV64.ssz_build_proof.publicTrace
 #print axioms Ssz.RISCV64.ssz_serialize.equal_of
 #print axioms Ssz.RISCV64.ssz_serialize.equal
 #print axioms Ssz.RISCV64.ssz_serialize.public_trace_of
@@ -218,3 +232,12 @@ import SszProofs.RISCV64.ssz_encode_value.Witness
 #print axioms Ssz.RISCV64.ssz_encode_value.Witness.nonvacuous
 #print axioms Ssz.RISCV64.ssz_serialize_size.Witness.nonvacuous
 #print axioms Ssz.RISCV64.ssz_serialize.Witness.nonvacuous
+#print axioms Ssz.RISCV64.ssz_decode_value.equal
+#print axioms Ssz.RISCV64.ssz_decode_value.publicTrace
+#print axioms Ssz.RISCV64.ssz_decode_value.Witness.nonvacuous
+#print axioms Ssz.RISCV64.ssz_deserialize_size.equal
+#print axioms Ssz.RISCV64.ssz_deserialize_size.publicTrace
+#print axioms Ssz.RISCV64.ssz_deserialize_size.Witness.nonvacuous
+#print axioms Ssz.RISCV64.ssz_deserialize.equal
+#print axioms Ssz.RISCV64.ssz_deserialize.publicTrace
+#print axioms Ssz.RISCV64.ssz_deserialize.Witness.nonvacuous

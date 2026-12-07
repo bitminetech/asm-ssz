@@ -38,12 +38,12 @@ theorem wb_var {E c v : Nat} (hb : encBody (D m a) m (nodeIndex m a) (slotRef m 
     Ssz.Proofs.Reference.CallSite.EncodeChild.elems_nest _ hs]
   rfl
 
-theorem table_le (he : EntryK m a) {E c v : Nat} (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .elems E c v)
+theorem table_le (he : entry m a) {E c v : Nat} (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .elems E c v)
     (hs : (nodeRec (D m a) E).sszSize = 0) : 4 * c ≤ encodedLength m a := by
   rw [len_eq he, wb_var hb hs]; exact nB_size
 
 /-- A byte inside `[out + x, out + x + n)` of the encoding is writable. -/
-theorem within_out (he : EntryK m a) (hw : writes m a = true) {x n : Nat} (hx : x + n ≤ encodedLength m a)
+theorem within_out (he : entry m a) (hw : writes m a = true) {x n : Nat} (hx : x + n ≤ encodedLength m a)
     {p : Address} (h : Within (BitVec.ofNat 64 (out m a + x)) n p) : writable m a p := by
   have ho := out_fits he
   rw [within_nat_iff (by omega)] at h

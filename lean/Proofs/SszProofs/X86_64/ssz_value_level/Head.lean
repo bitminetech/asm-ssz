@@ -39,8 +39,8 @@ theorem pro_head (tt : To link t 0 R M) :
   refine ⟨u7, ((((((k1.trans k2).trans k3).trans k4).trans k5).trans k6).trans k7).congr rfl ?_, ?_,
     ⟨u6.flags, by rw [f7, t6.regs]; simp [Regs.get_set_ne, chunksV]⟩⟩
   · simp [AP, Regs.get_set_ne]
-  · convert t7 using 2
-    try simp [RP, Regs.get_set_ne]
+  · convert t7 using 2 <;>
+      simp (config := {decide := true}) [RP, chunksV, zeroD, subI, Regs.get_set_ne]
 
 /-- The prologue for 0 or 1 chunks: depth 0. -/
 theorem pro_zero (tt : To link t 0 R M) (h : (chunksV R M).toNat ≤ 1) :
@@ -202,8 +202,7 @@ theorem at10_vec (tt : To link t 101 R M) (h : M.readSize .q (R.get .rsi + 0x18)
   obtain ⟨u11, k11, t11⟩ := t10.jmp 0x6d 2 l145 256 (by decide) (by decide)
   refine ⟨u11, ((((((((((k1.trans k2).trans k3).trans k4).trans k5).trans k6).trans k7).trans k8).trans k9).trans
     k10).trans k11).congr rfl (by simp [Regs.get_set_ne]), ?_⟩
-  convert t11 using 2
-  try simp [Regs.get_set_ne]
+  convert t11 using 2 <;> simp (config := {decide := true}) [Regs.get_set_ne]
 
 end
 

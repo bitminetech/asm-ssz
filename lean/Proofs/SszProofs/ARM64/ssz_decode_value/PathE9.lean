@@ -14,9 +14,9 @@ Group (e), reference facts for the two loops of labels 52 and 68.
   below 2^64 and in the value region.
 - `pe_elems_fixed`: the walk of a part of fixed-size elements after the checks is
   `decFixedEntries` from `elemStart`; `pe_fixed_err`: a refusal of one entry is the refusal of
-  the call; `pe_fixed_next`: the entries keep `cursor.next`; `pe_start_lt`: `cursor.next` past
-  the entries is below 2^64.
-- `pe_round8`: `ROUND8` on a number below 2^64 − 7.
+  the call; `pe_fixed_next`: the entries keep `cursor.next`; `pe_start_lt`: the bytes `ROUND8` adds to
+  `cursor.next` are at most `8 × scope + 7`.
+- `pe_round8`: `ROUND8` on a number below 2^64 − 7; `pe_round8w`: on any number, modulo 2^64.
 -/
 
 namespace Ssz.ARM64.ssz_decode_value
@@ -67,6 +67,16 @@ theorem pe_round8 {x : Nat} (hx : x + 7 < 2 ^ 64) (mask : BitVec 64) (hm : mask 
     show (0xfffffffffffffff8#64 : BitVec 64).toNat = 2 ^ 64 - 8 from rfl, h, BitVec.toNat_ofNat]
   unfold roundUp8
   rw [Nat.mod_eq_of_lt (by omega)]
+
+/-- `ROUND8` on a word: `(x + 7) & −8` of `x` modulo 2^64 (no bound on `x`). -/
+theorem pe_round8w (x : Nat) (mask : BitVec 64) (hm : mask = 0xfffffffffffffff8#64) :
+    BitVec.ofNat 64 (x + 7) &&& mask = BitVec.ofNat 64 ((x + 7) % 2 ^ 64 / 8 * 8) := by
+  subst hm
+  apply BitVec.eq_of_toNat_eq
+  have h := pe_and_m8 ((x + 7) % 2 ^ 64) (Nat.mod_lt _ (by decide))
+  rw [BitVec.toNat_and, BitVec.toNat_ofNat, show (0xfffffffffffffff8#64 : BitVec 64).toNat = 2 ^ 64 - 8 from rfl, h,
+    BitVec.toNat_ofNat]
+  omega
 
 theorem pe_le_round8 (x : Nat) : x ≤ roundUp8 x := by unfold roundUp8; omega
 
@@ -228,51 +238,13 @@ theorem pe_fixed_next (he : entry m a) {r b : Nat} {stp : DState}
       have := (Ssz.Proofs.Reference.DecodeEntry2.fixed_acc hN hE _ _ _ _ s1 s hc hes h).1
       rw [this, ih]
 
-/-- `cursor.next` past the entries is below 2^64. -/
-theorem pe_start_lt (he : entry m a) {r b : Nat} {stp : DState}
-    (hP : PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp) (hwalk : peWalk m a r b stp)
+/-- The bytes `ROUND8` adds to `cursor.next` at label 50: `roundUp8 (mem_size × count) ≤ 8 × scope + 7`. -/
+theorem pe_start_lt (he : entry m a)
     (hs : (nd m a).kind = Ssz.Layout.kindVector ∨ (nd m a).kind = Ssz.Layout.kindList)
-    (hes : (en m a).sszSize ≠ 0) (h0 : scope m a ≠ 0) (hdiv : scope m a % (en m a).sszSize = 0)
-    (hlen : cnt m a ≤ (nd m a).length) :
-    stp.next + roundUp8 ((en m a).memSize * cnt m a) < 2 ^ 64 ∧ (en m a).memSize * cnt m a + 7 < 2 ^ 64 ∧
-      roundUp8 ((en m a).memSize * cnt m a) ≤ 8 * scope m a + 7 := by
-  have hi := (node_of he).1
+    (hes : (en m a).sszSize ≠ 0) : roundUp8 ((en m a).memSize * cnt m a) ≤ 8 * scope m a + 7 := by
   have hel := pe_elem he hs
-  have scl := pe_scope_lt he hP
-  obtain ⟨mw1, mw2⟩ := Ssz.Proofs.Reference.DecodeBounds2.mul_nowrap (D m a) (pe_allValid he) (nd m a).element
-    (en m a) (Ssz.Proofs.Reference.DecodeEntry2.node_of_lt hel) hes (scope m a) scl
-  have mw2' : roundUp8 ((en m a).memSize * cnt m a) ≤ 8 * scope m a + 7 := mw2
-  refine ⟨?_, mw1, mw2⟩
-  cases hwr : writes m a with
-  | true =>
-    obtain ⟨stf, hwv⟩ := pe_wv_ok he hwr
-    have hb := (Ssz.Proofs.Reference.DecodeEntry3.walk_bounds_entry m a he stf (by unfold wv at hwv; exact hwv)).2
-    rw [wv_eq, hwalk, pe_elems_fixed hes h0 hdiv hlen] at hwv
-    obtain ⟨s, hs1, _, hs3⟩ := Ssz.Proofs.Reference.DecodeEntry2.finish_inv _ _ _ hwv
-    have := pe_fixed_next he hP hs hes h0 hdiv hlen (cnt m a) (le_refl _) s hs1
-    rw [hs3, this] at hb
-    exact hb
-  | false =>
-    have hmo := (measureOk_iff m a).mp (Ssz.Proofs.Reference.DecodeEntry3.measureOk_of_entry m a he) hwr
-    rw [Ssz.Proofs.Reference.DecodeEntry3.nodeOf_eq m a hi] at hmo
-    obtain ⟨_, h2⟩ := hmo
-    have e1 : (1 : Nat) ≤ 2 ^ 62 := Nat.one_le_two_pow
-    rcases hP with ⟨hpl, _, _, _, rfl⟩ | ⟨hpl, hs0, _, _, rfl⟩
-    · have hs0 : (nd m a).sszSize = 0 := by
-        obtain ⟨_, _, _, _, _, _, _, _, h9, _⟩ := he
-        rcases h9 with h | ⟨h, _⟩
-        · exact absurd h hpl
-        · rw [Ssz.Proofs.Reference.DecodeEntry3.node_getD_eq m a hi] at h; exact h
-      have h3 := h2 hs0
-      rw [if_neg hpl] at h3
-      have hvb : (nd m a).valueFixed < 2 ^ 62 := Ssz.Proofs.Reference.DecodeEntry3.vfB_of_entry m a he
-        (nodeIndex m a) _ (Ssz.Proofs.Reference.DecodeEntry2.node_of_lt hi)
-      show (slotRef m a).p + (nd m a).valueFixed + _ < _
-      omega
-    · have h3 := h2 hs0
-      rw [if_pos hpl] at h3
-      show next m a + _ < _
-      omega
+  exact (Ssz.Proofs.Reference.DecodeBounds2.mul_le (D m a) (pe_allValid he) (nd m a).element
+    (en m a) (Ssz.Proofs.Reference.DecodeEntry2.node_of_lt hel) hes (scope m a)).2
 
 end
 

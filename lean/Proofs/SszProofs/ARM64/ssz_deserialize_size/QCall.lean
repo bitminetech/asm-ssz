@@ -21,7 +21,7 @@ set_option maxRecDepth 100000
 variable {base sha ret : BitVec 64} {s : State} {F : Nat → Bool} {W : BitVec 64 → Prop}
 
 /-- A BL to a local function at a plain word and the whole callee, as one segment. -/
-theorem qstep_lcall {Args : Type} {spec : Ssz.Contract.Spec Args} {stB : Bytes → Args → Nat} {d : Nat}
+theorem qstep_lcall_walk {Args : Type} {spec : Ssz.Contract.Spec Args} {stB : Bytes → Args → Nat} {d : Nat}
     {args : Args → List Nat} {t : State} {o : Nat} {off : BitVec 64} {bytes : Nat} {mc : Bytes} {ac : Args}
     (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 o) (ho : QPlain o)
     (code : instrAt o = some (.bl off))
@@ -34,7 +34,8 @@ theorem qstep_lcall {Args : Type} {spec : Ssz.Contract.Spec Args} {stB : Bytes �
       (∀ j : BitVec 5, Kept j → f.readReg64 (.gpr j) = t.readReg64 (.gpr j)) ∧
       spec.Guarantees .arm64 stB (stack (calleeEnv base sha (.bl off) t bytes)) mc ac
         (project (calleeEnv base sha (.bl off) t bytes) f evs) ∧
-      (∀ p, ¬spec.writable mc ac p → ¬stack (calleeEnv base sha (.bl off) t bytes) p → f.mem.read8 p = t.mem.read8 p) := by
+      (∀ p, ¬spec.writable mc ac p → ¬stack (calleeEnv base sha (.bl off) t bytes) p → f.mem.read8 p = t.mem.read8 p) ∧
+      DWalk base sha 0 (calleeEnv base sha (.bl off) t bytes).state f evs := by
   have A : Admissible d (args ac) (spec.stackBound .arm64 mc ac) (spec.readable mc ac) (spec.writable mc ac)
       (calleeEnv base sha (.bl off) t bytes) mc := adm
   obtain ⟨f, evs, sg, walk, g, r⟩ := local_call_walk (ret := ret) c.running (qfetch_at c pc ho code) rfl callee
@@ -59,7 +60,7 @@ theorem qstep_lcall {Args : Type} {spec : Ssz.Contract.Spec Args} {stB : Bytes �
   have fsp : f.sp = t.sp := by rw [r.2.1, callee_sp]
   have fpc : f.pc = base + BitVec.ofNat 64 (o + 4) := by
     rw [r.1, local_call_ret, pc, pc_next]
-  refine ⟨f, evs, sg, ?_, fpc, fsp, regs, g, unch⟩
+  refine ⟨f, evs, sg, ?_, fpc, fsp, regs, g, unch, walk⟩
   refine ⟨?_, walk.alive, by rw [fsp]; exact c.sp, fun j hj => by rw [regs j (hF j hj)]; exact c.regs j hj,
     c.keep.trans (keep_of_permInv pinv), fun p hp => ?_⟩
   · apply linked_keep c.linked pinv A.placed.1 A.placed.2.1
@@ -69,6 +70,26 @@ theorem qstep_lcall {Args : Type} {spec : Ssz.Contract.Spec Args} {stB : Bytes �
     · intro hs; exact (A.stackApart p hs).1 hp
   · rw [unch p (fun hw => hp (hW p (Or.inl hw))) (fun hs => hp (hW p (Or.inr hs)))]
     exact c.same p hp
+
+
+/-- The flat call segment and the callee's guarantees. -/
+theorem qstep_lcall {Args : Type} {spec : Ssz.Contract.Spec Args} {stB : Bytes → Args → Nat} {d : Nat}
+    {args : Args → List Nat} {t : State} {o : Nat} {off : BitVec 64} {bytes : Nat} {mc : Bytes} {ac : Args}
+    (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 o) (ho : QPlain o)
+    (code : instrAt o = some (.bl off))
+    (hF : ∀ j : BitVec 5, F j.toNat = true → Kept j)
+    (adm : (machine spec d args).admissible (calleeEnv base sha (.bl off) t bytes) mc ac)
+    (callee : EqualAt spec stB (machine spec d args) (calleeEnv base sha (.bl off) t bytes) mc ac)
+    (hW : ∀ p, spec.writable mc ac p ∨ stack (calleeEnv base sha (.bl off) t bytes) p → W p) :
+    ∃ f evs, Seg base sha ret t f (mkEvent sha (.bl off) t :: evs) ∧ Ctx base sha s F W f ∧
+      f.pc = base + BitVec.ofNat 64 (o + 4) ∧ f.sp = t.sp ∧
+      (∀ j : BitVec 5, Kept j → f.readReg64 (.gpr j) = t.readReg64 (.gpr j)) ∧
+      spec.Guarantees .arm64 stB (stack (calleeEnv base sha (.bl off) t bytes)) mc ac
+        (project (calleeEnv base sha (.bl off) t bytes) f evs) ∧
+      (∀ p, ¬spec.writable mc ac p → ¬stack (calleeEnv base sha (.bl off) t bytes) p → f.mem.read8 p = t.mem.read8 p) := by
+  obtain ⟨f, evs, seg, ctx, finalPC, finalSP, regs, guarantees, unchanged, _⟩ :=
+    qstep_lcall_walk c pc ho code hF adm callee hW
+  exact ⟨f, evs, seg, ctx, finalPC, finalSP, regs, guarantees, unchanged⟩
 
 end Ssz.ARM64.MerkleRec
 

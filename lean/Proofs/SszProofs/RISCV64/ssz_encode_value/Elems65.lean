@@ -25,7 +25,7 @@ set_option maxRecDepth 100000
 /-- The element node of a call that walks entries. -/
 theorem elem_lt {m : Bytes} {a : Args} (he : entry m a) {e c v : Nat}
     (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .elems e c v) : e < (D m a).nodesCount := by
-  obtain ⟨hv, hsv, -⟩ := entry_parts he
+  obtain ⟨hv, hsv⟩ := entry_parts he
   obtain ⟨he', hk⟩ := elems_kind hsv hb
   obtain ⟨n, hn⟩ := Ssz.Proofs.Reference.MerkleLinks.node_some _ _ hsv.1
   have hrec := Ssz.Proofs.Reference.EncodeComposes.nodeRec_of hn

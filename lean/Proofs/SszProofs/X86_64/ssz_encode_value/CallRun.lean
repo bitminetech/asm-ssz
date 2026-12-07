@@ -63,10 +63,10 @@ theorem nodeAddr_fit {j : Nat} (hj : j < (D m a).nodesCount) : (D m a).nodeAddr 
 
 set_option maxHeartbeats 4000000 in
 theorem call_admissible {u : Cpu} {J j : Nat} (hJ : CallSite J) {t : SlotRef} {pre cb : ByteArray}
-    {H : Nat → Prop} (c : AtCall e m a u J j t pre H) (b2 : 288 ≤ e.bound) (hj : j < (D m a).nodesCount)
+    {H : Nat → Prop} {ok : Bool} (c : AtCall e m a u J j t pre H) (b2 : 288 ≤ e.bound) (hj : j < (D m a).nodesCount)
     (lj : 1 ≤ Ssz.Proofs.Reference.CallSite.Measure.levelsOf (D m a) j)
     (hl : Ssz.Proofs.Reference.CallSite.Measure.levelsOf (D m a) j + 1 ≤ lv m a)
-    (cf : Ssz.Proofs.Reference.CallSite.EncodeChild.CallFacts m (mcall e u J).read a j (R e - 136) pre cb) :
+    (cf : Ssz.Proofs.Reference.CallSite.EncodeChild.CallFacts m (mcall e u J).read a j (R e - 136) pre cb ok) :
     machineL.admissible (cenvL e m a u J j) (mcall e u J).read (cargs e m a j) := by
   have r := h.rR
   have r2 := h.room
@@ -156,7 +156,7 @@ end Setup
 open Ssz.Proofs.Reference.CallSite.EncodeCall in
 open Ssz.Proofs.Reference.Frame in
 /-- The child's `encodedLength` is the length of its walk bytes. -/
-theorem child_len {m m' : Memory} {a : Args} {j sl o : Nat} {t : SlotRef}
+theorem child_len {m m' : Crypto.Baseline.Memory} {a : Args} {j sl o : Nat} {t : SlotRef}
     (he : Ssz.Contract.EncodeValue.entry m a) (hs : ChildSetup m m' a j t sl o)
     (hcv : SlotValid (descriptorAt m a.desc) m j t)
     (hsub : ∀ p, slotSpan (descriptorAt m a.desc) m j t p →

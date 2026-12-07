@@ -38,7 +38,7 @@ theorem nodeRootAt_unfold (B : Nat) (d : Desc) (v : Value) (j t : Nat) (leaves :
     · simp only [hb, if_true]
       by_cases h0 : t - 1 = 0
       · simp [h0]
-      · simp [h0]
+      · simp [h0, throw, throwThe, MonadExceptOf.throw]
     · simp only [hb, if_false, Bool.false_eq_true]
 
 theorem boundedNode_inside (B : Nat) (layout : MerkleLayout) (j dep cap : Nat) (full : Array ByteArray)

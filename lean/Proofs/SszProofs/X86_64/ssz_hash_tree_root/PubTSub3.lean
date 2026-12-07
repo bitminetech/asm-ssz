@@ -132,4 +132,3 @@ theorem close_loop_twoT (q : Nat) : ∀ {u₁ u₂ : Cpu} {j : Nat} {F₁ F₂ :
 end
 
 end Ssz.X86_64.ssz_subtree_root
-

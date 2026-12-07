@@ -67,8 +67,9 @@ theorem listSlices_var (e : Desc) (l : Nat) (sl : ByteArray) (hw : e.fixedSize =
   unfold listSlices
   have big : ¬4294967296 ≤ sl.size := by omega
   have h0' : (sl.size == 0) = false := by simp [h0]
-  simp only [ge_iff_le, DecodeBasic.pow32, if_neg big, bind, Except.bind, pure, Except.pure, h0',
-    Bool.false_eq_true, if_false, hw, show bytesPerOffset = 4 from rfl]
+  simp only [ge_iff_le, DecodeBasic.pow32, if_neg big, bind, Except.bind, pure, Except.pure,
+    throw, throwThe, MonadExceptOf.throw, h0', Bool.false_eq_true, if_false, hw,
+    show bytesPerOffset = 4 from rfl]
   by_cases h4 : sl.size < 4
   · rw [if_pos h4, if_pos h4]; rfl
   · rw [if_neg h4, if_neg h4]

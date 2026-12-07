@@ -66,11 +66,11 @@ theorem guarantees {U : Cpu} {shaT preT postT : List (Val × Instr)}
   case writes =>
     intro p hp
     have := h.access_ok sp preInstr postInstr true p hp
-    simpa using this
+    simpa [spec] using this
   case reads =>
     intro p hp
     have := h.access_ok sp preInstr postInstr false p hp
-    exact Or.inl (by simpa using this)
+    exact Or.inl (by simpa [spec] using this)
   case unchanged =>
     intro p nw ns
     show (postF U).mem.read p = m p

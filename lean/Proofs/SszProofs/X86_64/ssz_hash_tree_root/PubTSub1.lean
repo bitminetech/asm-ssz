@@ -151,4 +151,3 @@ theorem leaf_twoT (n : Nat) (ih : MerkleTight.QPT n) {e₁ e₂ : Env} {m₁ m�
       exact this
 
 end Ssz.X86_64.ssz_subtree_root
-

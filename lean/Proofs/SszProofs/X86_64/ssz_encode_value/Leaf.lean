@@ -11,11 +11,27 @@ open Crypto.ARM64.Imported (DataAccess)
 abbrev W0 (m : Bytes) (a : Args) : ByteArray :=
   encStep (D m a) m (encWalk (D m a) m (fuelW m a)) (nodeIndex m a) (slotRef m a) ByteArray.empty
 
+abbrev cw (m : Bytes) (a : Args) : EncChild := encWalk (D m a) m (fuelW m a)
+
+/-- The checked recursive call of the walk. -/
+abbrev cwC (m : Bytes) (a : Args) : EncChildC := encWalkC (D m a) m (fuelW m a)
+
 /-- The state at label 90 with the bytes `o` written. -/
 structure Done (e : Env) (m : Bytes) (a : Args) (t : Cpu) (o : ByteArray) : Prop where
   base : Base e m a t
   rip : t.rip = pcAt e.link 943
   out : Out m a t.mem o
+
+/-- The end of a call: label 90 with the walk's bytes written, or a refusal in flight at label 280. -/
+@[irreducible] def DoneC (e : Env) (m : Bytes) (a : Args) (t : Cpu) : Except Nat ByteArray → Prop
+  | .ok _ => Done e m a t (W0 m a)
+  | .error c => Refused e m a t c
+
+theorem DoneC_ok {e : Env} {m : Bytes} {a : Args} {t : Cpu} {b : ByteArray} :
+    DoneC e m a t (.ok b) = Done e m a t (W0 m a) := by unfold DoneC; rfl
+
+theorem DoneC_err {e : Env} {m : Bytes} {a : Args} {t : Cpu} {c : Nat} :
+    DoneC e m a t (.error c) = Refused e m a t c := by unfold DoneC; rfl
 
 theorem leaf_mem (D : Descriptor) (hN : Ssz.Proofs.Reference.MerkleSeq.AllValid D) (i : Nat) (n : TypeNode)
     (hn : D.node? i = some n) (hs : n.sszSize ≠ 0) (hc : n.kind ≠ kindContainer) (hv : n.kind ≠ kindVector) :
@@ -118,7 +134,7 @@ theorem len_eq : encodedLength m a = (W0 m a).size := by
   unfold encodedLength; rw [h.walk_eq]
 
 omit h in
-theorem l_leaf : listed ev 101 [i101] = true ∧ listed ev 128 [⟨.jmp (.rel 0x2f1#64), 5⟩] = true :=
+theorem l_leaf : listed ev 101 [i101] = true ∧ listed ev 128 [⟨.jmp (.rel 0x32a#64), 5⟩] = true :=
   ⟨by decide +kernel, by decide +kernel⟩
 
 /-- The leaf path: offsets 0x5d to the jump to label 90. -/
@@ -131,7 +147,7 @@ theorem leaf_run (hf : (sl m a).form = 0) (hs : (nd m a).sszSize ≠ 0) (hk : (n
   have mem := leaf_mem _ h.allValid _ _ h.node_some hs hk hv
   obtain ⟨fit, sp⟩ := h.place_span hf hs
   rw [mem] at fit sp
-  have p1 := one_piece (m := m) (a := a) 93 i101 l_leaf.1 u at_.rip hb.live (h.text_of hb.mem) rfl rfl
+  have p1 := one_piece (m := m) (a := a) 101 i101 l_leaf.1 u at_.rip hb.live (h.text_of hb.mem) rfl rfl
     (by simp [accessOf_movReg, safeAcc_nil]) (by rw [hb.rsp]; exact h.depth_sp)
   have st := movReg_step u hb.live .rsi .r14 3
   have hb1 : Base e m a (X86.step i101 u) := by

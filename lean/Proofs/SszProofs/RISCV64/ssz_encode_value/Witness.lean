@@ -54,18 +54,6 @@ theorem span (p : Crypto.Baseline.Address) (hp : slotSpan (D mW a0) mW (nodeInde
   rw [if_pos (by decide), if_pos (by decide)] at hp
   exact ⟨hp.1, by omega⟩
 
-theorem enc_ok : (match Ssz.Reference.encodeValue (D mW a0) mW (nodeIndex mW a0) (slotRef mW a0) with
-    | .ok b => decide (b.size < 2 ^ 32)
-    | .error _ => false) = true := by decide +kernel
-
-theorem enc_some : ∃ bytes, Ssz.Reference.encodeValue (D mW a0) mW (nodeIndex mW a0) (slotRef mW a0) = .ok bytes ∧
-    bytes.size < 2 ^ 32 := by
-  have h := enc_ok
-  generalize hs : Ssz.Reference.encodeValue (D mW a0) mW (nodeIndex mW a0) (slotRef mW a0) = r at h
-  cases r with
-  | error _ => cases h
-  | ok b => exact ⟨b, rfl, by simpa using h⟩
-
 theorem out_len : out mW a0 + encodedLength mW a0 < 2 ^ 64 := by decide +kernel
 
 theorem writes_false : writes mW a0 = false := by decide +kernel
@@ -76,7 +64,7 @@ theorem levels_le : ((Builder.info (D mW a0) (D mW a0).fuel (nodeIndex mW a0)).m
 theorem entryW : entry mW a0 := by
   refine ⟨⟨dvalid, ctxFor⟩, ⟨0, by show 0 < (descriptorAt mW desc).nodesCount; rw [nodes_one]; decide,
     by decide +kernel⟩, by decide, by unfold Fits; decide, slotValid, by decide, by unfold Fits; decide,
-    ?_, ?_, ?_, enc_some, out_len, (by intro h; rw [writes_false] at h; cases h), levels_le⟩
+    ?_, ?_, ?_, (by intro h; rw [writes_false] at h; cases h), out_len, (by intro h; rw [writes_false] at h; cases h), levels_le⟩
   · show Apart cursor 16 desc (descriptorAt mW desc).size ∧ Apart cursor 16 ctx 64 ∧
       Apart cursor 16 (ctxSha mW ctx) 88 ∧ Apart cursor 16 (ctxZero mW ctx) (65 * 32)
     rw [size_eq, sha_eq, zero_eq]; unfold Apart cursor desc ctx zero B; decide
@@ -93,15 +81,26 @@ theorem data_range (p : Crypto.Baseline.Address) (hp : readable mW a0 p ∨ writ
     B ≤ p.toNat ∧ p.toNat < zero + 2080 := by
   rcases hp with r | w
   · rcases r with sh | sl | cu | sp
-    · simp only [sharedReads, descriptorBytes, a0] at sh
+    · change Within desc (descriptorAt mW desc).size p ∨ Within ctx 64 p ∨
+        Within (ctxSha mW ctx) 88 p ∨ Within (ctxZero mW ctx) (65 * 32) p at sh
       rw [size_eq, sha_eq, zero_eq] at sh
-      simp only [Within, desc, ctx, zero] at sh
+      rcases sh with hd | hc | hs | hz
+      · change B ≤ p.toNat ∧ p.toNat < B + 120 at hd
+        exact ⟨hd.1, Nat.lt_of_lt_of_le hd.2 (Nat.add_le_add_left (by decide : 120 ≤ 0x10000 + 2080) B)⟩
+      · change B + 0x200 ≤ p.toNat ∧ p.toNat < B + 0x200 + 64 at hc
+        unfold zero; omega
+      · change B + 0x300 ≤ p.toNat ∧ p.toNat < B + 0x300 + 88 at hs
+        unfold zero; omega
+      · change zero ≤ p.toNat ∧ p.toNat < zero + 2080 at hz
+        exact ⟨Nat.le_trans (Nat.le_add_right B 0x10000) hz.1, hz.2⟩
+    · change B + 0x280 ≤ p.toNat ∧ p.toNat < B + 0x280 + 32 at sl
       unfold zero; omega
-    · simp only [Within, a0, slot] at sl; unfold zero; omega
-    · simp only [Within, a0, cursor] at cu; unfold zero B at *; omega
+    · change B + 0x500 ≤ p.toNat ∧ p.toNat < B + 0x500 + 16 at cu
+      unfold zero; omega
     · have := span p sp; unfold zero; omega
   · rcases w with w | ⟨h, -⟩
-    · simp only [Within, a0, cursor] at w; unfold zero B at *; omega
+    · change B + 0x500 ≤ p.toNat ∧ p.toNat < B + 0x500 + 8 at w
+      unfold zero; omega
     · rw [writes_false] at h; cases h
 
 theorem adm0 : machine.admissible e0 m0 a0 := by

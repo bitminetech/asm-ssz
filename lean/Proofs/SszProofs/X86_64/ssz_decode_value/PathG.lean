@@ -62,8 +62,8 @@ theorem store_run {s : Cpu} {st : DState} (live : s.ms = none) (text : TextLoade
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hacc
       subst hacc
       right; right
-      show readable m a _ ∨ writableW m a _
-      left; rw [c1]; exact h.cursor_readable _ (h.cursor_byte 8 j (Or.inr rfl) hj))
+      show readableW m a _ ∨ writableW m a _
+      left; left; rw [c1]; exact h.cursor_readable _ (h.cursor_byte 8 j (Or.inr rfl) hj))
     (by rw [sp1]; exact ds)
   generalize hs2 : X86.step i2014 s1 = s2 at p2 st2
   have l2 : s2.ms = none := by rw [st2]; exact l1
@@ -169,8 +169,8 @@ theorem path_g {SB : Bytes → Args → Nat} : PathG SB := by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hacc
         subst hacc
         right; right
-        show readable m a _ ∨ writableW m a _
-        left; left; right; left
+        show readableW m a _ ∨ writableW m a _
+        left; left; left; right; left
         simp only [x2]
         simp only at hj
         have hc64 : a.ctx + 64 ≤ 2 ^ 64 := hcf
@@ -221,7 +221,7 @@ theorem path_g {SB : Bytes → Args → Nat} : PathG SB := by
         unfold Within; rw [← BitVec.ofNat_add, toNat_ofNat_lt (by omega)]; omega
       obtain ⟨trS, s8, pS, l8, r8, sp8, m8⟩ := h.store_run (s := {s3 with rip := pcOf dv e.link (2007 + 2)})
         (st := st) l3 t3 sp3 c3 (by show s3.mem.readSize .q (SP e + 0x30) = _; rw [m3]; exact slotP)
-        (by show u64At s3.mem.read (a.cursor + 8) = st.next; rw [m3]; exact cur.next) rfl hp8 hn64 wr
+        (by show u64At s3.mem.read (a.cursor + 8) = st.next; rw [m3]; exact cur.next_eq hn64) rfl hp8 hn64 wr
       have P := ((((P0.append p1).append pf).append p3).append pf2).append pS
       have pS_df := P.run.df
       rw [h.adm.direction] at pS_df

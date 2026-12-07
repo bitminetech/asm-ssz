@@ -97,20 +97,23 @@ theorem path_pro (stB : Bytes → Args → Nat) : PathPro stB := by
   have val : ∀ x, x + 8 ≤ 2 ^ 64 → (∀ q, Ssz.Layout.Within x 8 q → RdV m a q) →
       (T0 e).mem.read64 (BitVec.ofNat 64 x) = BitVec.ofNat 64 (u64At m x) := fun x hx h => rd_val0 A hx h
   have same := po.same
-  rw [x1_T0 A, x2_T0 A, x3_T0 A, sp_T0] at sg
+  erw [x1_T0 A, x2_T0 A, x3_T0 A, sp_T0] at sg
   have core : Core e m a u (proTr e.base (S0 e.state) (BitVec.ofNat 64 a.node) (BitVec.ofNat 64 a.slot)
       (BitVec.ofNat 64 a.cursor)) := by
     refine ⟨sg, cu, good_pro he A, by rw [po.x19, x0_T0 A], by rw [po.x20, x1_T0 A], by rw [po.x21, x3_T0 A],
       ?_, ?_, ?_⟩
     · intro k hk
       have h := po.saved k hk
-      rw [sp_T0, x3_T0 A, BitVec.add_zero] at h
+      erw [sp_T0] at h
+      rw [x3_T0 A, BitVec.add_zero] at h
       rw [h, cur_T0 he A hk]
     · have h := po.v144
-      rw [sp_T0, x2_T0 A, r0, val _ (by omega) (slot_rdv (by omega))] at h
+      erw [sp_T0] at h
+      rw [x2_T0 A, r0, val _ (by omega) (slot_rdv (by omega))] at h
       rw [h]; rfl
     · have h := po.v152
-      rw [sp_T0, x2_T0 A, r16, val _ (by omega) (slot_rdv (by omega))] at h
+      erw [sp_T0] at h
+      rw [x2_T0 A, r16, val _ (by omega) (slot_rdv (by omega))] at h
       rw [h]; rfl
   refine J u _ core (by simp [proTr]) po.pc ?_ ?_ ?_ ?_ ?_ ⟨?_, ?_, ?_⟩
   · rw [po.x22, x2_T0 A, r0, val _ (by omega) (slot_rdv (by omega))]; rfl
@@ -120,7 +123,8 @@ theorem path_pro (stB : Bytes → Args → Nat) : PathPro stB := by
   · rw [po.x24, x1_T0 A, n0, val _ nf nr, nd, (node_of he).2.2]; rfl
   · show _ = u64At m a.cursor
     exact Ssz.ARM64.Contract.u64At_congr fun i hi => cur_byte he A same (by omega)
-  · show _ = u64At m (a.cursor + 8)
+  · have h8 : (st0 m a).next % 2 ^ 64 = u64At m (a.cursor + 8) := Nat.mod_eq_of_lt (Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt m _)
+    rw [h8]
     exact Ssz.ARM64.Contract.u64At_congr fun i hi => by
       have := cur_byte he A same (i := 8 + i) (by omega)
       rwa [← Nat.add_assoc] at this

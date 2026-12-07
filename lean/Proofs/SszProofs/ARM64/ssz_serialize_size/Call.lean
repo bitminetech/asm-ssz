@@ -18,6 +18,11 @@ open Ssz.Contract Ssz.Layout Ssz.Contract.L2 Ssz.Proofs.Reference.CallSite
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
+/-- `ssz_encode_value` meets its contract on ARM64 (`ssz_encode_value.equal`, being finished: the
+proofs of `ssz_serialize_size` and `ssz_serialize` take it as a hypothesis). -/
+abbrev EncEqual : Prop :=
+  EncodeValue.spec.Equal .arm64 ssz_encode_value.stepBound ssz_encode_value.machine
+
 /-- The bytes the whole run may change, besides the frame record. -/
 abbrev Wall (e : Env) (W : BitVec 64 → Prop) : BitVec 64 → Prop := Wr e.state W 1872
 
@@ -34,7 +39,10 @@ structure COut (e : Env) (R W : Address → Prop) (ob : Nat) (off : BitVec 64) (
   regs : ∀ j : BitVec 5, Kept j → f.readReg64 (.gpr j) = u.readReg64 (.gpr j)
   good : Good e R W ["ssz_encode_value"] 1872 (mkEvent e.sha (.bl off) u :: evs)
   steps : evs.length ≤ ssz_encode_value.stepBound mc ac
-  res : ∃ st, EncodeValue.result mc ac st (fun p => f.mem.read8 p)
+  res : EncodeValue.result mc ac (f.readReg64 (.gpr 0#5)).toNat (fun p => f.mem.read8 p)
+  ent : EncodeValue.entry mc ac
+  adm : ssz_encode_value.machine.admissible (calleeEnv e.base e.sha (.bl off) u 1728) mc ac
+  walk : DWalk e.base e.sha 0 (calleeEnv e.base e.sha (.bl off) u 1728).state f evs
   kept : ∀ p, ¬EncodeValue.writable mc ac p → ¬(stack e p ∧ p.toNat < (S0 e.state).toNat) →
     f.mem.read8 p = u.mem.read8 p
 
@@ -72,16 +80,16 @@ theorem enc_args {u : State} {ac : EncodeValue.Args}
   · exact h3
 
 /-- One BL to `ssz_encode_value` at `ob` with the arguments of `encA` and the whole callee. -/
-theorem call_enc (L : L2In m t v sc R W) (A : Adm o0 t v sc x3 R W e m)
+theorem call_enc (hEnc : EncEqual) (L : L2In m t v sc R W) (A : Adm o0 t v sc x3 R W e m)
     (big : ¬scratchSize m sc < (rootNode m t).scratch) {u : State} {ob : Nat} {off : BitVec 64}
     (c : Ctx e.base e.sha (s0 e.state) F18 (Wall e W) u) (pc : u.pc = e.base + BitVec.ofNat 64 ob)
-    (hob : ZPlain ob) (code : instrAt ob = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 0)
+    (hob : ZPlain ob) (code : instrAt ob = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 3632)
     (usp : u.sp = S0 e.state)
     (x0 : u.readReg64 (.gpr 0#5) = cA e.state) (x1 : u.readReg64 (.gpr 1#5) = nodeA e.state)
     (x2 : u.readReg64 (.gpr 2#5) = S0 e.state + (0x060#12 : BitVec 12).zeroExtend 64)
     (x3 : u.readReg64 (.gpr 3#5) = S0 e.state + (0x080#12 : BitVec 12).zeroExtend 64)
     (ent : EncodeValue.entry (fun p => u.mem.read8 p) (encA m t sc e))
-    (hz : ctxZero (fun p => u.mem.read8 p) (sc + scrCtx) = e.base.toNat + 8336)
+    (hz : ctxZero (fun p => u.mem.read8 p) (sc + scrCtx) = e.base.toNat + 8400)
     (rdC : ∀ p, EncodeValue.readable (fun p => u.mem.read8 p) (encA m t sc e) p →
       descriptorBytes m t p ∨ valueBytes m t v p ∨ Ssz.Layout.Within (sc + scrSha) 152 p ∨
         Ssz.Layout.Within (ctxZero (fun p => u.mem.read8 p) (sc + scrCtx)) (65 * 32) p ∨
@@ -100,7 +108,7 @@ theorem call_enc (L : L2In m t v sc R W) (A : Adm o0 t v sc x3 R W e m)
   have nd := node_in L
   have dfit := (dfacts L).2.1
   have hsp := e.state.sp.isLt
-  have tb : textBytes = 10416 := rfl
+  have tb : textBytes = 10480 := rfl
   have pl := A.placed.1
   have spu : u.sp = e.state.sp - BitVec.ofNat 64 144 := by rw [usp, S0_eq]
   have keepT : Ssz.ARM64.ssz_verify_merkle_proof.Keep e.state.mem u.mem := (enter_keep _).trans c.keep
@@ -147,7 +155,7 @@ theorem call_enc (L : L2In m t v sc R W) (A : Adm o0 t v sc x3 R W e m)
       rcases wrC p hp with h | h
       · exact Or.inr (by unfold Ssz.Layout.Within at h ⊢; omega)
       · exact Or.inl h
-  have callee := equal_at ssz_encode_value.equal ent admC
+  have callee := equal_at hEnc ent admC
   have cstack : ∀ p, stack (calleeEnv e.base e.sha (.bl off) u 1728) p →
       stack e p ∧ p.toNat < (S0 e.state).toNat := by
     intro p hp
@@ -157,7 +165,7 @@ theorem call_enc (L : L2In m t v sc R W) (A : Adm o0 t v sc x3 R W e m)
     rw [usp] at hp
     rw [stack_iff A]; omega
   have inner : Inner (calleeEnv e.base e.sha (.bl off) u 1728) e := ⟨rfl, rfl, fun p hp => (cstack p hp).1⟩
-  obtain ⟨f, evs, sg, cf, fpc, fsp, fregs, G, unch⟩ := zstep_lcall (ret := ret e) c pc hob code
+  obtain ⟨f, evs, sg, cf, fpc, fsp, fregs, G, unch, cwalk⟩ := zstep_lcall (ret := ret e) c pc hob code
     (fun j hj => by
       simp only [F18, beq_iff_eq] at hj
       exact Or.inl hj) admC callee
@@ -176,13 +184,13 @@ theorem call_enc (L : L2In m t v sc R W) (A : Adm o0 t v sc x3 R W e m)
     intro c hc
     exact G.calls c hc
   have hne : u.pc + off ≠ e.sha := by rw [tgt]; exact local_ne_sha (by decide) A.placed
-  refine ⟨f, evs, sg, ⟨cf, by rw [fpc], by rw [fsp, usp], fregs, ?_, G.steps, ⟨_, G.result⟩, ?_⟩⟩
+  refine ⟨f, evs, sg, ⟨cf, by rw [fpc], by rw [fsp, usp], fregs, ?_, G.steps, G.result, ent, admC, cwalk, ?_⟩⟩
   · have gb : Good e R W ["ssz_encode_value"] 1872 [mkEvent e.sha (.bl off) u] := by
       apply good_bl hne rfl
       · rw [spu]
         have h144 : (e.state.sp - (e.state.sp - BitVec.ofNat 64 144)).toNat = 144 := by bv_omega
         rw [h144]; omega
-      · rw [tgt, name_at 0 _ ssz_encode_value.name0 (by rw [← tgt]; exact hne)]; simp
+      · rw [tgt, name_at 3632 _ ssz_encode_value.name0 (by rw [← tgt]; exact hne)]; simp
     have gc : Good e R W ["ssz_encode_value"] 1872 evs := by
       refine Good.of_calleeI (k := 144) (Bc := 1728) inner (fun p hp => G.reads p hp) (fun p hp => G.writes p hp)
         gC gS ?_ ?_ (fun c hc => hc) r.1 (by rw [hcsp, spu]) (by rw [hcsp, usp]; omega) (by omega)

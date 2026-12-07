@@ -103,7 +103,8 @@ theorem Good.selfCall (hHR : HoldsOfResult)
   have hB := g.hB; have hbd := g.hb; have hf := g.frameB
   unfold frameBytes at hf
   have hfb := child_bound (r' := rank mc (childArgs C.m C.a j sl room)) (by omega) hB
-  have eqc := g.ih (C.B - 192) mc (childArgs C.m C.a j sl room) (by omega) hent hfb g.bcBound
+  obtain ⟨eqc, keepc⟩ := g.ihExact (C.B - 192) mc (childArgs C.m C.a j sl room)
+    (by omega) hent hfb g.bcBound
   have hsp : s.reg 2 = C.e.cpu.reg 2 - ofN 192 := by
     rw [st.known 2 _ r2]; unfold sp1; rw [BitVec.sub_eq_add_neg]
   have hj : j < (D C.m C.a).nodesCount :=
@@ -115,7 +116,8 @@ theorem Good.selfCall (hHR : HoldsOfResult)
     omega
   have h12 : s.reg 12 = ofN sl := by
     rw [st.known 12 _ r12, ← hsl, BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  obtain ⟨out, A, n, cs, seg, hq, hn, hcs, post⟩ := MerkleRec.callStep (sb := stepBound) eqc g.adm st.auth st.pc
+  obtain ⟨out, A, n, cs, seg, hq, hn, hcs, post, ec, hec, keepOut⟩ :=
+    MerkleRec.callStepWith (sb := stepBound) eqc keepc g.adm st.auth st.pc
     listed hN even target hmc' F0.chg hsp g.bcF (by decide)
     (argRegs4' (st.known 10 _ r10) (st.known 11 _ r11) h12 (st.known 13 _ r13))
     (fit4 (x0 := C.a.ctx) (x1 := (D C.m C.a).nodeAddr j) (x2 := sl) (x3 := C.a.cursor) (by have := g.ctxFit; omega) hnd (by rw [← hsl]; exact (sp1 C).isLt) (by have := g.curFit; omega))
@@ -188,7 +190,7 @@ theorem Good.selfCall (hHR : HoldsOfResult)
         rw [hW] at hW2
         simp only [Except.ok.injEq] at hW2
         exact ⟨r, ws, rfl, by rw [hW2], hws⟩
-    refine ⟨?_, ?_, fun hw => ?_, fun hw x hx => ?_⟩
+    refine ⟨?_, ?_, fun hw => ?_, fun hw x hx => ?_, ?_⟩
     · apply BitVec.eq_of_toNat_eq
       rw [toNat_ofN_small pb, ← pe, ContractBridge.u64At_read64 _ out.mem (fun _ => rfl)]; rfl
     · apply BitVec.eq_of_toNat_eq
@@ -226,6 +228,31 @@ theorem Good.selfCall (hHR : HoldsOfResult)
       | some y =>
         have := Ssz.Proofs.Reference.DecodeRequests.lastStore_lt mc _ hent hwc r hcw x y hl
         omega
+    · intro hw p hs hc hn
+      have hwc : writes mc (childArgs C.m C.a j sl room) = true := by rw [hwrc]; exact hw
+      obtain ⟨r, ws, hcw, hst, hws⟩ := dec hw
+      have hn' : lastStore ws p.toNat = none ∧ lastStore st'.writes p.toNat = none := by
+        rw [hst, Ssz.Proofs.Reference.DecodeStores.lastStore_append] at hn
+        cases h : lastStore ws p.toNat with
+        | none => exact ⟨rfl, by simpa only [h, Option.none_or] using hn⟩
+        | some b => simp [h] at hn
+      have hstack : ¬Machine.stack (C.B - 192) ec p := by
+        intro h
+        unfold Machine.stack at h
+        rw [hec, MerkleRec.jal_reg' _ _ (by decide) (by decide), hsp] at h
+        have stackStart : 192 ≤ (C.e.cpu.reg 2).toNat := by
+          have h₁ := g.spBig.1
+          change 0x80000000 + C.B ≤ (C.e.cpu.reg 2).toNat at h₁
+          omega
+        have stackSize : C.B - 192 + 192 < 2 ^ 64 := by
+          have h₁ := g.hb
+          unfold bound at h₁
+          omega
+        exact hs (MerkleRec.cstack_stack g.bcF (MerkleRec.cstack_of stackStart stackSize h.1 h.2))
+      have hkeep := keepOut hwc r hcw p hstack hc (by rw [← hws p.toNat]; exact hn'.1)
+      rw [hkeep, ← hmc']
+      exact cu0.keep hw p hs hc hn'.2
+
 
 end
 

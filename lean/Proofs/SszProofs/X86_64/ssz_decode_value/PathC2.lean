@@ -38,12 +38,16 @@ theorem scope_lt : scope m a < 2 ^ 64 := Ssz.Proofs.Reference.MerkleWalkBounds.u
 
 set_option maxHeartbeats 4000000 in
 /-- 253 to 284: the locals of the loop. -/
-theorem c_locals {SB : Bytes → Args → Nat} (rs : RegionOffStack e m a) {u s : Cpu} {n : Nat} (F : CFacts m a)
-    (hr : Reach e m a s (n + 2))
+theorem c_locals_observed (rs : RegionOffStack e m a) {u s : Cpu} (F : CFacts m a)
+    (sdf : s.flags.df = false)
     (hc : Core e m a u) (live : s.ms = none) (pc : s.rip = pcOf dv e.link 259) (hm : s.mem = u.mem)
     (hg : ∀ g, s.regs.get g = u.regs.get g) (r14 : u.regs.get .r14 = nv (slotRef m a).p)
-    (r15 : u.regs.get .r15 = nv (slotRef m a).b) (cur : CurAt e m a u (st0 m a))
-    (go : ∀ v, Reach e m a v (n + 9) → LoopC e m a v 0 (st0 m a) → Fin SB e m a) : Fin SB e m a := by
+    (r15 : u.regs.get .r15 = nv (slotRef m a).b) (cur : CurAt e m a u (st0 m a)) :
+    ∃ trace v, DPiece e m a s v trace 7 ∧ LoopC e m a v 0 (st0 m a) ∧
+      trace.map Prod.snd = [i259, i264, i268, i271, i276, i281, i286] ∧
+      accessList (observe s (trace.map Prod.snd)) =
+        [⟨false, nv a.node + 16, 8⟩, ⟨false, nv a.ctx + 0, 8⟩, ⟨true, SP e + 0x48, 8⟩,
+          ⟨false, nv a.node + 8, 8⟩, ⟨true, SP e + 0x50, 8⟩, ⟨true, SP e + 0x58, 8⟩] := by
   have ds := h.dsp
   have he := h.entry
   obtain ⟨r1, r2, r3, _⟩ := h.rE_facts
@@ -107,8 +111,9 @@ theorem c_locals {SB : Bytes → Args → Nat} (rs : RegionOffStack e m a) {u s 
       subst hacc
       right; right
       apply allowed_rd; left; left; right; left
-      simp only at hj
-      rw [g2 .rbx (by decide), rbx, BitVec.add_zero, ← BitVec.ofNat_add]
+      simp only at hj ⊢
+      rw [g2 .rbx (by decide), rbx]
+      rw [show nv a.ctx + 0 + BitVec.ofNat 64 j = nv (a.ctx + j) by bv_omega]
       unfold Within; rw [toNat_ofNat_lt (by omega)]; omega)
     (by rw [sp2]; exact ds)
   generalize hs3 : X86.step i268 s2 = s3 at p3 st3
@@ -121,7 +126,7 @@ theorem c_locals {SB : Bytes → Args → Nat} (rs : RegionOffStack e m a) {u s 
     rw [st3]; simp only [Regs.get_set_same]
     rw [x2, g2 .rbx (by decide), rbx, m2, h.shared_word cur a.ctx (by omega) (fun q hq => by
       right; left; unfold Within at hq ⊢; omega), ← BitVec.ofNat_add]
-    congr 1
+    refine congrArg nv ?_
     show (nd m a).element * 72 + ctxNodes m a.ctx = (D m a).base + (D m a).nodesOffset + nodeStride * (nd m a).element
     rw [hnodes, show (D m a).base = a.desc from rfl, show nodeStride = 72 from rfl]
     omega
@@ -214,29 +219,64 @@ theorem c_locals {SB : Bytes → Args → Nat} (rs : RegionOffStack e m a) {u s 
   have t7 : TextLoaded e.link v.mem := by
     rw [m7]; exact (textLoaded_store (h.textApart_stack _ (by omega) (by omega))).mpr t6
   have P := (((((p1.append p2).append p3).append p4).append p5).append p6).append p7
-  have R := hr.append P
   have off : ∀ q, ¬stack e q → v.mem.read q = u.mem.read q := by
-    intro q ns; rw [F7.1 q ns, F6.1 q ns, m5, F4.1 q ns]
+    intro q ns; rw [F7.1 q ns, F6.1 q ns, F4.1 q ns]
   have rd : ∀ c, c + 8 ≤ 176 → 0x20 ≤ c → c + 8 ≤ 0x48 →
       v.mem.readSize .q (nv (rE e - 168 + c)) = u.mem.readSize .q (nv (rE e - 168 + c)) := by
     intro c hc1 hc2 hc3
-    rw [F7.2.1 c hc1 (by omega), F6.2.1 c hc1 (by omega), m5, F4.2.1 c hc1 (by omega)]
+    rw [F7.2.1 c hc1 (by omega), F6.2.1 c hc1 (by omega), F4.2.1 c hc1 (by omega)]
   have hi' : ∀ q : Address, rE e - 48 ≤ q.toNat → q.toNat < rE e + 8 → v.mem.read q = u.mem.read q := by
-    intro q hq _; rw [F7.2.2.2 q hq, F6.2.2.2 q hq, m5, F4.2.2.2 q hq]
+    intro q hq _; rw [F7.2.2.2 q hq, F6.2.2.2 q hq, F4.2.2.2 q hq]
   have core : Core e m a v :=
     h.core_keep hc (by rw [st7]; exact l6)
-      (by rw [P.run.df, (h.reach_df hr)]) (g7 _ (by decide)) (g7 _ (by decide)) (g7 _ (by decide))
+      (by rw [P.run.df]; exact sdf) (g7 _ (by decide)) (g7 _ (by decide)) (g7 _ (by decide))
       (g7 _ (by decide)) t7
       (fun c hc => by rcases hc with rfl | rfl | rfl | rfl | rfl <;> exact rd _ (by omega) (by omega) (by omega)) hi'
-  refine go v (R.cast (by omega)) ⟨core, rp7, h.curAt_stack rs cur off, by rw [g7 _ (by decide)]; exact r15,
-    ?_, ?_, ?_, Nat.zero_le _, rfl⟩
-  · rw [F7.2.1 0x48 (by omega) (by omega), F6.2.1 0x48 (by omega) (by omega), m5, F4.2.2.1]
+  have o1 : accessList (observe s [i259]) = [⟨false, nv a.node + 16, 8⟩] := by
+    simp [observe, accessList, accessOf_load, hg, r12]
+  have o2 : accessList (observe s1 [i264]) = [] := by
+    simp [observe, accessList, Ssz.X86_64.Machine.accessOf_imulr]
+  have o3 : accessList (observe s2 [i268]) = [⟨false, nv a.ctx + 0, 8⟩] := by
+    change accessOf i268 s2 = _
+    rw [show accessOf i268 s2 = _ from Ssz.X86_64.Machine.accessOf_addRM s2 3 .rax .rbx,
+      g2 .rbx (by decide), rbx]
+  have o4 : accessList (observe s3 [i271]) = [⟨true, SP e + 0x48, 8⟩] := by
+    simp [observe, accessList, accessOf_store, sp3]
+  have o5 : accessList (observe s4 [i276]) = [⟨false, nv a.node + 8, 8⟩] := by
+    simp [observe, accessList, accessOf_load, g4, g3 .r12 (by decide), r12]
+  have o6 : accessList (observe s5 [i281]) = [⟨true, SP e + 0x50, 8⟩] := by
+    simp [observe, accessList, accessOf_store, sp5]
+  have o7 : accessList (observe s6 [i286]) = [⟨true, SP e + 0x58, 8⟩] := by
+    simp [observe, accessList, accessOf_store, sp6]
+  have obs2 := piece_access_append p1 p2 o1 o2
+  have prefix2 := p1.append p2
+  have obs3 := piece_access_append prefix2 p3 obs2 o3
+  have prefix3 := prefix2.append p3
+  have obs4 := piece_access_append prefix3 p4 obs3 o4
+  have prefix4 := prefix3.append p4
+  have obs5 := piece_access_append prefix4 p5 obs4 o5
+  have prefix5 := prefix4.append p5
+  have obs6 := piece_access_append prefix5 p6 obs5 o6
+  have prefix6 := prefix5.append p6
+  have obs7 := piece_access_append prefix6 p7 obs6 o7
+  refine ⟨_, v, P, ⟨core, rp7, h.curAt_stack rs cur off, by rw [g7 _ (by decide)]; exact r15,
+    ?_, ?_, ?_, Nat.zero_le _, rfl⟩, rfl, obs7⟩
+  · rw [F7.2.1 0x48 (by omega) (by omega), F6.2.1 0x48 (by omega) (by omega), F4.2.2.1]
   · rw [F7.2.1 0x50 (by omega) (by omega), F6.2.2.1, Nat.sub_zero]
   · rw [F7.2.2.1, Nat.zero_mul, Nat.add_zero]
 
+theorem c_locals {SB : Bytes → Args → Nat} (rs : RegionOffStack e m a) {u s : Cpu} {n : Nat} (F : CFacts m a)
+    (hr : Reach e m a s (n + 2))
+    (hc : Core e m a u) (live : s.ms = none) (pc : s.rip = pcOf dv e.link 259) (hm : s.mem = u.mem)
+    (hg : ∀ g, s.regs.get g = u.regs.get g) (r14 : u.regs.get .r14 = nv (slotRef m a).p)
+    (r15 : u.regs.get .r15 = nv (slotRef m a).b) (cur : CurAt e m a u (st0 m a))
+    (go : ∀ v, Reach e m a v (n + 9) → LoopC e m a v 0 (st0 m a) → Fin SB e m a) : Fin SB e m a := by
+  obtain ⟨trace, v, p, L, _, _⟩ := h.c_locals_observed rs F (h.reach_df hr) hc live pc hm hg r14 r15 cur
+  exact go v ((hr.append p).cast (by omega)) L
+
 set_option maxHeartbeats 4000000 in
 /-- Label 20: the scope check, then the locals of the loop. -/
-theorem c_head {SB : Bytes → Args → Nat} {u : Cpu} {n : Nat} (hr : Reach e m a u n) (hn : n + 14 ≤ SB m a)
+theorem c_head {SB : Bytes → Args → Nat} {u : Cpu} {n : Nat} (hr : Reach e m a u n) (hn : n + 16 ≤ SB m a)
     (hc : Core e m a u) (pc : u.rip = pcOf dv e.link 250) (F : CFacts m a)
     (r14 : u.regs.get .r14 = nv (slotRef m a).p) (r15 : u.regs.get .r15 = nv (slotRef m a).b)
     (rbp : u.regs.get .rbp = nv (scope m a)) (rdx : u.regs.get .rdx = nv (nd m a).sszSize)

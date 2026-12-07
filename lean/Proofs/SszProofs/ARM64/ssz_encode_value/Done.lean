@@ -59,9 +59,9 @@ structure Done (e : Env) (m : Bytes) (a : Args) (u : State) (evs : List Event) :
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
-theorem lv_pos (he : EntryK m a) : 1 ≤ encMeasure m a := by
-  have hN : Ssz.Proofs.Reference.MerkleSeq.AllValid (D m a) := he.1.1.1.2.2.2.2.2.2.2.2.1
-  obtain ⟨i, hi, hn⟩ := he.1.2.1
+theorem lv_pos (he : entry m a) : 1 ≤ encMeasure m a := by
+  have hN : Ssz.Proofs.Reference.MerkleSeq.AllValid (D m a) := he.1.1.2.2.2.2.2.2.2.2.1
+  obtain ⟨i, hi, hn⟩ := he.2.1
   have : nodeIndex m a = i := by
     show (D m a).nodeIndex a.node = i
     rw [hn, Ssz.Proofs.Reference.MerkleLevels.nodeIndex_nodeAddr]
@@ -71,22 +71,51 @@ theorem lv_pos (he : EntryK m a) : 1 ≤ encMeasure m a := by
   rw [this, hx]
   exact Ssz.Proofs.Reference.CallSite.Bounds.info_levels_pos _ _ _ _ hx
 
-theorem stack144 (he : EntryK m a) : 144 ≤ levelStack m a := by
+theorem stack144 (he : entry m a) : 144 ≤ levelStack m a := by
   have := lv_pos he
   unfold levelStack encStack; omega
 
-/-- The reference encoding is the walk. -/
-theorem enc_walk (he : EntryK m a) : Ssz.Reference.encodeValue (D m a) m (nodeIndex m a) (slotRef m a) = .ok (wb m a) := by
-  obtain ⟨hx, _, _, _, _, _, _, _, _, _, _, _⟩ := he.1
-  obtain ⟨pb, hpb⟩ := he.2
-  have hw := Ssz.Proofs.Reference.EncodeComposes.encodeComposes m a.desc _ _ pb hx.1 hpb
-  have e1 : Ssz.Reference.encodeWalk (D m a) m (nodeIndex m a) (slotRef m a) = wb m a := by
-    unfold Ssz.Reference.encodeWalk
-    rw [Ssz.Proofs.Reference.CallSite.EncodeChild.valueFuel_eq]; rfl
-  rw [← e1]; unfold D at *; rw [hw]; exact hpb
+/-- The total walk of the call is `wb` (no acceptance needed). -/
+theorem encodeWalk_wb : Ssz.Reference.encodeWalk (D m a) m (nodeIndex m a) (slotRef m a) = wb m a := by
+  unfold Ssz.Reference.encodeWalk
+  rw [Ssz.Proofs.Reference.CallSite.EncodeChild.valueFuel_eq]; rfl
 
-theorem len_eq (he : EntryK m a) : encodedLength m a = (wb m a).size := by
-  unfold encodedLength; rw [enc_walk he]
+/-- The accepted reference encoding is the walk, and the walk with refusals accepts it. -/
+theorem enc_walks (he : EntryK m a) :
+    Ssz.Reference.encodeValue (D m a) m (nodeIndex m a) (slotRef m a) = .ok (wb m a) ∧
+    Ssz.Reference.encodeWalkC (D m a) m (nodeIndex m a) (slotRef m a) = .ok (wb m a) := by
+  obtain ⟨⟨hdv, _⟩, _, _, _, hsv, _⟩ := he.1
+  obtain ⟨pb, hpb⟩ := he.2
+  have hw := Ssz.Proofs.Reference.EncodeComposes.encodeComposes m a.desc _ _ hdv hsv.1 hsv.2.1
+  have hC : Ssz.Reference.encodeWalkC (D m a) m (nodeIndex m a) (slotRef m a) = .ok pb := by
+    have h := hw.1
+    have hpb' : Ssz.Reference.encodeValue (Ssz.Layout.descriptorAt m a.desc) m (nodeIndex m a) (slotRef m a) =
+        .ok pb := hpb
+    rw [hpb'] at h
+    exact h
+  have hp : pb = wb m a := by rw [← encodeWalk_wb]; exact (hw.2.1 pb hpb).symm
+  rw [hp] at hpb hC
+  exact ⟨hpb, hC⟩
+
+theorem enc_walk (he : EntryK m a) : Ssz.Reference.encodeValue (D m a) m (nodeIndex m a) (slotRef m a) = .ok (wb m a) :=
+  (enc_walks he).1
+
+theorem walkC_eq (he : EntryK m a) :
+    Ssz.Reference.encodeWalkC (D m a) m (nodeIndex m a) (slotRef m a) = .ok (wb m a) := (enc_walks he).2
+
+/-- The step of the walk with refusals accepts the call: the premise of the offset checks. -/
+theorem step_acc (he : EntryK m a) :
+    ∃ r, Ssz.Reference.encStepC (D m a) m
+      (Ssz.Reference.encWalkC (D m a) m (Ssz.Proofs.Reference.CallSite.EncodeChild.fuelC (D m a)))
+      (nodeIndex m a) (slotRef m a) ByteArray.empty = .ok r := by
+  refine ⟨wb m a, ?_⟩
+  have h := walkC_eq he
+  unfold Ssz.Reference.encodeWalkC at h
+  rw [Ssz.Proofs.Reference.CallSite.EncodeChild.valueFuel_eq] at h
+  exact h
+
+theorem len_eq (_he : entry m a) : encodedLength m a = (wb m a).size := by
+  unfold encodedLength; rw [encodeWalk_wb]
 
 end
 

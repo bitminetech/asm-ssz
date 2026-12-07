@@ -110,7 +110,12 @@ theorem mcC_off {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArra
 
 theorem call_child (hb : Big m a) {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArray} {q : Nat}
     (u : Cpu) (c : AtC e m a P lv w i s used acc q u) :
-    ∃ tr f k, k ≤ 110 + 5 * q ∧ BPiece e m a u f tr (1 + k) ∧ AfterC e m a P lv w i s used acc q u.mem f := by
+    ∃ tr f k, k ≤ 110 + 5 * q ∧ BPiece e m a u f tr (1 + k) ∧ AfterC e m a P lv w i s used acc q u.mem f ∧
+      ∃ trace, tr = (u.rip, callC) :: trace ∧ trace.length = k ∧ Exec (cenvC e u) f (project (cenvC e u) f trace) ∧
+        ssz_child_level.machine.admissible (cenvC e u) (mcC u) (clArgs a lv w (idxN e) i s) ∧
+        Ssz.Contract.ChildLevel.spec.entry (mcC u) (clArgs a lv w (idxN e) i s) ∧
+        Inv e m a (X86.step callC u).mem ∧ Frame.SlotAgree m (mcC u) a.type i s ∧
+        (X86.step callC u).mem.readSize .q (nv (idxN e)) = nv q := by
   obtain ⟨s256, sfit, s8⟩ := h.scr_big hb
   have r := h.room
   have sp := h.sp_toNat
@@ -300,10 +305,12 @@ theorem call_child (hb : Big m a) {P lv w i : Nat} {s : SlotRef} {used : Nat} {a
   rw [hr] at gres
   obtain ⟨_, hhold, _, _⟩ := res _ _ gres
   rw [lvEq] at hhold
+  have hA := CallSite.BuildProofCall.slotAgree h.entry hs st1.level.1 st1.sub
   refine ⟨_, f, trace.length, stepsle, Pc, ⟨fl', ft, R.2.2.2, by rw [R.1, ra], ?_,
     gr .rbx (by simp [calleeSaved]) _ cr.rbx, gr .rbp (by simp [calleeSaved]) _ cr.rbp,
     gr .r15 (by simp [calleeSaved]) _ cr.r15, gr .r12 (by simp [calleeSaved]) _ cr.r12,
-    gr .r13 (by simp [calleeSaved]) _ cr.r13, gr .r14 (by simp [calleeSaved]) _ cr.r14, cr.st, mod, unch, hhold⟩⟩
+    gr .r13 (by simp [calleeSaved]) _ cr.r13, gr .r14 (by simp [calleeSaved]) _ cr.r14, cr.st, mod, unch, hhold⟩,
+    trace, rfl, rfl, by rw [hr] at ex; exact ex, ⟨adm, rfl⟩, ent, inv1, hA, qword⟩
   rw [R.2.1, h.cenvC_rsp u c]; unfold SP; rw [nv_add]
   exact congrArg nv (by show (e.cpu.regs.get .rsp).toNat - 192 + 8 = _; omega)
 

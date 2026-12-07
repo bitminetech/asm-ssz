@@ -82,7 +82,13 @@ theorem jcc_piece (j : Nat) (c : Cc) (d : Val) (len : Nat)
 
 end
 
-theorem ev_offset : ev.offset = 0 := by decide +kernel
+/-- The offset of the instruction after the status check of a call at site `J`
+(`test %rax, %rax` and `jnz` to label 280). -/
+def chk : Nat → Nat
+  | 913 => 10
+  | _ => 14
+
+theorem ev_offset : ev.offset = 3744 := by decide +kernel
 
 theorem toNat_zero' : BitVec.toNat (0 : Val) = 0 := rfl
 
@@ -111,7 +117,7 @@ macro_rules
       Ssz.X86_64.ssz_encode_value.addMR_step, Ssz.X86_64.ssz_encode_value.incM_step,
       Ssz.X86_64.ssz_encode_value.decM_step, Ssz.X86_64.ssz_encode_value.imulRM_step,
       Ssz.X86_64.ssz_encode_value.cmpRM_step,
-      Ssz.X86_64.ssz_encode_value.pc_next, Nat.reduceAdd, Regs.get_set_ne, Regs.get_set_same,
+      Ssz.X86_64.ssz_encode_value.pc_next, Ssz.X86_64.ssz_encode_value.chk, Nat.reduceAdd, Regs.get_set_ne, Regs.get_set_same,
       true_and, and_true, Machine.accessOf, Crypto.X86_64.dataAccesses, Crypto.X86_64.operandAccess,
       Ea.addr, Ea.offset, Size.bytes, isCall, if_false, List.append_nil, List.nil_append, BitVec.add_zero,
       Ssz.X86_64.ssz_encode_value.safeAcc_nil, Ssz.X86_64.ssz_encode_value.toNat_zero', Nat.add_zero,

@@ -62,7 +62,8 @@ theorem f1_exit {v : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotRef m a)
     rw [fa.2.2.2.1, Regs.get_set_ne _ _ _ _ (Ne.symm hg)]
   have hba : Base e m a ua := ⟨fa.2.2.2.2.2, fa.2.2.2.2.1, by rw [ne _ (by decide)]; exact hb.rsp,
     by rw [ne _ (by decide)]; exact hb.rbx, by rw [ne _ (by decide)]; exact hb.r12,
-    by rw [ne _ (by decide)]; exact hb.r13, by rw [fa.2.2.1]; exact hb.mem, by rw [fa.2.2.1]; exact hb.kind, by rw [fa.2.2.1]; exact hb.saved⟩
+    by rw [ne _ (by decide)]; exact hb.r13, by rw [fa.2.2.1]; exact hb.mem, by rw [fa.2.2.1]; exact hb.kind,
+      by rw [fa.2.2.1]; exact hb.saved⟩
   have pj := h.jcc_base hba 421 .ae 0x5e 2 l_421 517 (by decide) (by rw [ev_offset]; decide) fa.1
   rw [fa.2.1, decide_eq_true (Nat.le_refl _), if_pos rfl] at pj
   set ub := {ua with rip := pcAt e.link 517} with hub
@@ -86,7 +87,8 @@ theorem f1_exit {v : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotRef m a)
   refine ⟨_, _, (qA.append pj).append qB, ⟨⟨fc.2.2.2.1, fc.2.2.2.2, by rw [rg _ (by decide)]; exact hb.rsp,
     by rw [rg _ (by decide)]; exact hb.rbx, by rw [rg _ (by decide)]; exact hb.r12,
     by rw [rg _ (by decide)]; exact hb.r13, by rw [fc.2.1]; exact ok1,
-    by rw [lo 32 (by decide) (by decide)]; exact hb.kind, by rw [lo 72 (by decide) (by decide)]; exact hb.saved⟩, fc.1, by rw [rg _ (by decide)]; exact L.rbp,
+    by rw [lo 32 (by decide) (by decide)]; exact hb.kind,
+      by rw [lo 72 (by decide) (by decide)]; exact hb.saved⟩, fc.1, by rw [rg _ (by decide)]; exact L.rbp,
     by rw [rg _ (by decide)]; exact L.r14, by rw [lo 40 (by decide) (by decide)]; exact L.cnt,
     by rw [fc.2.1, hM1, h.local_same _ 56 (by decide)]; rfl,
     by rw [lo 64 (by decide) (by decide)]; exact L.start, ?_, Nat.zero_le _⟩⟩

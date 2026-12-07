@@ -7,6 +7,7 @@ and one entry of the loop.
   caller's (`ChildIn`).
 - `Setup.c_test`: 351 `test %rax, %rax`.
 - `Setup.c_iter`: one entry, 285 back to 285 (or a child refusal at 354 to the exit). -/
+set_option maxHeartbeats 4000000
 namespace Ssz.X86_64.ssz_decode_value
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Reference Ssz.Contract.DecodeValue Ssz.Contract.L0 MerkleRec
 open Ssz.X86_64.ssz_level_root (nv nv_add M1 Keep0 Saved)
@@ -43,7 +44,7 @@ theorem walk_vec (F : CFacts m a) (hsc : scope m a = (nd m a).sszSize) :
   cases decFixedEntries (kid m a) (nd m a).element (nd m a).length (slotRef m a).p (el m a).memSize
     (slotRef m a).b (el m a).sszSize (st0 m a) with
   | error c => rfl
-  | ok r => rw [finish_ok, if_neg (nested_ne F.hpl)]
+  | ok r => rw [finish_ok, if_neg (show ¬(slotRef m a).form = formNested by rw [F.hpl]; decide)]
 
 /-- An entry's stores are the caller's. -/
 theorem childIn_vec (he : entry m a) (F : CFacts m a) (hsc : scope m a = (nd m a).sszSize) {k : Nat}

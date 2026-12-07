@@ -11,7 +11,7 @@ namespace SszRegistered.ARM64.ssz_level_root
 
 /-- The expected machine: the shared ARM64 contract machine of the built image. -/
 abbrev machine : Ssz.Contract.Machine Ssz.Contract.LevelRoot.Args :=
-  Ssz.ARM64.Contract.machine Ssz.Contract.LevelRoot.spec 5760 Ssz.ARM64.MerkleRec.rootArgs
+  Ssz.ARM64.Contract.machine Ssz.Contract.LevelRoot.spec 1056 Ssz.ARM64.MerkleRec.rootArgs
 
 /-- `equal`: the contract `Ssz.Contract.LevelRoot.spec`, with the registered instruction bound. -/
 example : Ssz.Contract.LevelRoot.spec.Equal .arm64 Ssz.ARM64.MerkleRec.stRoot machine :=
@@ -26,6 +26,6 @@ example : ∃ e m a, Ssz.Contract.LevelRoot.spec.entry m a ∧ machine.admissibl
   Ssz.ARM64.ssz_level_root.Witness.nonvacuous
 
 /-- A fact that ties the machine to the built image. -/
-example : (Ssz.ARM64.findFunction? "ssz_level_root").map (·.offset) = some 5760 := by decide
+example : (Ssz.ARM64.findFunction? "ssz_level_root").map (·.offset) = some 1056 := by decide
 
 end SszRegistered.ARM64.ssz_level_root

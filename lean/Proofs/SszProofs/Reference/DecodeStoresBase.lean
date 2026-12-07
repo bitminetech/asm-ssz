@@ -109,7 +109,7 @@ theorem cell_data (b : ByteArray) (k : Nat) : cell (Image.data b) k = if k < b.s
 theorem good_data (b : ByteArray) : Good (Image.data b) := by
   refine ⟨by simp [Image.data], fun k hk => ?_⟩
   rw [W_data] at hk
-  exact ba_ge _ _ (by simpa using hk)
+  exact ba_ge b k (by simpa using hk)
 
 theorem W_append (A B : Image) (hA : A.written.size = A.bytes.size) (k : Nat) :
     W (A.append B) k = if k < A.size then W A k else W B (k - A.size) := by
@@ -144,13 +144,13 @@ theorem W_place (img : Image) (off : Nat) (src : ByteArray) (hI : img.written.si
   by_cases h1 : k < off
   · have c1 : k < off + src.size := by omega
     have c2 : ¬(off ≤ k ∧ k < off + src.size) := by omega
-    rw [if_neg c2]; simp only [c1, h1, if_true, if_false, Nat.zero_add]
+    erw [if_neg c2]; simp only [c1, h1, if_true, if_false, Nat.zero_add]
   · by_cases h2 : k < off + src.size
     · have c2 : off ≤ k ∧ k < off + src.size := by omega
       have c3 : k - off < src.size := by omega
-      rw [if_pos c2]; simp only [h1, h2, c3, if_true, if_false]
+      erw [if_pos c2]; simp only [h1, h2, c3, if_true, if_false]
     · have c2 : ¬(off ≤ k ∧ k < off + src.size) := by omega
-      rw [if_neg c2]; simp only [h2, if_false]
+      erw [if_neg c2]; simp only [h2, if_false]
       by_cases h3 : k < img.written.size
       · have c3 : k - (off + src.size) < img.bytes.size - (off + src.size) := by omega
         rw [if_pos c3, show off + src.size + (k - (off + src.size)) = k by omega]
@@ -168,12 +168,12 @@ theorem bytes_place (img : Image) (off : Nat) (src : ByteArray) (h : off + src.s
   by_cases h1 : k < off
   · have c1 : k < off + src.size := by omega
     have c2 : ¬(off ≤ k ∧ k < off + src.size) := by omega
-    rw [if_neg c2]; simp only [c1, h1, if_true, if_false, Nat.zero_add]
+    erw [if_neg c2]; simp only [c1, h1, if_true, if_false, Nat.zero_add]
   · by_cases h2 : k < off + src.size
     · have c2 : off ≤ k ∧ k < off + src.size := by omega
-      rw [if_pos c2]; simp only [h1, h2, if_true, if_false]
+      erw [if_pos c2]; simp only [h1, h2, if_true, if_false]
     · have c2 : ¬(off ≤ k ∧ k < off + src.size) := by omega
-      rw [if_neg c2]; simp only [h2, if_false]
+      erw [if_neg c2]; simp only [h2, if_false]
       by_cases h3 : k < img.bytes.size
       · have c3 : k - (off + src.size) < img.bytes.size - (off + src.size) := by omega
         rw [if_pos c3, show off + src.size + (k - (off + src.size)) = k by omega]
@@ -216,12 +216,12 @@ theorem W_placeImage (img : Image) (off : Nat) (src : Image) (hI : img.written.s
   by_cases h1 : k < off
   · have c1 : k < off + src.bytes.size := by omega
     have c2 : ¬(off ≤ k ∧ k < off + src.bytes.size) := by omega
-    rw [if_neg c2]; simp only [c1, h1, if_true, if_false, Nat.zero_add]
+    erw [if_neg c2]; simp only [c1, h1, if_true, if_false, Nat.zero_add]
   · by_cases h2 : k < off + src.bytes.size
     · have c2 : off ≤ k ∧ k < off + src.bytes.size := by omega
-      rw [if_pos c2]; simp only [h1, h2, if_true, if_false]
+      erw [if_pos c2]; simp only [h1, h2, if_true, if_false]
     · have c2 : ¬(off ≤ k ∧ k < off + src.bytes.size) := by omega
-      rw [if_neg c2]; simp only [h2, if_false]
+      erw [if_neg c2]; simp only [h2, if_false]
       by_cases h3 : k < img.written.size
       · have c3 : k - (off + src.bytes.size) < img.bytes.size - (off + src.bytes.size) := by omega
         rw [if_pos c3, show off + src.bytes.size + (k - (off + src.bytes.size)) = k by omega]
@@ -241,12 +241,12 @@ theorem bytes_placeImage (img : Image) (off : Nat) (src : Image) (h : off + src.
   by_cases h1 : k < off
   · have c1 : k < off + src.bytes.size := by omega
     have c2 : ¬(off ≤ k ∧ k < off + src.bytes.size) := by omega
-    rw [if_neg c2]; simp only [c1, h1, if_true, if_false, Nat.zero_add]
+    erw [if_neg c2]; simp only [c1, h1, if_true, if_false, Nat.zero_add]
   · by_cases h2 : k < off + src.bytes.size
     · have c2 : off ≤ k ∧ k < off + src.bytes.size := by omega
-      rw [if_pos c2]; simp only [h1, h2, if_true, if_false]
+      erw [if_pos c2]; simp only [h1, h2, if_true, if_false]
     · have c2 : ¬(off ≤ k ∧ k < off + src.bytes.size) := by omega
-      rw [if_neg c2]; simp only [h2, if_false]
+      erw [if_neg c2]; simp only [h2, if_false]
       by_cases h3 : k < img.bytes.size
       · have c3 : k - (off + src.bytes.size) < img.bytes.size - (off + src.bytes.size) := by omega
         rw [if_pos c3, show off + src.bytes.size + (k - (off + src.bytes.size)) = k by omega]

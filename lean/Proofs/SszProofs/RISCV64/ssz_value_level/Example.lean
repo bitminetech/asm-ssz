@@ -165,13 +165,29 @@ theorem data_range (p : Crypto.Baseline.Address) (hp : readable mW a0 p ∨ writ
     B ≤ p.toNat ∧ p.toNat < zero + 2080 := by
   rcases hp with r | w
   · rcases r with sh | sl | sp
-    · simp only [sharedReads, descriptorBytes, a0] at sh
-      rw [size_eq, sha_eq, zero_eq] at sh
-      simp only [Within, desc, ctx, zero] at sh
-      unfold zero; omega
-    · simp only [Within, a0, slot] at sl; unfold zero; omega
+    · rcases sh with d | c | s | z
+      · change Within desc (descriptorAt mW desc).size p at d
+        rw [size_eq] at d
+        unfold Within desc zero B at *
+        omega
+      · change Within ctx 64 p at c
+        unfold Within ctx zero B at *
+        omega
+      · change Within (ctxSha mW ctx) 88 p at s
+        rw [sha_eq] at s
+        unfold Within zero B at *
+        omega
+      · change Within (ctxZero mW ctx) (65 * 32) p at z
+        rw [zero_eq] at z
+        unfold Within zero B at *
+        omega
+    · change Within slot 32 p at sl
+      unfold Within slot zero at *
+      omega
     · have := span p sp; unfold zero; omega
-  · simp only [writable, Within, a0, level, levelSize] at w; unfold zero B at *; omega
+  · change Within level 96 p at w
+    unfold Within level zero B at *
+    omega
 
 theorem adm0 : Adm e0 m0 a0 := by
   apply MachineL.Admissible.ofMachine

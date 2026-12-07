@@ -131,7 +131,6 @@ ssz_build_proof(type, value, gindex, scratch, branch) -> status
 - Pass a `GeneralizedIndex` in `gindex`. Its index can be anything.
 - Set the `size` field of `branch` and of `scratch` to their buffer sizes.
 - Keep `branch` and `scratch` apart from each other and from the inputs.
-- Give a `scratch` that ends below address 2^64.
 
 ### Function does
 
@@ -170,6 +169,12 @@ ssz_build_proof(type, value, gindex, scratch, branch) -> status
 
 - Adapter: [`Ssz.Reference.buildProof`](../../lean/Reference/SszReference/Reference/Codec.lean#L32).
 - EthLib: [`EthLib.Serialization.Ssz.buildProof`](https://github.com/ethereum/EthLib/blob/784bccaf1632af158cbe8fd7c056137cfd6c47b8/EthLib/Serialization/Ssz/Codec/Proof.lean#L158).
+
+### Proofs
+
+- `equal` on x86-64: the x86-64 code meets [`Ssz.Contract.BuildProof.spec`](../../lean/Reference/SszReference/Contract/ssz_build_proof.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/X86_64/ssz_build_proof/Statement.lean](../../tests/runner/lean/Registered/X86_64/ssz_build_proof/Statement.lean).
+- `equal` on ARM64: the ARM64 code meets [`Ssz.Contract.BuildProof.spec`](../../lean/Reference/SszReference/Contract/ssz_build_proof.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/ARM64/ssz_build_proof/Statement.lean](../../tests/runner/lean/Registered/ARM64/ssz_build_proof/Statement.lean).
+- `equal` on RISC-V: the RISC-V code meets [`Ssz.Contract.BuildProof.spec`](../../lean/Reference/SszReference/Contract/ssz_build_proof.lean) and keeps its trace public, on Linux. Statement: [Registered/RISCV64/ssz_build_proof/Statement.lean](../../tests/runner/lean/Registered/RISCV64/ssz_build_proof/Statement.lean).
 
 ## Function `ssz_verify_merkle_proof`
 
@@ -328,22 +333,22 @@ A list of tree nodes.
 
 | ISA | Linux | Windows | macOS | `equal` |
 |---|---|---|---|---|
-| x86-64 | ✅ | ✅ | ✅ |  |
-| ARM64 | ✅ | ✅ | ✅ |  |
-| RISC-V | ✅ |  |  |  |
+| x86-64 | ✅ | ✅ | ✅ | ✅ |
+| ARM64 | ✅ | ✅ | ✅ | ✅ |
+| RISC-V | ✅ |  |  | ✅ |
 
 ### `ssz_build_proof`
 
 | ISA | Linux | Windows | macOS | `equal` |
 |---|---|---|---|---|
-| x86-64 | ✅ | ✅ | ✅ |  |
-| ARM64 | ✅ | ✅ | ✅ |  |
-| RISC-V | ✅ |  |  |  |
+| x86-64 | ✅ | ✅ | ✅ | ✅ |
+| ARM64 | ✅ | ✅ | ✅ | ✅ |
+| RISC-V | ✅ |  |  | ✅ |
 
 ### `ssz_verify_merkle_proof`
 
 | ISA | Linux | Windows | macOS | `equal` |
 |---|---|---|---|---|
-| x86-64 | ✅ | ✅ | ✅ |  |
-| ARM64 | ✅ | ✅ | ✅ |  |
-| RISC-V | ✅ |  |  |  |
+| x86-64 | ✅ | ✅ | ✅ | ✅ |
+| ARM64 | ✅ | ✅ | ✅ | ✅ |
+| RISC-V | ✅ |  |  | ✅ |

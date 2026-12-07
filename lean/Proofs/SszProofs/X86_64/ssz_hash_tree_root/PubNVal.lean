@@ -196,4 +196,3 @@ theorem publicTraceNT {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} {f₁ f�
   · show t₁'.length = t₂'.length; rw [len₁, len₂, cal, mN]
 
 end Ssz.X86_64.ssz_child_level
-

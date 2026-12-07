@@ -41,8 +41,8 @@ theorem dataBytes_congr {bound : Nat} {e₁ e₂ : Env} {pick : Access → Bool}
     dataBytes bound e₁ pick evs₁ = dataBytes bound e₂ pick evs₂ := by
   unfold dataBytes
   rw [hacc]
-  congr 1
-  funext p
+  apply List.filter_congr
+  intro p _
   have hs : Machine.stack bound e₁ p ↔ Machine.stack bound e₂ p := by unfold Machine.stack; rw [hsp]
   have hi : Machine.image e₁ p ↔ Machine.image e₂ p := by unfold Machine.image; rw [hb]
   simp only [hs, hi]

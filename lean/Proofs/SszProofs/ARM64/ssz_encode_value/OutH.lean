@@ -53,21 +53,22 @@ theorem patch_get (o : ByteArray) (at_ v i : Nat) (hat : at_ + 4 ≤ o.size) (hi
       else o[i]'(by rw [patch_size' o at_ v hat] at hi; exact hi) := by
   have s1 : (o.extract 0 at_).size = at_ := by simp [ByteArray.size_extract]; omega
   have s2 : (u32Bytes v).size = 4 := Ssz.Proofs.Reference.CallSite.EncodeChild.u32Bytes_size v
-  have s3 : (o.extract (at_ + 4) o.size).size = o.size - (at_ + 4) := by simp [ByteArray.size_extract]
-  unfold patchOffset
+  have middle : (o.extract 0 at_ ++ u32Bytes v).size = at_ + 4 := by rw [ByteArray.size_append, s1, s2]
+  unfold patchOffset at hi ⊢
   split
   · rename_i h
-    rw [ByteArray.getElem_append_left (by rw [ByteArray.size_append]; omega),
-      ByteArray.getElem_append_right (by omega)]
+    erw [ByteArray.getElem_append_left (show i < (o.extract 0 at_ ++ u32Bytes v).size by omega),
+      ByteArray.getElem_append_right (show (o.extract 0 at_).size ≤ i by omega)]
     simp only [s1]
   · rename_i h
     by_cases hl : i < at_
-    · rw [ByteArray.getElem_append_left (by rw [ByteArray.size_append]; omega),
-        ByteArray.getElem_append_left (by omega), ByteArray.getElem_extract]
+    · erw [ByteArray.getElem_append_left (show i < (o.extract 0 at_ ++ u32Bytes v).size by omega),
+        ByteArray.getElem_append_left (show i < (o.extract 0 at_).size by omega), ByteArray.getElem_extract]
       simp
-    · rw [ByteArray.getElem_append_right (by rw [ByteArray.size_append]; omega), ByteArray.getElem_extract]
+    · erw [ByteArray.getElem_append_right (show (o.extract 0 at_ ++ u32Bytes v).size ≤ i by omega),
+        ByteArray.getElem_extract]
       congr 1
-      rw [ByteArray.size_append, s1, s2]; omega
+      rw [middle]; omega
 
 theorem outH_patch {M M' : Bytes} {o : Nat} {bs : ByteArray} {H H' : Nat → Prop} {at_ v : Nat}
     (h : OutH M o bs H) (hat : at_ + 4 ≤ bs.size)

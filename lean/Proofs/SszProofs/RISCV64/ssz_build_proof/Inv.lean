@@ -43,6 +43,7 @@ structure CtxW (e : Env) (m : Bytes) (a : Args) (mm : Bytes) : Prop where
   nodes : u64At mm (a.scratch + 96) = (ofN (a.type + nOff m a)).toNat
   fields : u64At mm (a.scratch + 104) = (ofN (a.type + fOff m a)).toNat
   write : u64At mm (a.scratch + 112) = 0
+  end0 : u64At mm (a.scratch + 120) = 0
   sha : u64At mm (a.scratch + 128) = a.scratch + 8
   zero : u64At mm (a.scratch + 136) = (zvB e.base).toNat
   sha0 : u64At mm (a.scratch + 8) = 88
@@ -136,12 +137,13 @@ theorem Inv.mono (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 14
       u64At (fun p => M'.read8 p) (a.scratch + j) = u64At (fun p => M.read8 p) (a.scratch + j) :=
     fun j h1 => u64_kept adm (by unfold scr; omega) hch (inCtx_word hF h1)
   have C := h.ctx
-  refine ⟨fun k hk => ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, fun p hp => ?_⟩
+  refine ⟨fun k hk => ?_, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, fun p hp => ?_⟩
   · rw [Ssz.RISCV64.Bytes.read64_eq M M' _ (fun i hi => kept hch (notSafe_slot (by omega) big adm hk hi))]
     exact h.slots k hk
   · rw [U 96 (Or.inr (by omega))]; exact C.nodes
   · rw [U 104 (Or.inr (by omega))]; exact C.fields
   · rw [U 112 (Or.inr (by omega))]; exact C.write
+  · rw [U 120 (Or.inr (by omega))]; exact C.end0
   · rw [U 128 (Or.inr (by omega))]; exact C.sha
   · rw [U 136 (Or.inr (by omega))]; exact C.zero
   · rw [U 8 (Or.inl (by omega))]; exact C.sha0

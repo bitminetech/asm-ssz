@@ -121,7 +121,7 @@ theorem Good.callFacts {W : ByteArray} {H : Nat → Prop} {mem : Memory} {t : Sl
   have hcb' : encodeValue (descriptorAt m' C.a.desc) m' j t = Ssz.Proofs.Reference.EncodeComposes.verdict ok cb := by
     rw [encodeValue_frame_at hA.valid hA.desc hA.slot hA.span]; exact hok.1
   have hcw' : encodeWalk (descriptorAt m' C.a.desc) m' j t = cb := by
-    rw [Ssz.Proofs.Reference.EncodeWalk.encodeWalk_frame hA]; exact hok.2.2.2
+    rw [Ssz.Proofs.Reference.Frame.encodeWalk_frame hA]; exact hok.2.2.2
   have hcv' := slotValid_frame_at hA.valid hA.desc hA.slot hA.span
   have hsub' : ∀ p, slotSpan (descriptorAt m' C.a.desc) m' j t p →
       slotSpan (descriptorAt m' C.a.desc) m' (nodeIndex m' C.a) (slotRef m' C.a) p := by

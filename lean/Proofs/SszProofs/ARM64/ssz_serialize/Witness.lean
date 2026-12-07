@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_serialize.Equal
 import SszProofs.ARM64.ssz_serialize_size.Witness
 
 /-!
-Non-vacuity of the ARM64 `ssz_serialize` contract instance (`ssz_serialize.equal`): one
+Non-vacuity of the ARM64 `ssz_serialize` contract instance (`ssz_serialize.equal_of_enc`): one
 concrete entry meets the contract's entry conditions and the admissible assumptions of
 `machine` (memory: `MerkleWitness`).
 
@@ -18,7 +18,7 @@ open Arm64 Ssz.ARM64.Contract Crypto.ARM64.Imported
 open Ssz.Contract.Serialize Ssz.Contract.L2 Ssz.Layout
 open Ssz.ARM64.MerkleWitness (desc work m envOf stOf adm_gen dvalid size_eq)
 open Ssz.ARM64.ssz_hash_tree_root.Witness (value ss_eq typed value_span)
-open Ssz.ARM64.ssz_serialize_size.Witness (encFits)
+open Ssz.ARM64.ssz_serialize_size.Witness (value_end)
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 8000000
@@ -27,13 +27,13 @@ def ser : Nat := 0x200300
 
 def a0 : Args := ⟨desc, value, work, ser⟩
 
-def e0 : Env := envOf 1184 desc value work ser 0 1872
+def e0 : Env := envOf 4880 desc value work ser 0 1872
 
 theorem os_eq : outSize m a0 = 88 := by decide +kernel
 
 theorem entryW : spec.entry m a0 := by
-  refine ⟨typed, encFits, ?_, by show ser % 8 = 0; unfold ser; decide, by rw [os_eq]; decide,
-    by rw [os_eq]; show ser + 88 < 2 ^ 64; unfold ser; decide, ?_, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
+  refine ⟨typed, ?_, by show ser % 8 = 0; unfold ser; decide, by rw [os_eq]; decide,
+    by rw [os_eq]; show ser + 88 < 2 ^ 64; unfold ser; decide, ?_, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_, value_end⟩
   · show work % 8 = 0 ∧ 8 ≤ scratchSize m work ∧ Fits work (scratchSize m work)
     rw [ss_eq]; unfold Fits work; decide
   · show Ssz.Layout.Apart ser (outSize m a0) work (scratchSize m work)
@@ -76,8 +76,8 @@ theorem data_range (p : Address) (hp : readable m a0 p ∨ writable m a0 p) :
       omega
 
 theorem admW : machine.admissible e0 m a0 := by
-  show Admissible 1184 (argList a0) 1872 (readable m a0) (writable m a0) e0 m
-  refine adm_gen 1184 desc value work ser 0 _ _ _ _ (by decide) rfl ?_ ?_ (fun p hp => data_range p hp)
+  show Admissible 4880 (argList a0) 1872 (readable m a0) (writable m a0) e0 m
+  refine adm_gen 4880 desc value work ser 0 _ _ _ _ (by decide) rfl ?_ ?_ (fun p hp => data_range p hp)
   · intro i hi
     simp only [argList, a0, List.length_cons, List.length_nil] at hi
     interval_cases i <;> rfl
@@ -86,7 +86,7 @@ theorem admW : machine.admissible e0 m a0 := by
     rcases hv with rfl | rfl | rfl | rfl <;> decide
 
 /-- Non-vacuity: an entry exists that meets the entry conditions and the admissible
-assumptions of `machine`, the shared ARM64 machine at text offset 1184. -/
+assumptions of `machine`, the shared ARM64 machine at text offset 4880. -/
 theorem nonvacuous : ∃ e m a, spec.entry m a ∧ machine.admissible e m a :=
   ⟨e0, m, a0, entryW, admW⟩
 

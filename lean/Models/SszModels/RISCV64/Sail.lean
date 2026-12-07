@@ -18,12 +18,19 @@ namespace Ssz.RISCV64.SailPort
 open LeanRV64D LeanRV64D.Functions Sail.ConcurrencyInterfaceV1
 open Crypto.RISCV64 Crypto.RISCV64.SailPort
 
-local macro "sailCase% " i:term : term =>
-  `(some (dsimp% only [LeanRV64D.Functions.execute] (LeanRV64D.Functions.execute $i)))
+/-- The pinned Sail dispatcher specialized to the division instruction. -/
+def execute_DIV (rs2 rs1 rd : regidx) (unsigned : Bool) : SailM ExecutionResult :=
+  dsimp% only [LeanRV64D.Functions.execute, LeanRV64D.Functions.execute_Make_instruction_D]
+    (LeanRV64D.Functions.execute (.Make_instruction_D (.DIV (rs2, rs1, rd, unsigned))))
+
+/-- The pinned Sail dispatcher specialized to the remainder instruction. -/
+def execute_REM (rs2 rs1 rd : regidx) (unsigned : Bool) : SailM ExecutionResult :=
+  dsimp% only [LeanRV64D.Functions.execute, LeanRV64D.Functions.execute_Make_instruction_R]
+    (LeanRV64D.Functions.execute (.Make_instruction_R (.REM (rs2, rs1, rd, unsigned))))
 
 def executeExtra : instruction → Option (SailM ExecutionResult)
-  | .DIV operands => sailCase% (.DIV operands)
-  | .REM operands => sailCase% (.REM operands)
+  | .Make_instruction_D (.DIV (rs2, rs1, rd, unsigned)) => some (execute_DIV rs2 rs1 rd unsigned)
+  | .Make_instruction_R (.REM (rs2, rs1, rd, unsigned)) => some (execute_REM rs2 rs1 rd unsigned)
   | _ => none
 
 -- Check both added cases against the original upstream dispatcher. These are

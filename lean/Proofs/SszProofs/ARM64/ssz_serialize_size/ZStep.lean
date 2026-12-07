@@ -31,7 +31,7 @@ variable {base sha ret : BitVec 64} {s : State} {F : Nat → Bool} {W : BitVec 6
 theorem zplain_facts {o : Nat} (ho : ZPlain o) :
     o % 4 = 0 ∧ o < textBytes ∧ relocations.any (·.offset == o) = false := by
   obtain ⟨h1, h2, h3⟩ := ho
-  refine ⟨h3, by have : textBytes = 10416 := rfl; omega, ?_⟩
+  refine ⟨h3, by have : textBytes = 10480 := rfl; omega, ?_⟩
   simp only [relocations, List.any_cons, List.any_nil, Bool.or_false, Bool.or_eq_false_iff, beq_eq_false_iff_ne]
   constructor <;> (intro h; omega)
 

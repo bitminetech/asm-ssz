@@ -87,15 +87,15 @@ theorem outBS (hAl : AlignW) (hP : AlignP) (hB : BaseNext) (h30 : Is30 C) (hk : 
   show Outcome C 0x12a8 (V30 C) (MA C) (v30 C) (kL C)
   rw [hv0]
   have hb := bodyBudget_ge C
-  have head : RunC C 0x12a8 (V30 C) (MA C) 0x6de/*UNMAPPED*/ (bX1 C) (MA C) 9 := (bHead g hk9).trans (blsHead g hk)
+  have head : RunC C 0x12a8 (V30 C) (MA C) 0x1366 (bX0 C) (MA C) 9 := (bHead g hk9).trans (blsHead g hk)
   obtain ⟨hPE, hlt, hE⟩ := g.encFacts
   have hPp := sB_pos C
-  have hS32 : scope C.m C.a < 2 ^ 32 := g.scope32 h30
-  have hPL := g.posLtB h30
   by_cases h2 : endAddr C.m C.a < (sB C).pos + scope C.m C.a
-  · exact (Outcome.err (vBS_trunc h2) (by decide) (head.trans (blsTrunc g h30 h2))).le (by unfold kL; omega)
+  · exact (Outcome.err (vBS_trunc h2) (by decide) (head.trans (blsTrunc g h2))).le (by unfold kL; omega)
   have hPS : (sB C).pos + scope C.m C.a ≤ endAddr C.m C.a := by omega
-  have P0 := head.trans (blsNT g h30 h2)
+  have hS56 : scope C.m C.a < 2 ^ 57 := g.scopeSmall h2
+  have hPL := g.posLtB h2
+  have P0 := head.trans (blsNT g h2)
   by_cases h0 : scope C.m C.a = 0
   · exact (Outcome.err (vBS_empty h2 h0) (by decide) (P0.trans (blsEmpty g h0))).le (by unfold kL; omega)
   have P1 := P0.trans (blsLast g h30 hPS h0)
@@ -105,9 +105,9 @@ theorem outBS (hAl : AlignW) (hP : AlignP) (hB : BaseNext) (h30 : Is30 C) (hk : 
       (by omega) (by omega) (fun i hi => absurd hi (by omega))))).le (by unfold kL; omega)
   have hd8 := dLt C
   have P2 := ((P1.trans (blsNZ g hl)).trans (logLoop g hl (dB C) 0 (by omega) (by omega))).trans
-    (blsBits g h0 hS32)
+    (blsBits g h0 hS56)
   by_cases hL : (nd C).length < bitsB C
-  · exact (Outcome.err (vBS_limit h2 h0 hl hL) (by decide) (P2.trans (blsLimit g hS32 hL))).le
+  · exact (Outcome.err (vBS_limit h2 h0 hl hL) (by decide) (P2.trans (blsLimit g hS56 hL))).le
       (by unfold kL; omega)
   have hv := vBS_ok h2 h0 hl hL
   have hin' : inner C = .ok (bsF C) := (hin.trans hv0).trans hv
@@ -133,7 +133,7 @@ theorem outBS (hAl : AlignW) (hP : AlignP) (hB : BaseNext) (h30 : Is30 C) (hk : 
   have hws : writes C.m C.a = true → ∀ x b, lastStore (bsT C).writes x = some b →
       x < 2 ^ 64 ∧ ¬Within C.a.cursor 16 (ofN x) := fun hw =>
     g.storeCur hin' hw (fun w h => by rw [bsF_writes]; exact h)
-  have P3 := (P2.trans (blsMid g hS32 hL hpr)).trans (blsCopy g (by omega) hcp)
+  have P3 := (P2.trans (blsMid g hS56 hL hpr)).trans (blsCopy g (by omega) hcp)
   by_cases hd : dB C = 0
   · have run := (P3.trans (blsD0 g hd)).trans (blsTail g (by omega) hws)
     exact (Outcome.ok hv run).le (by unfold kL; omega)

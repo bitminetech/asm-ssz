@@ -62,7 +62,6 @@ ssz_hash_tree_root(type, value, scratch, root) -> status
 - Pass a valid `Value` of that type in `value`. It is not checked.
 - Set the `size` field of `scratch` to its buffer size.
 - Keep `root` and `scratch` apart from each other and from the inputs.
-- Give a `scratch` that ends below address 2^64.
 
 ### Function does
 
@@ -102,6 +101,8 @@ ssz_hash_tree_root(type, value, scratch, root) -> status
 ### Proofs
 
 - `equal` on x86-64: the x86-64 code meets [`Ssz.Contract.HashTreeRoot.spec`](../../lean/Reference/SszReference/Contract/ssz_hash_tree_root.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/X86_64/ssz_hash_tree_root/Statement.lean](../../tests/runner/lean/Registered/X86_64/ssz_hash_tree_root/Statement.lean).
+- `equal` on ARM64: the ARM64 code meets [`Ssz.Contract.HashTreeRoot.spec`](../../lean/Reference/SszReference/Contract/ssz_hash_tree_root.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/ARM64/ssz_hash_tree_root/Statement.lean](../../tests/runner/lean/Registered/ARM64/ssz_hash_tree_root/Statement.lean).
+- `equal` on RISC-V: the RISC-V code meets [`Ssz.Contract.HashTreeRoot.spec`](../../lean/Reference/SszReference/Contract/ssz_hash_tree_root.lean) and keeps its trace public, on Linux. Statement: [Registered/RISCV64/ssz_hash_tree_root/Statement.lean](../../tests/runner/lean/Registered/RISCV64/ssz_hash_tree_root/Statement.lean).
 
 ## Function `ssz_hash_pair`
 
@@ -720,54 +721,54 @@ Work area for one level.
 
 | ISA | Linux | Windows | macOS | `equal` |
 |---|---|---|---|---|
-| x86-64 | ✅ | ✅ | ✅ |  |
-| ARM64 | ✅ | ✅ | ✅ |  |
-| RISC-V | ✅ |  |  |  |
+| x86-64 | ✅ | ✅ | ✅ | ✅ |
+| ARM64 | ✅ | ✅ | ✅ | ✅ |
+| RISC-V | ✅ |  |  | ✅ |
 
 ### `ssz_hash_pair`
 
 | ISA | Linux | Windows | macOS | `equal` |
 |---|---|---|---|---|
-| x86-64 | ✅ | ✅ | ✅ |  |
-| ARM64 | ✅ | ✅ | ✅ |  |
-| RISC-V | ✅ |  |  |  |
+| x86-64 | ✅ | ✅ | ✅ | ✅ |
+| ARM64 | ✅ | ✅ | ✅ | ✅ |
+| RISC-V | ✅ |  |  | ✅ |
 
 ### `ssz_value_level`
 
 | ISA | Linux | Windows | macOS | `equal` |
 |---|---|---|---|---|
-| x86-64 | ✅ | ✅ | ✅ |  |
-| ARM64 | ✅ | ✅ | ✅ |  |
-| RISC-V | ✅ |  |  |  |
+| x86-64 | ✅ | ✅ | ✅ | ✅ |
+| ARM64 | ✅ | ✅ | ✅ | ✅ |
+| RISC-V | ✅ |  |  | ✅ |
 
 ### `ssz_child_level`
 
 | ISA | Linux | Windows | macOS | `equal` |
 |---|---|---|---|---|
-| x86-64 | ✅ | ✅ | ✅ |  |
-| ARM64 | ✅ | ✅ | ✅ |  |
-| RISC-V | ✅ |  |  |  |
+| x86-64 | ✅ | ✅ | ✅ | ✅ |
+| ARM64 | ✅ | ✅ | ✅ | ✅ |
+| RISC-V | ✅ |  |  | ✅ |
 
 ### `ssz_level_leaf`
 
 | ISA | Linux | Windows | macOS | `equal` |
 |---|---|---|---|---|
-| x86-64 | ✅ | ✅ | ✅ |  |
-| ARM64 | ✅ | ✅ | ✅ |  |
-| RISC-V | ✅ |  |  |  |
+| x86-64 | ✅ | ✅ | ✅ | ✅ |
+| ARM64 | ✅ | ✅ | ✅ | ✅ |
+| RISC-V | ✅ |  |  | ✅ |
 
 ### `ssz_level_root`
 
 | ISA | Linux | Windows | macOS | `equal` |
 |---|---|---|---|---|
-| x86-64 | ✅ | ✅ | ✅ |  |
-| ARM64 | ✅ | ✅ | ✅ |  |
-| RISC-V | ✅ |  |  |  |
+| x86-64 | ✅ | ✅ | ✅ | ✅ |
+| ARM64 | ✅ | ✅ | ✅ | ✅ |
+| RISC-V | ✅ |  |  | ✅ |
 
 ### `ssz_subtree_root`
 
 | ISA | Linux | Windows | macOS | `equal` |
 |---|---|---|---|---|
-| x86-64 | ✅ | ✅ | ✅ |  |
-| ARM64 | ✅ | ✅ | ✅ |  |
-| RISC-V | ✅ |  |  |  |
+| x86-64 | ✅ | ✅ | ✅ | ✅ |
+| ARM64 | ✅ | ✅ | ✅ | ✅ |
+| RISC-V | ✅ |  |  | ✅ |

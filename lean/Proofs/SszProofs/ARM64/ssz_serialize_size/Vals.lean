@@ -20,7 +20,7 @@ set_option maxRecDepth 100000
 caller's readable and writable bytes. -/
 structure L2In (m : Bytes) (t v sc : Nat) (R W : Address → Prop) : Prop where
   tv : TypedValue m t v
-  ef : EncodingFits m t v
+  ve : v + valueExtent m t v ≤ 2 ^ 56
   sb : ScratchBuffer m sc
   inp : ApartFromInputs m t v sc (scratchSize m sc)
   dend : t + (descriptorAt m t).size < 2 ^ 64

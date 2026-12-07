@@ -19,7 +19,7 @@ open Ssz.RISCV64.Machine (Bytes)
 set_option maxHeartbeats 4000000
 
 theorem levels_pos {m : Bytes} {a : Args} (he : entry m a) : 1 ≤ levels m a := by
-  obtain ⟨hv, hsv, -⟩ := entry_parts he
+  obtain ⟨hv, hsv⟩ := entry_parts he
   obtain ⟨n', x, -, hx, -⟩ := hv.2.2.2.2.2.2.2.2.1 _ hsv.1
   have hx' : Builder.info (D m a) (D m a).fuel (nodeIndex m a) = some x := hx
   unfold levels Ssz.Proofs.Reference.CallSite.Measure.levelsOf
@@ -113,7 +113,7 @@ include href hb
 
 theorem comp_le (hs : (nodeRec (D C.m C.a) e0).sszSize ≠ 0) (hbk : ¬(nodeRec (D C.m C.a) e0).kind ≤ kindBoolean) :
     steps65 C e0 a 0 c ≤ 3 * U C * encodedLength C.m C.a + 1 := by
-  obtain ⟨hv, hsv, -⟩ := entry_parts href
+  obtain ⟨hv, hsv⟩ := entry_parts href
   have hN : Ssz.Proofs.Reference.MerkleSeq.AllValid (D C.m C.a) := hv.2.2.2.2.2.2.2.2.1
   have hne : (D C.m C.a).NoEmptyVector := hv.2.2.2.2.2.2.2.2.2.2.2.1
   have hstep := step_elems (child := FW C) hb .empty
@@ -121,24 +121,28 @@ theorem comp_le (hs : (nodeRec (D C.m C.a) e0).sszSize ≠ 0) (hbk : ¬(nodeRec 
     rw [Wfin, hstep, elems_comp _ hs hbk]; rfl
   let d : Nat → Nat := fun j => cbLen C e0 (elemSlot (D C.m C.a) e0 a j)
   have per : ∀ j, 0 ≤ j → j < 0 + c →
-      14 + stepsFor (d j) (Ssz.Proofs.Reference.CallSite.Measure.levelsOf (D C.m C.a) e0) ≤ 3 * U C * d j ∧
+      15 + stepsFor (d j) (Ssz.Proofs.Reference.CallSite.Measure.levelsOf (D C.m C.a) e0) ≤ 3 * U C * d j ∧
       (elemPre (D C.m C.a) (FW C) e0 a (j + 1) .empty).size = (elemPre (D C.m C.a) (FW C) e0 a j .empty).size + d j := by
     intro j _ hj
     have hpc : ParentCall C.m C.a e0 (elemSlot (D C.m C.a) e0 a j) (elemPre (D C.m C.a) (FW C) e0 a j .empty) :=
       .elemFixed hb hs hbk (by omega)
-    obtain ⟨cb, hcb, -, hwalk, -, hlv⟩ := child_walk href hpc
-    have hcb' : encodeValue (D C.m C.a) C.m e0 (elemSlot (D C.m C.a) e0 a j) = .ok cb := hcb
-    have hd : d j = cb.size := by simp only [d, cbLen, hcb']
+    obtain ⟨cb, ok, hok, hwalk, -, hlv, hfx, -⟩ := child_walk href hpc
+    have hcb' : encodeValue (descriptorAt C.m C.a.desc) C.m e0 (elemSlot (D C.m C.a) e0 a j) =
+        Ssz.Proofs.Reference.EncodeComposes.verdict true cb := by
+      rw [hok.1, hfx hs]
+    have hd : d j = cb.size := congrArg ByteArray.size hok.2.2.2
+    obtain ⟨hcsv, -⟩ := child_slot href hpc
     obtain ⟨en, hen⟩ := node_of_encode hcb'
     have hs' : en.sszSize ≠ 0 := by rw [← Ssz.Proofs.Reference.EncodeComposes.nodeRec_of hen]; exact hs
-    have hsz := fixed_size hN hne hen hs' hcb'
-    have hpos : 1 ≤ cb.size := by rw [hsz]; omega
+    have hsz := fixed_size hN hne hen hs' hcsv.2.1
+    have hcbsz : cb.size = en.sszSize := (congrArg ByteArray.size hok.2.2.2).symm.trans hsz
+    have hpos : 1 ≤ cb.size := by rw [hcbsz]; omega
     have hwalk' : FW C e0 (elemSlot (D C.m C.a) e0 a j) (elemPre (D C.m C.a) (FW C) e0 a j .empty) =
         elemPre (D C.m C.a) (FW C) e0 a j .empty ++ cb := hwalk
     have hlv' : Ssz.Proofs.Reference.CallSite.Measure.levelsOf (D C.m C.a) e0 + 1 ≤ levels C.m C.a := hlv
-    refine ⟨by rw [hd]; exact child_fix href (K := 14) (s := cb.size) hlv' (by decide) hpos, ?_⟩
+    refine ⟨by rw [hd]; exact child_fix href (K := 15) (s := cb.size) hlv' (by decide) hpos, ?_⟩
     rw [elemPre_succ, hwalk', ByteArray.size_append, hd]
-  have hsum := sum_le (s := 0) (n := c) (f := fun j => 14 + stepsFor (d j)
+  have hsum := sum_le (s := 0) (n := c) (f := fun j => 15 + stepsFor (d j)
     (Ssz.Proofs.Reference.CallSite.Measure.levelsOf (D C.m C.a) e0)) (g := fun j => 3 * U C * d j)
     (fun j h1 h2 => (per j h1 h2).1)
   have htel := sum_tele (s := 0) (n := c) (F := fun j => (elemPre (D C.m C.a) (FW C) e0 a j .empty).size) (d := d)
@@ -162,9 +166,8 @@ theorem var_le (hs : (nodeRec (D C.m C.a) e0).sszSize = 0) (w : Bool) :
     intro j _ hj
     have hpc : ParentCall C.m C.a e0 (nestSlot C.m a j) (nestPre C.m (FW C) e0 c a j .empty) :=
       .elemVar hb hs (by omega)
-    obtain ⟨cb, hcb, -, hwalk, -, hlv⟩ := child_walk href hpc
-    have hcb' : encodeValue (D C.m C.a) C.m e0 (nestSlot C.m a j) = .ok cb := hcb
-    have hd : d j = cb.size := by simp only [d, cbLen, hcb']
+    obtain ⟨cb, ok, hok, hwalk, -, hlv, -, -⟩ := child_walk href hpc
+    have hd : d j = cb.size := congrArg ByteArray.size hok.2.2.2
     have hge : 4 * c ≤ (W70 C e0 c a j).size := nestBefore_ge (D C.m C.a) C.m e0 c a j
     have hW1 : W70 C e0 c a (j + 1) = FW C e0 (nestSlot C.m a j) (nestPre C.m (FW C) e0 c a j .empty) := by
       rw [nestPre_eq]
@@ -173,12 +176,12 @@ theorem var_le (hs : (nodeRec (D C.m C.a) e0).sszSize = 0) (w : Bool) :
     have hwalk' : FW C e0 (nestSlot C.m a j) (nestPre C.m (FW C) e0 c a j .empty) =
         nestPre C.m (FW C) e0 c a j .empty ++ cb := hwalk
     have hlv' : Ssz.Proofs.Reference.CallSite.Measure.levelsOf (D C.m C.a) e0 + 1 ≤ levels C.m C.a := hlv
-    have hK : (if w then 27 else 16) ≤ 256 := by split <;> decide
+    have hK : (if w then 35 else 26) ≤ 256 := by split <;> decide
     refine ⟨?_, ?_⟩
     · unfold step70
       have hd' : cbLen C e0 (nestSlot C.m a j) = cb.size := hd
       rw [hd', hd]
-      exact child_var href (K := if w then 27 else 16) (s := cb.size) hlv' hK
+      exact child_var href (K := if w then 35 else 26) (s := cb.size) hlv' hK
     · rw [hW1, hwalk', ByteArray.size_append, nestPre_eq, patch_size' (W70 C e0 c a j) (4 * j) _ (by omega), hd]
   have hsum := sum_le (s := 0) (n := c) (f := fun j => step70 C e0 a j w) (g := fun j => 3 * U C * (d j + 4))
     (fun j h1 h2 => (per j h1 h2).1)
@@ -250,7 +253,7 @@ theorem P2_fin : P2 C v (fsOf C).length = Wfin C := by
 
 theorem fields_le (w : Bool) :
     stepsP1 C v 0 (fsOf C).length + stepsP2 C v 0 (fsOf C).length w ≤ 3 * U C * encodedLength C.m C.a + 2 := by
-  obtain ⟨hv, hsv, -⟩ := entry_parts href
+  obtain ⟨hv, hsv⟩ := entry_parts href
   have hN : Ssz.Proofs.Reference.MerkleSeq.AllValid (D C.m C.a) := hv.2.2.2.2.2.2.2.2.1
   have hne : (D C.m C.a).NoEmptyVector := hv.2.2.2.2.2.2.2.2.2.2.2.1
   let cbk : Nat → Nat := fun k => cbLen C (fld C k).node (fieldSlot v (fld C k))
@@ -276,9 +279,8 @@ theorem fields_le (w : Bool) :
         have := EncCall.fieldVar (D := D C.m C.a) (m := C.m) (child := FW C) (i := nodeIndex C.m C.a)
           (s := slotRef C.m C.a) (out := .empty) hb hk h1
         rw [← fld_eq hk] at this; exact this
-      obtain ⟨cb, hcb, -, hwalk, -, hlv⟩ := child_walk href hpc
-      have hcb' : encodeValue (D C.m C.a) C.m (fld C k).node (fieldSlot v (fld C k)) = .ok cb := hcb
-      have hd : cbk k = cb.size := by simp only [cbk, cbLen, hcb']
+      obtain ⟨cb, ok, hok, hwalk, -, hlv, -, -⟩ := child_walk href hpc
+      have hd : cbk k = cb.size := congrArg ByteArray.size hok.2.2.2
       have hhole : (fld C k).sszOffset + 4 ≤ (P2 C v k).size := by
         have h2 := pass1_hole_entry href hb hk h1
         have h3 := P2_ge' C v k
@@ -293,7 +295,7 @@ theorem fields_le (w : Bool) :
         have hb1 : b1 k = cb.size := by simp only [b1, if_pos hvar, hd]
         rw [ha, hb1, Nat.add_comm 4 cb.size]
         unfold step1 step2; rw [if_pos hvar, if_pos hvar]
-        have := child_var href (K := 49) (s := cb.size) hlv' (by decide)
+        have := child_var href (K := 100) (s := cb.size) hlv' (by decide)
         have hd' : cbLen C (fld C k).node (fieldSlot v (fld C k)) = cb.size := hd
         rw [hd']
         split <;> omega
@@ -308,15 +310,19 @@ theorem fields_le (w : Bool) :
       have h0 := hv0; rw [fld_eq hk] at h0
       have hpc : ParentCall C.m C.a (fld C k).node (fieldSlot v (fld C k)) (P1 C v k) := by
         rw [fld_eq hk]; exact .fieldFixed hb hk h0
-      obtain ⟨cb, hcb, -, hwalk, -, hlv⟩ := child_walk href hpc
-      have hcb' : encodeValue (D C.m C.a) C.m (fld C k).node (fieldSlot v (fld C k)) = .ok cb := hcb
-      have hd : cbk k = cb.size := by simp only [cbk, cbLen, hcb']
+      obtain ⟨cb, ok, hok, hwalk, -, hlv, hfx, -⟩ := child_walk href hpc
+      have hd : cbk k = cb.size := congrArg ByteArray.size hok.2.2.2
       have hcs : cnode.sszSize ≠ 0 := by
         intro hz; rw [hflag] at h0; simp [hz] at h0
-      have hcb2 : encodeValue (D C.m C.a) C.m ((fsOf C)[k]).node (fieldSlot v ((fsOf C)[k])) = .ok cb := by
-        rw [← fld_eq hk]; exact hcb'
-      have hsz := fixed_size hN hne hcn hcs hcb2
-      have hpos : 1 ≤ cb.size := by rw [hsz]; omega
+      have hokT : ok = true := hfx (by rw [Ssz.Proofs.Reference.EncodeComposes.nodeRec_of (by rw [fld_eq hk]; exact hcn)]; exact hcs)
+      obtain ⟨hcsv, -⟩ := child_slot href hpc
+      rw [fld_eq hk] at hcsv
+      have hsz := fixed_size hN hne hcn hcs hcsv.2.1
+      have hcbsz : cb.size = cnode.sszSize := by
+        have h2 := congrArg ByteArray.size hok.2.2.2
+        rw [fld_eq hk] at h2
+        exact h2.symm.trans hsz
+      have hpos : 1 ≤ cb.size := by rw [hcbsz]; omega
       have hwalk' : FW C (fld C k).node (fieldSlot v (fld C k)) (P1 C v k) = P1 C v k ++ cb := hwalk
       have hlv' : Ssz.Proofs.Reference.CallSite.Measure.levelsOf (D C.m C.a) (fld C k).node + 1 ≤
           levels C.m C.a := hlv
@@ -325,7 +331,7 @@ theorem fields_le (w : Bool) :
       refine ⟨?_, ?_, ?_⟩
       · rw [ha, hb1, Nat.add_zero]
         unfold step1 step2; rw [if_neg hvar, if_neg hvar]
-        have := child_fix href (K := 32) (s := cb.size) hlv' (by decide) hpos
+        have := child_fix href (K := 40) (s := cb.size) hlv' (by decide) hpos
         have hd' : cbLen C (fld C k).node (fieldSlot v (fld C k)) = cb.size := hd
         rw [hd']
         omega
@@ -442,7 +448,7 @@ theorem stepsBody_le : stepsBody C ≤ 3 * U C * encodedLength C.m C.a + 34 := b
     rw [len_fin href, hW, ByteArray.size_append, bytesAt_size]; simp
   have := copy_le href hL (writes C.m C.a); omega
 
-theorem steps_ok : 34 + stepsBody C ≤ stepBound C.m C.a := by
+theorem steps_ok : 37 + stepsBody C ≤ stepBound C.m C.a := by
   rw [bound_U href, Nat.mul_add, Nat.mul_one]
   have := stepsBody_le href
   have := U_ge href

@@ -11,7 +11,7 @@ namespace SszRegistered.ARM64.ssz_get_generalized_index
 
 /-- The expected machine: the shared ARM64 contract machine of the built image. -/
 abbrev machine : Ssz.Contract.Machine Ssz.Contract.GetGeneralizedIndex.Args :=
-  Ssz.ARM64.Contract.machine Ssz.Contract.GetGeneralizedIndex.spec 6704 (fun (a : Ssz.Contract.GetGeneralizedIndex.Args) => [a.type, a.path, a.gindex])
+  Ssz.ARM64.Contract.machine Ssz.Contract.GetGeneralizedIndex.spec 2000 (fun (a : Ssz.Contract.GetGeneralizedIndex.Args) => [a.type, a.path, a.gindex])
 
 /-- `equal`: the contract `Ssz.Contract.GetGeneralizedIndex.spec`, with the registered instruction bound. -/
 example : Ssz.Contract.GetGeneralizedIndex.spec.Equal .arm64 Ssz.ARM64.ssz_get_generalized_index.stepBound machine :=
@@ -26,6 +26,6 @@ example : ∃ e m a, Ssz.Contract.GetGeneralizedIndex.spec.entry m a ∧ machine
   Ssz.ARM64.ssz_get_generalized_index.Example.nonvacuous
 
 /-- A fact that ties the machine to the built image. -/
-example : (Ssz.ARM64.findFunction? "ssz_get_generalized_index").map (·.offset) = some 6704 := by decide
+example : (Ssz.ARM64.findFunction? "ssz_get_generalized_index").map (·.offset) = some 2000 := by decide
 
 end SszRegistered.ARM64.ssz_get_generalized_index

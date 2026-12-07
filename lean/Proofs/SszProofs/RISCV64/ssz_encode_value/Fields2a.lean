@@ -34,7 +34,7 @@ def holes2 (C : Call) (k : Nat) : Nat → Prop := fun i =>
 /-- The steps of field `k` in pass 2. -/
 def step2 (C : Call) (v k : Nat) (w : Bool) : Nat :=
   if fieldVariable (fld C k) = true then
-    (if w then 37 else 26) + stepsFor (cbLen C (fld C k).node (fieldSlot v (fld C k)))
+    (if w then 64 else 54) + stepsFor (cbLen C (fld C k).node (fieldSlot v (fld C k)))
       (Ssz.Proofs.Reference.CallSite.Measure.levelsOf (D C.m C.a) (fld C k).node)
   else 8
 
@@ -44,8 +44,48 @@ theorem varBefore_succ (child : EncChild) (v : Nat) (fs : List TypeField) (k : N
   unfold varBefore
   rw [List.take_succ, List.getElem?_eq_getElem hk, Option.toList_some, List.foldl_append]; rfl
 
+/-- The checked step of field `f` in pass 2: a variable field's offset must fit 4 bytes, then its child. -/
+def varStepC (C : Call) (v : Nat) (o : ByteArray) (f : TypeField) : Except Nat ByteArray :=
+  if fieldVariable f then
+    if o.size - ByteArray.empty.size < 2 ^ 32 then
+      encWalkC (D C.m C.a) C.m (fuelC (D C.m C.a)) f.node ⟨v + f.memOffset, v, formPlace⟩
+        (patchOffset o (ByteArray.empty.size + f.sszOffset) (o.size - ByteArray.empty.size))
+    else .error Status.RANGE
+  else .ok o
+
+theorem varStepC_f (C : Call) (v : Nat) :
+    ∀ o f r, varStepC C v o f = .ok r → r = varStep (FW C) v ByteArray.empty.size o f := by
+  intro o f r h
+  unfold varStepC at h
+  unfold varStep
+  split at h
+  · rename_i hv
+    rw [if_pos hv]
+    split at h
+    · exact Ssz.Proofs.Reference.EncodeWalk.encWalkC_ok _ _ _ _ _ _ _ h
+    · cases h
+  · rename_i hv
+    rw [if_neg hv]; simp only [Except.ok.injEq] at h; exact h.symm
+
+/-- Acceptance of fields `k` and on of pass 2. -/
+def AccP2 (C : Call) (v k : Nat) : Prop :=
+  ∃ r, ((fsOf C).drop k).foldlM (varStepC C v) (P2 C v k) = .ok r
+
+theorem accP2_end (C : Call) (v : Nat) : AccP2 C v (fsOf C).length :=
+  ⟨P2 C v (fsOf C).length, by simp [List.drop_length, pure, Except.pure]⟩
+
+theorem accP2_succ (C : Call) (v : Nat) {k : Nat} (hk : k < (fsOf C).length) :
+    AccP2 C v k ↔ (∃ r, varStepC C v (P2 C v k) (fld C k) = .ok r) ∧ AccP2 C v (k + 1) := by
+  unfold AccP2
+  rw [List.drop_eq_getElem_cons hk, foldlM_cons_iff (varStepC C v) (varStep (FW C) v ByteArray.empty.size)
+    (varStepC_f C v), fld_eq hk]
+  have : P2 C v (k + 1) = varStep (FW C) v ByteArray.empty.size (P2 C v k) (fsOf C)[k] := by
+    show varBefore _ _ _ (k + 1) _ = _
+    rw [varBefore_succ _ _ _ _ hk]
+  rw [this]
+
 /-- The `SER_CHILD` of pass 2. -/
-theorem call232 : CallAt 0xe94 6 20 28 (ofN formPlace) 0xfffffffffffffdbe where
+theorem call232 : CallAt 0xe94 6 20 28 (ofN formPlace) 0xfffffffffffffdac where
   l0 := at_244
   l1 := at_246
   l2 := at_248

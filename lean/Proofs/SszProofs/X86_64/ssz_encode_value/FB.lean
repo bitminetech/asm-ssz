@@ -83,7 +83,8 @@ theorem fields_head {v : Nat} {u : Cpu} (F : AtFields e m a u v) :
     fa.2.2.2.2.2.2.2.1, by rw [fa.2.1]; exact ok3,
     by rw [fa.2.1, hM3, h.local_other _ 56 32 (by omega) (by omega) (by omega), hM2,
       h.local_other _ 64 32 (by omega) (by omega) (by omega), hM1,
-      h.local_other _ 40 32 (by omega) (by omega) (by omega)]; exact hb.kind, by rw [fa.2.1, hM3, h.local_other _ 56 72 (by omega) (by omega) (by omega), hM2,
+      h.local_other _ 40 32 (by omega) (by omega) (by omega)]; exact hb.kind,
+      by rw [fa.2.1, hM3, h.local_other _ 56 72 (by omega) (by omega) (by omega), hM2,
       h.local_other _ 64 72 (by omega) (by omega) (by omega), hM1,
       h.local_other _ 40 72 (by omega) (by omega) (by omega)]; exact hb.saved⟩
   refine ⟨_, _, qA, ⟨hb3, fa.1, fa.2.2.2.2.2.2.2.2.1, fa.2.2.2.2.2.2.2.2.2, ?_, ?_, ?_, ?_, Nat.zero_le _⟩⟩

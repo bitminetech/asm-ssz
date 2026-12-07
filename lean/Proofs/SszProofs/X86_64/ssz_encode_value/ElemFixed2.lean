@@ -18,7 +18,7 @@ theorem elem_iter (ih : IH stepB m a) {ee c A : Nat}
     {u : Cpu} {k : Nat} (L : LoopE e m a u ee c A k) (hk : k < c) :
     ∃ tr t n cb, Piece e m a u t tr n ∧ LoopE e m a t ee c A (k + 1) ∧
       elemPre (D m a) (cw m a) ee A (k + 1) .empty = elemPre (D m a) (cw m a) ee A k .empty ++ cb ∧
-      1 ≤ cb.size ∧ n ≤ 15 + SBF cb.size (lv m a - 1) := by
+      1 ≤ cb.size ∧ n ≤ 20 + SBF cb.size (lv m a - 1) := by
   have r := h.rR
   have hb := L.base
   have dsp := h.depth_sub 136 (by decide)
@@ -38,7 +38,8 @@ theorem elem_iter (ih : IH stepB m a) {ee c A : Nat}
         ssz_get_generalized_index.e_sub, df_sub, hb.df]
   have hba : Base e m a ua := ⟨fa.2.2.2.2.2, fa.2.2.2.2.1, by rw [fa.2.2.2.1]; exact hb.rsp,
     by rw [fa.2.2.2.1]; exact hb.rbx, by rw [fa.2.2.2.1]; exact hb.r12, by rw [fa.2.2.2.1]; exact hb.r13,
-    by rw [fa.2.2.1]; exact hb.mem, by rw [fa.2.2.1]; exact hb.kind, by rw [fa.2.2.1]; exact hb.saved⟩
+    by rw [fa.2.2.1]; exact hb.mem, by rw [fa.2.2.1]; exact hb.kind,
+      by rw [fa.2.2.1]; exact hb.saved⟩
   have pj := h.jcc_base hba 733 .e 0xcc 6 l_e733 943 (by decide) (by rw [ev_offset]; decide) fa.1
   have ck : c - k < 2 ^ 64 := by rw [← L.cnt]; exact u64_lt _ _
   have hz : decide (nv (c - k) = 0#64) = false := by
@@ -77,12 +78,12 @@ theorem elem_iter (ih : IH stepB m a) {ee c A : Nat}
         Ssz.X86_64.ssz_get_generalized_index.cmpMI_step]
     all_goals rfl
   have pc0 : PCall m a ee (elemSlot (D m a) ee A k) o := .elemFixed hbd hes hbk hk
-  obtain ⟨cb0, _, _, _, hroom0, _⟩ := Ssz.Proofs.Reference.CallSite.EncodeChild.child_walk h.entry pc0
+  obtain ⟨cb0, ok0, _, _, hroom0, _⟩ := Ssz.Proofs.Reference.CallSite.EncodeChild.child_walk h.entry pc0
   have olen : o.size ≤ encodedLength m a := by omega
   have r0 := h.rR
   have atc : AtCall e m a uc 774 ee (elemSlot (D m a) ee A k) o (fun _ => False) := by
     refine ⟨⟨fc.2.2.1, fc.2.2.2.1, fc.2.2.2.2.2.2.2.2.1, fc.2.2.2.2.2.2.2.2.2.1, fc.2.2.2.2.2.2.2.2.2.2.1,
-      fc.2.2.2.2.2.2.2.2.2.2.2.1, ?_, ?_⟩, fc.2.1, fc.2.2.2.2.1, fc.2.2.2.2.2.1, fc.2.2.2.2.2.2.1,
+      fc.2.2.2.2.2.2.2.2.2.2.2.1, ?_, ?_, ?_⟩, fc.2.1, fc.2.2.2.2.1, fc.2.2.2.2.2.1, fc.2.2.2.2.2.2.1,
       fc.2.2.2.2.2.2.2.1, ?_, ?_, ?_, ?_⟩ <;> rw [fc.1]
     · exact h.memOK_storeX (h.memOK_storeX (h.memOK_storeX hb.mem _ (by omega) (by omega) _) _ (by omega)
         (by omega) _) _ (by omega) (by omega) _
@@ -90,6 +91,10 @@ theorem elem_iter (ih : IH stepB m a) {ee c A : Nat}
         (by omega)]
       have := h.local_other u.mem 0 32 (by omega) (by omega) (by omega) (nv X)
       rw [Nat.add_zero] at this; rw [this]; exact hb.kind
+    · rw [hM3, h.local_other _ 16 72 (by omega) (by omega) (by omega), h.local_other _ 8 72 (by omega) (by omega)
+        (by omega)]
+      have := h.local_other u.mem 0 72 (by omega) (by omega) (by omega) (nv X)
+      rw [Nat.add_zero] at this; rw [this]; exact hb.saved
     · rw [hM3, ssz_child_level.u64_store_other _ _ _ (by omega) (by omega) (by omega) _,
         ssz_child_level.u64_store_other _ _ _ (by omega) (by omega) (by omega) _,
         ssz_child_level.u64_store_same _ _ (by omega) _, nv_toNat hXf]; rfl
@@ -98,14 +103,23 @@ theorem elem_iter (ih : IH stepB m a) {ee c A : Nat}
     · rw [hM3, ssz_child_level.u64_store_same _ _ (by omega) _]; rfl
     · exact outH_of_out <| h.out_frameX (h.out_frameX (h.out_frameX L.out olen _ (by omega) (by omega) _) olen _ (by omega)
         (by omega) _) olen _ (by omega) (by omega) _
-  obtain ⟨trD, f, kD, cb, qD, kle, hcb, h32, hwalk, hroom, hlvc, elen, aft⟩ :=
+  obtain ⟨trD, f, kD, cb, ok, qD, kle, hcb0, hwo, hfx, hwalk, hroom, hlvc, elen, cs⟩ :=
     h.call_run ih (J := 774) (Or.inr (Or.inr (Or.inl rfl))) atc pc0
+  have hok : ok = true := hfx hes
+  rcases cs with ⟨_, aft⟩ | ⟨hf, _⟩
+  swap
+  · exact absurd (hok.symm.trans hf) (by decide)
+  have hcb : encodeValue (D m a) m ee (elemSlot (D m a) ee A k) = .ok cb := by
+    rw [hcb0.1, hok]; rfl
   have hN := h.allValid
   have hne : (D m a).NoEmptyVector := h.dv.2.2.2.2.2.2.2.2.2.2.2.1
   obtain ⟨nee, hnee⟩ := Ssz.Proofs.Reference.MerkleLinks.node_some _ ee hee
   have hre : nodeRec (D m a) ee = nee := Ssz.Proofs.Reference.EncodeComposes.nodeRec_of hnee
   have cbs : cb.size = (nodeRec (D m a) ee).sszSize := by
-    rw [hre]; exact Ssz.Proofs.Reference.CallSite.EncodeChild.fixed_size hN hne hnee (by rw [← hre]; exact hes) hcb
+    have hes' : nee.sszSize ≠ 0 := by rw [← hre]; exact hes
+    have pcs := Ssz.Proofs.Reference.CallSite.EncodeChild.child_slot h.entry pc0
+    have fs := Ssz.Proofs.Reference.CallSite.EncodeChild.fixed_size hN hne hnee hes' pcs.1.2.1
+    rw [hre, ← hcb0.2.2.2]; exact fs
   have kle' : kD ≤ SBF cb.size (lv m a - 1) := by
     refine Nat.le_trans kle ?_
     unfold stepB SBF; rw [elen]
@@ -156,7 +170,8 @@ theorem elem_iter (ih : IH stepB m a) {ee c A : Nat}
   have hbC : Base e m a uC := ⟨fC.2.2.1, fC.2.2.2.1, fC.2.2.2.2.1, fC.2.2.2.2.2.1, fC.2.2.2.2.2.2.1,
     fC.2.2.2.2.2.2.2.1, by rw [fC.1]; exact h.memOK_store (h.memOK_store hbf.mem 48 (by decide) _) 40 (by decide) _,
     by rw [fC.1, hMC, h.local_other _ 40 32 (by omega) (by omega) (by omega),
-      h.local_other _ 48 32 (by omega) (by omega) (by omega)]; exact hbf.kind, by rw [fC.1, hMC, h.local_other _ 40 72 (by omega) (by omega) (by omega),
+      h.local_other _ 48 32 (by omega) (by omega) (by omega)]; exact hbf.kind,
+    by rw [fC.1, hMC, h.local_other _ 40 72 (by omega) (by omega) (by omega),
       h.local_other _ 48 72 (by omega) (by omega) (by omega)]; exact hbf.saved⟩
   have pE := h.jmp_base hbC 802 0xffffffffffffffb3 2 l_e802 727 (by decide) (by rw [ev_offset]; decide) fC.2.1
   have succ : elemPre (D m a) (cw m a) ee A (k + 1) .empty = o ++ cb := by

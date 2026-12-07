@@ -51,6 +51,15 @@ def writableW (m : Bytes) (a : Args) (p : Address) : Prop :=
       (writes m a = true → Ssz.Proofs.Reference.DecodeWalk.HoldsStores m' st.writes)
   | .error c => status = c
 
+/-- The value region, folded (its `if` on the slot form must not reach `whnf`). -/
+@[irreducible] def InRegion (m : Bytes) (a : Args) (p : Address) : Prop := valueRegion m a p
+
+/-- The read footprint of the induction: the contract's, and in write mode the value region
+(so the stack region is apart from it: a child's slot in the caller's frame lies off the
+region, `Setup.regionOffStack`). -/
+def readableW (m : Bytes) (a : Args) (p : Address) : Prop :=
+  readable m a p ∨ (writes m a = true ∧ InRegion m a p)
+
 /-- The measure of the recursion: the frames of the call. -/
 def rank (m : Bytes) (a : Args) : Nat := decRank (D m a) (nodeIndex m a) (slotRef m a)
 
@@ -62,7 +71,7 @@ theorem boundW_eq (m : Bytes) (a : Args) : boundW m a = rank m a * 176 := rfl
 
 /-- The contract of the induction. -/
 def specW : Ssz.Contract.Spec Args :=
-  { spec with writable := writableW, result := resultW, stackBound := fun _ => boundW }
+  { spec with readable := readableW, writable := writableW, result := resultW, stackBound := fun _ => boundW }
 
 /-- The x86-64 machine of the contract. -/
 def machine : Ssz.Contract.Machine Args :=
@@ -70,9 +79,9 @@ def machine : Ssz.Contract.Machine Args :=
 
 /-- The machine of the induction. -/
 def machineW : Ssz.Contract.Machine Args :=
-  Machine.machine dv args boundW readable writableW
+  Machine.machine dv args boundW readableW writableW
 
-theorem specW_readable : specW.readable = readable := rfl
+theorem specW_readable : specW.readable = readableW := rfl
 theorem specW_writable : specW.writable = writableW := rfl
 theorem specW_state : specW.state = state := rfl
 theorem specW_callees : specW.callees = ["ssz_decode_value"] := rfl
@@ -85,12 +94,12 @@ def IH (SB : Bytes → Args → Nat) (m : Bytes) (a : Args) : Prop :=
 /-- An entry of the induction machine that meets the contract. -/
 structure Setup (e : Env) (m : Bytes) (a : Args) : Prop where
   entry : entry m a
-  adm : Admissible dv (args a) (readable m a) (writableW m a) e m
+  adm : Admissible dv (args a) (readableW m a) (writableW m a) e m
   bound : e.bound = boundW m a
 
 /-- The bytes an access of direction `w` may touch outside the stack and the code. -/
 def Allowed (m : Bytes) (a : Args) (w : Bool) (p : Address) : Prop :=
-  if w = true then writableW m a p else readable m a p ∨ writableW m a p
+  if w = true then writableW m a p else readableW m a p ∨ writableW m a p
 
 /-- The only callee. -/
 def CallOk (c : String) : Prop := c = "ssz_decode_value"

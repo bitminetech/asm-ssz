@@ -43,7 +43,7 @@ theorem depth_lt {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArr
 theorem tree_entry (hb : Big m a) {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArray} {u : Cpu}
     (hbig : P = 1 → 24 + 32 * dOf m a ≤ branchSize m a.branch)
     (c : Cr e m a P lv w i s used acc u) (rip : u.rip = pcAt e.link 443) :
-    ∃ tr v, BPiece e m a u v tr 7 ∧ At36 e m a P lv w i s used acc (dOf m a - used) 0 0 v := by
+    ∃ tr v, BPiece e m a u v tr 7 ∧ SameBytes (fun p => u.mem.read p) (fun p => v.mem.read p) lv 80 ∧ At36 e m a P lv w i s used acc (dOf m a - used) 0 0 v := by
   obtain ⟨s256, sfit, _⟩ := h.scr_big hb
   have rr := h.room
   have dl := h.d_lt
@@ -101,7 +101,11 @@ theorem tree_entry (hb : Big m a) {P lv w i : Nat} {s : SlotRef} {used : Nat} {a
       (fun g hg => rest g (by unfold CrReg at hg; rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)) mv
   have fs (k x : Nat) (hk : k + 8 ≤ 184) (hx : x + 8 ≤ 184) (hkx : k + 8 ≤ x ∨ x + 8 ≤ k) (M : Mem) (y : Val) :=
     h.frame_store (M := M) k x hk hx hkx y
-  refine ⟨_, v, p1, ⟨by simpa using c4, by rw [rip1, rip, pcOf_next], ?_, ?_, ?_, ?_, rfl, Nat.zero_le _,
+  have lvk : ∀ j < 80, v.mem.read (nv (lv + j)) = u.mem.read (nv (lv + j)) := fun j hj => by
+    have wj := h.scr_w (lv + j) (by omega) (by omega)
+    rw [mv, h.store_w 72 (by omega) _ _ _ wj, ← hM3, h.store_w 64 (by omega) _ _ _ wj, ← hM2,
+      h.store_w 88 (by omega) _ _ _ wj, ← hM1, h.store_w 80 (by omega) _ _ _ wj]
+  refine ⟨_, v, p1, lvk, ⟨by simpa using c4, by rw [rip1, rip, pcOf_next], ?_, ?_, ?_, ?_, rfl, Nat.zero_le _,
     Nat.zero_le _, by simp⟩⟩
   · rw [mv, fs 72 80 (by omega) (by omega) (by omega), ← hM3, fs 64 80 (by omega) (by omega) (by omega), ← hM2,
       fs 88 80 (by omega) (by omega) (by omega), ← hM1, load_store]

@@ -132,4 +132,3 @@ theorem leaf_pubT : MerkleTight.LeafPubStepT := by
   exact sameRun_of_obs S L
 
 end Ssz.X86_64.MerkleRec
-

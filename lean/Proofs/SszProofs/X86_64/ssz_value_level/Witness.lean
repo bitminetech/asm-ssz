@@ -162,7 +162,7 @@ theorem span (p : Address) (hp : slotSpan (D m args) m (nodeIndex m args) (slotR
   rw [nodeIndex_eq, slotRef_eq] at hp
   have n0 : (D m args).node? 0 = some ⟨2, 0, 0, 1, 1, 1, 1, 1, 328⟩ := node_zero
   simp only [slotSpan, n0, Option.getD_some, Within] at hp
-  simpa using hp
+  simpa [formPlace] using hp
 
 theorem entry : spec.entry m args := by
   refine ⟨⟨dvalid, ctxFor⟩, ⟨0, by show 0 < (descriptorAt m desc).nodesCount; rw [nodes_one]; decide,

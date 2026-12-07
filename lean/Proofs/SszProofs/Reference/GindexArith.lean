@@ -17,7 +17,7 @@ theorem depthFor_eq_treeDepth : ∀ c, depthFor c = treeDepth c := by
   intro c
   refine Nat.strongRecOn c ?_
   intro c ih
-  · 
+  ·
     rw [depthFor]
     unfold treeDepth
     by_cases h : c ≤ 1
@@ -25,7 +25,7 @@ theorem depthFor_eq_treeDepth : ∀ c, depthFor c = treeDepth c := by
     · rw [if_neg h, if_neg (by omega), ih _ (by omega)]
       unfold treeDepth
       by_cases h2 : c = 2
-      · subst h2; simp; decide
+      · subst h2; decide
       · rw [if_neg (by omega)]
         rw [Nat.log2_def (c - 1), if_pos (by omega)]
         have : (c + 1) / 2 - 1 = (c - 1) / 2 := by omega

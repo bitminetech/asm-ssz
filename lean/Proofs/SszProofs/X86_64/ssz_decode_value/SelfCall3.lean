@@ -27,8 +27,8 @@ set_option maxHeartbeats 4000000 in
 theorem call_adm {u : Cpu} {J j : Nat} (hJ : CallSite J) {t : SlotRef} {sc : Nat} {st' : DState}
     (c : CallAt e m a u J j t sc st') (b2 : 184 ≤ e.bound) (room : Nat)
     (hB : boundW (mcall e u J).read (childArgs m a j (rE e - 168) room) + 176 ≤ e.bound)
-    (crd : ∀ p, readable (mcall e u J).read (childArgs m a j (rE e - 168) room) p →
-      readable m a p ∨ Within (rE e - 168) 32 p)
+    (crd : ∀ p, readableW (mcall e u J).read (childArgs m a j (rE e - 168) room) p →
+      readableW m a p ∨ Within (rE e - 168) 32 p)
     (cwr : ∀ p, writableW (mcall e u J).read (childArgs m a j (rE e - 168) room) p → writableW m a p)
     (cmem : ∀ p, code e.link p → u.mem.read p = e.cpu.mem.read p)
     (hj : (D m a).nodeAddr j < 2 ^ 64) :
@@ -90,7 +90,7 @@ theorem call_adm {u : Cpu} {J j : Nat} (hJ : CallSite J) {t : SlotRef} {sc : Nat
     obtain ⟨se, lt⟩ := csub p hp
     refine ⟨(h.adm.stackApart p se).1, fun rd => ?_, fun wr => h.writable_not_stack (cwr p wr) se⟩
     rcases crd p rd with r | r
-    · exact h.readable_not_stack r se
+    · exact (h.adm.stackApart p se).2.1 r
     · unfold Within at r; omega
   case rp =>
     intro p rd

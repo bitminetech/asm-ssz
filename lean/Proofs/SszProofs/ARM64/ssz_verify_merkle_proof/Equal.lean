@@ -99,23 +99,23 @@ theorem equal : spec.Equal .arm64 stepBound machine := by
     · exact absurd (Or.inr ((within_iff_nat adm.placed.2.1).mp h)) ni
     · exact h
   refine ⟨⟨?_, ?_, ?_, ?_, fun _ _ hp => hp.elim, ?_, ?_, ?_⟩, ?_⟩
-  · rw [project_status, project_after]
+  · erw [project_status, project_after]
     exact result_of he adm out
   · intro p hp
-    rw [project_writes] at hp
+    erw [project_writes] at hp
     obtain ⟨ev, hev, hown, acc, hacc, hw, hpa, ns, ni⟩ := data_of hp
     exact wr_writable he adm ((access ev hev hown acc hacc p hpa ns ni).1 hw)
   · intro p hp
-    rw [project_reads] at hp
+    erw [project_reads] at hp
     obtain ⟨ev, hev, hown, acc, hacc, hw, hpa, ns, ni⟩ := data_of hp
     exact Or.inl (rd_readable he adm ((access ev hev hown acc hacc p hpa ns ni).2 hw))
   · intro p h1 h2
-    rw [project_after]
+    erw [project_after]
     beta_reduce
     rw [done.same p (fun h => h2 ((stack_iff adm p).mpr h)) (fun h => h1 (wr_writable he adm (hW p h))),
       adm.memory]
   · intro c hc
-    rw [project_calls] at hc
+    erw [project_calls] at hc
     simp only [calls, List.mem_filterMap, List.mem_filter] at hc
     obtain ⟨ev, ⟨hev, hown⟩, hname⟩ := hc
     rcases (good ev (memOwn ev hev hown)).target with h | h
@@ -124,7 +124,7 @@ theorem equal : spec.Equal .arm64 stepBound machine := by
       simp only [Option.map_some, Option.some.injEq] at hname
       rw [← hname]
       simp [calleeName, spec]
-  · rw [project_stack]
+  · erw [project_stack]
     have hb : spec.stackBound .arm64 m a = 640 := rfl
     rw [hb]
     apply foldl_max_le _ _ _ (Nat.zero_le _)
@@ -132,7 +132,7 @@ theorem equal : spec.Equal .arm64 stepBound machine := by
     simp only [List.mem_map, List.mem_filter] at hv
     obtain ⟨ev, ⟨hev, hown⟩, rfl⟩ := hv
     exact (good ev (memOwn ev hev hown)).low
-  · rw [project_steps, len]
+  · erw [project_steps, len]
     unfold stepBound
     have := own_len e.base e.sha e.state
     rw [cnt_toNat adm] at this

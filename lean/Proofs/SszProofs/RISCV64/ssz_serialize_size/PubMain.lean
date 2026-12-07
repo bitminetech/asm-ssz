@@ -1,10 +1,10 @@
 import SszProofs.RISCV64.ssz_serialize_size.PubRun
 import SszProofs.RISCV64.ssz_serialize_size.PubRead
-import SszProofs.RISCV64.ssz_serialize_size.Equal
+import SszProofs.RISCV64.ssz_serialize_size.Main
 
 /-! `ssz_serialize_size` on RISC-V, section 8 confidentiality: two runs from entries with the
 same public state and the same readable bytes have the same reads, writes, calls and step
-count (`public_trace_of`, from the callee's `EncAll`, and `public_trace`). -/
+count (`public_trace_of`, from the callee's `equal` and trace statements). -/
 
 namespace Ssz.RISCV64.ssz_serialize_size
 
@@ -85,11 +85,11 @@ theorem call_agree : ∀ p, ssz_encode_value.pubRead (mcOf base e₁ a P) (calle
       have hr := hv.2.2.2.2.2.2.2.1
       unfold rootNode; simp only [Descriptor.node?, if_pos hr, Option.getD_some]; rfl
     rw [this]; unfold scratchSize; have := V.2.2.2.2.1; have := V.2.2.2.2.2.1; unfold scr at *; omega
-  have T := topCall_of hv ent.1.2 ent.2.2.1.1 big (setup g₁ W₁ hp)
+  have T := topCall_of hv ent.1.2 ent.2.1.1 big (setup g₁ W₁ hp)
   have sF := W₁.C.sF; have sb := W₁.C.big; unfold scr at sF sb
   have sl := slN_eq g₁ W₁
   have bigS := spBig W₁
-  obtain ⟨-, -, -, -, -, -, -, ⟨apD, apV⟩, -⟩ := ent
+  obtain ⟨-, -, -, -, -, -, ⟨apD, apV⟩, -⟩ := ent
   intro p hp'
   rcases pubRead_top T p hp' with h | h | h | h | h
   · refine keep_both g₁ g₂ hp agree (Or.inl h) ?_
@@ -120,7 +120,7 @@ theorem call_agree : ∀ p, ssz_encode_value.pubRead (mcOf base e₁ a P) (calle
 end
 
 /-- Section 8, confidentiality, from the callee's statement. -/
-theorem public_trace_of (hE : ssz_encode_value.EncAll) : spec.PublicTrace machine := by
+theorem public_trace_of (hEq : EncEq) (hTr : EncTr) : spec.PublicTrace machine := by
   intro e₁ e₂ m₁ m₂ a f₁ f₂ r₁ r₂ ent₁ ent₂ adm₁ adm₂ same agree ex₁ ex₂
   obtain ⟨hb, -, hregs⟩ := same
   have hsp : e₁.cpu.reg 2 = e₂.cpu.reg 2 := hregs 2 (by decide)
@@ -138,18 +138,23 @@ theorem public_trace_of (hE : ssz_encode_value.EncAll) : spec.PublicTrace machin
     · have W₁ := wordFacts g₁ hp
       have W₂ := wordFacts g₂ hp
       obtain ⟨A1, n1, -, H1⟩ := okRun e₁.base a (pubOf e₁ m₁ a) hp
+      obtain ⟨bytes₁, ok₁, CF₁⟩ := callee g₁ W₁ hp
+      obtain ⟨bytes₂, ok₂, CF₂⟩ := callee g₂ W₂ hp
+      -- both runs have the same verdict: the walk reads only the descriptor and the value
+      have hok : ok₂ = ok₁ := by
+        obtain ⟨x, hx⟩ := g₁.ent.1.2
+        have hw := Ssz.Proofs.Reference.Frame.encodeWalkC_top_frame (m := m₁) (m' := m₂) g₁.ent.1.1 hx
+          (fun p hp => (agree' p (Or.inl hp)).symm) (fun p hp => (agree' p (Or.inr (Or.inl hp))).symm)
+        rw [CF₂.walk, CF₁.walk] at hw
+        cases ok₁ <;> cases ok₂ <;> first | rfl | (simp [Ssz.Proofs.Reference.EncodeComposes.verdict] at hw)
+      subst hok
       obtain ⟨t₁, evs₁, c₁, o₁, tr₁, run₁, acc₁, len₁, cal₁, cb₁, csp₁, cadm₁, crun₁⟩ :=
-        runOkT hE (fun e m g => H1 e m g) g₁ hp
+        runT hEq (fun e m g => H1 e m g) g₁ hp CF₁
       obtain ⟨t₂, evs₂, c₂, o₂, tr₂, run₂, acc₂, len₂, cal₂, cb₂, csp₂, cadm₂, crun₂⟩ :=
-        runOkT hE (fun e m g => H1 e m g) g₂ hp
-      obtain ⟨bytes₁, CF₁⟩ := callee g₁ W₁ hp
-      obtain ⟨bytes₂, CF₂⟩ := callee g₂ W₂ hp
-      obtain ⟨lvE, lvL⟩ := lv_eq g₁ W₁ hp
+        runT hEq (fun e m g => H1 e m g) g₂ hp CF₂
       have ha : calleeA m₂ a (pubOf e₁ m₁ a) = calleeA m₁ a (pubOf e₁ m₁ a) := by
         rw [calleeA_eq g₁ W₁, calleeA_eq g₂ W₂]
-      obtain ⟨A, n, cs, HT⟩ := (hE ssz_encode_value.bound _ _ CF₁.entry
-        (by rw [lvE]; unfold ssz_encode_value.frameBytes ssz_encode_value.bound; omega) le_rfl).2 e₁.base
-          (spc (pubOf e₁ m₁ a))
+      obtain ⟨A, n, cs, HT⟩ := hTr _ _ CF₁.entry e₁.base (spc (pubOf e₁ m₁ a))
       obtain ⟨a1, l1, k1⟩ := HT c₁ _ cb₁ csp₁ CF₁.entry cadm₁ (fun _ _ => rfl) _ _ _ (by rw [cb₁]; exact crun₁)
       obtain ⟨a2, l2, k2⟩ := HT c₂ _ cb₂ csp₂ (by rw [← ha]; exact CF₂.entry) (by rw [← ha]; exact cadm₂)
         (call_agree g₁ g₂ hp agree') _ _ _ (by rw [cb₂]; exact crun₂)
@@ -167,8 +172,5 @@ theorem public_trace_of (hE : ssz_encode_value.EncAll) : spec.PublicTrace machin
   refine ⟨Footprint.dataBytes_congr hacc hsp hb, Footprint.dataBytes_congr hacc hsp hb, ?_, hlen⟩
   show Machine.calls e₁.base evs₁ = Machine.calls e₂.base evs₂
   rw [← hb]; exact hcalls
-
-/-- Section 8, confidentiality. -/
-theorem public_trace : spec.PublicTrace machine := public_trace_of ssz_encode_value.encAll
 
 end Ssz.RISCV64.ssz_serialize_size

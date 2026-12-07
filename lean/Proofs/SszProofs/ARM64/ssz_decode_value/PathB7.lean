@@ -173,7 +173,7 @@ theorem bits_head (he : entry m a) (A : Adm e m a) (bl : BaseLe) (hB : 2 ^ 70 �
     have core6 := core5.ext s6 c6 (good_pev1 A 5824) (fun j _ => j6.regs j) (fun p _ => by rw [j6.mem])
     refine done_err A core6 j6.pc (c := 12) (by simp [refusals]) ?_
       (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
-    rw [wvq, hw0]; unfold decBitList; rw [if_neg htr, if_pos h0]; rfl
+    rw [wvq, hw0]; unfold decBitList; rw [if_neg htr', if_pos h0]; rfl
   obtain ⟨u6, s6, c6, j6⟩ := step_cbz_next (ret := ret e) c5 r5.pc (by decide) i5824
     (by rw [k5 _ (by decide) (by decide) (by decide), pr.x25]; exact (toNat_ne0 (BitVec.toNat_ofNat _ _)).mpr
           (by rw [Nat.mod_eq_of_lt (by omega)]; exact h0))
@@ -221,7 +221,7 @@ theorem bits_head (he : entry m a) (A : Adm e m a) (bl : BaseLe) (hB : 2 ^ 70 �
       (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) r9.pc
       (by rw [r9.val, j8.regs, x11, Nat.add_zero]) (by rw [r9.other _ (by decide), j8.regs, x12']) (by omega)
       (fun k hk => absurd hk (by omega))
-    rw [wvq, hw0]; unfold decBitList; rw [if_neg htr, if_neg h0]; dsimp only; rw [if_pos hl0]
+    rw [wvq, hw0]; unfold decBitList; rw [if_neg htr', if_neg h0]; dsimp only; rw [if_pos hl0]
     cases (List.range (scope m a)).all (fun k => (byteAt m (stp.pos + k)).toNat = 0) <;> rfl
   · obtain ⟨u8, s8, c8, j8⟩ := step_cbnz_taken (ret := ret e) (d := 5860) c7 r7.pc (by decide) i5832 (by decide)
       ((toNat_ne0 bv).mpr hl0)

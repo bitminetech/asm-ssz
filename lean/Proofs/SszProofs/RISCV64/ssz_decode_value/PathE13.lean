@@ -87,7 +87,7 @@ theorem call52 (hHR : HoldsOfResult) (hCF : CallFit) (h30 : Is30 C)
     unfold cnt; have := Nat.div_le_self (scope C.m C.a) (en C).sszSize; omega
   have hcall : TopCall C.m C.a (nd C).element (sl52 C k) (en C).sszSize st :=
     DecCall.elemFixed (rA C) (bA C) (stA C) (Good.partAtE g h30) hk1 hk2 hk3 hes h0 hm hl k hk st hp
-  obtain ⟨ht, hcur⟩ := hCF C.m C.a _ _ _ _ g.ent hcall
+  obtain ⟨ht, hpos, hfp⟩ := hCF C.m C.a _ _ _ _ g.ent hcall
   refine ⟨hcall, ?_⟩
   have R1 := RunC.zero (RunC.f1 (C := C) (ssz_encode_value.E.brF (R := Function.update (W52 C k) 0 (some 0))
     (M := M52 C st) (vy := ofN 0) at_51a (by omega) (by decide) rfl rfl
@@ -134,8 +134,8 @@ theorem call52 (hHR : HoldsOfResult) (hCF : CallFit) (h30 : Is30 C)
     (fun mem H => ⟨H.1, H.2.1.1, H.2.2 (0, _) (.tail _ (.tail _ (.tail _ (.head _)))),
       H.2.2 (8, _) (.tail _ (.tail _ (.head _))), H.2.2 (16, _) (.tail _ (.head _)), H.2.2 (24, _) (.head _),
       trivial⟩)
-  have S := Rc.trans (g.selfCall hHR at_534 (by omega) (by decide) (by decide) hcall
-    (fun hw m' sl hs => Ssz.Proofs.Reference.DecodeRequests2.write_call_fresh g.ent hw hcall hW hs) ht hcur (fun _ _ _ h => h) rfl rfl rfl rfl rfl)
+  have S := Rc.trans (g.selfCallAny hHR at_534 (by omega) (by decide) (by decide) hcall
+    (fun hw m' sl hs => Ssz.Proofs.Reference.DecodeRequests2.write_call_fresh g.ent hw hcall hW hs) ht hpos hfp (fun _ _ _ h => h) rfl rfl rfl rfl rfl)
   refine (S.mono (fun _ _ h => h) (fun _ h => h) ?_ (fun _ h => h)).le (by omega)
   unfold A52 keep
   wkrF

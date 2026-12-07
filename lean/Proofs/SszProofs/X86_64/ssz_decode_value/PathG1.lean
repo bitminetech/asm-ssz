@@ -76,7 +76,8 @@ theorem out_keep {u t : Cpu} {st fin : DState} (cur : CurAt e m a u st) (hwk : w
   · unfold resultW; rw [hwk]
     refine ⟨by rw [hrax]; rfl, ?_, ?_, ?_⟩
     · rw [hm, cur.pos, hpos]
-    · rw [hm, cur.next, hnext]
+    · have bounds := Ssz.Proofs.Reference.DecodeEntry3.walk_bounds_entry m a h.entry fin (walk_ok_eq hwk)
+      rw [hm, cur.next_eq (hnext ▸ bounds.2), hnext]
     · intro hw; rw [hst hw, hm]; exact cur.stores hw
   · intro p nw ns
     rw [hm]

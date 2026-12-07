@@ -57,6 +57,46 @@ theorem callee_name (base : Addr) : Machine.calleeName base (base + ofN 0xc50) =
 /-- The registers a call keeps. -/
 def KeepReg (x : Reg) : Prop := x = 0 ∨ x = 2 ∨ x ∈ Machine.calleeSaved
 
+theorem bytes_of_read64 {m1 m2 : Memory} {a : Addr} (h : m1.read64 a = m2.read64 a) {i : Nat} (hi : i < 8) :
+    m1.read8 (a + ofN i) = m2.read8 (a + ofN i) := by
+  rw [← Ssz.RISCV64.Bytes.read64_byte _ _ _ hi, ← Ssz.RISCV64.Bytes.read64_byte _ _ _ hi, h]
+
+theorem read64_of_u64 {mem : Memory} {x v : Nat} (h : u64At (fun p => mem.read8 p) x = v) :
+    mem.read64 (ofN x) = ofN v := by
+  apply BitVec.eq_of_toNat_eq
+  rw [← Ssz.RISCV64.ContractBridge.u64At_read64 _ mem (fun _ => rfl), h, toNat_of]
+  rw [← h]; exact ssz_child_level.u64_lt _ _
+
+theorem Good.pubCm {C : Call} {e : Env} {m' : Bytes} (g : Good C e m') {W : ByteArray} {H : Nat → Prop}
+    {mem : Memory} (I : Inv C e m' W H mem) {p : Crypto.Baseline.Address} (hp : pubRead C.m C.a p)
+    (hc : ¬Within C.a.cursor 8 p) : (fun p => mem.read8 p) p = C.m p := I.pub g hp hc
+
+/-- The child's slot reference and node in a call memory. -/
+theorem callMemFacts {C : Call} {e : Env} {m' : Bytes} (g : Good C e m') {W : ByteArray} {H : Nat → Prop}
+    {mem : Memory} {t : SlotRef} {j : Nat} (I : SlotM C W H t.p t.b (ofN t.form) e m' mem)
+    (ht : t.p < 2 ^ 64 ∧ t.b < 2 ^ 64 ∧ t.form < 2 ^ 64) (hc : ParentCall C.m C.a j t W) :
+    DescSame (D C.m C.a) (D (fun p => mem.read8 p) (childArgs C.m C.a j C.sl)) ∧
+      nodeIndex (fun p => mem.read8 p) (childArgs C.m C.a j C.sl) = j ∧
+      slotRef (fun p => mem.read8 p) (childArgs C.m C.a j C.sl) = t ∧
+      SlotAgree C.m (fun p => mem.read8 p) C.a.desc j t := by
+  have hsetup := g.setup (j := j) I ht (Ssz.Proofs.Reference.CallSite.EncodeChild.call_len_pos g.ref hc)
+  have hdesc : AgreeOn (descriptorBytes C.m C.a.desc) C.m (fun p => mem.read8 p) := by
+    intro p hp
+    have hp' : descriptorBytes m' C.a.desc p := by
+      unfold descriptorBytes at *; rw [show (descriptorAt m' C.a.desc).size = (descriptorAt C.m C.a.desc).size
+        from g.same.size]; exact hp
+    rw [hsetup.shared p (Or.inl hp'), g.agree p (Or.inl hp)]
+  have hS : DescSame (D C.m C.a) (D (fun p => mem.read8 p) (childArgs C.m C.a j C.sl)) :=
+    descSame_of_agree g.ref.1.1 hdesc
+  obtain ⟨hcv, hsub⟩ := child_slot g.ref hc
+  refine ⟨hS, ?_, hsetup.slot, ⟨g.ref.1.1, hcv, hdesc, fun p hp => ?_⟩⟩
+  · unfold nodeIndex
+    rw [nodeIndex_same hS, show (childArgs C.m C.a j C.sl).node = (D C.m C.a).nodeAddr j from rfl,
+      Ssz.Proofs.Reference.MerkleLevels.nodeIndex_nodeAddr]
+  · have h := hsub p hp
+    obtain ⟨h1, h2⟩ := span_nc g.ref h
+    exact I.1.pub g h1 h2
+
 section
 variable {C : Call} {e : Env} {m' : Bytes} (g : Good C e m')
 include g
@@ -139,7 +179,7 @@ theorem Good.oneCall (IH : IHyp C) (hBl : frameBytes * levels C.m C.a ≤ C.B) (
     obtain ⟨-, hidx, hsr, hAg⟩ := callMemFacts g I ht hc
     unfold encodedLength
     rw [show D (fun p => s.mem.read8 p) (childArgs C.m C.a j C.sl) = descriptorAt (fun p => s.mem.read8 p) C.a.desc
-      from rfl, hidx, hsr, Ssz.Proofs.Reference.EncodeWalk.encodeWalk_frame hAg]
+      from rfl, hidx, hsr, Ssz.Proofs.Reference.Frame.encodeWalk_frame hAg]
     exact congrArg ByteArray.size hok.2.2.2
   have hpcN : s.pc + 4#64 = C.base + ofN (N + 4) := by
     rw [st.pc, show (4#64 : Addr) = ofN 4 from rfl, Ssz.RISCV64.Ops.pc_add]
@@ -183,46 +223,6 @@ end
 
 
 /-! ## Two call memories agree on the child's `pubRead` -/
-
-theorem bytes_of_read64 {m1 m2 : Memory} {a : Addr} (h : m1.read64 a = m2.read64 a) {i : Nat} (hi : i < 8) :
-    m1.read8 (a + ofN i) = m2.read8 (a + ofN i) := by
-  rw [← Ssz.RISCV64.Bytes.read64_byte _ _ _ hi, ← Ssz.RISCV64.Bytes.read64_byte _ _ _ hi, h]
-
-theorem read64_of_u64 {mem : Memory} {x v : Nat} (h : u64At (fun p => mem.read8 p) x = v) :
-    mem.read64 (ofN x) = ofN v := by
-  apply BitVec.eq_of_toNat_eq
-  rw [← Ssz.RISCV64.ContractBridge.u64At_read64 _ mem (fun _ => rfl), h, toNat_of]
-  rw [← h]; exact ssz_child_level.u64_lt _ _
-
-theorem Good.pubCm {C : Call} {e : Env} {m' : Bytes} (g : Good C e m') {W : ByteArray} {H : Nat → Prop}
-    {mem : Memory} (I : Inv C e m' W H mem) {p : Crypto.Baseline.Address} (hp : pubRead C.m C.a p)
-    (hc : ¬Within C.a.cursor 8 p) : (fun p => mem.read8 p) p = C.m p := I.pub g hp hc
-
-/-- The child's slot reference and node in a call memory. -/
-theorem callMemFacts {C : Call} {e : Env} {m' : Bytes} (g : Good C e m') {W : ByteArray} {H : Nat → Prop}
-    {mem : Memory} {t : SlotRef} {j : Nat} (I : SlotM C W H t.p t.b (ofN t.form) e m' mem)
-    (ht : t.p < 2 ^ 64 ∧ t.b < 2 ^ 64 ∧ t.form < 2 ^ 64) (hc : ParentCall C.m C.a j t W) :
-    DescSame (D C.m C.a) (D (fun p => mem.read8 p) (childArgs C.m C.a j C.sl)) ∧
-      nodeIndex (fun p => mem.read8 p) (childArgs C.m C.a j C.sl) = j ∧
-      slotRef (fun p => mem.read8 p) (childArgs C.m C.a j C.sl) = t ∧
-      SlotAgree C.m (fun p => mem.read8 p) C.a.desc j t := by
-  have hsetup := g.setup (j := j) I ht (Ssz.Proofs.Reference.CallSite.EncodeChild.call_len_pos g.ref hc)
-  have hdesc : AgreeOn (descriptorBytes C.m C.a.desc) C.m (fun p => mem.read8 p) := by
-    intro p hp
-    have hp' : descriptorBytes m' C.a.desc p := by
-      unfold descriptorBytes at *; rw [show (descriptorAt m' C.a.desc).size = (descriptorAt C.m C.a.desc).size
-        from g.same.size]; exact hp
-    rw [hsetup.shared p (Or.inl hp'), g.agree p (Or.inl hp)]
-  have hS : DescSame (D C.m C.a) (D (fun p => mem.read8 p) (childArgs C.m C.a j C.sl)) :=
-    descSame_of_agree g.ref.1.1 hdesc
-  obtain ⟨hcv, hsub⟩ := child_slot g.ref hc
-  refine ⟨hS, ?_, hsetup.slot, ⟨g.ref.1.1, hcv, hdesc, fun p hp => ?_⟩⟩
-  · unfold nodeIndex
-    rw [nodeIndex_same hS, show (childArgs C.m C.a j C.sl).node = (D C.m C.a).nodeAddr j from rfl,
-      Ssz.Proofs.Reference.MerkleLevels.nodeIndex_nodeAddr]
-  · have h := hsub p hp
-    obtain ⟨h1, h2⟩ := span_nc g.ref h
-    exact I.1.pub g h1 h2
 
 theorem callAgree {C : Call} {e0 e : Env} {m0 m' : Bytes} (g0 : Good C e0 m0) (g : Good C e m')
     {W : ByteArray} {H : Nat → Prop} {mem0 mem : Memory} {t : SlotRef} {j : Nat}

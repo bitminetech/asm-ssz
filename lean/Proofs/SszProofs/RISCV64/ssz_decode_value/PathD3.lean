@@ -1,4 +1,5 @@
 import SszProofs.RISCV64.ssz_decode_value.PathD2
+import SszProofs.RISCV64.ssz_decode_value.SelfCall3
 
 /-! **Group D** (`groupD`): label 30 for a container. The run 0x12a8 → 0x12c4 (`dPre`), the
 self call at 0x12c4 (`dCall`), then `bnez a0` at 0x12c8: a refusal goes to 280 (`dErr`); on
@@ -40,9 +41,9 @@ theorem Good.dCall (hHR : HoldsOfResult) (d : DFacts C) :
       (callView (VD C) (codeOf (childOf C (nodeIndex C.m C.a) (tD C) (scope C.m C.a) (st0 C))))
       (AfterM C (childOf C (nodeIndex C.m C.a) (tD C) (scope C.m C.a) (st0 C)) (fun _ => True))
       (1 + stepsFor (rank C.m C.a - 1)) :=
-  g.selfCall hHR (N := 0x12c4) at_144 (by have := span_ge; omega) (by decide) (by decide) d.call
-    (fun hw => writeCallF_nil g.ent hw d.call rfl) ⟨d.nx, d.nx, show formNested < 2 ^ 64 by unfold formNested; omega, d.sc⟩ ⟨d.ps, d.nx⟩
-    (fun _ _ _ h => h) rfl rfl (by rw [← g.node_eq.1]; rfl) rfl rfl
+  g.selfCallAny hHR (N := 0x12c4) at_144 (by have := span_ge; omega) (by decide) (by decide) d.call
+    (fun hw => writeCallF_nil g.ent hw d.call rfl) ⟨d.nx, show formNested < 2 ^ 64 by unfold formNested; omega, d.sc⟩ d.ps
+    (fun _ => ⟨d.nx, d.nx⟩) (fun _ _ _ h => h) rfl rfl (by rw [← g.node_eq.1]; rfl) rfl rfl
 
 theorem Good.dErr (c : Nat) (hc : c ≠ 0 ∧ c < 2 ^ 64) :
     RunC C 0x12c8 (callView (VD C) c) (AfterM C (.error c) (fun _ => True)) 0x18fe (viewErr C c) (Frm C) 1 := by
@@ -74,7 +75,7 @@ theorem Good.dOk (hPB : PartBase) (d : DFacts C) (st1 : DState) :
     refine (T5.mono (fun _ _ h => h) (fun _ h => h) (by unfold viewOk keep; wkr) ?_).le (by omega)
     intro mem h
     have cu := h.2.1 st1 rfl
-    exact ⟨h.1, cu.pos, cu.next, fun e => absurd e (by rw [hw]; decide), fun e => absurd e (by rw [hw]; decide)⟩
+    exact ⟨h.1, cu.pos, cu.next, fun e => absurd e (by rw [hw]; decide), fun e => absurd e (by rw [hw]; decide), fun e => absurd e (by rw [hw]; decide)⟩
   · have hw : writes C.m C.a = true := g.writes_iff.mpr h1
     obtain ⟨p8, p16, hX, hC⟩ := g.partBytes d hw
     have hb : (sl C).b ≤ next C.m C.a :=

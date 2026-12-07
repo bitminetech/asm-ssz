@@ -29,7 +29,7 @@ open Crypto.ARM64.Imported (allPerm_true_iff address_reconstruct)
 /-- What a decoded Sail instruction does to the call depth. -/
 def sailKind (ast : instruction) : Kind :=
   match ast with
-  | .JAL (_, .Regidx r) => if r.toNat = 1 then .call else .plain
+  | .Make_instruction_J (.JAL (_, .Regidx r)) => if r.toNat = 1 then .call else .plain
   | _ => if scalarOp ast = some .ret then .ret else .plain
 
 def sailCall (depth : Nat) : Nat → SailM Bool
@@ -54,11 +54,11 @@ theorem stepSsz_of_fetch {m out : Machine} {bits : FetchResult} {bytes : Nat} {a
   | F_RVC low =>
     simp only [decodeFetched, Option.some.injEq, Prod.mk.injEq] at decode
     obtain ⟨rfl, dec⟩ := decode
-    simp [stepSsz, fetched, enabled, ext_decode_compressed, dec, retired]
+    simp [stepSsz, run_map, fetched, enabled, ext_decode_compressed, dec, retired]
   | F_Base full =>
     simp only [decodeFetched, Option.some.injEq, Prod.mk.injEq] at decode
     obtain ⟨rfl, dec⟩ := decode
-    simp [stepSsz, fetched, ext_decode, dec, retired]
+    simp [stepSsz, run_map, fetched, ext_decode, dec, retired]
   | F_Error | F_Ext_Error => cases decode
 
 theorem decodeResult_bounds {s : Machine} {read : Nat → BitVec 8} {off limit n : Nat}
@@ -102,12 +102,12 @@ theorem placement_of_permitted {base : Addr} {mem : Memory} (h : Placed base mem
 
 /-! ## Kinds agree -/
 
-theorem scalarOp_jal_ne_ret (imm : BitVec 21) (d : regidx) : scalarOp (.JAL (imm, d)) ≠ some .ret := by
+theorem scalarOp_jal_ne_ret (imm : BitVec 21) (d : regidx) : scalarOp (.Make_instruction_J (.JAL (imm, d))) ≠ some .ret := by
   simp only [scalarOp, expanded]
   unfold scalar
   split <;> simp_all
 
-theorem scalarOp_jal_ra (imm : BitVec 21) : scalarOp (.JAL (imm, .Regidx 1)) = none := by
+theorem scalarOp_jal_ra (imm : BitVec 21) : scalarOp (.Make_instruction_J (.JAL (imm, .Regidx 1))) = none := by
   simp only [scalarOp, expanded]
   unfold scalar
   split <;> simp_all
@@ -122,7 +122,7 @@ theorem sailKind_of_scalar {ast : instruction} {o : Crypto.RISCV64.Op} (h : scal
     by_cases r1 : r.toNat = 1
     · have : r = 1#5 := BitVec.eq_of_toNat_eq r1
       subst this
-      change scalarOp (.JAL (imm, .Regidx 1)) = some o at h
+      change scalarOp (.Make_instruction_J (.JAL (imm, .Regidx 1))) = some o at h
       rw [scalarOp_jal_ra] at h; cases h
     · simp only [notRet, if_false]
       split <;> rename_i hA
@@ -163,7 +163,7 @@ theorem hmac_kind {bytes : Nat} {ast : instruction} {b : Crypto.HMACSHA256.RISCV
     rfl
   · split at known
     · obtain rfl := Option.some.inj known
-      simp [sailKind, scalarOp, expanded, scalar, Op.kind, Op.flow, execute_C_LUI]
+      simp [sailKind, scalarOp, expanded, scalar, Op.kind, Op.flow]
     · cases known
   · cases sha : shaInstruction (bytes, ast) with
     | none => simp [sha] at known
@@ -318,7 +318,7 @@ theorem local_sail_step {base : Addr} {s : CPU} {op : Op} (placed : Placed base 
       subst same
       obtain ⟨place, ok⟩ := dataOk (.read (s.reg b + imm) .word) (by simp [Op.dataAccesses])
       simp only [Access.permitted, Bool.and_eq_true] at ok
-      exact ⟨place, by simpa [Arm64.Memory.canRead] using ok.2⟩)
+      exact ⟨place, by simpa only [Width.bytes] using ok.2⟩)
     (by
       intro ref sha
       have same := shared_of_projection proj valid sha

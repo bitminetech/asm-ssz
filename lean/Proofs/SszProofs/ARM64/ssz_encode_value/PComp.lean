@@ -43,7 +43,7 @@ section
 variable {e : Env} {m : Bytes} {a : Args}
 
 /-- Bytes of the encoding before `n` at a later state: as before a child call. -/
-theorem old_bytes (he : EntryK m a) (A : Adm e m a) {t u f : State} {P B F : BitVec 64} {pre : ByteArray} {cbs : Nat}
+theorem old_bytes (he : entry m a) (A : Adm e m a) {t u f : State} {P B F : BitVec 64} {pre : ByteArray} {cbs : Nat}
     (hm : u.mem = ((t.mem.write64 ((T0 e).sp + 0x60#64) P).write64 ((T0 e).sp + 0x68#64) B).write64
       ((T0 e).sp + 0x70#64) F)
     (hroom : pre.size + cbs ≤ encodedLength m a) (hw : writes m a = true)
@@ -64,7 +64,7 @@ theorem old_bytes (he : EntryK m a) (A : Adm e m a) {t u f : State} {P B F : Bit
     (fun ⟨_, hc⟩ => by unfold Ssz.Layout.Within at hc; rw [toNat_ofNat_lt (by omega)] at hc; omega)
     (fun ⟨hs, _⟩ => ns hs), ser_same he A hm ns]
 
-theorem cur_ser (he : EntryK m a) (A : Adm e m a) {t u : State} {P B F : BitVec 64} {v : Nat}
+theorem cur_ser (he : entry m a) (A : Adm e m a) {t u : State} {P B F : BitVec 64} {v : Nat}
     (hm : u.mem = ((t.mem.write64 ((T0 e).sp + 0x60#64) P).write64 ((T0 e).sp + 0x68#64) B).write64
       ((T0 e).sp + 0x70#64) F)
     (h : HoldsU64 (fun p => t.mem.read8 p) a.cursor v) : HoldsU64 (fun p => u.mem.read8 p) a.cursor v := by

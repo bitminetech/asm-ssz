@@ -49,19 +49,19 @@ theorem part_x (he : entry m a) (A : Adm e m a)
     (hrb : PartAt (slotRef m a) (nd m a) r b) (hm : u.mem = M1 e m a) :
     ((nd m a).kind = kindContainer → ∃ u', AtW e m a u' (evs ++ partCTr e.base (T0 e).sp r) ∧
       u'.pc = e.base + BitVec.ofNat 64 4060 ∧
-      u'.readReg64 (.gpr 22#5) = BitVec.ofNat 64 (b + partOffset m r) ∧ u'.mem = (T0 e).mem) ∧
+      u'.readReg64 (.gpr 22#5) = BitVec.ofNat 64 (b + partOffset m r) ∧ u'.mem = M1 e m a) ∧
     ((nd m a).kind = kindByteList → ∃ u', DoneW e m a u' (evs ++ partBTr e.base (T0 e).sp a r
       (b + partOffset m r) (Oc m a) (partCount m r) (wrc m a))) ∧
     ((nd m a).kind = kindBitList → ∃ u', AtW e m a u' (evs ++ partLTr e.base (T0 e).sp r) ∧
       u'.pc = e.base + BitVec.ofNat 64 3920 ∧
       u'.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (partCount m r) ∧
-      u'.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (b + partOffset m r) ∧ u'.mem = (T0 e).mem) ∧
+      u'.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (b + partOffset m r) ∧ u'.mem = M1 e m a) ∧
     ((nd m a).kind ≠ kindContainer → (nd m a).kind ≠ kindByteList → (nd m a).kind ≠ kindBitList →
       ∃ u', AtW e m a u' (evs ++ partETr e.base (T0 e).sp a r) ∧
       u'.pc = e.base + BitVec.ofNat 64 4320 ∧
       u'.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr (nd m a).element) ∧
       u'.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (partCount m r) ∧
-      u'.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (b + partOffset m r) ∧ u'.mem = (T0 e).mem) := by
+      u'.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (b + partOffset m r) ∧ u'.mem = M1 e m a) := by
   obtain ⟨rf, rr⟩ := partRef_rdv he hrb
   have p0 : BitVec.ofNat 64 r + 0#64 = BitVec.ofNat 64 r := BitVec.add_zero _
   have p8 : BitVec.ofNat 64 r + 8#64 = BitVec.ofNat 64 (r + 8) := ofNat_add _ _
@@ -101,7 +101,7 @@ theorem part_x (he : entry m a) (A : Adm e m a)
     obtain ⟨u3, s3, c3, pc3, _, _⟩ := bytelist_out (ret := ret e) (O := Oc m a) (wr := wrc m a) c2 pc2 rfl rfl rfl rfl rfl rfl
       (by rw [t2.regs, r1 _ (by decide) (by decide) (by decide), h.x21])
       (by rw [t2.regs, r1 _ (by decide) (by decide) (by decide), h.x19])
-      (by rw [m2]; exact out_T0 he A) (by rw [m2]; exact wr_T0 he A) ((curS he A).cur c2)
+      (by rw [m2]; exact out_M1 he A) (by rw [m2]; exact wr_M1 he A) ((curS he A).cur c2)
       (by rw [x27', x26', nt]; exact so)
     rw [x27', x26', nt] at s3
     exact ⟨u3, h.seg.trans (s1.trans (s2.trans s3)), c3, pc3⟩

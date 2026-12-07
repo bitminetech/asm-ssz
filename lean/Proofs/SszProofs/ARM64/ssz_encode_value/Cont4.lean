@@ -22,7 +22,7 @@ section
 variable {e : Env} {m : Bytes} {a : Args}
 
 /-- A byte of the encoding at a later state, when only the cursor and the child slot changed. -/
-theorem outH_cur (he : EntryK m a) (A : Adm e m a) {u w : State} {pre : ByteArray} {H : Nat → Prop}
+theorem outH_cur (he : entry m a) (A : Adm e m a) {u w : State} {pre : ByteArray} {H : Nat → Prop}
     (hw : writes m a = true) (hle : pre.size ≤ encodedLength m a)
     (hs : ∀ p, ¬Ssz.Layout.Within a.cursor 16 p → ¬Contract.stack e p → w.mem.read8 p = u.mem.read8 p)
     (h : OutH (fun p => u.mem.read8 p) (out m a) pre H) : OutH (fun p => w.mem.read8 p) (out m a) pre H := by
@@ -31,12 +31,12 @@ theorem outH_cur (he : EntryK m a) (A : Adm e m a) {u w : State} {pre : ByteArra
   obtain ⟨_, _, w2, ns, _⟩ := out_i he A hw (i := i) (by omega)
   exact hs _ w2 ns
 
-theorem not_k2 (he : EntryK m a) {p : Address} (hp : ¬Ssz.Layout.Within a.cursor 16 p) :
+theorem not_k2 (he : entry m a) {p : Address} (hp : ¬Ssz.Layout.Within a.cursor 16 p) :
     ¬Within (Kc a + 0#64) 8 p := fun hin => by
   have hf := cur_fits he
   rw [k0, within_nat_iff (by omega)] at hin; exact hp (by unfold Ssz.Layout.Within at hin ⊢; omega)
 
-theorem p1_step (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u : State} {evs : List Event}
+theorem p1_step (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u : State} {evs : List Event}
     (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v)
     (inv : P1 e m a v k u evs) (hk : k < (fsl m a).length) :
     ∃ u' evs', P1 e m a v (k + 1) u' evs' := by
@@ -110,7 +110,7 @@ theorem p1_step (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u
       rw [m4, m3, read8_write64_out _ _ _ _ (not_k2 he hp), mu2]
     refine ⟨u4, _, ⟨h2.ext (s3.trans s4) c4 g34 (fun j hj => by
         rw [r4 j (by rcases hj with rfl | rfl | rfl <;> decide), r3 j (by rcases hj with rfl | rfl | rfl <;> decide)]),
-      pc4, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by omega⟩⟩
+      pc4, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by omega, ?_⟩⟩
     · rw [ru4 _ (by decide) (by decide) (by decide) (by decide), inv.x22]
     · rw [ru4 _ (by decide) (by decide) (by decide) (by decide), inv.x25]
     · rw [ru4 _ (by decide) (by decide) (by decide) (by decide), inv.x26]
@@ -136,14 +136,23 @@ theorem p1_step (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u
           256 * encMeasure m a * (fP m a v k).size + 1024 * encMeasure m a := by
         rw [Nat.mul_add]; omega
       omega
+    · rw [m4, m3, mu2]
+      exact saved_after_cursor A he inv.saved _
   · have hv' : fieldVariable fk = false := by simpa using hv
     rw [if_neg hv] at pc2
     have hpre := Ssz.Proofs.Reference.CallSite.EncodeChild.EncCall.fieldFixed
       (child := cw m a) (out := ByteArray.empty) hb hk (by simp only [hfe, hfk]; exact hv')
-    obtain ⟨fits, sp⟩ := (Ssz.Proofs.Reference.CallSite.EncodeChild.fields_in he.1.1.1 (slotValid he) (enc_walk he)
+    obtain ⟨fits, sp⟩ := (Ssz.Proofs.Reference.CallSite.EncodeChild.fields_in he.1.1 (slotValid he)
       hb hk).1 (by simp only [hfe, hfk]; exact hv')
     obtain ⟨cn, hcn, hvar⟩ := Ssz.Proofs.Reference.CallSite.EncodeChild.field_node (allValid he) (node_of he).1 hb hk
     simp only [hfe, hfk] at fits hpre hcn hvar fv0 fv8
+    have hs0 : cn.sszSize ≠ 0 := by
+      intro hz
+      rw [hv', hz] at hvar
+      simp at hvar
+    have hchild : (nodeRec (D m a) fk.node).sszSize ≠ 0 := by
+      rw [Ssz.Proofs.Reference.EncodeComposes.nodeRec_of hcn]
+      exact hs0
     have fits' : v + fk.memOffset < 2 ^ 64 := Nat.lt_of_le_of_lt (Nat.le_add_right _ _) fits
     have v64 : v < 2 ^ 64 := Nat.lt_of_le_of_lt (Nat.le_add_right _ _) fits'
     clear fits sp
@@ -167,6 +176,7 @@ theorem p1_step (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u
         fP m a v (k + 1) = fP m a v k ++ cb ∧
         (fP m a v k).size + cb.size ≤ encodedLength m a ∧
         HoldsU64 (fun p => f.mem.read8 p) a.cursor (out m a + (fP m a v k).size + cb.size) ∧
+        SavedOut e m a f.mem ∧
         (writes m a = true → OutH (fun p => f.mem.read8 p) (out m a) (fP m a v k ++ cb) (H1 (fsl m a) (k + 1))))
       (fun u3 c3 at3 => by
         have pc3 : u3.pc = e.base + BitVec.ofNat 64 4176 := at3.pc
@@ -178,15 +188,17 @@ theorem p1_step (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u
             (by rw [at3.x0, ru2 _ (by decide) (by decide), inv.at_.x19]) (by rw [at3.x1, hfN]) at3.x2
             (by rw [at3.x3, ru2 _ (by decide) (by decide), inv.at_.x21])
             (by rw [hsl, toNat_ofNat_lt fits', toNat_ofNat_lt v64]; rfl) (cur_ser he A at3.mem cur2) hpre
+            (child_accept he hpre (Or.inl hchild))
         have hcs : 1 ≤ cb.size := by
-          have hs0 : cn.sszSize ≠ 0 := by
-            intro h0; rw [hv', h0] at hvar; simp at hvar
-          have := Ssz.Proofs.Reference.CallSite.EncodeChild.fixed_size (allValid he) he.1.1.1.2.2.2.2.2.2.2.2.2.2.2.1
-            hcn hs0 hcb
+          have := fixed_cb_size he rfl hpre hcb hcn hs0
           omega
         refine ⟨f, evs1, sg, cf, cr, cb, g, st, hcs, by
             rw [fP_succ hk]; simp only [hfk]; unfold fixedStep; rw [if_neg (by simp [hv'])]; exact hw,
-          hroom, cur', fun hwr => ?_⟩
+          hroom, cur', ?_, fun hwr => ?_⟩
+        · refine saved_after A he (saved_after_child (by rw [mu2]; exact inv.saved) at3.mem) ?_
+          intro p hn hs
+          exact unch p (fun hp => hn (Or.inl hp))
+            (fun hp => hn (Or.inr ⟨hp.1, by unfold Ssz.Layout.Within at hp ⊢; omega⟩)) hs
         apply outH_append _ (bytes' hwr)
         apply outH_call he A hroom hwr unch
         have O2 : OutH (fun p => u2.mem.read8 p) (out m a) (fP m a v k) (H1 (fsl m a) (k + 1)) := by
@@ -194,7 +206,7 @@ theorem p1_step (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u
         apply outH_congr O2
         intro i hi _
         exact ser_same he A at3.mem (out_i he A hwr (i := i) (by omega)).2.2.2.1)
-    obtain ⟨cb, gQ, stQ, cb1, hst, hroomQ, curQ, outQ⟩ := Q
+    obtain ⟨cb, gQ, stQ, cb1, hst, hroomQ, curQ, savedQ, outQ⟩ := Q
     obtain ⟨u4, s4, c4, pc4, m4, x28, r4⟩ := next540 (ret := ret e) cf fpc rfl
     have gF : GoodE e m a (nodeTr e.base 4120 (T0 e).sp (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)))
         (Xc a) ++ serTr e.base (4120 + 24) (T0 e).sp ++ (mkEvent e.sha (.bl bl544) u3 :: evs1) ++
@@ -220,7 +232,7 @@ theorem p1_step (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u
     refine ⟨u4, _, ⟨h2.ext (sg.trans s4) c4 gF (fun j hj => by
         rw [r4 j (by rcases hj with rfl | rfl | rfl <;> decide),
           kp j (by rcases hj with rfl | rfl | rfl <;> exact keptR_of (by decide))]),
-      pc4, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by omega⟩⟩
+      pc4, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by omega, ?_⟩⟩
     · rw [ru4 _ (keptR_of (by decide)) (by decide) (by decide), inv.x22]
     · rw [ru4 _ (keptR_of (by decide)) (by decide) (by decide), inv.x25]
     · rw [ru4 _ (keptR_of (by decide)) (by decide) (by decide), inv.x26]
@@ -243,6 +255,8 @@ theorem p1_step (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u
         Nat.mul_assoc _ _ _
       have q3 : 2 * (encMeasure m a - 1) * cb.size = 2 * ((encMeasure m a - 1) * cb.size) := Nat.mul_assoc _ _ _
       omega
+
+    · rw [m4, fm]; exact savedQ
 
 end
 

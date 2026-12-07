@@ -63,11 +63,11 @@ theorem zt_size : Image.zeroTable.image.size = 2080 := by decide +kernel
 
 theorem zt_bytes : Image.zeroTable.image.toList = Ssz.Reference.ZeroTableBytes.bytes := by decide +kernel
 
-theorem zt_off : Image.zeroTable.offset = 0x1c60 := rfl
+theorem zt_off : Image.zeroTable.offset = 0x1c98 := rfl
 
-theorem span_big : 0x1c60 + 2080 ≤ imageSpan := by unfold imageSpan Image.shaOffset; omega
+theorem span_big : 0x1c98 + 2080 ≤ imageSpan := by unfold imageSpan Image.shaOffset; omega
 
-theorem zv_eq (base : Addr) : zv base = base + ofN 0x1c60 := by unfold zv; bv_omega
+theorem zv_eq (base : Addr) : zv base = base + ofN 0x1c98 := by unfold zv; bv_omega
 
 section
 variable {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P)
@@ -76,7 +76,7 @@ include g
 theorem base_fit : base.toNat + imageSpan ≤ 0x100000000 := by
   have := g.adm.placed.window; rw [g.base] at this; exact this.2
 
-theorem zv_toNat : (zv base).toNat = base.toNat + 0x1c60 := by
+theorem zv_toNat : (zv base).toNat = base.toNat + 0x1c98 := by
   have := base_fit g; have := span_big; rw [zv_eq]; bv_omega
 
 /-- A byte of the zero table is an image byte. -/
@@ -165,7 +165,7 @@ theorem setup (hp : P.nScr ≤ P.scr) :
   have sF := C.sF
   have sbig := C.big
   unfold scr at sF sbig
-  obtain ⟨-, -, ⟨sA, s8, sFit⟩, zA, o8, oF, apSz, apIn, apScr, -⟩ := ent
+  obtain ⟨-, ⟨sA, s8, sFit⟩, zA, o8, oF, apSz, apIn, apScr, -⟩ := ent
   have hval : a.value < 2 ^ 64 := g.adm.argFit _ (by simp [args])
   -- agreement on the descriptor and the value
   have dAg : AgreeOn (descriptorBytes m a.type) m (mcOf base e a P) := by

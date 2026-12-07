@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_decode_value.PathF5
 import SszProofs.RISCV64.ssz_decode_value.PathF10
-import SszProofs.RISCV64.ssz_decode_value.SelfCall2
+import SszProofs.RISCV64.ssz_decode_value.SelfCall3
 
 /-! Group F, pass 1, a fixed field `k` (0x144c → 0x147c → 0x14aa, `DE_CHILD`, 0x14b2 → 0x144c, or
 the child's refusal at 0x18fe): the field decodes in place at `v + mem_offset`, offsets from
@@ -40,7 +40,8 @@ set_option maxHeartbeats 4000000
 /-- **Hypothesis** (reference request RC4, group E `CallFit`): the numbers of a child call
 lie below 2^64. -/
 def KidFit : Prop := ∀ C, Good C → ∀ j t sc st, KidF C j t sc st →
-  (t.p < 2 ^ 64 ∧ t.b < 2 ^ 64 ∧ t.form < 2 ^ 64 ∧ sc < 2 ^ 64) ∧ (st.pos < 2 ^ 64 ∧ st.next < 2 ^ 64)
+  (t.b < 2 ^ 64 ∧ t.form < 2 ^ 64 ∧ sc < 2 ^ 64) ∧ st.pos < 2 ^ 64 ∧
+    ((writes C.m C.a = true ∨ (nodeRec (D C.m C.a) j).sszSize = 0) → t.p < 2 ^ 64 ∧ st.next < 2 ^ 64)
 
 /-- **Hypothesis** (reference request RC2, the form of `DecodeRequests2.write_call_fresh`):
 `WriteCallF` at a child call whose earlier stores lie in the value region. -/
@@ -187,12 +188,12 @@ theorem iter41F (hHR : HoldsOfResult) (hEP : CallErrPos) (hKW : KidWriteW) (hKF 
   have hcall : KidF C (fR C k hk).node ⟨(sl C).p + (fR C k hk).memOffset, (sl C).p, formPlace⟩
       (nodeRec (D C.m C.a) (fR C k hk).node).sszSize st :=
     DecCall.fixedField (sl C).p (stA C) (fieldsAt40 h40) k hk hv st hpre
-  obtain ⟨ht, hcur⟩ := hKF C g _ _ _ _ hcall
+  obtain ⟨ht, hpos, hfp⟩ := hKF C g _ _ _ _ hcall
   have hsucc := fPass_succ (c := childOf C) (v := (sl C).p) (e := endAddr C.m C.a) hk hpre
   rw [if_neg (by rw [hv]; decide)] at hsucc
   have hl0 : ∀ jv ∈ loc41 C k, jv.1 + 8 ≤ 192 := by simp [loc41]
-  have S := (RunP.ofC (pre41F g h40 hk hv st)).trans (g.selfCallW hHR at_32a (by omega) (by decide) (by decide)
-    hcall (fun hw => hKW C g hw _ _ _ _ hcall hSI) ht hcur hSI (locW_frame hl0) rfl rfl rfl rfl rfl)
+  have S := (RunP.ofC (pre41F g h40 hk hv st)).trans (g.selfCallWAny hHR at_32a (by omega) (by decide) (by decide)
+    hcall (fun hw => hKW C g hw _ _ _ _ hcall hSI) ht hpos hfp hSI (locW_frame hl0) rfl rfl rfl rfl rfl)
   have hfv1 : fv C (k + 1) = fv C k := by
     rw [fv_succ hk, if_neg (fun h => by rw [hv] at h; exact absurd h.2 (by decide))]
   have hloc : loc41 C (k + 1) = loc41 C k := by unfold loc41; rw [hfv1]

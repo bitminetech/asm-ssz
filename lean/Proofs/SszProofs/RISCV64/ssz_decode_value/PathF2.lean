@@ -76,19 +76,22 @@ theorem Good.storeNS {st : DState} (hs : SIn C st) (hw : writes C.m C.a = true) 
 /-- A store to a frame word keeps `CurF`. -/
 theorem CurF.locStore {mem : Memory} {st : DState} (cu : CurF C st mem) {j : Nat} (hj : j + 8 ≤ 192) (v : Addr) :
     CurF C st (mem.write64 (sp1 C + ofN j) v) := by
-  obtain ⟨⟨hp, hn, hh, hf⟩, hs⟩ := cu
+  obtain ⟨⟨hp, hn, hh, hf, hk⟩, hs⟩ := cu
   have hS : ∀ i < 8, Machine.stack C.B C.e (sp1 C + ofN j + ofN i) := fun i hi => g.slotStack hj hi
   have c0 : ∀ i < 8, ¬Machine.stack C.B C.e (cur C + ofN i) := by
     intro i hi; have := g.curNS (k := 0) (by decide) i hi
     have e0 : cur C + ofN 0 = cur C := BitVec.add_zero _
     rwa [e0] at this
-  refine ⟨⟨?_, ?_, ?_, hf⟩, hs⟩
+  refine ⟨⟨?_, ?_, ?_, hf, ?_⟩, hs⟩
   · rw [read64_away mem hS c0]; exact hp
   · rw [read64_away mem hS (g.curNS (k := 8) (by decide))]; exact hn
   · intro hw p x hx
     have := hh hw p x hx
     show (⟨(mem.write64 (sp1 C + ofN j) v).read8 (addr p)⟩ : UInt8) = x
     rw [read8_away mem hS (g.storeNS hs hw hx)]; exact this
+  · intro hw p hpS hc hnStore
+    rw [read8_away mem hS hpS]
+    exact hk hw p hpS hc hnStore
 
 theorem Good.curNear {p : Addr} (h : (p - cur C).toNat < 16) : Within C.a.cursor 16 p := by
   have hf := g.curFit
@@ -101,11 +104,11 @@ theorem Good.curNear {p : Addr} (h : (p - cur C).toNat < 16) : Within C.a.cursor
 /-- The store of `cursor.pos` gives `CurF` of the state with that `pos`. -/
 theorem CurF.posStore {mem : Memory} {st : DState} (cu : CurF C st mem) (q : Nat) :
     CurF C { st with pos := q } (mem.write64 (cur C) (ofN q)) := by
-  obtain ⟨⟨hp, hn, hh, hf⟩, hs⟩ := cu
+  obtain ⟨⟨hp, hn, hh, hf, hk⟩, hs⟩ := cu
   have hf16 := g.curFit
   have hX : ∀ i < 8, (fun a : Addr => (a - cur C).toNat < 8) (cur C + ofN i) := by
     intro i hi; beta_reduce; rw [sub_add_cancel', toNat_ofN_small (by omega)]; omega
-  refine ⟨⟨Ssz.RISCV64.Bytes.read64_write64 _ _ _, ?_, ?_, hf⟩, hs⟩
+  refine ⟨⟨Ssz.RISCV64.Bytes.read64_write64 _ _ _, ?_, ?_, hf, ?_⟩, hs⟩
   · rw [read64_away (X := fun a : Addr => (a - cur C).toNat < 8) mem hX]
     · exact hn
     · intro i hi
@@ -119,6 +122,10 @@ theorem CurF.posStore {mem : Memory} {st : DState} (cu : CurF C st mem) (q : Nat
       have h8' : (ofN p - cur C).toNat < 8 := h8
       exact g.regionCursor hw (hs hw p x hx) (g.curNear (p := ofN p) (by omega))
     rw [read8_away (X := fun a : Addr => (a - cur C).toNat < 8) mem hX hnw]; exact this
+  · intro hw p hpS hc hnStore
+    rw [read8_away (X := fun a : Addr => (a - cur C).toNat < 8) mem hX
+      (fun h => hc (g.curNear (Nat.lt_trans h (by decide : 8 < 16))))]
+    exact hk hw p hpS hc hnStore
 
 /-- The store of `cursor.pos` keeps `Frm`. -/
 theorem Frm.posStore {mem : Memory} (F : Frm C mem) (v : Addr) : Frm C (mem.write64 (cur C) v) := by

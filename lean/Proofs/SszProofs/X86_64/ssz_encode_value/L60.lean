@@ -43,6 +43,14 @@ theorem l_685 : listed ev 685 [i685] = true := by decide +kernel
 theorem l_60C : pathListed [(687, i687), (693, i693)] = true := by decide +kernel
 theorem l_722 : listed ev 722 [i722] = true := by decide +kernel
 
+/-- Instruction sequence of the fixed and variable element dispatches. -/
+def at60Code (sz : Nat) : List Instr :=
+  [i671, i675, i678] ++ if sz = 0 then [] else [i680, i685]
+
+/-- The size and, for fixed elements, the kind word of the child node. -/
+def at60Access (node sz : Nat) : List DataAccess :=
+  [⟨false, nv (node + 24), 8⟩] ++ if sz = 0 then [] else [⟨false, nv node, 8⟩]
+
 namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
 include h
@@ -51,12 +59,14 @@ omit h in
 theorem base_same {u v : Cpu} (hb : Base e m a u) (l : v.ms = none) (d : v.flags.df = false)
     (rg : v.regs = u.regs) (mm : v.mem = u.mem) : Base e m a v :=
   ⟨l, d, by rw [rg]; exact hb.rsp, by rw [rg]; exact hb.rbx, by rw [rg]; exact hb.r12, by rw [rg]; exact hb.r13,
-    by rw [mm]; exact hb.mem, by rw [mm]; exact hb.kind, by rw [mm]; exact hb.saved⟩
+    by rw [mm]; exact hb.mem, by rw [mm]; exact hb.kind,
+      by rw [mm]; exact hb.saved⟩
 
 set_option maxHeartbeats 4000000 in
 /-- The tests of label 60: variable size, basic or composite elements. -/
-theorem at60 {u : Cpu} {ee c A : Nat} (hee : ee < (D m a).nodesCount) (L : At60 e m a u ee c A) :
-    ∃ tr t n, Piece e m a u t tr n ∧
+theorem at60_observed {u : Cpu} {ee c A : Nat} (hee : ee < (D m a).nodesCount) (L : At60 e m a u ee c A) :
+    ∃ tr t n, Piece e m a u t tr n ∧ tr.map Prod.snd = at60Code (nodeRec (D m a) ee).sszSize ∧
+      accessList (observe u (tr.map Prod.snd)) = at60Access ((D m a).nodeAddr ee) (nodeRec (D m a) ee).sszSize ∧
       ((nodeRec (D m a) ee).sszSize = 0 ∧ n = 3 ∧ AtVar e m a t ee c A ∨
        (nodeRec (D m a) ee).sszSize ≠ 0 ∧ (nodeRec (D m a) ee).kind ≤ kindBoolean ∧ n = 5 ∧
          AtBasic e m a t (nodeRec (D m a) ee).sszSize c A ∨
@@ -76,7 +86,7 @@ theorem at60 {u : Cpu} {ee c A : Nat} (hee : ee < (D m a).nodesCount) (L : At60 
   have pA : PathOk e m a [(671, i671), (675, i675)] u := by
     ev_path [hb.live, L.rip, L.rbp, hb.rsp, h.text_of hb.mem, h.depth_sub 136 (by decide), SP]
     exact h.nodeJ_safe hee 24 (by decide)
-  obtain ⟨trA, qA⟩ := path_piece _ u l_60A pA
+  obtain ⟨trA, qA, codeA⟩ := path_piece_instrs _ u l_60A pA
   set ua := runPath [(671, i671), (675, i675)] u with hua
   have fa : ua.rip = pcAt e.link 678 ∧ Cc.e.eval ua.flags = decide (nv (nodeRec (D m a) ee).sszSize = 0) ∧
       ua.mem = u.mem ∧ ua.ms = none ∧ ua.flags.df = false ∧ ua.regs.get .rsp = SP e ∧
@@ -87,13 +97,22 @@ theorem at60 {u : Cpu} {ee c A : Nat} (hee : ee < (D m a).nodesCount) (L : At60 
         hb.rbx, hb.r12, hb.r13]
   have hba : Base e m a ua :=
     ⟨fa.2.2.2.1, fa.2.2.2.2.1, fa.2.2.2.2.2.1, fa.2.2.2.2.2.2.1, fa.2.2.2.2.2.2.2.1, fa.2.2.2.2.2.2.2.2.1,
-      by rw [fa.2.2.1]; exact hb.mem, by rw [fa.2.2.1]; exact hb.kind, by rw [fa.2.2.1]; exact hb.saved⟩
+      by rw [fa.2.2.1]; exact hb.mem, by rw [fa.2.2.1]; exact hb.kind,
+      by rw [fa.2.2.1]; exact hb.saved⟩
+  have readSize : accessList (observe u (trA.map Prod.snd)) = [⟨false, nv ((D m a).nodeAddr ee + 24), 8⟩] := by
+    rw [codeA]
+    ev_path [observe, accessList, List.map_cons, List.map_nil, List.flatMap_cons, List.flatMap_nil, L.rbp]
   have pj := h.jcc_base hba 678 .e 0x7c 2 l_678 804 (by decide) (by rw [ev_offset]; decide) fa.1
   rw [fa.2.1] at pj
   by_cases hs : (nodeRec (D m a) ee).sszSize = 0
   · have hz : decide (nv (nodeRec (D m a) ee).sszSize = 0) = true := by simp [hs]
     rw [hz, if_pos rfl] at pj
-    refine ⟨_, _, _, qA.append pj, Or.inl ⟨hs, rfl, ⟨hba.rip _, rfl, fa.2.2.2.2.2.2.2.2.2.1, ?_, ?_, ?_⟩⟩⟩
+    refine ⟨_, _, _, qA.append pj, ?_, ?_, Or.inl ⟨hs, rfl, ⟨hba.rip _, rfl, fa.2.2.2.2.2.2.2.2.2.1, ?_, ?_, ?_⟩⟩⟩
+    · simp only [List.map_append, codeA, at60Code, if_pos hs]
+      rfl
+    · rw [List.map_append, observe_append, Machine.Run.final qA.run, accessList_append, readSize]
+      simp only [at60Access, if_pos hs]
+      rfl
     · show u64At ua.mem.read _ = _; rw [fa.2.2.1]; exact L.cnt
     · show u64At ua.mem.read _ = _; rw [fa.2.2.1]; exact L.ptr
     · show Out m a ua.mem _; rw [fa.2.2.1]; exact L.out0
@@ -106,7 +125,7 @@ theorem at60 {u : Cpu} {ee c A : Nat} (hee : ee < (D m a).nodesCount) (L : At60 
       ev_path [hub, fa.2.2.2.1, fa.2.2.2.2.2.2.2.2.2.1, fa.2.2.2.2.2.1, h.text_of hba.mem,
         h.depth_sub 136 (by decide), SP]
       simpa using h.nodeJ_safe hee 0 (by decide)
-    obtain ⟨trB, qB⟩ := path_piece _ ub l_60B pB
+    obtain ⟨trB, qB, codeB⟩ := path_piece_instrs _ ub l_60B pB
     set uc := runPath [(680, i680)] ub with huc
     have fc : uc.rip = pcAt e.link 685 ∧
         Cc.a.eval uc.flags = decide ((2#64).toNat < (nv (nodeRec (D m a) ee).kind).toNat) ∧
@@ -117,6 +136,15 @@ theorem at60 {u : Cpu} {ee c A : Nat} (hee : ee < (D m a).nodesCount) (L : At60 
     have hbc : Base e m a uc := base_same hba fc.2.2.2.1 fc.2.2.2.2.1 fc.2.2.2.2.2 (by rw [fc.2.2.1, fa.2.2.1])
     have pk := h.jcc_base hbc 685 .a 0x28 2 l_685 727 (by decide) (by rw [ev_offset]; decide) fc.1
     rw [fc.2.1, nv_toNat kl] at pk
+    have before := qA.append pj
+    have readBefore : accessList (observe u ((trA ++ [(ua.rip, i678)]).map Prod.snd)) =
+        [⟨false, nv ((D m a).nodeAddr ee + 24), 8⟩] := by
+      rw [List.map_append, observe_append, Machine.Run.final qA.run, accessList_append, readSize]
+      rfl
+    have readKind : accessList (observe ub (trB.map Prod.snd)) = [⟨false, nv ((D m a).nodeAddr ee), 8⟩] := by
+      have rbp : ub.regs.get .rbp = nv ((D m a).nodeAddr ee) := fa.2.2.2.2.2.2.2.2.2.1
+      rw [codeB]
+      ev_path [observe, accessList, List.map_cons, List.map_nil, List.flatMap_cons, List.flatMap_nil, rbp]
     have mc : uc.mem = u.mem := fc.2.2.1
     have rc : uc.regs = ua.regs := fc.2.2.2.2.2
     by_cases hk : (nodeRec (D m a) ee).kind ≤ kindBoolean
@@ -124,8 +152,15 @@ theorem at60 {u : Cpu} {ee c A : Nat} (hee : ee < (D m a).nodesCount) (L : At60 
         simp only [decide_eq_false_iff_not]; show ¬2 < _; unfold kindBoolean at hk; omega
       rw [hz2] at pk
       simp only [Bool.false_eq_true, if_false] at pk
-      refine ⟨_, _, _, ((qA.append pj).append qB).append pk, Or.inr (Or.inl ⟨hs, hk, rfl,
+      refine ⟨_, _, _, before.append (qB.append pk), ?_, ?_, Or.inr (Or.inl ⟨hs, hk, rfl,
         ⟨hbc.rip _, rfl, ?_, ?_, ?_, ?_⟩⟩)⟩
+      · simp only [List.map_append, codeA, codeB, at60Code, if_neg hs]
+        rfl
+      · rw [List.map_append, observe_append, Machine.Run.final before.run, accessList_append]
+        erw [readBefore]
+        rw [List.map_append, observe_append, Machine.Run.final qB.run, accessList_append, readKind]
+        simp only [at60Access, if_neg hs]
+        rfl
       · show uc.regs.get .rdx = _; rw [rc]; exact fa.2.2.2.2.2.2.2.2.2.2
       · show u64At uc.mem.read _ = _; rw [mc]; exact L.cnt
       · show u64At uc.mem.read _ = _; rw [mc]; exact L.ptr
@@ -133,12 +168,30 @@ theorem at60 {u : Cpu} {ee c A : Nat} (hee : ee < (D m a).nodesCount) (L : At60 
     · have hz2 : decide ((2#64).toNat < (nodeRec (D m a) ee).kind) = true := by
         simp only [decide_eq_true_eq]; show 2 < _; unfold kindBoolean at hk; omega
       rw [hz2, if_pos rfl] at pk
-      refine ⟨_, _, _, ((qA.append pj).append qB).append pk, Or.inr (Or.inr ⟨hs, hk, rfl,
+      refine ⟨_, _, _, before.append (qB.append pk), ?_, ?_, Or.inr (Or.inr ⟨hs, hk, rfl,
         ⟨hbc.rip _, rfl, ?_, ?_, ?_, ?_, Nat.zero_le _⟩⟩)⟩
+      · simp only [List.map_append, codeA, codeB, at60Code, if_neg hs]
+        rfl
+      · rw [List.map_append, observe_append, Machine.Run.final before.run, accessList_append]
+        erw [readBefore]
+        rw [List.map_append, observe_append, Machine.Run.final qB.run, accessList_append, readKind]
+        simp only [at60Access, if_neg hs]
+        rfl
       · show uc.regs.get .rbp = _; rw [rc]; exact fa.2.2.2.2.2.2.2.2.2.1
       · show u64At uc.mem.read _ = _; rw [mc, L.cnt, Nat.sub_zero]
       · show u64At uc.mem.read _ = _; rw [mc, L.ptr, Nat.zero_mul, Nat.add_zero]
       · show Out m a uc.mem _; rw [mc]; exact L.out0
+
+/-- The tests of label 60 with their ending state and step count. -/
+theorem at60 {u : Cpu} {ee c A : Nat} (hee : ee < (D m a).nodesCount) (L : At60 e m a u ee c A) :
+    ∃ tr t n, Piece e m a u t tr n ∧
+      ((nodeRec (D m a) ee).sszSize = 0 ∧ n = 3 ∧ AtVar e m a t ee c A ∨
+       (nodeRec (D m a) ee).sszSize ≠ 0 ∧ (nodeRec (D m a) ee).kind ≤ kindBoolean ∧ n = 5 ∧
+         AtBasic e m a t (nodeRec (D m a) ee).sszSize c A ∨
+       (nodeRec (D m a) ee).sszSize ≠ 0 ∧ ¬(nodeRec (D m a) ee).kind ≤ kindBoolean ∧ n = 5 ∧
+         LoopE e m a t ee c A 0) := by
+  obtain ⟨tr, t, n, piece, _, _, result⟩ := h.at60_observed hee L
+  exact ⟨tr, t, n, piece, result⟩
 
 /-- Value bytes inside the slot's span are copy sources. -/
 theorem inspan_src {x n : Nat}
@@ -185,7 +238,8 @@ theorem basic_run {ee c A : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotR
       ev_path [hua, hb.live, B.rip, hb.rsp, hb.rbx, hb.r12, hb.r13, C40, C48, B.rdx, hb.df, SP, df_mul,
         Ssz.X86_64.ssz_get_generalized_index.imul_eq]
   have hba : Base e m a ua := ⟨fa.2.2.1, fa.2.2.2.1, fa.2.2.2.2.1, fa.2.2.2.2.2.1, fa.2.2.2.2.2.2.1,
-    fa.2.2.2.2.2.2.2.1, by rw [fa.2.1]; exact hb.mem, by rw [fa.2.1]; exact hb.kind, by rw [fa.2.1]; exact hb.saved⟩
+    fa.2.2.2.2.2.2.2.1, by rw [fa.2.1]; exact hb.mem, by rw [fa.2.1]; exact hb.kind,
+      by rw [fa.2.1]; exact hb.saved⟩
   have mul : nv (nodeRec (D m a) ee).sszSize * nv c = nv (c * (nodeRec (D m a) ee).sszSize) := by
     rw [Nat.mul_comm]; exact (BitVec.ofNat_mul _ _).symm
   rw [mul] at fa

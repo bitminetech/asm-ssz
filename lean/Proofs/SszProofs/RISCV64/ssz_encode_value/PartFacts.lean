@@ -1,5 +1,4 @@
-import SszProofs.RISCV64.ssz_encode_value.Fields
-import SszProofs.RISCV64.ssz_encode_value.Delim
+import SszProofs.RISCV64.ssz_encode_value.Okay
 import SszProofs.Reference.MerkleWalkBits
 
 /-! Reference facts for label 30 (a part) and the fixed leaf: the body and result of the
@@ -34,7 +33,7 @@ theorem part_walk {r b : Nat}
 /-- The `PartRef` of a part is 8-aligned. -/
 theorem part_al {r b : Nat}
     (hp : PartAt (slotRef C.m C.a) (nodeRec (D C.m C.a) (nodeIndex C.m C.a)) r b) : r % 8 = 0 := by
-  obtain ⟨-, hsv, -⟩ := entry_parts href
+  obtain ⟨-, hsv⟩ := entry_parts href
   obtain ⟨hi, -, hal, -⟩ := hsv
   obtain ⟨n, hn⟩ := Ssz.Proofs.Reference.MerkleLinks.node_some _ _ hi
   have hrec := Ssz.Proofs.Reference.EncodeComposes.nodeRec_of hn
@@ -48,7 +47,7 @@ theorem part_al {r b : Nat}
 theorem bit_count {r b : Nat}
     (hp : PartAt (slotRef C.m C.a) (nodeRec (D C.m C.a) (nodeIndex C.m C.a)) r b)
     (hk : (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).kind = kindBitList) : partCount C.m r + 7 < 2 ^ 64 := by
-  obtain ⟨hv, hsv, -⟩ := entry_parts href
+  obtain ⟨hv, hsv⟩ := entry_parts href
   have hN : Ssz.Proofs.Reference.MerkleSeq.AllValid (D C.m C.a) := hv.2.2.2.2.2.2.2.2.1
   have hfits : (D C.m C.a).BitLengthFits := hv.2.2.2.2.2.2.2.2.2.2.2.2
   obtain ⟨n, hn⟩ : ∃ n, (D C.m C.a).node? (nodeIndex C.m C.a) = some n :=
@@ -69,7 +68,7 @@ theorem leaf_facts (hf : (slotRef C.m C.a).form = formPlace)
       InSpan (D C.m C.a) C.m (nodeIndex C.m C.a) (slotRef C.m C.a) (slotRef C.m C.a).p
         (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).sszSize := by
   refine ⟨by unfold Wfin encStep; simp [hf, hs, hk, hv], ?_⟩
-  obtain ⟨hdv, hsv, -⟩ := entry_parts href
+  obtain ⟨hdv, hsv⟩ := entry_parts href
   have hN : Ssz.Proofs.Reference.MerkleSeq.AllValid (D C.m C.a) := hdv.2.2.2.2.2.2.2.2.1
   obtain ⟨n, hn⟩ : ∃ n, (D C.m C.a).node? (nodeIndex C.m C.a) = some n :=
     Ssz.Proofs.Reference.MerkleLinks.node_some _ _ hsv.1

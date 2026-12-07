@@ -29,29 +29,16 @@ def a0 : Args := ⟨desc, value, scratch, ser⟩
 
 def e0 : Machine.Env := env Image.ssz_serialize (args a0) dataF
 
-theorem tv_some : (typedValue mW desc value).isSome = true := by decide +kernel
-
-theorem fits_ok : (match EthLib.Serialization.Ssz.serialize ((typedValue mW desc value).get tv_some).1
-    ((typedValue mW desc value).get tv_some).2 with
-    | .ok b => decide (b.size < 2 ^ 32)
-    | .error _ => false) = true := by decide +kernel
-
-/-- The encoding of the witness value fits. -/
-theorem encFits : EncodingFits mW desc value := by
-  have h := fits_ok
-  generalize hs : EthLib.Serialization.Ssz.serialize ((typedValue mW desc value).get tv_some).1
-    ((typedValue mW desc value).get tv_some).2 = r at h
-  cases r with
-  | error _ => cases h
-  | ok b => exact ⟨_, _, b, (Option.some_get tv_some).symm, hs, by simpa using h⟩
+/-- The value of the witness ends far below 2^56. -/
+theorem value_end : value + valueExtent mW desc value ≤ 2 ^ 56 := by decide +kernel
 
 theorem os_eq : outSize mW a0 = 88 := by decide +kernel
 
 theorem entryW : entry mW a0 := by
   have T := Ssz.RISCV64.ssz_hash_tree_root.Witness.entryW
-  refine ⟨T.1, encFits, T.2.1, by show ser % 8 = 0; unfold ser B; decide, by rw [os_eq]; decide,
+  refine ⟨T.1, T.2.1, by show ser % 8 = 0; unfold ser B; decide, by rw [os_eq]; decide,
     by show ser + outSize mW a0 < 2 ^ 64; rw [os_eq]; unfold ser B; decide, ?_, ?_, ?_,
-    by show desc + (descriptorAt mW desc).size < 2 ^ 64; rw [size_eq]; unfold desc B; decide⟩
+    by show desc + (descriptorAt mW desc).size < 2 ^ 64; rw [size_eq]; unfold desc B; decide, value_end⟩
   · show Apart ser (outSize mW a0) scratch (scratchSize mW scratch)
     rw [ss_eq, os_eq]; unfold Apart ser scratch B; decide
   · show ApartFromInputs mW desc value ser (outSize mW a0)

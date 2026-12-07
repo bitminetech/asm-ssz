@@ -1,4 +1,5 @@
 import SszProofs.X86_64.ssz_decode_value.PathC2
+import SszProofs.Reference.DecodeRequests2
 
 /-! Group (c) on x86-64, label 21 (offsets 285 to 345): one entry up to its `call`.
 
@@ -28,12 +29,17 @@ include h
 
 set_option maxHeartbeats 8000000 in
 /-- 285 to 345: entry `k` up to its `call`. -/
-theorem c_setup (rs : RegionOffStack e m a) (F : CFacts m a) (hsc : scope m a = (nd m a).sszSize) {u : Cpu}
+theorem c_setup_observed (rs : RegionOffStack e m a) (F : CFacts m a) (hsc : scope m a = (nd m a).sszSize) {u : Cpu}
     {k : Nat} {st : DState} (L : LoopC e m a u k st) (hk : k < (nd m a).length) :
     ∃ tr v, DPiece e m a u v tr 13 ∧ CallAt e m a v 352 (nd m a).element (tV m a k) (el m a).sszSize st ∧
       (∀ c, c = 0x48 ∨ c = 0x50 ∨ c = 0x58 →
         v.mem.readSize .q (nv (rE e - 168 + c)) = u.mem.readSize .q (nv (rE e - 168 + c))) ∧
-      v.regs.get .r15 = u.regs.get .r15 := by
+      v.regs.get .r15 = u.regs.get .r15 ∧
+      tr.map Prod.snd = [i291, i297, i303, i308, i312, i317, i321, i326, i335, i340, i343, i346, i349] ∧
+      accessList (observe u (tr.map Prod.snd)) =
+        [⟨false, SP e + 0x50, 8⟩, ⟨false, SP e + 0x48, 8⟩,
+          ⟨false, nv ((D m a).nodeAddr (nd m a).element) + 24, 8⟩, ⟨false, SP e + 0x58, 8⟩,
+          ⟨true, SP e + 0, 8⟩, ⟨true, SP e + 8, 8⟩, ⟨true, SP e + 16, 8⟩, ⟨true, SP e + 24, 8⟩] := by
   have ds := h.dsp
   have he := h.entry
   obtain ⟨r1, r2, r3, _⟩ := h.rE_facts
@@ -41,7 +47,7 @@ theorem c_setup (rs : RegionOffStack e m a) (F : CFacts m a) (hsc : scope m a = 
   have hc := L.core
   obtain ⟨⟨live, text, df, rsp, r13, _, _, _⟩, rbx, r12, _, _, _⟩ := L.core
   have top := top_vec F hsc hk L.pre
-  obtain ⟨⟨tp64, tb64, _, ts64⟩, _⟩ := Ssz.Proofs.Reference.DecodeRequests2.top_fit m a he top
+  obtain ⟨⟨tb64, tf64, ts64⟩, _, _⟩ := Ssz.Proofs.Reference.DecodeRequests2.top_fit m a he top
   have hlen64 : (nd m a).length < 2 ^ 64 := by have := F.lenlt; omega
   -- 285: cmp $0, 0x50(%rsp)
   have st1 := Ssz.X86_64.ssz_get_generalized_index.cmpMI_step u live .rsp 0x50#64 0x0#64 6
@@ -272,7 +278,7 @@ theorem c_setup (rs : RegionOffStack e m a) (F : CFacts m a) (hsc : scope m a = 
     intro g hg; rw [st13]; simp [Regs.get_set_ne _ _ _ _ (Ne.symm hg)]
   have x13 : v.regs.get .rcx = s12.regs.get .r13 := by rw [st13]; simp
   have P := (((((((((((((p1.append pf).append p3).append p4).append p5).append p6).append p7).append p8).append p9).append
-    p10).append p11).append p12).append p13)
+    p10).append p11).append p12).append p13))
   -- registers of `v` from `s9`
   have G : ∀ g, g ≠ .rdi → g ≠ .rdx → g ≠ .rcx → v.regs.get g = s5.regs.get g := by
     intro g h1 h2 h3; rw [g13 g h3, g12 g h2, g11 g h1, g10, g9]
@@ -304,20 +310,81 @@ theorem c_setup (rs : RegionOffStack e m a) (F : CFacts m a) (hsc : scope m a = 
     rw [mm13, F9.2.1 0x10 (by omega) (by omega), F8.2.2.1]
   have w24 : v.mem.readSize .q (nv (rE e - 168 + 0x18)) = nv (el m a).sszSize := by
     rw [mm13, F9.2.2.1]
+  have o1 : accessList (observe u [i291]) = [⟨false, SP e + 0x50, 8⟩] := by
+    change accessOf i291 u = _
+    rw [show accessOf i291 u = _ from accessOf_cmpMI .rsp 0x50 0 6 u, rsp]
+  have o2 : accessList (observe s1 [i297]) = [] := by
+    simp [observe, accessList, accessOf_jcc]
+  have o3 : accessList (observe s2 [i303]) = [⟨false, SP e + 0x48, 8⟩] := by
+    simp [observe, accessList, accessOf_load, sp2]
+  have o4 : accessList (observe s3 [i308]) = [⟨false, nv ((D m a).nodeAddr (nd m a).element) + 24, 8⟩] := by
+    simp [observe, accessList, accessOf_load, x3]
+  have o5 : accessList (observe s4 [i312]) = [⟨false, SP e + 0x58, 8⟩] := by
+    simp [observe, accessList, accessOf_load, sp4]
+  have o6 : accessList (observe s5 [i317]) = [⟨true, SP e + 0, 8⟩] := by
+    simp [observe, accessList, accessOf_store, sp5]
+  have o7 : accessList (observe s6 [i321]) = [⟨true, SP e + 8, 8⟩] := by
+    simp [observe, accessList, accessOf_store, sp6]
+  have o8 : accessList (observe s7 [i326]) = [⟨true, SP e + 16, 8⟩] := by
+    change accessOf i326 s7 = _
+    rw [show accessOf i326 s7 = _ from accessOf_stImm s7 9 .rsp 0x10 0, sp7]
+  have o9 : accessList (observe s8 [i335]) = [⟨true, SP e + 24, 8⟩] := by
+    simp [observe, accessList, accessOf_store, sp8]
+  have o10 : accessList (observe s9 [i340]) = [] := by
+    simp [observe, accessList, accessOf_movReg]
+  have o11 : accessList (observe s10 [i343]) = [] := by
+    simp [observe, accessList, accessOf_movReg]
+  have o12 : accessList (observe s11 [i346]) = [] := by
+    simp [observe, accessList, accessOf_movReg]
+  have o13 : accessList (observe s12 [i349]) = [] := by
+    simp [observe, accessList, accessOf_movReg]
+  have obs2 := piece_access_append p1 pf o1 o2
+  have prefix2 := p1.append pf
+  have obs3 := piece_access_append prefix2 p3 obs2 o3
+  have prefix3 := prefix2.append p3
+  have obs4 := piece_access_append prefix3 p4 obs3 o4
+  have prefix4 := prefix3.append p4
+  have obs5 := piece_access_append prefix4 p5 obs4 o5
+  have prefix5 := prefix4.append p5
+  have obs6 := piece_access_append prefix5 p6 obs5 o6
+  have prefix6 := prefix5.append p6
+  have obs7 := piece_access_append prefix6 p7 obs6 o7
+  have prefix7 := prefix6.append p7
+  have obs8 := piece_access_append prefix7 p8 obs7 o8
+  have prefix8 := prefix7.append p8
+  have obs9 := piece_access_append prefix8 p9 obs8 o9
+  have prefix9 := prefix8.append p9
+  have obs10 := piece_access_append prefix9 p10 obs9 o10
+  have prefix10 := prefix9.append p10
+  have obs11 := piece_access_append prefix10 p11 obs10 o11
+  have prefix11 := prefix10.append p11
+  have obs12 := piece_access_append prefix11 p12 obs11 o12
+  have prefix12 := prefix11.append p12
+  have obs13 := piece_access_append prefix12 p13 obs12 o13
   refine ⟨_, v, P, ⟨core, h.curAt_stack rs L.cur off, rp13, top, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ⟨tp64, tb64, by decide, ts64⟩⟩, fun c hc' => rd c (by rcases hc' with rfl | rfl | rfl <;> omega)
+    ⟨tb64, tf64, ts64⟩⟩, fun c hc' => rd c (by rcases hc' with rfl | rfl | rfl <;> omega)
       (by rcases hc' with rfl | rfl | rfl <;> omega),
-    GU _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)⟩
+    GU _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide), rfl, obs13⟩
   · rw [g13 .rdi (by decide), g12 .rdi (by decide), x11, g10, g9, G5 .rbx (by decide) (by decide) (by decide)]; exact rbx
   · rw [g13 .rsi (by decide), g12 .rsi (by decide), g11 .rsi (by decide), g10, g9, g5 .rsi (by decide),
       g4 .rsi (by decide), x3]
   · rw [g13 .rdx (by decide), x12]; exact sp11
   · rw [x13, g12 .r13 (by decide), g11 .r13 (by decide), g10, g9, G5 .r13 (by decide) (by decide) (by decide)]
     exact r13
-  · show v.mem.readSize .q (nv (rE e - 168 + 0x0)) = _; exact w0
+  · have e0 : SP e = nv (rE e - 168 + 0x0) := by rw [Nat.add_zero]; rfl
+    rw [e0]; exact w0
   · rw [show SP e + (8 : Val) = nv (rE e - 168 + 0x8) from h.sp_add 8]; exact w8
   · rw [show SP e + (0x10 : Val) = nv (rE e - 168 + 0x10) from h.sp_add 0x10]; exact w16
   · rw [show SP e + (0x18 : Val) = nv (rE e - 168 + 0x18) from h.sp_add 0x18]; exact w24
+
+theorem c_setup (rs : RegionOffStack e m a) (F : CFacts m a) (hsc : scope m a = (nd m a).sszSize) {u : Cpu}
+    {k : Nat} {st : DState} (L : LoopC e m a u k st) (hk : k < (nd m a).length) :
+    ∃ tr v, DPiece e m a u v tr 13 ∧ CallAt e m a v 352 (nd m a).element (tV m a k) (el m a).sszSize st ∧
+      (∀ c, c = 0x48 ∨ c = 0x50 ∨ c = 0x58 →
+        v.mem.readSize .q (nv (rE e - 168 + c)) = u.mem.readSize .q (nv (rE e - 168 + c))) ∧
+      v.regs.get .r15 = u.regs.get .r15 := by
+  obtain ⟨tr, v, p, C, frame, r15, _, _⟩ := h.c_setup_observed rs F hsc L hk
+  exact ⟨tr, v, p, C, frame, r15⟩
 
 end Setup
 

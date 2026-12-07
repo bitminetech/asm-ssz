@@ -53,12 +53,12 @@ theorem headG (C : Call) (href : entry C.m C.a) :
     (G.mv at_1a (by omega) (by decide) (by decide) (vy := fun _ _ => ofN C.a.node) (fun _ _ _ => rfl))).trans
     (G.mv at_1c (by omega) (by decide) (by decide) (vy := fun _ _ => ofN C.a.cursor) (fun _ _ _ => rfl))).trans
     (G.ld at_1e (by omega) (by decide) (by decide) (dst := 5) (b := 13) (vb := ofN C.a.cursor) (imm := 0x0)
-      (val := fun _ _ => ofN (out C.m C.a + ByteArray.empty.size))
+      (val := fun _ _ => ofN (out C.m C.a + ByteArray.empty.size)) (N' := 0xc50 + 0x22)
       (fun e m' g => by simp (config := {decide := true}) [upd, Function.update_apply]; rfl)
       (fun e m' g => by rw [add0]; exact g.curAl) (fun e m' g => by rw [add0]; exact g.canRCur)
       (fun e m' g mem I => by rw [add0]; exact I.cur64 g) (fun e m' g => by rw [add0]; exact g.qCurR))
   have S1 := (S0.trans (G.sd at_22 (by omega) (by decide) (r := 5) (b := 2) (imm := 0x28) (vb := C.spc)
-      (vr := fun _ _ => ofN (out C.m C.a)) (M' := fun e m' => Inv C e m' .empty (fun _ => False))
+      (vr := fun _ _ => ofN (out C.m C.a)) (M' := fun e m' => Inv C e m' .empty (fun _ => False)) (N' := 0xc50 + 0x24)
       (fun e m' g => by simp (config := {decide := true}) [upd, Function.update_apply]; rfl)
       (fun e m' g => by simp [upd])
       (fun e m' g => by rw [e40]; exact g.spcAl (o := 40) (by omega))

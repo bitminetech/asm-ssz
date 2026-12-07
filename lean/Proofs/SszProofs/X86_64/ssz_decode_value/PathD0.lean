@@ -104,7 +104,7 @@ theorem store16_holds {M : Mem} {ws : List (Nat × ByteArray)} {p x y : Nat} (hp
       (ws ++ [(p, u64Bytes x ++ u64Bytes y)]) := by
   have hsx : (u64Bytes x).size = 8 := Ssz.Proofs.Reference.DecodeComposes.u64Bytes_size x
   have hsy : (u64Bytes y).size = 8 := Ssz.Proofs.Reference.DecodeComposes.u64Bytes_size y
-  apply holds_congr (split16 ws p _ _ hsx hsy)
+  apply holds_congr (fun z => (split16 ws p _ _ hsx hsy z).symm)
   have h1 : HoldsStores (M.writeSize .q (nv p) (nv x)).read (ws ++ [(p, u64Bytes x)]) := by
     apply holds_append' hw lt
     · intro q hq

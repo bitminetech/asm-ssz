@@ -251,7 +251,10 @@ theorem equalAt_lift {Args : Type} {spec : Ssz.Contract.Spec Args} {B : Bytes �
       reads := fun p hp => g.reads p ((mem_dataBytes_inner hin).mp hp).1
       unchanged := fun p hw hs => g.unchanged p hw (fun q => hs (hin.sub p q))
       rollback := g.rollback
-      calls := fun c hc => hn c (g.calls c (by simpa only [project_calls, calls_inner hin] using hc))
+      calls := fun c hc => hn c (g.calls c (by
+        erw [project_calls] at hc ⊢
+        rw [← calls_inner hin]
+        exact hc))
       stack := Nat.le_trans g.stack hB
       steps := Nat.le_trans g.steps hs }
 

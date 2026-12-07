@@ -170,7 +170,7 @@ theorem span (p : Address) (hp : slotSpan (D m args) m 0 ⟨0x200400, 0x200400, 
     0x200400 ≤ p.toNat ∧ p.toNat < 0x200401 := by
   have hn : (D m args).node? 0 = some n0 := node_zero
   simp only [slotSpan, hn, Option.getD_some, Within, n0] at hp
-  simpa using hp
+  simpa [formPlace] using hp
 
 theorem ws_eq : workSize m work = 512 := by decide +kernel
 theorem need_le : workNeed (D m args) 0 ≤ 512 := by decide +kernel

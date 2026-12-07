@@ -82,7 +82,7 @@ partial def toTree (e : Expr) (fuel : Nat := 8) : MetaM (Option Expr) := do
   if fuel = 0 then return none
   match info with
   | .thmInfo _ =>
-    let v ← instantiateValueLevelParams info lv
+    let v ← instantiateValueLevelParams info lv (allowOpaque := true)
     toTree (v.beta e.getAppArgs) (fuel - 1)
   | _ => return none
 
@@ -123,7 +123,7 @@ def unfoldThm (e : Expr) : MetaM (Option Expr) := do
   let .const c lv := e.getAppFn | return none
   let info ← getConstInfo c
   unless info matches .thmInfo _ do return none
-  let v ← instantiateValueLevelParams info lv
+  let v ← instantiateValueLevelParams info lv (allowOpaque := true)
   return some (v.beta e.getAppArgs)
 
 /-- Witness slots: `none` = unreachable branch (any). A slot `i` holds a function of the slots

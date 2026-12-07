@@ -24,6 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_lean_sources as scan  # noqa: E402
+import check_reviewed_scope as reviewed_scope  # noqa: E402
 import text_alignment  # noqa: E402
 import proof_registration as reg_mod  # noqa: E402
 
@@ -73,6 +74,48 @@ def check_registration():
     if len([p for p in found if p.startswith(f"{function} on {isa}:")]) != 2:
         raise SystemExit("the registration check missed a placeholder or a wrong theorem name")
     print("registration: placeholder and wrong theorem name rejected")
+
+
+def check_reviewed_inputs():
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+
+        def git(*args):
+            return reviewed_scope.git(*args, root=root).strip()
+
+        def commit(message):
+            git("add", "-A")
+            git("-c", "user.name=SSZ fixture", "-c", "user.email=fixture@example.invalid",
+                "commit", "--quiet", "-m", message)
+            return git("rev-parse", "HEAD")
+
+        git("init", "--quiet")
+        proof = root / "lean/Proofs/Statement.lean"
+        requirements = root / "docs/reference/serialization.md"
+        for path in (proof, requirements):
+            path.parent.mkdir(parents=True)
+        proof.write_text("def contract : Prop := False\n")
+        requirements.write_text("# Serialize\n\n- Preserve the input.\n\n| ARM64 |  |  |  |  |\n")
+        reviewed = commit("Reviewed")
+        requirements.write_text(requirements.read_text().replace("| ARM64 |  |", "| ARM64 | ✅ |"))
+        result = commit("Generated result")
+        proof.write_text("def contract : Prop := True\n")
+        changed_proof = commit("Changed proof inputs")
+        proof.write_text("def contract : Prop := False\n")
+        requirements.write_text(requirements.read_text().replace("Preserve", "Change"))
+        changed_requirements = commit("Changed requirements")
+
+        git("checkout", "--quiet", "--detach", reviewed)
+        reviewed_scope.check(result, reviewed, root)
+        for candidate in (changed_proof, changed_requirements):
+            try:
+                reviewed_scope.check(candidate, reviewed, root)
+            except ValueError as exc:
+                if "differs from the reviewed" in str(exc):
+                    continue
+                raise
+            raise SystemExit("the statement check accepted changed reviewed inputs")
+    print("reviewed inputs: generated ticks accepted, changed definitions and requirements rejected")
 
 
 def with_alignment_4(data):
@@ -160,6 +203,7 @@ def check_lean(isa):
 if __name__ == "__main__":
     check_scan()
     check_registration()
+    check_reviewed_inputs()
     check_alignment()
     if sys.argv[1:2] == ["--lean"]:
         check_lean(sys.argv[2])

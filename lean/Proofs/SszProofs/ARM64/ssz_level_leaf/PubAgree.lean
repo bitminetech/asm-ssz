@@ -228,4 +228,3 @@ theorem rdR_call (he₁ : LevelLeaf.entry m₁ a) (he₂ : LevelLeaf.entry m₂ 
 end
 
 end Ssz.ARM64.ssz_level_leaf
-

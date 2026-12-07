@@ -30,7 +30,6 @@ def W (m : Bytes) (a : Args) (p : Address) : Prop := Within a.out a.outN p ∨ s
 /-- The shared entry: the contract facts and the admissible assumptions of routine `r`. -/
 structure Setup (r : Routine) (e : Env) (m : Bytes) (a : Args) (R : Address → Prop) : Prop where
   typed : TypedValue m a.type a.value
-  fits : EncodingFits m a.type a.value
   scr : ScratchBuffer m a.scratch
   out8 : a.out % 8 = 0
   outFit : a.out + a.outN ≤ 2 ^ 64
@@ -39,6 +38,7 @@ structure Setup (r : Routine) (e : Env) (m : Bytes) (a : Args) (R : Address → 
   apOI : ApartFromInputs m a.type a.value a.out a.outN
   apSI : ApartFromInputs m a.type a.value a.scratch (scratchSize m a.scratch)
   dend : a.type + (descriptorAt m a.type).size < 2 ^ 64
+  vend : a.value + valueExtent m a.type a.value ≤ 2 ^ 56
   hR : ∀ p, descriptorBytes m a.type p ∨ valueBytes m a.type a.value p ∨ Within a.scratch 8 p → R p
   adm : Admissible r (args a) R (W m a) e m
   bound : e.bound = 1840

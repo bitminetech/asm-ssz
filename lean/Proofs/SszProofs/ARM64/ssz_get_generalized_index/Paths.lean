@@ -321,4 +321,3 @@ theorem elemPath_lands (h : St C 2804 r p s) (L : Linked C.base C.sha C.mem) {K 
       (g9.trans g10))))))))) (Keeps.refl _ r) v
 
 end Ssz.ARM64.ssz_get_generalized_index
-

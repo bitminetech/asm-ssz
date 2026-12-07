@@ -10,7 +10,7 @@
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 crypto=$root/build/deps/asm-crypto
-commit=c277755ea9445bffc28aa2494736050e716c651a    # asm-crypto
+commit=160e3959870a236ec4affc7b8c9d89bd58dbb77e    # asm-crypto
 if [ "$(git -C "$crypto" rev-parse HEAD 2>/dev/null)" != "$commit" ]; then
     rm -rf "$crypto"
     git init -q "$crypto"

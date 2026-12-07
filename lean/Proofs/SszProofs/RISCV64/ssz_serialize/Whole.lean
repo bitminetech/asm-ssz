@@ -1,6 +1,7 @@
 import SszProofs.RISCV64.ssz_serialize.Ok2
 import SszProofs.RISCV64.ssz_serialize.Ok3
 import SszProofs.RISCV64.ssz_serialize.Hdr
+import SszProofs.RISCV64.ssz_serialize.Refuse
 
 /-! The whole run when the scratch is large enough: both calls (`serialized` large enough)
 or the first call only (`serialized` too small). The code's own blocks enter as uniform data,
@@ -26,41 +27,36 @@ set_option maxRecDepth 100000
 
 theorem viewB2 (a : Args) (P : Pub) (len osz : Nat) : viewB a P len osz 2 = some (spc P) := rfl
 
-/-- A first-call memory byte outside the stack and the scratch words holds its entry value. -/
-theorem mc_keep {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P) (W : WordFacts e m a P)
-    (p : Crypto.Baseline.Address) (hw : ¬writable m a p) (hs : ¬Machine.stack bound e p) : mcOf base e a P p = m p := by
-  have sF := W.C.sF; have sb := W.C.big; unfold scr at sF sb
-  refine mc_eq g W p hs fun hc => hw (scr_w g W ?_)
-  unfold Within scratchSize; omega
-
 /-- Both calls. -/
-theorem runOkOk (hE : ssz_encode_value.EncAll) {base : Addr} {a : Args} {P : Pub} {A1 : List Access} {n1 : Nat}
+theorem runOkOk (hEq : EncEq) {base : Addr} {a : Args} {P : Pub} {A1 : List Access} {n1 : Nat}
     (hn1 : n1 ≤ 64)
-    (H1 : ∀ e m, Good base e m a P → RQ base e m a 0x400 [] (view0 a e.cpu) 0x4a2 (WL base e a P) (viewJ a P) A1 n1)
+    (H1 : ∀ e m, Good base e m a P → RQ base e m a 0x1080 [] (view0 a e.cpu) 0x1122 (WL base e a P) (viewJ a P) A1 n1)
     {len osz : Nat} {AM : List Access} {nM : Nat} (hnM : nM ≤ 15)
     (HM : ∀ e m c0, Good base e m a P → P.nScr ≤ P.scr → MidPre e m a P len osz c0 →
-      RQ2 base e m a c0 0x4a6 [] (viewM a P) 0x4d2 (W2 a P len) (viewJ2 a P len) AM nM)
+      RQ2 base e m a c0 0x1128 [] (viewM a P) 0x1154 (W2 a P len) (viewJ2 a P len) AM nM)
     {e : Env} {m : Bytes} (g : Good base e m a P) (hp : P.nScr ≤ P.scr) {bytes : ByteArray}
-    (CF : CalleeFacts m a P (mcOf base e a P) bytes) (hlen : bytes.size = len) (hosz : outSize m a = osz)
+    {ok : Bool} (CF : CalleeFacts m a P (mcOf base e a P) bytes ok) (hok : ok = true)
+    (hlen : bytes.size = len) (hosz : outSize m a = osz)
     (fits : 24 + bytes.size ≤ outSize m a) :
-    ∃ (t : CPU) (evs : List Event) (e1 e2 : Env) (c0 out2 : CPU) (tr1 tr2 : List Event),
+    ∃ (t : CPU) (evs : List Event) (e1 e2 : Env) (c0 out1 out2 : CPU) (tr1 tr2 : List Event),
       runCall base e.cpu 0 evs.length = some (t, evs) ∧
-      Machine.accesses evs = (A1 ++ Access.fetch (base + ofN 0x4a2) 4 :: Machine.accesses tr1) ++
-        ((AM ++ Access.fetch (base + ofN 0x4d2) 4 :: Machine.accesses tr2) ++
-          ([.fetch (base + ofN 0x4d6) 2, .fetch (base + ofN 0x4d8) 2] ++ leaveAcc base 0x4dc P.sp)) ∧
-      evs.length = n1 + (1 + tr1.length) + (nM + (1 + tr2.length) + 15) ∧
-      Machine.calls base evs = ([] ++ "ssz_encode_value" :: Machine.calls base tr1) ++
+      Machine.accesses evs = ((A1 ++ Access.fetch (base + ofN 0x1122) 4 :: Machine.accesses tr1) ++
+        [Access.fetch (base + ofN 0x1126) 2]) ++
+        ((AM ++ Access.fetch (base + ofN 0x1154) 4 :: Machine.accesses tr2) ++
+          ([.fetch (base + ofN 0x1158) 2, .fetch (base + ofN 0x115a) 2] ++ leaveAcc base 0x115e P.sp)) ∧
+      evs.length = n1 + (1 + tr1.length) + 1 + (nM + (1 + tr2.length) + 15) ∧
+      Machine.calls base evs = (([] ++ "ssz_encode_value" :: Machine.calls base tr1) ++ []) ++
         (([] ++ "ssz_encode_value" :: Machine.calls base tr2) ++ []) ∧
       e1.base = base ∧ e1.cpu.reg 2 = spc P ∧
       ssz_encode_value.AdmB ssz_encode_value.bound e1 (mcOf base e a P) (calleeA m a P) ∧
-      runCall base e1.cpu 0 tr1.length = some (c0, tr1) ∧
+      runCall base e1.cpu 0 tr1.length = some (out1, tr1) ∧
       e2.base = base ∧ e2.cpu.reg 2 = spc P ∧
       Ssz.Contract.EncodeValue.entry (mc2 c0 a P len) (calleeA m a P) ∧
       ssz_encode_value.AdmB ssz_encode_value.bound e2 (mc2 c0 a P len) (calleeA m a P) ∧
       runCall base e2.cpu 0 tr2.length = some (out2, tr2) ∧
       (∀ p, ¬Within (slN P + 32) 8 p → ¬Deep P p → c0.mem.read8 p = mcOf base e a P p) ∧
       (∀ x ∈ Machine.accesses evs, Q e m a x) ∧
-      evs.length ≤ 96 + 2 * ssz_encode_value.stepsFor bytes.size (lvTop m a) ∧
+      evs.length ≤ 97 + 2 * ssz_encode_value.stepsFor bytes.size (lvTop m a) ∧
       (∀ c ∈ Machine.calls base evs, c = "ssz_encode_value") ∧
       Ends e t ∧ t.reg 10 = 0 ∧
       u64At (fun p => t.mem.read8 p) a.serialized = outSize m a ∧
@@ -68,16 +64,17 @@ theorem runOkOk (hE : ssz_encode_value.EncAll) {base : Addr} {a : Args} {P : Pub
       HoldsU64 (fun p => t.mem.read8 p) (a.serialized + 16) bytes.size ∧
       HoldsBytes (fun p => t.mem.read8 p) (a.serialized + 24) bytes ∧
       (∀ p, ¬writable m a p → ¬Machine.stack bound e p → t.mem.read8 p = m p) := by
+  subst hok
   have W := wordFacts g hp
   have F := facts g.ent g.adm
   have adm := g.adm
   have h24 : 24 ≤ outSize m a := by omega
-  obtain ⟨e1, c0, tr1, seg1, O, Q1, l1, cs1, e1b, e1sp, adm1, run1⟩ := toMid hE H1 g hp CF
+  obtain ⟨e1, c0, out1, tr1, seg1, O, Q1, l1, cs1, e1b, e1sp, adm1, run1⟩ := toMid hEq H1 g hp CF rfl
   have K1 := O.keep
   subst hlen
   obtain ⟨e2, out2, tr2, t, dT, QM2, l2, cs2, e2b, e2sp, adm2, run2, E, t10, tm, ounch, wr2, hbytes⟩ :=
-    afterOk hE HM g hp CF.enc CF.lt rfl hosz fits O
-  have ent2 := (foot2 g W hp K1 h24 (len := bytes.size) CF.enc CF.lt fits).1.entry
+    afterOk hEq HM g hp CF.enc CF.walkB rfl hosz fits O
+  have ent2 := (foot2 g W hp K1 h24 (len := bytes.size) CF.enc CF.walkB fits).1.entry
   obtain ⟨evs, hrun, hacc, hlenE, hcalls⟩ := seg1.done dT
   have big := spBig W
   have sl := slN_eq g W
@@ -105,21 +102,24 @@ theorem runOkOk (hE : ssz_encode_value.EncAll) {base : Addr} {a : Args} {P : Pub
     have hw : Within a.serialized (outSize m a) p := within_sub g W (by omega) (by omega) hp'
     rw [tm]
     exact out2eq p (nsCur p (serNs p hw)) (by unfold Within at *; omega) (nsDeep p (serNs p hw))
-  refine ⟨t, evs, e1, e2, c0, out2, tr1, tr2, by rw [hlenE]; exact hrun, hacc, hlenE, hcalls, e1b, e1sp, adm1, run1,
+  refine ⟨t, evs, e1, e2, c0, out1, out2, tr1, tr2, by rw [hlenE]; exact hrun, hacc, hlenE, hcalls, e1b, e1sp, adm1, run1,
     e2b, e2sp, ent2, adm2, run2, K1, ?_, by rw [hlenE]; omega, ?_, E, t10, ?_, ⟨by omega, ?_⟩,
     ⟨by have := CF.lt; omega, ?_⟩, ?_, ?_⟩
   · intro x hx
     rw [show Machine.accesses evs = List.flatMap (fun x => x.1) evs from rfl, hacc] at hx
     rcases List.mem_append.mp hx with h | h
     · rcases List.mem_append.mp h with h | h
-      · exact (H1 e m g).2 x h
-      · simp only [List.mem_cons] at h
-        rcases h with rfl | h
-        · exact Footprint.ok_fetch _ _
-        · exact Q1 x h
+      · rcases List.mem_append.mp h with h | h
+        · exact (H1 e m g).2 x h
+        · simp only [List.mem_cons] at h
+          rcases h with rfl | h
+          · exact Footprint.ok_fetch _ _
+          · exact Q1 x h
+      · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+        subst h; exact Footprint.ok_fetch _ _
     · rcases List.mem_append.mp h with h | h
       · exact QM2 x h
-      · exact fin_q g W 0x4dc _ (by
+      · exact fin_q g W 0x115e _ (by
           intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
           rcases hx with rfl | rfl <;> exact ⟨_, _, rfl⟩) x h
   · intro c hc
@@ -137,7 +137,7 @@ theorem runOkOk (hE : ssz_encode_value.EncAll) {base : Addr} {a : Args} {P : Pub
     rw [this]
     refine u64_keep (by omega) fun p hp' => ?_
     have hw : Within a.serialized (outSize m a) p := within_sub g W (by omega) (by omega) hp'
-    obtain ⟨-, -, -, -, -, -, apS, -⟩ := g.ent
+    obtain ⟨-, -, -, -, -, apS, -⟩ := g.ent
     have sF := W.C.sF; have sb := W.C.big; unfold scr at sF sb
     rw [mc2_eq g W K1 h24 p ?_]
     · refine mc_eq g W p (serNs p hw) ?_
@@ -165,50 +165,56 @@ theorem runOkOk (hE : ssz_encode_value.EncAll) {base : Addr} {a : Args} {P : Pub
 
 
 /-- The first call only: `serialized` is too small. -/
-theorem runOkSmall (hE : ssz_encode_value.EncAll) {base : Addr} {a : Args} {P : Pub} {A1 : List Access} {n1 : Nat}
+theorem runOkSmall (hEq : EncEq) {base : Addr} {a : Args} {P : Pub} {A1 : List Access} {n1 : Nat}
     (hn1 : n1 ≤ 64)
-    (H1 : ∀ e m, Good base e m a P → RQ base e m a 0x400 [] (view0 a e.cpu) 0x4a2 (WL base e a P) (viewJ a P) A1 n1)
+    (H1 : ∀ e m, Good base e m a P → RQ base e m a 0x1080 [] (view0 a e.cpu) 0x1122 (WL base e a P) (viewJ a P) A1 n1)
     {len osz : Nat} {AM : List Access} {nM : Nat} (hnM : nM ≤ 4)
     (HM : ∀ e m c0, Good base e m a P → P.nScr ≤ P.scr → MidPre e m a P len osz c0 →
-      RQ2 base e m a c0 0x4a6 [] (viewM a P) 0x4da [] (viewB a P len osz) AM nM)
+      RQ2 base e m a c0 0x1128 [] (viewM a P) 0x115c [] (viewB a P len osz) AM nM)
     {e : Env} {m : Bytes} (g : Good base e m a P) (hp : P.nScr ≤ P.scr) {bytes : ByteArray}
-    (CF : CalleeFacts m a P (mcOf base e a P) bytes) (hlen : bytes.size = len) (hosz : outSize m a = osz) :
-    ∃ (t : CPU) (evs : List Event) (e1 : Env) (c0 : CPU) (tr1 : List Event),
+    {ok : Bool} (CF : CalleeFacts m a P (mcOf base e a P) bytes ok) (hok : ok = true)
+    (hlen : bytes.size = len) (hosz : outSize m a = osz) :
+    ∃ (t : CPU) (evs : List Event) (e1 : Env) (c0 out1 : CPU) (tr1 : List Event),
       runCall base e.cpu 0 evs.length = some (t, evs) ∧
-      Machine.accesses evs = (A1 ++ Access.fetch (base + ofN 0x4a2) 4 :: Machine.accesses tr1) ++
-        (AM ++ ([.fetch (base + ofN 0x4da) 2] ++ leaveAcc base 0x4dc P.sp)) ∧
-      evs.length = n1 + (1 + tr1.length) + (nM + 14) ∧
-      Machine.calls base evs = ([] ++ "ssz_encode_value" :: Machine.calls base tr1) ++ ([] ++ []) ∧
+      Machine.accesses evs = ((A1 ++ Access.fetch (base + ofN 0x1122) 4 :: Machine.accesses tr1) ++
+        [Access.fetch (base + ofN 0x1126) 2]) ++
+        (AM ++ ([.fetch (base + ofN 0x115c) 2] ++ leaveAcc base 0x115e P.sp)) ∧
+      evs.length = n1 + (1 + tr1.length) + 1 + (nM + 14) ∧
+      Machine.calls base evs = (([] ++ "ssz_encode_value" :: Machine.calls base tr1) ++ []) ++ ([] ++ []) ∧
       e1.base = base ∧ e1.cpu.reg 2 = spc P ∧
       ssz_encode_value.AdmB ssz_encode_value.bound e1 (mcOf base e a P) (calleeA m a P) ∧
-      runCall base e1.cpu 0 tr1.length = some (c0, tr1) ∧
+      runCall base e1.cpu 0 tr1.length = some (out1, tr1) ∧
       (∀ x ∈ Machine.accesses evs, Q e m a x) ∧
-      evs.length ≤ 83 + ssz_encode_value.stepsFor bytes.size (lvTop m a) ∧
+      evs.length ≤ 84 + ssz_encode_value.stepsFor bytes.size (lvTop m a) ∧
       (∀ c ∈ Machine.calls base evs, c = "ssz_encode_value") ∧
       Ends e t ∧ t.reg 10 = 1 ∧
       (∀ p, ¬writable m a p → ¬Machine.stack bound e p → t.mem.read8 p = m p) := by
+  subst hok
   have W := wordFacts g hp
-  obtain ⟨e1, c0, tr1, seg1, O, Q1, l1, cs1, e1b, e1sp, adm1, run1⟩ := toMid hE H1 g hp CF
+  obtain ⟨e1, c0, out1, tr1, seg1, O, Q1, l1, cs1, e1b, e1sp, adm1, run1⟩ := toMid hEq H1 g hp CF rfl
   subst hlen
   obtain ⟨t, dT, QM, E, t10, tm⟩ := afterSmall (viewB2 a P bytes.size osz) HM g hp hosz O
   obtain ⟨evs, hrun, hacc, hlenE, hcalls⟩ := seg1.done dT
   have big := spBig W
   have stkN : ∀ q : Addr, 0 < (P.sp - q).toNat → (P.sp - q).toNat ≤ 1872 → Machine.stack bound e q := by
     intro q h1 h2; rw [stk_iff g W]; exact ⟨h1, h2⟩
-  refine ⟨t, evs, e1, c0, tr1, by rw [hlenE]; exact hrun, hacc, hlenE, hcalls, e1b, e1sp, adm1, run1, ?_,
+  refine ⟨t, evs, e1, c0, out1, tr1, by rw [hlenE]; exact hrun, hacc, hlenE, hcalls, e1b, e1sp, adm1, run1, ?_,
     by rw [hlenE]; omega, ?_, E, t10, ?_⟩
   · intro x hx
     rw [show Machine.accesses evs = List.flatMap (fun x => x.1) evs from rfl, hacc] at hx
     rcases List.mem_append.mp hx with h | h
     · rcases List.mem_append.mp h with h | h
-      · exact (H1 e m g).2 x h
-      · simp only [List.mem_cons] at h
-        rcases h with rfl | h
-        · exact Footprint.ok_fetch _ _
-        · exact Q1 x h
+      · rcases List.mem_append.mp h with h | h
+        · exact (H1 e m g).2 x h
+        · simp only [List.mem_cons] at h
+          rcases h with rfl | h
+          · exact Footprint.ok_fetch _ _
+          · exact Q1 x h
+      · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
+        subst h; exact Footprint.ok_fetch _ _
     · rcases List.mem_append.mp h with h | h
       · exact QM x h
-      · exact fin_q g W 0x4dc _ (by
+      · exact fin_q g W 0x115e _ (by
           intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
           subst hx; exact ⟨_, _, rfl⟩) x h
   · intro c hc

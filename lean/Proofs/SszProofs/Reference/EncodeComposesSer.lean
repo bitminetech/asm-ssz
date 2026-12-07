@@ -138,7 +138,7 @@ theorem hw_sum : ∀ (sl : Slots) (ws : List Nat), sl.length = ws.length →
   | _ :: _, [], h, _ => by simp at h
   | (b, p) :: sl, w :: ws, hl, hk => by
     rw [hw_cons, List.sum_cons, hw_sum sl ws (by simpa using hl)
-      (fun j h₁ h₂ => by simpa using hk (j + 1) (by simpa using h₁) (by simpa using h₂))]
+      (fun j h₁ h₂ => hk (j + 1) (by simpa using h₁) (by simpa using h₂))]
     have := hk 0 (by simp) (by simp)
     simp only [List.getElem_cons_zero] at this
     rw [this]
@@ -303,7 +303,7 @@ theorem rawEach_ok (e : Desc) : ∀ (vs : List Value) (parts : List ByteArray), 
     have h0 := hk 0 (by simp) (by simp)
     simp only [List.getElem_cons_zero] at h0
     rw [rawEach, h0, rawEach_ok e vs parts (by simpa using hl)
-      (fun k h₁ h₂ => by simpa using hk (k + 1) (by simp; omega) (by simp; omega))]
+      (fun k h₁ h₂ => hk (k + 1) (by simp; omega) (by simp; omega))]
 
 theorem rawFields_ok : ∀ (ds : List Desc) (vs : List Value) (parts : List ByteArray), ds.length = vs.length →
     parts.length = vs.length →
@@ -318,7 +318,7 @@ theorem rawFields_ok : ∀ (ds : List Desc) (vs : List Value) (parts : List Byte
     have h0 := hk 0 (by simp) (by simp) (by simp)
     simp only [List.getElem_cons_zero] at h0
     rw [rawFields, h0, rawFields_ok ds vs parts (by simpa using hdl) (by simpa using hl)
-      (fun k h₀ h₁ h₂ => by simpa using hk (k + 1) (by simp; omega) (by simp; omega) (by simp; omega))]
+      (fun k h₀ h₁ h₂ => hk (k + 1) (by simp; omega) (by simp; omega) (by simp; omega))]
 
 /-- The verdict and the bytes of a value: the reference gives `verdict ok bytes`, and
 `bytes` is the layout with no offset check. -/

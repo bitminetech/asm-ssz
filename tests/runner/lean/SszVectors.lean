@@ -29,6 +29,8 @@ For each case kind:
 5. reject: `Reference.deserialize` gives the status.
 6. proof outcome: `Reference.buildProof` gives the status and branch, and the
    L0 walk `buildProofL0` on the canonical image gives the same outcome.
+7. size-only rejection: `Reference.decode` gives the `ssz_deserialize_size`
+   refusal for a type too large to materialize.
 -/
 
 open Ssz Ssz.Layout Ssz.Reference EthLib.Serialization.Ssz
@@ -224,18 +226,21 @@ def runFile (path : System.FilePath) : IO Tally := do
         let got := Reference.verifyMerkleProof leaf branch g root
         let want : Except Nat Nat := if status == 0 then .ok valid else .error status
         t := t.check name (got == want) s!"got {statusText got} want {status}"
-      | 5 =>
+      | 5 | 7 =>
         let enc ← takeBlob
         let status ← takeU64
         let (arena, _) := layoutArena desc []
         let D := descriptorAt (arenaMemory arena) descBase
         let got := Reference.decode D enc
-        let ethlib := match descType with
-          | some d => match deserialize d enc with
-            | .ok _ => "accepts" | .error e => e.reason
-          | none => "no type"
+        let diagnostic := if kind == 5 then
+          let ethlib := match descType with
+            | some d => match deserialize d enc with
+              | .ok _ => "accepts" | .error e => e.reason
+            | none => "no type"
+          s!" (EthLib {ethlib})"
+        else ""
         t := t.check name (statusText got == toString status)
-          s!"got {statusText got} want {status} (EthLib {ethlib})"
+          s!"got {statusText got} want {status}{diagnostic}"
       | 6 =>
         let obj ← takeBlob
         let g ← takeU64

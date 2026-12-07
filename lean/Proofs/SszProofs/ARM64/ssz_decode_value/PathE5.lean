@@ -116,7 +116,7 @@ def ChkAt (stB : Bytes → Args → Nat) (e : Env) (m : Bytes) (a : Args) (r b :
 /-- 6864 with `k = count`: to 6916. -/
 theorem pe_chk_exit (A : Adm e m a) (j6916 : PE6916 stB e m a) {r b : Nat} {stp : DState} {count : Nat}
     (hes : (en m a).sszSize = 0) (hne : ¬((nd m a).kind ≠ Ssz.Layout.kindVector ∧ scope m a = 0))
-    (htab : varTable m (nd m a) (scope m a) (endAddr m a) (pos m a) = .ok count) (hc : count < 2 ^ 32) :
+    (htab : varTable m (nd m a) (scope m a) (endAddr m a) (pos m a) = .ok count) (hc : count < 2 ^ 64) :
     ChkAt stB e m a r b stp count count := by
   intro u evs core hl pc pe x10 x27 x11 hpre
   obtain ⟨u1, s1, c1, f1⟩ := step_cmp (ret := ret e) core.ctx pc (by decide) i6864
@@ -278,7 +278,7 @@ theorem pe_chk_turn (hB : ∀ m a, 2 ^ 72 ≤ stB m a) (he : entry m a) (A : Adm
 theorem pe_chk_loop (hB : ∀ m a, 2 ^ 72 ≤ stB m a) (he : entry m a) (A : Adm e m a) (j6916 : PE6916 stB e m a)
     {r b : Nat} {stp : DState} {count : Nat} (hes : (en m a).sszSize = 0)
     (hne : ¬((nd m a).kind ≠ Ssz.Layout.kindVector ∧ scope m a = 0))
-    (htab : varTable m (nd m a) (scope m a) (endAddr m a) (pos m a) = .ok count) (hc : count < 2 ^ 32) :
+    (htab : varTable m (nd m a) (scope m a) (endAddr m a) (pos m a) = .ok count) (hc : count < 2 ^ 64) :
     ∀ n k, count - k = n → k ≤ count → ChkAt stB e m a r b stp count k := by
   intro n
   induction n with
@@ -296,7 +296,7 @@ theorem pe_chk (hB : ∀ m a, 2 ^ 72 ≤ stB m a) (he : entry m a) (A : Adm e m 
     PE6860 stB e m a := by
   intro u evs r b stp count core hl pc pe hes hne htab x27 x11
   have scl := pe_scope_lt he pe.part
-  have hc : count < 2 ^ 32 := by have := (pe_tab_fit htab).2; omega
+  have hc : count < 2 ^ 64 := by have := (pe_tab_fit htab).2; omega
   obtain ⟨u1, s1, c1, r1⟩ := step_movz (ret := ret e) core.ctx pc (by decide) i6860 rfl (by decide)
   have core1 := core.reg s1 c1 (good_pev1 A 6860) r1
   exact pe_chk_loop hB he A j6916 hes hne htab hc _ 0 rfl (by omega) u1 _ core1

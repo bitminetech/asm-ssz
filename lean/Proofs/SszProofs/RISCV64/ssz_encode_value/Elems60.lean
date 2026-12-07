@@ -27,16 +27,11 @@ set_option maxRecDepth 100000
 abbrev Wfin (C : Call) : ByteArray :=
   encStep (D C.m C.a) C.m (encWalk (D C.m C.a) C.m (fuelC (D C.m C.a))) (nodeIndex C.m C.a) (slotRef C.m C.a) .empty
 
-theorem fin_ok {C : Call} (href : entry C.m C.a) :
-    encodeValue (D C.m C.a) C.m (nodeIndex C.m C.a) (slotRef C.m C.a) = .ok (Wfin C) := by
-  obtain ⟨hv, -, pb, hpb⟩ := entry_parts href
-  have hw := Ssz.Proofs.Reference.EncodeComposes.encodeComposes C.m C.a.desc _ _ pb hv hpb
-  have : encodeWalk (D C.m C.a) C.m (nodeIndex C.m C.a) (slotRef C.m C.a) = Wfin C := rfl
-  have hpb' : encodeValue (D C.m C.a) C.m (nodeIndex C.m C.a) (slotRef C.m C.a) = .ok pb := hpb
-  rw [hpb', ← this]; exact congrArg _ hw.symm
+theorem len_fin {C : Call} (_href : entry C.m C.a) : encodedLength C.m C.a = (Wfin C).size := rfl
 
-theorem len_fin {C : Call} (href : entry C.m C.a) : encodedLength C.m C.a = (Wfin C).size := by
-  unfold encodedLength; rw [fin_ok href]
+/-- Label 60 accepts: the entries of a variable-size type accept. -/
+def Ok60 (C : Call) (e0 c a : Nat) : Prop :=
+  (nodeRec (D C.m C.a) e0).sszSize = 0 → Acc70 C e0 c a 0
 
 /-- The registers at label 90. -/
 def viewEnd (C : Call) : V := fun e _ => regsOf (coreL C e)
@@ -93,7 +88,7 @@ variable {C : Call} (IH : IHyp C) (hBl : frameBytes * levels C.m C.a ≤ C.B) (h
 include IH hBl hBb href hb hc64
 
 theorem body60 :
-    RunG C 0xeae (view60 C ((D C.m C.a).nodeAddr e0) c a) (fun e m' => Inv C e m' .empty (fun _ => False))
+    RunO C (Ok60 C e0 c a) 0xeae (view60 C ((D C.m C.a).nodeAddr e0) c a) (fun e m' => Inv C e m' .empty (fun _ => False))
       0xf80 (viewEnd C) (fun e m' => Inv C e m' (Wfin C) (fun _ => False)) (steps60 C e0 c a) := by
   have hel := elem_lt href hb
   obtain ⟨na8, naF⟩ := nodeAddr_al href hel
@@ -120,18 +115,19 @@ theorem body60 :
         obtain ⟨cb, -, -, -, hroom, -⟩ := child_walk href hpc
         rw [nestPre_eq, patch_size' (W70 C e0 c a 0) (4 * 0) _ (by rw [W70_zero]; omega), W70_zero] at hroom; omega
     have hc62 := lt64_of_le h4c (by omega)
-    have S := (RunG.mono (L1.trans (G.brT at_262 (by omega) (by decide) (T := 0xf12)
+    have S := RunO.cons (RunG.mono (L1.trans (G.brT at_262 (by omega) (by decide) (T := 0xf12)
         (vx := fun _ _ => ofN (nodeRec (D C.m C.a) e0).sszSize) (vy := fun _ _ => 0)
         (fun _ _ _ => by simp [upd]) (fun _ _ _ => by simp (config := {decide := true}) [upd, Function.update_apply]; rfl)
         (fun _ _ _ => by simp [hs, Branch.taken]) (by decide)))
-      (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) (fun e m' _ => by unfold view60 coreL; wk) (fun _ _ _ _ h => h)).trans
+      (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) (fun e m' _ => by unfold view60 coreL; wk) (fun _ _ _ _ h => h))
       (body70 IH hBl hBb href hb hs hc62)
-    refine (RunG.mono S (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) (fun e m' _ => by unfold viewEnd coreL; wk) ?_).le ?_
-    · intro e m' g mem I
+    have S' := RunO.mono S (R0 := viewEnd C) (M0 := fun e m' => Inv C e m' (Wfin C) (fun _ => False)) (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) (fun e m' _ => by unfold viewEnd coreL; wk) (by
+      intro e m' g mem I
       have : W70 C e0 c a c = Wfin C := by
         rw [Wfin, hstep, elems_nest _ hs]; rfl
-      rw [← this]; exact I
-    · unfold steps60; rw [if_pos hs]
+      rw [← this]; exact I)
+    refine (S'.iff ⟨fun h => h hs, fun h _ => h⟩).le ?_
+    unfold steps60; rw [if_pos hs]
   have L2 := ((L1.trans (G.brF at_262 (by omega) (by decide)
       (vx := fun _ _ => ofN (nodeRec (D C.m C.a) e0).sszSize) (vy := fun _ _ => 0)
       (fun _ _ _ => by simp [upd]) (fun _ _ _ => by simp (config := {decide := true}) [upd, Function.update_apply]; rfl)
@@ -144,7 +140,8 @@ theorem body60 :
   rw [hkind] at L2
   by_cases hk : (nodeRec (D C.m C.a) e0).kind ≤ kindBoolean
   · -- packed basic entries
-    obtain ⟨hcs, hsp⟩ := elems_basic_in href.1.1 (entry_parts href).2.1 hb hs hk
+    refine RunO.ofOk (fun h => absurd h hs) ?_
+    obtain ⟨hcs, hsp⟩ := elems_basic_in href.1.1 (entry_parts href).2 hb hs hk
     have hcs' : a + c * (nodeRec (D C.m C.a) e0).sszSize < 2 ^ 64 := hcs
     have hW : Wfin C = .empty ++ bytesAt C.m a (c * (nodeRec (D C.m C.a) e0).sszSize) := by
       rw [Wfin, hstep]; simp [encElems, hs, hk]
@@ -182,6 +179,7 @@ theorem body60 :
         (fun e m' g mem I => by rw [hW]; exact I)
     unfold steps60; rw [if_neg hs, if_pos hk]; unfold D; omega
   · -- fixed-size composite entries
+    refine RunO.ofOk (fun h => absurd h hs) ?_
     have e65 : view65 C ((D C.m C.a).nodeAddr e0) c a (nodeRec (D C.m C.a) e0).memSize 0 =
         view60 C ((D C.m C.a).nodeAddr e0) c a := by
       funext e m'; simp [view65, view60]

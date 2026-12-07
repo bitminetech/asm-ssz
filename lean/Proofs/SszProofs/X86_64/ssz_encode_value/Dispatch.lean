@@ -45,6 +45,14 @@ theorem nv_eq_iff {x y : Nat} (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) : nv x = nv y 
 
 theorem u64_lt (m : Bytes) (x : Nat) : u64At m x < 2 ^ 64 := ssz_child_level.u64_lt m x
 
+/-- The instructions after the common head through the six dispatch exits. -/
+def dispatchTail (form size kind : Nat) : List Instr :=
+  if form = 0 then
+    [i54, i75, i80, i83] ++ (if size = 0 then [] else
+      [i85, i89] ++ (if kind = kindContainer then [] else [i95, i99]))
+  else
+    [i54, i56, i60] ++ (if kind = kindContainer then [] else [i66, i69, i73])
+
 namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
 include h
@@ -66,14 +74,16 @@ theorem jmp_base {u : Cpu} (hb : Base e m a u) (j : Nat) (d : Val) (len : Nat)
 /-- A path from a `Base` state whose instructions touch only registers. -/
 theorem kind_lt : (nd m a).kind < 2 ^ 64 := by rw [← h.kind_eq]; exact u64_lt _ _
 
-/-- The states the dispatch reaches, with its step count. -/
-theorem dispatch : ∃ tr u n, Piece e m a e.cpu u tr n ∧
-    ((sl m a).form ≠ 0 ∧ (nd m a).kind = kindContainer ∧ n = 19 ∧ AtFields e m a u (sl m a).p ∨
-     (sl m a).form ≠ 0 ∧ (nd m a).kind ≠ kindContainer ∧ n = 22 ∧ AtPart e m a u ((sl m a).p + 8) (sl m a).p ∨
-     (sl m a).form = 0 ∧ (nd m a).sszSize = 0 ∧ n = 20 ∧ AtPart e m a u (sl m a).p (sl m a).b ∨
-     (sl m a).form = 0 ∧ (nd m a).sszSize ≠ 0 ∧ (nd m a).kind = kindContainer ∧ n = 22 ∧ AtFields e m a u (sl m a).p ∨
-     (sl m a).form = 0 ∧ (nd m a).sszSize ≠ 0 ∧ (nd m a).kind = kindVector ∧ n = 24 ∧ AtVec e m a u (sl m a).p ∨
-     (sl m a).form = 0 ∧ (nd m a).sszSize ≠ 0 ∧ (nd m a).kind ≠ kindContainer ∧ (nd m a).kind ≠ kindVector ∧ n = 24 ∧
+/-- The states the dispatch reaches, together with the executed instructions. -/
+theorem dispatch_instrs : ∃ tr u n, Piece e m a e.cpu u tr n ∧
+    tr.map Prod.snd = (enterCode 0x58 4 ++ pHead.map Prod.snd) ++
+      dispatchTail (sl m a).form (nd m a).sszSize (nd m a).kind ∧
+    ((sl m a).form ≠ 0 ∧ (nd m a).kind = kindContainer ∧ n = 21 ∧ AtFields e m a u (sl m a).p ∨
+     (sl m a).form ≠ 0 ∧ (nd m a).kind ≠ kindContainer ∧ n = 24 ∧ AtPart e m a u ((sl m a).p + 8) (sl m a).p ∨
+     (sl m a).form = 0 ∧ (nd m a).sszSize = 0 ∧ n = 22 ∧ AtPart e m a u (sl m a).p (sl m a).b ∨
+     (sl m a).form = 0 ∧ (nd m a).sszSize ≠ 0 ∧ (nd m a).kind = kindContainer ∧ n = 24 ∧ AtFields e m a u (sl m a).p ∨
+     (sl m a).form = 0 ∧ (nd m a).sszSize ≠ 0 ∧ (nd m a).kind = kindVector ∧ n = 26 ∧ AtVec e m a u (sl m a).p ∨
+     (sl m a).form = 0 ∧ (nd m a).sszSize ≠ 0 ∧ (nd m a).kind ≠ kindContainer ∧ (nd m a).kind ≠ kindVector ∧ n = 26 ∧
        AtLeaf e m a u (sl m a).p (nd m a).sszSize) := by
   have kl := h.kind_lt
   have fl : (sl m a).form < 2 ^ 64 := u64_lt _ _
@@ -82,7 +92,7 @@ theorem dispatch : ∃ tr u n, Piece e m a e.cpu u tr n ∧
     nv_eq_iff (y := 9) kl (by decide)
   have k7 : (nv (nd m a).kind = 7#64) ↔ (nd m a).kind = kindVector :=
     nv_eq_iff (y := 7) kl (by decide)
-  obtain ⟨tr0, u0, p0, hb0, pc0, r14, r15, rax, rcx, fz, o0⟩ := h.head
+  obtain ⟨tr0, u0, p0, seq0, hb0, pc0, r14, r15, rax, rcx, fz, o0⟩ := h.head_instrs
   have mo : ∀ X : Cpu, X.mem = u0.mem → Out m a X.mem ByteArray.empty := fun X hX => hX ▸ o0
   have pj := h.jcc_base hb0 54 .e 0x13 2 i54_l 75 (by decide) (by rw [ev_offset]; decide) pc0
   rw [fz] at pj
@@ -93,7 +103,7 @@ theorem dispatch : ∃ tr u n, Piece e m a e.cpu u tr n ∧
     have pa : PathOk e m a [(75, i75), (80, i80)] {u0 with rip := pcAt e.link 75} := by
       ev_path [hb0.live, hb0.rsp, hb0.r12, h.depth_sub 136 (by decide), SP, h.text_of hb0.mem]
       exact h.node_safe 24 (by decide)
-    obtain ⟨tra, qa⟩ := path_piece _ _ (by decide +kernel) pa
+    obtain ⟨tra, qa, seqa⟩ := path_piece_instrs _ _ (by decide +kernel) pa
     have N24 := h.node_load hb0.mem 24 (by decide)
     set ua := runPath [(75, i75), (80, i80)] {u0 with rip := pcAt e.link 75} with hua
     have hba : Base e m a ua := by
@@ -109,8 +119,10 @@ theorem dispatch : ∃ tr u n, Piece e m a e.cpu u tr n ∧
     by_cases hs : (nd m a).sszSize = 0
     · have hz' : decide (nv (nd m a).sszSize = 0) = true := by simp [hs]
       rw [hz', if_pos rfl] at pb
-      refine ⟨_, _, _, ((p0.append pj).append qa).append pb, Or.inr (Or.inr (Or.inl ⟨hf, hs, rfl,
+      refine ⟨_, _, _, ((p0.append pj).append qa).append pb, ?_, Or.inr (Or.inr (Or.inl ⟨hf, hs, rfl,
         ⟨hba.rip _, rfl, fa.2.2.2.1, fa.2.2.2.2.1, mo _ (by ev_path [hua, hb0.live])⟩⟩))⟩
+      simp only [List.map_append, seq0, seqa, dispatchTail, if_pos hf, if_pos hs]
+      simp [List.append_assoc, i54, i83]
     · have hz' : decide (nv (nd m a).sszSize = 0) = false := by
         simp only [decide_eq_false_iff_not]; intro c; exact hs ((nv_eq_iff sl' (by decide)).mp c)
       rw [hz'] at pb
@@ -118,7 +130,7 @@ theorem dispatch : ∃ tr u n, Piece e m a e.cpu u tr n ∧
       set ub := {ua with rip := pcAt e.link (83 + 2)} with hub
       have pc_b : PathOk e m a [(85, i85)] ub := by
         ev_path [hub, hba.live, hba.rsp, h.depth_sub 136 (by decide), SP, h.text_of hba.mem]
-      obtain ⟨trc, qc⟩ := path_piece _ _ (by decide +kernel) pc_b
+      obtain ⟨trc, qc, seqc⟩ := path_piece_instrs _ _ (by decide +kernel) pc_b
       set uc := runPath [(85, i85)] ub with huc
       have hbc : Base e m a uc := by
         refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
@@ -133,8 +145,10 @@ theorem dispatch : ∃ tr u n, Piece e m a e.cpu u tr n ∧
       by_cases hk : (nd m a).kind = kindContainer
       · have hz2 : decide (nv (nd m a).kind = 9#64) = true := by simp only [decide_eq_true_eq]; exact k9.mpr hk
         rw [hz2, if_pos rfl] at pd
-        exact ⟨_, _, _, ((((p0.append pj).append qa).append pb).append qc).append pd,
+        refine ⟨_, _, _, ((((p0.append pj).append qa).append pb).append qc).append pd, ?_,
           Or.inr (Or.inr (Or.inr (Or.inl ⟨hf, hs, hk, rfl, ⟨hbc.rip _, rfl, fc.2.2.1, mo _ (by ev_path [huc, hub, hua, hb0.live])⟩⟩)))⟩
+        simp only [List.map_append, seq0, seqa, seqc, dispatchTail, if_pos hf, if_neg hs, if_pos hk]
+        simp [List.append_assoc, i54, i83, i89]
       · have hz2 : decide (nv (nd m a).kind = 9#64) = false := by
           simp only [decide_eq_false_iff_not]; exact fun c => hk (k9.mp c)
         rw [hz2] at pd
@@ -142,7 +156,7 @@ theorem dispatch : ∃ tr u n, Piece e m a e.cpu u tr n ∧
         set ud := {uc with rip := pcAt e.link (89 + 6)} with hud
         have pe_ : PathOk e m a [(95, i95)] ud := by
           ev_path [hud, hbc.live, hbc.rsp, h.depth_sub 136 (by decide), SP, h.text_of hbc.mem]
-        obtain ⟨tre, qe⟩ := path_piece _ _ (by decide +kernel) pe_
+        obtain ⟨tre, qe, seqe⟩ := path_piece_instrs _ _ (by decide +kernel) pe_
         set ue := runPath [(95, i95)] ud with hue
         have hbe : Base e m a ue := by
           refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
@@ -156,14 +170,18 @@ theorem dispatch : ∃ tr u n, Piece e m a e.cpu u tr n ∧
         by_cases hv : (nd m a).kind = kindVector
         · have hz3 : decide (nv (nd m a).kind = 7#64) = true := by simp only [decide_eq_true_eq]; exact k7.mpr hv
           rw [hz3, if_pos rfl] at pf
-          exact ⟨_, _, _, ((((((p0.append pj).append qa).append pb).append qc).append pd).append qe).append pf,
+          refine ⟨_, _, _, ((((((p0.append pj).append qa).append pb).append qc).append pd).append qe).append pf, ?_,
             Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨hf, hs, hv, rfl, ⟨hbe.rip _, rfl, fe.2.2.1, mo _ (by ev_path [hue, hud, huc, hub, hua, hb0.live])⟩⟩))))⟩
+          simp only [List.map_append, seq0, seqa, seqc, seqe, dispatchTail, if_pos hf, if_neg hs, if_neg hk]
+          simp [List.append_assoc, i54, i83, i89, i99]
         · have hz3 : decide (nv (nd m a).kind = 7#64) = false := by
             simp only [decide_eq_false_iff_not]; exact fun c => hv (k7.mp c)
           rw [hz3] at pf
           simp only [Bool.false_eq_true, if_false] at pf
-          exact ⟨_, _, _, ((((((p0.append pj).append qa).append pb).append qc).append pd).append qe).append pf,
+          refine ⟨_, _, _, ((((((p0.append pj).append qa).append pb).append qc).append pd).append qe).append pf, ?_,
             Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨hf, hs, hk, hv, rfl, ⟨hbe.rip _, rfl, fe.2.2.1, fe.2.2.2, mo _ (by ev_path [hue, hud, huc, hub, hua, hb0.live])⟩⟩))))⟩
+          simp only [List.map_append, seq0, seqa, seqc, seqe, dispatchTail, if_pos hf, if_neg hs, if_neg hk]
+          simp [List.append_assoc, i54, i83, i89, i99]
   · have hz : decide (nv (sl m a).form = 0) = false := by
       simp only [decide_eq_false_iff_not]; intro c; exact hf ((nv_eq_iff fl (by decide)).mp c)
     rw [hz] at pj
@@ -171,7 +189,7 @@ theorem dispatch : ∃ tr u n, Piece e m a e.cpu u tr n ∧
     set ub := {u0 with rip := pcAt e.link (54 + 2)} with hub
     have pc_b : PathOk e m a [(56, i56)] ub := by
       ev_path [hub, hb0.live, hb0.rsp, h.depth_sub 136 (by decide), SP, h.text_of hb0.mem]
-    obtain ⟨trc, qc⟩ := path_piece _ _ (by decide +kernel) pc_b
+    obtain ⟨trc, qc, seqc⟩ := path_piece_instrs _ _ (by decide +kernel) pc_b
     set uc := runPath [(56, i56)] ub with huc
     have hbc : Base e m a uc := by
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
@@ -184,7 +202,10 @@ theorem dispatch : ∃ tr u n, Piece e m a e.cpu u tr n ∧
     by_cases hk : (nd m a).kind = kindContainer
     · have hz2 : decide (nv (nd m a).kind = 9#64) = true := by simp only [decide_eq_true_eq]; exact k9.mpr hk
       rw [hz2, if_pos rfl] at pd
-      exact ⟨_, _, _, ((p0.append pj).append qc).append pd, Or.inl ⟨hf, hk, rfl, ⟨hbc.rip _, rfl, fc.2.2, mo _ (by ev_path [huc, hub, hb0.live])⟩⟩⟩
+      refine ⟨_, _, _, ((p0.append pj).append qc).append pd, ?_,
+        Or.inl ⟨hf, hk, rfl, ⟨hbc.rip _, rfl, fc.2.2, mo _ (by ev_path [huc, hub, hb0.live])⟩⟩⟩
+      simp only [List.map_append, seq0, seqc, dispatchTail, if_neg hf, if_pos hk]
+      simp [List.append_assoc, i54, i60]
     · have hz2 : decide (nv (nd m a).kind = 9#64) = false := by
         simp only [decide_eq_false_iff_not]; exact fun c => hk (k9.mp c)
       rw [hz2] at pd
@@ -192,7 +213,7 @@ theorem dispatch : ∃ tr u n, Piece e m a e.cpu u tr n ∧
       set ud := {uc with rip := pcAt e.link (60 + 6)} with hud
       have pe_ : PathOk e m a [(66, i66), (69, i69)] ud := by
         ev_path [hud, hbc.live, hbc.rsp, h.depth_sub 136 (by decide), SP, h.text_of hbc.mem]
-      obtain ⟨tre, qe⟩ := path_piece _ _ (by decide +kernel) pe_
+      obtain ⟨tre, qe, seqe⟩ := path_piece_instrs _ _ (by decide +kernel) pe_
       set ue := runPath [(66, i66), (69, i69)] ud with hue
       have hbe : Base e m a ue := by
         refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
@@ -201,8 +222,21 @@ theorem dispatch : ∃ tr u n, Piece e m a e.cpu u tr n ∧
           ue.regs.get .r15 = nv (sl m a).p := by
         refine ⟨?_, ?_, ?_⟩ <;> ev_path [hue, hud, hbc.live, fc.2.2]
       have pf := h.jmp_base hbe 73 0x5a 2 i73_l 165 (by decide) (by rw [ev_offset]; decide) fe.1
-      exact ⟨_, _, _, ((((p0.append pj).append qc).append pd).append qe).append pf,
+      refine ⟨_, _, _, ((((p0.append pj).append qc).append pd).append qe).append pf, ?_,
         Or.inr (Or.inl ⟨hf, hk, rfl, ⟨hbe.rip _, rfl, fe.2.1, fe.2.2, mo _ (by ev_path [hue, hud, huc, hub, hb0.live])⟩⟩)⟩
+      simp only [List.map_append, seq0, seqc, seqe, dispatchTail, if_neg hf, if_neg hk]
+      simp [List.append_assoc, i54, i60, i73]
+
+theorem dispatch : ∃ tr u n, Piece e m a e.cpu u tr n ∧
+    ((sl m a).form ≠ 0 ∧ (nd m a).kind = kindContainer ∧ n = 21 ∧ AtFields e m a u (sl m a).p ∨
+     (sl m a).form ≠ 0 ∧ (nd m a).kind ≠ kindContainer ∧ n = 24 ∧ AtPart e m a u ((sl m a).p + 8) (sl m a).p ∨
+     (sl m a).form = 0 ∧ (nd m a).sszSize = 0 ∧ n = 22 ∧ AtPart e m a u (sl m a).p (sl m a).b ∨
+     (sl m a).form = 0 ∧ (nd m a).sszSize ≠ 0 ∧ (nd m a).kind = kindContainer ∧ n = 24 ∧ AtFields e m a u (sl m a).p ∨
+     (sl m a).form = 0 ∧ (nd m a).sszSize ≠ 0 ∧ (nd m a).kind = kindVector ∧ n = 26 ∧ AtVec e m a u (sl m a).p ∨
+     (sl m a).form = 0 ∧ (nd m a).sszSize ≠ 0 ∧ (nd m a).kind ≠ kindContainer ∧ (nd m a).kind ≠ kindVector ∧ n = 26 ∧
+       AtLeaf e m a u (sl m a).p (nd m a).sszSize) := by
+  obtain ⟨tr, u, n, piece, _, exit⟩ := h.dispatch_instrs
+  exact ⟨tr, u, n, piece, exit⟩
 
 end Setup
 

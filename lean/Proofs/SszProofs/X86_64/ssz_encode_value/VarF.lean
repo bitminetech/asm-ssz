@@ -56,7 +56,8 @@ theorem var_mid {ee c A k : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotR
     rfl
   have hbb : Base e m a ub := ⟨fb.2.2.2.2.2, fb.2.2.2.2.1, by rw [fb.2.2.2.1]; exact hb1.rsp,
     by rw [fb.2.2.2.1]; exact hb1.rbx, by rw [fb.2.2.2.1]; exact hb1.r12, by rw [fb.2.2.2.1]; exact hb1.r13,
-    by rw [fb.2.2.1]; exact hb1.mem, by rw [fb.2.2.1]; exact hb1.kind, by rw [fb.2.2.1]; exact hb1.saved⟩
+    by rw [fb.2.2.1]; exact hb1.mem, by rw [fb.2.2.1]; exact hb1.kind,
+      by rw [fb.2.2.1]; exact hb1.saved⟩
   have pj := h.jcc_base hbb 873 .e 0x3 2 l_873 878 (by decide) (by rw [ev_offset]; decide) fb.1
   have rg : ∀ g, g ≠ .rax → g ≠ .rcx → g ≠ .rdx → g ≠ .rsi → ub.regs.get g = u.regs.get g := fun g hg h2 h3 h4 => by
     rw [fb.2.2.2.1, rg2 g h2 h3 h4, regs1, Regs.get_set_ne _ _ _ _ (Ne.symm hg)]
@@ -88,7 +89,7 @@ theorem var_mid {ee c A k : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotR
       rw [Nat.add_assoc]; exact h.out_writable hw _ (by omega)
     have pC : PathOk e m a pV3 uc := by
       simp only [pV3]
-      ev_path [huc, hbb.live, rcxv, rdxv, rax, hk4, Scale.toVal, h.text_of hbb.mem]
+      ev_path [huc, hbb.live, hbb.rsp, SP, dsp, rcxv, rdxv, rax, hk4, Scale.toVal, h.text_of hbb.mem]
       exact h.safe_write _ 4 (by omega) wr
     obtain ⟨trC, qC⟩ := path_piece _ uc l_pV3 pC
     set ud := runPath pV3 uc with hud
@@ -114,7 +115,8 @@ theorem var_mid {ee c A k : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotR
       by rw [rd _ (by decide) (by decide) (by decide) (by decide)]; exact hb.rbx,
       by rw [rd _ (by decide) (by decide) (by decide) (by decide)]; exact hb.r12,
       by rw [rd _ (by decide) (by decide) (by decide) (by decide)]; exact hb.r13,
-      by rw [fd.2.1]; exact ok', by rw [lo 32 (by decide)]; exact hb.kind, by rw [lo 72 (by decide)]; exact hb.saved⟩, fd.1,
+      by rw [fd.2.1]; exact ok', by rw [lo 32 (by decide)]; exact hb.kind,
+      by rw [lo 72 (by decide)]; exact hb.saved⟩, fd.1,
       by rw [rd _ (by decide) (by decide) (by decide) (by decide)]; exact L.rbp,
       by rw [lo 40 (by decide)]; exact L.cnt, by rw [lo 48 (by decide)]; exact L.ptr,
       by rw [lo 56 (by decide)]; exact L.idx, by rw [lo 64 (by decide)]; exact L.start, ?_, hk⟩, hlt⟩, ?_⟩

@@ -56,7 +56,10 @@ structure Good (C : Call) : Prop where
   hb : C.B ≤ bound
   /-- The tight bound: the call's stack use is at most `B`, the contract's `192 × rank`. -/
   hBt : C.B ≤ frameBytes * rank C.m C.a
-  ih : DecBelow (rank C.m C.a)
+  ihExact : DecBelowExact (rank C.m C.a)
+
+theorem Good.ih {C : Call} (g : Good C) : DecBelow (rank C.m C.a) :=
+  fun B m a hr he hb hu => (g.ihExact B m a hr he hb hu).1
 
 /-- The footprint check of one access. -/
 abbrev Q (C : Call) : Access → Prop := Footprint.Ok C.B C.e (readable C.m C.a) (writable C.m C.a)
@@ -134,6 +137,9 @@ structure Cur (C : Call) (st : DState) (mem : Memory) : Prop where
   holds : writes C.m C.a = true → Ssz.Proofs.Reference.DecodeWalk.HoldsStores (fun p => mem.read8 p) st.writes
   /-- In write mode every store of the walk lies below 2^64 (so no store wraps onto another). -/
   fit : writes C.m C.a = true → ∀ x, 2 ^ 64 ≤ x → Ssz.Proofs.Reference.DecodeWalk.lastStore st.writes x = none
+  /-- Outside the frame and cursor, the modeled stores account for every changed value byte. -/
+  keep : writes C.m C.a = true → ∀ p, ¬Machine.stack C.B C.e p → ¬Within C.a.cursor 16 p →
+    Ssz.Proofs.Reference.DecodeWalk.lastStore st.writes p.toNat = none → mem.read8 p = C.m p
 
 /-- The registers every state of the body keeps: `sp`, s0, s11 (never written), s1 ctx,
 s3 cursor. -/

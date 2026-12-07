@@ -113,7 +113,7 @@ theorem sete_step (len : Nat) :
         (s.regs.get .rax &&& ~~~Size.b.mask ||| (if s.flags.zf = true then 1#64 else 0#64) &&& Size.b.mask),
       rip := s.rip + BitVec.ofNat 64 len} := by
   simp [X86.step, Cpu.stopped, live, Cpu.writeOperand, Cpu.setReg, Value.writeView,
-    Cpu.setRip, Op.lockIllegal, Value.trunc, Cc.eval]
+    Cpu.setRip, Op.lockIllegal, Value.trunc, Cc.eval] <;> rfl
 
 theorem movzbl_step (len : Nat) :
     X86.step ⟨.movx .zero .d .b .rax (.reg .rax), len⟩ s = {s with

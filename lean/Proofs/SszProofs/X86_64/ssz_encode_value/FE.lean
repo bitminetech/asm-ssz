@@ -105,7 +105,8 @@ theorem field_slot {v k S : Nat} (hS : SlotSite S) (hbd : encBody (D m a) m (nod
       (nv (u64At m ((D m a).fieldAddr ((nd m a).element + k) + 8) + v))
     rw [Nat.add_zero] at this; rw [this]
   refine ⟨_, _, qA, ⟨⟨fms, fdf, frsp, frbx, fr12, fr13, by rw [fmem]; exact m3,
-      by rw [loc 32 (by decide) (by decide)]; exact hb.kind, by rw [loc 72 (by decide) (by decide)]; exact hb.saved⟩, frip, frsi, frdi, frdx, frcx, ?_, ?_, ?_, ?_⟩,
+      by rw [loc 32 (by decide) (by decide)]; exact hb.kind,
+      by rw [loc 72 (by decide) (by decide)]; exact hb.saved⟩, frip, frsi, frdi, frdx, frcx, ?_, ?_, ?_, ?_⟩,
     fsaved, loc⟩
   · show u64At ua.mem.read (R e - 136) = v + (FS m a)[k].memOffset
     rw [fmem, hM3, ssz_child_level.u64_store_other _ _ _ (by omega) (by omega) (by omega) _,

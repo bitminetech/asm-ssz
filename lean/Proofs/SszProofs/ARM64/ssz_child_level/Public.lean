@@ -317,8 +317,8 @@ theorem public_trace : spec.PublicTrace machine := by
     unfold trC
     rw [preTr_same (base := e₁.base) he₁ he₂ adm₁ adm₂ pub same',
       callee_same (base := e₁.base) he₁ he₂ adm₁ adm₂ pub same' at₁ at₂, V.S, hb]
-  rw [project_reads, project_reads, project_writes, project_writes, project_calls, project_calls,
-    project_steps, project_steps, ht, dataBytes_congr pub false, dataBytes_congr pub true, calls_congr pub]
-  exact ⟨rfl, rfl, rfl, rfl⟩
+  exact ⟨(dataBytes_congr pub false _).trans (congrArg (dataBytes e₂ false) ht),
+    (dataBytes_congr pub true _).trans (congrArg (dataBytes e₂ true) ht),
+    (calls_congr pub _).trans (congrArg (calls e₂) ht), congrArg List.length ht⟩
 
 end Ssz.ARM64.ssz_child_level

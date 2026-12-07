@@ -145,13 +145,13 @@ theorem observe_instr : ∀ (blk : List Instr) (s : Cpu), (observe s blk).map Pr
   | [], _ => rfl
   | i :: rest, s => by simp [observe, observe_instr rest]
 
-/-- A listed straight block with no call and no return is a piece. -/
-theorem block_piece (j : Nat) (blk : List Instr) (ok : listed ev j blk = true)
+/-- A listed straight block gives a piece with the listed instruction sequence. -/
+theorem block_piece_instrs (j : Nat) (blk : List Instr) (ok : listed ev j blk = true)
     (s : Cpu) (pc : s.rip = pcAt e.link j) (straight : Straight e.link blk s)
     (plain : ∀ i ∈ blk, Crypto.X86_64.isReturn i = false ∧ isCall i = false)
     (safe : SafeAcc e m a (accessList (observe s blk)))
     (dep : ∀ x ∈ observe s blk, (e.cpu.regs.get .rsp + 8 - x.1.regs.get .rsp).toNat ≤ e.bound) :
-    ∃ tr, Piece e m a s (runBlock blk s) tr blk.length := by
+    ∃ tr, Piece e m a s (runBlock blk s) tr blk.length ∧ tr.map Prod.snd = blk := by
   obtain ⟨tr, run, eq⟩ := run_block_instrs e.link ev member blk j s
     (blockOk_of_straight e.link ev located small blk j s ok pc straight)
   have pl : ∀ x ∈ tr, Crypto.X86_64.isReturn x.2 = false ∧ isCall x.2 = false := by
@@ -163,8 +163,18 @@ theorem block_piece (j : Nat) (blk : List Instr) (ok : listed ev j blk = true)
     apply (plain x.2 _).2
     rw [← observe_instr blk s]
     exact List.mem_map_of_mem hx
-  refine ⟨tr, run, by rw [← List.length_map (f := Prod.snd), eq], fun d rest => closes_plain d tr rest pl,
-    by rw [eq]; exact dep, by rw [eq]; exact safe_of_acc safe, by rw [cn]; simp⟩
+  refine ⟨tr, ⟨run, by rw [← List.length_map (f := Prod.snd), eq], fun d rest => closes_plain d tr rest pl,
+    by rw [eq]; exact dep, by rw [eq]; exact safe_of_acc safe, by rw [cn]; simp⟩, eq⟩
+
+/-- A listed straight block with no call and no return is a piece. -/
+theorem block_piece (j : Nat) (blk : List Instr) (ok : listed ev j blk = true)
+    (s : Cpu) (pc : s.rip = pcAt e.link j) (straight : Straight e.link blk s)
+    (plain : ∀ i ∈ blk, Crypto.X86_64.isReturn i = false ∧ isCall i = false)
+    (safe : SafeAcc e m a (accessList (observe s blk)))
+    (dep : ∀ x ∈ observe s blk, (e.cpu.regs.get .rsp + 8 - x.1.regs.get .rsp).toNat ≤ e.bound) :
+    ∃ tr, Piece e m a s (runBlock blk s) tr blk.length := by
+  obtain ⟨tr, piece, _⟩ := block_piece_instrs j blk ok s pc straight plain safe dep
+  exact ⟨tr, piece⟩
 
 /-! ## Paths -/
 
@@ -185,18 +195,23 @@ def runPath : List (Nat × Instr) → Cpu → Cpu
 /-- Every pair of the path is listed. -/
 def pathListed (p : List (Nat × Instr)) : Bool := p.all fun x => listed ev x.1 [x.2]
 
-theorem path_piece (p : List (Nat × Instr)) : ∀ (s : Cpu), pathListed p = true → PathOk e m a p s →
-    ∃ tr, Piece e m a s (runPath p s) tr p.length := by
+theorem path_piece_instrs (p : List (Nat × Instr)) : ∀ (s : Cpu), pathListed p = true → PathOk e m a p s →
+    ∃ tr, Piece e m a s (runPath p s) tr p.length ∧ tr.map Prod.snd = p.map Prod.snd := by
   induction p with
-  | nil => intro s _ _; exact ⟨[], Piece.nil s⟩
+  | nil => intro s _ _; exact ⟨[], Piece.nil s, rfl⟩
   | cons x rest ih =>
     obtain ⟨j, i⟩ := x
     intro s ok hp
     obtain ⟨live, text, pc, safe, dep, r, c, rest_ok⟩ := hp
     simp only [pathListed, List.all_cons, Bool.and_eq_true] at ok
     have p1 := one_piece j i ok.1 s pc live text r c safe dep
-    obtain ⟨tr, p2⟩ := ih (X86.step i s) ok.2 rest_ok
-    exact ⟨_, (p1.append p2).congr rfl (by simp only [List.length_cons]; omega)⟩
+    obtain ⟨tr, p2, trace⟩ := ih (X86.step i s) ok.2 rest_ok
+    exact ⟨_, (p1.append p2).congr rfl (by simp only [List.length_cons]; omega), by simp [trace]⟩
+
+theorem path_piece (p : List (Nat × Instr)) (s : Cpu) (ok : pathListed p = true) (path : PathOk e m a p s) :
+    ∃ tr, Piece e m a s (runPath p s) tr p.length := by
+  obtain ⟨tr, piece, _⟩ := path_piece_instrs p s ok path
+  exact ⟨tr, piece⟩
 
 theorem runPath_append : ∀ (p q : List (Nat × Instr)) (s : Cpu), runPath (p ++ q) s = runPath q (runPath p s)
   | [], _, _ => rfl

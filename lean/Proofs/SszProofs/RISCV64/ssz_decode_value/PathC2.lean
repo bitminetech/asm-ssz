@@ -95,7 +95,6 @@ theorem Good.c20Iter (hHR : HoldsOfResult) (hEP : CallErrPos) (hKW : KidWrite) (
     (hJ : LoopC C (k + 1)) : LoopC C k := by
   intro st hpre si
   have hs := span_ge
-  obtain ⟨tp, nx⟩ := hVF C g h20 hsc k st hk hpre
   have hcall : KidF C (nd C).element (tC C k) (en C).sszSize st :=
     DecCall.vec cf.pl cf.ss cf.kc cf.kv hsc k hk st hpre
   have hps : st.pos < 2 ^ 64 := by
@@ -154,10 +153,11 @@ theorem Good.c20Iter (hHR : HoldsOfResult) (hEP : CallErrPos) (hKW : KidWrite) (
       · exact L (8, ofN (sl C).b) (by simp)
       · exact L (16, 0x0) (by simp)
       · exact L (24, ofN (en C).sszSize) (by simp))
-  have S := Rc.trans (g.selfCall hHR at_116 (by omega) (by decide) (by decide) hcall
-    (fun hw => hKW C g hw _ _ _ _ hcall (sIn_of_walk si))
-    ⟨(show (tC C k).p < 2 ^ 64 from tp), cf.b64, (show formPlace < 2 ^ 64 by unfold formPlace; omega), cf.esz64⟩
-    ⟨hps, nx⟩ (fun _ _ _ h => h) rfl rfl rfl rfl rfl)
+  have S := Rc.trans (g.selfCallAny hHR at_116 (by omega) (by decide) (by decide) hcall
+    (fun hw => hKW C g hw _ _ _ _ hcall si)
+    ⟨cf.b64, (show formPlace < 2 ^ 64 by unfold formPlace; omega), cf.esz64⟩
+    hps (fun hc => hVF C g h20 hsc k st hk hpre (hc.resolve_right (g.elemFixed cf))) (fun _ _ _ h => h)
+    rfl rfl rfl rfl rfl)
   have hbk : iterC C ≤ ((nd C).length - k) * iterC C := Nat.le_mul_of_pos_left _ (by omega)
   rcases hres : childOf C (nd C).element (tC C k) (en C).sszSize st with x | st2
   · -- the child refuses

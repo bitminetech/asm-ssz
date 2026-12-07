@@ -120,7 +120,7 @@ structure Facts (e : Env) (m : Bytes) (a : Args) : Prop where
   oF : a.serialized + outSize m a < 2 ^ 64
 
 theorem facts {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m a) : Facts e m a := by
-  obtain ⟨⟨hv, -⟩, -, ⟨sA, s8, sF⟩, zA, o8, oF, -⟩ := ent
+  obtain ⟨⟨hv, -⟩, ⟨sA, s8, sF⟩, zA, o8, oF, -⟩ := ent
   have r := adm.argRegs
   unfold Fits at *
   exact ⟨by have := adm.stackRAM; omega, adm.spAligned, r 0 (by simp [args]), r 1 (by simp [args]),

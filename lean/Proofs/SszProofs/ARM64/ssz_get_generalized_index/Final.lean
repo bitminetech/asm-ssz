@@ -163,4 +163,3 @@ theorem done_walk (h : St C 3304 r p s) (L : Linked C.base C.sha C.mem) (hr : r 
     rw [x0, imm16_ext 23 (by decide)]
 
 end Ssz.ARM64.ssz_get_generalized_index
-

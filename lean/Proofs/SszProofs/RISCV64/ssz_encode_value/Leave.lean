@@ -13,6 +13,8 @@ open Ssz.RISCV64.SailRun (Placed imageSpan)
 open Ssz.RISCV64.Seg (Seg Done)
 open Ssz.RISCV64.FrameMacros (slot savedReg leaveAcc)
 open Ssz.RISCV64.ssz_encode_value.Listed
+open Ssz.RISCV64.ssz_child_level (regsOf)
+open Ssz.RISCV64.ssz_encode_value.G (V Mp upd)
 
 local notation "ofN" => BitVec.ofNat 64
 
@@ -76,41 +78,54 @@ theorem saved_regs {e : Env} {t : CPU} {M : Memory}
   · rw [show (26 : Reg) = savedReg 10 from rfl, hk 10 (by omega), hM 10 (by omega)]
   · exact h27
 
-/-- `li a0, 0` and LEAVE 48 from label 90 to the return. -/
-theorem finish {C : Call} {e : Env} {m' : Bytes} (g : Good C e m') {W : ByteArray} {H : Nat → Prop}
+/-- LEAVE 48 from label 299 to the return, with `a0 = v`. -/
+theorem finish {C : Call} {e : Env} {m' : Bytes} (g : Good C e m') {W : ByteArray} {H : Nat → Prop} {v : Nat}
     (pl : Placed C.base e.cpu.mem) {s : CPU}
-    (st : E.St C.base e.cpu.mem 0xf80 (viewEnd C e m') (Inv C e m' W H) s) :
-    ∃ t, Done C.base s t (.fetch (C.base + ofN 0xf80) 2 :: leaveAcc C.base 0xf8c C.sp) 14 [] ∧
-      t.reg 10 = 0 ∧ Ends e t ∧ t.mem = s.mem := by
+    (st : E.St C.base e.cpu.mem exitN (viewF C v e m') (Inv C e m' W H) s) :
+    ∃ t, Done C.base s t (leaveAcc C.base 0xf8c C.sp) 13 [] ∧
+      t.reg 10 = ofN v ∧ Ends e t ∧ t.mem = s.mem := by
   have big := g.big
   have hB := g.hB
   have sp := span_ge
-  obtain ⟨u, gu, pu, ru, mu⟩ := Ssz.RISCV64.Ops.addi 0 pl st.auth st.pc (by omega) (by decide) at_330
-  have u2 : u.reg 2 = C.sp + -(ofN 144) := by
-    rw [ru, if_neg (by decide), if_neg (by decide)]; exact st.known 2 _ rfl
+  have s2 : s.reg 2 = C.sp + -(ofN 144) := st.known 2 _ (by simp [viewF, regsOf]; rfl)
   have canR : ∀ j, 0 < j → j ≤ 96 → e.cpu.mem.canRead (C.sp - BitVec.ofNat 64 j) 1 = true := by
     intro j h0 hj
     refine (g.adm.stackPerm _ ?_).1
     unfold Machine.stack; rw [g.sp]; generalize C.sp = sp at *; bv_omega
-  obtain ⟨t, dT, tpc, t2, tk, tx, tm⟩ := Ssz.RISCV64.FrameMacros.leave (N := 0xf8c) (F := 144) C.sp pl gu.auth
-    (pu.trans (by congr 2)) (by omega) (by decide) (by decide) (by decide) (by omega) big.2 u2 listed_leave
+  obtain ⟨t, dT, tpc, t2, tk, tx, tm⟩ := Ssz.RISCV64.FrameMacros.leave (N := 0xf8c) (F := 144) C.sp pl st.auth
+    st.pc (by omega) (by decide) (by decide) (by decide) (by omega) big.2 s2 listed_leave
     at_352 at_354 canR
-  have D0 := gu.done dT
-  have hM : ∀ k, k < 11 → u.mem.read64 (slot (e.cpu.reg 2) k) = e.cpu.reg (savedReg k) := by
-    intro k hk; rw [mu, g.sp]; exact st.mem.fr k hk
-  refine ⟨t, D0.cast rfl rfl rfl, ?_, ⟨?_, by rw [t2, g.sp], ?_⟩, by rw [tm, mu]⟩
+  have hM : ∀ k, k < 11 → s.mem.read64 (slot (e.cpu.reg 2) k) = e.cpu.reg (savedReg k) := by
+    intro k hk; rw [g.sp]; exact st.mem.fr k hk
+  refine ⟨t, ?_, ?_, ⟨?_, by rw [t2, g.sp], ?_⟩, by rw [tm]⟩
+  · exact dT
   · rw [tx 10 (by decide) (fun k hk => by
       have : ∀ k < 11, (10 : Reg) ≠ savedReg k := by decide
-      exact this k hk), ru]; simp [CPU.reg]
+      exact this k hk)]
+    exact st.known 10 _ (by simp [viewF, regsOf]; rfl)
   · rw [tpc, ← g.sp, hM 0 (by omega)]; exact aligned_ret _ g.adm.raEven
   · refine saved_regs (fun k hk => by rw [tk k hk, g.sp]) hM ?_ ?_
     · rw [tx 8 (by decide) (fun k hk => by
         have : ∀ k < 11, (8 : Reg) ≠ savedReg k := by decide
-        exact this k hk), ru, if_neg (by decide), if_neg (by decide)]
-      exact st.known 8 _ rfl
+        exact this k hk)]
+      exact st.known 8 _ (by simp [viewF, regsOf]; rfl)
     · rw [tx 27 (by decide) (fun k hk => by
         have : ∀ k < 11, (27 : Reg) ≠ savedReg k := by decide
-        exact this k hk), ru, if_neg (by decide), if_neg (by decide)]
-      exact st.known 27 _ rfl
+        exact this k hk)]
+      exact st.known 27 _ (by simp [viewF, regsOf]; rfl)
+
+/-- Label 90: `li a0, 0` and the jump to `LEAVE`. -/
+theorem okExit {C : Call} {M : Mp} : RunG C 0xf80 (viewEnd C) M exitN (viewF C 0) M 2 := by
+  have sp := span_ge
+  have S := (G.li at_330 (by omega) (by decide) (by decide) (C := C) (R := viewEnd C) (M := M) (dst := 10) (imm := 0)).trans
+    (G.jump at_332 (by omega) (by decide) (T := exitN) (by decide))
+  refine (RunG.mono S (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) (fun e m' _ x v hx => ?_)
+    (fun _ _ _ _ h => h)).le (by omega)
+  by_cases x10 : x = 10
+  · subst x10; simp [viewF, regsOf, List.lookup] at hx; simp [upd, ← hx]
+  · simp only [upd, Function.update_of_ne x10]
+    obtain ⟨p, hp, rfl, rfl⟩ := regsOf_cases hx
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl | rfl | rfl | rfl <;> first | exact absurd rfl x10 | rfl | (simp (config := {decide := true}) [viewEnd, coreL, regsOf, List.lookup] <;> first | rfl | decide)
 
 end Ssz.RISCV64.ssz_encode_value

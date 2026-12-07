@@ -1,26 +1,14 @@
 {
-  "standard": "https://github.com/bitminetech/asm-standard/blob/main/ARCHITECTURE.md",
+  "standard": "https://github.com/bitminetech/asm-standard/blob/0db3e07f58a9ba89c5b6a46925b179de265ee7e8/ARCHITECTURE.md",
   "reference": {
     "repository": "https://github.com/ethereum/EthLib",
     "commit": "784bccaf1632af158cbe8fd7c056137cfd6c47b8",
     "upstream_toolchain": "leanprover/lean4:v4.36.0",
-    "lean": "leanprover/lean4:v4.29.1",
+    "lean": "leanprover/lean4:v4.36.0",
     "license": "CC0-1.0",
     "path": "lean/Imports/ethlib",
     "lean_lib": "ImportedEthLibSsz",
-    "base_closure": "asm-crypto c277755ea9445bffc28aa2494736050e716c651a, lean_lib ImportedEthLib: EthLib.Base.ByteOrder, EthLib.Base.Bytes, EthLib.Cryptography.Hash.Sha256",
-    "compatibility": "In EthLib/Serialization/Ssz/Merkle/Merkleize.lean, ite_eq_right is spelled if_neg on Lean 4.29.1, in the two proofs le_two_pow_depthFor and depthFor_le_of_le_two_pow. No other file is changed.",
-    "edits": [
-      {
-        "file": "EthLib/Serialization/Ssz/Merkle/Merkleize.lean",
-        "upstream_sha256": "b4a6c68782a8cabe4a2e7953a05ee745917ff60d21c65c8b0e5910c8abb0cc70",
-        "lines": [
-          77,
-          94
-        ],
-        "change": "rw [depthFor, ite_eq_right large ...] becomes rw [depthFor, if_neg large ...]"
-      }
-    ],
+    "base_closure": "asm-crypto pinned in lake-manifest.json, lean_lib ImportedEthLib",
     "files_sha256": {
       "EthLib/Base/List.lean": "f204d24ac18e0bf19513171c652fdf080d5ef90dadaa71043e626348076e1878",
       "EthLib/Cryptography/Merkle/Multiproof.lean": "e126a49c26195441a0ebb267d758c7ed124dd1ed71605688ec72ed1e5cf27264",
@@ -33,7 +21,7 @@
       "EthLib/Serialization/Ssz/Error.lean": "197ae3abc01720022527dd39eb22394140238a5425570bda3186732767039c61",
       "EthLib/Serialization/Ssz/Merkle/Chunk.lean": "46062cc108f7be7c95f563180f7650a5474af83dbeaeb29a29ee6b4ad66a8aeb",
       "EthLib/Serialization/Ssz/Merkle/Gindex.lean": "c2f1c60451641d1d46bb173a76633a339c79ed3b41141b8699f95f4387032545",
-      "EthLib/Serialization/Ssz/Merkle/Merkleize.lean": "fc98616f7eb4496e05a8aa5677f025e115859b96406f6c761c2bda19b52ad753",
+      "EthLib/Serialization/Ssz/Merkle/Merkleize.lean": "b4a6c68782a8cabe4a2e7953a05ee745917ff60d21c65c8b0e5910c8abb0cc70",
       "EthLib/Serialization/Ssz/Merkle/Tree.lean": "e961d8e69df48b23e509a4c3825904d9a763665d1ef5bf048d241f274e0079a6",
       "EthLib/Serialization/Ssz/Merkle/Verify.lean": "a2c7d5767b5f72b5303a2011dbcf656748c5840653b2485039b9da91cf81d0fd",
       "EthLib/Serialization/Ssz/Packing.lean": "0dfac4f60a878cd3308181e7f230c88e8586218057fe23629f30ffcfc27ef32c",
@@ -51,6 +39,12 @@
       "build_proof": "EthLib.Serialization.Ssz.buildProof",
       "verify_merkle_proof": "EthLib.Serialization.Ssz.verifyMerkleProof",
       "node_hash": "EthLib.Serialization.Ssz.combine"
+    },
+    "base_closure_sha256": {
+      "EthLib/Base/ByteOrder.lean": "911e52f5193eed274fc1e798fc5961e4e897fd4222a77967d32f392375dcfd87",
+      "EthLib/Base/Bytes.lean": "2dfdb04016ba5e7516e3740e99ff9f2238c572e3df3896c851376bf35481984b",
+      "EthLib/Cryptography/Hash/Padding.lean": "9ccddf5a1cd7e838d98a8f7ca65e696bada530c617704fc8bb976e706ccb2e03",
+      "EthLib/Cryptography/Hash/Sha256.lean": "2dcdb0680c35533f8c463432d50a6812f2cd010ed57d689561d39b281103c131"
     }
   },
   "reference_layer": {
@@ -101,7 +95,7 @@
   },
   "equal": {
     "about": "The registration of every `equal` claim (ARCHITECTURE.md section 8, Registration). tests/runner/check_proofs.sh reads it; tests/runner/generate_proof_files.py writes the expected statement checks in tests/runner/lean/Registered/ and the Proofs bullets from it. A function and ISA without an entry has no claim.",
-    "statement_review": "The user reviewed the expected statements, the contracts in lean/Reference/SszReference/Contract/ and the machines they name. CI does not check them against an external pin.",
+    "statement_review": "CI checks the registered statements and their semantic dependencies from the independently reviewed SSZ_EXPECTED_COMMIT checkout and binds the checks to the candidate artifacts.",
     "allowed_axioms": [
       "propext",
       "Classical.choice",
@@ -266,7 +260,7 @@
           },
           {
             "assumption": "crypto_sha256 guarantees",
-            "established_by": "checked theorem Crypto.ARM64.sha256.equal (asm-crypto c277755)"
+            "established_by": "checked theorem Crypto.ARM64.sha256.equal (asm-crypto 160e395)"
           },
           {
             "assumption": "Admissible `linked`: both images loaded read-execute at base and sha; every relocated BL reaches crypto_sha256",
@@ -421,30 +415,233 @@
     "functions": {
       "ssz_encode_value": {
         "contract": "Ssz.Contract.EncodeValue",
+        "x86_64": {
+          "theorem": "Ssz.X86_64.ssz_encode_value.equal",
+          "step_bound": "Ssz.X86_64.ssz_encode_value.stepB",
+          "machine": "Ssz.X86_64.ssz_encode_value.machine",
+          "public_trace": "Ssz.X86_64.ssz_encode_value.publicTrace",
+          "modules": [
+            "SszProofs.X86_64.ssz_encode_value.Body",
+            "SszProofs.X86_64.ssz_encode_value.PubFinal",
+            "SszProofs.X86_64.ssz_encode_value.Witness"
+          ],
+          "non_vacuity": "Ssz.X86_64.ssz_encode_value.Witness.nonvacuous"
+        },
+        "arm64": {
+          "theorem": "Ssz.ARM64.ssz_encode_value.equal",
+          "step_bound": "Ssz.ARM64.ssz_encode_value.stepBound",
+          "machine": "Ssz.ARM64.ssz_encode_value.machine",
+          "public_trace": "Ssz.ARM64.ssz_encode_value.publicTrace",
+          "modules": [
+            "SszProofs.ARM64.ssz_encode_value.BodyRefusal",
+            "SszProofs.ARM64.ssz_encode_value.PubFinal",
+            "SszProofs.ARM64.ssz_encode_value.Witness"
+          ],
+          "non_vacuity": "Ssz.ARM64.ssz_encode_value.Witness.nonvacuous"
+        },
         "riscv64": {
           "theorem": "Ssz.RISCV64.ssz_encode_value.equal",
           "step_bound": "Ssz.RISCV64.ssz_encode_value.stepBound",
           "machine": "Ssz.RISCV64.ssz_encode_value.machine",
           "public_trace": "Ssz.RISCV64.ssz_encode_value.public_trace",
           "modules": [
-            "SszProofs.RISCV64.ssz_encode_value.Main"
-          ]
+            "SszProofs.RISCV64.ssz_encode_value.Main",
+            "SszProofs.RISCV64.ssz_encode_value.Witness"
+          ],
+          "non_vacuity": "Ssz.RISCV64.ssz_encode_value.Witness.nonvacuous"
         }
       },
       "ssz_serialize": {
-        "contract": "Ssz.Contract.Serialize"
+        "contract": "Ssz.Contract.Serialize",
+        "x86_64": {
+          "theorem": "Ssz.X86_64.ssz_serialize.equal",
+          "step_bound": "Ssz.X86_64.ssz_serialize.stepBound",
+          "machine": "Ssz.X86_64.ssz_serialize.machine",
+          "public_trace": "Ssz.X86_64.ssz_serialize.publicTrace",
+          "modules": [
+            "SszProofs.X86_64.ssz_serialize.Final2",
+            "SszProofs.X86_64.ssz_serialize.Public",
+            "SszProofs.X86_64.ssz_serialize.Witness"
+          ],
+          "non_vacuity": "Ssz.X86_64.ssz_serialize.Witness.nonvacuous"
+        },
+        "arm64": {
+          "theorem": "Ssz.ARM64.ssz_serialize.equal",
+          "step_bound": "Ssz.ARM64.ssz_serialize.stepBound",
+          "machine": "Ssz.ARM64.ssz_serialize.machine",
+          "public_trace": "Ssz.ARM64.ssz_serialize.publicTrace",
+          "modules": [
+            "SszProofs.ARM64.ssz_serialize.Closing",
+            "SszProofs.ARM64.ssz_serialize.Witness"
+          ],
+          "non_vacuity": "Ssz.ARM64.ssz_serialize.Witness.nonvacuous"
+        },
+        "riscv64": {
+          "theorem": "Ssz.RISCV64.ssz_serialize.equal",
+          "step_bound": "Ssz.RISCV64.ssz_serialize.stepBound",
+          "machine": "Ssz.RISCV64.ssz_serialize.machine",
+          "public_trace": "Ssz.RISCV64.ssz_serialize.public_trace",
+          "modules": [
+            "SszProofs.RISCV64.ssz_serialize.Equal",
+            "SszProofs.RISCV64.ssz_serialize.PubTrace",
+            "SszProofs.RISCV64.ssz_serialize.Witness"
+          ],
+          "non_vacuity": "Ssz.RISCV64.ssz_serialize.Witness.nonvacuous"
+        }
       },
       "ssz_serialize_size": {
-        "contract": "Ssz.Contract.SerializeSize"
+        "contract": "Ssz.Contract.SerializeSize",
+        "x86_64": {
+          "theorem": "Ssz.X86_64.ssz_serialize_size.equal",
+          "step_bound": "Ssz.X86_64.ssz_serialize_size.stepBound",
+          "machine": "Ssz.X86_64.ssz_serialize_size.machine",
+          "public_trace": "Ssz.X86_64.ssz_serialize_size.publicTrace",
+          "modules": [
+            "SszProofs.X86_64.ssz_serialize_size.Final2",
+            "SszProofs.X86_64.ssz_serialize_size.Public",
+            "SszProofs.X86_64.ssz_serialize_size.Witness"
+          ],
+          "non_vacuity": "Ssz.X86_64.ssz_serialize_size.Witness.nonvacuous"
+        },
+        "arm64": {
+          "theorem": "Ssz.ARM64.ssz_serialize_size.equal",
+          "step_bound": "Ssz.ARM64.ssz_serialize_size.stepBound",
+          "machine": "Ssz.ARM64.ssz_serialize_size.machine",
+          "public_trace": "Ssz.ARM64.ssz_serialize_size.publicTrace",
+          "modules": [
+            "SszProofs.ARM64.ssz_serialize_size.Closing",
+            "SszProofs.ARM64.ssz_serialize_size.Witness"
+          ],
+          "non_vacuity": "Ssz.ARM64.ssz_serialize_size.Witness.nonvacuous"
+        },
+        "riscv64": {
+          "theorem": "Ssz.RISCV64.ssz_serialize_size.equal",
+          "step_bound": "Ssz.RISCV64.ssz_serialize_size.stepBound",
+          "machine": "Ssz.RISCV64.ssz_serialize_size.machine",
+          "public_trace": "Ssz.RISCV64.ssz_serialize_size.public_trace",
+          "modules": [
+            "SszProofs.RISCV64.ssz_serialize_size.Equal",
+            "SszProofs.RISCV64.ssz_serialize_size.PubTrace",
+            "SszProofs.RISCV64.ssz_serialize_size.Witness"
+          ],
+          "non_vacuity": "Ssz.RISCV64.ssz_serialize_size.Witness.nonvacuous"
+        }
       },
       "ssz_decode_value": {
-        "contract": "Ssz.Contract.DecodeValue"
+        "contract": "Ssz.Contract.DecodeValue",
+        "x86_64": {
+          "theorem": "Ssz.X86_64.ssz_decode_value.equal",
+          "step_bound": "Ssz.X86_64.ssz_decode_value.stepBound",
+          "machine": "Ssz.X86_64.ssz_decode_value.machine",
+          "public_trace": "Ssz.X86_64.ssz_decode_value.publicTrace",
+          "modules": [
+            "SszProofs.X86_64.ssz_decode_value.Main",
+            "SszProofs.X86_64.ssz_decode_value.Public",
+            "SszProofs.X86_64.ssz_decode_value.Witness"
+          ],
+          "non_vacuity": "Ssz.X86_64.ssz_decode_value.Witness.nonvacuous"
+        },
+        "arm64": {
+          "theorem": "Ssz.ARM64.ssz_decode_value.equal",
+          "step_bound": "Ssz.ARM64.ssz_decode_value.stB",
+          "machine": "Ssz.ARM64.ssz_decode_value.machine",
+          "public_trace": "Ssz.ARM64.ssz_decode_value.publicTrace",
+          "modules": [
+            "SszProofs.ARM64.ssz_decode_value.Equal",
+            "SszProofs.ARM64.ssz_decode_value.Pub",
+            "SszProofs.ARM64.ssz_decode_value.Witness"
+          ],
+          "non_vacuity": "Ssz.ARM64.ssz_decode_value.Witness.nonvacuous"
+        },
+        "riscv64": {
+          "theorem": "Ssz.RISCV64.ssz_decode_value.equal",
+          "step_bound": "Ssz.RISCV64.ssz_decode_value.stepBound",
+          "machine": "Ssz.RISCV64.ssz_decode_value.machine",
+          "public_trace": "Ssz.RISCV64.ssz_decode_value.publicTrace",
+          "modules": [
+            "SszProofs.RISCV64.ssz_decode_value.Main",
+            "SszProofs.RISCV64.ssz_decode_value.PubFinal",
+            "SszProofs.RISCV64.ssz_decode_value.Witness"
+          ],
+          "non_vacuity": "Ssz.RISCV64.ssz_decode_value.Witness.nonvacuous"
+        }
       },
       "ssz_deserialize": {
-        "contract": "Ssz.Contract.Deserialize"
+        "contract": "Ssz.Contract.Deserialize",
+        "x86_64": {
+          "theorem": "Ssz.X86_64.ssz_deserialize.equal",
+          "step_bound": "Ssz.X86_64.ssz_deserialize.stepBound",
+          "machine": "Ssz.X86_64.ssz_deserialize.machine",
+          "public_trace": "Ssz.X86_64.ssz_deserialize.publicTrace",
+          "modules": [
+            "SszProofs.X86_64.ssz_deserialize.Main",
+            "SszProofs.X86_64.ssz_deserialize.PublicClosing",
+            "SszProofs.X86_64.ssz_deserialize.Witness"
+          ],
+          "non_vacuity": "Ssz.X86_64.ssz_deserialize.Witness.nonvacuous"
+        },
+        "arm64": {
+          "theorem": "Ssz.ARM64.ssz_deserialize.equal",
+          "step_bound": "Ssz.ARM64.ssz_deserialize.stepBound",
+          "machine": "Ssz.ARM64.ssz_deserialize.machine",
+          "public_trace": "Ssz.ARM64.ssz_deserialize.publicTrace",
+          "modules": [
+            "SszProofs.ARM64.ssz_deserialize.Equal",
+            "SszProofs.ARM64.ssz_deserialize.PubComplete",
+            "SszProofs.ARM64.ssz_deserialize.Witness"
+          ],
+          "non_vacuity": "Ssz.ARM64.ssz_deserialize.Witness.nonvacuous"
+        },
+        "riscv64": {
+          "theorem": "Ssz.RISCV64.ssz_deserialize.equal",
+          "step_bound": "Ssz.RISCV64.ssz_deserialize.stepBound",
+          "machine": "Ssz.RISCV64.ssz_deserialize.machine",
+          "public_trace": "Ssz.RISCV64.ssz_deserialize.publicTrace",
+          "modules": [
+            "SszProofs.RISCV64.ssz_deserialize.Main",
+            "SszProofs.RISCV64.ssz_deserialize.PubFinal",
+            "SszProofs.RISCV64.ssz_deserialize.Witness"
+          ],
+          "non_vacuity": "Ssz.RISCV64.ssz_deserialize.Witness.nonvacuous"
+        }
       },
       "ssz_deserialize_size": {
-        "contract": "Ssz.Contract.DeserializeSize"
+        "contract": "Ssz.Contract.DeserializeSize",
+        "x86_64": {
+          "theorem": "Ssz.X86_64.ssz_deserialize_size.equal",
+          "step_bound": "Ssz.X86_64.DeSer.stepBound",
+          "machine": "Ssz.X86_64.DeSer.machine",
+          "public_trace": "Ssz.X86_64.ssz_deserialize_size.publicTrace",
+          "modules": [
+            "SszProofs.X86_64.ssz_deserialize_size.Closing",
+            "SszProofs.X86_64.ssz_deserialize_size.PublicClosing"
+          ],
+          "non_vacuity": "Ssz.X86_64.ssz_deserialize_size.Witness.nonvacuous"
+        },
+        "arm64": {
+          "theorem": "Ssz.ARM64.ssz_deserialize_size.equal",
+          "step_bound": "Ssz.ARM64.ssz_deserialize_size.stepBound",
+          "machine": "Ssz.ARM64.ssz_deserialize_size.machine",
+          "public_trace": "Ssz.ARM64.ssz_deserialize_size.publicTrace",
+          "modules": [
+            "SszProofs.ARM64.ssz_deserialize_size.Closing",
+            "SszProofs.ARM64.ssz_deserialize_size.Pub",
+            "SszProofs.ARM64.ssz_deserialize_size.Witness"
+          ],
+          "non_vacuity": "Ssz.ARM64.ssz_deserialize_size.Witness.nonvacuous"
+        },
+        "riscv64": {
+          "theorem": "Ssz.RISCV64.ssz_deserialize_size.equal",
+          "step_bound": "Ssz.RISCV64.ssz_deserialize_size.stepBound",
+          "machine": "Ssz.RISCV64.ssz_deserialize_size.machine",
+          "public_trace": "Ssz.RISCV64.ssz_deserialize_size.publicTrace",
+          "modules": [
+            "SszProofs.RISCV64.ssz_deserialize_size.Main",
+            "SszProofs.RISCV64.ssz_deserialize_size.PubFinal",
+            "SszProofs.RISCV64.ssz_deserialize_size.Witness"
+          ],
+          "non_vacuity": "Ssz.RISCV64.ssz_deserialize_size.Witness.nonvacuous"
+        }
       },
       "ssz_hash_pair": {
         "contract": "Ssz.Contract.HashPair",
@@ -462,7 +659,7 @@
         "arm64": {
           "theorem": "Ssz.ARM64.ssz_hash_pair.equal",
           "step_bound": "Ssz.ARM64.ssz_hash_pair.stepBound",
-          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.HashPair.spec 4704 (fun (a : Ssz.Contract.HashPair.Args) => [a.ctx, a.left, a.right, a.out])",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.HashPair.spec 0 (fun (a : Ssz.Contract.HashPair.Args) => [a.ctx, a.left, a.right, a.out])",
           "public_trace": "Ssz.ARM64.ssz_hash_pair.public_trace",
           "modules": [
             "SszProofs.ARM64.ssz_hash_pair.Equal",
@@ -470,7 +667,7 @@
             "SszProofs.ARM64.ssz_hash_pair.Example"
           ],
           "facts": [
-            "(Ssz.ARM64.findFunction? \"ssz_hash_pair\").map (·.offset) = some 4704"
+            "(Ssz.ARM64.findFunction? \"ssz_hash_pair\").map (·.offset) = some 0"
           ],
           "non_vacuity": "Ssz.ARM64.ssz_hash_pair.Example.nonvacuous"
         },
@@ -544,7 +741,7 @@
         "arm64": {
           "theorem": "Ssz.ARM64.ssz_child_level.equal",
           "step_bound": "Ssz.ARM64.ssz_child_level.stepBound",
-          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.ChildLevel.spec 5248 (fun (a : Ssz.Contract.ChildLevel.Args) => [a.ctx, a.level, a.index, a.child])",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.ChildLevel.spec 544 (fun (a : Ssz.Contract.ChildLevel.Args) => [a.ctx, a.level, a.index, a.child])",
           "public_trace": "Ssz.ARM64.ssz_child_level.public_trace",
           "modules": [
             "SszProofs.ARM64.ssz_child_level.Equal",
@@ -552,7 +749,7 @@
             "SszProofs.ARM64.ssz_child_level.Example"
           ],
           "facts": [
-            "(Ssz.ARM64.findFunction? \"ssz_child_level\").map (·.offset) = some 5248"
+            "(Ssz.ARM64.findFunction? \"ssz_child_level\").map (·.offset) = some 544"
           ],
           "non_vacuity": "Ssz.ARM64.ssz_child_level.Example.nonvacuous"
         },
@@ -585,7 +782,7 @@
         "arm64": {
           "theorem": "Ssz.ARM64.ssz_level_leaf.equal",
           "step_bound": "Ssz.ARM64.MerkleRec.stLeaf",
-          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.LevelLeaf.spec 5536 Ssz.ARM64.MerkleRec.leafArgs",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.LevelLeaf.spec 832 Ssz.ARM64.MerkleRec.leafArgs",
           "public_trace": "Ssz.ARM64.ssz_level_leaf.publicTrace",
           "modules": [
             "SszProofs.ARM64.MerkleRecMain",
@@ -593,7 +790,7 @@
             "SszProofs.ARM64.ssz_level_leaf.Witness"
           ],
           "facts": [
-            "(Ssz.ARM64.findFunction? \"ssz_level_leaf\").map (·.offset) = some 5536"
+            "(Ssz.ARM64.findFunction? \"ssz_level_leaf\").map (·.offset) = some 832"
           ],
           "non_vacuity": "Ssz.ARM64.ssz_level_leaf.Witness.nonvacuous"
         },
@@ -627,7 +824,7 @@
         "arm64": {
           "theorem": "Ssz.ARM64.ssz_level_root.equal",
           "step_bound": "Ssz.ARM64.MerkleRec.stRoot",
-          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.LevelRoot.spec 5760 Ssz.ARM64.MerkleRec.rootArgs",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.LevelRoot.spec 1056 Ssz.ARM64.MerkleRec.rootArgs",
           "public_trace": "Ssz.ARM64.ssz_level_root.publicTrace",
           "modules": [
             "SszProofs.ARM64.MerkleRecMain",
@@ -635,7 +832,7 @@
             "SszProofs.ARM64.ssz_level_root.Witness"
           ],
           "facts": [
-            "(Ssz.ARM64.findFunction? \"ssz_level_root\").map (·.offset) = some 5760"
+            "(Ssz.ARM64.findFunction? \"ssz_level_root\").map (·.offset) = some 1056"
           ],
           "non_vacuity": "Ssz.ARM64.ssz_level_root.Witness.nonvacuous"
         },
@@ -669,7 +866,7 @@
         "arm64": {
           "theorem": "Ssz.ARM64.ssz_subtree_root.equal",
           "step_bound": "Ssz.ARM64.MerkleRec.stSub",
-          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.SubtreeRoot.spec 5920 Ssz.ARM64.MerkleRec.subArgs",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.SubtreeRoot.spec 1216 Ssz.ARM64.MerkleRec.subArgs",
           "public_trace": "Ssz.ARM64.ssz_subtree_root.publicTrace",
           "modules": [
             "SszProofs.ARM64.MerkleRecMain",
@@ -677,7 +874,7 @@
             "SszProofs.ARM64.ssz_subtree_root.Witness"
           ],
           "facts": [
-            "(Ssz.ARM64.findFunction? \"ssz_subtree_root\").map (·.offset) = some 5920"
+            "(Ssz.ARM64.findFunction? \"ssz_subtree_root\").map (·.offset) = some 1216"
           ],
           "non_vacuity": "Ssz.ARM64.ssz_subtree_root.Witness.nonvacuous"
         },
@@ -748,6 +945,30 @@
             "SszProofs.X86_64.ssz_hash_tree_root.Witness"
           ],
           "non_vacuity": "Ssz.X86_64.ssz_hash_tree_root.Witness.nonvacuous"
+        },
+        "arm64": {
+          "theorem": "Ssz.ARM64.ssz_hash_tree_root.equal",
+          "step_bound": "Ssz.ARM64.ssz_hash_tree_root.stepBound",
+          "machine": "Ssz.ARM64.ssz_hash_tree_root.machineA",
+          "public_trace": "Ssz.ARM64.ssz_hash_tree_root.publicTrace",
+          "modules": [
+            "SszProofs.ARM64.ssz_hash_tree_root.Equal",
+            "SszProofs.ARM64.ssz_hash_tree_root.Pub",
+            "SszProofs.ARM64.ssz_hash_tree_root.Witness"
+          ],
+          "non_vacuity": "Ssz.ARM64.ssz_hash_tree_root.Witness.nonvacuous"
+        },
+        "riscv64": {
+          "theorem": "Ssz.RISCV64.ssz_hash_tree_root.equal",
+          "step_bound": "Ssz.RISCV64.ssz_hash_tree_root.stepBound",
+          "machine": "Ssz.RISCV64.ssz_hash_tree_root.machine",
+          "public_trace": "Ssz.RISCV64.ssz_hash_tree_root.publicTrace",
+          "modules": [
+            "SszProofs.RISCV64.ssz_hash_tree_root.Main",
+            "SszProofs.RISCV64.ssz_hash_tree_root.PubH",
+            "SszProofs.RISCV64.ssz_hash_tree_root.Witness"
+          ],
+          "non_vacuity": "Ssz.RISCV64.ssz_hash_tree_root.Witness.nonvacuous"
         }
       },
       "ssz_get_generalized_index": {
@@ -767,7 +988,7 @@
         "arm64": {
           "theorem": "Ssz.ARM64.ssz_get_generalized_index.equal",
           "step_bound": "Ssz.ARM64.ssz_get_generalized_index.stepBound",
-          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.GetGeneralizedIndex.spec 6704 (fun (a : Ssz.Contract.GetGeneralizedIndex.Args) => [a.type, a.path, a.gindex])",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.GetGeneralizedIndex.spec 2000 (fun (a : Ssz.Contract.GetGeneralizedIndex.Args) => [a.type, a.path, a.gindex])",
           "public_trace": "Ssz.ARM64.ssz_get_generalized_index.public_trace",
           "modules": [
             "SszProofs.ARM64.ssz_get_generalized_index.Equal",
@@ -775,7 +996,7 @@
             "SszProofs.ARM64.ssz_get_generalized_index.Example"
           ],
           "facts": [
-            "(Ssz.ARM64.findFunction? \"ssz_get_generalized_index\").map (·.offset) = some 6704"
+            "(Ssz.ARM64.findFunction? \"ssz_get_generalized_index\").map (·.offset) = some 2000"
           ],
           "non_vacuity": "Ssz.ARM64.ssz_get_generalized_index.Example.nonvacuous"
         },
@@ -793,7 +1014,43 @@
         }
       },
       "ssz_build_proof": {
-        "contract": "Ssz.Contract.BuildProof"
+        "contract": "Ssz.Contract.BuildProof",
+        "x86_64": {
+          "theorem": "Ssz.X86_64.ssz_build_proof.equal",
+          "step_bound": "Ssz.X86_64.ssz_build_proof.stepBound",
+          "machine": "Ssz.X86_64.ssz_build_proof.machine",
+          "public_trace": "Ssz.X86_64.ssz_build_proof.publicTrace",
+          "modules": [
+            "SszProofs.X86_64.ssz_build_proof.Equal",
+            "SszProofs.X86_64.ssz_build_proof.PubLevels",
+            "SszProofs.X86_64.ssz_build_proof.Witness"
+          ],
+          "non_vacuity": "Ssz.X86_64.ssz_build_proof.Witness.nonvacuous"
+        },
+        "arm64": {
+          "theorem": "Ssz.ARM64.ssz_build_proof.equal",
+          "step_bound": "Ssz.ARM64.ssz_build_proof.stepBound",
+          "machine": "Ssz.ARM64.ssz_build_proof.machineA",
+          "public_trace": "Ssz.ARM64.ssz_build_proof.publicTrace",
+          "modules": [
+            "SszProofs.ARM64.ssz_build_proof.Equal",
+            "SszProofs.ARM64.ssz_build_proof.PubLevels",
+            "SszProofs.ARM64.ssz_build_proof.Witness"
+          ],
+          "non_vacuity": "Ssz.ARM64.ssz_build_proof.Witness.nonvacuous"
+        },
+        "riscv64": {
+          "theorem": "Ssz.RISCV64.ssz_build_proof.equal",
+          "step_bound": "Ssz.RISCV64.ssz_build_proof.stepBound",
+          "machine": "Ssz.RISCV64.ssz_build_proof.machine",
+          "public_trace": "Ssz.RISCV64.ssz_build_proof.publicTrace",
+          "modules": [
+            "SszProofs.RISCV64.ssz_build_proof.Main",
+            "SszProofs.RISCV64.ssz_build_proof.PubSubX4",
+            "SszProofs.RISCV64.ssz_build_proof.Witness"
+          ],
+          "non_vacuity": "Ssz.RISCV64.ssz_build_proof.Witness.nonvacuous"
+        }
       },
       "ssz_verify_merkle_proof": {
         "contract": "Ssz.Contract.VerifyMerkleProof",
@@ -811,7 +1068,7 @@
         "arm64": {
           "theorem": "Ssz.ARM64.ssz_verify_merkle_proof.equal",
           "step_bound": "Ssz.ARM64.ssz_verify_merkle_proof.stepBound",
-          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.VerifyMerkleProof.spec 7968 (fun (a : Ssz.Contract.VerifyMerkleProof.Args) => [a.leaf, a.branch, a.gindex, a.root, a.valid])",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.VerifyMerkleProof.spec 3264 (fun (a : Ssz.Contract.VerifyMerkleProof.Args) => [a.leaf, a.branch, a.gindex, a.root, a.valid])",
           "public_trace": "Ssz.ARM64.ssz_verify_merkle_proof.public_trace",
           "modules": [
             "SszProofs.ARM64.ssz_verify_merkle_proof.Equal",
@@ -819,7 +1076,7 @@
             "SszProofs.ARM64.ssz_verify_merkle_proof.Example"
           ],
           "facts": [
-            "(Ssz.ARM64.findFunction? \"ssz_verify_merkle_proof\").map (·.offset) = some 7968"
+            "(Ssz.ARM64.findFunction? \"ssz_verify_merkle_proof\").map (·.offset) = some 3264"
           ],
           "non_vacuity": "Ssz.ARM64.ssz_verify_merkle_proof.Example.nonvacuous"
         },
@@ -829,8 +1086,10 @@
           "machine": "Ssz.RISCV64.MachineL.machine Ssz.RISCV64.Image.ssz_verify_merkle_proof (fun (a : Ssz.Contract.VerifyMerkleProof.Args) => [a.leaf, a.branch, a.gindex, a.root, a.valid]) 704 Ssz.Contract.VerifyMerkleProof.spec.readable Ssz.Contract.VerifyMerkleProof.spec.writable",
           "public_trace": "Ssz.RISCV64.ssz_verify_merkle_proof.public_trace",
           "modules": [
-            "SszProofs.RISCV64.ssz_verify_merkle_proof.Main"
-          ]
+            "SszProofs.RISCV64.ssz_verify_merkle_proof.Main",
+            "SszProofs.RISCV64.ssz_verify_merkle_proof.Example"
+          ],
+          "non_vacuity": "Ssz.RISCV64.ssz_verify_merkle_proof.Example.nonvacuous"
         }
       }
     }

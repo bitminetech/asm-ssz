@@ -14,13 +14,13 @@ open Arm64 Ssz.ARM64
 set_option maxRecDepth 100000
 
 /-- Every word of the function is a plain word. -/
-theorem plain_words : ∀ k, 908 ≤ k → k < 1152 → relocations.any (·.offset == 4 * k) = false := by
+theorem plain_words : ∀ k, k < 244 → relocations.any (·.offset == 3632 + 4 * k) = false := by
   decide +kernel
 
 theorem plain_at (o : Nat) (h1 : 3632 ≤ o) (h2 : o < 4608) (h4 : o % 4 = 0) :
     relocations.any (·.offset == o) = false := by
-  have := plain_words (o / 4) (by omega) (by omega)
-  rwa [show 4 * (o / 4) = o by omega] at this
+  have := plain_words ((o - 3632) / 4) (by omega)
+  rwa [show 3632 + 4 * ((o - 3632) / 4) = o by omega] at this
 
 theorem i3632 : instrAt 3632 = some (Instr.stp (RegWidth.W64) (Reg.gpr 0x1d#5) (Reg.gpr 0x1e#5) (AddrMode.PreIndex (Reg.sp) 0xffffffffffffff70#64)) := by decide +kernel
 theorem i3636 : instrAt 3636 = some (Instr.addSubImm (RegWidth.W64) (AddSubOp.ADD) (Reg.gpr 0x1d#5) (Reg.sp) 0x000#12 false) := by decide +kernel

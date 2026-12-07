@@ -102,14 +102,14 @@ theorem leaf_finish (he : LevelLeaf.entry m a) {fn : State} {L : List Event}
   subst h1 h2 hrun
   refine ⟨?_, rt⟩
   exact
-    { result := by rw [leafSpecT_result, project_status, hst]; exact res
-      writes := fun p hp => by rw [leafSpecT_writable]; rw [project_writes] at hp; exact G.wr p hp
-      reads := fun p hp => by rw [leafSpecT_readable, leafSpecT_writable]; rw [project_reads] at hp; exact G.rd p hp
-      unchanged := fun p hw hs => by rw [leafSpecT_writable] at hw; rw [project_after]; exact kept p hw hs
-      rollback := fun h => absurd (by rw [project_status, hst]; rfl) h
-      calls := fun c hc => by rw [leafSpecT_callees]; rw [project_calls] at hc; exact G.cl c hc
-      stack := by rw [leafSpecT_stack, project_stack]; exact stackUse_le G.st
-      steps := by rw [project_steps]; exact len }
+    { result := by erw [leafSpecT_result, project_status, hst]; exact res
+      writes := fun p hp => by rw [leafSpecT_writable]; erw [project_writes] at hp; exact G.wr p hp
+      reads := fun p hp => by rw [leafSpecT_readable, leafSpecT_writable]; erw [project_reads] at hp; exact G.rd p hp
+      unchanged := fun p hw hs => by rw [leafSpecT_writable] at hw; erw [project_after]; exact kept p hw hs
+      rollback := fun h => absurd (by erw [project_status, hst]; rfl) h
+      calls := fun c hc => by rw [leafSpecT_callees]; erw [project_calls] at hc; exact G.cl c hc
+      stack := by erw [leafSpecT_stack, project_stack]; exact stackUse_le G.st
+      steps := by erw [project_steps]; exact len }
 
 end
 

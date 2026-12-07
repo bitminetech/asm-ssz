@@ -7,6 +7,8 @@ the reference's checked folds (`encElemsC`, `encVarPassC`).
 from step `k + 1` accepts from the step's (total) result. The loops of the machine proofs
 (`RunO`) take this as their condition. -/
 
+set_option maxHeartbeats 2000000
+
 namespace Ssz.RISCV64.ssz_encode_value
 
 open Ssz.Contract.EncodeValue
@@ -30,9 +32,34 @@ theorem foldlM_range_iff {β : Type} (fC : β → Nat → Except Nat β) (f : β
       exact ⟨⟨o', rfl⟩, ⟨r, by rw [← h o k o' hx]; exact hr⟩⟩
   · rintro ⟨⟨o', ho'⟩, ⟨r, hr⟩⟩
     refine ⟨r, ?_⟩
-    rw [ho']
-    show List.foldlM _ _ o' = _
+    simp only [ho', bind, Except.bind]
     rw [h o k o' ho']; exact hr
+
+/-- A fold of checked steps over a list, step by step. -/
+theorem foldlM_cons_iff {α β : Type} (fC : β → α → Except Nat β) (f : β → α → β)
+    (h : ∀ o x r, fC o x = .ok r → r = f o x) (x : α) (l : List α) (o : β) :
+    (∃ r, (x :: l).foldlM fC o = .ok r) ↔ (∃ r, fC o x = .ok r) ∧ ∃ r, l.foldlM fC (f o x) = .ok r := by
+  rw [List.foldlM_cons]
+  constructor
+  · rintro ⟨r, hr⟩
+    cases hx : fC o x with
+    | error c' => rw [hx] at hr; cases hr
+    | ok o' =>
+      rw [hx] at hr
+      exact ⟨⟨o', rfl⟩, ⟨r, by rw [← h o x o' hx]; exact hr⟩⟩
+  · rintro ⟨⟨o', ho'⟩, ⟨r, hr⟩⟩
+    refine ⟨r, ?_⟩
+    simp only [ho', bind, Except.bind]
+    rw [h o x o' ho']; exact hr
+
+/-- A fold whose steps accept from every state accepts. -/
+theorem foldlM_ok_mem {α β : Type} (fC : β → α → Except Nat β) :
+    ∀ (l : List α) (o : β), (∀ o x, x ∈ l → ∃ r, fC o x = .ok r) → ∃ r, l.foldlM fC o = .ok r
+  | [], o, _ => ⟨o, by simp [pure, Except.pure]⟩
+  | x :: l, o, h => by
+    obtain ⟨o', ho'⟩ := h o x (List.mem_cons_self)
+    obtain ⟨r, hr⟩ := foldlM_ok_mem fC l o' (fun o y hy => h o y (List.mem_cons_of_mem _ hy))
+    exact ⟨r, by rw [List.foldlM_cons, ho']; exact hr⟩
 
 /-- The empty fold accepts. -/
 theorem foldlM_range_end {β : Type} (fC : β → Nat → Except Nat β) (c : Nat) (o : β) :
@@ -89,8 +116,13 @@ theorem nest70C_iff {C : Call} (href : entry C.m C.a) {e0 c a k : Nat}
   simp only [ByteArray.size_empty, Nat.zero_add, Nat.sub_zero] at hpc ⊢
   rw [okOf_eq hok]
   by_cases h32 : (W70 C e0 c a k).size < 2 ^ 32
-  · rw [if_pos h32, hok.2.2.1]
-    cases ok <;> simp [Ssz.Proofs.Reference.EncodeComposes.verdict, h32]
-  · rw [if_neg h32]; simp [h32]
+  · rw [if_pos h32]
+    simp only [D]
+    rw [hok.2.2.1]
+    cases ok <;> simp [Ssz.Proofs.Reference.EncodeComposes.verdict] <;> omega
+  · rw [if_neg h32]
+    constructor
+    · rintro ⟨r, h⟩; cases h
+    · rintro ⟨h, _⟩; exact absurd h h32
 
 end Ssz.RISCV64.ssz_encode_value

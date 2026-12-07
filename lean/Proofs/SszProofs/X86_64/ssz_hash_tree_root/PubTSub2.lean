@@ -173,4 +173,3 @@ theorem leaf_loop_twoT (q : Nat) : ∀ {u₁ u₂ : Cpu} {k : Nat} {F₁ F₂ : 
 end
 
 end Ssz.X86_64.ssz_subtree_root
-

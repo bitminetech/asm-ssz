@@ -31,11 +31,12 @@ structure P2 (e : Env) (m : Bytes) (a : Args) (v k : Nat) (u : State) (evs : Lis
   out : writes m a = true → OutH (fun p => u.mem.read8 p) (out m a) (vB m a v k) (H2 (fsl m a) k)
   len : evs.length + Rs (fsl m a) (fsl m a).length ≤ 70 + 256 * encMeasure m a * (vB m a v k).size + Rs (fsl m a) k
   hk : k ≤ (fsl m a).length
+  saved : SavedOut e m a u.mem
 
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
-theorem p1_all (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) {v : Nat}
+theorem p1_all (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v : Nat}
     (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v)
     {u : State} {evs : List Event} (inv0 : P1 e m a v 0 u evs) :
     ∀ n, n ≤ (fsl m a).length → ∃ u' evs', P1 e m a v n u' evs'
@@ -44,7 +45,7 @@ theorem p1_all (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) {v : Nat}
     obtain ⟨u', evs', i'⟩ := p1_all he A ih hb inv0 n (by omega)
     exact p1_step he A ih hb i' (by omega)
 
-theorem p1_done (he : EntryK m a) (A : Adm e m a) {v : Nat} {u : State} {evs : List Event}
+theorem p1_done (he : entry m a) (A : Adm e m a) {v : Nat} {u : State} {evs : List Event}
     (inv : P1 e m a v (fsl m a).length u evs) : ∃ u' evs', P2 e m a v 0 u' evs' := by
   have l := low0' he A
   have hn64 := (nd_lt he).2.2.1
@@ -61,7 +62,7 @@ theorem p1_done (he : EntryK m a) (A : Adm e m a) {v : Nat} {u : State} {evs : L
   have m2 : u2.mem = u.mem := by rw [r2.mem, t1.mem]
   refine ⟨u2, _, ⟨inv.at_.ext (s1.trans s2) c2 g (fun j hj => ru j (by rcases hj with rfl | rfl | rfl <;> decide)),
     r2.pc, by rw [ru _ (by decide), inv.x22], by rw [ru _ (by decide), inv.x25], by rw [ru _ (by decide), inv.x26],
-    by rw [ru _ (by decide), inv.x27], r2.val, ?_, ?_, ?_, Nat.zero_le _⟩⟩
+    by rw [ru _ (by decide), inv.x27], r2.val, ?_, ?_, ?_, Nat.zero_le _, by rw [m2]; exact inv.saved⟩⟩
   · rw [m2, vB_zero]; exact inv.cur
   · intro hw; rw [m2, vB_zero]
     exact outH_mono (inv.out hw) (fun i hn hh => hn (by obtain ⟨j, h1, h2⟩ := hh; exact ⟨j, Nat.zero_le _, h2⟩))

@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_serialize_size.Facts
 
-/-! The prologue of `ssz_serialize_size` (linked offsets 0x330 to 0x36a): ENTER 48, the
+/-! The prologue of `ssz_serialize_size` (linked offsets 0xfb0 to 0xfea): ENTER 48, the
 argument moves, the root node address, and the loads of the two sizes it compares. -/
 
 namespace Ssz.RISCV64.ssz_serialize_size
@@ -152,7 +152,7 @@ theorem rd_node {m : Bytes} {a : Args} (ent : entry m a) {k : Nat} (hk : k ≤ 6
 
 /-- The size word of the scratch is readable. -/
 theorem rd_scr {m : Bytes} {a : Args} (ent : entry m a) : ReadOk m a a.scratch := by
-  obtain ⟨-, -, ⟨sA, s8, sF⟩, -⟩ := ent
+  obtain ⟨-, ⟨sA, s8, sF⟩, -⟩ := ent
   unfold Fits at sF
   refine ⟨sA, by omega, fun i hi => Or.inr (Or.inr ?_)⟩
   unfold Within; rw [toNat_of (by omega)]; omega
@@ -164,7 +164,7 @@ def view0 (a : Args) (c : CPU) : Regs :=
   regsOf [(0, 0), (2, c.reg 2), (9, c.reg 9), (18, c.reg 18), (19, c.reg 19), (20, c.reg 20), (21, c.reg 21),
     (10, ofN a.type), (11, ofN a.value), (12, ofN a.scratch), (13, ofN a.size)]
 
-theorem listed_enter : ∀ k, k < 11 → localAt (0x330 + 2 + 2 * k) =
+theorem listed_enter : ∀ k, k < 11 → localAt (0xfb0 + 2 + 2 * k) =
     some (.base (.scalar ⟨.store .double (savedReg k) 2 (BitVec.ofNat 64 (144 - 96 + 8 * k)), 2⟩)) := by
   intro k hk
   match k, hk with
@@ -183,8 +183,8 @@ theorem listed_enter : ∀ k, k < 11 → localAt (0x330 + 2 + 2 * k) =
 theorem enterRun {base : Addr} {c0 : CPU} {a : Args} (big : 144 ≤ (c0.reg 2).toNat)
     (spA : (c0.reg 2).toNat % 16 = 0)
     (canW : ∀ j, 0 < j → j ≤ 96 → c0.mem.canWrite (c0.reg 2 - BitVec.ofNat 64 j) 1 = true) :
-    Run Tr base c0 0x330 [] (view0 a c0) 0x348 (enterWrites c0)
-      (Function.update (view0 a c0) 2 (some (c0.reg 2 + -(ofN 144)))) (enterAcc base 0x330 (c0.reg 2)) 12 := by
+    Run Tr base c0 0xfb0 [] (view0 a c0) 0xfc8 (enterWrites c0)
+      (Function.update (view0 a c0) 2 (some (c0.reg 2 + -(ofN 144)))) (enterAcc base 0xfb0 (c0.reg 2)) 12 := by
   intro pl s st
   have s2 : s.reg 2 = c0.reg 2 := st.known 2 _ rfl
   have sv : ∀ k, k < 11 → s.reg (savedReg k) = c0.reg (savedReg k) := by

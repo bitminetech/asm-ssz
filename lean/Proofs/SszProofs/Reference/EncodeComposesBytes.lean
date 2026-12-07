@@ -235,7 +235,7 @@ theorem fixedPass {α : Type} (var : α → Bool) (g : α → ByteArray → Byte
     simp only [List.getElem_cons_zero] at hv hg
     have hk' : ∀ k (h₁ : k < xs.length) (h₂ : k < sl.length), var xs[k] = !sl[k].1 ∧
         (sl[k].1 = true → ∀ o', g xs[k] o' = o' ++ sl[k].2) := fun k h₁ h₂ => by
-      simpa using hk (k + 1) (by simp; omega) (by simp; omega)
+      exact hk (k + 1) (by simp; omega) (by simp; omega)
     have hl' : sl.length = xs.length := by simpa using hl
     rw [List.foldl_cons]
     cases b

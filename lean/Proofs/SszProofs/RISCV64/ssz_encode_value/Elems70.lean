@@ -130,17 +130,16 @@ theorem call70 {k : Nat} (hk : k < c) {H' : Nat → Prop}
       (8 + (1 + stepsFor (cbLen C e0 (nestSlot C.m a k))
         (Ssz.Proofs.Reference.CallSite.Measure.levelsOf (D C.m C.a) e0)) + 3 + 4) := by
   have sp := span_ge
-  have S1 := serG IH hBl hBb call72 (t := nestSlot C.m a k) hpc'
+  have S1 := serG IH hBl hBb call72 (t := nestSlot C.m a k) (R := view70 C ((D C.m C.a).nodeAddr e0) c a k) (H := H') hpc'
     ⟨show walkFrom C.m k a < 2 ^ 64 by omega, show walkFrom C.m k a < 2 ^ 64 by omega, show 1 < 2 ^ 64 by decide⟩
-    (fun _ _ _ => rfl) (fun _ _ _ => rfl) (fun _ _ _ => rfl) (fun _ _ _ => rfl) (fun _ _ _ => rfl)
-    (fun _ _ _ => rfl) (by decide)
+    (fun _ _ _ => by simp (config := {decide := true}) [view70, coreL, regsOf, List.lookup]; try rfl) (fun _ _ _ => by simp (config := {decide := true}) [view70, coreL, regsOf, List.lookup]; try rfl) (fun _ _ _ => by simp (config := {decide := true}) [view70, coreL, regsOf, List.lookup]; try rfl) (fun _ _ _ => by simp (config := {decide := true}) [view70, coreL, regsOf, List.lookup]; try rfl) (fun _ _ _ => by simp (config := {decide := true}) [view70, coreL, regsOf, List.lookup]; try rfl) (fun _ _ _ => by simp (config := {decide := true}) [view70, coreL, regsOf, List.lookup]; try rfl) (by decide)
   have T1 : Tail C (afterV C (keepV (view70 C ((D C.m C.a).nodeAddr e0) c a k)) e0 (nestSlot C.m a k)) :=
     ((tail_view70 C _ c a k).keepV).upd (by decide) (by decide) (by decide) (by decide) (by decide) _
   have S2 := brNe280 (C := C) at_324 (by omega) (by decide) (by decide) T1
     (M := afterM C (patchOffset (W70 C e0 c a k) (4 * k) (W70 C e0 c a k).size) H' e0 (nestSlot C.m a k))
     afterM_any (v := statusOf C e0 (nestSlot C.m a k)) (fun _ _ _ => by simp [afterV, upd])
     (by unfold statusOf; split <;> decide) (ok := okOf C e0 (nestSlot C.m a k) = true)
-    (fun h => by simp [statusOf, h]) (fun h => by simp [statusOf]; simpa using h) (N' := 0xc50 + 0x326) (by omega)
+    (fun h => by unfold statusOf; rw [if_pos h]; rfl) (fun h => by unfold statusOf; rw [if_neg h]) (N' := 0xc50 + 0x326) (by omega)
   have Dg := (((G.ldp at_326 (by omega) (by decide) (by decide) (C := C)
       (R := afterV C (keepV (view70 C ((D C.m C.a).nodeAddr e0) c a k)) e0 (nestSlot C.m a k))
       (M := fun e m' => Inv C e m' (encWalk (D C.m C.a) C.m (fuelC (D C.m C.a)) e0 (nestSlot C.m a k)
@@ -175,8 +174,8 @@ theorem iter70 {k : Nat} (hk : k < c) :
   have sp := span_ge
   have hfit : out C.m C.a + encodedLength C.m C.a < 2 ^ 64 := by
     obtain ⟨-, -, -, -, -, -, -, -, -, -, -, h, -⟩ := id href; exact h
-  obtain ⟨hv, hsv, pb, hpb⟩ := entry_parts href
-  obtain ⟨h8, hspan, hwk, hwfit⟩ := elems_var_in hv hsv hpb hb hs hk
+  obtain ⟨hv, hsv⟩ := entry_parts href
+  obtain ⟨h8, hspan, hwk, hwfit⟩ := elems_var_in hv hsv hb hs hk
   have hpc : ParentCall C.m C.a e0 (nestSlot C.m a k) (nestPre C.m (encWalk (D C.m C.a) C.m (fuelC (D C.m C.a))) e0 c a k .empty) :=
     .elemVar hb hs hk
   obtain ⟨cb, ok, hok, -, hroom, -⟩ := child_walk href hpc
@@ -196,7 +195,7 @@ theorem iter70 {k : Nat} (hk : k < c) :
     inSpan_pub href ⟨by omega, fun q hq => hspan.2 q (by unfold Within at *; omega)⟩ i hi
   have hpc' : ParentCall C.m C.a e0 (nestSlot C.m a k) (patchOffset (W70 C e0 c a k) (4 * k) (W70 C e0 c a k).size) :=
     hpre ▸ hpc
-  have hwk' : u64At C.m (walkFrom C.m k a) + walkFrom C.m k a = walkFrom C.m (k + 1) a := by rw [Nat.add_comm]; exact hwk
+  have hwk' : u64At C.m (walkFrom C.m k a) + walkFrom C.m k a = walkFrom C.m (k + 1) a := by rw [Nat.add_comm]; exact hwk.symm
   have hwb : walkFrom C.m k a < 2 ^ 64 := by omega
   -- the check of the offset
   have A := RunO.cons (G.brF at_2d2 (by omega) (by decide) (C := C)
@@ -225,7 +224,7 @@ theorem iter70 {k : Nat} (hk : k < c) :
       (G.add at_2f2 (by omega) (by decide) (by decide) (vx := fun _ _ => ofN (4 * k)) (vy := fun _ _ => ofN (out C.m C.a))
         (val := fun _ _ => ofN (out C.m C.a + 4 * k)) (N' := 0xf44) (fun _ _ _ => by simp [upd])
         (fun _ _ _ => by simp (config := {decide := true}) [upd, Function.update_apply]; rfl)
-        (fun _ _ _ => by rw [Nat.add_comm, BitVec.ofNat_add]))
+        (fun _ _ _ => by rw [Nat.add_comm, BitVec.ofNat_add])))
     have B2 := (RunG.mono B (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) (fun _ _ _ _ _ h => h)
         (M0 := fun e m' => Inv C e m' (patchOffset (W70 C e0 c a k) (4 * k) (W70 C e0 c a k).size) (holes70 c k))
         (fun e m' g mem I => I.patch hat fun i h1 h2 => ⟨h1, by omega⟩)).trans
@@ -257,7 +256,7 @@ theorem iter70 {k : Nat} (hk : k < c) :
         (fun _ _ _ => by simp (config := {decide := true}) [upd, Function.update_apply]; rfl)
         (fun _ _ _ => by simp [hwv', Branch.taken]) (by decide))
     have B3 := RunG.mono B (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h)
-      (R0 := view70 C ((D C.m C.a).nodeAddr e0) c a k) (fun e m' _ => by unfold view70 coreL; wk) (fun _ _ _ _ h => h)
+      (R0 := view70 C ((D C.m C.a).nodeAddr e0) c a k) (fun e m' _ => by unfold view70 coreL; wk)
       (M0 := fun e m' => Inv C e m' (patchOffset (W70 C e0 c a k) (4 * k) (W70 C e0 c a k).size) (holes70 c k))
       (fun e m' g mem I => (I.measure hw' (holes70 c k)).patch hat fun i h1 h2 => ⟨h1, by omega⟩)
     have CD' := CD (holes70 c k)

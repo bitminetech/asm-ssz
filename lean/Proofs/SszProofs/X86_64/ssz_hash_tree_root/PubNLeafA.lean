@@ -197,4 +197,3 @@ theorem root_okT (n : Nat) (m : Bytes) (a : LevelLeaf.Args) (ent : LevelLeaf.ent
   exact ⟨(MerkleTight.joint n).2.2 mc _ entR mu, stk, stp, entR, mu, lvc⟩
 
 end Ssz.X86_64.ssz_level_leaf
-

@@ -46,7 +46,7 @@ structure CalleeFacts (m : Bytes) (a : Args) (P : Pub) (mc : Bytes) : Prop where
 theorem callee {m mc : Bytes} {a : Args} {P : Pub}
     (S : TopSetup m mc a.type (a.scratch + 96) (slN P) (slN P + 32) (startOf m a) (countOf m a) 0 (u64At mc (slN P + 40)))
     (hw0 : ctxWrite mc (a.scratch + 96) = 0) : CalleeFacts m a P mc := by
-  obtain ⟨he, hr, hrd, hwr⟩ := Ssz.Proofs.Reference.CallSite.DecodeTop.top_measure S hw0 S.bounds.2.2 0
+  obtain ⟨he, hr, hrd, hwr⟩ := Ssz.Proofs.Reference.CallSite.DecodeTop.top_measure S hw0 0
   refine ⟨he, hr, hrd, hwr, ?_⟩
   obtain ⟨hS, hi, hsl, -⟩ := Ssz.Proofs.Reference.CallSite.DecodeTop.top_nums (room := 0) S
   have hl : Ssz.Proofs.Reference.CallSite.Measure.levelsOf (Ssz.Contract.DecodeValue.D mc (calleeA m a P))

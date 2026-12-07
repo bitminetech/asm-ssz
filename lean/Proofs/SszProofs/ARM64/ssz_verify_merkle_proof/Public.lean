@@ -68,9 +68,9 @@ theorem public_trace : spec.PublicTrace machine := by
   have f₁ : evs₁.filter (own e₁) = (ownTrace e₁.base e₁.sha e₁.state).filter (own e₁) := filt₁
   have f₂ : evs₂.filter (own e₂) = (ownTrace e₂.base e₂.sha e₂.state).filter (own e₂) := filt₂
   refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [project_reads, project_reads, dataBytes_filter f₁, dataBytes_filter f₂, dataBytes_congr sm, ownEq]
-  · rw [project_writes, project_writes, dataBytes_filter f₁, dataBytes_filter f₂, dataBytes_congr sm, ownEq]
-  · rw [project_calls, project_calls, calls_filter f₁, calls_filter f₂, calls_congr sm, ownEq]
-  · rw [project_steps, project_steps, len₁, len₂, ownEq, callsEq]
+  · erw [project_reads, project_reads, dataBytes_filter f₁, dataBytes_filter f₂, dataBytes_congr sm, ownEq]
+  · erw [project_writes, project_writes, dataBytes_filter f₁, dataBytes_filter f₂, dataBytes_congr sm, ownEq]
+  · erw [project_calls, project_calls, calls_filter f₁, calls_filter f₂, calls_congr sm, ownEq]
+  · erw [project_steps, project_steps, len₁, len₂, ownEq, callsEq]
 
 end Ssz.ARM64.ssz_verify_merkle_proof

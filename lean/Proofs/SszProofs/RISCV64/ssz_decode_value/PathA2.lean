@@ -161,18 +161,25 @@ theorem Good.posStore {mem : Memory} {st : DState} (F : Frm C mem) (cu : Cur C s
     Frm C (mem.write64 (cur C + 0x0) (ofN p')) ∧ Cur C { st with pos := p' } (mem.write64 (cur C + 0x0) (ofN p')) := by
   have hq : ∀ i < 8, Within C.a.cursor 16 (cur C + 0x0 + ofN i) := fun i hi => by
     have := g.curByte (k := 0) (by decide) hi; rwa [← o0] at this
-  refine ⟨F.curStore g (k := 0) (by decide) _, ⟨?_, ?_, fun hw => holds_away g hq (hws hw) (cu.holds hw), cu.fit⟩⟩
+  refine ⟨F.curStore g (k := 0) (by decide) _, ⟨?_, ?_, fun hw => holds_away g hq (hws hw) (cu.holds hw), cu.fit, ?_⟩⟩
   · rw [add0, Ssz.RISCV64.Bytes.read64_write64]
   · rw [g.nextW]; exact cu.next
+  · intro hw p hs hc hn
+    rw [read8_away (X := Within C.a.cursor 16) mem hq hc]
+    exact cu.keep hw p hs hc hn
 
 /-- `sd t?, 8(s3)`: `cursor.next` moves. -/
+
 theorem Good.nextStore {mem : Memory} {st : DState} (F : Frm C mem) (cu : Cur C st mem)
     (hws : writes C.m C.a = true → ∀ x b, lastStore st.writes x = some b → x < 2 ^ 64 ∧ ¬Within C.a.cursor 16 (ofN x)) (n' : Nat) :
     Frm C (mem.write64 (cur C + 0x8) (ofN n')) ∧ Cur C { st with next := n' } (mem.write64 (cur C + 0x8) (ofN n')) := by
   have hq : ∀ i < 8, Within C.a.cursor 16 (cur C + 0x8 + ofN i) := fun i hi => g.curByte (k := 8) (by decide) hi
-  refine ⟨F.curStore g (k := 8) (by decide) _, ⟨?_, ?_, fun hw => holds_away g hq (hws hw) (cu.holds hw), cu.fit⟩⟩
+  refine ⟨F.curStore g (k := 8) (by decide) _, ⟨?_, ?_, fun hw => holds_away g hq (hws hw) (cu.holds hw), cu.fit, ?_⟩⟩
   · rw [g.posW]; exact cu.pos
   · exact Ssz.RISCV64.Bytes.read64_write64 _ _ _
+  · intro hw p hs hc hn
+    rw [read8_away (X := Within C.a.cursor 16) mem hq hc]
+    exact cu.keep hw p hs hc hn
 
 omit g in
 theorem nows (st : DState) (h : st.writes = []) :
@@ -183,6 +190,7 @@ theorem nows (st : DState) (h : st.writes = []) :
 
 theorem Good.vN' : C.e.cpu.mem.read64 (cur C + ofN 8) = ofN (next C.m C.a) := by
   unfold cur; rw [← BitVec.ofNat_add, g.word]; rfl
+
 
 end
 

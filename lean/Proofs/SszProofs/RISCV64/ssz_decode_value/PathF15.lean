@@ -52,9 +52,11 @@ theorem Good.run49 (hHR : HoldsOfResult) (hKW : KidWriteW) (h40 : Is40 C) {st1 s
       (M41 C (nd C).length st) (6 * (nd C).length + 30))
     (hcall : KidF C (fR C i hi).node ⟨(sl C).p + (fR C i hi).memOffset, (sl C).p, formPlace⟩
       (stop - u32At C.m (pos C.m C.a + (fR C i hi).sszOffset)) st)
-    (ht : (sl C).p + (fR C i hi).memOffset < 2 ^ 64 ∧ (sl C).p < 2 ^ 64 ∧ formPlace < 2 ^ 64 ∧
+    (ht : (sl C).p < 2 ^ 64 ∧ formPlace < 2 ^ 64 ∧
       stop - u32At C.m (pos C.m C.a + (fR C i hi).sszOffset) < 2 ^ 64)
-    (hcur : st.pos < 2 ^ 64 ∧ st.next < 2 ^ 64) :
+    (hpos : st.pos < 2 ^ 64)
+    (hfp : (writes C.m C.a = true ∨ (nodeRec (D C.m C.a) (fR C i hi).node).sszSize = 0) →
+      (sl C).p + (fR C i hi).memOffset < 2 ^ 64 ∧ st.next < 2 ^ 64) :
     RunP C 0x1586 (V41 C i) (M41 C (nd C).length st) 0x1630
       (callView (WJ C (ofN (fAddr C i)) (fR C i hi).node)
         (codeOf (childOf C (fR C i hi).node ⟨(sl C).p + (fR C i hi).memOffset, (sl C).p, formPlace⟩
@@ -66,8 +68,8 @@ theorem Good.run49 (hHR : HoldsOfResult) (hKW : KidWriteW) (h40 : Is40 C) {st1 s
   have hs := span_ge
   have hl : ∀ jv ∈ (64, a) :: loc41 C (nd C).length, jv.1 + 8 ≤ 192 := by simp [loc41]
   have P := NE.trans (g.pre49 h40 hpass hi hv hstop64 hle)
-  have S := (RunP.ofC P).trans (g.selfCallW hHR at_4ac (by omega) (by decide) (by decide) hcall
-    (fun hw => hKW C g hw _ _ _ _ hcall hSI) ht hcur hSI (locW_frame hl) rfl rfl rfl rfl rfl)
+  have S := (RunP.ofC P).trans (g.selfCallWAny hHR at_4ac (by omega) (by decide) (by decide) hcall
+    (fun hw => hKW C g hw _ _ _ _ hcall hSI) ht hpos hfp hSI (locW_frame hl) rfl rfl rfl rfl rfl)
   exact S.le (by omega)
 
 /-- The verdict of label 49 after a refusal of body `k`. -/
@@ -92,19 +94,19 @@ theorem Good.step49N (hHR : HoldsOfResult) (hEP : CallErrPos) (hKW : KidWriteW) 
   have hkV := posF_lt hP
   obtain ⟨hi, hvi, -⟩ := id hP
   have hlast := posF_last hP hf
-  have hlen := g.spF_len
+  have hlen := spF_len C
   have hkS : k < (spF C).length := by rw [hlen]; exact hkV
-  have hstop := g.spF_last h40 hP hi hf hkS
+  have hstop := spF_last hi hP hf hkS
   have hok := chk_all (spF C) hchk k hkS
   rw [hstop] at hok
   simp only at hok
   have hcall0 := g.kidVar h40 hpass hfl hfirst hchk hkS hpre
   rw [hstop] at hcall0
   dsimp only at hcall0
-  obtain ⟨ht, hcur⟩ := hKF C g _ _ _ _ hcall0
+  obtain ⟨ht, hpos, hfp⟩ := hKF C g _ _ _ _ hcall0
   have hsc64 : scope C.m C.a < 2 ^ 64 := MerkleRec.u64_lt _ _
   have NE := neNone g ne8fa (R := V41 C i) (by omega) (by decide) h40 (g.nm41 st) hi rfl rfl rfl hf
-  have S := g.run49 hHR hKW h40 hpass hSI hi hvi (a := 0) hsc64 (by omega) NE hcall0 ht hcur
+  have S := g.run49 hHR hKW h40 hpass hSI hi hvi (a := 0) hsc64 (by omega) NE hcall0 ht hpos hfp
   rcases hres : childOf C (fR C i hi).node ⟨(sl C).p + (fR C i hi).memOffset, (sl C).p, formPlace⟩
       (scope C.m C.a - u32At C.m (pos C.m C.a + (fR C i hi).sszOffset)) st with x | st2
   · -- the child refuses
@@ -116,7 +118,7 @@ theorem Good.step49N (hHR : HoldsOfResult) (hEP : CallErrPos) (hKW : KidWriteW) 
       (T := 0x18fe) at_4b0 (by omega) (by decide) rfl rfl
       (by rw [show (0 : Addr) = ofN 0 from rfl, tkF_ne hx64 (by decide)]; simp [hx0]) (by decide)))
     have hv' : decBodies (childOf C) (sl C).p (spF C) st1 = .error x :=
-      bod_errK hkS hpre (by rw [hstop]; exact hres)
+      bod_errK g hkS hpre (by rw [hstop]; exact hres)
     refine OutcomeP.ofErr hv' hx64 (((S.trans (RunP.ofC B1)).mono (fun _ _ h => h) (fun _ h => h) ?_
       (fun mem H => H.1.1)).le (by unfold U49; omega))
     unfold viewErr keep
@@ -159,9 +161,9 @@ theorem Good.step49J (hHR : HoldsOfResult) (hEP : CallErrPos) (hKW : KidWriteW) 
   have hkV := posF_lt hP
   obtain ⟨hi, hvi, -⟩ := id hP
   have hPj := posF_next hP hj hij hvj hfj
-  have hlen := g.spF_len
+  have hlen := spF_len C
   have hkS : k < (spF C).length := by rw [hlen]; exact hkV
-  have hstop := g.spF_next hP hi hPj hj hkS
+  have hstop := spF_next hP hi hPj hj hkS
   have hok := chk_all (spF C) hchk k hkS
   rw [hstop] at hok
   simp only at hok
@@ -176,9 +178,9 @@ theorem Good.step49J (hHR : HoldsOfResult) (hEP : CallErrPos) (hKW : KidWriteW) 
   have hcall0 := g.kidVar h40 hpass hfl hfirst hchk hkS hpre
   rw [hstop] at hcall0
   dsimp only at hcall0
-  obtain ⟨ht, hcur⟩ := hKF C g _ _ _ _ hcall0
+  obtain ⟨ht, hpos, hfp⟩ := hKF C g _ _ _ _ hcall0
   have NE := neNext g ne8fa (R := V41 C i) (by omega) (by decide) h40 (g.nm41 st) hj hij rfl rfl hvj hfj (by omega)
-  have S := g.run49 hHR hKW h40 hpass hSI hi hvi (a := ofN (fAddr C j)) hstop64 (by omega) NE hcall0 ht hcur
+  have S := g.run49 hHR hKW h40 hpass hSI hi hvi (a := ofN (fAddr C j)) hstop64 (by omega) NE hcall0 ht hpos hfp
   rcases hres : childOf C (fR C i hi).node ⟨(sl C).p + (fR C i hi).memOffset, (sl C).p, formPlace⟩
       (u32At C.m (pos C.m C.a + (fR C j hj).sszOffset) - u32At C.m (pos C.m C.a + (fR C i hi).sszOffset)) st
       with x | st2
@@ -191,7 +193,7 @@ theorem Good.step49J (hHR : HoldsOfResult) (hEP : CallErrPos) (hKW : KidWriteW) 
       (T := 0x18fe) at_4b0 (by omega) (by decide) rfl rfl
       (by rw [show (0 : Addr) = ofN 0 from rfl, tkF_ne hx64 (by decide)]; simp [hx0]) (by decide)))
     have hv' : decBodies (childOf C) (sl C).p (spF C) st1 = .error x :=
-      bod_errK hkS hpre (by rw [hstop]; exact hres)
+      bod_errK g hkS hpre (by rw [hstop]; exact hres)
     refine OutcomeP.ofErr hv' hx64 (((S.trans (RunP.ofC B1)).mono (fun _ _ h => h) (fun _ h => h) ?_
       (fun mem H => H.1.1)).le (by unfold U49; omega))
     unfold viewErr keep

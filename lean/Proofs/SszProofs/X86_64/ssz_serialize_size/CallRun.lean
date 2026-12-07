@@ -1,22 +1,30 @@
 import SszProofs.X86_64.ssz_serialize_size.CallMem
-import SszProofs.X86_64.ssz_encode_value.Body
 
 /-! A call of `ssz_encode_value` on the caller's value as a piece (`MerkleRec.call_piece`
-with `ssz_encode_value.equal`), and the state after it (`AfterCall`): `cursor.out` moved
-by the encoding length, the encoding at `o` when `ctx.write` is 1, every other byte of
-the frame and off the stack kept. The callee's step bound is
-`SBF (encoding length) (levels of the root type)`. -/
+with the callee's contract `equal`, taken as the hypothesis `CalleeEqual`), and the state
+after it (`AfterCall`): the status the reference gives (`OK`, or `RANGE` on a refusal); when
+it accepts, `cursor.out` moved by the encoding length and the encoding at `o` when
+`ctx.write` is 1; every other byte of the frame and off the stack kept. The callee's step
+bound is `SBF (encoded length) (levels of the root type)`. -/
 namespace Ssz.X86_64.SerTop
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.L2 MerkleRec Ssz.Reference Ssz.Proofs.Reference
 open Ssz.X86_64.ssz_level_root (nv nv_add M1 Keep0 Saved)
 open Ssz.X86_64.ssz_hash_tree_root (rd_over u64_of_read read_same apart_of zero_table zero_end)
 
-/-- The encoding length of the caller's value (0 when the reference refuses). -/
+/-- The callee's step bound: 128 × (2 × levels × length + 1). -/
+def SBF (len L : Nat) : Nat := 128 * (2 * L * len + 1)
+
+/-- The hypothesis on the callee: the `equal` statement of `ssz_encode_value` on x86-64, with
+the step bound `SBF (encoded length) (levels)`. `ssz_encode_value.equal` is this statement. -/
+abbrev CalleeEqual : Prop :=
+  Ssz.Contract.EncodeValue.spec.Equal .x86_64
+    (fun m a => SBF (Ssz.Contract.EncodeValue.encodedLength m a) (ssz_encode_value.lv m a)) ssz_encode_value.machine
+
+/-- The length of the walk's bytes of the caller's value (the encoding length when the
+reference accepts). -/
 def lenTop (m : Bytes) (a : Args) : Nat :=
-  match encodeValue (descriptorAt m a.type) m (descriptorAt m a.type).root
-      (Ssz.Reference.topSlot (descriptorAt m a.type) a.value) with
-  | .ok b => b.size
-  | .error _ => 0
+  (encodeWalk (descriptorAt m a.type) m (descriptorAt m a.type).root
+      (Ssz.Reference.topSlot (descriptorAt m a.type) a.value)).size
 
 /-- The nesting levels of the root type. -/
 def lvTop (m : Bytes) (a : Args) : Nat :=
@@ -26,23 +34,48 @@ def lvTop (m : Bytes) (a : Args) : Nat :=
 abbrev cargs (m : Bytes) (a : Args) (e : Env) : Ssz.Contract.EncodeValue.Args :=
   CallSite.EncodeTop.encArgs m a.type a.scratch (slN e) (curN e)
 
-/-- The state after a call at `j` with `ctx.write = wr`, `cursor.out = o`, encoding `bytes`. -/
-structure AfterCall (r : Routine) (e : Env) (j wr o : Nat) (bytes : ByteArray) (u f : Cpu) : Prop where
+/-- The state after a call at `j` with `ctx.write = wr`, `cursor.out = o`, walk bytes `bytes`
+and the reference's verdict `ok`. -/
+structure AfterCall (r : Routine) (e : Env) (j wr o : Nat) (ok : Bool) (bytes : ByteArray) (u f : Cpu) : Prop where
   live : f.ms = none
   text : TextLoaded e.link f.mem
   df : f.flags.df = false
   rip : f.rip = pcOf r e.link (j + 5)
   rsp : f.regs.get .rsp = SP e
   regs : ∀ g ∈ calleeSaved, f.regs.get g = u.regs.get g
-  cur : HoldsU64 (fun p => f.mem.read p) (curN e) (o + bytes.size)
-  out : wr = 1 → HoldsBytes (fun p => f.mem.read p) o bytes
+  cur : ok = true → HoldsU64 (fun p => f.mem.read p) (curN e) (o + bytes.size)
+  out : ok = true → wr = 1 → HoldsBytes (fun p => f.mem.read p) o bytes
   same : ∀ p, ((e.cpu.regs.get .rsp).toNat - 104 ≤ p.toNat ∨ ¬stack e p) → ¬Within (curN e) 8 p →
     (wr = 1 → ¬Within o bytes.size p) → f.mem.read p = u.mem.read p
   /-- The callee's contract result at its call memory, for the status it returned. -/
   callee : ∃ (mc : Bytes) (ca : Ssz.Contract.EncodeValue.Args), Ssz.Contract.EncodeValue.entry mc ca ∧
     Ssz.Contract.EncodeValue.result mc ca (f.regs.get .rax).toNat (fun p => f.mem.read p)
-  /-- The status: `ssz_encode_value` refuses nothing. -/
-  status : (f.regs.get .rax).toNat = Status.OK
+  /-- The status: `OK` when the reference accepts, else `RANGE`. -/
+  status : (f.regs.get .rax).toNat = if ok = true then Status.OK else Status.RANGE
+
+/-- The callee's encoded length at the call memory is the length of the walk's bytes of the
+caller's value. -/
+theorem enc_len {m m' : Bytes} {type value scratch sl c : Nat} (hv : DescriptorValid m type)
+    (hx : ∃ x, ValueValid m type value x) (hs : CallSite.EncodeTop.TopCall m m' type value scratch sl c)
+    {bytes : ByteArray}
+    (hwalk : encodeWalk (descriptorAt m type) m (descriptorAt m type).root
+      (Ssz.Reference.topSlot (descriptorAt m type) value) = bytes) :
+    Ssz.Contract.EncodeValue.encodedLength m' (CallSite.EncodeTop.encArgs m type scratch sl c) = bytes.size := by
+  obtain ⟨x, hx⟩ := hx
+  have hr : (descriptorAt m type).root < (descriptorAt m type).nodesCount := hv.2.2.2.2.2.2.2.1
+  have hts := CallSite.EncodeTop.topSlot_eq m type value hr
+  have hA := Frame.topAgree hs.valid hx hs.desc hs.val
+  rw [← hts] at hA
+  have hS := hA.same
+  have hni : Ssz.Contract.EncodeValue.nodeIndex m' (CallSite.EncodeTop.encArgs m type scratch sl c) =
+      (descriptorAt m type).root := by
+    show (descriptorAt m' type).nodeIndex ((descriptorAt m type).nodeAddr (descriptorAt m type).root) = _
+    rw [Frame.nodeIndex_same hS, MerkleLevels.nodeIndex_nodeAddr]
+  have hsr : Ssz.Contract.EncodeValue.slotRef m' (CallSite.EncodeTop.encArgs m type scratch sl c) =
+      topSlot (descriptorAt m type) value := hs.slot
+  have hD : Ssz.Contract.EncodeValue.D m' (CallSite.EncodeTop.encArgs m type scratch sl c) = descriptorAt m' type := rfl
+  unfold Ssz.Contract.EncodeValue.encodedLength
+  rw [hni, hsr, hD, Frame.encodeWalk_frame hA, hwalk]
 
 namespace Setup
 variable {r : Routine} {e : Env} {m : Bytes} {a : Args} {R : Address → Prop} (h : Setup r e m a R)
@@ -78,15 +111,22 @@ theorem mc_cur {X : Address → Prop} {j wr o : Nat} (S : Site r j) (w : Cpu) (c
   exact c.cur
 
 set_option maxHeartbeats 800000 in
-/-- The call at `j` as a piece, and the state after it. -/
-theorem call_run {X : Address → Prop} {j wr o : Nat} (C : TopCode r) (S : Site r j) (hb : Big m a) (w : Cpu) (c : AtCall r e m a X j wr o w)
-    (hw : wr = 0 ∨ wr = 1) {bytes : ByteArray}
+/-- The call at `j` as a piece, and the state after it, with the callee's run, admissible
+entry and contract entry (for the public trace). -/
+theorem call_run_x {X : Address → Prop} {j wr o : Nat} (C : TopCode r) (S : Site r j) (hb : Big m a) (w : Cpu) (c : AtCall r e m a X j wr o w)
+    (hw : wr = 0 ∨ wr = 1) {bytes : ByteArray} {ok : Bool} (hE : CalleeEqual)
     (hbytes : encodeValue (descriptorAt m a.type) m (descriptorAt m a.type).root
-      (Ssz.Reference.topSlot (descriptorAt m a.type) a.value) = .ok bytes)
-    (hlt : bytes.size < 2 ^ 32) (room : o + bytes.size < 2 ^ 64)
+      (Ssz.Reference.topSlot (descriptorAt m a.type) a.value) = Ssz.Proofs.Reference.EncodeComposes.verdict ok bytes)
+    (hwalk : encodeWalk (descriptorAt m a.type) m (descriptorAt m a.type).root
+      (Ssz.Reference.topSlot (descriptorAt m a.type) a.value) = bytes)
+    (hwok : wr = 1 → ok = true) (room : o + bytes.size < 2 ^ 64)
     (hO : wr = 1 → a.out ≤ o ∧ o + bytes.size ≤ a.out + a.outN) :
-    ∃ tr f k, k ≤ ssz_encode_value.SBF bytes.size (lvTop m a) ∧ SPiece e m a R w f tr (1 + k) ∧
-      AfterCall r e j wr o bytes w f := by
+    ∃ tr f k, k ≤ SBF bytes.size (lvTop m a) ∧ SPiece e m a R w f tr (1 + k) ∧
+      AfterCall r e j wr o ok bytes w f ∧
+      ∃ trace, tr = (w.rip, callI S.dc) :: trace ∧ trace.length = k ∧
+        Exec (cenv e S.dc w) f (project (cenv e S.dc w) f trace) ∧
+        ssz_encode_value.machine.admissible (cenv e S.dc w) (mcOf S.dc w) (cargs m a e) ∧
+        Ssz.Contract.EncodeValue.entry (mcOf S.dc w) (cargs m a e) := by
   obtain ⟨s256, sfit, s8⟩ := h.scr_big hb
   obtain ⟨d8, fit, n48, rA, rE, nE, fE⟩ := h.desc_facts
   have rm := h.room
@@ -103,7 +143,7 @@ theorem call_run {X : Address → Prop} {j wr o : Nat} (C : TopCode r) (S : Site
     rw [hwrite] at h1
     obtain ⟨o1, o2⟩ := hO h1
     exact CallSite.EncodeTop.write_apart h.typed.1 h.scr.1 hb hs o1 o2 h.apOI.1 h.apOS h.apOI.2
-  obtain ⟨ent, res, incl, inclW⟩ := CallSite.EncodeTop.encodeTop_call T hbytes hlt hcur room hwr1
+  obtain ⟨ent, res, incl, inclW⟩ := CallSite.EncodeTop.encodeTop_call T hbytes hwalk hcur room (fun h1 => hwok (by rw [hwrite] at h1; exact h1)) hwr1
   have t := h.adm.valid.text
   have ze := zero_end
   have sN : slN e = (e.cpu.regs.get .rsp).toNat - 104 := rfl
@@ -205,7 +245,7 @@ theorem call_run {X : Address → Prop} {j wr o : Nat} (C : TopCode r) (S : Site
         rcases wrOk p hp with q | q
         · exact h.adm.stackPerm p (curStack p (by unfold Within at q ⊢; omega))
         · exact h.adm.writePerm p q }
-  have eq := (LocalCall.equal_iff _ _ _ _).mp ssz_encode_value.equal _ _ ent
+  have eq := (LocalCall.equal_iff _ _ _ _).mp hE _ _ ent
   have text0 : TextLoaded e.link w.mem := h.adm.loaded.text.frame (fun p hp => by
     have cd : code e.link p := Or.inl hp
     rw [c.keep p (h.code_not_stack cd) (fun x => h.adm.dataApart p (c.xw p x) cd), h.adm.memory])
@@ -253,18 +293,11 @@ theorem call_run {X : Address → Prop} {j wr o : Nat} (C : TopCode r) (S : Site
     (fun c' hc => by simp [Ssz.Contract.EncodeValue.spec] at hc; exact hc)
   have gres := G.result
   rw [hr] at gres
-  obtain ⟨hst, hc2, hb2⟩ := res _ _ gres
+  have r2 := res _ _ gres
   -- the callee's step bound at the caller's terms
   have hS := Frame.descSame_of_agree h.typed.1 hs.desc
-  have hlen : Ssz.Contract.EncodeValue.encodedLength (mcOf S.dc w) (cargs m a e) = bytes.size := by
-    have gr := gres
-    unfold Ssz.Contract.EncodeValue.spec Ssz.Contract.EncodeValue.result at gr
-    obtain ⟨b', hb', -, hh, -⟩ := gr
-    have o0 : Ssz.Contract.EncodeValue.out (mcOf S.dc w) (cargs m a e) = o := hcur.2
-    rw [o0] at hh
-    have : o + b'.size = o + bytes.size := hh.2.symm.trans hc2.2
-    unfold Ssz.Contract.EncodeValue.encodedLength
-    rw [hb']; show b'.size = bytes.size; omega
+  have hlen : Ssz.Contract.EncodeValue.encodedLength (mcOf S.dc w) (cargs m a e) = bytes.size :=
+    enc_len h.typed.1 h.typed.2 T hwalk
   have hlv : ssz_encode_value.lv (mcOf S.dc w) (cargs m a e) = lvTop m a := by
     unfold ssz_encode_value.lv lvTop
     show CallSite.Measure.levelsOf (descriptorAt (mcOf S.dc w) a.type)
@@ -272,18 +305,20 @@ theorem call_run {X : Address → Prop} {j wr o : Nat} (C : TopCode r) (S : Site
     rw [Frame.nodeIndex_same hS, MerkleLevels.nodeIndex_nodeAddr]
     unfold CallSite.Measure.levelsOf
     rw [Frame.info_same hS, Frame.fuel_same hS]
-  have stepsle : trace.length ≤ ssz_encode_value.SBF bytes.size (lvTop m a) := by
+  have stepsle : trace.length ≤ SBF bytes.size (lvTop m a) := by
     have := G.steps; rw [hr] at this
-    have e1 : ssz_encode_value.stepB (mcOf S.dc w) (cargs m a e) = ssz_encode_value.SBF bytes.size (lvTop m a) := by
-      unfold ssz_encode_value.stepB; rw [hlen, hlv]
+    have e1 : SBF (Ssz.Contract.EncodeValue.encodedLength (mcOf S.dc w) (cargs m a e))
+        (ssz_encode_value.lv (mcOf S.dc w) (cargs m a e)) = SBF bytes.size (lvTop m a) := by
+      rw [hlen, hlv]
     rw [e1] at this; exact this
   have after_eq : ∀ p, ¬Ssz.Contract.EncodeValue.writable (mcOf S.dc w) (cargs m a e) p →
       ¬stack (cenv e S.dc w) p → f.mem.read p = mcOf S.dc w p := by
     intro p n1 n2
     have := G.unchanged p n1 n2
     rw [hr] at this; exact this
-  refine ⟨_, f, trace.length, stepsle, P, ⟨fl', ft, Rt.2.2.2, by rw [Rt.1, ra], ?_, ?_, hc2,
-    fun h1 => hb2 (by rw [hwrite]; exact h1), ?_, ⟨_, _, ent, gres⟩, hst⟩⟩
+  refine ⟨_, f, trace.length, stepsle, P, ⟨fl', ft, Rt.2.2.2, by rw [Rt.1, ra], ?_, ?_,
+    fun hok => (r2.1 hok).2.1, fun hok h1 => (r2.1 hok).2.2 (by rw [hwrite]; exact h1), ?_, ⟨_, _, ent, gres⟩, ?_⟩,
+    trace, rfl, rfl, hr ▸ ex, ⟨adm, rfl⟩, ent⟩
   · rw [Rt.2.1, h.cenv_rsp S w c]; unfold SP; rw [nv_add]
     exact congrArg nv (by show (e.cpu.regs.get .rsp).toNat - 112 + 8 = _; omega)
   · intro q hq
@@ -307,6 +342,24 @@ theorem call_run {X : Address → Prop} {j wr o : Nat} (C : TopCode r) (S : Site
       · exact Or.inr hp
       · have := (h.stack_iff p).not.mp hp; omega
     exact h.mc_eq S w c p this
+  · cases ok
+    · exact r2.2 rfl
+    · exact (r2.1 rfl).1
+
+/-- The call at `j` as a piece, and the state after it. -/
+theorem call_run {X : Address → Prop} {j wr o : Nat} (C : TopCode r) (S : Site r j) (hb : Big m a) (w : Cpu)
+    (c : AtCall r e m a X j wr o w)
+    (hw : wr = 0 ∨ wr = 1) {bytes : ByteArray} {ok : Bool} (hE : CalleeEqual)
+    (hbytes : encodeValue (descriptorAt m a.type) m (descriptorAt m a.type).root
+      (Ssz.Reference.topSlot (descriptorAt m a.type) a.value) = Ssz.Proofs.Reference.EncodeComposes.verdict ok bytes)
+    (hwalk : encodeWalk (descriptorAt m a.type) m (descriptorAt m a.type).root
+      (Ssz.Reference.topSlot (descriptorAt m a.type) a.value) = bytes)
+    (hwok : wr = 1 → ok = true) (room : o + bytes.size < 2 ^ 64)
+    (hO : wr = 1 → a.out ≤ o ∧ o + bytes.size ≤ a.out + a.outN) :
+    ∃ tr f k, k ≤ SBF bytes.size (lvTop m a) ∧ SPiece e m a R w f tr (1 + k) ∧
+      AfterCall r e j wr o ok bytes w f := by
+  obtain ⟨tr, f, k, hk, P, A, -⟩ := h.call_run_x C S hb w c hw hE hbytes hwalk hwok room hO
+  exact ⟨tr, f, k, hk, P, A⟩
 
 end Setup
 

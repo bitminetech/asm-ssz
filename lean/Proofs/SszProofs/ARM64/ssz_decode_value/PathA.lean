@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_decode_value.LeafA5
 
 /-!
-Group (a): `PathA stB` for the bound `stB` of `Paths`, given `NestFit` (`path_a_fit`):
+Group (a): `PathA stB` for the bound `stB` of `Paths`, (`path_a_fit`):
 the dispatch at 5276 (`path_a_of`), the leaf head (`leaf_head`, 5336 to OLD1664) and the rest
 of the leaf (`leaf_rest`, 5368 to 5468).
 -/
@@ -18,9 +18,9 @@ theorem stB_ge70 (m : Bytes) (a : Args) : 2 ^ 70 ≤ stB m a :=
 theorem stB_ge256 (m : Bytes) (a : Args) : 256 ≤ stB m a :=
   Nat.le_trans (by decide) (stB_ge70 m a)
 
-/-- **Group (a)** given `NestFit`. -/
-theorem path_a_fit (fit : NestFit) : PathA stB := by
-  apply path_a_of fit
+/-- **Group (a)**. -/
+theorem path_a_fit : PathA stB := by
+  apply path_a_of
   intro e m a he adm j288
   have A : Adm e m a := adm
   exact leaf_head stB_ge256 he A (leaf_rest stB_ge70 he A j288)

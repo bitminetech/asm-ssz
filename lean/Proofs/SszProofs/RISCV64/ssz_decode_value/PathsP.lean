@@ -189,9 +189,10 @@ theorem done_of_runP {c k : Nat} {M : Memory → Prop}
   · rw [tm]; exact F.chg
 
 theorem equalAt_okP (hb : BodyP C (bodyBudget C)) {st : DState} (h : inner C = .ok st) :
-    (∃ f run, (machineB C.B).exec C.e f run) ∧
+    ((∃ f run, (machineB C.B).exec C.e f run) ∧
       ∀ f run, (machineB C.B).exec C.e f run →
-        spec.Guarantees .riscv64 stepBound ((machineB C.B).stack C.e) C.m C.a run ∧ (machineB C.B).returned C.e f := by
+        spec.Guarantees .riscv64 stepBound ((machineB C.B).stack C.e) C.m C.a run ∧ (machineB C.B).returned C.e f) ∧
+      ∀ f run, (machineB C.B).exec C.e f run → RunKeep C.B C.e C.m C.a f.cpu.mem := by
   have R := ((RunP.ofC (headC g)).trans (hb.1 st h)).trans
     (RunP.ofC (tail288 g st (g.sizeOk alignW nestedRoom h)))
   have hsb := stepBound_ge C.m C.a
@@ -199,17 +200,30 @@ theorem equalAt_okP (hb : BodyP C (bodyBudget C)) {st : DState} (h : inner C = .
   have hwk' : decWalk (D C.m C.a) C.m (endAddr C.m C.a) (valueFuel (D C.m C.a)) (nodeIndex C.m C.a)
       (slotRef C.m C.a) (scope C.m C.a) ⟨pos C.m C.a, next C.m C.a, []⟩ = .ok (finOf C st) := hwk
   obtain ⟨b1, b2⟩ := Ssz.Proofs.Reference.DecodeEntry3.walk_bounds_entry C.m C.a g.ent (finOf C st) hwk
-  refine done_of_runP g R (by unfold bodyBudget; omega) (fun _ h => h.1) (fun mem ⟨_, cu⟩ => ?_) (fun _ _ h => ?_)
-  · apply Ssz.Proofs.Reference.DecodeEntry3.decodeValue_link_entry C.m C.a g.ent
-    rw [hwk']
-    refine ⟨rfl, ?_, ?_, cu.holds⟩
-    · rw [ContractBridge.u64At_read64 _ mem (fun _ => rfl)]
-      show (mem.read64 (cur C)).toNat = _
-      rw [cu.pos, toNat_ofN_small b1]
-    · rw [ContractBridge.u64At_read64 _ mem (fun _ => rfl), BitVec.ofNat_add]
-      show (mem.read64 (cur C + ofN 8)).toNat = _
-      rw [cu.next, toNat_ofN_small b2]
-  · exact absurd rfl h
+  constructor
+  · refine done_of_runP g R (by unfold bodyBudget; omega) (fun _ h => h.1) (fun mem ⟨_, cu⟩ => ?_) (fun _ _ h => ?_)
+    · apply Ssz.Proofs.Reference.DecodeEntry3.decodeValue_link_entry C.m C.a g.ent
+      rw [hwk']
+      refine ⟨rfl, ?_, ?_, cu.holds⟩
+      · rw [ContractBridge.u64At_read64 _ mem (fun _ => rfl)]
+        show (mem.read64 (cur C)).toNat = _
+        rw [cu.pos, toNat_ofN_small b1]
+      · rw [ContractBridge.u64At_read64 _ mem (fun _ => rfl), BitVec.ofNat_add]
+        show (mem.read64 (cur C + ofN 8)).toNat = _
+        rw [cu.next, toNat_ofN_small b2]
+    · exact absurd rfl h
+  · intro f run ex hw out hwout p hs hc hn
+    rw [hwk'] at hwout
+    have heq := Except.ok.inj hwout
+    subst out
+    obtain ⟨u, A, n, cs, _, _, _, sg, stu⟩ := R g.adm.placed C.e.cpu (entrySt g)
+    obtain ⟨t, _, d, _, _, _, _, _, tm⟩ := leaveDone g stu.auth stu.pc
+      (stu.known 2 _ rfl) stu.mem.1.saved (stu.known 8 _ rfl) (stu.known 27 _ rfl)
+    obtain ⟨evs, hrun, _, _, _⟩ := sg.done d
+    have hf := (Machine.exec_unique ex hrun).1
+    rw [hf, tm]
+    exact stu.mem.2.keep hw p hs hc hn
+
 
 theorem equalAt_errP (hb : BodyP C (bodyBudget C)) {c : Nat} (h : inner C = .error c) :
     (∃ f run, (machineB C.B).exec C.e f run) ∧
@@ -230,18 +244,30 @@ theorem equalAt_errP (hb : BodyP C (bodyBudget C)) {c : Nat} (h : inner C = .err
 end
 
 /-- **The step of the recursion from the body**, P form; no open hypothesis. -/
-theorem step_of_bodyP (hb : ∀ C, Good C → BodyP C (bodyBudget C)) : DecStep := by
-  intro B m a he hBe ih e adm
-  have hB : frameBytes * rank m a ≤ B := Nat.le_of_eq hBe.symm
-  have hbd : B ≤ bound := by rw [hBe]; exact rank_fits he
-  have g : Good ⟨B, m, a, e⟩ := ⟨he, adm, hB, hbd, Nat.le_of_eq hBe, ih⟩
-  rcases hi : inner ⟨B, m, a, e⟩ with c | st
-  · have h := equalAt_errP g (hb _ g) hi
-    dsimp only at h
-    exact h
-  · have h := equalAt_okP g (hb _ g) hi
-    dsimp only at h
-    exact h
+theorem step_of_bodyP (hb : ∀ C, Good C → BodyP C (bodyBudget C)) : DecStepExact := by
+  intro B m a he hBe ih
+  constructor
+  · intro e adm
+    have hB : frameBytes * rank m a ≤ B := Nat.le_of_eq hBe.symm
+    have hbd : B ≤ bound := by rw [hBe]; exact rank_fits he
+    have g : Good ⟨B, m, a, e⟩ := ⟨he, adm, hB, hbd, Nat.le_of_eq hBe, ih⟩
+    rcases hi : inner ⟨B, m, a, e⟩ with c | st
+    · have h := equalAt_errP g (hb _ g) hi
+      dsimp only at h
+      exact h
+    · have h := equalAt_okP g (hb _ g) hi
+      dsimp only at h
+      exact h.1
+  · intro e adm
+    have hB : frameBytes * rank m a ≤ B := Nat.le_of_eq hBe.symm
+    have hbd : B ≤ bound := by rw [hBe]; exact rank_fits he
+    have g : Good ⟨B, m, a, e⟩ := ⟨he, adm, hB, hbd, Nat.le_of_eq hBe, ih⟩
+    rcases hi : inner ⟨B, m, a, e⟩ with c | st
+    · intro f run ex hw out hwalk
+      change walkOf ⟨B, m, a, e⟩ = .ok out at hwalk
+      rw [walkOf_eq, hi] at hwalk
+      cases hwalk
+    · exact (equalAt_okP g (hb _ g) hi).2
 
 /-! ## The assembly -/
 
@@ -275,7 +301,7 @@ theorem body_of_pathsP (hA : GroupAP) (hB : GroupBP) (hC : GroupCP) (hD : GroupD
 /-- **`equal` from the path groups** (`AlignW` and `NestedRoom` come from the entry). -/
 theorem equal_of_pathsP (hA : GroupAP) (hB : GroupBP) (hC : GroupCP) (hD : GroupDP) (hE : PathE.GroupEP)
     (hF : GroupFP) : spec.Equal .riscv64 stepBound machine :=
-  equal_of_step (step_of_bodyP (body_of_pathsP hA hB hC hD hE hF))
+  equal_of_exact_step (step_of_bodyP (body_of_pathsP hA hB hC hD hE hF))
 
 /-- **`equal` from the path groups B to F** (group A is `groupAP`). -/
 theorem equal_of_pathsBF (hB : GroupBP) (hC : GroupCP) (hD : GroupDP) (hE : PathE.GroupEP) (hF : GroupFP) :

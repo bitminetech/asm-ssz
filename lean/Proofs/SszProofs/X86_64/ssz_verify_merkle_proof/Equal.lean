@@ -48,7 +48,7 @@ theorem guarantees_of {f : Cpu} {trace : List (Val × Instr)} {A : List DataAcce
     · exact absurd s ns
     · exact absurd c nc
     · rw [hw] at ok; exact ok
-  refine ⟨hres, fun p hp => by simpa using ok true p hp, fun p hp => Or.inl (by simpa using ok false p hp), hun,
+  refine ⟨hres, fun p hp => ok true p hp, fun p hp => Or.inl (ok false p hp), hun,
     fun _ p hp => absurd hp id, ?_, ?_, ?_⟩
   · intro c hc; have := fin.calls c hc; simp [spec, this]
   · exact stackUse_le e _ 704 fin.depth
@@ -113,7 +113,8 @@ theorem walk_ok (m : Bytes) (a : Args) (g0 : gOf m a ≠ 0) (d0 : Nat.log2 (gOf 
     (dl : dOf m a = Nat.log2 (gOf m a)) :
     walkOf m a = .ok (if verifyClimb (gOf m a) 0 (leafOf m a) (nodesOf m a) = rootAt m a.root then 1 else 0) := by
   have hl : (branchNodes m a.branch).length = dOf m a := nodes_length m a
-  unfold gOf at g0 d0 dl ⊢; simp [walkOf, verifyWalk, g0, d0, hl, dl, leafOf, nodesOf]
+  unfold gOf at g0 d0 dl ⊢
+  simp [walkOf, verifyWalk, g0, d0, hl, dl, leafOf, nodesOf] <;> rfl
 
 /-- `ssz_verify_merkle_proof` on x86-64 meets its contract: from every admissible
 entry that meets the entry conditions, the call finishes, every finished run meets

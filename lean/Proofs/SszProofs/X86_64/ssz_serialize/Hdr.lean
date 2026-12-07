@@ -1,6 +1,6 @@
 import SszProofs.X86_64.ssz_serialize.Mid
 
-/-! `ssz_serialize` from the header block (0xcd) to the writing call (0xf8): the header
+/-! `ssz_serialize` from the header block (0xd2) to the writing call (0xfd): the header
 words `offset = 24` and `count = n` of `serialized`, `ctx.write = 1`, the cursor
 `serialized + 24`, and the arguments (`AtCall` with changed bytes `X2`: the `Ctx`, the
 `sha` header and the two header words). -/
@@ -37,9 +37,9 @@ namespace Setup'
 variable {e : Env} {m : Bytes} {a : SerTop.Args} {R : Address → Prop} (h : SerTop.Setup serialize e m a R)
 include h
 
-theorem hdr (hb : Big m a) {g : Cpu} {n : Nat} (hn : n < 2 ^ 32) (hfit : n + 24 ≤ a.outN)
-    (hg : M2 serialize e m a 0xcd n g) (g13 : g.regs.get .r13 = nv n) :
-    ∃ tr w, SPiece e m a R g w tr 9 ∧ AtCall serialize e m a (X2 a) 0xf8 1 (a.out + 24) w ∧
+theorem hdr (hb : Big m a) {g : Cpu} {n : Nat} (hn : n ≤ 2 ^ 56) (hfit : n + 24 ≤ a.outN)
+    (hg : M2 serialize e m a 0xd2 n g) (g13 : g.regs.get .r13 = nv n) :
+    ∃ tr w, SPiece e m a R g w tr 9 ∧ AtCall serialize e m a (X2 a) 0xfd 1 (a.out + 24) w ∧
       w.mem.readSize .q (nv (a.out + 8)) = nv 24 ∧ w.mem.readSize .q (nv (a.out + 16)) = nv n := by
   obtain ⟨s256, sfit, s8⟩ := h.scr_big hb
   have rm := h.room
@@ -71,7 +71,7 @@ theorem hdr (hb : Big m a) {g : Cpu} {n : Nat} (hn : n < 2 ^ 32) (hfit : n + 24 
       (fun i hi => h.scr_w _ (by omega) (by omega)) (fun p q => h.writable_not_stack q)
   -- the header block
   obtain ⟨tr1, p1⟩ := block_piece (N := 1840) (Al := Allowed e m a R) (C := CallOk) serialize serCode.member
-    0xcd hdrB l_hdr g hg.rip
+    0xd2 hdrB l_hdr g hg.rip
     (hdr_straight g hg.live e.link hg.text
       (by rw [a8]; exact h.textApart_writable _ (by omega) (fun k hk => outW _ (by omega) (by omega)))
       (by rw [a16]; exact h.textApart_writable _ (by omega) (fun k hk => outW _ (by omega) (by omega)))
@@ -102,7 +102,7 @@ theorem hdr (hb : Big m a) {g : Cpu} {n : Nat} (hn : n < 2 ^ 32) (hfit : n + 24 
     exact hg.text
   have sp1 : s1.regs.get .rsp = SP e := by rw [g1 .rsp (by decide), hg.rsp]
   -- the arguments
-  obtain ⟨tr2, p2⟩ := block_piece (N := 1840) (Al := Allowed e m a R) (C := CallOk) serialize serCode.member 0xea argB
+  obtain ⟨tr2, p2⟩ := block_piece (N := 1840) (Al := Allowed e m a R) (C := CallOk) serialize serCode.member 0xef argB
     l_arg2 s1 (by rw [rip1, hg.rip, pcOf_next]) (arg_straight s1 l1 e.link text1) arg_plain
     (by rw [arg_access]; exact safeAcc_nil _ _)
     (fun x hx => by rw [arg_rsp s1 l1 x hx, sp1]; exact dsp)
@@ -166,8 +166,14 @@ theorem hdr (hb : Big m a) {g : Cpu} {n : Nat} (hn : n < 2 ^ 32) (hfit : n + 24 
         (by unfold curN; omega)
     refine ⟨?_, ?_, ?_⟩
     · have := sw 0 (by omega); rw [Nat.add_zero, ← spv] at this; rw [this]; exact hg.slot.p
-    · have := sw 8 (by omega); rw [← ofNat_add_lit, ← spv] at this; rw [this]; exact hg.slot.b
-    · have := sw 16 (by omega); rw [← ofNat_add_lit, ← spv] at this; rw [this]; exact hg.slot.form
+    · have h1 := sw 8 (by omega)
+      have h2 := hg.slot.b
+      rw [spv, ofNat_add_lit] at h2 ⊢
+      exact h1.trans h2
+    · have h1 := sw 16 (by omega)
+      have h2 := hg.slot.form
+      rw [spv, ofNat_add_lit] at h2 ⊢
+      exact h1.trans h2
   · rw [M_eq]; unfold st4; rw [load_store]
   · rw [M_eq]; unfold st4
     rw [rd_over _ (a.out + 8) (curN e) _ (by omega) hD (by omega), rd_over _ (a.out + 8) (a.scratch + 112) _ (by omega) hC

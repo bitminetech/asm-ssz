@@ -48,6 +48,7 @@ theorem fields_spans {D : Descriptor} {m : Bytes} {c : DecChild} {n : TypeNode} 
   rw [hfl]
   dsimp only
   rw [if_neg (fun h' => h' hfirst)]
+  rfl
 
 /-- After record `i` every field is fixed, or there is a first variable one `j`. -/
 theorem next_or (fs : List TypeField) (i : Nat) :
@@ -127,6 +128,7 @@ theorem Good.offFit (h40 : Is40 C) {st1 : DState}
     unfold fw Ssz.Proofs.Reference.EncodeComposes.headOf; rw [if_pos hz]
   have hs := sum_split (fRecs C) hi (fw (D C.m C.a))
   rw [hfw] at hs
+  have hoff2 : (fR C i hi).sszOffset = (((fRecs C).take i).map (fw (D C.m C.a))).sum := hoff
   exact ⟨by omega, hpe⟩
 
 theorem Good.verdF_rest (h40 : Is40 C) {st1 : DState}
@@ -147,6 +149,7 @@ theorem Good.verdF_rest (h40 : Is40 C) {st1 : DState}
   rw [e]
   generalize stA C = A at hsp ⊢
   rw [hsp]
+  rfl
 
 /-- The memory facts of `NEXT_END` in the state after pass 1. -/
 theorem Good.nm41 (st1 : DState) : NM C (M41 C (nd C).length st1) := fun mem H =>
@@ -178,7 +181,7 @@ theorem pre47 (h40 : Is40 C) {st1 : DState}
     at_3d0 at_3d4 at_3d8 at_3da at_3de at_3e2 at_3e4 at_3e8 at_3ec at_3ee (by omega) (by decide)
     (by decide) (by decide) (by decide) (by decide) rfl (BitVec.add_zero _) (BitVec.ofNat_add _ _).symm
     (BitVec.ofNat_add _ _).symm (BitVec.ofNat_add _ _).symm (by omega) (by omega) (fun mem H => H.1))
-  refine (T3.trans L).mono (fun _ _ h => h) (fun _ h => h) ?_ (fun _ h => h)
+  refine L.mono (fun _ _ h => h) (fun _ h => h) ?_ (fun _ h => h)
   unfold W47 keep
   wkrF
 

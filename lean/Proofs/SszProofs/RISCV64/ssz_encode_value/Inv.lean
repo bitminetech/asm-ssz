@@ -132,6 +132,14 @@ theorem Good.stackSlot {k : Nat} (hk : k < 11) {i : Nat} (hi : i < 8) :
   unfold Machine.stack slot; rw [g.sp] at *
   generalize C.sp = sp at *; bv_omega
 
+theorem Good.big : 144 ≤ C.sp.toNat ∧ C.sp.toNat % 16 = 0 := by
+  have h1 := g.adm.stackRAM; have h2 := g.adm.spAligned; have := g.hB
+  rw [g.sp] at h1 h2; exact ⟨by omega, h2⟩
+
+theorem Good.spcAl {o : Nat} (ho : o % 8 = 0) : (C.spc + ofN o).toNat % 8 = 0 := by
+  have big := g.big
+  unfold Call.spc; generalize C.sp = sp at *; bv_omega
+
 theorem Good.stackLoc {i : Nat} (hi : i < 8) : Machine.stack C.B e (C.spc + ofN 40 + ofN i) := by
   have hB := g.hB
   have big := g.big
@@ -246,7 +254,6 @@ theorem Inv.stOut (I : Inv C e m' W H mem) (hw : writes C.m C.a = true) {i : Nat
   have ob := g.outByte hi I.le
   have nsO : ¬Machine.stack C.B e (ofN (out C.m C.a + i)) := g.notStack (Or.inr (g.outW hw ob))
   have ncO := g.outCur hw ob
-  simp only [Crypto.ARM64.Imported.read8_write8] at *
   refine ⟨⟨fun k hk => ?_, I.le, ?_, ?_, fun p h1 h2 h3 => ?_⟩, ?_⟩
   · rw [← I.fr k hk]
     apply Ssz.RISCV64.Bytes.read64_eq

@@ -18,7 +18,7 @@ include h
 theorem len_store (hb : Big m a) {lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArray} {u : Cpu}
     (hbig : 24 + 32 * dOf m a ≤ branchSize m a.branch)
     (c : Mx e m a 1 lv w i s used acc u) (rip : u.rip = pcAt e.link 342) :
-    ∃ tr v, BPiece e m a u v tr 5 ∧ v.rip = pcAt e.link 374 ∧
+    ∃ tr v, BPiece e m a u v tr 5 ∧ SameBytes (fun p => u.mem.read p) (fun p => v.mem.read p) lv 80 ∧ v.rip = pcAt e.link 374 ∧
       Cr e m a 1 lv w i s (used + 1) (acc ++ [lengthWord (refL m a i s).length]) v := by
   obtain ⟨s256, sfit, _⟩ := h.scr_big hb
   obtain ⟨_, _, _, ⟨_, b24, bF⟩, apBS, _⟩ := h.entry
@@ -79,7 +79,7 @@ theorem len_store (hb : Big m a) {lv w i : Nat} {s : SlotRef} {used : Nat} {acc 
       unfold Within at q'; rw [toNat_ofNat_lt (by omega)] at q'
       unfold Apart at apBS; omega)
   have g (r : GPR) (n1 : r ≠ .rax) : v.regs.get r = u.regs.get r := rest r n1
-  refine ⟨_, v, p1, by rw [rip1, rip, pcOf_next], ⟨l1, by rw [fl1]; exact c.df,
+  refine ⟨_, v, p1, offA lv 80 (by omega) (by omega), by rw [rip1, rip, pcOf_next], ⟨l1, by rw [fl1]; exact c.df,
     by rw [g _ (by decide)]; exact c.rsp, by rw [g _ (by decide)]; exact c.rbx,
     by rw [g _ (by decide)]; exact c.rbp, by rw [g _ (by decide)]; exact c.r15,
     by rw [g _ (by decide)]; exact c.r12, by rw [g _ (by decide)]; exact c.r13,
@@ -108,7 +108,7 @@ theorem mix_left (hb : Big m a) {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc
   rw [decide_eq_false q, if_neg (by decide)] at pc2
   have q1 : P = 1 := by omega
   subst q1
-  obtain ⟨t3, g3, p3, pc3, c3⟩ := h.len_store hb (hbig rfl) c2 pc2
+  obtain ⟨t3, g3, p3, -, pc3, c3⟩ := h.len_store hb (hbig rfl) c2 pc2
   obtain ⟨t4, g4, p4, a4, rg4, mm4, fl4⟩ := h.jmp_piece l_jmp35 (jmp35_target e.link) (by decide) (h.Cr_at c3 pc3)
   exact ⟨_, _, _, ((p1.append p2).append p3).append p4, by omega, a4.rip,
     c3.same a4.live a4.df (fun g _ => by rw [rg4]) mm4⟩

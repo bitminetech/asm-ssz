@@ -124,7 +124,7 @@ theorem pub_lift {spec : Ssz.Contract.Spec Args} {r : Routine} {argsOf : Args �
     rw [hd]
     apply List.filter_congr
     intro p _
-    simp only [decide_eq_decide.mpr (E.stack p)]
+    exact congrArg Bool.not (decide_eq_decide.mpr (E.stack p))
   exact ⟨db false, db true, hC, hS⟩
 
 end

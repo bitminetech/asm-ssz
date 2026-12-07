@@ -72,7 +72,7 @@ theorem tree_run (hb : Big m a) {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc
       At38 e m a P lv w i s (used + min (dOf m a - used) (refL m a i s).depth)
         (treeRef m a i s (dOf m a - used) 0 0 acc).2 (treeRef m a i s (dOf m a - used) 0 0 acc).1
         (dOf m a - used) v := by
-  obtain ⟨t1, v1, p1, c1⟩ := h.tree_entry hb hbig c rip
+  obtain ⟨t1, v1, p1, -, c1⟩ := h.tree_entry hb hbig c rip
   obtain ⟨t2, v2, n2, p2, n2le, a2⟩ := h.tree_loop hb hP hbig _ rfl c1
   exact ⟨_, _, _, p1.append p2, by simp only [Nat.sub_zero] at n2le; omega, a2⟩
 

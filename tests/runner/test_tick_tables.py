@@ -77,6 +77,19 @@ class ProofCellTests(unittest.TestCase):
             self.assertIn("x86_64", tick.load_proofs(folder, COMMIT))
             self.assertEqual(tick.load_proofs(folder, "1" * 40), {})
 
+    def test_results_need_the_reviewed_revision_and_current_attempt_in_ci(self):
+        context = {"expected_commit": "1" * 40, "ci_run": "123", "ci_attempt": "2"}
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "proofs-x86_64.json"
+            report = result("x86_64", X86)
+            path.write_text(json.dumps(report))
+            self.assertEqual(tick.load_proofs(folder, COMMIT, context=context), {})
+            report.update(context)
+            path.write_text(json.dumps(report))
+            self.assertIn("x86_64", tick.load_proofs(folder, COMMIT, context=context))
+            self.assertEqual(tick.load_proofs(folder, COMMIT, context={**context, "ci_attempt": "1"}), {})
+            self.assertEqual(tick.load_proofs(folder, COMMIT, context={**context, "expected_commit": "2" * 40}), {})
+
     def test_table_cells(self):
         graphs = {isa: {} for isa, _ in tick.ISAS}
         with tempfile.TemporaryDirectory() as results:

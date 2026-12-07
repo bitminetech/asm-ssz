@@ -25,12 +25,13 @@ variable {C : Call}
 theorem Cur.congr {st st' : DState} {mem : Memory} (cu : Cur C st mem) (hp : st'.pos = st.pos)
     (hn : st'.next = st.next) (hl : ∀ x, lastStore st'.writes x = lastStore st.writes x) : Cur C st' mem :=
   ⟨by rw [hp]; exact cu.pos, by rw [hn]; exact cu.next,
-    fun hw x b h => cu.holds hw x b (by rw [← hl]; exact h), fun hw x hx => by rw [hl]; exact cu.fit hw x hx⟩
+    fun hw x b h => cu.holds hw x b (by rw [← hl]; exact h), fun hw x hx => by rw [hl]; exact cu.fit hw x hx,
+    fun hw p hs hc hn => cu.keep hw p hs hc (by rw [← hl]; exact hn)⟩
 
 /-- In measure mode a store keeps `Cur`. -/
 theorem Cur.measure {st : DState} {mem : Memory} (cu : Cur C st mem) (hw : writes C.m C.a = false)
     (w : Nat × ByteArray) : Cur C (st.store w) mem :=
-  ⟨cu.pos, cu.next, fun h => absurd h (by rw [hw]; decide), fun h => absurd h (by rw [hw]; decide)⟩
+  ⟨cu.pos, cu.next, fun h => absurd h (by rw [hw]; decide), fun h => absurd h (by rw [hw]; decide), fun h => absurd h (by rw [hw]; decide)⟩
 
 theorem lastStore_pr (ws : List (Nat × ByteArray)) (r o n x : Nat) :
     lastStore ((ws ++ [(r, u64Bytes o)]) ++ [(r + 8, u64Bytes n)]) x = lastStore (ws ++ [(r, partRefBytes o n)]) x := by
@@ -67,7 +68,7 @@ theorem wordStore {st : DState} {mem : Memory} (F : Frm C mem) (cu : Cur C st me
   have curKeep : ∀ {k : Nat}, k + 8 ≤ 16 → (mem.write64 (ofN q) (ofN v)).read64 (cur C + ofN k) =
       mem.read64 (cur C + ofN k) := fun hk =>
     read64_away (X := fun q => ¬Within C.a.cursor 16 q) mem hC fun i hi hn' => hn' (g.curByte hk hi)
-  refine ⟨F.wStore g hX _, ?_, ?_, fun _ => ?_, fun _ x hx => ?_⟩
+  refine ⟨F.wStore g hX _, ?_, ?_, fun _ => ?_, fun _ x hx => ?_, ?_⟩
   · have := curKeep (k := 0) (by decide)
     rw [BitVec.add_zero] at this
     rw [this]; exact cu.pos
@@ -102,6 +103,19 @@ theorem wordStore {st : DState} {mem : Memory} (F : Frm C mem) (cu : Cur C st me
     rw [Ssz.Proofs.Reference.DecodeStores.lastStore_append, Ssz.Proofs.Reference.DecodeStores.lastStore_single,
       Ssz.Proofs.Reference.DecodeComposes.u64Bytes_size, if_neg (by omega), cu.fit hw x hx]
     rfl
+  · intro hwrite b hstack hcursor hlast
+    simp only [DState.store] at hlast
+    rw [Ssz.Proofs.Reference.DecodeStores.lastStore_append, Ssz.Proofs.Reference.DecodeStores.lastStore_single,
+      Ssz.Proofs.Reference.DecodeComposes.u64Bytes_size] at hlast
+    have hout : ¬(q ≤ b.toNat ∧ b.toNat < q + 8) := by
+      intro h
+      simp [h] at hlast
+    simp only [ite_eq_right hout, Option.none_or] at hlast
+    rw [Ssz.RISCV64.Bytes.read8_write64_outside]
+    · exact cu.keep hwrite b hstack hcursor hlast
+    · rw [BitVec.toNat_sub, toNat_ofN_small (by omega : q < 2 ^ 64)]
+      have := b.isLt
+      omega
 
 /-- `WRITE_PARTREF` in write mode: the two words at `r` and `r + 8` are the walk's
 `partRefWrite r c b n`. -/

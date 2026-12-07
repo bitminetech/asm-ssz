@@ -120,7 +120,7 @@ theorem Good.pre49 (h40 : Is40 C) {st1 st : DState}
     at_45c at_460 at_464 at_466 at_46a at_46e at_470 at_474 at_478 at_47a (by omega) (by decide)
     (by decide) (by decide) (by decide) (by decide) rfl (BitVec.add_zero _) (BitVec.ofNat_add _ _).symm
     (BitVec.ofNat_add _ _).symm (BitVec.ofNat_add _ _).symm (by omega) (by omega) (fun mem H => H.1))
-  have T5 := RunC.snoc (T4.trans L) (RunC.f1 (ssz_encode_value.E.sub
+  have T5 := RunC.snoc L (RunC.f1 (ssz_encode_value.E.sub
     (val := ofN (stop - u32At C.m (pos C.m C.a + (fR C i hi).sszOffset))) at_47e
     (by omega) (by decide) (by decide) rfl rfl (sub_ofN hle hstop64)))
   have T6 := RunC.snoc T5 (RunC.f2 (ssz_encode_value.E.ld (val := ofN (fR C i hi).memOffset) at_482

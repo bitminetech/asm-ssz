@@ -297,13 +297,13 @@ theorem equal : spec.Equal .x86_64 stepBound machine := by
     rw [acc] at hx
     rcases sf x hx j hj with s | ok
     · exact absurd s ns
-    · rw [hw] at ok; simpa using ok
+    · rw [hw] at ok; simpa [spec] using ok
   · intro p hp
     obtain ⟨⟨x, hx, hw, j, hj, rfl⟩, ns, -⟩ := mem_dataBytes hp
     rw [acc] at hx
     rcases sf x hx j hj with s | ok
     · exact absurd s ns
-    · rw [hw] at ok; exact Or.inl (by simpa using ok)
+    · rw [hw] at ok; exact Or.inl (by simpa [spec] using ok)
   · intro c hc
     have hn := calls_nil e.link e.cpu nc
     have hc' : c ∈ Machine.calls e.link (observe e.cpu (trace.map Prod.snd)) := hc

@@ -2,7 +2,7 @@ import SszProofs.X86_64.ssz_value_level.Equal
 import SszProofs.X86_64.ssz_value_level.Cover
 
 /-! The condition `NoWrap` follows from the contract entry since the strict `SlotFits`
-and `Descriptor.BitLengthFits` (Contract/CHANGES.md, 2026-12-03), so `equal` holds with no
+and `Descriptor.BitLengthFits`, so `equal` holds with no
 extra hypothesis. -/
 namespace Ssz.X86_64.ssz_value_level
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.ValueLevel Ssz.Contract.L0 Ssz.Reference

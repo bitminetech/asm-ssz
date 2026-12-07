@@ -111,23 +111,16 @@ structure AtSerK (base : BitVec 64) (o : Nat) (S : BitVec 64) (t u : State) (P B
 theorem not_kept {j : BitVec 5} (hj : KeptR j) (k : BitVec 5) (hk : k.toNat < 18) : j ≠ k := by
   intro h; subst h; unfold KeptR at hj; omega
 
-/-- One field child: the `NODE` and `SER_CHILD` words and the BL with the callee. -/
-theorem field_child {o : Nat} {blOff : BitVec 64} (fc : FieldCode o blOff) {t : State}
+/-- The fixed instruction prefix through the child's BL argument setup. -/
+theorem field_child_entry {o : Nat} {blOff : BitVec 64} (fc : FieldCode o blOff) {t : State}
     (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 o) (sw : SlotW s W)
     (f0 : F 0 = false) (f1 : F 1 = false) (f2 : F 2 = false) (f3 : F 3 = false) (f10 : F 10 = false)
     (f11 : F 11 = false) (f12 : F 12 = false) (f16 : F 16 = false) (f17 : F 17 = false)
     {R X V : BitVec 64} (h24 : t.readReg64 (.gpr 24#5) = R) (h19 : t.readReg64 (.gpr 19#5) = X)
     (h22 : t.readReg64 (.gpr 22#5) = V)
     (okM : RdOk s W (R + 0x08#64)) (okN : RdOk s W (R + 0x00#64)) (okD : RdOk s W (X + 0x00#64))
-    {Q : State → State → List Event → Prop}
-    (call : ∀ u, Ctx base sha s F W u → AtSerK base (o + 24) s.sp t u (fieldP s V R) V (fieldN s R X) 0#64 →
-      ∃ f evs, Seg base sha ret u f (mkEvent sha (.bl blOff) u :: evs) ∧ Ctx base sha s F W f ∧
-        CallRes base (o + 56) u f ∧ Q u f evs) :
-    ∃ u f evs f', Seg base sha ret t f' (nodeTr base o s.sp R X ++ serTr base (o + 24) s.sp ++
-        (mkEvent sha (.bl blOff) u :: evs) ++ [pev base (o + 60) s.sp]) ∧ Ctx base sha s F W f' ∧ Q u f evs ∧
-      AtSerK base (o + 24) s.sp t u (fieldP s V R) V (fieldN s R X) 0#64 ∧ f'.mem = f.mem ∧
-      f'.pc = base + BitVec.ofNat 64 (o + 64) ∧
-      (∀ j, KeptR j → f'.readReg64 (.gpr j) = t.readReg64 (.gpr j)) := by
+    : ∃ u, Seg base sha ret t u (nodeTr base o s.sp R X ++ serTr base (o + 24) s.sp) ∧
+      Ctx base sha s F W u ∧ AtSerK base (o + 24) s.sp t u (fieldP s V R) V (fieldN s R X) 0#64 := by
   have pl : ∀ d, d ≤ 60 → d % 4 = 0 → Plain (o + d) := fun d h1 h2 => ⟨by have := fc.room; omega, by have := fc.room; omega, by
     have := fc.al; omega⟩
   obtain ⟨u1, s1, c1, r1⟩ := step_ld (ret := ret) c pc (by simpa using pl 0 (by omega) rfl) fc.w0 f10 (by decide)
@@ -159,12 +152,37 @@ theorem field_child {o : Nat} {blOff : BitVec 64} (fc : FieldCode o blOff) {t : 
     · have n := not_kept hj
       rw [a7 j (n _ (by decide)) (n _ (by decide)) (n _ (by decide)) (n _ (by decide)) (n _ (by decide)),
         g6 j (n _ (by decide)) (n _ (by decide)) (n _ (by decide)) (n _ (by decide)) (n _ (by decide))]
+  refine ⟨u, ?_, c7, at'⟩
+  exact s1.trans (s2.trans (s3.trans (s4.trans (s5.trans (s6.trans s7)))))
+
+/-- One field child: the `NODE` and `SER_CHILD` words and the BL with the callee. -/
+theorem field_child {o : Nat} {blOff : BitVec 64} (fc : FieldCode o blOff) {t : State}
+    (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 o) (sw : SlotW s W)
+    (f0 : F 0 = false) (f1 : F 1 = false) (f2 : F 2 = false) (f3 : F 3 = false) (f10 : F 10 = false)
+    (f11 : F 11 = false) (f12 : F 12 = false) (f16 : F 16 = false) (f17 : F 17 = false)
+    {R X V : BitVec 64} (h24 : t.readReg64 (.gpr 24#5) = R) (h19 : t.readReg64 (.gpr 19#5) = X)
+    (h22 : t.readReg64 (.gpr 22#5) = V)
+    (okM : RdOk s W (R + 0x08#64)) (okN : RdOk s W (R + 0x00#64)) (okD : RdOk s W (X + 0x00#64))
+    {Q : State → State → List Event → Prop}
+    (call : ∀ u, Ctx base sha s F W u → AtSerK base (o + 24) s.sp t u (fieldP s V R) V (fieldN s R X) 0#64 →
+      ∃ f evs, Seg base sha ret u f (mkEvent sha (.bl blOff) u :: evs) ∧ Ctx base sha s F W f ∧
+        CallRes base (o + 56) u f ∧ Q u f evs) :
+    ∃ u f evs f', Seg base sha ret t f' (nodeTr base o s.sp R X ++ serTr base (o + 24) s.sp ++
+        (mkEvent sha (.bl blOff) u :: evs) ++ [pev base (o + 60) s.sp]) ∧ Ctx base sha s F W f' ∧ Q u f evs ∧
+      AtSerK base (o + 24) s.sp t u (fieldP s V R) V (fieldN s R X) 0#64 ∧ f'.mem = f.mem ∧
+      f'.pc = base + BitVec.ofNat 64 (o + 64) ∧
+      (∀ j, KeptR j → f'.readReg64 (.gpr j) = t.readReg64 (.gpr j)) := by
+  obtain ⟨u, prepared, c7, at'⟩ := field_child_entry (ret := ret) fc c pc sw f0 f1 f2 f3 f10 f11 f12 f16 f17
+    h24 h19 h22 okM okN okD
+  have next : Plain (o + 60) := by
+    have room := fc.room
+    exact ⟨by omega, by omega, by have := fc.al; omega⟩
   obtain ⟨f, evs, s8, c8, cr, q⟩ := call u c7 at'
   obtain ⟨off, hoff⟩ := fc.cb
-  obtain ⟨f', s9, c9, j9⟩ := step_cbnz_next (ret := ret) c8 cr.pc (pl 60 (by omega) rfl) hoff cr.x0
+  obtain ⟨f', s9, c9, j9⟩ := step_cbnz_next (ret := ret) c8 cr.pc next hoff cr.x0
   refine ⟨u, f, evs, f', ?_, c9, q, at', j9.mem, by rw [j9.pc], fun j hj => by
     rw [j9.regs, cr.kept j hj, at'.kept j hj]⟩
-  have h := s1.trans (s2.trans (s3.trans (s4.trans (s5.trans (s6.trans (s7.trans (s8.trans s9)))))))
-  simpa only [nodeTr, List.cons_append, List.nil_append, List.append_assoc] using h
+  have h := (prepared.trans s8).trans s9
+  simpa only [List.append_assoc] using h
 
 end Ssz.ARM64.ssz_encode_value

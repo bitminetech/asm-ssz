@@ -37,14 +37,25 @@ theorem byte_read (M : Mem) (P : Val) : BitVec.setWidth 8 (M.readSize .b P >>> (
   have := readN_byte M P 1 0 (by omega) (by omega)
   simpa using this
 
+/-- Delimiter instructions for a partial final byte. -/
+def delimBitCode (write : Bool) : List Instr :=
+  [i295, i324, i329] ++ if write then [i335, i340, i342, i345] else []
+
+/-- Mode read and the optional read and write of the final byte. -/
+def delimBitAccess (a : Args) (endOut : Nat) (write : Bool) : List DataAccess :=
+  [⟨false, nv (a.ctx + 16), 8⟩] ++ if write then
+    [⟨false, nv (endOut + 18446744073709551615), 1⟩, ⟨true, nv (endOut + 18446744073709551615), 1⟩] else []
+
 namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
 include h
 
 set_option maxHeartbeats 8000000 in
-theorem delim_bit {u : Cpu} {o : ByteArray} {c : Nat} (hW : W0 m a = markDelimiter o c) (hc : c % 8 ≠ 0)
+theorem delim_bit_observed {u : Cpu} {o : ByteArray} {c : Nat} (hW : W0 m a = markDelimiter o c) (hc : c % 8 ≠ 0)
     (hos : 1 ≤ o.size) (Dl : AtDelim e m a u o c) :
-    ∃ tr t n, Piece e m a u t tr n ∧ Done e m a t (W0 m a) ∧ n ≤ 7 := by
+    ∃ tr t n, Piece e m a u t tr n ∧
+      tr.map Prod.snd = delimBitCode (writes m a) ∧
+      accessList (observe u (tr.map Prod.snd)) = delimBitAccess a (out m a + o.size) (writes m a) ∧ Done e m a t (W0 m a) ∧ n ≤ 7 := by
   have hb := Dl.base
   have dsp := h.depth_sub 136 (by decide)
   have room := h.outRoom
@@ -64,7 +75,7 @@ theorem delim_bit {u : Cpu} {o : ByteArray} {c : Nat} (hW : W0 m a = markDelimit
   have pA : PathOk e m a [(324, i324)] u1 := by
     ev_path [hu1, hb.live, hb.rsp, hb.rbx, dsp, SP, h.text_of hb.mem]
     exact h.ctx_safe 16 (by decide)
-  obtain ⟨trA, qA⟩ := path_piece _ u1 l_p324 pA
+  obtain ⟨trA, qA, codeA⟩ := path_piece_instrs _ u1 l_p324 pA
   set ua := runPath [(324, i324)] u1 with hua
   have fa : ua.rip = pcAt e.link 329 ∧ ua.ms = none ∧ ua.flags.df = false ∧ ua.mem = u.mem ∧ ua.regs = u.regs ∧
       Cc.e.eval ua.flags = decide (nv (ctxWrite m a.ctx) = 0#64) := by
@@ -75,6 +86,16 @@ theorem delim_bit {u : Cpu} {o : ByteArray} {c : Nat} (hW : W0 m a = markDelimit
   have pj2 := h.jcc_base hba 329 .e 0x260 6 l_329 943 (by decide) (by rw [ev_offset]; decide) fa.1
   rw [fa.2.2.2.2.2] at pj2
   have cur0 : u64At u.mem.read a.cursor = out m a + (W0 m a).size := by rw [Dl.out.1, sz]
+  have accessA : accessList (observe u1 (trA.map Prod.snd)) = [⟨false, nv (a.ctx + 16), 8⟩] := by
+    rw [codeA]
+    ev_path [observe, accessList, List.map_cons, List.map_nil, List.flatMap_cons, List.flatMap_nil, hu1, hb.rbx]
+  have first : accessList (observe u (([(u.rip, (⟨.jcc .ne 27, 2⟩ : Instr))] ++ trA).map Prod.snd)) = [⟨false, nv (a.ctx + 16), 8⟩] := by
+    rw [pj.access_append (right := trA), accessA]
+    rfl
+  have beforeAccess : accessList (observe u ((([(u.rip, (⟨.jcc .ne 27, 2⟩ : Instr))] ++ trA) ++ [(ua.rip, (⟨.jcc .e 608, 6⟩ : Instr))]).map Prod.snd)) =
+      [⟨false, nv (a.ctx + 16), 8⟩] := by
+    rw [(pj.append qA).access_append, first]
+    rfl
   by_cases hw : writes m a = true
   · have hz : decide (nv (ctxWrite m a.ctx) = 0#64) = false := by
       simp only [decide_eq_false_iff_not]
@@ -84,14 +105,14 @@ theorem delim_bit {u : Cpu} {o : ByteArray} {c : Nat} (hW : W0 m a = markDelimit
     set ub := {ua with rip := pcAt e.link (329 + 6)} with hub
     have pB : PathOk e m a [(335, i335)] ub := by
       ev_path [hub, fa.2.1, fa.2.2.2.2.1, hb.rsp, dsp, SP, h.text_of hba.mem]
-    obtain ⟨trB, qB⟩ := path_piece _ ub l_p335 pB
+    obtain ⟨trB, qB, codeB⟩ := path_piece_instrs _ ub l_p335 pB
     set uc := runPath [(335, i335)] ub with huc
     have fc : uc.rip = pcAt e.link 340 ∧ uc.ms = none ∧ uc.flags = ua.flags ∧ uc.mem = u.mem ∧
         uc.regs = u.regs.set .rax (1#64 &&& Size.d.mask &&& Size.d.mask) := by
       refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> ev_path [huc, hub, fa.2.1, fa.2.2.2.1, fa.2.2.2.2.1]
     have pC : PathOk e m a [(340, i340)] uc := by
       ev_path [fc.1, fc.2.1, fc.2.2.2.1, fc.2.2.2.2, hb.rsp, dsp, SP, h.text_of hb.mem]
-    obtain ⟨trC, qC⟩ := path_piece _ uc l_p340 pC
+    obtain ⟨trC, qC, codeC⟩ := path_piece_instrs _ uc l_p340 pC
     set ud := runPath [(340, i340)] uc with hud
     have rd := shlD_regs uc fc.2.1
     have rr := shlD_rest uc fc.2.1
@@ -123,7 +144,7 @@ theorem delim_bit {u : Cpu} {o : ByteArray} {c : Nat} (hW : W0 m a = markDelimit
       rw [mP]
       exact safeAcc_append (h.safe_rw _ 1 (by omega) (fun j hj => by rw [show j = 0 by omega, Nat.add_zero]; exact wr))
         (h.safe_write _ 1 (by omega) (fun j hj => by rw [show j = 0 by omega, Nat.add_zero]; exact wr))
-    obtain ⟨trD, qD⟩ := path_piece _ ud l_p342 pD
+    obtain ⟨trD, qD, codeD⟩ := path_piece_instrs _ ud l_p342 pD
     set ue := runPath [(342, i342)] ud with hue
     set V := (u.mem.readSize .b (nv (out m a + (o.size - 1))) ||| nv (2 ^ (c % 8)) &&& Size.b.mask) &&& Size.b.mask
       with hV
@@ -139,10 +160,21 @@ theorem delim_bit {u : Cpu} {o : ByteArray} {c : Nat} (hW : W0 m a = markDelimit
       by rw [fe.2.2.2.2.2.1]; exact hb.rbx, by rw [fe.2.2.2.2.2.2.1]; exact hb.r12,
       by rw [fe.2.2.2.2.2.2.2]; exact hb.r13,
       by rw [fe.2.2.2.1]; exact h.memOK_byte hb.mem _ (by omega) wr _,
-      by rw [fe.2.2.2.1, u64_byte _ _ _ (by omega) (by omega) (by omega)]; exact hb.kind, by rw [fe.2.2.2.1, u64_byte _ _ _ (by omega) (by omega) (by omega)]; exact hb.saved⟩
+      by rw [fe.2.2.2.1, u64_byte _ _ _ (by omega) (by omega) (by omega)]; exact hb.kind,
+      by rw [fe.2.2.2.1, u64_byte _ _ _ (by omega) (by omega) (by omega)]; exact hb.saved⟩
     have pE := h.jmp_base hbe 345 0x251 5 l_345 943 (by decide) (by rw [ev_offset]; decide) fe.1
-    refine ⟨_, _, _, (((((pj.append qA).append pj2).append qB).append qC).append qD).append pE,
-      ⟨hbe.rip _, rfl, ?_⟩, by simp⟩
+    have before := (pj.append qA).append pj2
+    have shift := qB.append qC
+    have noMemory : accessList (observe ub ((trB ++ trC).map Prod.snd)) = [] := by
+      rw [List.map_append, codeB, codeC]; rfl
+    refine ⟨_, _, _, before.append (shift.append (qD.append pE)), ?_, ?_, ⟨hbe.rip _, rfl, ?_⟩, by simp⟩
+    · simp only [List.map_append, codeA, codeB, codeC, codeD, delimBitCode, hw, if_true]
+      all_goals rfl
+    · rw [before.access_append, beforeAccess, shift.access_append, noMemory, qD.access_append, codeD]
+      simp only [delimBitAccess, hw, if_true, List.nil_append]
+      ev_path [observe, accessList, List.map_cons, List.map_nil, List.flatMap_cons, List.flatMap_nil,
+        fdl.2.2.2.2.1, Acc.orMRb, accessOf_jmp]
+      rfl
     show Out m a ue.mem _
     rw [fe.2.2.2.1, hS]
     have hlt : o.size - 1 < o.size := by omega
@@ -163,8 +195,17 @@ theorem delim_bit {u : Cpu} {o : ByteArray} {c : Nat} (hW : W0 m a = markDelimit
       have : ctxWrite m a.ctx = 0 := by by_contra c0; exact hw (h.writes_iff.mpr c0)
       rw [this]
     rw [hz, if_pos rfl] at pj2
-    refine ⟨_, _, _, ((pj.append qA).append pj2), ⟨hba.rip _, rfl, ?_⟩, by simp⟩
-    exact ⟨by show u64At ua.mem.read _ = _; rw [fa.2.2.2.1]; exact cur0, fun c0 => absurd c0 hw⟩
+    refine ⟨_, _, _, ((pj.append qA).append pj2), ?_, ?_, ⟨hba.rip _, rfl, ?_⟩, by simp⟩
+    · simp only [List.map_append, codeA, delimBitCode, if_neg hw]
+      all_goals rfl
+    · simpa only [delimBitAccess, if_neg hw, List.append_nil] using beforeAccess
+    · exact ⟨by show u64At ua.mem.read _ = _; rw [fa.2.2.2.1]; exact cur0, fun c0 => absurd c0 hw⟩
+
+theorem delim_bit {u : Cpu} {o : ByteArray} {c : Nat} (hW : W0 m a = markDelimiter o c) (hc : c % 8 ≠ 0)
+    (hos : 1 ≤ o.size) (Dl : AtDelim e m a u o c) :
+    ∃ tr t n, Piece e m a u t tr n ∧ Done e m a t (W0 m a) ∧ n ≤ 7 := by
+  obtain ⟨tr, t, n, run, _, _, done, bound⟩ := h.delim_bit_observed hW hc hos Dl
+  exact ⟨tr, t, n, run, done, bound⟩
 
 end Setup
 

@@ -94,7 +94,7 @@ theorem cur_next_val {u : State} {st : DState} (cur : CurAt m a u st) :
   rw [cur.next] at h
   rw [ofNat_add]
   apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_ofNat, h, Nat.mod_eq_of_lt (BitVec.isLt _)]
+  rw [BitVec.toNat_ofNat, h]
 
 theorem node_len (he : entry m a) (A : Adm e m a) (o : Nat) :
     RdOk (T0 e) (WS e m a) (BitVec.ofNat 64 a.node + BitVec.ofNat 64 8) ∧

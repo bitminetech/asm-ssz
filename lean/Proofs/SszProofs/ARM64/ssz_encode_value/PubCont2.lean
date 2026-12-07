@@ -1,0 +1,260 @@
+import SszProofs.ARM64.ssz_encode_value.PubCont
+
+/-!
+Label 46 (pass 2 of a container) with the callee exposed, for one run (`p2_head_x`,
+`p2_skip_x`, `p2_var_x`, `p2_exit_x`): the copy of `p2_step` and `p2_exit` of the one-run proof
+with the exact events and the facts at the BL for the two-run proof.
+-/
+
+namespace Ssz.ARM64.ssz_encode_value
+
+open Arm64 Ssz.ARM64 Crypto.ARM64.Imported Ssz.ARM64.Contract Ssz.ARM64.Bridge
+open Ssz.Contract.EncodeValue Ssz.Contract.L0
+open Ssz.ARM64.ssz_value_level (Ctx pev aev RdOk)
+open Ssz.Layout (u64At descriptorAt TypeField byteAt HoldsU64 HoldsBytes formPlace SlotRef slotAt)
+open Ssz.Reference (nodeRec fieldRecs fieldVariable patchOffset)
+open Ssz.Proofs.Reference.CallSite.EncodeChild (encBody varBefore varPre varStep fieldSlot EncCall ParentCall)
+open Ssz.Proofs.Reference.CallSite.EncodeLevels (encMeasure)
+
+set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
+
+section
+variable {e : Env} {m : Bytes} {a : Args}
+
+/-- 552 to 560 and the flags test of field `k`. -/
+theorem p2_head_x (he : entry m a) (A : Adm e m a) {v k : Nat} {u : State} {evs : List Event}
+    (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v)
+    (inv : P2W e m a v k u evs) (hk : k < (fsl m a).length) {fk : TypeField} (hfk : (fsl m a)[k]'hk = fk) :
+    ∃ u2, P1H e m a 4204 4312 k fk u u2 (evs ++ ([pev e.base 4196 (T0 e).sp, pev e.base 4200 (T0 e).sp] ++
+      flagTr e.base (T0 e).sp 4204 (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k))))) := by
+  obtain ⟨hfl, hcnt⟩ := fsl_len he hb
+  have hn64 := (nd_lt he).2.2.1
+  have hj : (nd m a).element + k < (D m a).fieldsCount := by omega
+  obtain ⟨fv0, fv8, fv16, fv24⟩ := fval hk
+  obtain ⟨okG, vG, fG⟩ := frec he A hj 24 (by omega)
+  obtain ⟨u1, s1, c1, t1⟩ := p2_test (ret := ret e) inv.at_.ctx inv.pc
+  rw [inv.x26, inv.x28, toNat_ofNat_lt (by omega), toNat_ofNat_lt (by omega), if_neg (by omega)] at t1
+  have hR1 : recAt u1 = BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)) :=
+    recAt_eq (by rw [t1.regs]; exact inv.x25) (by rw [t1.regs]; exact inv.x28)
+  obtain ⟨u2, s2, c2, m2, pc2, x24, _, r2⟩ := flag_test (o := 4204) (d := 4312) (ret := ret e) c1 t1.pc (by decide)
+    (by decide) (by decide) i4204 i4208 i4212 (by decide) rfl rfl (by rw [hR1]; exact okG)
+  rw [hR1, vG, fv24, fvar_lsb hk] at pc2
+  simp only [hfk] at pc2
+  rw [hR1] at s2 x24
+  have ru2 : ∀ j : BitVec 5, j ≠ 10#5 → j ≠ 24#5 → u2.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j a b => by
+    rw [r2 j a b, t1.regs]
+  exact ⟨u2, inv.at_.ext (s1.trans s2) c2 (fun j hj => ru2 j
+    (by rcases hj with rfl | rfl | rfl <;> decide) (by rcases hj with rfl | rfl | rfl <;> decide)),
+    by rw [m2, t1.mem], ru2, x24, pc2⟩
+
+/-- A fixed field of pass 2 is skipped. -/
+theorem p2_skip_x (he : entry m a) (A : Adm e m a) {v k : Nat} {u u2 : State} {evs evs2 : List Event}
+    (inv : P2W e m a v k u evs) (hk : k < (fsl m a).length) {fk : TypeField} (hfk : (fsl m a)[k]'hk = fk) (H : P1H e m a 4204 4312 k fk u u2 evs2)
+    (hv : fieldVariable fk = false) :
+    ∃ u4, P2W e m a v (k + 1) u4 (evs2 ++ [pev e.base 4312 (T0 e).sp, pev e.base 4316 (T0 e).sp]) ∧
+      (vB m a v (k + 1)).size = (vB m a v k).size := by
+  have pc2 : u2.pc = e.base + BitVec.ofNat 64 4312 := by rw [H.pc, if_neg (by simp [hv])]
+  obtain ⟨u4, s4, c4, pc4, m4, x28, r4⟩ := next656 (ret := ret e) H.at_.ctx pc2 rfl
+  have hst : vB m a v (k + 1) = vB m a v k := by
+    rw [vB_succ hk, hfk]; unfold varStep; rw [if_neg (by simp [hv])]
+  have ru4 : ∀ j : BitVec 5, j ≠ 10#5 → j ≠ 24#5 → j ≠ 28#5 → u4.readReg64 (.gpr j) = u.readReg64 (.gpr j) :=
+    fun j a b c => by rw [r4 j c, H.regs j a b]
+  refine ⟨u4, ⟨H.at_.ext s4 c4 (fun j hj => r4 j (by rcases hj with rfl | rfl | rfl <;> decide)),
+    pc4, ?_, ?_, ?_, ?_, ?_, ?_, by omega⟩, by rw [hst]⟩
+  · rw [ru4 _ (by decide) (by decide) (by decide), inv.x22]
+  · rw [ru4 _ (by decide) (by decide) (by decide), inv.x25]
+  · rw [ru4 _ (by decide) (by decide) (by decide), inv.x26]
+  · rw [ru4 _ (by decide) (by decide) (by decide), inv.x27]
+  · rw [x28, H.regs _ (by decide) (by decide), inv.x28, ← ofNat_add]
+  · rw [m4, hst, H.mem]; exact inv.cur
+
+/-- A variable field of pass 2: the offset check and store, then the child call. -/
+theorem p2_var_x (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u u2 : State} {evs evs2 : List Event}
+    (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v)
+    (inv : P2W e m a v k u evs) (hk : k < (fsl m a).length) {fk : TypeField} (hfk : (fsl m a)[k]'hk = fk) (H : P1H e m a 4204 4312 k fk u u2 evs2)
+    (hv : fieldVariable fk = true)
+    (fitsOffset : (vB m a v k).size < 2 ^ 32)
+    (acceptsChild : ∃ bytes, Ssz.Reference.encodeValue (D m a) m fk.node (fieldSlot v fk) = .ok bytes) :
+    ∃ u4 f u5 evs1 cb, P2W e m a v (k + 1) u5
+        (evs2 ++ ((off2Tr e.base (T0 e).sp (Xc a) (Kc a) (Oc m a)
+          (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k))) (wrc m a)
+          (BitVec.ofNat 64 fk.sszOffset) ++
+          fixTr e.base (T0 e).sp e.sha (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k))) (Xc a)
+            4248 bl672 u4 evs1) ++ [pev e.base 4312 (T0 e).sp, pev e.base 4316 (T0 e).sp])) ∧
+      u4.pc = e.base + BitVec.ofNat 64 4304 ∧ u4.sp = (T0 e).sp ∧
+      Ctx e.base e.sha (T0 e) F18 (WS e m a) u4 ∧
+      slotAt (cm u4) (slA e).toNat = fieldSlot v fk ∧
+      HoldsU64 (cm u4) a.cursor (out m a + (vB m a v k).size) ∧
+      ParentCall m a fk.node (fieldSlot v fk) (vP m a v k) ∧
+      DWalk e.base e.sha 0 (cE e bl672 u4 fk.node m a).state f evs1 ∧
+      entry (cm u4) (cA m a e fk.node) ∧
+      Adm (cE e bl672 u4 fk.node m a) (cm u4) (cA m a e fk.node) ∧
+      encMeasure (cm u4) (cA m a e fk.node) < encMeasure m a ∧
+      Ssz.Reference.encodeValue (descriptorAt m a.desc) m fk.node
+        (fieldSlot v fk) = .ok cb ∧
+      (vB m a v (k + 1)).size = (vB m a v k).size + cb.size ∧
+      (vP m a v k).size = (vB m a v k).size := by
+  have ho := out_fits he
+  have hcf := cur_fits he
+  obtain ⟨hfl, hcnt⟩ := fsl_len he hb
+  have hn64 := (nd_lt he).2.2.1
+  have hj : (nd m a).element + k < (D m a).fieldsCount := by omega
+  obtain ⟨fv0, fv8, fv16, fv24⟩ := fval hk
+  have hfix := fixed_le he hb
+  have hvb := vB_ge (m := m) (a := a) (v := v) (k := k)
+  have cur2 : HoldsU64 (fun p => u2.mem.read8 p) a.cursor (out m a + (vB m a v k).size) := by
+    rw [H.mem]; exact inv.cur
+  have pc2 : u2.pc = e.base + BitVec.ofNat 64 4216 := by rw [H.pc, if_pos hv]
+  have hfe : fieldRecs (descriptorAt m a.desc) (nodeRec (descriptorAt m a.desc) (nodeIndex m a)) = fsl m a := rfl
+  have hpre := Ssz.Proofs.Reference.CallSite.EncodeChild.EncCall.fieldVar
+    (child := cw m a) (out := ByteArray.empty) hb hk (by simp only [hfe, hfk]; exact hv)
+  have hoff4 := Ssz.Proofs.Reference.CallSite.EncodeChild.pass1_hole_entry he hb hk (by simp only [hfe, hfk]; exact hv)
+  obtain ⟨fits0, sp⟩ := (Ssz.Proofs.Reference.CallSite.EncodeChild.fields_in he.1.1 (slotValid he)
+    hb hk).2 (by simp only [hfe, hfk]; exact hv)
+  have hfp : (fP m a v (fsl m a).length).size =
+      (Ssz.Reference.encFixedPass (cw m a) v (fsl m a) ByteArray.empty).size := by
+    unfold fP Ssz.Proofs.Reference.CallSite.EncodeChild.fixedPre; rw [List.take_length]; rfl
+  have hoff4' : fk.sszOffset + 4 ≤ (fP m a v (fsl m a).length).size := by
+    rw [hfp, ← hfk]; exact hoff4
+  have fits' : v + fk.memOffset < 2 ^ 64 := by
+    rw [← hfk]; exact Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (by decide : 0 < 16)) fits0
+  have fv0' : u64At m ((D m a).fieldAddr ((nd m a).element + k) + 0) = fk.node := by rw [← hfk]; exact fv0
+  have fv8' : u64At m ((D m a).fieldAddr ((nd m a).element + k) + 8) = fk.memOffset := by rw [← hfk]; exact fv8
+  have fv16' : u64At m ((D m a).fieldAddr ((nd m a).element + k) + 16) = fk.sszOffset := by
+    rw [← hfk]; exact fv16
+  clear hoff4
+  simp only [hfe, hfk] at hpre
+  have v64 : v < 2 ^ 64 := Nat.lt_of_le_of_lt (Nat.le_add_right _ _) fits'
+  clear fits0 sp
+  obtain ⟨okO, vO, fO⟩ := frec he A hj 16 (by omega)
+  have T5 : u2.readReg64 (.gpr 27#5) + ((T0 e).mem.read64
+      (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)) + 16#64) <<< 0) =
+      BitVec.ofNat 64 (out m a + fk.sszOffset) := by
+    rw [H.regs _ (by decide) (by decide), inv.x27, vO, fv16', BitVec.shiftLeft_zero, ofNat_add]
+  have hwrc : writes m a = true → wrc m a ≠ 0#64 := fun h => (wr_ne he).mpr h
+  have dsub : BitVec.ofNat 64 (out m a + (vB m a v k).size) - u2.readReg64 (.gpr 27#5) =
+      BitVec.ofNat 64 (vB m a v k).size := by
+    rw [H.regs _ (by decide) (by decide), inv.x27, ← ofNat_add, BitVec.add_comm, BitVec.add_sub_cancel]
+  obtain ⟨u3, s3, c3, pc3, m3, r3⟩ := p2_off (ret := ret e) (wr := wrc m a)
+    (C := BitVec.ofNat 64 (out m a + (vB m a v k).size)) H.at_.ctx pc2 rfl rfl rfl
+    (by rw [H.regs _ (by decide) (by decide), inv.at_.x21]) (by rw [H.regs _ (by decide) (by decide), inv.at_.x19])
+    H.x24 (curS he A) (wr_T0 he A) (rd_cur cur2)
+    (by rw [dsub]; exact shr32_ofNat (fitsOffset)) okO
+    (by
+      rw [T5]
+      intro hwr
+      have hw := (wr_ne he).mp hwr
+      refine ⟨fun i hi => ?_, fun p hp => Or.inl (within_out he hw (by omega) hp)⟩
+      rw [ofNat_add]
+      have := (out_i he A hw (i := fk.sszOffset + i) (by omega)).2.2.2.2
+      rwa [← Nat.add_assoc] at this)
+  rw [T5] at m3
+  rw [dsub] at m3
+  rw [H.regs _ (by decide) (by decide), inv.x27, vO, fv16'] at s3
+  have ru3 : ∀ j : BitVec 5, j ≠ 10#5 → j ≠ 24#5 → j ≠ 11#5 → j ≠ 12#5 → j ≠ 13#5 →
+      u3.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j a b c d f => by rw [r3 j c d f, H.regs j a b]
+  have cur3 : HoldsU64 (fun p => u3.mem.read8 p) a.cursor (out m a + (vB m a v k).size) := by
+    apply u64_congr cur2
+    intro i hi
+    show u3.mem.read8 _ = u2.mem.read8 _
+    rw [m3]
+    split
+    · rfl
+    · rename_i hz
+      have hw : writes m a = true := (wr_ne he).mp hz
+      apply w32_out
+      rw [within_nat_iff (by omega)]
+      intro hin
+      have := (out_i he A hw (i := fk.sszOffset +
+        ((BitVec.ofNat 64 (a.cursor + i)).toNat - (out m a + fk.sszOffset)))
+        (by unfold Ssz.Layout.Within at hin; omega)).2.2.1
+      apply this
+      unfold Ssz.Layout.Within at hin ⊢
+      rw [toNat_ofNat_lt (by omega)] at hin ⊢
+      rw [toNat_ofNat_lt (by omega)]
+      omega
+  obtain ⟨okM, vM, fM⟩ := frec he A hj 8 (by omega)
+  obtain ⟨okN, vN, fN⟩ := frec he A hj 0 (by omega)
+  obtain ⟨okD, vD, fD⟩ := nodes_T0 he A
+  have hfP : fieldP (T0 e) (BitVec.ofNat 64 v) (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k))) =
+      BitVec.ofNat 64 (v + fk.memOffset) := by
+    unfold fieldP; rw [show (0x08#64 : BitVec 64) = BitVec.ofNat 64 8 from rfl, vM, fv8', ofNat_add]
+  have hfN : fieldN (T0 e) (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k))) (Xc a) =
+      BitVec.ofNat 64 ((D m a).nodeAddr fk.node) := by
+    unfold fieldN
+    rw [show (0x00#64 : BitVec 64) = BitVec.ofNat 64 0 from rfl, vN, fv0',
+      show (0x48#64 : BitVec 64) = 72#64 from rfl, ← naddr]
+    rw [show Xc a + BitVec.ofNat 64 0 = Xc a + 0#64 from rfl, vD]
+  have hnp : (vP m a v k).size = (vB m a v k).size := by
+    rw [vP_eq hk]; simp only [hfk]; exact patch_size' _ _ _ (by omega)
+  obtain ⟨u4, f0, evs1, f, sg, cf, Q, atk, fm, fpc, kp⟩ := field_child (ret := ret e) fieldCode596 c3 pc3 (slotW0 he A)
+    rfl rfl rfl rfl rfl rfl rfl rfl rfl (by rw [r3 _ (by decide) (by decide) (by decide), H.x24])
+    (by rw [ru3 _ (by decide) (by decide) (by decide) (by decide) (by decide), inv.at_.x19])
+    (by rw [ru3 _ (by decide) (by decide) (by decide) (by decide) (by decide), inv.x22]) okM okN okD
+    (Q := fun u4 f evs1 => ∃ cb : ByteArray,
+      vB m a v (k + 1) = vP m a v k ++ cb ∧
+      HoldsU64 (fun p => f.mem.read8 p) a.cursor (out m a + (vP m a v k).size + cb.size) ∧
+      Ctx e.base e.sha (T0 e) F18 (WS e m a) u4 ∧
+      slotAt (cm u4) (slA e).toNat = fieldSlot v fk ∧
+      HoldsU64 (cm u4) a.cursor (out m a + (vB m a v k).size) ∧
+      DWalk e.base e.sha 0 (cE e bl672 u4 fk.node m a).state f evs1 ∧ entry (cm u4) (cA m a e fk.node) ∧
+      Adm (cE e bl672 u4 fk.node m a) (cm u4) (cA m a e fk.node) ∧
+      encMeasure (cm u4) (cA m a e fk.node) < encMeasure m a ∧
+      Ssz.Reference.encodeValue (descriptorAt m a.desc) m fk.node (fieldSlot v fk) = .ok cb)
+    (fun u4 c4 at4 => by
+      have pc4 : u4.pc = e.base + BitVec.ofNat 64 4304 := at4.pc
+      have hsl := slot_ser he A at4.mem
+      rw [hfP] at hsl
+      have hsl' : slotAt (fun p => u4.mem.read8 p) (slA e).toNat = fieldSlot v fk := by
+        rw [hsl, toNat_ofNat_lt fits', toNat_ofNat_lt v64]; rfl
+      have cu4 : HoldsU64 (fun p => u4.mem.read8 p) a.cursor (out m a + (vB m a v k).size) :=
+        cur_ser he A at4.mem cur3
+      have cu4' : HoldsU64 (fun p => u4.mem.read8 p) a.cursor (out m a + (vP m a v k).size) := by
+        rw [hnp]; exact cu4
+      obtain ⟨f, evs1, cb, sg, cf, cr, _, _, hcb, hw, _, cur', _, _, walk, Cent, adm, hlt1⟩ :=
+        call_x (o := 4304) (j := fk.node) (t := fieldSlot v fk) (pre := vP m a v k)
+          he A ih c4 pc4 (by decide) i4304 (by rw [pc4]; exact tgt_bl _ 4304 _ (by decide))
+          (by rw [at4.x0, ru3 _ (by decide) (by decide) (by decide) (by decide) (by decide), inv.at_.x19])
+          (by rw [at4.x1, hfN]) at4.x2
+          (by rw [at4.x3, ru3 _ (by decide) (by decide) (by decide) (by decide) (by decide), inv.at_.x21])
+          hsl' cu4' hpre acceptsChild
+      refine ⟨f, evs1, sg, cf, cr, cb, ?_, cur', c4, hsl', cu4, walk, Cent, adm, hlt1, hcb⟩
+      have hP := vP_eq (m := m) (a := a) (v := v) hk
+      simp only [hfk] at hP
+      rw [vB_succ hk]; simp only [hfk]; unfold varStep; rw [if_pos hv]
+      simp only [Nat.zero_add, Nat.sub_zero]
+      rw [← hP]; exact hw)
+  obtain ⟨cb, hst, curQ, c4, sl4, cu4, w4, en4, ad4, lt4, hcb⟩ := Q
+  obtain ⟨u5, s5, c5, pc5, m5, x28, r5⟩ := next656 (ret := ret e) cf fpc rfl
+  have ru5 : ∀ j : BitVec 5, KeptR j → j ≠ 24#5 → j ≠ 28#5 → u5.readReg64 (.gpr j) = u.readReg64 (.gpr j) :=
+    fun j h1 h2 h3 => by
+      rw [r5 j h3, kp j h1, ru3 j (not_kept h1 _ (by decide)) h2 (not_kept h1 _ (by decide))
+        (not_kept h1 _ (by decide)) (not_kept h1 _ (by decide))]
+  refine ⟨u4, f0, u5, evs1, cb, ⟨H.at_.ext ((s3.trans sg).trans s5) c5 (fun j hj => by
+      rw [r5 j (by rcases hj with rfl | rfl | rfl <;> decide),
+        kp j (by rcases hj with rfl | rfl | rfl <;> exact keptR_of (by decide)),
+        r3 j (by rcases hj with rfl | rfl | rfl <;> decide) (by rcases hj with rfl | rfl | rfl <;> decide)
+          (by rcases hj with rfl | rfl | rfl <;> decide)]),
+    pc5, ?_, ?_, ?_, ?_, ?_, ?_, by omega⟩, atk.pc, c4.sp, c4, sl4, cu4, hpre, w4, en4, ad4, lt4, hcb, ?_, hnp⟩
+  · rw [ru5 _ (keptR_of (by decide)) (by decide) (by decide), inv.x22]
+  · rw [ru5 _ (keptR_of (by decide)) (by decide) (by decide), inv.x25]
+  · rw [ru5 _ (keptR_of (by decide)) (by decide) (by decide), inv.x26]
+  · rw [ru5 _ (keptR_of (by decide)) (by decide) (by decide), inv.x27]
+  · rw [x28, kp _ (keptR_of (by decide)), r3 _ (by decide) (by decide) (by decide), H.regs _ (by decide) (by decide),
+      inv.x28, ← ofNat_add]
+  · rw [m5, fm, hst, ByteArray.size_append, ← Nat.add_assoc]; exact curQ
+  · rw [hst, ByteArray.size_append, hnp]
+
+/-- The end of pass 2: label 90. -/
+theorem p2_exit_x (he : entry m a) (A : Adm e m a) {v : Nat}
+    (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v)
+    {u : State} {evs : List Event} (inv : P2W e m a v (fsl m a).length u evs) :
+    ∃ u1, DoneW e m a u1 (evs ++ [pev e.base 4196 (T0 e).sp, pev e.base 4200 (T0 e).sp]) := by
+  obtain ⟨u1, s1, c1, t1⟩ := p2_test (ret := ret e) inv.at_.ctx inv.pc
+  rw [inv.x26, inv.x28, if_pos (Nat.le_refl _)] at t1
+  exact ⟨u1, ⟨inv.at_.seg.trans s1, c1, t1.pc⟩⟩
+
+end
+
+end Ssz.ARM64.ssz_encode_value

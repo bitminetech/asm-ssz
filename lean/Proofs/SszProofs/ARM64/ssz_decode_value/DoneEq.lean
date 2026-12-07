@@ -106,7 +106,7 @@ theorem equalAt_of_done (stB : Bytes → Args → Nat) (he : entry m a) (adm : b
     · have := D.len
       simp [enterTrace, leaveTrace]; omega
     · rw [st0, fmem]
-      exact result_ok he D.walk D.pos D.next D.stores
+      exact result_ok' he D.walk D.pos D.next D.stores
     · intro p nw ns; rw [fmem]; exact keep0 D.ctx p nw ns
   · have hK := D.cur
     have e8 : BitVec.ofNat 64 a.cursor + 0#64 + 8#64 = BitVec.ofNat 64 a.cursor + BitVec.ofNat 64 8 := by

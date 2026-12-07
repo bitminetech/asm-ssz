@@ -66,7 +66,8 @@ include h
 theorem right_args (hb : Big m a) {lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArray} {u : Cpu}
     (hbig : 24 + 32 * dOf m a ≤ branchSize m a.branch)
     (c : Mx e m a 1 lv w i s used acc u) (rip : u.rip = pcAt e.link 397) :
-    ∃ tr v, BPiece e m a u v tr 8 ∧ AtS e m a lv w i s used acc 0 (refL m a i s).depth 433 v := by
+    ∃ tr v, BPiece e m a u v tr 8 ∧ SameBytes (fun p => u.mem.read p) (fun p => v.mem.read p) lv 80 ∧
+      AtS e m a lv w i s used acc 0 (refL m a i s).depth 433 v := by
   obtain ⟨s256, sfit, _⟩ := h.scr_big hb
   obtain ⟨_, _, _, ⟨_, b24, bF⟩, _⟩ := h.entry
   unfold Fits at bF
@@ -116,7 +117,7 @@ theorem right_args (hb : Big m a) {lv w i : Nat} {s : SlotRef} {used : Nat} {acc
   have rg32 : nv (rgN e) = SP e + BitVec.ofNat 64 32 := (h.sp_add 32 (by omega)).symm
   have rg40 : nv (rgN e + 8) = SP e + BitVec.ofNat 64 40 := by
     rw [h.sp_add 40 (by omega)]
-  refine ⟨_, v, p1, ⟨l1, by rw [fl1]; exact c.df, by rw [rip1, rip, pcOf_next],
+  refine ⟨_, v, p1, fun j hj => outW _ (h.scr_w _ (by omega) (by omega)), ⟨l1, by rw [fl1]; exact c.df, by rw [rip1, rip, pcOf_next],
     by rw [g _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact c.rsp,
     by rw [g _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact c.rbx,
     by rw [g _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact c.rbp,

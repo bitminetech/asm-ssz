@@ -40,7 +40,7 @@ def _root_.Ssz.RISCV64.AluI.iop : AluI → iop
   | .xori => .XORI
 
 theorem alu_retires (m : Machine) (s : CPU) (view : StateAgrees m s) (k : Alu) (d x y : Reg) :
-    RetiresTo m 4 (.RTYPE (.Regidx y, .Regidx x, .Regidx d, k.rop)) ((Op.alu k d x y).step s) := by
+    RetiresTo m 4 (.Make_instruction_R (.RTYPE (.Regidx y, .Regidx x, .Regidx d, k.rop))) ((Op.alu k d x y).step s) := by
   cases k
   · exact retireGpr_to m s view 4 _ d _ (run_RTYPE _ s (view.regs.next _) d x y .SLTU)
   · exact retireGpr_to m s view 4 _ d _ (run_RTYPE _ s (view.regs.next _) d x y .SLL)
@@ -48,15 +48,15 @@ theorem alu_retires (m : Machine) (s : CPU) (view : StateAgrees m s) (k : Alu) (
 
 theorem alui_retires (m : Machine) (s : CPU) (view : StateAgrees m s) (k : AluI) (d x : Reg)
     (imm : BitVec 12) :
-    RetiresTo m 4 (.ITYPE (imm, .Regidx x, .Regidx d, k.iop))
+    RetiresTo m 4 (.Make_instruction_I (.ITYPE (imm, .Regidx x, .Regidx d, k.iop)))
       ((Op.alui k d x (imm.signExtend 64)).step s) := by
   cases k
   · exact retireGpr_to m s view 4 _ d _ (run_ITYPE _ s (view.regs.next _) d x imm .SLTIU)
   · exact retireGpr_to m s view 4 _ d _ (run_ITYPE _ s (view.regs.next _) d x imm .XORI)
 
 theorem mul_retires (m : Machine) (s : CPU) (view : StateAgrees m s) (high : Bool) (d x y : Reg) :
-    RetiresTo m 4 (.MUL (.Regidx y, .Regidx x, .Regidx d,
-        if high then ⟨.High, .Unsigned, .Unsigned⟩ else ⟨.Low, .Signed, .Signed⟩))
+    RetiresTo m 4 (.Make_instruction_M (.MUL (.Regidx y, .Regidx x, .Regidx d,
+        if high then ⟨.High, .Unsigned, .Unsigned⟩ else ⟨.Low, .Signed, .Signed⟩)))
       ((Op.mul high d x y).step s) :=
   retireGpr_to m s view 4 _ d _ (run_MUL _ s (view.regs.next _) d x y high)
 
@@ -65,7 +65,7 @@ theorem mul_retires (m : Machine) (s : CPU) (view : StateAgrees m s) (high : Boo
 theorem bge_retires (m : Machine) (s : CPU) (view : StateAgrees m s) (board : ScalarBoard m)
     (x y : Reg) (imm : BitVec 13)
     (aligned : Sail.BitVec.access (s.pc + imm.signExtend 64) 0 = 0#1) :
-    RetiresTo m 4 (.BTYPE (imm, .Regidx y, .Regidx x, .BGE))
+    RetiresTo m 4 (.Make_instruction_B (.BTYPE (imm, .Regidx y, .Regidx x, .BGE)))
       ((Op.bge x y (imm.signExtend 64)).step s) := by
   let seqPC := (s.advance 4).pc
   let dst := s.pc + imm.signExtend 64
@@ -102,7 +102,7 @@ theorem lwu_retires (m : Machine) (s : CPU) (view : StateAgrees m s) (board : Sc
     (dst base : Reg) (imm : BitVec 12)
     (place : DataPlacement (.read (s.reg base + imm.signExtend 64) .word))
     (allowed : s.mem.canRead (s.reg base + imm.signExtend 64) 4 = true) :
-    RetiresTo m 4 (.LOAD (imm, .Regidx base, .Regidx dst, true, 4))
+    RetiresTo m 4 (.Make_instruction_L (.LOAD (imm, .Regidx base, .Regidx dst, true, 4)))
       ((Op.lwu dst base (imm.signExtend 64)).step s) := by
   let n := setNextPC m (s.advance 4).pc
   have next : ScalarBoard n := board.of_system (SystemRegistersAgree.setNextPC m _)
@@ -167,17 +167,16 @@ theorem remu_value (a b : BitVec 64) :
   simp only [Sail.BitVec.toNatInt]
   by_cases hb : b = 0
   · subst hb
-    have : (if (((0 : BitVec 64).toNat : Int) == 0) = true then (a.toNat : Int)
-        else Int.tmod (a.toNat : Int) ((0 : BitVec 64).toNat : Int)) = (a.toNat : Int) := by simp
-    simp only [Int.ofNat_eq_natCast]
-    rw [this, truncate_nat]; simp
+    change to_bits_truncate (l := 64) (a.toNat : Int) = a
+    rw [truncate_nat]
+    simp
   · have nz : ((b.toNat : Nat) : Int) ≠ 0 := by
       intro h; apply hb; apply BitVec.eq_of_toNat_eq; simpa using h
     simp only [Int.ofNat_eq_natCast, beq_iff_eq, nz, if_false, hb]
     rw [Int.tmod_eq_emod_of_nonneg (by omega), ← Int.natCast_emod, truncate_nat]
 
 theorem run_DIVU (m : Machine) (s : CPU) (h : RegistersAgree m s) (d x y : Reg) :
-    (executeSsz (.DIV (.Regidx y, .Regidx x, .Regidx d, true))).run m =
+    (executeSsz (.Make_instruction_D (.DIV (.Regidx y, .Regidx x, .Regidx d, true)))).run m =
       .ok (.Retire_Success ()) (writeGpr m d (divuValue (s.reg x) (s.reg y))) := by
   change (execute_DIV (.Regidx y) (.Regidx x) (.Regidx d) true).run m = _
   unfold execute_DIV
@@ -186,7 +185,7 @@ theorem run_DIVU (m : Machine) (s : CPU) (h : RegistersAgree m s) (d x y : Reg) 
   rfl
 
 theorem run_REMU (m : Machine) (s : CPU) (h : RegistersAgree m s) (d x y : Reg) :
-    (executeSsz (.REM (.Regidx y, .Regidx x, .Regidx d, true))).run m =
+    (executeSsz (.Make_instruction_R (.REM (.Regidx y, .Regidx x, .Regidx d, true)))).run m =
       .ok (.Retire_Success ()) (writeGpr m d (remuValue (s.reg x) (s.reg y))) := by
   change (execute_REM (.Regidx y) (.Regidx x) (.Regidx d) true).run m = _
   unfold execute_REM
@@ -194,11 +193,11 @@ theorem run_REMU (m : Machine) (s : CPU) (h : RegistersAgree m s) (d x y : Reg) 
   rfl
 
 theorem divu_retires (m : Machine) (s : CPU) (view : StateAgrees m s) (d x y : Reg) :
-    RetiresToSsz m 4 (.DIV (.Regidx y, .Regidx x, .Regidx d, true)) ((Op.divu d x y).step s) :=
+    RetiresToSsz m 4 (.Make_instruction_D (.DIV (.Regidx y, .Regidx x, .Regidx d, true))) ((Op.divu d x y).step s) :=
   retireGprSsz_to m s view 4 _ d _ (run_DIVU _ s (view.regs.next _) d x y)
 
 theorem remu_retires (m : Machine) (s : CPU) (view : StateAgrees m s) (d x y : Reg) :
-    RetiresToSsz m 4 (.REM (.Regidx y, .Regidx x, .Regidx d, true)) ((Op.remu d x y).step s) :=
+    RetiresToSsz m 4 (.Make_instruction_R (.REM (.Regidx y, .Regidx x, .Regidx d, true))) ((Op.remu d x y).step s) :=
   retireGprSsz_to m s view 4 _ d _ (run_REMU _ s (view.regs.next _) d x y)
 
 end Ssz.RISCV64.SailPort

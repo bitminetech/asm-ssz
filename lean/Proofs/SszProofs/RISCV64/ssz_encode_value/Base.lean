@@ -164,7 +164,9 @@ theorem Good.encEq : Ssz.Reference.encodeValue (D m' C.a) m' (nodeIndex m' C.a) 
   exact encodeValue_frame_at g.ref.1.1 g.desc g.ref.2.2.2.2.1 g.slotAgree.span
 
 theorem Good.lenEq : encodedLength m' C.a = encodedLength C.m C.a := by
-  unfold encodedLength; rw [g.encEq]
+  unfold encodedLength
+  rw [g.idx, g.sref]
+  exact congrArg ByteArray.size (Ssz.Proofs.Reference.Frame.encodeWalk_frame g.slotAgree)
 
 /-- A byte of `pubRead` is readable at the actual entry. -/
 theorem Good.rd {p : Crypto.Baseline.Address} (h : pubRead C.m C.a p) : readable m' C.a p := by

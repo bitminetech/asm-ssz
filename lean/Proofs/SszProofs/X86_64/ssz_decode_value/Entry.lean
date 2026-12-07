@@ -53,7 +53,12 @@ theorem rsp_sub (k : Nat) (hk : k ≤ 168) :
   omega
 
 theorem readable_not_stack {p : Val} (hp : readable m a p) : ¬stack e p :=
-  fun st => (h.adm.stackApart p st).2.1 hp
+  fun st => (h.adm.stackApart p st).2.1 (Or.inl hp)
+
+/-- In write mode the value region lies off the stack region (the read footprint of the
+induction contains it). -/
+theorem region_not_stack (hw : writes m a = true) {p : Val} (hp : InRegion m a p) : ¬stack e p :=
+  fun st => (h.adm.stackApart p st).2.1 (Or.inr ⟨hw, hp⟩)
 
 theorem writable_not_stack {p : Val} (hp : writableW m a p) : ¬stack e p :=
   fun st => (h.adm.stackApart p st).2.2 hp

@@ -80,9 +80,8 @@ structure CFacts (m : Bytes) (a : Args) : Prop where
   hk7 : (nd m a).kind = Ssz.Layout.kindVector
   hsc : scope m a = (nd m a).sszSize
   hel : (nd m a).element < (D m a).nodesCount
-  fit : (slotRef m a).p + (nd m a).length * (el m a).memSize ≤ 2 ^ 64
-  lenlt : (nd m a).length < 2 ^ 62
-  ess : (el m a).sszSize < 2 ^ 62
+  lenlt : (nd m a).length < 2 ^ 64
+  ess : (el m a).sszSize < 2 ^ 64
 
 section
 variable {e : Env} {m : Bytes} {a : Args}
@@ -92,12 +91,12 @@ theorem c_budget (F : CFacts m a) {k : Nat} (hk : k ≤ (nd m a).length) :
     72 + k * (17 + 2 ^ (72 * rank m a)) + 40 ≤ stB m a := by
   have hX : 1 ≤ 2 ^ (72 * rank m a) := Nat.one_le_two_pow
   have hst := stB_ge m a
-  have h1 : k * (17 + 2 ^ (72 * rank m a)) ≤ 2 ^ 62 * (17 + 2 ^ (72 * rank m a)) :=
+  have h1 : k * (17 + 2 ^ (72 * rank m a)) ≤ 2 ^ 64 * (17 + 2 ^ (72 * rank m a)) :=
     Nat.mul_le_mul_right _ (by have := F.lenlt; omega)
   generalize 2 ^ (72 * rank m a) = X at *
-  have e62 : (2 : Nat) ^ 62 = 4611686018427387904 := by norm_num
+  have e62 : (2 : Nat) ^ 64 = 18446744073709551616 := by norm_num
   have e72 : (2 : Nat) ^ 72 = 4722366482869645213696 := by norm_num
-  rw [e62, Nat.mul_add 4611686018427387904] at h1
+  rw [e62, Nat.mul_add 18446744073709551616] at h1
   rw [e72] at hst
   generalize k * (17 + X) = KX at *
   omega
@@ -141,25 +140,16 @@ theorem c_iter (en : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) (
     rw [r2.other _ hj, j1.regs]
   have x24 : u2.readReg64 (.gpr 24#5) = BitVec.ofNat 64 (el m a).sszSize := by rw [r2.val, v]; rfl
   -- 5512 to 5552: DE_CHILD and the call
-  have hpk : (slotRef m a).p + k * (el m a).memSize < 2 ^ 64 := by
-    have h1 : (k + 1) * (el m a).memSize ≤ (nd m a).length * (el m a).memSize := Nat.mul_le_mul_right _ (by omega)
-    have h2 : (slotRef m a).p < 2 ^ 64 := u64_lt m _
-    rw [Nat.add_mul, Nat.one_mul] at h1
-    rcases Nat.eq_zero_or_pos (el m a).memSize with h0 | h0
-    · rw [h0, Nat.mul_zero, Nat.add_zero]; exact h2
-    · have := F.fit; omega
-  have hpos : stk.pos < 2 ^ 64 := by rw [← I.cur.pos]; exact u64_lt _ _
-  have hnext : stk.next < 2 ^ 64 := by rw [← I.cur.next]; exact u64_lt _ _
+  have hdc := DecCall.vec F.hpl F.hs F.hk9 F.hk7 F.hsc k hkl stk I.walk
   obtain ⟨g3, evs3, core3, pc3, len3, kept3, _, res3⟩ :=
-    de_call (j := (nd m a).element)
+    de_call_any (j := (nd m a).element)
       (t := ⟨(slotRef m a).p + k * (el m a).memSize, (slotRef m a).b, Ssz.Layout.formPlace⟩)
       (sc := (el m a).sszSize) (st' := stk) en cs he A ih core2 dc5512 r2.pc (by decide) (by decide) i5548
       (by decide) (by decide) (by decide) (by decide)
       (by rw [k2 _ (by decide)]; exact I.x28) (by rw [k2 _ (by decide)]; exact I.x23)
       (by show (0#16 : BitVec 16).zeroExtend 64 = BitVec.ofNat 64 Ssz.Layout.formPlace; decide) x24
-      (by rw [k2 _ (by decide)]; exact I.x26) hpk (u64_lt m _) (show Ssz.Layout.formPlace < 2 ^ 64 by decide) (by have := F.ess; omega)
-      (g_cur I.cur (by rw [r2.mem, j1.mem])) I.si hpos hnext
-      (DecCall.vec F.hpl F.hs F.hk9 F.hk7 F.hsc k hkl stk I.walk)
+      (by rw [k2 _ (by decide)]; exact I.x26)
+      (g_cur I.cur (by rw [r2.mem, j1.mem])) I.si hdc
   have kk : ∀ j : BitVec 5, 19 ≤ j.toNat → j.toNat ≤ 29 → j ≠ 24#5 → g3.readReg64 (.gpr j) = u.readReg64 (.gpr j) :=
     fun j h1 h2 h3 => by rw [kept3 j h1 h2, k2 j h3]
   revert res3
@@ -277,29 +267,9 @@ theorem c_facts (he : entry m a) (hpl : (slotRef m a).form = Ssz.Layout.formPlac
   obtain ⟨_, hN, _⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry m a he []
   have hn := Ssz.Proofs.Reference.DecodeEntry2.node_of_lt hi
   have hel := (Ssz.Proofs.Reference.DecodeEntry2.elem_order hN hn (Or.inl hk7)).2
-  have hvm := Ssz.Proofs.Reference.DecodeEntry2.vector_mem hN _ _ hn hk7 hs
   have hk9 : (nd m a).kind ≠ Ssz.Layout.kindContainer := by rw [hk7]; decide
-  obtain ⟨b1, b2, _⟩ := (nodeBounds_iff m a).mp (Ssz.Proofs.Reference.DecodeEntry3.nodeBounds_of_entry m a he)
-  have hnE := Ssz.Proofs.Reference.DecodeEntry2.node_of_lt hel
-  have hnodeOf := Ssz.Proofs.Reference.DecodeEntry3.nodeOf_eq m a hi
-  refine ⟨hpl, hs, hk9, hk7, hsc, hel, ?_, b2 _ _ hn hk7, b1 _ _ hnE⟩
-  rw [← hvm]
-  cases hw : writes m a with
-  | true =>
-    obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, wr, _⟩ := he
-    obtain ⟨hf, _, _⟩ := (writeRegion_iff m a).mp wr hw
-    rw [if_pos hpl] at hf
-    obtain ⟨hf1, _⟩ := hf
-    unfold Ssz.Layout.Fits inPlace at hf1
-    rw [Ssz.Proofs.Reference.DecodeEntry3.node_getD_eq m a hi] at hf1
-    rw [if_pos hs] at hf1
-    exact hf1
-  | false =>
-    have hmo := (measureOk_iff m a).mp (Ssz.Proofs.Reference.DecodeEntry3.measureOk_of_entry m a he) hw
-    obtain ⟨h1, _⟩ := hmo
-    rw [hnodeOf] at h1
-    have := h1 hs
-    omega
+  exact ⟨hpl, hs, hk9, hk7, hsc, hel, Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _,
+    Ssz.Proofs.Reference.DecodeEntry2.ssz_lt _ _⟩
 
 /-- 5472 to 5500: the scope check, the element node, the count, the first entry. -/
 theorem path_c_of (en : ErrNZ) (cs : CallStores) : PathC stB := by

@@ -80,7 +80,7 @@ theorem call68 (hHR : HoldsOfResult) (hCF : CallFit) {count k : Nat} {st : DStat
       (AfterM C (childOf C (nd C).element (sl68 st) (stop68 C count k - start68 C k) st) (LocW C (L68 C)))
       (12 + stepsFor (rank C.m C.a - 1)) := by
   have sp := span_ge
-  obtain ⟨ht, hcur⟩ := hCF C.m C.a _ _ _ _ g.ent hcall
+  obtain ⟨ht, hpos, hfp⟩ := hCF C.m C.a _ _ _ _ g.ent hcall
   have T1 := RunC.f1 (C := C) (ssz_encode_value.E.sub (R := X68 C count k) (M := M68 C st)
     (val := ofN (stop68 C count k - start68 C k)) at_6fe (by omega) (by decide) (by decide) rfl rfl (sub_ofN hle hst))
   have T2 := RunC.snoc T1 (ldCur g (k := 8) (val := ofN st.next) at_702 (by omega) (by decide) (by decide) rfl rfl
@@ -125,8 +125,8 @@ theorem call68 (hHR : HoldsOfResult) (hCF : CallFit) {count k : Nat} {st : DStat
       H.2.2 (8, _) (.tail _ (.tail _ (.head _))), H.2.2 (16, _) (.tail _ (.head _)), H.2.2 (24, _) (.head _),
       fun jv hj => H.2.2 jv (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
         (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hj))))⟩)
-  have S := Rc.trans (g.selfCall hHR at_718 (by omega) (by decide) (by decide) hcall
-    (fun hw m' sl hs => Ssz.Proofs.Reference.DecodeRequests2.write_call_fresh g.ent hw hcall hW hs) ht hcur (locWF (L68_fit C)) rfl rfl rfl rfl rfl)
+  have S := Rc.trans (g.selfCallAny hHR at_718 (by omega) (by decide) (by decide) hcall
+    (fun hw m' sl hs => Ssz.Proofs.Reference.DecodeRequests2.write_call_fresh g.ent hw hcall hW hs) ht hpos hfp (locWF (L68_fit C)) rfl rfl rfl rfl rfl)
   refine (S.mono (fun _ _ h => h) (fun _ h => h) ?_ (fun _ h => h)).le (by omega)
   unfold A68 keep
   wkrF

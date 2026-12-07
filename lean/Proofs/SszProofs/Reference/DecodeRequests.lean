@@ -439,8 +439,8 @@ def shiftR (w : List (Nat × ByteArray)) : Except Nat DState → Except Nat DSta
 @[simp] theorem shiftR_ok (w : List (Nat × ByteArray)) (st : DState) : shiftR w (.ok st) = .ok (shift w st) := rfl
 @[simp] theorem shiftR_error (w : List (Nat × ByteArray)) (c : Nat) : shiftR w (.error c) = .error c := rfl
 
-theorem shiftR_ite_error (w : List (Nat × ByteArray)) (P : Prop) [Decidable P] (x y : Nat) :
-    shiftR w (if P then .error x else .error y) = if P then .error x else .error y := by
+theorem shiftR_ite (w : List (Nat × ByteArray)) (P : Prop) [Decidable P] (x y : Except Nat DState) :
+    shiftR w (if P then x else y) = if P then shiftR w x else shiftR w y := by
   split <;> rfl
 
 theorem shift_store (w : List (Nat × ByteArray)) (st : DState) (x : Nat × ByteArray) :
@@ -477,22 +477,7 @@ variable (D : Descriptor) (m : Memory) (w : List (Nat × ByteArray))
 
 theorem leaf_shift (n : TypeNode) (p sc e : Nat) (st : DState) :
     decLeaf m n p sc e (shift w st) = shiftR w (decLeaf m n p sc e st) := by
-  unfold decLeaf
-  simp only [shift_pos]
-  by_cases h1 : sc ≠ n.sszSize
-  · simp only [if_pos h1, shiftR_error]
-  simp only [if_neg h1]
-  by_cases h2 : e < st.pos + n.sszSize
-  · simp only [if_pos h2, shiftR_error]
-  simp only [if_neg h2]
-  by_cases h3 : n.kind = kindBoolean ∧ 1 < (byteAt m st.pos).toNat
-  · simp only [if_pos h3, shiftR_error]
-  simp only [if_neg h3]
-  by_cases h4 : n.kind = kindBitVector ∧ n.length % 8 ≠ 0 ∧
-      (byteAt m (st.pos + n.sszSize - 1)).toNat >>> (n.length % 8) ≠ 0
-  · simp only [if_pos h4, shiftR_error]
-  simp only [if_neg h4, shiftR_ok]
-  simp [shift, DState.store, List.append_assoc]
+  simp [decLeaf, shiftR_ite, shift, DState.store, List.append_assoc]
 
 theorem fixedEntries_shift (c : DecChild) (hc : Comm c) (e count a stride b esz : Nat) (st : DState) :
     decFixedEntries c e count a stride b esz (shift w st) = shiftR w (decFixedEntries c e count a stride b esz st) := by
@@ -501,27 +486,9 @@ theorem fixedEntries_shift (c : DecChild) (hc : Comm c) (e count a stride b esz 
 
 theorem bitList_shift (n : TypeNode) (r b scope e : Nat) (st : DState) :
     decBitList m n r b scope e (shift w st) = shiftR w (decBitList m n r b scope e st) := by
-  unfold decBitList
-  simp only [shift_pos, shift_next]
-  by_cases h1 : e < st.pos + scope
-  · simp only [if_pos h1, shiftR_error]
-  simp only [if_neg h1]
-  by_cases h2 : scope = 0
-  · simp only [if_pos h2, shiftR_error]
-  simp only [if_neg h2]
-  by_cases h3 : (byteAt m (st.pos + scope - 1)).toNat = 0
-  · simp only [if_pos h3]
-    rw [shiftR_ite_error]
-    split <;> split <;> first | rfl | (rename_i h h'; exact absurd h h') | (rename_i h h'; exact absurd h' h)
-  simp only [if_neg h3]
-  by_cases h4 : n.length < Nat.log2 (byteAt m (st.pos + scope - 1)).toNat + 8 * (scope - 1)
-  · simp only [if_pos h4, shiftR_error]
-  simp only [if_neg h4]
-  by_cases hd : Nat.log2 (byteAt m (st.pos + scope - 1)).toNat = 0
-  · simp only [if_pos hd, shiftR_ok]
-    simp [shift, DState.store, List.append_assoc]
-  · simp only [if_neg hd, shiftR_ok]
-    simp [shift, DState.store, List.append_assoc]
+  by_cases emptyDelimiter : Nat.log2 (byteAt m (st.pos + scope - 1)).toNat = 0 <;>
+    simp only [decBitList, shift_pos, shift_next, shiftR_ite, shiftR_ok, shiftR_error, shift,
+      DState.store, List.append_assoc, emptyDelimiter, ite_true, ite_false] <;> rfl
 
 theorem nestedEntries_shift (c : DecChild) (hc : Comm c) (en t scope count : Nat) (st : DState) :
     decNestedEntries m c en t scope count (shift w st) = shiftR w (decNestedEntries m c en t scope count st) := by
@@ -578,43 +545,18 @@ theorem elems_shift (c : DecChild) (hc : Comm c) (n : TypeNode) (r b scope e : N
 theorem part_shift (c : DecChild) (hc : Comm c) (i : Nat) (n : TypeNode) (r b scope e : Nat) (st : DState) :
     decPart D m c i n r b scope e (shift w st) = shiftR w (decPart D m c i n r b scope e st) := by
   unfold decPart
-  simp only [shift_pos, shift_next]
-  by_cases h1 : n.kind = kindContainer
-  · simp only [if_pos h1]
-    rw [hc]
-    cases c i ⟨st.next, st.next, formNested⟩ scope st with
-    | error c' => rfl
-    | ok st1 => simp only [shiftR_ok]; simp [shift, DState.store, List.append_assoc]
-  simp only [if_neg h1]
-  by_cases h2 : n.kind = kindByteList
-  · simp only [if_pos h2]
-    by_cases h3 : n.length < scope
-    · simp only [if_pos h3, shiftR_error]
-    simp only [if_neg h3]
-    by_cases h4 : e < st.pos + scope
-    · simp only [if_pos h4, shiftR_error]
-    simp only [if_neg h4, shiftR_ok]
-    simp [shift, DState.store, List.append_assoc]
-  simp only [if_neg h2]
-  by_cases h3 : n.kind = kindBitList
-  · simp only [if_pos h3]
-    exact bitList_shift m w _ _ _ _ _ _
-  simp only [if_neg h3]
-  exact elems_shift D m w c hc _ _ _ _ _ _
+  simp only [shift_pos, shift_next, shiftR_ite, shiftR_error, shiftR_ok]
+  rw [hc, bitList_shift, elems_shift D m w c hc]
+  cases c i ⟨st.next, st.next, formNested⟩ scope st <;>
+    simp [shiftR, shift, DState.store, List.append_assoc]
 
 theorem fixedPass_shift (c : DecChild) (hc : Comm c) (v e : Nat) (fs : List TypeField) (st : DState) :
     decFixedPass D c v e fs (shift w st) = shiftR w (decFixedPass D c v e fs st) := by
   unfold decFixedPass
   refine foldlM_shift _ w (fun st f => ?_) _ st
-  simp only [shift_pos]
-  by_cases h1 : fieldVariable f
-  · simp only [if_pos h1]
-    by_cases h2 : e < st.pos + 4
-    · simp only [if_pos h2, shiftR_error]
-    · simp only [if_neg h2, shiftR_ok]
-      simp [shift, DState.store, List.append_assoc]
-  · simp only [if_neg h1]
-    exact hc w _ _ _ st
+  have child := hc w f.node ⟨v + f.memOffset, v, formPlace⟩ (nodeRec D f.node).sszSize st
+  simp only [shift_pos, shiftR_ite, shiftR_error, shiftR_ok, shift_withPos, child]
+  rfl
 
 theorem bodies_shift (c : DecChild) (hc : Comm c) (v : Nat) (spans : List (TypeField × Nat × Nat)) (st : DState) :
     decBodies c v spans (shift w st) = shiftR w (decBodies c v spans st) := by
@@ -632,15 +574,14 @@ theorem fields_shift (c : DecChild) (hc : Comm c) (n : TypeNode) (v scope e : Na
   | error c' => rfl
   | ok st1 =>
     simp only [shiftR_ok, shift_pos]
-    split
-    · split
-      · rfl
-      · rfl
-    · split
-      · rfl
-      · split
-        · rfl
-        · exact bodies_shift w c hc _ _ _
+    cases selected : (fieldRecs D n).filter fieldVariable with
+    | nil =>
+      by_cases sameScope : scope = st1.pos - st.pos <;> simp [shiftR_ite, sameScope]
+    | cons first rest =>
+      simp only [shiftR_ite, shiftR_error]
+      cases checkSpans (varSpans m st.pos scope (first :: rest)) with
+      | error c' => rfl
+      | ok u => cases u; simp only [bodies_shift w c hc]
 
 theorem finish_shift (s : SlotRef) (r : Except Nat DState) :
     decFinish s (shiftR w r) = shiftR w (decFinish s r) := by

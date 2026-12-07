@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_deserialize_size.Pre
 
-/-! From the entry to the size comparison (linked offsets 0xca0 to 0xcda): ENTER 64, the
+/-! From the entry to the size comparison (linked offsets 0x1930 to 0x196a): ENTER 64, the
 moves, the root node address `nd`, the scratch size and the node's `scratch`. -/
 
 namespace Ssz.RISCV64.ssz_deserialize_size
@@ -79,7 +79,7 @@ theorem ndv {a : Args} {P : Pub} (hr : P.root < 2 ^ 64) :
   omega
 
 theorem head (base : Addr) (a : Args) (P : Pub) :
-    RunG base a P 0xca0 (fun _ _ => []) (fun e _ => view0 a e.cpu) 0xcda W0 (fun _ _ => viewC a P) 23 := by
+    RunG base a P 0x1930 (fun _ _ => []) (fun e _ => view0 a e.cpu) 0x196a W0 (fun _ _ => viewC a P) 23 := by
   exact RunG.ofQ (fun e m g => by
     have F := facts g.ent g.adm
     have V := pubv g
@@ -87,8 +87,8 @@ theorem head (base : Addr) (a : Args) (P : Pub) :
     have canW : ∀ j, 0 < j → j ≤ 96 → e.cpu.mem.canWrite (e.cpu.reg 2 - BitVec.ofNat 64 j) 1 = true := by
       intro j h0 hj
       exact (g.adm.stackPerm _ (by unfold Machine.stack bound; bv_omega)).2
-    have E : RQ base e m a 0xca0 [] (view0 a e.cpu) 0xcb8 (enterWrites e.cpu)
-        (Function.update (view0 a e.cpu) 2 (some (e.cpu.reg 2 + -(ofN 160)))) (enterAcc base 0xca0 P.sp) 12 := by
+    have E : RQ base e m a 0x1930 [] (view0 a e.cpu) 0x1948 (enterWrites e.cpu)
+        (Function.update (view0 a e.cpu) 2 (some (e.cpu.reg 2 + -(ofN 160)))) (enterAcc base 0x1930 P.sp) 12 := by
       rw [V.1]
       refine ⟨enterRun big F.spA canW, ?_⟩
       intro x hx

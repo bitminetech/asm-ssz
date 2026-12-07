@@ -124,5 +124,3 @@ theorem tail_lands (h : St C 2924 r p s) (L : Linked C.base C.sha C.mem) {l : Lp
       rw [k4.read 15#5 (by decide), e315, k2.read 6#5 (by decide), k2.read 8#5 (by decide), e21, e215, l1, l15]
 
 end Ssz.ARM64.ssz_get_generalized_index
-
-

@@ -134,7 +134,7 @@ theorem HM.fin {mem : Memory} {f p n ps : Addr}
   obtain ⟨H1, H2, H3⟩ := H
   have c0 : ∀ i < 8, ¬Machine.stack C.B C.e (cur C + ofN i) := by
     intro i hi; have := g.curNS (k := 0) (by decide) i hi; rwa [BitVec.add_zero] at this
-  refine ⟨⟨fun q hq => Or.inl ?_, H2, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, fun _ q x h => ?_, fun _ x _ => rfl⟩⟩
+  refine ⟨⟨fun q hq => Or.inl ?_, H2, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, fun _ q x h => ?_, fun _ x _ => rfl, fun _ q hq _ _ => H1 q hq⟩⟩
   · by_contra hs; exact hq (H1 q hs)
   · rw [H3 (32, ps) (by simp), hps]
   · rw [H3 (40, n) (by simp), hn]

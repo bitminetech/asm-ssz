@@ -1,4 +1,4 @@
-import SszProofs.RISCV64.ssz_decode_value.SelfCall2
+import SszProofs.RISCV64.ssz_decode_value.SelfCall3
 import SszProofs.RISCV64.ssz_decode_value.PathF4
 import SszProofs.RISCV64.ssz_decode_value.PathE0
 
@@ -126,6 +126,26 @@ theorem Good.cF (h : Is20 C) : CF C := by
 
 end
 
+section
+variable {C : Call} (g : Good C)
+include g
+
+/-- The element of a fixed-size vector has fixed size. -/
+theorem Good.elemFixed (cf : CF C) : (en C).sszSize ≠ 0 := by
+  have hN := PathE.Good.allValidE g
+  have hn := Ssz.Proofs.Reference.DecodeEntry2.node_of_lt g.node_eq.2
+  obtain ⟨en', hen, _, hsz⟩ :=
+    Ssz.Proofs.Reference.EncodeComposes.vector_facts (D C.m C.a) hN _ _ hn cf.kv
+  show (nodeRec (D C.m C.a) (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).element).sszSize ≠ 0
+  rw [Ssz.Proofs.Reference.EncodeComposes.nodeRec_of hen]
+  intro h0
+  have hs := cf.ss
+  unfold nd at hs
+  rw [hsz, if_neg (by simpa using h0)] at hs
+  exact hs rfl
+
+end
+
 /-! ## The loop state -/
 
 /-- The view at 0x127c after `k` entries. -/
@@ -165,6 +185,6 @@ theorem budC (C : Call) {n : Nat} (hn : n < 2 ^ 64) : 8 + (n * iterC C + 1) ≤ 
 and `cursor.next` of the walk state are below 2^64. (`KidFit` of group F, PathF6.lean,
 gives it for these calls.) -/
 def VecFit : Prop := ∀ C, Good C → Is20 C → scope C.m C.a = (nd C).sszSize → ∀ k st, k < (nd C).length →
-  preC C k = .ok st → (sl C).p + k * (en C).memSize < 2 ^ 64 ∧ st.next < 2 ^ 64
+  preC C k = .ok st → writes C.m C.a = true → (sl C).p + k * (en C).memSize < 2 ^ 64 ∧ st.next < 2 ^ 64
 
 end Ssz.RISCV64.ssz_decode_value

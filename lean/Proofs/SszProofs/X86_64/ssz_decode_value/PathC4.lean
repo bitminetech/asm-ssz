@@ -1,5 +1,5 @@
 import SszProofs.X86_64.ssz_decode_value.PathC3
-import SszProofs.X86_64.ssz_encode_value.Steps
+import SszProofs.X86_64.ssz_decode_value.StepsX
 
 /-! Group (c) on x86-64, label 21 after the child accepted (offsets 360 to 380).
 
@@ -17,7 +17,7 @@ include h
 
 set_option maxHeartbeats 8000000 in
 /-- 360 to 380: the next entry. -/
-theorem c_next (rs : RegionOffStack e m a) (F : CFacts m a) {s : Cpu} {k : Nat} {st'' : DState}
+theorem c_next_observed (rs : RegionOffStack e m a) (F : CFacts m a) {s : Cpu} {k : Nat} {st'' : DState}
     (hc : Core e m a s) (pc : s.rip = pcOf dv e.link 366) (cur : CurAt e m a s st'')
     (r15 : s.regs.get .r15 = nv (slotRef m a).b) (hk : k < (nd m a).length)
     (l48 : s.mem.readSize .q (nv (rE e - 168 + 0x48)) = nv ((D m a).nodeAddr (nd m a).element))
@@ -25,7 +25,12 @@ theorem c_next (rs : RegionOffStack e m a) (F : CFacts m a) {s : Cpu} {k : Nat} 
     (l58 : s.mem.readSize .q (nv (rE e - 168 + 0x58)) = nv ((slotRef m a).p + k * (el m a).memSize))
     (pre : decFixedEntries (kid m a) (nd m a).element (k + 1) (slotRef m a).p (el m a).memSize (slotRef m a).b
       (el m a).sszSize (st0 m a) = .ok st'') :
-    ∃ tr v, DPiece e m a s v tr 5 ∧ LoopC e m a v (k + 1) st'' := by
+    ∃ tr v, DPiece e m a s v tr 5 ∧ LoopC e m a v (k + 1) st'' ∧
+      tr.map Prod.snd = [i366, i371, i375, i380, i385] ∧
+      accessList (observe s (tr.map Prod.snd)) =
+        [⟨false, SP e + 0x48, 8⟩, ⟨false, nv ((D m a).nodeAddr (nd m a).element) + 32, 8⟩,
+          ⟨false, SP e + 0x58, 8⟩, ⟨true, SP e + 0x58, 8⟩,
+          ⟨false, SP e + 0x50, 8⟩, ⟨true, SP e + 0x50, 8⟩] := by
   have ds := h.dsp
   obtain ⟨r1, r2, r3, _⟩ := h.rE_facts
   have hR : rE e = (e.cpu.regs.get .rsp).toNat := rfl
@@ -75,10 +80,10 @@ theorem c_next (rs : RegionOffStack e m a) (F : CFacts m a) {s : Cpu} {k : Nat} 
     exact h.node_word cur F.hel 32 (by omega)
   have sp2 : s2.regs.get .rsp = SP e := by rw [g2 .rsp (by decide) (by decide)]; exact rsp
   -- 369: [SP + 0x58] += rax
-  have st3 := Ssz.X86_64.ssz_encode_value.addMR_step s2 l2 .rsp .rax 0x58#64 5
+  have st3 := addMR_step s2 l2 .rsp .rax 0x58#64 5
   have p3 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 375 i375 i375_l s2 rp2
     l2 (by rw [m2]; exact text) rfl rfl (by
-      rw [show accessOf i375 s2 = _ from Ssz.X86_64.ssz_encode_value.Acc.addMR s2 5 .rsp .rax 0x58#64]
+      rw [show accessOf i375 s2 = _ from Acc.addMR s2 5 .rsp .rax 0x58#64]
       intro acc hacc j hj
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hacc
       rcases hacc with rfl | rfl <;> (left; rw [sp2]; exact h.stack_local 0x58 (by omega) j hj))
@@ -94,16 +99,16 @@ theorem c_next (rs : RegionOffStack e m a) (F : CFacts m a) {s : Cpu} {k : Nat} 
       s2.regs.get .rax) = _
     rw [sp2, h.sp_add, m2, l58, x2, ← BitVec.ofNat_add]
     congr 1
-    rw [Nat.add_mul, Nat.one_mul]; omega
+    rw [Nat.add_mul, Nat.one_mul, Nat.add_assoc]
   have F3 := h.frame_store 0x58 (Or.inr ⟨by omega, by omega⟩) _ m3
   have t3 : TextLoaded e.link s3.mem := by
     rw [m3]; exact (textLoaded_store (h.textApart_stack _ (by omega) (by omega))).mpr text
   have sp3 : s3.regs.get .rsp = SP e := by rw [g3]; exact sp2
   -- 374: [SP + 0x50] -= 1
-  have st4 := Ssz.X86_64.ssz_encode_value.decM_step s3 l3 .rsp 0x50#64 5
+  have st4 := decM_step s3 l3 .rsp 0x50#64 5
   have p4 := one_piece (N := e.bound) (Al := Allowed m a) (C := CallOk) dv member 380 i380 i380_l s3 rp3
     l3 t3 rfl rfl (by
-      rw [show accessOf i380 s3 = _ from Ssz.X86_64.ssz_encode_value.Acc.decM s3 5 .rsp 0x50#64]
+      rw [show accessOf i380 s3 = _ from Acc.decM s3 5 .rsp 0x50#64]
       intro acc hacc j hj
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hacc
       rcases hacc with rfl | rfl <;> (left; rw [sp3]; exact h.stack_local 0x50 (by omega) j hj))
@@ -144,12 +149,43 @@ theorem c_next (rs : RegionOffStack e m a) (F : CFacts m a) {s : Cpu} {k : Nat} 
           F3.2.1 c (by rcases hc' with rfl | rfl | rfl | rfl | rfl <;> omega)
           (by rcases hc' with rfl | rfl | rfl | rfl | rfl <;> omega)])
       hi
+  have o1 : accessList (observe s [i366]) = [⟨false, SP e + 0x48, 8⟩] := by
+    simp [observe, accessList, accessOf_load, rsp]
+  have o2 : accessList (observe s1 [i371]) = [⟨false, nv ((D m a).nodeAddr (nd m a).element) + 32, 8⟩] := by
+    simp [observe, accessList, accessOf_load, x1]
+  have o3 : accessList (observe s2 [i375]) = [⟨false, SP e + 0x58, 8⟩, ⟨true, SP e + 0x58, 8⟩] := by
+    change accessOf i375 s2 = _
+    rw [show accessOf i375 s2 = _ from Acc.addMR s2 5 .rsp .rax 0x58, sp2]
+  have o4 : accessList (observe s3 [i380]) = [⟨false, SP e + 0x50, 8⟩, ⟨true, SP e + 0x50, 8⟩] := by
+    change accessOf i380 s3 = _
+    rw [show accessOf i380 s3 = _ from Acc.decM s3 5 .rsp 0x50, sp3]
+  have o5 : accessList (observe s4 [i385]) = [] := by
+    simp [observe, accessList, accessOf_jmp]
+  have obs2 := piece_access_append p1 p2 o1 o2
+  have prefix2 := p1.append p2
+  have obs3 := piece_access_append prefix2 p3 obs2 o3
+  have prefix3 := prefix2.append p3
+  have obs4 := piece_access_append prefix3 p4 obs3 o4
+  have prefix4 := prefix3.append p4
+  have obs5 := piece_access_append prefix4 p5 obs4 o5
   refine ⟨_, _, P, ⟨core, rfl, h.curAt_stack rs cur off, by rw [GU .r15 (by decide) (by decide)]; exact r15,
-    ?_, F4.2.2.1, ?_, by omega, pre⟩⟩
+    ?_, F4.2.2.1, ?_, by omega, pre⟩, rfl, obs5⟩
   · show s4.mem.readSize .q _ = _
     rw [F4.2.1 0x48 (by omega) (by omega), F3.2.1 0x48 (by omega) (by omega)]; exact l48
   · show s4.mem.readSize .q _ = _
     rw [F4.2.1 0x58 (by omega) (by omega)]; exact F3.2.2.1
+
+theorem c_next (rs : RegionOffStack e m a) (F : CFacts m a) {s : Cpu} {k : Nat} {st'' : DState}
+    (hc : Core e m a s) (pc : s.rip = pcOf dv e.link 366) (cur : CurAt e m a s st'')
+    (r15 : s.regs.get .r15 = nv (slotRef m a).b) (hk : k < (nd m a).length)
+    (l48 : s.mem.readSize .q (nv (rE e - 168 + 0x48)) = nv ((D m a).nodeAddr (nd m a).element))
+    (l50 : s.mem.readSize .q (nv (rE e - 168 + 0x50)) = nv ((nd m a).length - k))
+    (l58 : s.mem.readSize .q (nv (rE e - 168 + 0x58)) = nv ((slotRef m a).p + k * (el m a).memSize))
+    (pre : decFixedEntries (kid m a) (nd m a).element (k + 1) (slotRef m a).p (el m a).memSize (slotRef m a).b
+      (el m a).sszSize (st0 m a) = .ok st'') :
+    ∃ tr v, DPiece e m a s v tr 5 ∧ LoopC e m a v (k + 1) st'' := by
+  obtain ⟨tr, v, p, L, _, _⟩ := h.c_next_observed rs F hc pc cur r15 hk l48 l50 l58 pre
+  exact ⟨tr, v, p, L⟩
 
 end Setup
 

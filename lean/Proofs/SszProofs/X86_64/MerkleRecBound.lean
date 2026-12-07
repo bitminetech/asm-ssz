@@ -116,7 +116,7 @@ end Ssz.X86_64.MerkleRec
 /-! ## Transitive callees
 
 `Machine.calls` lists every `call` of a run, callees' own calls included. The contracts
-list the closure of the allowed-call graph (Contract/CHANGES.md); `withBC` states the
+list the closure of the allowed-call graph. `withBC` states the
 step theorems with that closure as `closure`. -/
 
 namespace Ssz.X86_64.MerkleRec

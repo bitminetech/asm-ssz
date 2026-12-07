@@ -328,4 +328,10 @@ theorem walk_ret {t : State} {o : Nat} (c : Ctx base sha s F W t) (pc : t.pc = b
   rw [exec_ret, e30, ev] at w
   exact w
 
+/-- An offset below 2^32 shifted right by 32 is 0: the test of the `lsr`/`cbnz` pair. -/
+theorem shr32_ofNat {n : Nat} (h : n < 2 ^ 32) : (BitVec.ofNat 64 n) >>> 32 = 0#64 := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_ushiftRight, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega), Nat.shiftRight_eq_div_pow]
+  exact Nat.div_eq_of_lt h
+
 end Ssz.ARM64.ssz_encode_value

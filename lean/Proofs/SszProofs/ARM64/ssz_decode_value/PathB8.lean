@@ -16,7 +16,7 @@ theorem baseLe : BaseLe := by
   intro m a he _ hpl hs
   have hn := Ssz.Proofs.Reference.DecodeEntry3.node_getD_eq m a (node_of he).1
   have hn' := Ssz.Proofs.Reference.DecodeEntry3.nodeOf_eq m a (node_of he).1
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, h16, _, _, _, _, _, _, _, _, _, _, hb, _⟩ := he
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, h16, _, _, _, _, _, _, _, hb, _⟩ := he
   simp only [hn] at h16
   rw [hn'] at hb
   have h1 := h16 hpl hs

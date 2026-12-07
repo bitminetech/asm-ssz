@@ -33,9 +33,8 @@ structure EF (m : Bytes) (a : Args) (r b : Nat) (stp : DState) : Prop where
   hdiv : scope m a % (en m a).sszSize = 0
   hlen : cnt m a ≤ (nd m a).length
   hel : (nd m a).element < (D m a).nodesCount
-  scl : scope m a < 2 ^ 32
-  fit : stp.next + roundUp8 ((en m a).memSize * cnt m a) < 2 ^ 64
-  ess : (en m a).sszSize < 2 ^ 62
+  scl : scope m a < 2 ^ 64
+  ess : (en m a).sszSize < 2 ^ 64
 
 /-- The state at 6616 after `k` entries. -/
 structure EInv (e : Env) (m : Bytes) (a : Args) (r b : Nat) (stp : DState) (k : Nat) (u : State)
@@ -62,7 +61,7 @@ theorem e_rr (t : State) (r : Reg) : t.readReg .W64 r = t.readReg64 r := rfl
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
-theorem e_cnt_lt {r b : Nat} {stp : DState} (F : EF m a r b stp) : cnt m a < 2 ^ 32 := by
+theorem e_cnt_lt {r b : Nat} {stp : DState} (F : EF m a r b stp) : cnt m a < 2 ^ 64 := by
   have := Nat.div_le_self (scope m a) (en m a).sszSize
   have := F.scl
   unfold cnt; omega
@@ -72,25 +71,14 @@ theorem e_budget {r b : Nat} {stp : DState} (F : EF m a r b stp) {k : Nat} (hk :
     300 + k * (17 + 2 ^ (72 * rank m a)) + 40 ≤ stB m a := by
   have hX : 1 ≤ 2 ^ (72 * rank m a) := Nat.one_le_two_pow
   have hst := stB_ge m a
-  have h1 : k * (17 + 2 ^ (72 * rank m a)) ≤ 2 ^ 32 * (17 + 2 ^ (72 * rank m a)) :=
+  have h1 : k * (17 + 2 ^ (72 * rank m a)) ≤ 2 ^ 64 * (17 + 2 ^ (72 * rank m a)) :=
     Nat.mul_le_mul_right _ (by have := e_cnt_lt F; omega)
   generalize 2 ^ (72 * rank m a) = X at *
-  have e32 : (2 : Nat) ^ 32 = 4294967296 := by norm_num
+  have e64' : (2 : Nat) ^ 64 = 18446744073709551616 := by norm_num
   have e72 : (2 : Nat) ^ 72 = 4722366482869645213696 := by norm_num
-  rw [e32, Nat.mul_add 4294967296] at h1
+  rw [e64', Nat.mul_add 18446744073709551616] at h1
   rw [e72] at hst
   generalize k * (17 + X) = KX at *
-  omega
-
-/-- Entry `k` starts below 2^64. -/
-theorem e_pk {r b : Nat} {stp : DState} (F : EF m a r b stp) {k : Nat} (hk : k < cnt m a) :
-    stp.next + k * (en m a).memSize < 2 ^ 64 := by
-  have h1 : (k + 1) * (en m a).memSize ≤ cnt m a * (en m a).memSize := Nat.mul_le_mul_right _ (by omega)
-  have h2 := pe_le_round8 ((en m a).memSize * cnt m a)
-  have h3 := F.fit
-  rw [Nat.succ_mul, Nat.mul_comm (cnt m a)] at h1
-  generalize (en m a).memSize * cnt m a = MC at *
-  generalize k * (en m a).memSize = KM at *
   omega
 
 /-- One entry: 6616 to 6680, back to 6616 with `EInv (k + 1)`, or a refusal. -/
@@ -120,19 +108,15 @@ theorem e_iter (en' : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) 
     rw [r2.other _ hj, j1.regs]
   have x24 : u2.readReg64 (.gpr 24#5) = BitVec.ofNat 64 (en m a).sszSize := by rw [r2.val, v]; rfl
   -- 6624 to 6664: DE_CHILD and the call
-  have hpk := e_pk F hkl
-  have hpos : stk.pos < 2 ^ 64 := by rw [← I.cur.pos]; exact u64_lt _ _
-  have hnext : stk.next < 2 ^ 64 := by rw [← I.cur.next]; exact u64_lt _ _
   obtain ⟨g3, evs3, core3, pc3, len3, kept3, _, res3⟩ :=
-    de_call (j := (nd m a).element)
+    de_call_any (j := (nd m a).element)
       (t := ⟨stp.next + k * (en m a).memSize, b, Ssz.Layout.formPlace⟩)
       (sc := (en m a).sszSize) (st' := stk) en' cs he A ih core2 dc6624 r2.pc (by decide) (by decide) i6660
       (by decide) (by decide) (by decide) (by decide)
       (by rw [k2' _ (by decide)]; exact I.x28) (by rw [k2' _ (by decide)]; exact I.x23)
       (by show (0#16 : BitVec 16).zeroExtend 64 = BitVec.ofNat 64 Ssz.Layout.formPlace; decide) x24
-      (by rw [k2' _ (by decide)]; exact I.x26) hpk (pe_b_lt F.part)
-      (show Ssz.Layout.formPlace < 2 ^ 64 by decide) (by have := F.ess; omega)
-      (g_cur I.cur (by rw [r2.mem, j1.mem])) I.si hpos hnext
+      (by rw [k2' _ (by decide)]; exact I.x26)
+      (g_cur I.cur (by rw [r2.mem, j1.mem])) I.si
       (DecCall.elemFixed r b stp F.part k1 k2 k3 F.hes F.h0 F.hdiv F.hlen k hkl stk I.walk)
   have kk : ∀ j : BitVec 5, 19 ≤ j.toNat → j.toNat ≤ 29 → j ≠ 24#5 → g3.readReg64 (.gpr j) = u.readReg64 (.gpr j) :=
     fun j h1 h2 h3 => by rw [kept3 j h1 h2, k2' j h3]

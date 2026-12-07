@@ -3,7 +3,7 @@ import SszReference.Contract.ssz_serialize_size
 import SszProofs.Reference.EncodeComposes
 
 /-!
-`ssz_serialize_size` on ARM64: its machine (the shared ARM64 machine at text offset 928),
+`ssz_serialize_size` on ARM64: its machine (the shared ARM64 machine at text offset 4608),
 and its contract entry as the shared facts `L2In` and `Adm`.
 -/
 
@@ -17,18 +17,18 @@ set_option maxRecDepth 100000
 /-- The argument registers X0 to X3. -/
 def argList (a : Args) : List Nat := [a.type, a.value, a.scratch, a.size]
 
-/-- The machine of `ssz_serialize_size`: the shared ARM64 machine at text offset 928. -/
-def machine : Ssz.Contract.Machine Args := Ssz.ARM64.Contract.machine spec 928 argList
+/-- The machine of `ssz_serialize_size`: the shared ARM64 machine at text offset 4608. -/
+def machine : Ssz.Contract.Machine Args := Ssz.ARM64.Contract.machine spec 4608 argList
 
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
 theorem sAdm (adm : machine.admissible e m a) :
-    Adm 928 a.type a.value a.scratch a.size (readable m a) (writable m a) e m := adm
+    Adm 4608 a.type a.value a.scratch a.size (readable m a) (writable m a) e m := adm
 
 theorem sIn (he : entry m a) : L2In m a.type a.value a.scratch (readable m a) (writable m a) := by
-  obtain ⟨tv, ef, sb, _, _, _, ⟨hS1, hS2⟩, ⟨hC1, hC2⟩, dend⟩ := id he
-  refine ⟨tv, ef, sb, ⟨hC1, hC2⟩, dend, fun p hp => Or.inl hp, fun p hp => Or.inr (Or.inl hp),
+  obtain ⟨tv, sb, _, _, _, ⟨hS1, hS2⟩, ⟨hC1, hC2⟩, dend, ve⟩ := id he
+  refine ⟨tv, ve, sb, ⟨hC1, hC2⟩, dend, fun p hp => Or.inl hp, fun p hp => Or.inr (Or.inl hp),
     fun p hp => Or.inr (Or.inr hp), fun p hp => Or.inr hp, ?_, ?_⟩
   · intro p hp hw
     unfold descriptorBytes Ssz.Layout.Within at hp
@@ -41,7 +41,7 @@ theorem sIn (he : entry m a) : L2In m a.type a.value a.scratch (readable m a) (w
     · exact hS2 p hp hw
     · exact hC2 p hp hw
 
-theorem size_fit (he : entry m a) : a.size + 8 ≤ 2 ^ 64 := he.2.2.2.2.1
+theorem size_fit (he : entry m a) : a.size + 8 ≤ 2 ^ 64 := he.2.2.2.1
 
 end
 

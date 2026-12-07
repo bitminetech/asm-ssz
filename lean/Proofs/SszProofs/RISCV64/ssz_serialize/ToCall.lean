@@ -31,8 +31,8 @@ theorem scr_lt {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Goo
 
 /-- The size check passes: to the `jal`. -/
 theorem okRun (base : Addr) (a : Args) (P : Pub) (hp : P.nScr ≤ P.scr) :
-    RunG base a P 0x400 (fun _ _ => []) (fun e _ => view0 a e.cpu) 0x4a2 (Wc base a P) (fun _ _ => viewJ a P) 64 := by
-  have B : RunG base a P 0x43a W0 (fun _ _ => viewC a P) 0x43e W0 (fun _ _ => viewS a P) 1 := by
+    RunG base a P 0x1080 (fun _ _ => []) (fun e _ => view0 a e.cpu) 0x1122 (Wc base a P) (fun _ _ => viewJ a P) 64 := by
+  have B : RunG base a P 0x10ba W0 (fun _ _ => viewC a P) 0x10be W0 (fun _ _ => viewS a P) 1 := by
     exact RunG.ofQ (fun e m g => by
       have L := scr_lt g
       exact RQ.weaken (q1 (brF at_3a (by imgT) (by decide) rfl rfl
@@ -41,8 +41,8 @@ theorem okRun (base : Addr) (a : Args) (P : Pub) (hp : P.nScr ≤ P.scr) :
 
 /-- The size check fails: to `li a0, 1`. -/
 theorem smallRun (base : Addr) (a : Args) (P : Pub) (hp : P.scr < P.nScr) :
-    RunG base a P 0x400 (fun _ _ => []) (fun e _ => view0 a e.cpu) 0x4da W0 (fun _ _ => viewC a P) 24 := by
-  have B : RunG base a P 0x43a W0 (fun _ _ => viewC a P) 0x4da W0 (fun _ _ => viewC a P) 1 := by
+    RunG base a P 0x1080 (fun _ _ => []) (fun e _ => view0 a e.cpu) 0x115c W0 (fun _ _ => viewC a P) 24 := by
+  have B : RunG base a P 0x10ba W0 (fun _ _ => viewC a P) 0x115c W0 (fun _ _ => viewC a P) 1 := by
     exact RunG.ofQ (fun e m g => by
       have L := scr_lt g
       exact q1 (brT at_3a (by imgT) (by decide) rfl rfl
@@ -64,7 +64,7 @@ theorem known0 {e : Env} {m : Bytes} {a : Args} (F : Facts e m a) :
 
 /-- The entry state. -/
 theorem st0 {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P) :
-    St Tr base e.cpu 0x400 [] (view0 a e.cpu) e.cpu :=
+    St Tr base e.cpu 0x1080 [] (view0 a e.cpu) e.cpu :=
   ⟨by rw [g.adm.pc, g.base]; rfl, rfl, Ssz.RISCV64.Bytes.Auth.refl _, fun _ _ => rfl, known0 (facts g.ent g.adm)⟩
 
 end Ssz.RISCV64.ssz_serialize

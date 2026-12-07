@@ -1,4 +1,6 @@
 import SszProofs.ARM64.ssz_encode_value.OutH
+import SszProofs.ARM64.ssz_encode_value.Fits
+import SszProofs.ARM64.ssz_encode_value.Saved
 
 /-!
 Label 70: variable-size elements, an offset table of `c` holes then each nested value
@@ -34,8 +36,9 @@ structure VInv (e : Env) (m : Bytes) (a : Args) (E c v k : Nat) (u : State) (evs
   x28 : u.readReg64 (.gpr 28#5) = Oc m a
   cur : HoldsU64 (fun p => u.mem.read8 p) a.cursor (out m a + (nB m a E c v k).size)
   out : writes m a = true → OutH (fun p => u.mem.read8 p) (out m a) (nB m a E c v k) (fun i => 4 * k ≤ i ∧ i < 4 * c)
-  len : evs.length + 148 * (c - k) ≤ 60 + 256 * encMeasure m a * (nB m a E c v k).size
+  len : evs.length + 160 * (c - k) ≤ 60 + 256 * encMeasure m a * (nB m a E c v k).size
   hk : k ≤ c
+  saved : SavedOut e m a u.mem
 
 section
 variable {m : Bytes} {a : Args}
@@ -61,6 +64,21 @@ theorem nB_succ {E c v k : Nat} :
 
 theorem nP_size {E c v k : Nat} (hk : k < c) : (nP m a E c v k).size = (nB m a E c v k).size := by
   rw [nP_eq]; exact patch_size' _ _ _ (by have := nB_size (m := m) (a := a) (E := E) (c := c) (v := v) (k := k); omega)
+
+/-- The offset of nested element `k` of an accepted call is below 2^32 (the check at label 71 passes). -/
+theorem acc_nest (he : EntryK m a) {E c v k : Nat}
+    (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .elems E c v)
+    (hs : (nodeRec (D m a) E).sszSize = 0) (hk : k < c) : (nB m a E c v k).size < 2 ^ 32 := by
+  obtain ⟨r, hr⟩ := step_acc he
+  have := Ssz.Proofs.Reference.CallSite.EncodeChild.nest_fits (D := D m a) (m := m) (child := cw m a)
+    (childC := Ssz.Reference.encWalkC (D m a) m (Ssz.Proofs.Reference.CallSite.EncodeChild.fuelC (D m a)))
+    (fun j t o r h => Ssz.Proofs.Reference.EncodeWalk.encWalkC_ok _ _ _ _ _ _ _ h) hb hs hk hr
+  simpa using this
+
+def ElemAccepted (m : Bytes) (a : Args) (E c v k : Nat) : Prop :=
+  (nB m a E c v k).size < 2 ^ 32 ∧
+    ∃ bytes, Ssz.Reference.encodeValue (D m a) m E (nestSlot m v k) = .ok bytes
+
 
 end
 

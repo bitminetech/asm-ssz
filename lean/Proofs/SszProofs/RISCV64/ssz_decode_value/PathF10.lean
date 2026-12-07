@@ -43,7 +43,7 @@ def stopOf (m : Bytes) (e sc : Nat) (l : List TypeField) (k : Nat) : Nat :=
   | some g => u32At m (e + g.sszOffset)
 
 /-- The spans of the variable fields. -/
-def spF (C : Call) : List (TypeField × Nat × Nat) := varSpans C.m (pos C.m C.a) (scope C.m C.a) (VL C)
+@[irreducible] def spF (C : Call) : List (TypeField × Nat × Nat) := varSpans C.m (pos C.m C.a) (scope C.m C.a) (VL C)
 
 /-- The verdict of label 40 once the first offset is checked. -/
 def rest47 (C : Call) (st1 : DState) : Except Nat DState :=

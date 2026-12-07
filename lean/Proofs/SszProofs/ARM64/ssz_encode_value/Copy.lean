@@ -108,7 +108,7 @@ theorem byte_loop {c : Nat} (cc : CopyCode c) {src dst : BitVec 64} (f1 : F 1 = 
       fun j _ _ _ _ => j1.regs j⟩
   | succ k ih =>
     intro t i c0 pc h2 hk h1 h9 ok apart
-    have p0 := plain_of cc (d := 3652) (by omega) (by omega)
+    have p0 := plain_of cc (d := 20) (by omega) (by omega)
     obtain ⟨u1, s1, c1, j1⟩ := step_cbz_next (ret := ret) c0 pc p0 cc.w5 (by rw [h2]; exact ofNat_succ_ne k hk)
     obtain ⟨r0, w0, W0⟩ := ok 0 (by omega)
     rw [Nat.add_zero] at r0 w0 W0

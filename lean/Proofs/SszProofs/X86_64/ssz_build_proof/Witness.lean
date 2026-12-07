@@ -142,8 +142,12 @@ theorem admissible : machine.admissible env m a0 := by
     rcases c with c | c <;> omega
 
 /-- Non-vacuity: an entry exists that meets the entry conditions and the admissible
-assumptions of `machine`, with index 3 (a branch of one node). -/
-theorem nonvacuous : ∃ e m a, spec.entry m a ∧ machine.admissible e m a ∧ 2 ≤ index m a :=
+assumptions of `machine`. -/
+theorem nonvacuous : ∃ e m a, spec.entry m a ∧ machine.admissible e m a :=
+  ⟨env, m, a0, entry, admissible⟩
+
+/-- The same entry has index 3, a branch of one node. -/
+theorem nonvacuous_index : ∃ e m a, spec.entry m a ∧ machine.admissible e m a ∧ 2 ≤ index m a :=
   ⟨env, m, a0, entry, admissible, by rw [index_eq]; decide⟩
 
 end Witness

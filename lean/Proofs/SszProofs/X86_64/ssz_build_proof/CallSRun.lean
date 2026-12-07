@@ -21,7 +21,21 @@ theorem call_sub (hb : Big m a) {lv w i : Nat} {s : SlotRef} {k : Nat} {acc : Li
     (u : Cpu) (c : AtS e m a lv w i s k acc lo dp j u) :
     ∃ tr f n, n ≤ subS (levelsOf (descriptorAt m a.type) i) ∧ BPiece e m a u f tr (1 + n) ∧
       Cr e m a 1 lv w i s (k + 1) (acc ++ [sibRoot m a i s lo dp]) f ∧ f.rip = pcAt e.link (j + 5) ∧
-      TextLoaded e.link f.mem ∧ SameOff (SubMod e m a (nodeAt m a k)) u.mem f.mem := by
+      TextLoaded e.link f.mem ∧ SameOff (SubMod e m a (nodeAt m a k)) u.mem f.mem ∧
+      ∃ trace, tr = (u.rip, (⟨.call (.rel d), 5⟩ : Instr)) :: trace ∧ trace.length = n ∧
+        Exec (cenvS e ⟨.call (.rel d), 5⟩ u (MerkleTight.bS (mcS ⟨.call (.rel d), 5⟩ u) (stArgs a lv w (rgN e) (nodeAt m a k) i s)))
+          f (project (cenvS e ⟨.call (.rel d), 5⟩ u (MerkleTight.bS (mcS ⟨.call (.rel d), 5⟩ u) (stArgs a lv w (rgN e) (nodeAt m a k) i s)))
+            f trace) ∧
+        (Machine.machine subtree_root Sub.args MerkleTight.bS Ssz.Contract.SubtreeRoot.readable
+          Ssz.Contract.SubtreeRoot.writable).admissible
+          (cenvS e ⟨.call (.rel d), 5⟩ u (MerkleTight.bS (mcS ⟨.call (.rel d), 5⟩ u) (stArgs a lv w (rgN e) (nodeAt m a k) i s)))
+          (mcS ⟨.call (.rel d), 5⟩ u) (stArgs a lv w (rgN e) (nodeAt m a k) i s) ∧
+        Ssz.Contract.SubtreeRoot.entry (mcS ⟨.call (.rel d), 5⟩ u) (stArgs a lv w (rgN e) (nodeAt m a k) i s) ∧
+        MerkleTight.bS (mcS ⟨.call (.rel d), 5⟩ u) (stArgs a lv w (rgN e) (nodeAt m a k) i s) ≤ 4048 ∧
+        Inv e m a (X86.step ⟨.call (.rel d), 5⟩ u).mem ∧
+        Frame.SlotAgree m (mcS ⟨.call (.rel d), 5⟩ u) a.type i s ∧
+        (X86.step ⟨.call (.rel d), 5⟩ u).mem.readSize .q (nv (rgN e)) = nv lo ∧
+        (X86.step ⟨.call (.rel d), 5⟩ u).mem.readSize .q (nv (rgN e + 8)) = nv dp := by
   obtain ⟨s256, sfit, s8⟩ := h.scr_big hb
   have r := h.room
   have sp := h.sp_toNat
@@ -270,6 +284,7 @@ theorem call_sub (hb : Big m a) {lv w i : Nat} {s : SlotRef} {k : Nat} {acc : Li
     ⟨st1.lvLo, st1.wEq, st1.w8, by rw [hws']; exact st1.wEnd, by rw [hws']; exact st1.need, ⟨st1.level.1, hwalk⟩,
       st1.sub, st1.lev⟩
   have inv2 : Inv e m a f.mem := h.inv_sub hb _ oLo oHi c.inv mod
+  have hA := CallSite.BuildProofCall.slotAgree h.entry hs st1.level.1 st1.sub
   refine ⟨_, f, trace.length, stepsle, Pc, ⟨fl', R.2.2.2, ?_,
     gr .rbx (by simp [calleeSaved]) _ c.rbx, gr .rbp (by simp [calleeSaved]) _ c.rbp,
     gr .r15 (by simp [calleeSaved]) _ c.r15, gr .r12 (by simp [calleeSaved]) _ c.r12,
@@ -278,7 +293,8 @@ theorem call_sub (hb : Big m a) {lv w i : Nat} {s : SlotRef} {k : Nat} {acc : Li
     fun _ => ⟨(h.sub_branch_word hb _ mod _ (by omega) (Or.inl (by omega)) (by omega)).trans c.head.1,
       (h.sub_branch_word hb _ mod _ (by omega) (Or.inl (by omega)) (by omega)).trans c.head.2⟩,
     st2, by omega, fun _ => by simp [c.len],
-    fun _ => h.sub_written hb c.kLt c.big mod c.len c.nodes _ hroot'⟩, by rw [R.1, ra], ft, mod⟩
+    fun _ => h.sub_written hb c.kLt c.big mod c.len c.nodes _ hroot'⟩, by rw [R.1, ra], ft, mod,
+    trace, rfl, rfl, by rw [hr] at ex; exact ex, ⟨adm, hB.symm⟩, ent, bl, inv1, hA, loR, dpR⟩
   rw [R.2.1, h.cenvS_rsp u c tgt]; unfold SP; rw [nv_add]
   exact congrArg nv (by show (e.cpu.regs.get .rsp).toNat - 192 + 8 = _; omega)
 

@@ -26,7 +26,7 @@ abbrev P1 (C : Call) (v k : Nat) : ByteArray := fixedPre (FW C) v (fsOf C) k .em
 /-- The steps of field `k` in pass 1. -/
 def step1 (C : Call) (v k : Nat) : Nat :=
   if fieldVariable (fld C k) = true then 12
-  else 24 + stepsFor (cbLen C (fld C k).node (fieldSlot v (fld C k)))
+  else 25 + stepsFor (cbLen C (fld C k).node (fieldSlot v (fld C k)))
     (Ssz.Proofs.Reference.CallSite.Measure.levelsOf (D C.m C.a) (fld C k).node)
 
 theorem fixedPre_le_pass (child : EncChild) (v : Nat) (fs : List TypeField) (k : Nat) (out : ByteArray)
@@ -128,8 +128,14 @@ theorem iterP1 {n : Nat} (hn : (fsOf C).length = n) {k : Nat} (hk : k < (fsOf C)
       have h0 := hv0; rw [fld_eq hk] at h0
       have h3 := ((fields_reads href hb hk).1 h0).1
       rw [fld_eq hk]; exact Nat.lt_of_le_of_lt (Nat.le_add_right _ _) h3
-    obtain ⟨hdv, hsv, -, -⟩ := entry_parts href
-    obtain ⟨cnode, hcn, -⟩ := field_node hdv.2.2.2.2.2.2.2.2.1 hsv.1 hb hk
+    obtain ⟨hdv, hsv⟩ := entry_parts href
+    obtain ⟨cnode, hcn, hfv⟩ := field_node hdv.2.2.2.2.2.2.2.2.1 hsv.1 hb hk
+    have hfv' : fieldVariable (fld C k) = decide (cnode.sszSize = 0) := by rw [fld_eq hk]; exact hfv
+    have hcs : cnode.sszSize ≠ 0 := by
+      intro hz; rw [hv0, hz] at hfv'; simp at hfv'
+    have hfs : (nodeRec (D C.m C.a) (fld C k).node).sszSize ≠ 0 := by
+      rw [Ssz.Proofs.Reference.EncodeComposes.nodeRec_of (by rw [fld_eq hk]; exact hcn)]; exact hcs
+    have hokF : okOf C (fld C k).node (fieldSlot v (fld C k)) = true := okOf_fixed href hpc hfs
     have hnode : (fld C k).node < (D C.m C.a).nodesCount := by
       rw [fld_eq hk]; exact Ssz.Proofs.Reference.MerkleReaders.node_lt hcn
     have hj : (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).element + k < (D C.m C.a).fieldsCount := by omega
@@ -176,17 +182,21 @@ theorem iterP1 {n : Nat} (hn : (fsOf C).length = n) {k : Nat} (hk : k < (fsOf C)
         (vy := fun _ _ => ofN (u64At C.m (C.a.ctx + 0))) (val := fun _ _ => ofN ((D C.m C.a).nodeAddr (fld C k).node))
         (N' := 0xe0c) (fun _ _ _ => by simp [upd])
         (fun _ _ _ => by simp (config := {decide := true}) [upd, Function.update_apply]) (fun _ _ _ => hNA))
-    have S3 := S2.trans (serG IH hBl hBb call1b6 (t := fieldSlot v (fld C k)) hpc
+    have S3 := S2.trans (serGok IH hBl hBb call1b6 (t := fieldSlot v (fld C k)) hpc
       ⟨show v + (fld C k).memOffset < 2 ^ 64 by omega, show v < 2 ^ 64 by omega, show 0 < 2 ^ 64 by decide⟩
       (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
       (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
       (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
       (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
       (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
-      (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]) (by decide))
-    have S4 := (S3.trans (G.addi at_1d4 (by omega) (by decide) (by decide) (v := fun _ _ => ofN k)
+      (fun _ _ _ => by simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]) (by decide) hokF)
+    have S4 := ((S3.trans (G.brF at_1d0 (by omega) (by decide) (vx := fun _ _ => 0) (vy := fun _ _ => 0)
+        (fun _ _ _ => by simp [okV, upd])
+        (fun _ _ _ => by rw [okV_of (by decide) (by decide)]; simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
+        (fun _ _ _ => by simp [Branch.taken]))).trans
+      (G.addi at_1d4 (by omega) (by decide) (by decide) (v := fun _ _ => ofN k)
         (val := fun _ _ => ofN (k + 1))
-        (fun _ _ _ => by rw [keepV_of (by decide)]; simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
+        (fun _ _ _ => by rw [okV_of (by decide) (by decide)]; simp (config := {decide := true}) [viewP1a, upd, Function.update_apply]; rfl)
         (fun _ _ _ => by addrEq))).trans
       (G.jump at_1d6 (by omega) (by decide) (T := 0xdd0) (by decide))
     refine (RunG.mono S4 (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) ?_ ?_).le ?_

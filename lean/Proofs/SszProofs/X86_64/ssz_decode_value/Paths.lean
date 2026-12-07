@@ -1,5 +1,6 @@
 import SszProofs.X86_64.ssz_decode_value.Refuse
 import SszProofs.Reference.DecodeRequests
+import SszProofs.Reference.DecodeMeasureWrap
 
 /-!
 The step bound `stepBound` of `ssz_decode_value` on x86-64, the reference fact `StoresIn`,
@@ -19,7 +20,7 @@ be proved apart.
 - `Core e m a u`: the facts of every label of the body: `Fr` (frame, saved registers, the
   cursor words at entry in the locals 0x20 and 0x28), RBX = ctx, R12 = node, and the locals
   0x30 = slot.p, 0x38 = slot.form, 0x40 = the node's kind.
-- `CurAt e m a u st`: the cursor words are `st.pos` and `st.next`; in write mode the stores of
+- `CurAt e m a u st`: the cursor words are `st.pos` and `st.next` modulo 2^64; in write mode the stores of
   `st` hold; off the stack, off `cursor` and (write mode) off the stores of `st`, memory is the
   entry memory; in write mode every byte the stores of `st` leave is in the value region
   (`WalkStoresIn`, so apart from the cursor, the slot, the encoding and the shared reads by
@@ -131,16 +132,25 @@ structure Core (e : Env) (m : Bytes) (a : Args) (u : Cpu) : Prop where
   slotForm : u.mem.readSize .q (SP e + 0x38) = nv (slotRef m a).form
   kind : u.mem.readSize .q (SP e + 0x40) = nv (nd m a).kind
 
-/-- The cursor words are those of `st`; in write mode the stores of `st` hold; off the stack,
+/-- The cursor holds `st.pos` and the low 64 bits of `st.next`; in write mode the stores of `st` hold; off the stack,
 off `cursor` and (write mode) off the stores of `st`, the entry memory; the stores lie in the
 value region. -/
 structure CurAt (e : Env) (m : Bytes) (a : Args) (u : Cpu) (st : DState) : Prop where
   pos : u64At u.mem.read a.cursor = st.pos
-  next : u64At u.mem.read (a.cursor + 8) = st.next
+  next : u64At u.mem.read (a.cursor + 8) = st.next % 2 ^ 64
   stores : writes m a = true → HoldsStores u.mem.read st.writes
   keep : ∀ p, ¬stack e p → ¬Within a.cursor 16 p → (writes m a = true → ¬InStores st.writes p) →
     u.mem.read p = m p
   inR : Ssz.Proofs.Reference.DecodeRequests.WalkStoresIn m a st
+
+theorem CurAt.next_eq {e : Env} {m : Bytes} {a : Args} {u : Cpu} {st : DState}
+    (h : CurAt e m a u st) (hn : st.next < 2 ^ 64) : u64At u.mem.read (a.cursor + 8) = st.next :=
+  h.next.trans (Nat.mod_eq_of_lt hn)
+
+theorem CurAt.nextWord {e : Env} {m : Bytes} {a : Args} {u : Cpu} {st : DState}
+    (h : CurAt e m a u st) : u.mem.readSize .q (nv (a.cursor + 8)) = nv st.next := by
+  rw [u64_read u.mem.read u.mem (fun _ => rfl), h.next]
+  exact Ssz.Proofs.Reference.DecodeMeasureWrap.ofNat_mod64 st.next
 
 theorem CurAt.keepM {e : Env} {m : Bytes} {a : Args} {u : Cpu} {st : DState} (h : CurAt e m a u st)
     (hw : writes m a = false) : KeepM e m a u.mem :=
@@ -176,7 +186,7 @@ def J381 : Prop :=
 
 /-- 486 (label 31), a part that is not a container; RCX = the kind. -/
 def J486 : Prop :=
-  ∀ u n r b stp, Reach e m a u n → n ≤ 64 → Core e m a u → u.rip = pcOf dv e.link 492 →
+  ∀ u n r b stp, Reach e m a u n → n ≤ 96 → Core e m a u → u.rip = pcOf dv e.link 492 →
     PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp →
     (nd m a).kind ≠ kindContainer →
     u.regs.get .r14 = nv r → u.regs.get .r15 = nv b → u.regs.get .rbp = nv (scope m a) →
@@ -184,7 +194,7 @@ def J486 : Prop :=
 
 /-- 1342 (label 50), a vector or list part. -/
 def J1342 : Prop :=
-  ∀ u n r b stp, Reach e m a u n → n ≤ 64 → Core e m a u → u.rip = pcOf dv e.link 1360 →
+  ∀ u n r b stp, Reach e m a u n → n ≤ 128 → Core e m a u → u.rip = pcOf dv e.link 1360 →
     PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp →
     (nd m a).kind ≠ kindContainer → (nd m a).kind ≠ kindByteList → (nd m a).kind ≠ kindBitList →
     u.regs.get .r14 = nv r → u.regs.get .r15 = nv b → u.regs.get .rbp = nv (scope m a) →

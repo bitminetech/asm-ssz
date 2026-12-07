@@ -64,11 +64,11 @@ theorem readElems_eqn (e : Desc) (data : ByteArray) (helem : ∀ p s, Eqn e data
           simp only [List.sum_cons, slicesOf]
           rw [mapM_cons_toOption, hx]
           by_cases hall : pos + s + rest.sum ≤ data.size
-          · rw [if_pos hall, if_pos (by omega)]
+          · have hall' : pos + (s + rest.sum) ≤ data.size := by omega
             cases (slicesOf data (pos + s) rest).mapM (deserialize e) <;>
-              simp [Except.toOption, Nat.add_assoc]
-          · rw [if_neg hall, if_neg (by omega)]
-            rfl
+              simp [Except.toOption, Nat.add_assoc, hall, hall']
+          · have hall' : ¬pos + (s + rest.sum) ≤ data.size := by omega
+            simp [hall, hall']
       · simp at he
 
 end Ssz.Proofs.Reference.DecodeSeq

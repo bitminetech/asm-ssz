@@ -9,7 +9,7 @@ open Ssz.Layout
 open Ssz.Reference
 open Ssz.RISCV64.SailRun (Placed imageSpan)
 
-set_option maxHeartbeats 4000000
+set_option maxHeartbeats 8000000
 
 /-! ## `turn` case by case -/
 
@@ -138,7 +138,8 @@ theorem iter {P : Pub} (hg : Good P) (k : Nat) (st : GState) (hk : k < P.cnt) (h
         exact ⟨(L2.trans (len_last P k st k1 cF hx (hl.mp rfl))).mono (by unfold turnBound; omega),
           by show st.index * 2 % 2 ^ 64 + 1 < 2 ^ 64; omega⟩
     · rw [if_neg hli]
-      exact (pre.trans (len_nomix P k st (by simpa using hli))).mono (by unfold turnBound; omega)
+      have hn : isListKind (kindOf P st) = false := Bool.eq_false_of_not_eq_true hli
+      exact (pre.trans (len_nomix P k st hn)).mono (by unfold turnBound; omega)
   have PS := KS.trans (pos_seg hg k st hi hs)
   by_cases h9 : (nodeRec P.D st.node).kind = 9
   · have lc := leaf_cont P.D st (nodeRec P.D st.node) (stepAt P k) h9

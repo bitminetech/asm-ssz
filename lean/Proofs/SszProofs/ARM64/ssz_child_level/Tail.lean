@@ -111,7 +111,7 @@ theorem from_bl {u : State} (E : MEntry base sha s) (c : Ctx base sha (s0 s) F18
   refine ⟨f, fin, ?_, out, by rw [fm, j2.mem, r1.mem], fsp, fpcF, fregs, f18, ?_⟩
   · have h := sg.walk (s1.walk (s2.walk walk))
     rw [c.sp] at h
-    simpa only [List.cons_append, List.append_assoc] using h
+    simpa only [List.cons_append, List.append_assoc, List.nil_append] using h
   · rw [f0, x, j2.regs, r1.val] <;> rfl
 
 end Ssz.ARM64.ssz_child_level

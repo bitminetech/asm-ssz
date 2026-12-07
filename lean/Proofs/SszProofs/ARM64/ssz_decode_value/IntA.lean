@@ -65,7 +65,7 @@ theorem disp_partN (he : entry m a) (A : Adm e m a) (j30 : J30N stB e m a) {u : 
 
 /-- A nested or top value that is not a container: 5276 to 5308, then label 30
 (`disp_nested`, its second branch). -/
-theorem disp_nestedN (he : entry m a) (A : Adm e m a) (fit : NestFit) (j30 : J30N stB e m a)
+theorem disp_nestedN (he : entry m a) (A : Adm e m a) (j30 : J30N stB e m a)
     {u : State} {evs : List Event} (core : Core e m a u evs)
     (hl : evs.length ≤ 16) (pc : u.pc = e.base + BitVec.ofNat 64 5276)
     (pr : PartRegs m a u (slotRef m a).p (slotRef m a).b)
@@ -74,7 +74,6 @@ theorem disp_nestedN (he : entry m a) (A : Adm e m a) (fit : NestFit) (j30 : J30
     (hk9 : (nd m a).kind ≠ Ssz.Layout.kindContainer) : Done e m a stB := by
   have klt := kind_lt he
   have hc : a.cursor + 16 ≤ 2 ^ 64 := he.2.2.2.2.2.1
-  have hfit := fit m a he hpl
   have flt : (slotRef m a).form < 2 ^ 64 := u64_lt m _
   obtain ⟨u1, s1, c1, j1⟩ := step_cbz_next (ret := ret e) core.ctx pc (by decide) i5276
     (by rw [r9]; intro h; exact hpl ((ofNat_eq_iff flt (by decide)).mp h))
@@ -101,7 +100,7 @@ theorem disp_nestedN (he : entry m a) (A : Adm e m a) (fit : NestFit) (j30 : J30
   have k4 : ∀ j, j ≠ 10#5 → u4.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j hj => by
     rw [g4, r3.other _ hj, r2.other _ hj, j1.regs]
   have cur4 : CurAt m a u4 { st0 m a with next := (slotRef m a).p + (nd m a).valueFixed } :=
-    cur_next he cur (by rw [m4, r3.mem, r2.mem, j1.mem]) (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt hfit])
+    cur_next he cur (by rw [m4, r3.mem, r2.mem, j1.mem]) rfl
   have fr4 : ∀ p, Within (S0 e.state + 128#64) 32 p → u4.mem.read8 p = u.mem.read8 p := by
     intro p hp
     rw [m4, r3.mem, r2.mem, j1.mem]
@@ -139,14 +138,13 @@ theorem disp_nestedN (he : entry m a) (A : Adm e m a) (fit : NestFit) (j30 : J30
 
 end
 
-/-- **Group (a) for `PathsN`**: `PathAN stB` from `PathA stB`, for every `stB` (`NestFit` is
-the reference lemma `DecodeRequests.nest_fit`). -/
-theorem an_of_a {stB : Bytes → Args → Nat} (fit : NestFit) (pa : PathA stB) : PathAN stB := by
+/-- **Group (a) for `PathsN`**: `PathAN stB` from `PathA stB`, for every `stB`. -/
+theorem an_of_a {stB : Bytes → Args → Nat} (pa : PathA stB) : PathAN stB := by
   intro e m a he adm j20 j30 j40 j288 u evs core hl pc r22 r23 r9 r25 r24 cur
   have A : Adm e m a := adm
   have pr : PartRegs m a u (slotRef m a).p (slotRef m a).b := ⟨r22, r23, r24, r25⟩
   by_cases h1 : (slotRef m a).form ≠ Ssz.Layout.formPlace ∧ (nd m a).kind ≠ Ssz.Layout.kindContainer
-  · exact disp_nestedN he A fit j30 core hl pc pr r9 cur h1.1 h1.2
+  · exact disp_nestedN he A j30 core hl pc pr r9 cur h1.1 h1.2
   by_cases h2 : (slotRef m a).form = Ssz.Layout.formPlace ∧ (nd m a).sszSize = 0
   · exact disp_partN he A j30 core hl pc pr r9 cur h2.1 h2.2
   exact pa e m a he adm j20 (j30_void h1 h2) j40 j288 u evs core hl pc r22 r23 r9 r25 r24 cur

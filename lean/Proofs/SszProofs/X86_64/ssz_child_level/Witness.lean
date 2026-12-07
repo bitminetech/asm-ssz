@@ -170,7 +170,7 @@ theorem span (p : Address) (hp : slotSpan (D m args) m 0 ⟨0x200400, 0x200400, 
     0x200400 ≤ p.toNat ∧ p.toNat < 0x200401 := by
   have hn : (D m args).node? 0 = some n0 := node_zero
   simp only [slotSpan, hn, Option.getD_some, Within, n0] at hp
-  simpa using hp
+  simpa [formPlace] using hp
 
 theorem entry : spec.entry m args := by
   refine ⟨⟨dvalid, ctxFor⟩, ⟨slotValid, Or.inl L_eq⟩, by decide, by unfold Fits; decide, by decide,

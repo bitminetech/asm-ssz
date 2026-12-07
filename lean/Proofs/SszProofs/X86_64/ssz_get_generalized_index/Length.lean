@@ -186,7 +186,7 @@ theorem seg_lenB {k : Nat} {u : Cpu} (c : Com e m a k u) (pc : u.rip = pcAt e.li
     apply g1 <;> rcases hg with rfl | rfl | rfl | rfl | rfl | rfl <;> decide) 16 (by omega) _ m1
   obtain ⟨tr2, t2, p2, g2, m2, l2, r2⟩ := jmp' e room v 167 0x1c1 5 lenB5_listed 621 (by decide) (by decide +kernel)
     u1 rp1 l1 (c1.text h) c1.rsp
-  refine ⟨tr1 ++ tr2, t2, by simpa using p1.append p2, c1.frame l2 (fun g _ => by rw [g2]) m2, r2, by rw [g2, g8], ?_⟩
+  refine ⟨tr1 ++ tr2, t2, p1.append p2, c1.frame l2 (fun g _ => by rw [g2]) m2, r2, by rw [g2, g8], ?_⟩
   rw [m2, m1, load_store]
 
 /-- Offset 172: the active fields step (-2) on a container with `chunks` = `SSZ_CHUNKS_SPINE` goes to

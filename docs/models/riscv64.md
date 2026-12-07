@@ -4,7 +4,7 @@ How the pinned Sail model executes the linked Linux RV64GC asm-ssz image.
 
 ## Source
 
-- Model: [LeanRV64D at `51c635c`](https://github.com/opencompl/sail-riscv-lean/tree/51c635c460125ac87955d061fcd902ce03b8011f), imported through asm-crypto `c277755` with its scalar step `stepScalar` and local platform module.
+- Model ([LeanRV64D at `4eacee5`](https://github.com/bitminetech/sail-riscv-lean/tree/4eacee5d3dc791a4bf4a20696ee5a147db922409)). The pinned files were regenerated from the Sail source with Sail 0.20.3. The model uses asm-crypto’s `stepScalar` and local platform module.
 - Extension: [`Sail.lean`](../../lean/Models/SszModels/RISCV64/Sail.lean) adds the Sail `DIV` and `REM` cases that `ssz_decode_value` uses for `divu` and `remu`.
 - Image: [`Image.lean`](../../lean/Models/SszModels/RISCV64/Image.lean) holds the linked bytes, the object symbols and relocations, and the call sites.
 - Listing: [`Program.lean`](../../lean/Models/SszModels/RISCV64/Program.lean) holds every instruction of every function.

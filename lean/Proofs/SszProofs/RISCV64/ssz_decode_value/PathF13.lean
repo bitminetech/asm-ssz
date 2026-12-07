@@ -23,35 +23,45 @@ local notation "ofN" => BitVec.ofNat 64
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
-section
-variable {C : Call} (g : Good C)
-include g
+theorem spF_eq (C : Call) : spF C = varSpans C.m (pos C.m C.a) (scope C.m C.a) (VL C) := by
+  unfold spF; rfl
+
+theorem sP_eq (C : Call) (k : Nat) (hkV : k < (VL C).length) (hkS : k < (spF C).length) :
+    (spF C)[k]'hkS = ((VL C)[k], u32At C.m (pos C.m C.a + ((VL C)[k]).sszOffset),
+      stopOf C.m (pos C.m C.a) (scope C.m C.a) (VL C) k) := by
+  have h := vs_get C.m (pos C.m C.a) (scope C.m C.a) (VL C) k hkV
+  have e := spF_eq C
+  generalize spF C = s at hkS e ⊢
+  subst e
+  exact h
 
 /-- Span `k` (record `i`) when no variable field follows: its end is the scope. -/
-theorem Good.spF_last (h40 : Is40 C) {k i : Nat} (hP : PosF C i k) (hi : i < (fRecs C).length)
-    (hf : ∀ (m : Nat) (hm : m < (fRecs C).length), i < m → fieldVariable (fRecs C)[m] = false)
+theorem spF_last {C : Call} {i : Nat} (hi : i < (fRecs C).length) {k : Nat} (hP : PosF C i k)
+    (hf : ∀ (m : Nat) (hm : m < (fRecs C).length), i < m → fieldVariable (fR C m hm) = false)
     (hkS : k < (spF C).length) :
-    (spF C)[k] = ((fR C i hi), u32At C.m (pos C.m C.a + (fR C i hi).sszOffset), scope C.m C.a) := by
+    (spF C)[k]'hkS = ((fR C i hi), u32At C.m (pos C.m C.a + (fR C i hi).sszOffset), scope C.m C.a) := by
   have hkV := posF_lt hP
   have hgk := posF_get hP hkV hi
   have hlast := posF_last hP hf
-  rw [List.getElem_of_eq (rfl : spF C = varSpans C.m (pos C.m C.a) (scope C.m C.a) (VL C)) hkS,
-    vs_get _ _ _ _ k hkV, hgk, stopOf_last (by omega)]
+  rw [sP_eq C k hkV hkS, hgk, stopOf_last (by omega)]
 
 /-- Span `k` (record `i`) followed by the variable field `j`: its end is `j`'s offset. -/
-theorem Good.spF_next {k i j : Nat} (hP : PosF C i k) (hi : i < (fRecs C).length) (hPj : PosF C j (k + 1))
+theorem spF_next {C : Call} {k i j : Nat} (hP : PosF C i k) (hi : i < (fRecs C).length) (hPj : PosF C j (k + 1))
     (hj : j < (fRecs C).length) (hkS : k < (spF C).length) :
-    (spF C)[k] = ((fR C i hi), u32At C.m (pos C.m C.a + (fR C i hi).sszOffset),
+    (spF C)[k]'hkS = ((fR C i hi), u32At C.m (pos C.m C.a + (fR C i hi).sszOffset),
       u32At C.m (pos C.m C.a + (fR C j hj).sszOffset)) := by
   have hkV := posF_lt hP
   have hkV1 := posF_lt hPj
   have hgk := posF_get hP hkV hi
   have hgj := posF_get hPj hkV1 hj
-  rw [List.getElem_of_eq (rfl : spF C = varSpans C.m (pos C.m C.a) (scope C.m C.a) (VL C)) hkS,
-    vs_get _ _ _ _ k hkV, hgk, stopOf_lt hkV1, hgj]
+  rw [sP_eq C k hkV hkS, hgk, stopOf_lt hkV1, hgj]
 
-theorem Good.spF_len : (spF C).length = (VL C).length := by
-  unfold spF; rw [vs_len]
+theorem spF_len (C : Call) : (spF C).length = (VL C).length := by
+  rw [spF_eq]; exact vs_len _ _ _ _
+
+section
+variable {C : Call} (g : Good C)
+include g
 
 /-- One span check, the last variable field. -/
 theorem Good.step47N (h40 : Is40 C) {st1 : DState}
@@ -66,9 +76,9 @@ theorem Good.step47N (h40 : Is40 C) {st1 : DState}
   have hkV := posF_lt hP
   obtain ⟨hi, hvi, -⟩ := id hP
   have hlast := posF_last hP hf
-  have hlen := g.spF_len
+  have hlen := spF_len C
   have hkS : k < (spF C).length := by rw [hlen]; exact hkV
-  have hstop := g.spF_last h40 hP hi hf hkS
+  have hstop := spF_last hi hP hf hkS
   have hstart64 : u32At C.m (pos C.m C.a + (fR C i hi).sszOffset) < 2 ^ 64 := by
     have := Ssz.Proofs.Reference.DecodeEntry2.u32_lt C.m (pos C.m C.a + (fR C i hi).sszOffset); omega
   have hsc64 : scope C.m C.a < 2 ^ 64 := MerkleRec.u64_lt _ _
@@ -114,9 +124,9 @@ theorem Good.step47J (h40 : Is40 C) {st1 : DState}
   obtain ⟨hi, hvi, -⟩ := id hP
   have hPj := posF_next hP hj hij hvj hfj
   have hkV1 := posF_lt hPj
-  have hlen := g.spF_len
+  have hlen := spF_len C
   have hkS : k < (spF C).length := by rw [hlen]; exact hkV
-  have hstop := g.spF_next hP hi hPj hj hkS
+  have hstop := spF_next hP hi hPj hj hkS
   have hqj := g.offFit h40 hpass hj hvj
   have hjn : j < (nd C).length := by rw [← fRecs_len]; exact hj
   have hga := fAddr_ge g.ent j

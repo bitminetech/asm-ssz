@@ -108,7 +108,7 @@ theorem d_cont (en : ErrNZ) (cs : CallStores) (bl : BaseLe) (he : entry m a) (A 
     rw [u64At_read64 _ u.mem (fun _ => rfl)] at h
     rw [show BitVec.ofNat 64 a.cursor + 0x8#64 = BitVec.ofNat 64 (a.cursor + 8) from (ofNat_add _ _)]
     apply BitVec.eq_of_toNat_eq
-    rw [h, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hn64]; rfl
+    rw [h, BitVec.toNat_ofNat]; rfl
   have x26 : u1.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (next m a) := by rw [r1.val, core.x21, nx]
   rw [core.x21] at q1
   have core1 := core.ext q1 c1 (good_cur he A (c := 8) (by omega) 5580 false)

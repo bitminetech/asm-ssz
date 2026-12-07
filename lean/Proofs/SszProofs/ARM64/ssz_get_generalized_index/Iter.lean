@@ -132,4 +132,3 @@ theorem iter_lands (h : St C 2600 r p s) (L : Linked C.base C.sha C.mem) {K : Kc
     exact Lands.fail (g1.trans (g2.trans (g3.trans g4))) ((Keeps.refl _ r).upd 4#5 (by decide) _) h4
 
 end Ssz.ARM64.ssz_get_generalized_index
-

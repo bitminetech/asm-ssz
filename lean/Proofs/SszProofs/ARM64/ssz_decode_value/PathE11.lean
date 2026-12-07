@@ -26,7 +26,7 @@ set_option maxHeartbeats 4000000
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
-theorem cur_wr8 (he : entry m a) (A : Adm e m a) {u : State} {F : Nat → Bool} {W : BitVec 64 → Prop}
+theorem cur_wr8E (he : entry m a) (A : Adm e m a) {u : State} {F : Nat → Bool} {W : BitVec 64 → Prop}
     (c : Ctx e.base e.sha (T0 e) F W u) : u.mem.canWrite (BitVec.ofNat 64 a.cursor + 8#64) 8 = true := by
   have hc : a.cursor + 16 ≤ 2 ^ 64 := he.2.2.2.2.2.1
   have h : ∀ k, k < 16 → u.mem.canWrite (BitVec.ofNat 64 a.cursor + 0#64 + BitVec.ofNat 64 k) 1 = true := by
@@ -44,7 +44,7 @@ theorem cur_ws8 (he : entry m a) : ∀ p, Within (BitVec.ofNat 64 a.cursor + 8#6
   exact Or.inl (Or.inl (by unfold Ssz.Layout.Within; unfold Within at hp; bv_omega))
 
 /-- `CurAt` after the store of `cursor.next`. -/
-theorem pe_next_store (he : entry m a) (A : Adm e m a) {t u : State} {st : DState} {x : Nat} (hx : x < 2 ^ 64)
+theorem pe_next_store (he : entry m a) (A : Adm e m a) {t u : State} {st : DState} {x : Nat}
     (cur : CurAt m a t st) (si : StoresIn m a st)
     (hm : u.mem = t.mem.write64 (BitVec.ofNat 64 a.cursor + 8#64) (BitVec.ofNat 64 x)) :
     CurAt m a u { st with next := x } := by
@@ -57,10 +57,10 @@ theorem pe_next_store (he : entry m a) (A : Adm e m a) {t u : State} {st : DStat
     rw [← cur.pos]
     exact u64At_congr fun i hi => out _ (by
       unfold Ssz.Layout.Within Ssz.Layout.addr; rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; omega)
-  · show u64At _ (a.cursor + 8) = x
+  · show u64At _ (a.cursor + 8) = x % 2 ^ 64
     have e8 : BitVec.ofNat 64 (a.cursor + 8) = BitVec.ofNat 64 a.cursor + 8#64 := by
       rw [show (8#64 : BitVec 64) = BitVec.ofNat 64 8 from rfl, ofNat_add]
-    rw [u64At_read64 _ u.mem (fun _ => rfl), e8, hm, read64_write64_same, BitVec.toNat_ofNat, Nat.mod_eq_of_lt hx]
+    rw [u64At_read64 _ u.mem (fun _ => rfl), e8, hm, read64_write64_same, BitVec.toNat_ofNat]
   · intro p y hl
     rw [← cur.stores hw p y hl]
     obtain ⟨hp64, hv⟩ := si hw p y hl
@@ -79,10 +79,10 @@ theorem pe6568 (en' : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) 
   have hs := pe.seq
   have hel := pe_elem he hs
   have scl := pe_scope_lt he pe.part
-  obtain ⟨fit, mw1, mw2⟩ := pe_start_lt he pe.part pe.walk hs hes h0 hdiv hlen'
-  have F : EF m a r b stp := ⟨pe.part, pe.walk, hs, hes, h0, hdiv, hlen', hel, scl, fit, pe_ess_lt he hs⟩
+  have mw2 := pe_start_lt he hs hes
+  have F : EF m a r b stp := ⟨pe.part, pe.walk, hs, hes, h0, hdiv, hlen', hel, scl, pe_ess_lt he hs⟩
   have cl := e_cnt_lt F
-  have nlt : stp.next < 2 ^ 64 := by rw [← pe.cur.next]; exact u64_lt _ _
+  have nlt : stp.next < 2 ^ 64 := part_next_lt he pe.part
   have hst := stB_big m a
   have hpw : (partRefWrite r stp.next b (cnt m a)).2.size = 16 := pe_pr_size _ _
   have hes1 : (elemStart (D m a) (nodeIndex m a) r b (scope m a) stp).writes =
@@ -137,8 +137,8 @@ theorem pe6568 (en' : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) 
     rw [r5.val, x11b, show ((7#12 : BitVec 12).zeroExtend 64 : BitVec 64) = BitVec.ofNat 64 7 from rfl, ofNat_add]
   obtain ⟨u6, q6, c6, r6⟩ := step_andi (ret := ret e) c5 r5.pc (by decide) i6604 (by decide) (by decide)
   have core6 := core5.reg q6 c6 (good_pev1 A 6604) r6
-  have x11d : u6.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (roundUp8 ((en m a).memSize * cnt m a)) := by
-    rw [r6.val, x11c]; exact pe_round8 mw1 _ (by decide)
+  have x11d : u6.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (((en m a).memSize * cnt m a + 7) % 2 ^ 64 / 8 * 8) := by
+    rw [r6.val, x11c]; exact pe_round8w _ _ (by decide)
   -- 6608: X11 = next + ROUND8
   obtain ⟨u7, q7, c7, r7⟩ := step_addr (ret := ret e) c6 r6.pc (by decide) i6608 (by decide) (by decide)
   have core7 := core6.reg q7 c7 (good_pev1 A 6608) r7
@@ -148,10 +148,14 @@ theorem pe6568 (en' : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) 
       BitVec.ofNat 64 (stp.next + roundUp8 ((en m a).memSize * cnt m a)) := by
     rw [r7.val, x11d, r6.other _ (by decide), r5.other _ (by decide), r4.other _ (by decide),
       r3.other _ (by decide), regs _ (by decide), r1.val, ofNat_add]
+    apply BitVec.eq_of_toNat_eq
+    simp only [BitVec.toNat_ofNat]
+    unfold roundUp8
+    omega
   -- 6612: cursor.next := X11
   have x21 : u7.readReg64 (.gpr 21#5) = BitVec.ofNat 64 a.cursor := core7.x21
   obtain ⟨u8, s8, c8, pc8, m8, rg8, _⟩ := step_str (ret := ret e) core7.ctx r7.pc (by decide) i6612
-    (by rw [x21]; exact cur_wr8 he A core7.ctx) (by rw [x21]; exact cur_ws8 he)
+    (by rw [x21]; exact cur_wr8E he A core7.ctx) (by rw [x21]; exact cur_ws8 he)
   rw [x21] at s8 m8
   have hc16 : a.cursor + 16 ≤ 2 ^ 64 := he.2.2.2.2.2.1
   have core8 := core7.ext s8 c8 (good_cur he A (c := 8) (by omega) 6612 true) (fun j _ => rg8 j) (fun p hp => by
@@ -163,7 +167,7 @@ theorem pe6568 (en' : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) 
   have si2 : StoresIn m a (stp.store (partRefWrite r stp.next b (cnt m a))) :=
     pe_storesIn_one hpw (by show stp.writes ++ _ = _; rw [pe_nil pe.part]; rfl) hr
   have cur8 : CurAt m a u8 (elemStart (D m a) (nodeIndex m a) r b (scope m a) stp) :=
-    pe_next_store he A fit (g_cur cur2 m7) si2 (by rw [m8, x11e])
+    pe_next_store he A (g_cur cur2 m7) si2 (by rw [m8, x11e])
   have k8 : ∀ j : BitVec 5, j ≠ 11#5 → j ≠ 16#5 → j ≠ 28#5 → u8.readReg64 (.gpr j) = u.readReg64 (.gpr j) :=
     fun j h1 h2 h3 => by rw [rg8, k7 _ h1, kv _ h2 h3]
   refine e_loop en' cs he A ih j288 F _ 0 u8 _ _ rfl ⟨core8, ?_, by rw [pc8], Nat.zero_le _, ?_, ?_, ?_, ?_, cur8,

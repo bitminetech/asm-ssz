@@ -515,7 +515,7 @@ theorem l973 : listed ev 973 [ins 973] = true := by decide +kernel
 theorem l974 : listed ev 974 [ins 974] = true := by decide +kernel
 theorem l975 : listed ev 975 [ins 975] = true := by decide +kernel
 
-theorem member : ev ∈ routines := List.mem_cons_self
+theorem member : ev ∈ routines := by simp [routines]
 
 theorem located : ∀ j, j < ev.bytes.size → routineAt (ev.offset + j) = some ev :=
   fun j hj => routineAt_member member j hj

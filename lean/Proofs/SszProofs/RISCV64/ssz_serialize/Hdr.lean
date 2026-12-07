@@ -29,7 +29,7 @@ theorem hdr_ap {j1 : Nat} (hj : j1 + 8 ≤ 24) :
       8 ≤ (ofN (a.serialized + j1) + ofN j - w.1).toNat := by
   have F := facts g.ent g.adm
   have big := spBig W
-  obtain ⟨-, -, -, -, -, -, apS, -⟩ := g.ent
+  obtain ⟨-, -, -, -, -, apS, -⟩ := g.ent
   have sF := W.C.sF; have sb := W.C.big; unfold scr at sF sb
   have oF := F.oF
   simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq]

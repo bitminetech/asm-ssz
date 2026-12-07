@@ -34,7 +34,8 @@ theorem zstep_lcall {Args : Type} {spec : Ssz.Contract.Spec Args} {stB : Bytes �
       (∀ j : BitVec 5, Kept j → f.readReg64 (.gpr j) = t.readReg64 (.gpr j)) ∧
       spec.Guarantees .arm64 stB (stack (calleeEnv base sha (.bl off) t bytes)) mc ac
         (project (calleeEnv base sha (.bl off) t bytes) f evs) ∧
-      (∀ p, ¬spec.writable mc ac p → ¬stack (calleeEnv base sha (.bl off) t bytes) p → f.mem.read8 p = t.mem.read8 p) := by
+      (∀ p, ¬spec.writable mc ac p → ¬stack (calleeEnv base sha (.bl off) t bytes) p → f.mem.read8 p = t.mem.read8 p) ∧
+      DWalk base sha 0 (calleeEnv base sha (.bl off) t bytes).state f evs := by
   have A : Admissible d (args ac) (spec.stackBound .arm64 mc ac) (spec.readable mc ac) (spec.writable mc ac)
       (calleeEnv base sha (.bl off) t bytes) mc := adm
   obtain ⟨f, evs, sg, walk, g, r⟩ := local_call_walk (ret := ret) c.running (zfetch_at c pc ho code) rfl callee
@@ -59,7 +60,7 @@ theorem zstep_lcall {Args : Type} {spec : Ssz.Contract.Spec Args} {stB : Bytes �
   have fsp : f.sp = t.sp := by rw [r.2.1, callee_sp]
   have fpc : f.pc = base + BitVec.ofNat 64 (o + 4) := by
     rw [r.1, local_call_ret, pc, pc_next]
-  refine ⟨f, evs, sg, ?_, fpc, fsp, regs, g, unch⟩
+  refine ⟨f, evs, sg, ?_, fpc, fsp, regs, g, unch, walk⟩
   refine ⟨?_, walk.alive, by rw [fsp]; exact c.sp, fun j hj => by rw [regs j (hF j hj)]; exact c.regs j hj,
     c.keep.trans (keep_of_permInv pinv), fun p hp => ?_⟩
   · apply linked_keep c.linked pinv A.placed.1 A.placed.2.1

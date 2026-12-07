@@ -124,6 +124,14 @@ theorem cr_store (hb : Big m a) {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc
   · intro hP
     exact h.written_same (hbig hP) (fun p wp => outW p (Or.inl wp)) (by rw [c.len hP]; exact c.usedLe) (c.nodes hP)
 
+/-- A word store into the frame keeps every writable byte. -/
+theorem store_w (k : Nat) (hk : k + 8 ≤ 184) (M : Mem) (x : Val) (p : Val) (wp : writable m a p) :
+    (M.writeSize .q (SP e + BitVec.ofNat 64 k) x).read p = M.read p := by
+  have rr := h.room
+  rw [h.sp_add k (by omega)]
+  have := (h.stack_iff p).not.mp (h.writable_not_stack wp)
+  exact store_nat_outside _ _ (by omega) _ _ (by omega)
+
 end Setup
 
 end Ssz.X86_64.ssz_build_proof

@@ -1,7 +1,6 @@
 import SszProofs.RISCV64.ssz_deserialize_size.CallMem
 import SszProofs.Reference.CallSiteDecodeTop
 import SszProofs.Reference.ZeroTable
-import SszProofs.RISCV64.ssz_serialize_size.Setup
 
 /-! The callee's setup at the call: `TopSetup` of the call-site lemmas
 `CallSite.DecodeTop` for the call memory `mcOf`. -/
@@ -131,17 +130,17 @@ end
 
 /-! ## The zero table in the image -/
 
-theorem zt_mem : Image.zeroTable ∈ Image.routines := ssz_serialize_size.zt_mem
+theorem zt_mem : Image.zeroTable ∈ Image.routines := by simp [Image.routines]
 
-theorem zt_size : Image.zeroTable.image.size = 2080 := ssz_serialize_size.zt_size
+theorem zt_size : Image.zeroTable.image.size = 2080 := by decide +kernel
 
-theorem zt_bytes : Image.zeroTable.image.toList = Ssz.Reference.ZeroTableBytes.bytes := ssz_serialize_size.zt_bytes
+theorem zt_bytes : Image.zeroTable.image.toList = Ssz.Reference.ZeroTableBytes.bytes := by decide +kernel
 
-theorem zt_off : Image.zeroTable.offset = 0x1c60 := rfl
+theorem zt_off : Image.zeroTable.offset = 0x1c98 := rfl
 
-theorem span_big : 0x1c60 + 2080 ≤ imageSpan := by unfold imageSpan Image.shaOffset; omega
+theorem span_big : 0x1c98 + 2080 ≤ imageSpan := by unfold imageSpan Image.shaOffset; omega
 
-theorem zv_eq (base : Addr) : zv base = base + ofN 0x1c60 := by unfold zv; bv_omega
+theorem zv_eq (base : Addr) : zv base = base + ofN 0x1c98 := by unfold zv; bv_omega
 
 section
 variable {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P)
@@ -150,7 +149,7 @@ include g
 theorem base_fit : base.toNat + imageSpan ≤ 0x100000000 := by
   have := g.adm.placed.window; rw [g.base] at this; exact this.2
 
-theorem zv_toNat : (zv base).toNat = base.toNat + 0x1c60 := by
+theorem zv_toNat : (zv base).toNat = base.toNat + 0x1c98 := by
   have := base_fit g; have := span_big; rw [zv_eq]; bv_omega
 
 /-- A byte of the zero table is an image byte. -/
@@ -197,8 +196,7 @@ theorem setup {x : List (Addr × Addr)} (hx : XN P x)
     (hform : u64At (mcOf base e a P x) (slN P + 16) = (deSlot (descriptorAt m a.type) 0).form)
     (hnx : (Ssz.Reference.nodeRec (descriptorAt m a.type) (descriptorAt m a.type).root).sszSize ≠ 0 →
       u64At (mcOf base e a P x) (slN P + 40) =
-        (Ssz.Reference.nodeRec (descriptorAt m a.type) (descriptorAt m a.type).root).memSize)
-    (hE : countOf m a = 0 → Apart (slN P + 32) 16 (startOf m a) 0) :
+        (Ssz.Reference.nodeRec (descriptorAt m a.type) (descriptorAt m a.type).root).memSize) :
     TopSetup m (mcOf base e a P x) a.type (a.scratch + 96) (slN P) (slN P + 32) (startOf m a) (countOf m a) 0
       (u64At (mcOf base e a P x) (slN P + 40)) := by
   have V := pubv g
@@ -211,10 +209,10 @@ theorem setup {x : List (Addr × Addr)} (hx : XN P x)
   unfold scr at sF sbig
   have hstE := st_eq g C
   have hcnE := cnt_eq g C
-  obtain ⟨hv, ⟨bA, b24, -, bS, bF⟩, ⟨sA, s8, sFit⟩, -, -, -, -, -, apScrT, apScrB, encLt, cnt32, end63, b1, b2, b3, dEnd⟩ :=
+  obtain ⟨hv, ⟨bA, b24, -, bS, bF⟩, ⟨sA, s8, sFit⟩, -, -, -, -, -, apScrT, apScrB, end56, dEnd⟩ :=
     g.ent
   unfold Fits byteListOffset byteListSize byteListCount at *
-  simp only [startOf, countOf, byteListOffset, byteListCount] at hE hstE hcnE ⊢
+  simp only [startOf, countOf, byteListOffset, byteListCount] at hstE hcnE ⊢
   unfold Apart scratchSize at apScrT apScrB
   simp only [D, descriptorAt] at apScrT
   have dAg : AgreeOn (descriptorBytes m a.type) m (mcOf base e a P x) := by
@@ -253,7 +251,7 @@ theorem setup {x : List (Addr × Addr)} (hx : XN P x)
   have cn64 : cntP P < 2 ^ 64 := by rw [hcnE]; omega
   refine ⟨hv, dAg, eAg, ?_, ?_, ?_, ?_, by rw [sl]; omega, by unfold Fits; rw [sl]; omega, by rw [sl]; omega,
     by unfold Fits; rw [sl]; omega, by unfold Apart; omega, ⟨?_, ?_, ?_, ?_⟩, ?_, ⟨by omega, ?_⟩, ⟨u64_lt _ _, rfl⟩,
-    fun h => by rw [hnx h]; omega, by unfold Fits; omega, cnt32, end63, ⟨b1, b2, b3⟩, dEnd⟩
+    fun h => by rw [hnx h]; omega, by unfold Fits; omega, by omega, end56, dEnd⟩
   · -- the Ctx
     refine ⟨by omega, by unfold Fits; omega, ?_, ?_, ?_, ?_, ?_⟩
     · unfold ctxNodes; rw [w_nodes C hx nO, hS.nodesOffset]; simp only [descriptorAt]; rw [← V.2.1]; rfl
@@ -293,8 +291,9 @@ theorem setup {x : List (Addr × Addr)} (hx : XN P x)
     intro p hp hd
     exact (stkByte p hp).1 (zImg p hd)
   · by_cases h0 : u64At m (a.serialized + 16) = 0
-    · rw [h0]; exact hE h0
-    · apply apart_of_bytes (by omega) (by omega) (by omega) (by omega)
+    · exact Or.inl h0
+    · right
+      apply apart_of_bytes (by omega) (by omega) (by omega) (by omega)
       intro p hp hd
       exact (stkByte p hp).2.1 (Or.inr (Or.inr (Or.inl hd)))
   · rw [e128, w_pos C hx st64, hstE]

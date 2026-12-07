@@ -58,10 +58,6 @@ section
 variable {C : Call} {e : Env} {m' : Bytes} (g : Good C e m')
 include g
 
-theorem Good.big : 144 ≤ C.sp.toNat ∧ C.sp.toNat % 16 = 0 := by
-  have h1 := g.adm.stackRAM; have h2 := g.adm.spAligned; have := g.hB
-  rw [g.sp] at h1 h2; exact ⟨by omega, h2⟩
-
 /-- The invariant right after ENTER. -/
 theorem inv_enter : InvE C e m' .empty (fun _ => False) (writes e.cpu.mem (enterWrites e.cpu)) := by
   have big := g.big
@@ -116,7 +112,7 @@ theorem enterG (C : Call) :
       have hB := g.hB
       refine (g.adm.stackPerm _ ?_).2
       unfold Machine.stack; rw [s2, g.sp]; generalize C.sp = sp at *; bv_omega
-    obtain ⟨t, sg, pt, t2, tx, tm⟩ := Ssz.RISCV64.FrameMacros.enter (F := 144) 0xc50 pl st.auth st.pc
+    obtain ⟨t, sg, pt, t2, tx, tm⟩ := Ssz.RISCV64.FrameMacros.enter (F := 144) 0 pl st.auth st.pc
       (by have := span_ge; omega) (by decide) (by decide) (by decide) (by rw [s2]; omega) (by rw [s2]; exact big.2)
       at_0 listed_enter canW
     rw [s2] at sg

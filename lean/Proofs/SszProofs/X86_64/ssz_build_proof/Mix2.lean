@@ -65,7 +65,7 @@ theorem mix_right (hb : Big m a) {P lv w i : Nat} {s : SlotRef} {used : Nat} {ac
   rw [decide_eq_false qP, if_neg (by decide)] at pc5
   have q1 : P = 1 := by omega
   subst q1
-  obtain ⟨t6, g6, p6, c6⟩ := h.right_args hb (hbig rfl) c5 pc5
+  obtain ⟨t6, g6, p6, -, c6⟩ := h.right_args hb (hbig rfl) c5 pc5
   exact ⟨_, _, _, (((p1.append p3).append p4).append p5).append p6, by omega, Or.inr (Or.inr ⟨q, rfl, c6⟩)⟩
 
 /-- Offsets 433 to 713: the `call` of `ssz_subtree_root` for the right mixin node, then label 70. -/

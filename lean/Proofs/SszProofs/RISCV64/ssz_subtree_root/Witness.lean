@@ -66,13 +66,24 @@ theorem data_range (p : Crypto.Baseline.Address) (hp : readable mW a0 p ∨ writ
   rcases hp with r | w
   · rcases r with sh | sl | rg | sp
     · exact shared_range p sh
-    · simp only [Within, a0, level, levelSize] at sl; unfold zero B at *; omega
-    · simp only [Within, a0, range] at rg; unfold zero B at *; omega
+    · change Within level 96 p at sl
+      unfold Within level zero B at *
+      omega
+    · change Within range 16 p at rg
+      unfold Within range zero B at *
+      omega
     · have := span p sp; unfold zero; omega
   · rcases w with c | wk | wb | sh
-    · simp only [Within, a0, out] at c; unfold zero B at *; omega
-    · simp only [Within, a0] at wk; rw [ws_eq] at wk; unfold work zero B at *; omega
-    · simp only [walkBytes, Within, a0, level] at wb; unfold zero B at *; omega
+    · change Within out 32 p at c
+      unfold Within out zero B at *
+      omega
+    · change Within work (workSize mW work) p at wk
+      rw [ws_eq] at wk
+      unfold Within work zero B at *
+      omega
+    · change Within (level + 64) 16 p at wb
+      unfold Within level zero B at *
+      omega
     · exact sha_range p sh
 
 theorem adm0 : (MerkleRec.Sub.machine (recursiveStack .riscv64)).admissible e0 mW a0 := by

@@ -25,11 +25,14 @@ local notation "ofN" => BitVec.ofNat 64
 set_option maxRecDepth 100000
 
 /-- Label 299, `LEAVE`: where every refusal ends. -/
-def exitN : Nat := 0xc50 + 0x33c
+abbrev exitN : Nat := 0xc50 + 0x33c
+
+/-- The registers at `LEAVE`: zero, `sp`, `s0`, `s11` and `a0 = v`. -/
+def viewF (C : Call) (v : Nat) : V := fun e _ =>
+  regsOf [(0, 0), (2, C.spc), (8, e.cpu.reg 8), (27, e.cpu.reg 27), (10, ofN v)]
 
 /-- The refusal state's registers. -/
-def viewX (C : Call) : V := fun e _ =>
-  regsOf [(0, 0), (2, C.spc), (8, e.cpu.reg 8), (27, e.cpu.reg 27), (10, ofN Status.RANGE)]
+abbrev viewX (C : Call) : V := viewF C Status.RANGE
 
 /-- The refusal state's memory: `cursor.out` as at entry. -/
 def memX (C : Call) : Mp := fun e m' mem => Inv C e m' .empty (fun _ => False) mem
@@ -75,7 +78,12 @@ theorem mono {ok : Prop} {N N' : Nat} {R R1 R2 R0 : V} {M M1 M2 M0 : Mp} {c : Na
     (hR' : ∀ e m', Good C e m' → ∀ x v, R0 e m' x = some v → R2 e m' x = some v)
     (hM' : ∀ e m', Good C e m' → ∀ mem, M2 e m' mem → M0 e m' mem) : RunO C ok N R M N' R0 M0 c :=
   ⟨fun a => (h.1 a).mono hR hM hR' hM',
-    fun a => (h.2 a).mono hR hM (fun _ _ _ _ h => h) (fun _ _ _ _ h => h)⟩
+    fun a => (h.2 a).mono hR hM (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h)⟩
+
+/-- A block that accepts. -/
+theorem ofOk {ok : Prop} {N N' : Nat} {R R' : V} {M M' : Mp} {c : Nat} (hok : ok)
+    (h : RunG C N R M N' R' M' c) : RunO C ok N R M N' R' M' c :=
+  ⟨fun _ => h, fun a => absurd hok a⟩
 
 /-- A block that cannot refuse. -/
 theorem ofG {N N' : Nat} {R R' : V} {M M' : Mp} {c : Nat} (h : RunG C N R M N' R' M' c) :
@@ -106,9 +114,12 @@ theorem Tail.upd {R : V} (T : Tail C R) {r : Reg} (h0 : r ≠ 0) (h2 : r ≠ 2) 
     (h19 : r ≠ 19) (val : Env → Bytes → Addr) : Tail C (upd R r val) := by
   intro e m' g
   obtain ⟨a, b, c, d, f⟩ := T e m' g
-  simp only [upd, Function.update_of_ne h0, Function.update_of_ne h2, Function.update_of_ne h8,
-    Function.update_of_ne h27, Function.update_of_ne h19]
-  exact ⟨a, b, c, d, f⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · show Function.update (R e m') r _ 0 = _; rw [Function.update_of_ne h0.symm]; exact a
+  · show Function.update (R e m') r _ 2 = _; rw [Function.update_of_ne h2.symm]; exact b
+  · show Function.update (R e m') r _ 8 = _; rw [Function.update_of_ne h8.symm]; exact c
+  · show Function.update (R e m') r _ 27 = _; rw [Function.update_of_ne h27.symm]; exact d
+  · show Function.update (R e m') r _ 19 = _; rw [Function.update_of_ne h19.symm]; exact f
 
 /-- Some invariant holds. -/
 def AnyInv (C : Call) : Mp := fun e m' mem => ∃ W H, Inv C e m' W H mem
@@ -121,7 +132,7 @@ theorem exit280 {R : V} (T : Tail C R)
   have e40 : C.spc + 0x28 = C.spc + ofN 40 := rfl
   have S1 := G.ld at_336 (by omega) (by decide) (by decide) (C := C) (R := R)
     (M := AnyInv C) (dst := 5) (b := 2) (vb := C.spc) (imm := 0x28)
-    (val := fun _ _ => ofN (out C.m C.a))
+    (val := fun _ _ => ofN (out C.m C.a)) (N' := 0xc50 + 0x338)
     (fun e m' g => (T e m' g).2.1)
     (fun e m' g => by rw [e40]; exact g.spcAl (o := 40) (by omega))
     (fun e m' g => by rw [e40]; exact g.canRStack fun i hi => g.stackLoc hi)
@@ -143,11 +154,11 @@ theorem exit280 {R : V} (T : Tail C R)
       have := I.stCur g (W' := .empty) (H' := fun _ => False) (Nat.zero_le _) (fun i hi _ => absurd hi (by simp))
       rw [ByteArray.size_empty, Nat.add_zero] at this
       exact this)
-    (fun e m' g => by rw [add0]; exact g.qCurW) (by unfold exitN; omega)
+    (fun e m' g => by rw [add0]; exact g.qCurW) (N' := exitN) (by decide)
   refine ((S1.trans S2).mono (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) (fun e m' g x v hx => ?_)
     (fun _ _ _ _ h => h)).le (by omega)
   by_cases x5 : x = 5
-  · subst x5; simp [viewX, regsOf] at hx
+  · subst x5; simp [viewX, viewF, regsOf, List.lookup] at hx
   · simp only [upd, Function.update_of_ne x5]
     exact viewX_sub T h10 e m' g x v hx
 
@@ -156,7 +167,7 @@ theorem exit281 {R : V} (T : Tail C R) :
     RunG C (0xc50 + 0x334) R (AnyInv C) exitN (viewX C) (memX C) 3 := by
   have sp := span_ge
   have S1 := G.li at_334 (by omega) (by decide) (by decide) (C := C) (R := R) (M := AnyInv C)
-    (dst := 10) (imm := 0x1f)
+    (dst := 10) (imm := 0x1f) (N' := 0xc50 + 0x336)
   have T' : Tail C (upd R 10 fun _ _ => 0x1f) := T.upd (by decide) (by decide) (by decide) (by decide) (by decide) _
   exact (S1.trans (exit280 T' (fun e m' g => by simp [upd]; rfl))).le (by omega)
 
@@ -169,13 +180,13 @@ theorem brNe281 {N k : Nat} {r : Reg} {imm : Addr}
     (hok : ok ↔ v = 0) {N' : Nat} (hN' : N + k = N') : RunO C ok N R M N' R M 4 := by
   refine ⟨fun h => ?_, fun h => ?_⟩
   · have hv0 : v = 0 := hok.mp h
-    exact (G.brF L hN ev (vx := fun _ _ => ofN v) (vy := fun _ _ => 0) hv (fun e m' g => (T e m' g).1)
+    exact (G.brF L hN ev (M := M) (vx := fun _ _ => ofN v) (vy := fun _ _ => 0) hv (fun e m' g => (T e m' g).1)
       (fun _ _ _ => by subst hv0; simp [Branch.taken]) hN').le (by omega)
   · have hv0 : v ≠ 0 := fun h' => h (hok.mpr h')
-    have S := G.brT L hN ev (vx := fun _ _ => ofN v) (vy := fun _ _ => 0) (T := 0xc50 + 0x334) hv
+    have S := G.brT L hN ev (M := M) (vx := fun _ _ => ofN v) (vy := fun _ _ => 0) (T := 0xc50 + 0x334) hv
       (fun e m' g => (T e m' g).1)
       (fun _ _ _ => by simp [Branch.taken]; exact ofN_ne0 (by omega) hv64) ht
-    exact (S.trans (RunG.mono (exit281 T) (fun _ _ _ _ _ h => h) hM (fun _ _ _ _ h => h) (fun _ _ _ _ h => h))).le
+    exact (S.trans (RunG.mono (exit281 T) (fun _ _ _ _ _ h => h) hM (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h))).le
       (by omega)
 
 /-- A branch on `a0` not zero, to label 280 (after a call). -/
@@ -188,14 +199,14 @@ theorem brNe280 {N k : Nat} {imm : Addr}
     RunO C ok N R M N' R M 3 := by
   refine ⟨fun h => ?_, fun h => ?_⟩
   · have hv0 : v = 0 := hok h
-    exact (G.brF L hN ev (vx := fun _ _ => ofN v) (vy := fun _ _ => 0) hv (fun e m' g => (T e m' g).1)
+    exact (G.brF L hN ev (M := M) (vx := fun _ _ => ofN v) (vy := fun _ _ => 0) hv (fun e m' g => (T e m' g).1)
       (fun _ _ _ => by subst hv0; simp [Branch.taken]) hN').le (by omega)
   · have hv1 : v = Status.RANGE := hnok h
-    have S := G.brT L hN ev (vx := fun _ _ => ofN v) (vy := fun _ _ => 0) (T := 0xc50 + 0x336) hv
+    have S := G.brT L hN ev (M := M) (vx := fun _ _ => ofN v) (vy := fun _ _ => 0) (T := 0xc50 + 0x336) hv
       (fun e m' g => (T e m' g).1)
       (fun _ _ _ => by simp [Branch.taken]; exact ofN_ne0 (by rw [hv1]; decide) hv64) ht
     exact (S.trans (RunG.mono (exit280 T (fun e m' g => by rw [hv e m' g, hv1])) (fun _ _ _ _ _ h => h) hM
-      (fun _ _ _ _ h => h) (fun _ _ _ _ h => h))).le (by omega)
+      (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h))).le (by omega)
 
 end
 

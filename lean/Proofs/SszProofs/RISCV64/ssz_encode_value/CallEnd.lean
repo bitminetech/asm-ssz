@@ -132,7 +132,7 @@ theorem Good.afterCall {W : ByteArray} {H : Nat → Prop} {mc0 out' : Memory} (I
       rw [hok] at this; cases this
     have hnw' : writes m' C.a = false := by rw [g.wrEq]; exact hnw
     have hrb' := hrb (by rw [hst]; decide)
-    refine ⟨⟨fun k hk => ?_, I.le, ?_, fun hw => by rw [hnw] at hw; cases hw, fun p h1 h2 h3 => ?_⟩, ?_⟩
+    refine ⟨⟨fun k hk => ?_, I.le, ?_, (fun hw => by rw [hnw] at hw; cases hw), fun p h1 h2 h3 => ?_⟩, ?_⟩
     · rw [← I.fr k hk, frs k hk]
     · rw [← I.cur]
       unfold u64At
@@ -140,9 +140,8 @@ theorem Good.afterCall {W : ByteArray} {H : Nat → Prop} {mc0 out' : Memory} (I
       intro i hi
       exact hrb' _ (by
         show Within C.a.cursor 16 _
-        have := g.curByte (i := i) hi
         have h16 := g.curFit
-        unfold Within at this ⊢; omega)
+        unfold Within addr; rw [toNat_of (by omega)]; omega)
     · rw [keep p h1 h2 fun ⟨hw, _⟩ => by rw [hnw'] at hw; cases hw]
       exact I.rest p h1 h2 h3
     · rw [locs]; exact I.loc

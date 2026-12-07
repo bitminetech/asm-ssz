@@ -51,6 +51,7 @@ import SszProofs.RISCV64.ssz_build_proof.Pass0
 import SszProofs.RISCV64.ssz_serialize.Equal
 import SszProofs.RISCV64.ssz_serialize.PubTrace
 import SszProofs.RISCV64.ssz_serialize_size.PubMain
+import SszProofs.RISCV64.ssz_serialize_size.PubTrace
 import SszProofs.RISCV64.ssz_serialize_size.Witness
 import SszProofs.RISCV64.ssz_serialize.Witness
 import SszProofs.RISCV64.ssz_encode_value.Witness

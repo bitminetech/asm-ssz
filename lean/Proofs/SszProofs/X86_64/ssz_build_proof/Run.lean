@@ -35,7 +35,7 @@ theorem pass_top (hb : Big m a) {P : Nat} {u : Cpu} (hu : At30 e m a P u) :
         (MerkleLinks.topSlot m a.type a.value) 0 [] v := by
   obtain ⟨t1, v1, p1, a1⟩ := h.slot_part hu hb
   obtain ⟨t2, v2, k2, k2le, p2, a2, _⟩ := h.call_value hb v1 a1
-  obtain ⟨t3, v3, p3, a3⟩ := h.work_part hb a2
+  obtain ⟨t3, v3, p3, a3, -⟩ := h.work_part hb a2
   exact ⟨_, _, _, (p1.append p2).append p3, by omega, a3⟩
 
 /-- The root node has at most 12 levels and they fit the fuel of the reference. -/

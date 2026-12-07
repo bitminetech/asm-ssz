@@ -34,7 +34,7 @@ theorem dfacts (he : entry m a) :
 
 /-- The descriptor ends below 2^64 (the entry's last conjunct). -/
 theorem desc_end (he : entry m a) : a.type + (descriptorAt m a.type).size < 2 ^ 64 := by
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h⟩ := he
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, h⟩ := he
   exact h
 
 theorem desc_rd {k : Nat} (hk : k + 8 ≤ (descriptorAt m a.type).size) :
@@ -156,12 +156,10 @@ theorem cc_iff (he : entry m a) (A : Adm e m a) :
 /-- The serialized ByteList header facts. -/
 theorem bl_facts (he : entry m a) :
     a.serialized + 24 ≤ 2 ^ 64 ∧
-      a.serialized + byteListOffset m a.serialized + byteListCount m a.serialized < 2 ^ 64 ∧
-      byteListCount m a.serialized < 2 ^ 32 ∧
-      a.serialized + byteListOffset m a.serialized + byteListCount m a.serialized ≤ 2 ^ 63 := by
-  obtain ⟨_, ⟨_, h24, _, hle, hf⟩, _, _, _, _, _, _, _, _, h1, h2, h3, _⟩ := he
+      a.serialized + byteListOffset m a.serialized + byteListCount m a.serialized ≤ 2 ^ 56 := by
+  obtain ⟨_, ⟨_, h24, _, hle, hf⟩, _, _, _, _, _, _, _, _, h1, _⟩ := he
   unfold Fits at hf
-  exact ⟨by omega, h1, h2, h3⟩
+  exact ⟨by omega, h1⟩
 
 theorem bl_rd {k : Nat} (hk : k + 8 ≤ 24) : ∀ p, Ssz.Layout.Within (a.serialized + k) 8 p → readable m a p := by
   intro p hp

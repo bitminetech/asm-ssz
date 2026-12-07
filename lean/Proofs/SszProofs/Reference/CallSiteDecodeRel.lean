@@ -260,7 +260,6 @@ theorem pass_or (hc : OrWalk D m e F x c) (v : Nat) (fs : List TypeField) (st0 s
     decFixedPass D c v e fs st0 = .ok st1 ∨ decFixedPass D c v e fs st0 = .error x := by
   unfold decFixedPass at h ⊢
   refine fold_or _ _ x (fun s f => ?_) fs st0 st1 h
-  dsimp only
   split
   · exact Or.inl rfl
   · exact hc _ _ _ _
@@ -273,12 +272,10 @@ theorem pass_hit (hc : OrWalk D m e F x c) (v : Nat) (fs : List TypeField) (k : 
   unfold decFixedPass at hpre ⊢
   rw [list_split fs k hk]
   refine fold_hit _ _ x (fun s f => ?_) _ st0 st' hpre _ ?_ _
-  · dsimp only
-    split
+  · split
     · exact Or.inl rfl
     · exact hc _ _ _ _
-  · dsimp only
-    rw [if_neg (by rw [hfv]; decide)]
+  · rw [if_neg (by rw [hfv]; decide)]
     exact hx
 
 theorem bodies_hit (hc : OrWalk D m e F x c) (v : Nat) (sp : List (TypeField × Nat × Nat)) (k : Nat)

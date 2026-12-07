@@ -34,8 +34,8 @@ def M1 (e : Env) (m : Bytes) (a : Args) : Memory := (T0 e).mem.write64 ((T0 e).s
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
-theorem cur_fits (he : EntryK m a) : a.cursor + 16 ≤ 2 ^ 64 := he.1.2.2.2.2.2.2.1
-theorem ctx_fits (he : EntryK m a) : a.ctx + 64 ≤ 2 ^ 64 := he.1.1.2.2.1
+theorem cur_fits (he : entry m a) : a.cursor + 16 ≤ 2 ^ 64 := he.2.2.2.2.2.2.1
+theorem ctx_fits (he : entry m a) : a.ctx + 64 ≤ 2 ^ 64 := he.1.2.2.1
 
 theorem cur_writable {p : Address} (h : Ssz.Layout.Within a.cursor 8 p) : writable m a p := Or.inl h
 
@@ -49,23 +49,23 @@ theorem k0 : Kc a + 0#64 = Kc a := BitVec.add_zero _
 theorem x16 : Xc a + 16#64 = BitVec.ofNat 64 (a.ctx + 16) := ofNat_add _ _
 
 /-- `cursor.out` at entry. -/
-theorem out_T0 (he : EntryK m a) (A : Adm e m a) : (T0 e).mem.read64 (Kc a + 0#64) = Oc m a := by
+theorem out_T0 (he : entry m a) (A : Adm e m a) : (T0 e).mem.read64 (Kc a + 0#64) = Oc m a := by
   have hf := cur_fits he
   rw [k0, rd64_T0 he A (by omega) fun q hq => cur_not_stack A hq]; rfl
 
 /-- `ctx.write` at entry. -/
-theorem wr_T0 (he : EntryK m a) (A : Adm e m a) : (T0 e).mem.read64 (Xc a + 16#64) = wrc m a := by
+theorem wr_T0 (he : entry m a) (A : Adm e m a) : (T0 e).mem.read64 (Xc a + 16#64) = wrc m a := by
   have hf := ctx_fits he
   rw [x16, rd_val0 he A (by omega) ctxw_rdv]; rfl
 
-theorem ctxWrite01 (he : EntryK m a) : Ssz.Layout.ctxWrite m a.ctx = 0 ∨ Ssz.Layout.ctxWrite m a.ctx = 1 :=
-  he.1.1.2.2.2.2.2.2.2
+theorem ctxWrite01 (he : entry m a) : Ssz.Layout.ctxWrite m a.ctx = 0 ∨ Ssz.Layout.ctxWrite m a.ctx = 1 :=
+  he.1.2.2.2.2.2.2.2
 
-theorem wr_ne (he : EntryK m a) : wrc m a ≠ 0#64 ↔ writes m a = true := by
+theorem wr_ne (he : entry m a) : wrc m a ≠ 0#64 ↔ writes m a = true := by
   unfold writes wrc
   rcases ctxWrite01 he with h | h <;> rw [h] <;> simp
 
-theorem curS (he : EntryK m a) (A : Adm e m a) : CurS (T0 e) (WS e m a) (Kc a) (Xc a) := by
+theorem curS (he : entry m a) (A : Adm e m a) : CurS (T0 e) (WS e m a) (Kc a) (Xc a) := by
   have hf := cur_fits he
   have hx := ctx_fits he
   have mT := (enter_regs e.state 144).2.2.2.2.2
@@ -82,13 +82,13 @@ theorem curS (he : EntryK m a) (A : Adm e m a) : CurS (T0 e) (WS e m a) (Kc a) (
     exact rdv_cursor he q (by unfold Ssz.Layout.Within at hin ⊢; omega)
 
 /-- The encoding's bytes in write mode. -/
-theorem out_fits (he : EntryK m a) : out m a + encodedLength m a < 2 ^ 64 := he.1.2.2.2.2.2.2.2.2.2.2.2.1
+theorem out_fits (he : entry m a) : out m a + encodedLength m a < 2 ^ 64 := he.2.2.2.2.2.2.2.2.2.2.2.1
 
-theorem out_bytes (he : EntryK m a) (A : Adm e m a) (hw : writes m a = true) {p : Address}
+theorem out_bytes (he : entry m a) (A : Adm e m a) (hw : writes m a = true) {p : Address}
     (hp : Ssz.Layout.Within (out m a) (encodedLength m a) p) :
     writable m a p ∧ ¬Ssz.Layout.Within a.cursor 16 p ∧ ¬RdV m a p ∧
       (T0 e).mem.canWrite p 1 = true ∧ (T0 e).mem.canRead p 1 = true := by
-  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hwa, _⟩ := he.1
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, hwa, _⟩ := he
   obtain ⟨w1, w2, w3, w4⟩ := hwa hw
   have hW : writable m a p := Or.inr ⟨hw, hp⟩
   have mT := (enter_regs e.state 144).2.2.2.2.2
@@ -98,7 +98,7 @@ theorem out_bytes (he : EntryK m a) (A : Adm e m a) (hw : writes m a = true) {p 
   · rw [mT]; exact enter_canRead _ _ _ _ 1 (A.writePerm _ hW).1
 
 /-- A copy of `k` `RdV` bytes from `x` to the start of the encoding, `k` within the encoding. -/
-theorem srcOk (he : EntryK m a) (A : Adm e m a) {x k : Nat} (hx : x + k ≤ 2 ^ 64)
+theorem srcOk (he : entry m a) (A : Adm e m a) {x k : Nat} (hx : x + k ≤ 2 ^ 64)
     (hr : ∀ q, Ssz.Layout.Within x k q → RdV m a q) (hk : k ≤ encodedLength m a) :
     SrcOk (T0 e) (WS e m a) (Kc a) (Oc m a) (wrc m a) (BitVec.ofNat 64 x) k := by
   intro hwr
@@ -119,8 +119,36 @@ theorem srcOk (he : EntryK m a) (A : Adm e m a) {x k : Nat} (hx : x + k ≤ 2 ^ 
   · rw [mT]; exact enter_canRead _ _ _ _ 1 (A.readPerm _ (rdv_readable (src j hj)))
   · exact (out_bytes he A hwr (dst j' hj')).2.2.1 (heq ▸ src j hj)
 
+theorem in136 (he : entry m a) (A : Adm e m a) : ∀ p, Within ((T0 e).sp + 0x88#64) 8 p → Contract.stack e p :=
+  fun p hp => by
+    rw [sp_T0] at hp
+    exact within_frame A he (c := 136) (by omega) hp
+
+/-- Reading outside the saved word, the memory after the prologue is the memory after ENTER. -/
+theorem m1_read64 (he : entry m a) (A : Adm e m a) {x : Nat} (hx : x + 8 ≤ 2 ^ 64)
+    (h : ∀ q, Ssz.Layout.Within x 8 q → ¬Contract.stack e q) :
+    (M1 e m a).read64 (BitVec.ofNat 64 x) = (T0 e).mem.read64 (BitVec.ofNat 64 x) := by
+  unfold M1
+  apply read64_congr
+  intro k hk
+  apply read8_write64_out
+  intro hw
+  exact h _ (within_offset_nat hx hk) (in136 he A _ hw)
+
+theorem out_M1 (he : entry m a) (A : Adm e m a) : (M1 e m a).read64 (Kc a + 0#64) = Oc m a := by
+  have hf := cur_fits he
+  rw [k0, m1_read64 he A (by omega) fun q hq => cur_not_stack A hq]
+  have := out_T0 he A
+  rwa [k0] at this
+
+theorem wr_M1 (he : entry m a) (A : Adm e m a) : (M1 e m a).read64 (Xc a + 16#64) = wrc m a := by
+  have hf := ctx_fits he
+  rw [x16, m1_read64 he A (by omega) fun q hq hs => (A.stackApart q hs).2.1 (rdv_readable (ctxw_rdv q hq))]
+  have := wr_T0 he A
+  rwa [x16] at this
+
 /-- ENTER and the prologue. -/
-theorem pro_at (he : EntryK m a) (A : Adm e m a) :
+theorem pro_at (he : entry m a) (A : Adm e m a) :
     ∃ u, At e m a u (proTr e.base (T0 e).sp (BitVec.ofNat 64 a.node) (BitVec.ofNat 64 a.slot)
         (BitVec.ofNat 64 a.cursor)) ∧
       u.pc = e.base + BitVec.ofNat 64 3696 ∧ u.mem = M1 e m a ∧
@@ -183,7 +211,7 @@ theorem pro_at (he : EntryK m a) (A : Adm e m a) :
       (T0 e).mem.read64 (BitVec.ofNat 64 x) = BitVec.ofNat 64 (u64At m x) := fun x hx h => rd_val0 he A hx h
   refine ⟨u, ⟨sg, cu, g, by rw [po.x19, x0_T0 A], by rw [po.x20, x1_T0 A], by rw [po.x21, x3_T0 A]⟩, po.pc,
     ?_, ?_, ?_, ?_, ?_⟩
-  · rw [po.mem, x3_T0 A, k0.symm ▸ out_T0 he A]; rfl
+  · unfold M1; rw [po.mem, x3_T0 A, out_T0 he A]
   · rw [po.x22, x2_T0 A, r0, val _ (by omega) (slot_rdv (by omega))]; rfl
   · rw [po.x23, x2_T0 A, r8, val _ (by omega) (slot_rdv (by omega))]; rfl
   · rw [po.x9, x2_T0 A, r16, val _ (by omega) (slot_rdv (by omega))]; rfl

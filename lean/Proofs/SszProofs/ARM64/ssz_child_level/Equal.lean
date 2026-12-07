@@ -162,7 +162,7 @@ theorem equal : spec.Equal .arm64 stepBound machine := by
   have x0 : (f'.readReg64 (x 0)).toNat = 0 := by rw [f0]; rfl
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
   · -- result
-    rw [project_status, project_after, fm]
+    erw [project_status, project_after, fm]
     refine ⟨x0, ?_, walk_result he adm at_ out⟩
     · have h := Ssz.ARM64.ssz_value_level.holds_of he' adm2 (Ssz.ARM64.ssz_value_level.level_fits he') out.lv
       have hk := ValueLevelWalk.kind_ne_zero (mcOf e.state) _ he'.1.1
@@ -172,27 +172,27 @@ theorem equal : spec.Equal .arm64 stepBound machine := by
       rw [hw] at h
       exact h
   · intro p hp
-    rw [project_writes] at hp
+    erw [project_writes] at hp
     obtain ⟨ev, hev, -, acc, hacc, hw, hpa, hs, -⟩ := data_of hp
     rcases ((AC ev hev).acc acc hacc).1 hw p (Ssz.ARM64.ssz_value_level.mem_addr_within hpa) with h | h
     · exact absurd h hs
     · exact h
   · intro p hp
-    rw [project_reads] at hp
+    erw [project_reads] at hp
     obtain ⟨ev, hev, -, acc, hacc, hw, hpa, hs, -⟩ := data_of hp
     rcases ((AC ev hev).acc acc hacc).2 hw p (Ssz.ARM64.ssz_value_level.mem_addr_within hpa) with h | h
     · exact absurd h hs
     · exact h
   · intro p h1 h2
-    rw [project_after, fm]
+    erw [project_after, fm]
     beta_reduce
     rw [callee_keeps at_ out (fun h => h1 (Or.inl (child_within he adm h)))]
     exact memBl_byte he adm h2 (fun h => h1 (Or.inr h))
   · intro hs
-    rw [project_status, x0] at hs
+    erw [project_status, x0] at hs
     exact absurd rfl hs
   · intro c hc
-    rw [project_calls] at hc
+    erw [project_calls] at hc
     simp only [calls, List.mem_filterMap, List.mem_filter] at hc
     obtain ⟨ev, ⟨hev, _⟩, hname⟩ := hc
     rcases (AC ev hev).target with h | h
@@ -201,13 +201,13 @@ theorem equal : spec.Equal .arm64 stepBound machine := by
       simp only [Option.map_some, Option.some.injEq] at hname
       rw [← hname, calleeName_vl adm]
       simp [spec]
-  · rw [project_stack]
+  · erw [project_stack]
     apply foldl_max_le _ _ _ (Nat.zero_le _)
     intro v hv
     simp only [List.mem_map, List.mem_filter] at hv
     obtain ⟨ev, ⟨hev, _⟩, rfl⟩ := hv
     exact (AC ev hev).low
-  · rw [project_steps]; exact steps_le he adm
+  · erw [project_steps]; exact steps_le he adm
   · refine ⟨fpc, fsp, fun k h1 h2 => fregs k h1 (by omega), f18⟩
 
 end Ssz.ARM64.ssz_child_level

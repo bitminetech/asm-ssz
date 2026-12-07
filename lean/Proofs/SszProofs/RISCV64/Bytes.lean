@@ -50,7 +50,6 @@ theorem read8_write64 (m : Memory) (a v p : Addr) :
     have n5 : ¬k = 5 := by omega
     have n6 : ¬k = 6 := by omega
     have n7 : ¬k = 7 := by omega
-    simp only [BitVec.ofNat_eq_ofNat] at *
     simp [e0, e1, e2, e3, e4, e5, e6, e7, n0, n1, n2, n3, n4, n5, n6, n7]
 
 theorem read8_write64_outside (m : Memory) (a v p : Addr) (h : 8 ≤ (p - a).toNat) :

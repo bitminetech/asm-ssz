@@ -125,7 +125,7 @@ theorem public_trace : spec.PublicTrace machine := by
   obtain ⟨rfl, rfl⟩ := exec_unique h₁ w₁
   obtain ⟨rfl, rfl⟩ := exec_unique h₂ w₂
   have ht := trOf_same he₁ adm₁ adm₂ pub same'
-  rw [project_reads, project_reads, project_writes, project_writes, project_calls, project_calls,
+  erw [project_reads, project_reads, project_writes, project_writes, project_calls, project_calls,
     project_steps, project_steps, ht, dataBytes_congr pub false, dataBytes_congr pub true, calls_congr pub]
   exact ⟨rfl, rfl, rfl, rfl⟩
 

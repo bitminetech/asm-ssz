@@ -20,7 +20,7 @@ theorem acc_stIdx1 (b i r : GPR) (len : Nat) (s : Cpu) :
 def pH0 : List (Nat × Instr) := [(586, i586)]
 theorem l_pH0 : pathListed pH0 = true := by decide +kernel
 theorem l_591 : listed ev 591 [i591] = true := by decide +kernel
-def pH1 : List (Nat × Instr) := [(561, i561), (565, i565), (570, i570), (593, i593), (597, i597)]
+def pH1 : List (Nat × Instr) := [(593, i593), (597, i597)]
 theorem l_pH1 : pathListed pH1 = true := by decide +kernel
 
 /-- Offset 570 in pass 2: field `k`'s offset in its hole, its slot next. -/
@@ -66,8 +66,9 @@ theorem f2_fixed {v k : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotRef m
   have ok2 : MemOK e m a M2 := h.memOK_store hb1.mem 56 (by decide) _
   have hbc : Base e m a uc := ⟨fc.2.2.2.1, fc.2.2.2.2, by rw [fc.2.2.1]; exact hb1.rsp,
     by rw [fc.2.2.1]; exact hb1.rbx, by rw [fc.2.2.1]; exact hb1.r12, by rw [fc.2.2.1]; exact hb1.r13,
-    by rw [fc.2.1]; exact ok2, by rw [fc.2.1, hM2, h.local_other _ 56 32 (by omega) (by omega) (by omega)]; exact hb1.kind, by rw [fc.2.1, hM2, h.local_other _ 56 72 (by omega) (by omega) (by omega)]; exact hb1.saved⟩
-  have pE := h.jmp_base hbc 666 0xffffffffffffff6f 2 l_666 526 (by decide) (by rw [ev_offset]; decide) fc.1
+    by rw [fc.2.1]; exact ok2, by rw [fc.2.1, hM2, h.local_other _ 56 32 (by omega) (by omega) (by omega)]; exact hb1.kind,
+      by rw [fc.2.1, hM2, h.local_other _ 56 72 (by omega) (by omega) (by omega)]; exact hb1.saved⟩
+  have pE := h.jmp_base hbc 666 0xffffffffffffff6f 5 l_666 526 (by decide) (by rw [ev_offset]; decide) fc.1
   have rg : ∀ g, g ≠ .rax → g ≠ .rcx → uc.regs.get g = u.regs.get g := fun g n1 n2 => by
     rw [fc.2.2.1, regs1 g n1 n2]
   have lo : ∀ d, d + 8 ≤ 144 → (d + 8 ≤ 56 ∨ 64 ≤ d) →

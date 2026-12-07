@@ -25,13 +25,13 @@ open Ssz.Proofs.Reference.CallSite.DecodeRel (PartAt DecCall)
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
-/-- **Group (c)**, no hypothesis. -/
+/-- **Group (c)**. -/
 theorem path_c : PathC stB := path_c_of errNZ callStores
 
 /-- **Group (d)** in the form of PathD3.lean (`PathDn`: `J31` to `J30n`), no hypothesis. -/
 theorem path_d : PathDn stB := path_d_of errNZ callStores baseLeI
 
-/-- **Group (e)**, no hypothesis. -/
+/-- **Group (e)**. -/
 theorem path_e' : PathE stB := path_e errNZ callStores
 
 /-- **Group (d)** for `PathsN` (`J31N` to `J30N`), no hypothesis. -/

@@ -99,7 +99,7 @@ theorem leafPre2 (h2 : ¬endAddr C.m C.a < (st0 C).pos + (nd C).sszSize) :
   have R1 := RunC.f1 (C := C) (ssz_encode_value.E.brF (R := W2 C) (M := M0 C)
     (vx := ofN (endAddr C.m C.a - (st0 C).pos)) (vy := ofN (nd C).sszSize) at_80 (by omega) (by decide)
     (by simp [W2]) (by first | rfl | simp [W2, V3, V2, V1])
-    (by rw [tk_ltu (by omega) hS]; simp only [decide_eq_true_eq]; omega))
+    (by rw [tk_ltu (by omega) hS]; simp only [decide_eq_false_iff_not]; omega))
   have R2 := RunC.snoc R1 (RunC.f1 (ssz_encode_value.E.add (vx := ofN (st0 C).pos) (vy := ofN (nd C).sszSize)
     (val := ofN ((st0 C).pos + (nd C).sszSize)) at_84 (by omega) (by decide) (by decide) (by simp [W2])
     (by first | rfl | simp [W2, V3, V2, V1]) (addN _ _)))

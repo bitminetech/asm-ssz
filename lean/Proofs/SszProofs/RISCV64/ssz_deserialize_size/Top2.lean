@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_deserialize_size.Top
 
-/-! The dispatch of `DE_TOP` on the root node (linked offsets 0xd4c to the two `jal`s and
+/-! The dispatch of `DE_TOP` on the root node (linked offsets 0x19dc to the two `jal`s and
 to the refusal of a fixed-size root whose encoding has the wrong length). -/
 
 namespace Ssz.RISCV64.ssz_deserialize_size
@@ -59,12 +59,12 @@ def Wx (base : Addr) (a : Args) (P : Pub) (x : List (Addr × Addr)) : Env → By
 
 /-- The variable-size root: to its `jal`. -/
 theorem varSetup (base : Addr) (a : Args) (P : Pub) (h0 : P.nSsz = 0) :
-    RunG base a P 0xd4c (Wt base a P) (fun _ _ => viewK a P) 0xd96 (Wx base a P (varW P)) (fun _ _ => viewJ a P) 8 := by
+    RunG base a P 0x19dc (Wt base a P) (fun _ _ => viewK a P) 0x1a26 (Wx base a P (varW P)) (fun _ _ => viewJ a P) 8 := by
   exact RunG.ofQ (fun e m g => by
     have L := pub_lt g
     obtain ⟨t2a, t2c, t2q⟩ := st_loc g (k := 16) (by omega) (by omega) (ad := P.sp + -(ofN 160) + 0x10) rfl
     have A := ((((((q1 (base := base) (e := e) (m := m) (a := a) (brT (W := Wt base a P e m) (R := viewK a P) at_ac
-        (by imgS) (by decide) rfl rfl (by rw [h0]; decide) (T := 0xd8a) (by decide))).trans
+        (by imgS) (by decide) rfl rfl (by rw [h0]; decide) (T := 0x1a1a) (by decide))).trans
       (q1 (liR at_ea (by imgS) (by decide) rfl (by decide)))).trans
       (q2 (store at_ec (by imgS) (by decide) rfl rfl t2a t2c) t2q)).trans
       (q1 (mvR at_ee (by imgS) (by decide) rfl (by decide) rfl))).trans
@@ -81,7 +81,7 @@ when the encoding has exactly its size. -/
 def FixGo (P : Pub) : Prop := P.nKind = 9 ∨ P.nKind = 7 ∨ P.bCnt = P.nSsz
 
 theorem fixDispatch (base : Addr) (a : Args) (P : Pub) (h0 : P.nSsz ≠ 0) (hg : FixGo P) :
-    RunG base a P 0xd4c (Wt base a P) (fun _ _ => viewK a P) 0xd6c (Wt base a P) (fun _ _ => viewK a P) 6 := by
+    RunG base a P 0x19dc (Wt base a P) (fun _ _ => viewK a P) 0x19fc (Wt base a P) (fun _ _ => viewK a P) 6 := by
   by_cases h9 : P.nKind = 9
   · exact RunG.ofQ (fun e m g => by
       have L := pub_lt g
@@ -89,7 +89,7 @@ theorem fixDispatch (base : Addr) (a : Args) (P : Pub) (h0 : P.nSsz ≠ 0) (hg :
           (by imgS) (by decide) rfl rfl (by rw [show (0 : Addr) = ofN 0 from rfl, tkE L.2.1 (by decide)]; simp [h0]))).trans
         (q1 (liR at_b0 (by imgS) (by decide) rfl (by decide)))).trans
         (q1 (brT at_b2 (by imgS) (by decide) rfl rfl
-          (by rw [show (0x9 : Addr) = ofN 9 from rfl, tkE L.1 (by decide)]; simp [h9]) (T := 0xd6c) (by decide)))
+          (by rw [show (0x9 : Addr) = ofN 9 from rfl, tkE L.1 (by decide)]; simp [h9]) (T := 0x19fc) (by decide)))
       exact A.weaken (by unfold viewK coreL; wk)) (by decide)
   by_cases h7 : P.nKind = 7
   · exact RunG.ofQ (fun e m g => by
@@ -101,7 +101,7 @@ theorem fixDispatch (base : Addr) (a : Args) (P : Pub) (h0 : P.nSsz ≠ 0) (hg :
           (by rw [show (0x9 : Addr) = ofN 9 from rfl, tkE L.1 (by decide)]; simp [h9])))).trans
         (q1 (liR at_b6 (by imgS) (by decide) rfl (by decide)))).trans
         (q1 (brT at_b8 (by imgS) (by decide) rfl rfl
-          (by rw [show (0x7 : Addr) = ofN 7 from rfl, tkE L.1 (by decide)]; simp [h7]) (T := 0xd6c) (by decide)))
+          (by rw [show (0x7 : Addr) = ofN 7 from rfl, tkE L.1 (by decide)]; simp [h7]) (T := 0x19fc) (by decide)))
       exact A.weaken (by unfold viewK coreL; wk)) (by decide)
   have hc : P.bCnt = P.nSsz := by unfold FixGo at hg; omega
   exact RunG.ofQ (fun e m g => by
@@ -115,7 +115,7 @@ theorem fixDispatch (base : Addr) (a : Args) (P : Pub) (h0 : P.nSsz ≠ 0) (hg :
       (q1 (brF at_b8 (by imgS) (by decide) rfl rfl
         (by rw [show (0x7 : Addr) = ofN 7 from rfl, tkE L.1 (by decide)]; simp [h7])))).trans
       (q1 (brT at_bc (by imgS) (by decide) rfl rfl
-        (by unfold cntP; rw [tkE L.2.2.1 L.2.1]; simp [hc]) (T := 0xd6c) (by decide)))
+        (by unfold cntP; rw [tkE L.2.2.1 L.2.1]; simp [hc]) (T := 0x19fc) (by decide)))
     exact A.weaken (by unfold viewK coreL; wk)) (by decide)
 
 /-- A descriptor word is away from every store before the call. -/
@@ -139,7 +139,7 @@ theorem away_nd {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Go
 
 /-- A fixed-size root: from label 83 to its `jal`. -/
 theorem fixSetup (base : Addr) (a : Args) (P : Pub) (hp : P.nScr ≤ P.scr) :
-    RunG base a P 0xd6c (Wt base a P) (fun _ _ => viewK a P) 0xd7e (Wx base a P (fixW P)) (fun _ _ => viewJ a P) 9 := by
+    RunG base a P 0x19fc (Wt base a P) (fun _ _ => viewK a P) 0x1a0e (Wx base a P (fixW P)) (fun _ _ => viewJ a P) 9 := by
   exact RunG.ofQ (fun e m g => by
     have V := pubv g
     have V2 := pubv2 g
@@ -178,7 +178,7 @@ def viewE (a : Args) (P : Pub) (c : Nat) : Regs :=
   regsOf [(10, ofN c), (0, 0), (2, P.sp + -(ofN 160)), (20, ofN a.size)]
 
 theorem fixRefuse (base : Addr) (a : Args) (P : Pub) (h0 : P.nSsz ≠ 0) (hg : ¬FixGo P) :
-    RunG base a P 0xd4c (Wt base a P) (fun _ _ => viewK a P) 0xdc0 (Wt base a P)
+    RunG base a P 0x19dc (Wt base a P) (fun _ _ => viewK a P) 0x1a50 (Wt base a P)
       (fun _ _ => viewE a P (refCode P)) 11 := by
   have h9 : P.nKind ≠ 9 := fun h => hg (Or.inl h)
   have h7 : P.nKind ≠ 7 := fun h => hg (Or.inr (Or.inl h))
@@ -200,7 +200,7 @@ theorem fixRefuse (base : Addr) (a : Args) (P : Pub) (h0 : P.nSsz ≠ 0) (hg : �
         (q1 (brF at_c4 (by imgS) (by decide) rfl rfl
           (by rw [show (0x3 : Addr) = ofN 3 from rfl, tkN L.1 (by decide)]; simp [h3])))
       have B := (A.trans (q1 (liR at_c8 (by imgS) (by decide) rfl (by decide)))).trans
-        (q1 (jumpR at_ca (by imgS) (by decide) (T := 0xdc0) (by decide)))
+        (q1 (jumpR at_ca (by imgS) (by decide) (T := 0x1a50) (by decide)))
       exact B.weaken (by unfold viewE refCode; rw [if_pos h3]; unfold viewK coreL; wk)) (by decide)
   · exact RunG.ofQ (fun e m g => by
       have L := pub_lt g
@@ -216,7 +216,7 @@ theorem fixRefuse (base : Addr) (a : Args) (P : Pub) (h0 : P.nSsz ≠ 0) (hg : �
         (q1 (liR at_c0 (by imgS) (by decide) rfl (by decide)))).trans
         (q1 (liR at_c2 (by imgS) (by decide) rfl (by decide)))).trans
         (q1 (brT at_c4 (by imgS) (by decide) rfl rfl
-          (by rw [show (0x3 : Addr) = ofN 3 from rfl, tkN L.1 (by decide)]; simp [h3]) (T := 0xdc0) (by decide)))
+          (by rw [show (0x3 : Addr) = ofN 3 from rfl, tkN L.1 (by decide)]; simp [h3]) (T := 0x1a50) (by decide)))
       exact A.weaken (by unfold viewE refCode; rw [if_neg h3]; unfold viewK coreL; wk)) (by decide)
 
 end Ssz.RISCV64.ssz_deserialize_size

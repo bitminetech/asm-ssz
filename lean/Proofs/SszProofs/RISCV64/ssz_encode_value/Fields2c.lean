@@ -25,6 +25,11 @@ def viewP2t (C : Call) (v n k : Nat) : V := fun e _ =>
   regsOf (coreL C e ++ [(20, ofN v), (23, ofN (fa0 C)), (24, ofN n), (25, ofN (out C.m C.a)), (26, ofN k),
     (22, ofN (fa0 C + 32 * k))])
 
+/-- The view at the call of a variable field: the label 47 view, `t1 = v + mem_offset`, `t3 = node`. -/
+def viewP2c (C : Call) (v n k : Nat) : V := fun e _ =>
+  regsOf (coreL C e ++ [(20, ofN v), (23, ofN (fa0 C)), (24, ofN n), (25, ofN (out C.m C.a)), (26, ofN k),
+    (22, ofN (fa0 C + 32 * k)), (6, ofN (v + (fld C k).memOffset)), (28, ofN ((D C.m C.a).nodeAddr (fld C k).node))])
+
 theorem varPre_eq (C : Call) (v k : Nat) :
     varPre (FW C) v (fsOf C) k .empty = patchOffset (P2 C v k) (fld C k).sszOffset (P2 C v k).size := by
   unfold varPre; simp [fld]
@@ -37,10 +42,10 @@ include IH hBl hBb href hb
 
 /-- Label 47 to the loop head: the call of variable field `k`. -/
 theorem p2tail {k : Nat} (hk : k < (fsOf C).length) (hv : fieldVariable (fld C k) = true) {H : Nat → Prop} :
-    RunG C 0xe7c (viewP2t C v (fsOf C).length k)
+    RunO C (okOf C (fld C k).node (fieldSlot v (fld C k)) = true) 0xe7c (viewP2t C v (fsOf C).length k)
       (fun e m' => Inv C e m' (patchOffset (P2 C v k) (fld C k).sszOffset (P2 C v k).size) H)
       0xe2a (viewP1 C v (fsOf C).length (k + 1)) (fun e m' => Inv C e m' (P2 C v (k + 1)) H)
-      (18 + stepsFor (cbLen C (fld C k).node (fieldSlot v (fld C k)))
+      (30 + stepsFor (cbLen C (fld C k).node (fieldSlot v (fld C k)))
         (Ssz.Proofs.Reference.CallSite.Measure.levelsOf (D C.m C.a) (fld C k).node)) := by
   have sp := span_ge
   obtain ⟨hlen, hcount, h59⟩ := fields_facts IH hBl hBb href hb
@@ -59,7 +64,7 @@ theorem p2tail {k : Nat} (hk : k < (fsOf C).length) (hv : fieldVariable (fld C k
     have h1 := hv; rw [fld_eq hk] at h1
     have h3 := ((fields_reads href hb hk).2 h1).1
     rw [fld_eq hk]; exact Nat.lt_of_lt_of_le (Nat.lt_add_of_pos_right (by decide : 0 < 16)) h3
-  obtain ⟨hdv, hsv, -, -⟩ := entry_parts href
+  obtain ⟨hdv, hsv⟩ := entry_parts href
   obtain ⟨cnode, hcn, -⟩ := field_node hdv.2.2.2.2.2.2.2.2.1 hsv.1 hb hk
   have hnode : (fld C k).node < (D C.m C.a).nodesCount := by
     rw [fld_eq hk]; exact Ssz.Proofs.Reference.MerkleReaders.node_lt hcn
@@ -103,22 +108,36 @@ theorem p2tail {k : Nat} (hk : k < (fsOf C).length) (hv : fieldVariable (fld C k
         (vy := fun _ _ => ofN (u64At C.m (C.a.ctx + 0))) (val := fun _ _ => ofN ((D C.m C.a).nodeAddr (fld C k).node))
         (N' := 0xe94) (fun _ _ _ => by simp [upd])
         (fun _ _ _ => by simp (config := {decide := true}) [upd, Function.update_apply]) (fun _ _ _ => hNA))
-  have S3 := S2.trans (serG IH hBl hBb call232 (t := fieldSlot v (fld C k)) hpc
+  have S2' := RunG.mono S2 (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) (R0 := viewP2c C v (fsOf C).length k)
+    (fun e m' _ => by unfold viewP2c coreL; wk) (fun _ _ _ _ h => h)
+  have S3 := S2'.trans (serG IH hBl hBb call232 (t := fieldSlot v (fld C k)) hpc (R := viewP2c C v (fsOf C).length k)
+    (H := H)
     ⟨show v + (fld C k).memOffset < 2 ^ 64 by omega, show v < 2 ^ 64 by omega, show 0 < 2 ^ 64 by decide⟩
-    (fun _ _ _ => by simp (config := {decide := true}) [viewP2t, upd, Function.update_apply]; try rfl)
-    (fun _ _ _ => by simp (config := {decide := true}) [viewP2t, upd, Function.update_apply]; try rfl)
-    (fun _ _ _ => by simp (config := {decide := true}) [viewP2t, upd, Function.update_apply]; try rfl)
-    (fun _ _ _ => by simp (config := {decide := true}) [viewP2t, upd, Function.update_apply]; try rfl)
-    (fun _ _ _ => by simp (config := {decide := true}) [viewP2t, upd, Function.update_apply]; try rfl)
-    (fun _ _ _ => by simp (config := {decide := true}) [viewP2t, upd, Function.update_apply]; try rfl) (by decide))
-  have S4 := (S3.trans (G.addi at_25a (by omega) (by decide) (by decide) (v := fun _ _ => ofN k)
+    (fun _ _ _ => by simp (config := {decide := true}) [viewP2c, coreL, regsOf, List.lookup]; try rfl)
+    (fun _ _ _ => by simp (config := {decide := true}) [viewP2c, coreL, regsOf, List.lookup]; try rfl)
+    (fun _ _ _ => by simp (config := {decide := true}) [viewP2c, coreL, regsOf, List.lookup]; try rfl)
+    (fun _ _ _ => by simp (config := {decide := true}) [viewP2c, coreL, regsOf, List.lookup]; try rfl)
+    (fun _ _ _ => by simp (config := {decide := true}) [viewP2c, coreL, regsOf, List.lookup]; try rfl)
+    (fun _ _ _ => by simp (config := {decide := true}) [viewP2c, coreL, regsOf, List.lookup]; try rfl) (by decide))
+  have T1 : Tail C (afterV C (keepV (viewP2c C v (fsOf C).length k)) (fld C k).node (fieldSlot v (fld C k))) :=
+    (Tail.keepV (fun _ _ _ => ⟨rfl, rfl, rfl, rfl, rfl⟩ : Tail C (viewP2c C v (fsOf C).length k))).upd
+      (by decide) (by decide) (by decide) (by decide) (by decide) _
+  have S4 := brNe280 (C := C) at_258 (by omega) (by decide) (by decide) T1
+    (M := afterM C (patchOffset (P2 C v k) (fld C k).sszOffset (P2 C v k).size) H (fld C k).node (fieldSlot v (fld C k)))
+    afterM_any (v := statusOf C (fld C k).node (fieldSlot v (fld C k))) (fun _ _ _ => by simp [afterV, upd])
+    (by unfold statusOf; split <;> decide) (ok := okOf C (fld C k).node (fieldSlot v (fld C k)) = true)
+    (fun h => by unfold statusOf; rw [if_pos h]; rfl) (fun h => by unfold statusOf; rw [if_neg h]) (N' := 0xc50 + 0x25a) (by omega)
+  have Dg := (G.addi at_25a (by omega) (by decide) (by decide) (C := C)
+      (R := afterV C (keepV (viewP2c C v (fsOf C).length k)) (fld C k).node (fieldSlot v (fld C k)))
+      (M := fun e m' => Inv C e m' (P2 C v (k + 1)) H) (v := fun _ _ => ofN k)
       (val := fun _ _ => ofN (k + 1))
-      (fun _ _ _ => by rw [keepV_of (by decide)]; simp (config := {decide := true}) [viewP2t, upd, Function.update_apply]; try rfl)
-      (fun _ _ _ => by addrEq))).trans
+      (fun _ _ _ => by simp (config := {decide := true}) [afterV, keepV_of, viewP2c, upd, Function.update_apply, coreL, regsOf, List.lookup]; try rfl)
+      (fun _ _ _ => by addrEq)).trans
     (G.jump at_25c (by omega) (by decide) (T := 0xe2a) (by decide))
-  refine (RunG.mono S4 (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) ?_ ?_).le (by omega)
-  · intro e m' _; unfold viewP1 coreL; wk
-  · intro e m' g mem I; rw [hP]; exact I
+  refine (RunO.snoc (RunO.cons S3 S4) (fun hok => RunG.mono Dg (R := afterV C (keepV (viewP2c C v (fsOf C).length k)) (fld C k).node (fieldSlot v (fld C k))) (M := afterM C (patchOffset (P2 C v k) (fld C k).sszOffset (P2 C v k).size) H (fld C k).node (fieldSlot v (fld C k))) (fun _ _ _ _ _ h => h)
+    (fun e m' g mem I => by rw [hP]; exact I.1 hok)
+    (fun e m' _ => by unfold viewP1 coreL; wk) (fun _ _ _ _ h => h))).le ?_
+  omega
 
 end
 

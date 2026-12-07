@@ -51,7 +51,7 @@ theorem bytelist (he : entry m a) (A : Adm e m a) (bl : BaseLe) (j288 : J288 stB
     obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he; exact h
   have pe : pos m a ≤ endAddr m a := he.2.2.2.2.2.2.1
   have hc : a.cursor + 16 ≤ 2 ^ 64 := he.2.2.2.2.2.1
-  have nlt : stp.next < 2 ^ 64 := by rw [← cur.next]; exact u64_lt _ _
+  have nlt : stp.next < 2 ^ 64 := part_next_lt he hp
   have hw0 := bl_part hp hk
   have wvq := wv_eq m a
   -- 5664: length

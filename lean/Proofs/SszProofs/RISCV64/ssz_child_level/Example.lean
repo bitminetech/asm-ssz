@@ -178,15 +178,28 @@ theorem entryW : entry mW a0 := by
 
 theorem entry0 : entry m0 a0 := by rw [m0_eq]; exact entryW
 
+private theorem sharedRange (m : Bytes) (p : Crypto.Baseline.Address)
+    (hd : (descriptorAt m desc).size = 224)
+    (hs : ctxSha m ctx = B + 0x300)
+    (hz : ctxZero m ctx = zero)
+    (h : sharedReads m ctx desc p) : B ≤ p.toNat ∧ p.toNat < zero + 2080 := by
+  change Within desc (descriptorAt m desc).size p ∨ Within ctx 64 p ∨
+    Within (ctxSha m ctx) 88 p ∨ Within (ctxZero m ctx) (65 * 32) p at h
+  rw [hd, hs, hz] at h
+  change
+    (B ≤ p.toNat ∧ p.toNat < B + 224) ∨
+    (B + 0x200 ≤ p.toNat ∧ p.toNat < B + 0x200 + 64) ∨
+    (B + 0x300 ≤ p.toNat ∧ p.toNat < B + 0x300 + 88) ∨
+    (B + 0x10000 ≤ p.toNat ∧ p.toNat < B + 0x10000 + 65 * 32) at h
+  change B ≤ p.toNat ∧ p.toNat < B + 0x10000 + 2080
+  omega
+
 /-- The readable and writable bytes lie in `[B, zero + 2080)`. -/
 theorem data_range (p : Crypto.Baseline.Address) (hp : readable mW a0 p ∨ writable mW a0 p) :
     B ≤ p.toNat ∧ p.toNat < zero + 2080 := by
   rcases hp with r | w
   · rcases r with sh | sl | ix | sp
-    · simp only [sharedReads, descriptorBytes, a0] at sh
-      rw [size_eq, sha_eq, zero_eq] at sh
-      simp only [Within, desc, ctx, zero] at sh
-      unfold zero; omega
+    · exact sharedRange mW p size_eq sha_eq zero_eq sh
     · simp only [Within, a0, level, levelSize] at sl; unfold zero; omega
     · simp only [Within, a0, index] at ix; unfold zero; omega
     · have := span p sp; unfold zero; omega

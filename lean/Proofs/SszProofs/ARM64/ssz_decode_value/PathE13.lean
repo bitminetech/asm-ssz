@@ -32,7 +32,7 @@ structure NF (m : Bytes) (a : Args) (r b : Nat) (stp : DState) (count : Nat) : P
   hne : ¬((nd m a).kind ≠ Ssz.Layout.kindVector ∧ scope m a = 0)
   htab : varTable m (nd m a) (scope m a) (endAddr m a) (pos m a) = .ok count
   hchk : checkOffsets m (pos m a) (scope m a) count = .ok ()
-  scl : scope m a < 2 ^ 32
+  scl : scope m a < 2 ^ 64
   fit : pos m a + 4 * count ≤ endAddr m a
   fsc : 4 * count ≤ scope m a
 
@@ -65,23 +65,23 @@ theorem n_budget {r b : Nat} {stp : DState} {count : Nat} (F : NF m a r b stp co
     2 ^ 71 + 20 + k * (30 + 2 ^ (72 * rank m a)) + 40 ≤ stB m a := by
   have hX : 2 ^ 72 ≤ 2 ^ (72 * rank m a) := Nat.pow_le_pow_right (by decide) (by have := rank_pos m a; omega)
   have hst := stB_ge m a
-  have h1 : k * (30 + 2 ^ (72 * rank m a)) ≤ 2 ^ 32 * (30 + 2 ^ (72 * rank m a)) :=
+  have h1 : k * (30 + 2 ^ (72 * rank m a)) ≤ 2 ^ 64 * (30 + 2 ^ (72 * rank m a)) :=
     Nat.mul_le_mul_right _ (by have := F.fsc; have := F.scl; omega)
   generalize 2 ^ (72 * rank m a) = X at *
-  have e32 : (2 : Nat) ^ 32 = 4294967296 := by norm_num
+  have e64' : (2 : Nat) ^ 64 = 18446744073709551616 := by norm_num
   have e71 : (2 : Nat) ^ 71 = 2361183241434822606848 := by norm_num
   have e72 : (2 : Nat) ^ 72 = 4722366482869645213696 := by norm_num
-  rw [e32, Nat.mul_add 4294967296] at h1
+  rw [e64', Nat.mul_add 18446744073709551616] at h1
   rw [e72] at hst hX
   rw [e71]
   generalize k * (30 + X) = KX at *
   omega
 
-theorem n_stop_lt {count k : Nat} : nestedStop m (pos m a) (scope m a) count k < 2 ^ 32 ∨
+theorem n_stop_lt {count k : Nat} : nestedStop m (pos m a) (scope m a) count k < 2 ^ 64 ∨
     nestedStop m (pos m a) (scope m a) count k = scope m a := by
   unfold nestedStop
   split
-  · exact Or.inl (Ssz.Proofs.Reference.DecodeEntry2.u32_lt m _)
+  · exact Or.inl (Nat.lt_trans (Ssz.Proofs.Reference.DecodeEntry2.u32_lt m _) (by decide))
   · exact Or.inr rfl
 
 /-- 6980 to 6992: X14 = the end offset of entry `k`. -/
@@ -205,8 +205,6 @@ theorem n_iter (en' : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) 
   obtain ⟨E9, core9', hlen9⟩ : ∃ E, Core e m a u9 E ∧ E.length ≤ evs.length + 12 :=
     ⟨_, core9, by simp only [List.length_append, List.length_cons, List.length_nil]; omega⟩
   -- 7000 to 7040: DE_CHILD and the call
-  have hpos : stk.pos < 2 ^ 64 := by rw [← I.cur.pos]; exact u64_lt _ _
-  have hnext : stk.next < 2 ^ 64 := by rw [← I.cur.next]; exact u64_lt _ _
   have htop : Ssz.Proofs.Reference.CallSite.DecodeChild.TopCall m a (nd m a).element
       ⟨stk.next, stk.next, Ssz.Layout.formNested⟩
       (nestedStop m (pos m a) (scope m a) count k - u32At m (pos m a + 4 * k)) stk := by
@@ -215,15 +213,14 @@ theorem n_iter (en' : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) 
     rw [hpp] at h
     exact h
   obtain ⟨g10, evs10, core10, pc10, len10, kept10, fr10, res10⟩ :=
-    de_call (j := (nd m a).element) (t := ⟨stk.next, stk.next, Ssz.Layout.formNested⟩)
+    de_call_any (j := (nd m a).element) (t := ⟨stk.next, stk.next, Ssz.Layout.formNested⟩)
       (sc := nestedStop m (pos m a) (scope m a) count k - u32At m (pos m a + 4 * k)) (st' := stk)
       en' cs he A ih core9' dc7000 r9.pc (by decide) (by decide) i7036
       (by decide) (by decide) (by decide) (by decide)
       r9.val r9.val
       (by show (1#16 : BitVec 16).zeroExtend 64 = BitVec.ofNat 64 Ssz.Layout.formNested; decide) (by rw [r9.other _ (by decide)]; exact v15)
       (by rw [k9 _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact I.x26)
-      hnext hnext (show Ssz.Layout.formNested < 2 ^ 64 by decide) (by omega)
-      (g_cur I.cur m9) I.si hpos hnext htop
+      (g_cur I.cur m9) I.si htop
   have kk : ∀ j : BitVec 5, 19 ≤ j.toNat → j.toNat ≤ 29 → j ≠ 28#5 → g10.readReg64 (.gpr j) = u.readReg64 (.gpr j) :=
     fun j h1 h2 h3 => by
       rw [kept10 j h1 h2]

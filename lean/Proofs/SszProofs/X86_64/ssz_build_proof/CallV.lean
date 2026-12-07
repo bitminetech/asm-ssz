@@ -110,7 +110,10 @@ theorem level_mod (hb : Big m a) (p : Val) (hp : Within (a.scratch + scrLevel) l
   left; unfold Within at hp ⊢; unfold scrLevel levelSize at hp; omega
 
 theorem call_value (hb : Big m a) (w : Cpu) {P : Nat} (c : AtV e m a P w) :
-    ∃ tr f k, k ≤ 64 ∧ BPiece e m a w f tr (1 + k) ∧ AfterV e m a P f ∧ SameOff (ScrMod e m a) w.mem f.mem := by
+    ∃ tr f k, k ≤ 64 ∧ BPiece e m a w f tr (1 + k) ∧ AfterV e m a P f ∧ SameOff (ScrMod e m a) w.mem f.mem ∧
+      ∃ trace, tr = (w.rip, callV) :: trace ∧ trace.length = k ∧ Exec (cenvV e w) f (project (cenvV e w) f trace) ∧
+        ssz_value_level.machine.admissible (cenvV e w) (mcV w) (vlArgs m a (slotN e)) ∧
+        Ssz.Contract.ValueLevel.spec.entry (mcV w) (vlArgs m a (slotN e)) := by
   obtain ⟨s256, sfit, s8⟩ := h.scr_big hb
   have r := h.room
   have st := h.callV_step_eq w c
@@ -285,7 +288,7 @@ theorem call_value (hb : Big m a) (w : Cpu) {P : Nat} (c : AtV e m a P w) :
   unfold Fits at bF
   refine ⟨_, f, trace.length, stepsle, Pc, ⟨fl', ft, R.2.2.2, by rw [R.1, ra], ?_,
     gr .rbx (by simp [calleeSaved]) _ c.rbx, gr .rbp (by simp [calleeSaved]) _ c.rbp,
-    gr .r15 (by simp [calleeSaved]) _ c.r15, gr .r12 (by simp [calleeSaved]) _ c.r12, h.inv_frame hb inv mod, ?_, ?_, hhold⟩, mod⟩
+    gr .r15 (by simp [calleeSaved]) _ c.r15, gr .r12 (by simp [calleeSaved]) _ c.r12, h.inv_frame hb inv mod, ?_, ?_, hhold⟩, mod, trace, rfl, rfl, by rw [hr] at ex; exact ex, ⟨adm, rfl⟩, ent⟩
   · rw [R.2.1, h.cenvV_rsp w c]; unfold SP; rw [nv_add]
     exact congrArg nv (by show (e.cpu.regs.get .rsp).toNat - 192 + 8 = _; omega)
   · rw [show (0x38 : Val) = BitVec.ofNat 64 56 from rfl, h.frame_word mod 56 (by omega)]; exact c.pass

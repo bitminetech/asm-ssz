@@ -23,10 +23,10 @@ theorem call_facts {J : Nat} (hJ : CallSite J) : listed ev J [callI J] = true �
     BitVec.ofNat 64 (ev.offset + J) + BitVec.ofNat 64 5 + callD J = BitVec.ofNat 64 (ev.offset + 0) ∧
     J + 5 < 976 ∧ ∃ i, listed ev (J + 5) [i] = true ∧ Crypto.X86_64.isReturn i = false := by
   rcases hJ with rfl | rfl | rfl | rfl
-  · exact ⟨by decide +kernel, by rw [ev_offset]; decide, by decide, i510, by decide +kernel, rfl⟩
-  · exact ⟨by decide +kernel, by rw [ev_offset]; decide, by decide, i661, by decide +kernel, rfl⟩
-  · exact ⟨by decide +kernel, by rw [ev_offset]; decide, by decide, i788, by decide +kernel, rfl⟩
-  · exact ⟨by decide +kernel, by rw [ev_offset]; decide, by decide, i923, by decide +kernel, rfl⟩
+  · exact ⟨by decide +kernel, by rw [ev_offset]; decide, by decide, i501, by decide +kernel, rfl⟩
+  · exact ⟨by decide +kernel, by rw [ev_offset]; decide, by decide, i652, by decide +kernel, rfl⟩
+  · exact ⟨by decide +kernel, by rw [ev_offset]; decide, by decide, i779, by decide +kernel, rfl⟩
+  · exact ⟨by decide +kernel, by rw [ev_offset]; decide, by decide, i918, by decide +kernel, rfl⟩
 
 /-- The arguments of the child call. -/
 abbrev cargs (e : Env) (m : Bytes) (a : Args) (j : Nat) : Args :=

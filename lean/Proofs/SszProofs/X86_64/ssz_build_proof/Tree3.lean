@@ -73,7 +73,7 @@ theorem turn_core (hb : Big m a) {P lv w i : Nat} {s : SlotRef} {used0 : Nat} {a
     (c : At36 e m a P lv w i s used0 acc T step q u) (hs : step < T) (hdp : step < (refL m a i s).depth)
     (cv : Cr e m a P lv w i s (used0 + step) acc v) (mv : v.mem = u.mem) (rip : v.rip = pcAt e.link 501)
     (rax : v.regs.get .rax = nv step) :
-    ∃ tr g, BPiece e m a v g tr 11 ∧ Cr1 e m a P lv w i s (used0 + step) acc g ∧ g.rip = pcAt e.link 543 ∧
+    ∃ tr g, BPiece e m a v g tr 11 ∧ SameBytes (fun p => v.mem.read p) (fun p => g.mem.read p) lv 80 ∧ Cr1 e m a P lv w i s (used0 + step) acc g ∧ g.rip = pcAt e.link 543 ∧
       g.regs.get .rax = nv (qNext m a T step q) ∧
       g.mem.readSize .q (SP e + BitVec.ofNat 64 64) = nv (qNext m a T step q) ∧
       g.mem.readSize .q (SP e + BitVec.ofNat 64 72) = nv (step + 1) ∧
@@ -133,7 +133,12 @@ theorem turn_core (hb : Big m a) {P lv w i : Nat} {s : SlotRef} {used0 : Nat} {a
   have cM2 : Cr e m a P lv w i s (used0 + step) acc {v with mem := M2} := by
     rw [← hM2]; exact h.cr_store hb hbig cM1 64 (by omega) (by omega) _ cv.live cv.df (fun _ _ => rfl) rfl
   have usl : used0 + step < dOf m a := by omega
-  refine ⟨_, g, p1, Cr1.of cM2 l1 (by rw [df1]; exact cv.df)
+  have lvk : ∀ j < 80, g.mem.read (nv (lv + j)) = v.mem.read (nv (lv + j)) := fun j hj => by
+    obtain ⟨s256, sfit, _⟩ := h.scr_big hb
+    obtain ⟨lo', wq', we'⟩ := st_fit cv.st
+    have wj := h.scr_w (lv + j) (by omega) (by omega)
+    rw [memG, ← hM2, h.store_w 64 (by omega) _ _ _ wj, ← hM1, h.store_w 72 (by omega) _ _ _ wj]
+  refine ⟨_, g, p1, lvk, Cr1.of cM2 l1 (by rw [df1]; exact cv.df)
     (fun r hr n14 => rest r (by unfold CrReg at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp_all)
       (by unfold CrReg at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp_all)
       (by unfold CrReg at hr; rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp_all) n14)

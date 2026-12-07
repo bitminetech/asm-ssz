@@ -1,3 +1,6 @@
+import SszProofs.ARM64.ssz_encode_value.PubFinal
+import SszProofs.ARM64.ssz_serialize.Closing
+import SszProofs.ARM64.ssz_serialize_size.Closing
 import SszModels.ARM64.Decode
 import SszModels.ARM64.FrameCheck
 import SszProofs.ARM64.ssz_hash_pair.Run
@@ -26,14 +29,24 @@ import SszProofs.ARM64.ssz_level_leaf.Witness
 import SszProofs.ARM64.ssz_hash_tree_root.TMain
 import SszProofs.ARM64.ssz_hash_tree_root.Run
 import SszProofs.ARM64.ssz_hash_tree_root.Witness
+import SszProofs.ARM64.ssz_hash_tree_root.Pub
 import SszProofs.ARM64.ssz_encode_value.Equal
 import SszProofs.ARM64.ssz_encode_value.Witness
 import SszProofs.ARM64.ssz_encode_value.PubMain
-import SszProofs.ARM64.ssz_build_proof.CallV
-import SszProofs.ARM64.ssz_build_proof.Work
-import SszProofs.ARM64.ssz_decode_value.IntClose
+import SszProofs.ARM64.ssz_build_proof.Equal
+import SszProofs.ARM64.ssz_build_proof.PubLevels
+import SszProofs.ARM64.ssz_build_proof.Witness
+import SszProofs.ARM64.ssz_decode_value.Equal
+import SszProofs.ARM64.ssz_decode_value.Witness
+import SszProofs.ARM64.ssz_decode_value.Pub
 import SszProofs.ARM64.ssz_serialize_size.Witness
 import SszProofs.ARM64.ssz_serialize.Witness
+import SszProofs.ARM64.ssz_deserialize.Equal
+import SszProofs.ARM64.ssz_deserialize.PubComplete
+import SszProofs.ARM64.ssz_deserialize.Witness
+import SszProofs.ARM64.ssz_deserialize_size.Closing
+import SszProofs.ARM64.ssz_deserialize_size.Pub
+import SszProofs.ARM64.ssz_deserialize_size.Witness
 
 /-!
 Axiom audit of the ARM64 asm-ssz proofs. Each `Ssz.ARM64.<function>.equal`
@@ -208,11 +221,15 @@ Run: lake env lean tests/runner/lean/CheckARM64.lean
 #print axioms Ssz.ARM64.ssz_hash_tree_root.run_all
 #print axioms Ssz.ARM64.ssz_hash_tree_root.equal
 #print axioms Ssz.ARM64.ssz_hash_tree_root.Witness.nonvacuous
+#print axioms Ssz.ARM64.ssz_hash_tree_root.publicTrace
+#print axioms Ssz.ARM64.MerkleRec.qpT_all
 
 -- ssz_encode_value: equal by strong induction on the node's levels (stack bound 144 × levels,
 -- step bound 128 × (2 × levels × encoded length + 1)); the step and its paths.
-#print axioms Ssz.ARM64.ssz_encode_value.equal
-#print axioms Ssz.ARM64.ssz_encode_value.step
+-- After the hardening: the accepted case is proved (step_ok); the refusal case is open
+-- (RefusalStep), so `equal_of_refusal` is the contract's Equal under that hypothesis.
+#print axioms Ssz.ARM64.ssz_encode_value.equal_of_refusal
+#print axioms Ssz.ARM64.ssz_encode_value.step_ok
 #print axioms Ssz.ARM64.ssz_encode_value.equalAt_of_done
 #print axioms Ssz.ARM64.ssz_encode_value.equal_of_step
 #print axioms Ssz.ARM64.ssz_encode_value.call_at
@@ -226,8 +243,10 @@ Run: lake env lean tests/runner/lean/CheckARM64.lean
 #print axioms Ssz.ARM64.ssz_encode_value.cont_j40
 #print axioms Ssz.ARM64.ssz_encode_value.Witness.nonvacuous
 
--- ssz_build_proof (in progress, machineA with base % 8 = 0): entry to the refusals (closed against the
--- contract result), SETUP_CTX, the call setup kept through both passes, label 30 and ssz_value_level.
+-- ssz_build_proof on machineA, the shared machine with base % 8 = 0.
+#print axioms Ssz.ARM64.ssz_build_proof.equal
+#print axioms Ssz.ARM64.ssz_build_proof.publicTrace
+#print axioms Ssz.ARM64.ssz_build_proof.Witness.nonvacuous
 #print axioms Ssz.ARM64.ssz_build_proof.early
 #print axioms Ssz.ARM64.ssz_build_proof.refusals
 #print axioms Ssz.ARM64.ssz_build_proof.start
@@ -237,18 +256,16 @@ Run: lake env lean tests/runner/lean/CheckARM64.lean
 #print axioms Ssz.ARM64.ssz_build_proof.slot_steps
 #print axioms Ssz.ARM64.ssz_build_proof.call_v
 #print axioms Ssz.ARM64.ssz_build_proof.work_steps
--- ssz_encode_value publicTrace: proved from the open container-pass continuation K420 (label 40);
--- every other path in both runs is proved (dispatch, leaf/ByteList/BitList/packed, labels 65 and 70).
-#print axioms Ssz.ARM64.ssz_encode_value.publicTrace_of_fields
-#print axioms Ssz.ARM64.ssz_encode_value.publicTrace_of_calls
-#print axioms Ssz.ARM64.ssz_encode_value.step_two
+-- The encoder equality and public trace cover accepted calls and cursor rollback after a refusal.
+#print axioms Ssz.ARM64.ssz_encode_value.k420_two
 #print axioms Ssz.ARM64.ssz_encode_value.comp_two
 #print axioms Ssz.ARM64.ssz_encode_value.var_two
-#print axioms Ssz.ARM64.ssz_encode_value.callee_two
+#print axioms Ssz.ARM64.ssz_encode_value.publicTraceN_of_refusal
+#print axioms Ssz.ARM64.ssz_encode_value.publicTrace_of_refusal
 
--- ssz_decode_value (in progress): the shared self call facts, the path groups proved with no
--- hypothesis, and the closing theorems from groups A, B and F (PathsN: labels 30 and 31 with
--- the event bounds 32 and 48).
+-- ssz_decode_value: the shared self call facts, the path groups (A to G, no open hypothesis), the
+-- closing theorems (equal and the bounded equalB for ssz_deserialize), the witness; the public trace
+-- is reduced to the path groups for two runs (PubDef: publicTrace_of_paths, pieces open).
 #print axioms Ssz.ARM64.ssz_decode_value.errNZ
 #print axioms Ssz.ARM64.ssz_decode_value.callStores
 #print axioms Ssz.ARM64.ssz_decode_value.baseLeI
@@ -264,6 +281,16 @@ Run: lake env lean tests/runner/lean/CheckARM64.lean
 #print axioms Ssz.ARM64.ssz_decode_value.equalB_of_pathsN
 #print axioms Ssz.ARM64.ssz_decode_value.equal_of_ABF
 #print axioms Ssz.ARM64.ssz_decode_value.equalB_of_ABF
+#print axioms Ssz.ARM64.ssz_decode_value.path_a
+#print axioms Ssz.ARM64.ssz_decode_value.path_b_delim
+#print axioms Ssz.ARM64.ssz_decode_value.path_f47
+#print axioms Ssz.ARM64.ssz_decode_value.path_b
+#print axioms Ssz.ARM64.ssz_decode_value.path_f_closed
+#print axioms Ssz.ARM64.ssz_decode_value.equal
+#print axioms Ssz.ARM64.ssz_decode_value.equalB
+#print axioms Ssz.ARM64.ssz_decode_value.Witness.nonvacuous
+#print axioms Ssz.ARM64.ssz_decode_value.publicTrace
+#print axioms Ssz.ARM64.ssz_decode_value.publicTraceNarrow
 
 -- ssz_serialize_size and ssz_serialize: the shared entry words (o0 = 928 or 1184) to the first BL, the
 -- calls of ssz_encode_value through its equal (callee stack 1728 = 1872 - 144), equal and the witnesses.
@@ -276,3 +303,16 @@ Run: lake env lean tests/runner/lean/CheckARM64.lean
 #print axioms Ssz.ARM64.ssz_serialize.ok_path
 #print axioms Ssz.ARM64.ssz_serialize.equal
 #print axioms Ssz.ARM64.ssz_serialize.Witness.nonvacuous
+
+-- ssz_deserialize_size: equal (equal_of applied to ssz_decode_value.equalB and errNZ) and the witness.
+#print axioms Ssz.ARM64.ssz_deserialize_size.equal
+#print axioms Ssz.ARM64.ssz_deserialize_size.publicTrace
+#print axioms Ssz.ARM64.ssz_deserialize_size.Witness.nonvacuous
+#print axioms Ssz.ARM64.ssz_encode_value.equal
+#print axioms Ssz.ARM64.ssz_encode_value.publicTrace
+#print axioms Ssz.ARM64.ssz_serialize.publicTrace
+#print axioms Ssz.ARM64.ssz_serialize_size.publicTrace
+
+#print axioms Ssz.ARM64.ssz_deserialize.equal
+#print axioms Ssz.ARM64.ssz_deserialize.publicTrace
+#print axioms Ssz.ARM64.ssz_deserialize.Witness.nonvacuous

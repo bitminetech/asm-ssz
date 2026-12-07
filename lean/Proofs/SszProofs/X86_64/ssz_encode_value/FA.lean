@@ -134,7 +134,8 @@ theorem fs_len : (FS m a).length = (nd m a).length := by
 
 theorem fs_get (k : Nat) (hk : k < (FS m a).length) :
     (FS m a)[k] = fieldAt m ((D m a).fieldAddr ((nd m a).element + k)) := by
-  unfold FS fieldRecs; simp; rfl
+  simp only [FS, fieldRecs, List.getElem_map, List.getElem_range, fieldRec]
+  rw [show (D m a).mem = m from rfl]
 
 theorem fields_le {v : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v) :
     (nd m a).element + (FS m a).length ≤ (D m a).fieldsCount :=

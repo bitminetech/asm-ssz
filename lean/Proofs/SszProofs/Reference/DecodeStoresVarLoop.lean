@@ -118,7 +118,6 @@ theorem nested_stores (hW : WalkOk D m e pos0 F) (hS : SOk D m e pos0 F) (j : Na
           obtain ⟨g2, r2⟩ := hsr2 imgs' hrest
           rw [concat_cons]
           refine ⟨good_append _ _ g1 g2, realizes_congr (realizes_append r1 r2) (fun p => ?_)⟩
-          dsimp only
           rw [imgT_append _ _ g1.1, hn1]
 
 end Ssz.Proofs.Reference.DecodeStores

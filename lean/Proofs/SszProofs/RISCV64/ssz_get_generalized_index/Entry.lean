@@ -71,9 +71,9 @@ theorem link_of {e : Env} {m : Bytes} {a : Args} (adm : Adm e m a) (V : Bytes)
     show Within a.gindex 8 _
     unfold Within; bv_omega
   refine ⟨rfl, adm.placed, adm.pc, ?_, ?_, ?_, adm.raEven, rfl, adm.spAligned, big, ?_, ?_, ?_, ?_, ?_⟩
-  · have := arg_reg adm 0 (by decide); simpa [args] using this
-  · have := arg_reg adm 1 (by decide); simpa [args] using this
-  · have := arg_reg adm 2 (by decide); simpa [args] using this
+  · have := arg_reg adm 0 (by decide); simpa [args, pubOf] using this
+  · have := arg_reg adm 1 (by decide); simpa [args, pubOf] using this
+  · have := arg_reg adm 2 (by decide); simpa [args, pubOf] using this
   · intro j h0 h1
     exact adm.stackPerm _ (by unfold Machine.stack stackB; bv_omega)
   · intro q hq

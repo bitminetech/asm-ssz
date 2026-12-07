@@ -52,7 +52,7 @@ theorem pub_same {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} (ent₁ : entr
 /-- `serialized.size` is the same in the two memories. -/
 theorem out_same {m₁ m₂ : Bytes} {a : Args} (ent₁ : entry m₁ a) (agree : ∀ p, readable m₁ a p → m₁ p = m₂ p) :
     outSize m₂ a = outSize m₁ a := by
-  obtain ⟨-, -, -, zA, o8, oF, -⟩ := ent₁
+  obtain ⟨-, -, zA, o8, oF, -⟩ := ent₁
   exact u64_agree ⟨zA, by omega, fun i hi => Or.inr (Or.inr (Or.inr (by
     unfold Within; rw [toNat_of (by omega)]; omega)))⟩ agree
 
@@ -97,7 +97,7 @@ theorem keep_both {p : Crypto.Baseline.Address} (hr : readable m₁ a p)
 
 theorem topCall1 : Ssz.Proofs.Reference.CallSite.EncodeTop.TopCall m₁ (mcOf base e₁ a P) a.type a.value a.scratch
     (slN P) (slN P + 32) :=
-  topCall_of g₁.ent.1.1 g₁.ent.1.2 g₁.ent.2.2.1.1 (big_of g₁ (wordFacts g₁ hp) hp) (setup g₁ (wordFacts g₁ hp) hp)
+  topCall_of g₁.ent.1.1 g₁.ent.1.2 g₁.ent.2.1.1 (big_of g₁ (wordFacts g₁ hp) hp) (setup g₁ (wordFacts g₁ hp) hp)
 
 /-- The two first-call memories agree on the bytes that fix the callee's trace. -/
 theorem call_agree1 : ∀ p, ssz_encode_value.pubRead (mcOf base e₁ a P) (calleeA m₁ a P) p →
@@ -108,7 +108,7 @@ theorem call_agree1 : ∀ p, ssz_encode_value.pubRead (mcOf base e₁ a P) (call
   have sF := W₁.C.sF; have sb := W₁.C.big; unfold scr at sF sb
   have sl := slN_eq g₁ W₁
   have bigS := spBig W₁
-  obtain ⟨-, -, -, -, -, -, -, -, ⟨apD, apV⟩, -⟩ := g₁.ent
+  obtain ⟨-, -, -, -, -, -, -, ⟨apD, apV⟩, -⟩ := g₁.ent
   intro p hp'
   rcases pubRead_top T p hp' with h | h | h | h | h
   · refine keep_both g₁ g₂ hp agree (Or.inl h) ?_
@@ -166,12 +166,12 @@ theorem call_agree2 : ∀ p, ssz_encode_value.pubRead (mc2 c₁ a P len) (callee
     mc2 c₂ a P len p = mc2 c₁ a P len p := by
   have W₁ := wordFacts g₁ hp
   have W₂ := wordFacts g₂ hp
-  have T := topCall_of g₁.ent.1.1 g₁.ent.1.2 g₁.ent.2.2.1.1 (big_of g₁ W₁ hp) (setup2 g₁ W₁ hp K₁ h24 (len := len))
+  have T := topCall_of g₁.ent.1.1 g₁.ent.1.2 g₁.ent.2.1.1 (big_of g₁ W₁ hp) (setup2 g₁ W₁ hp K₁ h24 (len := len))
   have sF := W₁.C.sF; have sb := W₁.C.big; unfold scr at sF sb
   have sl := slN_eq g₁ W₁
   have bigS := spBig W₁
   have F := facts g₁.ent g₁.adm
-  obtain ⟨-, -, -, -, -, -, -, ⟨apOD, apOV⟩, ⟨apD, apV⟩, -⟩ := g₁.ent
+  obtain ⟨-, -, -, -, -, -, ⟨apOD, apOV⟩, ⟨apD, apV⟩, -⟩ := g₁.ent
   intro p hp'
   rcases pubRead_top T p hp' with h | h | h | h | h
   · refine keep2_both g₁ g₂ hp agree K₁ K₂ h24 h24' (Or.inl h) ?_ ?_

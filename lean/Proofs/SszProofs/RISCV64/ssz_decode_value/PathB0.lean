@@ -81,7 +81,7 @@ theorem Good.wordApp (hw : writes C.m C.a = true) {mem : Memory} {p n : Nat} {ws
   have away : ∀ x, x < 2 ^ 64 → (q + 8 ≤ x ∨ x < q) →
       (mem.write64 (ofN q) (ofN v)).read8 (ofN x) = mem.read8 (ofN x) := fun x hx h =>
     Ssz.RISCV64.Bytes.read8_write64_outside _ _ _ _ (far8 hr hx h)
-  refine ⟨F.wStore g hW _, ⟨?_, ?_, fun _ x b hx => ?_, fun _ x hx => ?_⟩⟩
+  refine ⟨F.wStore g hW _, ⟨?_, ?_, fun _ x b hx => ?_, fun _ x hx => ?_, ?_⟩⟩
   · have := curKeep (k := 0) (by decide)
     rw [BitVec.add_zero] at this
     rw [this]; exact cu.pos
@@ -117,6 +117,18 @@ theorem Good.wordApp (hw : writes C.m C.a = true) {mem : Memory} {p n : Nat} {ws
     have := cu.fit hw x hx
     change lastStore (ws ++ [(r, B)]) x = none at this
     rwa [old, if_neg (by omega)] at this
+  · intro hw' p hs hc hn
+    change lastStore (ws ++ [(r, B ++ u64Bytes v)]) p.toNat = none at hn
+    have ha : ¬(r ≤ p.toNat ∧ p.toNat < q + 8) := by
+      intro h
+      rw [new, if_pos h] at hn
+      cases hn
+    have pp : ofN p.toNat = p := by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
+    rw [← pp, away _ p.isLt (by omega), pp]
+    refine cu.keep hw' p hs hc ?_
+    change lastStore (ws ++ [(r, B)]) p.toNat = none
+    rw [old, if_neg (by omega)]
+    rwa [new, if_neg ha] at hn
 
 /-- A byte store at `q` adds the store `(q, [u])`. -/
 theorem Good.byteApp (hw : writes C.m C.a = true) {mem : Memory} {p n : Nat} {ws : List (Nat × ByteArray)}
@@ -129,7 +141,7 @@ theorem Good.byteApp (hw : writes C.m C.a = true) {mem : Memory} {p n : Nat} {ws
     by_cases h : x = q
     · subst h; rw [if_pos ⟨le_refl _, by show x < x + 1; omega⟩, if_pos rfl, Nat.sub_self]; rfl
     · rw [if_neg (by show ¬(q ≤ x ∧ x < q + 1); omega), if_neg h]
-  refine ⟨F.bStore g hW _, ⟨?_, ?_, fun _ x b hx => ?_, fun _ x hx => ?_⟩⟩
+  refine ⟨F.bStore g hW _, ⟨?_, ?_, fun _ x b hx => ?_, fun _ x hx => ?_, ?_⟩⟩
   · rw [curKeep8' g hC]; exact cu.pos
   · rw [curKeep8 g hC _ (k := 8) (by decide)]; exact cu.next
   · change lastStore (ws ++ [(q, ⟨#[u]⟩)]) x = some b at hx
@@ -149,6 +161,16 @@ theorem Good.byteApp (hw : writes C.m C.a = true) {mem : Memory} {p n : Nat} {ws
   · show lastStore (ws ++ [(q, ⟨#[u]⟩)]) x = none
     rw [new, if_neg (by omega)]
     exact cu.fit hw x hx
+  · intro hw' p hs hc hn
+    change lastStore (ws ++ [(q, ⟨#[u]⟩)]) p.toNat = none at hn
+    have ha : p.toNat ≠ q := by
+      intro h
+      rw [new, if_pos h] at hn
+      cases hn
+    have hne : p ≠ ofN q := fun h => ha (by rw [h, toNat_ofN_small hq])
+    rw [Crypto.ARM64.Imported.read8_write8, if_neg hne]
+    apply cu.keep hw' p hs hc
+    rwa [new, if_neg ha] at hn
 
 end
 

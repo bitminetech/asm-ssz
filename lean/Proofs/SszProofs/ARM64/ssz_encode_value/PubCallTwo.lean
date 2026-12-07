@@ -37,9 +37,9 @@ def cE (e : Env) (off : BitVec 64) (u : State) (j : Nat) (m : Bytes) (a : Args) 
 section
 variable {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args}
 
-theorem slA_eq (P : Run2 e₁ e₂ m₁ m₂ a) : slA e₂ = slA e₁ := by unfold slA; rw [P.hT]
+theorem slA_eq (P : EntryPair e₁ e₂ m₁ m₂ a) : slA e₂ = slA e₁ := by unfold slA; rw [P.hT]
 
-theorem cargs_eq (P : Run2 e₁ e₂ m₁ m₂ a) (j : Nat) : cA m₂ a e₂ j = cA m₁ a e₁ j := by
+theorem cargs_eq (P : EntryPair e₁ e₂ m₁ m₂ a) (j : Nat) : cA m₂ a e₂ j = cA m₁ a e₁ j := by
   unfold cA childArgs
   show (⟨a.ctx, (D m₂ a).nodeAddr j, (slA e₂).toNat, a.cursor, a.desc⟩ : Args) =
     ⟨a.ctx, (D m₁ a).nodeAddr j, (slA e₁).toNat, a.cursor, a.desc⟩
@@ -61,7 +61,7 @@ theorem slot_bytes {x : Nat} {q₁ q₂ : Bytes} (hx : x + 24 ≤ 2 ^ 64) (h : s
     rwa [show x + 16 + (i - 16) = x + i by omega] at this
 
 /-- The two call memories agree on the callee's `RdE`. -/
-theorem cagree (P : Run2 e₁ e₂ m₁ m₂ a) {u₁ u₂ : State} {j : Nat} {t : SlotRef} {pre : ByteArray} {n : Nat}
+theorem cagree (P : EntryPair e₁ e₂ m₁ m₂ a) {u₁ u₂ : State} {j : Nat} {t : SlotRef} {pre : ByteArray} {n : Nat}
     (c₁ : Ctx e₁.base e₁.sha (T0 e₁) F18 (WS e₁ m₁ a) u₁) (c₂ : Ctx e₂.base e₂.sha (T0 e₂) F18 (WS e₂ m₂ a) u₂)
     (hs₁ : slotAt (cm u₁) (slA e₁).toNat = t) (hs₂ : slotAt (cm u₂) (slA e₂).toNat = t)
     (cu₁ : HoldsU64 (cm u₁) a.cursor n) (cu₂ : HoldsU64 (cm u₂) a.cursor n)
@@ -70,27 +70,33 @@ theorem cagree (P : Run2 e₁ e₂ m₁ m₂ a) {u₁ u₂ : State} {j : Nat} {t
   have he₁ := P.he₁
   have v₁ : ∀ q, RdV m₁ a q → cm u₁ q = m₁ q := fun q hq => val8 P.he₁ P.A₁ c₁ hq
   have v₂ : ∀ q, RdV m₂ a q → cm u₂ q = m₂ q := fun q hq => val8 P.he₂ P.A₂ c₂ hq
-  have shEq : sharedReads m₂ a.ctx a.desc = sharedReads m₁ a.ctx a.desc :=
-    sharedReads_frame he₁.1.1 he₁.1.2 fun q hq => (P.ag q (Or.inl hq)).symm
+  have dbEq : Ssz.Layout.descriptorBytes m₂ a.desc = Ssz.Layout.descriptorBytes m₁ a.desc :=
+    Ssz.Proofs.Reference.Frame.descriptorBytes_frame he₁.1.1 fun q hq => (P.ag q (Or.inl (Or.inl hq))).symm
   have hA : SlotAgree m₁ m₂ a.desc (nodeIndex m₁ a) (slotRef m₁ a) :=
     ⟨he₁.1.1, slotValid he₁, fun q hq => (P.ag q (Or.inl (Or.inl hq))).symm,
       fun q hq => (P.ag q (Or.inr (Or.inr (Or.inr hq)))).symm⟩
   have spEq : slotSpan (D m₂ a) m₂ (nodeIndex m₂ a) (slotRef m₂ a) =
       slotSpan (D m₁ a) m₁ (nodeIndex m₁ a) (slotRef m₁ a) := by
     rw [P.idx, P.slot]; exact hA.slotSame.span
-  have viaSh : ∀ q, sharedReads m₁ a.ctx a.desc q → cm u₁ q = cm u₂ q := fun q hq => by
-    rw [v₁ q (Or.inl hq), P.ag q (Or.inl hq), v₂ q (Or.inl (by rw [shEq]; exact hq))]
+  have viaSh : ∀ q, (Ssz.Layout.descriptorBytes m₁ a.desc q ∨ Ssz.Layout.Within a.ctx 24 q) →
+      cm u₁ q = cm u₂ q := fun q hq => by
+    rcases hq with hq | hq
+    · rw [v₁ q (Or.inl (Or.inl hq)), P.ag q (Or.inl (Or.inl hq)), v₂ q (Or.inl (Or.inl (by rw [dbEq]; exact hq)))]
+    · have h64 : Ssz.Layout.Within a.ctx 64 q := by unfold Ssz.Layout.Within at hq ⊢; omega
+      rw [v₁ q (Or.inl (Or.inr (Or.inl h64))), P.ag q (Or.inl (Or.inr hq)),
+        v₂ q (Or.inl (Or.inr (Or.inl h64)))]
   have viaSp : ∀ q, slotSpan (D m₁ a) m₁ (nodeIndex m₁ a) (slotRef m₁ a) q → cm u₁ q = cm u₂ q := fun q hq => by
     rw [v₁ q (Or.inr (Or.inr hq)), P.ag q (Or.inr (Or.inr (Or.inr hq))),
       v₂ q (Or.inr (Or.inr (by rw [spEq]; exact hq)))]
   intro p hp
   rcases hp with hp | hp | hp | hp
-  · have hsh₁ : AgreeOn (sharedReads m₁ a.ctx a.desc) m₁ (cm u₁) := fun q hq => v₁ q (Or.inl hq)
-    have e1 : sharedReads (cm u₁) a.ctx a.desc = sharedReads m₁ a.ctx a.desc :=
-      sharedReads_frame he₁.1.1 he₁.1.2 hsh₁
-    have hp' : sharedReads (cm u₁) a.ctx a.desc p := hp
-    rw [e1] at hp'
-    exact viaSh p hp'
+  · rcases hp with hd | hc
+    · have e1 : Ssz.Layout.descriptorBytes (cm u₁) a.desc = Ssz.Layout.descriptorBytes m₁ a.desc :=
+        Ssz.Proofs.Reference.Frame.descriptorBytes_frame he₁.1.1 (fun q hq => v₁ q (Or.inl (Or.inl hq)))
+      have hd' : Ssz.Layout.descriptorBytes (cm u₁) a.desc p := hd
+      rw [e1] at hd'
+      exact viaSh p (Or.inl hd')
+    · exact viaSh p (Or.inr hc)
   · have hsl : (cA m₁ a e₁ j).slot = (slA e₁).toNat := rfl
     rw [hsl] at hp
     have hx : (slA e₁).toNat + 24 ≤ 2 ^ 64 := by
@@ -107,34 +113,7 @@ theorem cagree (P : Run2 e₁ e₂ m₁ m₂ a) {u₁ u₂ : State} {j : Nat} {t
   · have hcu : (cA m₁ a e₁ j).cursor = a.cursor := rfl
     rw [hcu] at hp
     obtain ⟨i, hi, rfl⟩ := MerkleRec.within_addr' hp
-    by_cases h8 : i < 8
-    · exact MerkleRec.byte_of_u64 (cu₁.2.trans cu₂.2.symm) h8
-    · have hf := cur_fits he₁
-      have hq : Ssz.Layout.Within a.cursor 16 (addr (a.cursor + i)) := hp
-      have notW : ∀ {e : Env} {m : Bytes}, entry m a → Adm e m a → ¬WS e m a (addr (a.cursor + i)) := by
-        intro e m he A hw
-        have rd : readable m a (addr (a.cursor + i)) := Or.inr (Or.inr (Or.inl hq))
-        have ns : ¬Contract.stack e (addr (a.cursor + i)) := fun hs => (A.stackApart _ hs).2.1 rd
-        rcases hw with hw | ⟨hs, _⟩
-        · rcases hw with hw | ⟨hwr, hw⟩
-          · unfold Ssz.Layout.Within at hw hq
-            have : (addr (a.cursor + i)).toNat = a.cursor + i := by
-              show (BitVec.ofNat 64 (a.cursor + i)).toNat = _
-              rw [toNat_ofNat_lt (by omega)]
-            omega
-          · have ap := (he.2.2.2.2.2.2.2.2.2.2.2.2.1 hwr).2.2.1
-            unfold Ssz.Layout.Apart at ap
-            unfold Ssz.Layout.Within at hw hq
-            omega
-        · exact ns hs
-      have ns₁ : ¬Contract.stack e₁ (addr (a.cursor + i)) := fun hs =>
-        (P.A₁.stackApart _ hs).2.1 (Or.inr (Or.inr (Or.inl hq)))
-      have ns₂ : ¬Contract.stack e₂ (addr (a.cursor + i)) := fun hs =>
-        (P.A₂.stackApart _ hs).2.1 (Or.inr (Or.inr (Or.inl hq)))
-      show u₁.mem.read8 _ = u₂.mem.read8 _
-      rw [c₁.same _ (notW he₁ P.A₁), c₂.same _ (notW P.he₂ P.A₂), read8_T0' he₁ P.A₁ ns₁,
-        read8_T0' P.he₂ P.A₂ ns₂]
-      exact P.ag _ (Or.inr (Or.inr (Or.inl hq)))
+    exact MerkleRec.byte_of_u64 (cu₁.2.trans cu₂.2.symm) hi
   · obtain ⟨hcv, hsub⟩ := Ssz.Proofs.Reference.CallSite.EncodeChild.child_slot he₁ hc
     have hA₁ : SlotAgree m₁ (cm u₁) a.desc (nodeIndex m₁ a) (slotRef m₁ a) :=
       ⟨he₁.1.1, slotValid he₁, fun q hq => v₁ q (Or.inl (Or.inl hq)), fun q hq => v₁ q (Or.inr (Or.inr hq))⟩
@@ -150,7 +129,7 @@ theorem cagree (P : Run2 e₁ e₂ m₁ m₂ a) {u₁ u₂ : State} {j : Nat} {t
     exact viaSp p (hsub p hp')
 
 /-- The callee's events in both runs are equal. -/
-theorem callee_two (P : Run2 e₁ e₂ m₁ m₂ a) (ihp : IHP m₁ a) {u₁ u₂ f₁ f₂ : State} {evs₁ evs₂ : List Event}
+theorem callee_two (P : EntryPair e₁ e₂ m₁ m₂ a) (ihp : IHP m₁ a) {u₁ u₂ f₁ f₂ : State} {evs₁ evs₂ : List Event}
     {off : BitVec 64} {j : Nat} {t : SlotRef} {pre : ByteArray} {n : Nat}
     (c₁ : Ctx e₁.base e₁.sha (T0 e₁) F18 (WS e₁ m₁ a) u₁) (c₂ : Ctx e₂.base e₂.sha (T0 e₂) F18 (WS e₂ m₂ a) u₂)
     (hs₁ : slotAt (cm u₁) (slA e₁).toNat = t) (hs₂ : slotAt (cm u₂) (slA e₂).toNat = t)
@@ -165,7 +144,7 @@ theorem callee_two (P : Run2 e₁ e₂ m₁ m₂ a) (ihp : IHP m₁ a) {u₁ u�
   rw [ca] at en₂ ad₂
   have sp : (cE e₁ off u₁ j m₁ a).state.sp = (cE e₂ off u₂ j m₂ a).state.sp := by
     unfold cE; rw [MerkleRec.callee_sp, MerkleRec.callee_sp, c₁.sp, c₂.sp, P.hT]
-  exact ihp _ _ en₁ lt₁ _ _ (cm u₂) f₁ f₂ evs₁ evs₂ en₂ ad₁ ad₂ P.hb.symm P.hs.symm sp
+  exact ihp.1 _ _ en₁ lt₁ _ _ (cm u₂) f₁ f₂ evs₁ evs₂ en₂ ad₁ ad₂ P.hb.symm P.hs.symm sp
     (cagree P c₁ c₂ hs₁ hs₂ cu₁ cu₂ hc) w₁ w₂
 
 end

@@ -239,10 +239,14 @@ def archive_members(data):
 
 # ---------------------------------------------------------------- Linked runners
 
-def linked_sections(data):
+def linked_sections(data, isa="arm64"):
     """Return [(address, bytes)] of the executable file-backed sections of a runner."""
+    elf_machine, macho_cpu, pe_machine = {
+        "arm64": (183, 0x0100000c, 0xaa64),
+        "x86_64": (62, 0x01000007, 0x8664),
+    }[isa]
     if data.startswith(b"\x7fELF"):
-        require(unpack("<HH", data, 16) == (2, 183), "expected AArch64 ELF executable")
+        require(unpack("<HH", data, 16) == (2, elf_machine), "expected static " + isa + " ELF executable")
         _, table = unpack("<QQ", data, 24)
         stride, count = unpack("<HH", data, 54)
         out = []
@@ -253,8 +257,8 @@ def linked_sections(data):
                 out.append((address, chunk(data, offset, file_size)))
         return out
     if data.startswith(b"\xcf\xfa\xed\xfe"):
-        _, _, _, kind, count, command_bytes, _, _ = unpack("<8I", data, 0)
-        require(kind == 2, "expected Mach-O executable")
+        _, cpu, _, kind, count, command_bytes, _, _ = unpack("<8I", data, 0)
+        require(kind == 2 and cpu == macho_cpu, "expected " + isa + " Mach-O executable")
         cursor, out = 32, []
         for _ in range(count):
             command, size = unpack("<II", data, cursor)
@@ -267,7 +271,7 @@ def linked_sections(data):
     header, = unpack("<I", data, 0x3c)
     require(data[:2] == b"MZ" and chunk(data, header, 4) == b"PE\0\0", "expected PE executable")
     machine, count, _, _, _, opt_size, _ = unpack("<HHIIIHH", data, header + 4)
-    require(machine == 0xaa64, "expected ARM64 PE")
+    require(machine == pe_machine, "expected " + isa + " PE")
     opt = header + 24
     base, = unpack("<Q", data, opt + 24)
     out = []
@@ -282,12 +286,18 @@ def find_unique(sections, pattern, mask_words, label):
     """Find the one address where pattern occurs, ignoring the masked words."""
     hits = []
     probe = pattern[:mask_words[0]] if mask_words else pattern
+    spans = []
+    start = 0
+    for offset in mask_words:
+        require(start <= offset <= len(pattern) - 4, label + ": invalid relocation field")
+        spans.append((start, offset))
+        start = offset + 4
+    spans.append((start, len(pattern)))
     for address, blob in sections:
         start = blob.find(probe)
         while start >= 0:
             candidate = blob[start:start + len(pattern)]
-            if len(candidate) == len(pattern) and all(
-                    candidate[i:i + 4] == pattern[i:i + 4] for i in range(0, len(pattern), 4) if i not in mask_words):
+            if len(candidate) == len(pattern) and all(candidate[i:j] == pattern[i:j] for i, j in spans):
                 hits.append((address + start, candidate))
             start = blob.find(probe, start + 1)
     require(len(hits) == 1, label + ": expected exactly one copy in the runner")

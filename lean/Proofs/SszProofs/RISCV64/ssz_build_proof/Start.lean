@@ -137,7 +137,7 @@ theorem words0 (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 144 ≤ scr m a) (hF :
     CtxW e m a (fun p => (writes e.cpu.mem (W0 e m a)).read8 p) := by
   have hin : ∀ j, 8 ≤ j → j + 8 ≤ 144 → ∀ i < 8, InScr a (ofN (a.scratch + j) + ofN i) :=
     fun j h1 h2 i hi => inScr_of hF h1 h2 rfl hi
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [m0_scr adm hb hs 0 (by simp only [scrW, List.length_cons, List.length_nil]; omega) (a.scratch + 96)
       (by simp only [scrW, List.getElem_cons_zero, List.getElem_cons_succ]; addrEqH) (hin 96 (by omega) (by omega))
       (by scrApB)]
@@ -148,6 +148,10 @@ theorem words0 (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 144 ≤ scr m a) (hF :
     rfl
   · rw [m0_scr adm hb hs 2 (by simp only [scrW, List.length_cons, List.length_nil]; omega) (a.scratch + 112)
       (by simp only [scrW, List.getElem_cons_zero, List.getElem_cons_succ]; addrEqH) (hin 112 (by omega) (by omega))
+      (by scrApB)]
+    rfl
+  · rw [m0_scr adm hb hs 3 (by simp only [scrW, List.length_cons, List.length_nil]; omega) (a.scratch + 120)
+      (by simp only [scrW, List.getElem_cons_zero, List.getElem_cons_succ]; addrEqH) (hin 120 (by omega) (by omega))
       (by scrApB)]
     rfl
   · rw [m0_scr adm hb hs 4 (by simp only [scrW, List.length_cons, List.length_nil]; omega) (a.scratch + 128)

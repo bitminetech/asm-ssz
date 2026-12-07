@@ -222,6 +222,8 @@ theorem j44_of (hPP : PassPos) (h40 : Is40 C) {b : Nat} (hR : Rest47 C b) : J44 
         unfold fw Ssz.Proofs.Reference.EncodeComposes.headOf; rw [if_pos (by simpa using hv1)]
       have hs := sum_split (fRecs C) hi0 (fw (D C.m C.a))
       rw [hfw] at hs
+      have hoff2 : (fR C i0 hi0).sszOffset = (((fRecs C).take i0).map (fw (D C.m C.a))).sum := hoff
+      have hle2 := hpe
       omega
     exact (OutcomeP.pre (RunP.ofC P) (g.j46 h40 hR hpass hSI hle hp64 hi0 hv0 (fun i _ h2 => hb0 i h2) hfv'
       hq)).le (by omega)

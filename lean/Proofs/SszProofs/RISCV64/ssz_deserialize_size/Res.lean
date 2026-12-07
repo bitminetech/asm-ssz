@@ -4,6 +4,8 @@ import SszProofs.Reference.DecodeStoresMain
 /-! The reference side of each path: `deserializeSizeWalk` (the walk form of the contract's
 `result`, `DecodeStores.deserializeSize_link'`) on the path's facts. -/
 
+set_option maxHeartbeats 1600000
+
 namespace Ssz.RISCV64.ssz_deserialize_size
 
 open Ssz.Contract.DeserializeSize
@@ -30,7 +32,10 @@ theorem res_iff {m : Bytes} {a : Args} (ent : entry m a) (status : Nat) (m' : By
     spec.result m a status m' ↔ match dsw m a with
       | .ok n => status = Status.OK ∧ HoldsU64 m' a.size n
       | .error c => status = c :=
-  Ssz.Proofs.Reference.DecodeStores.deserializeSize_link' m a ent status m'
+  by
+    have h := Ssz.Proofs.Reference.DecodeStores.deserializeSize_link' m a ent status m'
+    simp only [dsw, startOf, countOf] at *
+    exact h
 
 section
 variable {m : Bytes} {a : Args}

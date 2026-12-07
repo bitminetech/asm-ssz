@@ -11,7 +11,6 @@ open Crypto.ARM64.Imported (DataAccess)
 def SBF (len L : Nat) : Nat := 128 * (2 * L * len + 1)
 def stepB (m : Bytes) (a : Args) : Nat := SBF (encodedLength m a) (lv m a)
 
-abbrev cw (m : Bytes) (a : Args) : EncChild := encWalk (D m a) m (fuelW m a)
 
 theorem df_dec (sz : Size) (a : Val) (f : Flags) : (Flags.dec sz a f).df = f.df := by
   simp only [Flags.dec, Flags.fromResult]

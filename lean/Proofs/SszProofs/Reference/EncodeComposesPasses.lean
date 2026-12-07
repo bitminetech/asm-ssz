@@ -245,7 +245,7 @@ theorem serializeEach_verdict (e : Desc) : ∀ (vs : List Value) (parts : List B
     have h0 := hk 0 (by simp) (by simp) (by simp)
     simp only [List.getElem_cons_zero] at h0
     have hrec := serializeEach_verdict e vs parts oks (by simpa using hl) (by simpa using hol)
-      (fun k h₁ h₂ h₃ => by simpa using hk (k + 1) (by simp; omega) (by simp; omega) (by simp; omega))
+      (fun k h₁ h₂ h₃ => hk (k + 1) (by simp; omega) (by simp; omega) (by simp; omega))
     rw [V010Encode.serializeEach, h0, hrec]
     cases ok
     · simp [verdict]
@@ -269,7 +269,7 @@ theorem serializeFields_verdict : ∀ (ds : List Desc) (vs : List Value) (parts 
     simp only [List.getElem_cons_zero] at h0
     have hrec := serializeFields_verdict ds vs parts oks (by simpa using hdl) (by simpa using hl)
       (by simpa using hol) (fun k h₀ h₁ h₂ h₃ => by
-        simpa using hk (k + 1) (by simp; omega) (by simp; omega) (by simp; omega) (by simp; omega))
+        exact hk (k + 1) (by simp; omega) (by simp; omega) (by simp; omega) (by simp; omega))
     rw [V010Encode.serializeFields, h0, hrec]
     cases ok
     · simp [verdict]

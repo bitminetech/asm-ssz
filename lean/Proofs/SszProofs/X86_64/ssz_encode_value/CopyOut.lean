@@ -169,10 +169,12 @@ theorem copy_out {c : Nat} (hc : CopySite c) (u : Cpu) (hb : Base e m a u) (pc :
         by rw [G _ (by decide) (by decide) (by decide) (by decide)]; exact hb.rbx,
         by rw [G _ (by decide) (by decide) (by decide) (by decide)]; exact hb.r12,
         by rw [G _ (by decide) (by decide) (by decide) (by decide)]; exact hb.r13,
-        by rw [mt]; exact h.memOK_copy ok1 S T n hS hT' ap wr, ?_⟩,
+        by rw [mt]; exact h.memOK_copy ok1 S T n hS hT' ap wr, ?_, ?_⟩,
       by rw [pt], ⟨?_, fun _ => ?_⟩, G, fun d hd => ?_⟩
     · have r0 := h.rR
       rw [mt, h.u64_copy _ S T n _ hS hT' ap (by omega) (h.range_frame T n hT' wr _ (by omega) (by omega)), kind1]
+    · have r0 := h.rR
+      rw [mt, h.u64_copy _ S T n _ hS hT' ap (by omega) (h.range_frame T n hT' wr _ (by omega) (by omega)), saved1]
     · have hTd : T = out m a + o.size := hT
       rw [mt, h.u64_copy _ S T n _ hS hT' ap (by omega) (by omega), cur1, size1]; omega
     · intro i

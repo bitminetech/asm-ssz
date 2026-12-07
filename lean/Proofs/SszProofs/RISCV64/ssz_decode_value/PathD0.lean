@@ -24,7 +24,8 @@ set_option maxRecDepth 100000
 theorem Cur.congr {C : Call} {st st2 : DState} {mem : Memory} (cu : Cur C st mem) (hp : st2.pos = st.pos)
     (hn : st2.next = st.next) (hl : ∀ x, lastStore st2.writes x = lastStore st.writes x) : Cur C st2 mem :=
   ⟨by rw [hp]; exact cu.pos, by rw [hn]; exact cu.next,
-    fun hw p x h => cu.holds hw p x (by rw [← hl]; exact h), fun hw x hx => by rw [hl]; exact cu.fit hw x hx⟩
+    fun hw p x h => cu.holds hw p x (by rw [← hl]; exact h), fun hw x hx => by rw [hl]; exact cu.fit hw x hx,
+    fun hw p hs hc hn => cu.keep hw p hs hc (by rw [← hl]; exact hn)⟩
 
 /-- The stores of a walk state lie in writable bytes (write mode). -/
 def StoresW (C : Call) (st : DState) : Prop :=
@@ -77,7 +78,7 @@ theorem Good.slotStore {mem : Memory} {st : DState} {k : Nat} (hk : k + 8 ≤ 32
       rw [BitVec.add_assoc, ← BitVec.ofNat_add, toNat_add_small _ (by omega)] at this; omega
   have cur64 : ∀ j, j + 8 ≤ 16 → (mem.write64 (sp1 C + ofN k) v).read64 (cur C + ofN j) = mem.read64 (cur C + ofN j) :=
     fun j hj => read64_away (X := SlotX C) mem hX fun i hi hx => g.curNS hj i hi hx.1
-  refine ⟨⟨fun p hp => ?_, fun j hj => ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, fun hw p x h => ?_, cu.fit⟩
+  refine ⟨⟨fun p hp => ?_, fun j hj => ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, fun hw p x h => ?_, cu.fit, ?_⟩
   · by_cases hx : Machine.stack C.B C.e p ∧ p.toNat < (sp1 C).toNat + 32
     · exact Or.inl hx.1
     · rw [read8_away (X := SlotX C) mem hX hx] at hp; exact F.chg p hp
@@ -96,6 +97,10 @@ theorem Good.slotStore {mem : Memory} {st : DState} {k : Nat} (hk : k + 8 ≤ 32
     simp only [byteAt]
     rw [read8_away (X := SlotX C) mem hX hn]
 
+  · intro hw p hs hc hn
+    rw [read8_away (X := SlotX C) mem hX (fun h => hs h.1)]
+    exact cu.keep hw p hs hc hn
+
 /-- An 8-byte store of the walk at `q` (writable, apart from the cursor, below 2^64). -/
 theorem Good.store8 {mem : Memory} {st : DState} {q v : Nat} (hw : writes C.m C.a = true)
     (hq : q + 8 ≤ 2 ^ 64) (hv : v < 2 ^ 64) (hX : ∀ i < 8, writable C.m C.a (ofN q + ofN i))
@@ -104,7 +109,7 @@ theorem Good.store8 {mem : Memory} {st : DState} {q v : Nat} (hw : writes C.m C.
   have curKeep : ∀ {k : Nat}, k + 8 ≤ 16 → (mem.write64 (ofN q) (ofN v)).read64 (cur C + ofN k) =
       mem.read64 (cur C + ofN k) := fun hk =>
     read64_away (X := fun r => ¬Within C.a.cursor 16 r) mem hC fun i hi hn' => hn' (g.curByte hk hi)
-  refine ⟨F.wStore g hX _, ?_, ?_, fun _ => ?_, fun _ x hx => ?_⟩
+  refine ⟨F.wStore g hX _, ?_, ?_, fun _ => ?_, fun _ x hx => ?_, ?_⟩
   · have := curKeep (k := 0) (by decide)
     rw [BitVec.add_zero] at this
     rw [this]; exact cu.pos
@@ -139,6 +144,19 @@ theorem Good.store8 {mem : Memory} {st : DState} {q v : Nat} (hw : writes C.m C.
     rw [Ssz.Proofs.Reference.DecodeStores.lastStore_append, Ssz.Proofs.Reference.DecodeStores.lastStore_single,
       Ssz.Proofs.Reference.DecodeComposes.u64Bytes_size, if_neg (by omega), cu.fit hw x hx]
     rfl
+  · intro hwrite b hstack hcursor hlast
+    simp only [DState.store] at hlast
+    rw [Ssz.Proofs.Reference.DecodeStores.lastStore_append, Ssz.Proofs.Reference.DecodeStores.lastStore_single,
+      Ssz.Proofs.Reference.DecodeComposes.u64Bytes_size] at hlast
+    have hout : ¬(q ≤ b.toNat ∧ b.toNat < q + 8) := by
+      intro h
+      simp [h] at hlast
+    simp only [ite_eq_right hout, Option.none_or] at hlast
+    rw [Ssz.RISCV64.Bytes.read8_write64_outside]
+    · exact cu.keep hwrite b hstack hcursor hlast
+    · rw [BitVec.toNat_sub, toNat_ofN_small (by omega : q < 2 ^ 64)]
+      have := b.isLt
+      omega
 
 /-- The `PartRef` store: 16 bytes at `p` as two 8-byte stores. -/
 theorem Good.partStore {mem : Memory} {st : DState} {p v c : Nat} (hw : writes C.m C.a = true)

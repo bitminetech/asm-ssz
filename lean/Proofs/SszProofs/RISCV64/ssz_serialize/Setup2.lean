@@ -106,7 +106,7 @@ include g W hp K1 h24
 
 /-- Descriptor bytes hold their entry value at the second call. -/
 theorem mc2_desc (p : Crypto.Baseline.Address) (hd : descriptorBytes m a.type p) : mc2 c0 a P len p = m p := by
-  obtain ⟨-, -, -, -, -, -, -, ⟨apO, -⟩, ⟨apS, -⟩, -⟩ := g.ent
+  obtain ⟨-, -, -, -, -, -, ⟨apO, -⟩, ⟨apS, -⟩, -⟩ := g.ent
   have sF := W.C.sF; have sb := W.C.big; unfold scr at sF sb
   rw [mc2_keep g W K1 h24 p (notStack g.adm (Or.inl hd)) ?_ ?_]
   · exact (setup g W hp).desc p hd
@@ -115,7 +115,7 @@ theorem mc2_desc (p : Crypto.Baseline.Address) (hd : descriptorBytes m a.type p)
 
 /-- Value bytes hold their entry value at the second call. -/
 theorem mc2_val (p : Crypto.Baseline.Address) (hd : valueBytes m a.type a.value p) : mc2 c0 a P len p = m p := by
-  obtain ⟨-, -, -, -, -, -, -, ⟨-, apO⟩, ⟨-, apS⟩, -⟩ := g.ent
+  obtain ⟨-, -, -, -, -, -, ⟨-, apO⟩, ⟨-, apS⟩, -⟩ := g.ent
   have sF := W.C.sF; have sb := W.C.big; unfold scr at sF sb
   rw [mc2_keep g W K1 h24 p (notStack g.adm (Or.inr (Or.inl hd))) (apO p hd) ?_]
   · exact (setup g W hp).val p hd
@@ -133,7 +133,7 @@ theorem mc2_img (p : Crypto.Baseline.Address) (hi : Machine.image e p) : mc2 c0 
 /-- A scratch word other than `ctx.write` keeps its first call value. -/
 theorem mc2_scr {j : Nat} (hj : j + 8 ≤ 144) (hj2 : j + 8 ≤ 112 ∨ 120 ≤ j) :
     u64At (mc2 c0 a P len) (a.scratch + j) = u64At (mcOf base e a P) (a.scratch + j) := by
-  obtain ⟨-, -, -, -, -, -, apO, -⟩ := g.ent
+  obtain ⟨-, -, -, -, -, apO, -⟩ := g.ent
   have sF := W.C.sF; have sb := W.C.big; unfold scr at sF sb
   refine u64_keep (by omega) fun p hp => mc2_keep g W K1 h24 p ?_ ?_ ?_
   · intro hs

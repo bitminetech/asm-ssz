@@ -32,7 +32,7 @@ def viewP1a (C : Call) (v n k : Nat) : V :=
     6 fun _ _ => ofN ((fld C k).flags % 2)
 
 /-- The `SER_CHILD` of pass 1. -/
-theorem call1b6 : CallAt 0xe0c 6 20 28 (ofN formPlace) 0xfffffffffffffe3a where
+theorem call1b6 : CallAt 0xe0c 6 20 28 (ofN formPlace) 0xfffffffffffffe34 where
   l0 := at_1bc
   l1 := at_1be
   l2 := at_1c0

@@ -37,7 +37,8 @@ theorem f2_cmp {v k : Nat} {u : Cpu} (L : LoopF2 e m a u v k) (hk : k < (FS m a)
     rw [fa.2.2.2.1, Regs.get_set_ne _ _ _ _ (Ne.symm hg)]
   have hba : Base e m a ua := ⟨fa.2.2.2.2.2, fa.2.2.2.2.1, by rw [ne _ (by decide)]; exact hb.rsp,
     by rw [ne _ (by decide)]; exact hb.rbx, by rw [ne _ (by decide)]; exact hb.r12,
-    by rw [ne _ (by decide)]; exact hb.r13, by rw [fa.2.2.1]; exact hb.mem, by rw [fa.2.2.1]; exact hb.kind, by rw [fa.2.2.1]; exact hb.saved⟩
+    by rw [ne _ (by decide)]; exact hb.r13, by rw [fa.2.2.1]; exact hb.mem, by rw [fa.2.2.1]; exact hb.kind,
+      by rw [fa.2.2.1]; exact hb.saved⟩
   have pj := h.jcc_base hba 536 .ae 0x191 6 l_536 943 (by decide) (by rw [ev_offset]; decide) fa.1
   have cl : (FS m a).length < 2 ^ 64 := by rw [← L.cnt]; exact u64_lt _ _
   have hz : decide ((nv (FS m a).length).toNat ≤ (nv k).toNat) = false := by
@@ -52,7 +53,7 @@ set_option maxHeartbeats 8000000 in
 theorem f2_test {v k : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v) {u : Cpu}
     (L : LoopF2 e m a u v k) (hk : k < (FS m a).length) :
     ∃ tr t, Piece e m a u t tr 7 ∧ Base e m a t ∧
-      t.rip = pcAt e.link (if fieldVariable (FS m a)[k] then 586 else 661) ∧ t.mem = u.mem ∧
+      t.rip = pcAt e.link (if fieldVariable (FS m a)[k] then 561 else 661) ∧ t.mem = u.mem ∧
       t.regs.get .rcx = nv ((D m a).fieldAddr ((nd m a).element + k)) ∧
       (∀ g, g ≠ .rax → g ≠ .rcx → t.regs.get g = u.regs.get g) := by
   have r0 := h.rR
@@ -81,7 +82,8 @@ theorem f2_test {v k : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotRef m 
     by rw [fb.2.2.2.2.2 _ (by decide) (by decide)]; exact hb1.rbx,
     by rw [fb.2.2.2.2.2 _ (by decide) (by decide)]; exact hb1.r12,
     by rw [fb.2.2.2.2.2 _ (by decide) (by decide)]; exact hb1.r13, by rw [fb.2.1]; exact hb1.mem,
-    by rw [fb.2.1]; exact hb1.kind, by rw [fb.2.1]; exact hb1.saved⟩
+    by rw [fb.2.1]; exact hb1.kind,
+      by rw [fb.2.1]; exact hb1.saved⟩
   have FL := h.fieldJ_load hbb.mem hj 24 (by decide)
   have pC : PathOk e m a pG3 ub := by
     simp only [pG3]
@@ -97,7 +99,8 @@ theorem f2_test {v k : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotRef m 
     rfl
   have hbc : Base e m a uc := ⟨fc.2.2.2.1, fc.2.2.2.2.1, by rw [fc.2.2.1]; exact hbb.rsp,
     by rw [fc.2.2.1]; exact hbb.rbx, by rw [fc.2.2.1]; exact hbb.r12, by rw [fc.2.2.1]; exact hbb.r13,
-    by rw [fc.2.1]; exact hbb.mem, by rw [fc.2.1]; exact hbb.kind, by rw [fc.2.1]; exact hbb.saved⟩
+    by rw [fc.2.1]; exact hbb.mem, by rw [fc.2.1]; exact hbb.kind,
+      by rw [fc.2.1]; exact hbb.saved⟩
   have pj := h.jcc_base hbc 559 .e 0x64 2 l_559 661 (by decide) (by rw [ev_offset]; decide) fc.1
   have fv : fieldVariable (FS m a)[k] = decide (u64At m ((D m a).fieldAddr ((nd m a).element + k) + 24) % 2 = 1) := by
     rw [h.fs_get k hk]; rfl

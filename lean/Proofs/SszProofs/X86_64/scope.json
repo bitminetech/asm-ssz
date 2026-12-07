@@ -7,7 +7,7 @@
     "macos-x86_64"
   ],
   "model": {
-    "isa": "x86lean@2a32a6ec0b5ddfe625f3720ac647082830390917 X86.step, through asm-crypto@c277755ea9445bffc28aa2494736050e716c651a",
+    "isa": "x86lean@cb33c2dcb6ccdb6fe8ebab1abef3907e8a74ab6d X86.step, through asm-crypto@160e3959870a236ec4affc7b8c9d89bd58dbb77e",
     "image": "lean/Models/SszModels/X86_64/Image.lean",
     "decoder": "lean/Models/SszModels/X86_64/Decode.lean",
     "machine": "lean/Models/SszModels/X86_64/Machine.lean",
@@ -202,9 +202,18 @@
       "proof_id": "equal",
       "theorem": "Ssz.X86_64.ssz_build_proof.equal",
       "expected_statement": "Ssz.Contract.BuildProof.spec.Equal .x86_64 Ssz.X86_64.ssz_build_proof.stepBound Ssz.X86_64.ssz_build_proof.machine",
-      "status": "missing",
+      "status": "proved",
       "machine": "Ssz.X86_64.ssz_build_proof.machine = Aligned.alignedMachine (the machine of ssz_hash_tree_root): the shared Machine.machine with admissible extended by link.base % 8 = 0 (SETUP_CTX points ctx.zero at link.base + 0x2170; the ssz_subtree_root entry asks ctxZero % 8 = 0; the shared Admissible has no alignment of link.base; the assembly puts .p2align 3 before the zero table)",
-      "progress": "proved: head (ENTER, index 0 -> NOT_A_GINDEX, index 1 -> ROOT_HAS_NO_BRANCH, scratch size check), ctx_part (SETUP_CTX, bsr, pass 0 to label 30), slot_part (label 30 to the ssz_value_level call), call_value (the ssz_value_level call; the callee writes only its Level and return slot), work_part (work block to label 31, LevelState via initState), seg31 (label 31 head: t = 0, no mixin, mixin), seg38 (label 38: end of pass, PATH_INTO_PACKED, PATH_INTO_GAP, child call arguments), call_child (the ssz_child_level call), seg_next (to label 31 of the child via nextState), seg70_one / seg70_zero (label 70: OK exit; branch size refusal; header writes and pass 1), bp_setup, zero_aligned, refusal exits, LEAVE + ret; type + fieldsOffset < 2^64 discharged (fields_fit); call_sub (an ssz_subtree_root call in pass 1 at the tight bound MerkleTight.bS, node written), seg_mix (the mixin turn: left node = lengthWord via mixinBytes_eq, right node = subtree root, PATH_INTO_MIXIN), tree_turn / tree_loop / tree_run (labels 35/36 against treeLoop with the subtree calls); open: the level induction against proofLevels/checkLevels (fuel through levelsOf), stepBound, Guarantees and equal",
+      "non_vacuity": "Ssz.X86_64.ssz_build_proof.Witness.nonvacuous",
+      "descriptor_end": "type + fieldsOffset < 2^64 from the contract entry (Setup.fields_fit)",
+      "callee_calls": "ssz_value_level and ssz_child_level through their equal; ssz_subtree_root through MerkleTight.sub (bound l*304+400 at most 12 levels, 4048)",
+      "step_bound": "264 + 24 * lvS (Ssz.X86_64.ssz_build_proof.stepBound)",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "progress": "equal proved: the whole run (head, SETUP_CTX, ssz_value_level call, work block, level induction `levels` over both passes with the mixin turn, the tree loop and the ssz_subtree_root and ssz_child_level calls, label 70, exits) against Reference.buildProof through BuildProof.result_iff_walk; publicTrace: public_trace_of_callee (hE : SerTop.CalleeEqual) (hN : ssz_encode_value.TraceN) proved (PubMain.lean); the final publicTrace needs ssz_encode_value.publicTraceN",
       "files": "lean/Proofs/SszProofs/X86_64/ssz_build_proof/"
     },
     {
@@ -213,46 +222,73 @@
       "theorem": "Ssz.X86_64.ssz_encode_value.equal",
       "expected_statement": "Ssz.Contract.EncodeValue.spec.Equal .x86_64 Ssz.X86_64.ssz_encode_value.stepB Ssz.X86_64.ssz_encode_value.machine",
       "status": "proved",
+      "public_trace": "Ssz.X86_64.ssz_encode_value.publicTrace",
+      "non_vacuity": "Ssz.X86_64.ssz_encode_value.Witness.nonvacuous",
       "step_bound": "stepB m a = 128 * (2 * levels * encodedLength + 1)",
-      "progress": "equal := equal_of_body body_ok (Body.lean); BodyOK from body_partial, var_run (label 70/71: offset table of holes, dword patch, nested calls) and fields_run (label 40: pass 1 holes for variable fields, pass 2 patch then call); publicTrace and witness not yet proved",
+      "progress": "Exact functional equality includes the cursor rollback on RANGE. The two-run proof composes the actual paths for the leaf, bit list, fixed and variable sequences, and both container passes, including refused offsets and recursive calls.",
       "files": "lean/Proofs/SszProofs/X86_64/ssz_encode_value/"
     },
     {
       "function": "ssz_serialize",
       "proof_id": "equal",
       "theorem": "Ssz.X86_64.ssz_serialize.equal",
-      "expected_statement": "Ssz.Contract.<Function>.spec.Equal .x86_64 stepBound machine",
-      "status": "missing"
+      "expected_statement": "Ssz.Contract.Serialize.spec.Equal .x86_64 Ssz.X86_64.ssz_serialize.stepBound Ssz.X86_64.ssz_serialize.machine",
+      "status": "proved",
+      "public_trace": "Ssz.X86_64.ssz_serialize.publicTrace",
+      "non_vacuity": "Ssz.X86_64.ssz_serialize.Witness.nonvacuous",
+      "step_bound": "80 + 2 * SBF (SerTop.SBF (walk length) (levels), the callee bound of ssz_encode_value)",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"],
+      "progress": "Exact functional equality and the public trace compose the checked native measurement and write calls, including the refusal of a measurement and the capacity test.",
+      "files": "lean/Proofs/SszProofs/X86_64/ssz_serialize/"
     },
     {
       "function": "ssz_serialize_size",
       "proof_id": "equal",
       "theorem": "Ssz.X86_64.ssz_serialize_size.equal",
-      "expected_statement": "Ssz.Contract.<Function>.spec.Equal .x86_64 stepBound machine",
-      "status": "missing"
+      "expected_statement": "Ssz.Contract.SerializeSize.spec.Equal .x86_64 Ssz.X86_64.ssz_serialize_size.stepBound Ssz.X86_64.ssz_serialize_size.machine",
+      "status": "proved",
+      "public_trace": "Ssz.X86_64.ssz_serialize_size.publicTrace",
+      "non_vacuity": "Ssz.X86_64.ssz_serialize_size.Witness.nonvacuous",
+      "step_bound": "66 + SBF (SerTop.SBF (walk length) (levels), the callee bound of ssz_encode_value)",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"],
+      "progress": "Exact functional equality and the public trace compose the checked native measurement call, including status propagation on refusal.",
+      "files": "lean/Proofs/SszProofs/X86_64/ssz_serialize_size/"
     },
     {
       "function": "ssz_decode_value",
       "proof_id": "equal",
       "theorem": "Ssz.X86_64.ssz_decode_value.equal",
-      "expected_statement": "Ssz.Contract.<Function>.spec.Equal .x86_64 stepBound machine",
-      "status": "missing",
-      "progress": "equal_of_body : StoresIn -> BodyOK SB -> spec.Equal .x86_64 SB machine proved (strong induction on decRank with contract specW: writable = cursor and the walk's stores, result through the walk, cumulative stack bound frames x 176; lift to 4224 via dv_stack_spec and decodeValue_link_entry); ENTER, LEAVE + ret, refusal exit (label 280), store composition proved; open: BodyOK paths (head, leaf, vector, part, ByteList, BitList, elements, offset table, container), step bound, reference requests R1 (StoresIn) and R2 (child walk with stores)",
+      "expected_statement": "Ssz.Contract.DecodeValue.spec.Equal .x86_64 Ssz.X86_64.ssz_decode_value.stepBound Ssz.X86_64.ssz_decode_value.machine",
+      "status": "proved",
+      "public_trace": "Ssz.X86_64.ssz_decode_value.publicTrace",
+      "non_vacuity": "Ssz.X86_64.ssz_decode_value.Witness.nonvacuous",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"],
+      "progress": "Exact functional equality and public trace cover both measurement and writing, including recursive calls, refusals and the decoder's value and cursor stores.",
       "files": "lean/Proofs/SszProofs/X86_64/ssz_decode_value/"
     },
     {
       "function": "ssz_deserialize",
       "proof_id": "equal",
       "theorem": "Ssz.X86_64.ssz_deserialize.equal",
-      "expected_statement": "Ssz.Contract.<Function>.spec.Equal .x86_64 stepBound machine",
-      "status": "missing"
+      "expected_statement": "Ssz.Contract.Deserialize.spec.Equal .x86_64 Ssz.X86_64.ssz_deserialize.stepBound Ssz.X86_64.ssz_deserialize.machine",
+      "status": "proved",
+      "public_trace": "Ssz.X86_64.ssz_deserialize.publicTrace",
+      "non_vacuity": "Ssz.X86_64.ssz_deserialize.Witness.nonvacuous",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"],
+      "progress": "Exact functional equality and public trace cover the native measurement call, capacity checks, clearing, writing call and return.",
+      "files": "lean/Proofs/SszProofs/X86_64/ssz_deserialize/"
     },
     {
       "function": "ssz_deserialize_size",
       "proof_id": "equal",
       "theorem": "Ssz.X86_64.ssz_deserialize_size.equal",
-      "expected_statement": "Ssz.Contract.<Function>.spec.Equal .x86_64 stepBound machine",
-      "status": "missing"
+      "expected_statement": "Ssz.Contract.DeserializeSize.spec.Equal .x86_64 Ssz.X86_64.DeSer.stepBound Ssz.X86_64.DeSer.machine",
+      "status": "proved",
+      "public_trace": "Ssz.X86_64.ssz_deserialize_size.publicTrace",
+      "non_vacuity": "Ssz.X86_64.ssz_deserialize_size.Witness.nonvacuous",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"],
+      "progress": "The native wrapper composes the bounded decoder proof and its measured public trace, including the refusal and successful size return.",
+      "files": "lean/Proofs/SszProofs/X86_64/ssz_deserialize_size/"
     }
   ],
   "shared_lemmas": [

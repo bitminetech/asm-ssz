@@ -71,13 +71,14 @@ theorem lastStore_copy (ws : List (Nat × ByteArray)) (m : Bytes) (c src n x : N
 theorem Cur.ext {C : Call} {st st' : DState} {mem : Memory} (cu : Cur C st mem) (hp : st'.pos = st.pos)
     (hn : st'.next = st.next) (hl : ∀ x, lastStore st'.writes x = lastStore st.writes x) : Cur C st' mem :=
   ⟨by rw [hp]; exact cu.pos, by rw [hn]; exact cu.next, fun hw x b h => cu.holds hw x b (by rw [← hl]; exact h),
-    fun hw x hx => by rw [hl]; exact cu.fit hw x hx⟩
+    fun hw x hx => by rw [hl]; exact cu.fit hw x hx,
+    fun hw p hs hc hn => cu.keep hw p hs hc (by rw [← hl]; exact hn)⟩
 
 /-- In measure mode `Cur` asks nothing of the stores. -/
 theorem Cur.measure {C : Call} {st st' : DState} {mem : Memory} (cu : Cur C st mem) (hw : writes C.m C.a = false)
     (hp : st'.pos = st.pos) (hn : st'.next = st.next) : Cur C st' mem :=
   ⟨by rw [hp]; exact cu.pos, by rw [hn]; exact cu.next, fun h => absurd h (by rw [hw]; decide),
-    fun h => absurd h (by rw [hw]; decide)⟩
+    fun h => absurd h (by rw [hw]; decide), fun h => absurd h (by rw [hw]; decide)⟩
 
 /-! ## Entry facts -/
 

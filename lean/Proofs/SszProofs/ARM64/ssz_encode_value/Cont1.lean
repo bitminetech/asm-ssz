@@ -1,4 +1,5 @@
 import SszProofs.ARM64.ssz_encode_value.Fld
+import SszProofs.ARM64.ssz_encode_value.Fits
 
 /-!
 Label 40, reference side: the walk states of the two passes (`fP`, `vB`, `vP`), their
@@ -79,7 +80,7 @@ theorem vP_eq {v k : Nat} (hk : k < (fsl m a).length) :
     vP m a v k = patchOffset (vB m a v k) (fsl m a)[k].sszOffset (vB m a v k).size := by
   unfold vP varPre; rw [List.getElem?_eq_getElem hk]; simp
 
-theorem wb_fields (he : EntryK m a) {v : Nat} (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v) :
+theorem wb_fields (he : entry m a) {v : Nat} (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v) :
     wb m a = vB m a v (fsl m a).length := by
   show Ssz.Reference.encStep _ _ _ _ _ _ = _
   rw [(Ssz.Proofs.Reference.CallSite.EncodeChild.step_fields hb _).1,
@@ -87,7 +88,7 @@ theorem wb_fields (he : EntryK m a) {v : Nat} (hb : encBody (D m a) m (nodeIndex
   unfold vB varBefore; rw [List.take_length]; rfl
 
 /-- The fixed pass is at most the encoding. -/
-theorem fixed_le (he : EntryK m a) {v : Nat} (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v) :
+theorem fixed_le (he : entry m a) {v : Nat} (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v) :
     (fP m a v (fsl m a).length).size ≤ encodedLength m a := by
   rw [len_eq he, wb_fields he hb]
   unfold vB varBefore; rw [List.take_length]
@@ -97,6 +98,41 @@ theorem fixed_le (he : EntryK m a) {v : Nat} (hb : encBody (D m a) m (nodeIndex 
     · exact Nat.le_trans (Ssz.Proofs.Reference.CallSite.EncodeChild.patch_size _ _ _)
         (Ssz.Proofs.Reference.CallSite.EncodeChild.walk_size _ _ _ _ _ _)
     · exact Nat.le_refl _
+
+theorem vB_le (he : entry m a) {v k : Nat}
+    (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v) :
+    (vB m a v k).size ≤ encodedLength m a := by
+  rw [len_eq he, wb_fields he hb]
+  unfold vB varBefore
+  rw [List.take_length]
+  let f := varStep (cw m a) v ByteArray.empty.size
+  let init := encFixedPass (cw m a) v (fsl m a) .empty
+  have inc : ∀ o x, o.size ≤ (f o x).size := by
+    intro o x
+    unfold f varStep
+    split
+    · exact Nat.le_trans (Ssz.Proofs.Reference.CallSite.EncodeChild.patch_size _ _ _)
+        (Ssz.Proofs.Reference.CallSite.EncodeChild.walk_size _ _ _ _ _ _)
+    · exact Nat.le_refl _
+  have h := Ssz.Proofs.Reference.CallSite.EncodeChild.fold_mono f inc ((fsl m a).drop k)
+    (((fsl m a).take k).foldl f init)
+  rwa [← List.foldl_append, List.take_append_drop] at h
+
+/-- The offset of variable field `k` of an accepted call is below 2^32 (the check at label 46 passes). -/
+theorem acc_var (he : EntryK m a) {v k : Nat}
+    (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v)
+    (hk : k < (fsl m a).length) (hv : fieldVariable ((fsl m a)[k]'hk) = true) : (vB m a v k).size < 2 ^ 32 := by
+  obtain ⟨r, hr⟩ := step_acc he
+  have := Ssz.Proofs.Reference.CallSite.EncodeChild.var_fits (D := D m a) (m := m) (child := cw m a)
+    (childC := Ssz.Reference.encWalkC (D m a) m (Ssz.Proofs.Reference.CallSite.EncodeChild.fuelC (D m a)))
+    (fun j t o r h => Ssz.Proofs.Reference.EncodeWalk.encWalkC_ok _ _ _ _ _ _ _ h) hb hk hv hr
+  simpa using this
+
+def FieldAccepted (m : Bytes) (a : Args) (v k : Nat) (hk : k < (fsl m a).length) : Prop :=
+  fieldVariable ((fsl m a)[k]'hk) = true →
+    (vB m a v k).size < 2 ^ 32 ∧
+      ∃ bytes, Ssz.Reference.encodeValue (D m a) m ((fsl m a)[k]'hk).node (fieldSlot v ((fsl m a)[k]'hk)) = .ok bytes
+
 
 end
 

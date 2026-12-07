@@ -1,4 +1,5 @@
 import SszProofs.ARM64.ssz_decode_value.LeafA3
+import SszProofs.ARM64.ssz_decode_value.KeepFrame
 
 /-!
 Group (a), the end of the fixed size leaf (5424 to 5468): `cursor.pos := pos + ssz_size`,
@@ -93,8 +94,8 @@ theorem good_one (A : Adm e m a) (o : Nat) :
     Good e (readable m a) (writable m a) ["ssz_decode_value"] (levelStack m a) [pev e.base o (T0 e).sp] :=
   good_pev1 A o
 
-/-- From 5424 with every check of the leaf passed: `Done` by `J288`. -/
-theorem leaf_ok (hB : ∀ m a, 2 ^ 70 ≤ stB m a) (he : entry m a) (A : Adm e m a) (j288 : J288 stB e m a)
+/-- Finish the accepted leaf copy and keep each byte outside its stores. -/
+theorem leaf_ready (hB : ∀ m a, 2 ^ 70 ≤ stB m a) (he : entry m a) (A : Adm e m a)
     {u : State} {evs : List Event} (core : Core e m a u evs) (hl : evs.length ≤ 160)
     (pc : u.pc = e.base + BitVec.ofNat 64 5424)
     (hpl : (slotRef m a).form = Ssz.Layout.formPlace) (hz : (nd m a).sszSize ≠ 0)
@@ -104,9 +105,9 @@ theorem leaf_ok (hB : ∀ m a, 2 ^ 70 ≤ stB m a) (he : entry m a) (A : Adm e m
     (x10 : u.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (nd m a).sszSize)
     (x11 : u.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (pos m a))
     (x12 : u.readReg64 (.gpr 12#5) = BitVec.ofNat 64 (pos m a + (nd m a).sszSize))
-    (cur : CurAt m a u (st0 m a))
-    (hst : decStep (D m a) m (kid m a) (endAddr m a) (nodeIndex m a) (slotRef m a) (scope m a) (st0 m a) =
-      decFinish (slotRef m a) (.ok (leafSt m a))) : Done e m a stB := by
+    (cur : CurAt m a u (st0 m a)) :
+    ∃ v L, Core e m a v L ∧ L.length + 32 ≤ stB m a ∧ v.pc = e.base + BitVec.ofNat 64 7052 ∧
+      CurAt m a v (leafSt m a) ∧ (KeepsUnstored m a u (st0 m a) → KeepsUnstored m a v (leafSt m a)) := by
   have hc : a.cursor + 16 ≤ 2 ^ 64 := he.2.2.2.2.2.1
   have e63 : endAddr m a ≤ 2 ^ 56 := by
     obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he; exact h
@@ -164,9 +165,40 @@ theorem leaf_ok (hB : ∀ m a, 2 ^ 70 ≤ stB m a) (he : entry m a) (A : Adm e m
       unfold Ssz.Layout.byteAt
       exact congrArg (fun b => (⟨b⟩ : UInt8)) cp
     · exact absurd h (by simp)
-  refine j288 u3 _ _ core3 ?_ j3.pc hst cur'
-  simp only [List.length_append, List.length_cons, List.length_nil]
-  omega
+  refine ⟨u3, _, core3, ?_, j3.pc, cur', ?_⟩
+  · simp only [List.length_append, List.length_cons, List.length_nil]
+    omega
+  · intro kept
+    have kept1 := kept.outside he A (v := u1) (fun p _ hc' => by
+      rw [m1]
+      apply read8_write64_out
+      exact fun h => hc' (cur_within hc (Or.inl h)))
+    have moved : KeepsUnstored m a u1 { st0 m a with pos := pos m a + (nd m a).sszSize } :=
+      kept1.stores_eq rfl
+    unfold leafSt
+    have copied := moved.snoc (v := u2) (base := (slotRef m a).p)
+      (bytes := Ssz.Layout.bytesAt m (pos m a) (nd m a).sszSize)
+      (fun hw => by rw [Ssz.Layout.bytesAt_size]; exact (leaf_vr he hw hpl hz hk9 hk7).1)
+      (fun p h => oth p (fun hw j hj => h hw j (by rwa [Ssz.Layout.bytesAt_size])))
+    exact copied.mem_eq j3.mem
+
+/-- From 5424 with every check of the leaf passed: `Done` by `J288`. -/
+theorem leaf_ok (hB : ∀ m a, 2 ^ 70 ≤ stB m a) (he : entry m a) (A : Adm e m a) (j288 : J288 stB e m a)
+    {u : State} {evs : List Event} (core : Core e m a u evs) (hl : evs.length ≤ 160)
+    (pc : u.pc = e.base + BitVec.ofNat 64 5424)
+    (hpl : (slotRef m a).form = Ssz.Layout.formPlace) (hz : (nd m a).sszSize ≠ 0)
+    (hk9 : (nd m a).kind ≠ Ssz.Layout.kindContainer) (hk7 : (nd m a).kind ≠ Ssz.Layout.kindVector)
+    (hfit : pos m a + (nd m a).sszSize ≤ endAddr m a)
+    (x22 : u.readReg64 (.gpr 22#5) = BitVec.ofNat 64 (slotRef m a).p)
+    (x10 : u.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (nd m a).sszSize)
+    (x11 : u.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (pos m a))
+    (x12 : u.readReg64 (.gpr 12#5) = BitVec.ofNat 64 (pos m a + (nd m a).sszSize))
+    (cur : CurAt m a u (st0 m a))
+    (hst : decStep (D m a) m (kid m a) (endAddr m a) (nodeIndex m a) (slotRef m a) (scope m a) (st0 m a) =
+      decFinish (slotRef m a) (.ok (leafSt m a))) : Done e m a stB := by
+  obtain ⟨v, L, core', len, pc', cur', _⟩ :=
+    leaf_ready hB he A core hl pc hpl hz hk9 hk7 hfit x22 x10 x11 x12 cur
+  exact j288 v L _ core' len pc' hst cur'
 
 end
 

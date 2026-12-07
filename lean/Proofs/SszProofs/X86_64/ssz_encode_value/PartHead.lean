@@ -45,9 +45,9 @@ theorem ref_safe {r : Nat} (hs : InSpan (D m a) m (nodeIndex m a) (slotRef m a) 
 
 set_option maxHeartbeats 4000000 in
 /-- Label 30 up to the test of `Container`. -/
-theorem part_head {u : Cpu} {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b) (P : AtPart e m a u r b) :
-    ∃ tr t, Piece e m a u t tr 7 ∧ AtP e m a t 194 r b ∧
-      Cc.ne.eval t.flags = !decide (nv (nd m a).kind = 9#64) := by
+theorem part_head_path {u : Cpu} {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b) (P : AtPart e m a u r b) :
+    PathOk e m a pPart u ∧ AtP e m a (runPath pPart u) 194 r b ∧
+      Cc.ne.eval (runPath pPart u).flags = !decide (nv (nd m a).kind = 9#64) := by
   have hb := P.base
   have r0 := h.rR
   have hs := h.part_span hrb
@@ -64,7 +64,6 @@ theorem part_head {u : Cpu} {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b
     refine ⟨by simpa using h.ref_safe hs 0 (by decide), h.ref_safe hs 8 (by decide),
       h.safe_frame true 48 8 (by decide), h.text_of m1, h.safe_frame true 40 8 (by decide), h.text_of m2, ?_⟩
     exact ⟨h.safe_frame false 32 8 (by decide), h.text_of m2⟩
-  obtain ⟨trA, qA⟩ := path_piece _ u l_pPart pA
   set ua := runPath pPart u with hua
   set M := (u.mem.writeSize .q (nv (R e - 136 + 48)) (nv (u64At m r + b % 18446744073709551616))).writeSize .q (nv (R e - 136 + 40))
     (nv (u64At m (r + 8))) with hM
@@ -88,16 +87,24 @@ theorem part_head {u : Cpu} {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b
   have hba : Base e m a ua := ⟨fa.2.2.1, fa.2.2.2.1, fa.2.2.2.2.1, fa.2.2.2.2.2.1, fa.2.2.2.2.2.2.1,
     fa.2.2.2.2.2.2.2.1, by rw [fa.2.1]; exact h.memOK_store (h.memOK_store hb.mem 48 (by decide) _) 40 (by decide) _,
     by rw [fa.2.1, hM, h.local_other _ 40 32 (by omega) (by omega) (by omega),
-      h.local_other _ 48 32 (by omega) (by omega) (by omega)]; exact hb.kind, by rw [fa.2.1, hM, h.local_other _ 40 72 (by omega) (by omega) (by omega),
+      h.local_other _ 48 32 (by omega) (by omega) (by omega)]; exact hb.kind,
+      by rw [fa.2.1, hM, h.local_other _ 40 72 (by omega) (by omega) (by omega),
       h.local_other _ 48 72 (by omega) (by omega) (by omega)]; exact hb.saved⟩
   have cl : partCount m r < 2 ^ 64 := u64_lt _ _
-  refine ⟨_, _, qA, ⟨hba, fa.1, fa.2.2.2.2.2.2.2.2.1, fa.2.2.2.2.2.2.2.2.2.1, fa.2.2.2.2.2.2.2.2.2.2.1, ?_, ?_, ?_⟩,
+  refine ⟨pA, ⟨hba, fa.1, fa.2.2.2.2.2.2.2.2.1, fa.2.2.2.2.2.2.2.2.2.1, fa.2.2.2.2.2.2.2.2.2.2.1, ?_, ?_, ?_⟩,
     fa.2.2.2.2.2.2.2.2.2.2.2⟩
   · rw [fa.2.1, hM, h.local_same _ 40 (by omega)]; exact nv_toNat cl
   · rw [fa.2.1, hM, h.local_other _ 40 48 (by omega) (by omega) (by omega), h.local_same _ 48 (by omega)]
     rfl
   · rw [fa.2.1, hM]
     exact h.out_frame (h.out_frame P.out0 (Nat.zero_le _) 48 (by omega) _) (Nat.zero_le _) 40 (by omega) _
+
+theorem part_head {u : Cpu} {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b) (P : AtPart e m a u r b) :
+    ∃ tr t, Piece e m a u t tr 7 ∧ AtP e m a t 194 r b ∧
+      Cc.ne.eval t.flags = !decide (nv (nd m a).kind = 9#64) := by
+  obtain ⟨path, mid, branch⟩ := h.part_head_path hrb P
+  obtain ⟨tr, piece⟩ := path_piece pPart u l_pPart path
+  exact ⟨tr, _, piece, mid, branch⟩
 
 end Setup
 

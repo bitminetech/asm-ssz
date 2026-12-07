@@ -39,7 +39,7 @@ theorem cur_wr (he : entry m a) (A : Adm e m a) {u : State} {F : Nat → Bool} {
     unfold Ssz.Layout.Within; bv_omega
   simpa using canWrite_range _ _ 16 0 8 (by omega) h
 
-theorem cur_ws (he : entry m a) : ∀ p, Within (BitVec.ofNat 64 a.cursor + 0#64) 8 p → WS e m a p := by
+theorem cur_wsF (he : entry m a) : ∀ p, Within (BitVec.ofNat 64 a.cursor + 0#64) 8 p → WS e m a p := by
   have hc : a.cursor + 16 ≤ 2 ^ 64 := he.2.2.2.2.2.1
   intro p hp
   exact Or.inl (Or.inl (by unfold Ssz.Layout.Within; unfold Within at hp; bv_omega))

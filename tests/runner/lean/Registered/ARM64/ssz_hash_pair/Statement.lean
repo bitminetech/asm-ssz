@@ -11,7 +11,7 @@ namespace SszRegistered.ARM64.ssz_hash_pair
 
 /-- The expected machine: the shared ARM64 contract machine of the built image. -/
 abbrev machine : Ssz.Contract.Machine Ssz.Contract.HashPair.Args :=
-  Ssz.ARM64.Contract.machine Ssz.Contract.HashPair.spec 4704 (fun (a : Ssz.Contract.HashPair.Args) => [a.ctx, a.left, a.right, a.out])
+  Ssz.ARM64.Contract.machine Ssz.Contract.HashPair.spec 0 (fun (a : Ssz.Contract.HashPair.Args) => [a.ctx, a.left, a.right, a.out])
 
 /-- `equal`: the contract `Ssz.Contract.HashPair.spec`, with the registered instruction bound. -/
 example : Ssz.Contract.HashPair.spec.Equal .arm64 Ssz.ARM64.ssz_hash_pair.stepBound machine :=
@@ -26,6 +26,6 @@ example : ∃ e m a, Ssz.Contract.HashPair.spec.entry m a ∧ machine.admissible
   Ssz.ARM64.ssz_hash_pair.Example.nonvacuous
 
 /-- A fact that ties the machine to the built image. -/
-example : (Ssz.ARM64.findFunction? "ssz_hash_pair").map (·.offset) = some 4704 := by decide
+example : (Ssz.ARM64.findFunction? "ssz_hash_pair").map (·.offset) = some 0 := by decide
 
 end SszRegistered.ARM64.ssz_hash_pair

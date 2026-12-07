@@ -48,10 +48,10 @@ theorem except_mapM_ok {α β ε : Type} (f : α → Except ε β) :
     | nil => simp at hlen
     | cons b bs =>
       rw [List.mapM_cons]
-      have ha : f a = .ok b := by simpa using hk 0 (by simp) (by simp)
+      have ha : f a = .ok b := hk 0 (by simp) (by simp)
       have hl : l.mapM f = .ok bs :=
-        except_mapM_ok f l bs (by simpa using hlen) (fun k h₁ h₂ => by
-          simpa using hk (k + 1) (by simpa using h₁) (by simpa using h₂))
+        except_mapM_ok f l bs (by simpa using hlen) (fun k h₁ h₂ =>
+          hk (k + 1) (by simpa using h₁) (by simpa using h₂))
       simp only [ha, hl, bind, Except.bind, pure, Except.pure]
 
 /-! ## EthLib's root as an equation -/
@@ -108,8 +108,10 @@ theorem layoutChunksAt_nested (b : Nat) (values : List (Desc × Value)) (limit :
       cases rs with
       | nil => simp at h
       | cons r rs =>
-        have hx : (hashTreeRootAtM sha256Hasher b x.1 x.2).run = .ok r := by simpa using hk 0 (by simp) (by simp)
-        have hrest := ih rs (by simpa using h) (fun k h₁ h₂ => by simpa using hk (k + 1) (by simpa using h₁) (by simpa using h₂))
+        have hx : (hashTreeRootAtM sha256Hasher b x.1 x.2).run = .ok r :=
+          hk 0 (by simp) (by simp)
+        have hrest := ih rs (by simpa using h) (fun k h₁ h₂ =>
+          hk (k + 1) (by simpa using h₁) (by simpa using h₂))
         simp only [List.map_cons, List.mapM_cons, ExceptT.run_bind, hx, hrest]
         rfl
   unfold layoutChunksAt layoutChunksAtM layoutChunksWithM
@@ -230,7 +232,7 @@ theorem packedChunk_eq (m : Memory) (L : Level) (k : Nat)
     (hk : k < (packBytes (bytesAt m L.a L.b)).size) :
     packedChunk m L k = (packBytes (bytesAt m L.a L.b))[k] := by
   unfold packBytes
-  rw [Array.getElem_ofFn]
+  erw [Array.getElem_ofFn]
   unfold packedChunk
   simp only
   have hx : (bytesAt m L.a L.b).extract (k * bytesPerChunk) (k * bytesPerChunk + bytesPerChunk) =

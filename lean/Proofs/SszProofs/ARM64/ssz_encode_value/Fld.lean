@@ -29,7 +29,7 @@ theorem lsb0 (x : Nat) (hx : x < 2 ^ 64) : (BitVec.ofNat 64 x).getLsbD 0 = decid
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
-theorem fsl_len (he : EntryK m a) {v : Nat} (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v) :
+theorem fsl_len (he : entry m a) {v : Nat} (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v) :
     (fsl m a).length = (nd m a).length ∧ (nd m a).element + (fsl m a).length ≤ (D m a).fieldsCount :=
   Ssz.Proofs.Reference.CallSite.EncodeChild.fields_count_entry he hb
 
@@ -38,12 +38,12 @@ theorem fsl_get {k : Nat} (hk : k < (fsl m a).length) :
   simp [fsl, fieldRecs, fieldRec]; rfl
 
 /-- Bytes `[c, c + 8)` of field record `j`. -/
-theorem frec (he : EntryK m a) (A : Adm e m a) {j : Nat} (hj : j < (D m a).fieldsCount) (c : Nat) (hc : c + 8 ≤ 32) :
+theorem frec (he : entry m a) (A : Adm e m a) {j : Nat} (hj : j < (D m a).fieldsCount) (c : Nat) (hc : c + 8 ≤ 32) :
     RdOk (T0 e) (WS e m a) (BitVec.ofNat 64 ((D m a).fieldAddr j) + BitVec.ofNat 64 c) ∧
       (T0 e).mem.read64 (BitVec.ofNat 64 ((D m a).fieldAddr j) + BitVec.ofNat 64 c) =
         BitVec.ofNat 64 (u64At m ((D m a).fieldAddr j + c)) ∧
       ∀ p, Within (BitVec.ofNat 64 ((D m a).fieldAddr j) + BitVec.ofNat 64 c) 8 p → readable m a p ∨ writable m a p := by
-  obtain ⟨_, hfit, _, _, _, _, h2, _⟩ := he.1.1.1
+  obtain ⟨_, hfit, _, _, _, _, h2, _⟩ := he.1.1
   have e2 : Ssz.Layout.fieldStride = 32 := rfl
   have hj' : j < (descriptorAt m a.desc).fieldsCount := hj
   have hb : (descriptorAt m a.desc).base = a.desc := rfl
@@ -62,7 +62,7 @@ theorem frec (he : EntryK m a) (A : Adm e m a) {j : Nat} (hj : j < (D m a).field
   exact ⟨by omega, by show q.toNat < a.desc + (D m a).size; omega⟩
 
 /-- The `fields` table of the `Ctx`. -/
-theorem fields_T0 (he : EntryK m a) (A : Adm e m a) :
+theorem fields_T0 (he : entry m a) (A : Adm e m a) :
     RdOk (T0 e) (WS e m a) (Xc a + 8#64) ∧
       (T0 e).mem.read64 (Xc a + 8#64) = BitVec.ofNat 64 ((D m a).base + (D m a).fieldsOffset) ∧
       ∀ p, Within (Xc a + 8#64) 8 p → readable m a p ∨ writable m a p := by
@@ -73,7 +73,7 @@ theorem fields_T0 (he : EntryK m a) (A : Adm e m a) :
   rw [show Xc a + 8#64 = BitVec.ofNat 64 (a.ctx + 8) from ofNat_add _ _]
   refine ⟨o, ?_, f⟩
   rw [v]
-  have h2 : Ssz.Layout.ctxFields m a.ctx = a.desc + (descriptorAt m a.desc).fieldsOffset := he.1.1.2.2.2.2.1
+  have h2 : Ssz.Layout.ctxFields m a.ctx = a.desc + (descriptorAt m a.desc).fieldsOffset := he.1.2.2.2.2.1
   unfold Ssz.Layout.ctxFields at h2
   rw [h2]; rfl
 

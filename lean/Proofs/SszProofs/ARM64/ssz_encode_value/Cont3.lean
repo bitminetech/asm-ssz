@@ -1,4 +1,5 @@
 import SszProofs.ARM64.ssz_encode_value.Cont1
+import SszProofs.ARM64.ssz_encode_value.Saved
 
 /-!
 Label 40, pass 1 (label 41): `P1 k`, the head at 444 after `k` fields, and `p1_step`.
@@ -34,6 +35,7 @@ structure P1 (e : Env) (m : Bytes) (a : Args) (v k : Nat) (u : State) (evs : Lis
   out : writes m a = true → OutH (fun p => u.mem.read8 p) (out m a) (fP m a v k) (H1 (fsl m a) k)
   len : evs.length + Rs (fsl m a) k ≤ 60 + 256 * encMeasure m a * (fP m a v k).size
   hk : k ≤ (fsl m a).length
+  saved : SavedOut e m a u.mem
 
 section
 variable {e : Env} {m : Bytes} {a : Args}

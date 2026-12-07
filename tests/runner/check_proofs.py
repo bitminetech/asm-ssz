@@ -3,7 +3,7 @@
 Check the registered `equal` proofs of one or more ISAs and write a
 machine-readable result (ARCHITECTURE.md section 8, Proof validation).
 
-Usage, from the repo root, with pinned Lean 4.29.1 on PATH:
+Usage, from the repo root, with pinned Lean 4.36.0 on PATH:
   python3 -I tests/runner/check_proofs.py mathlib-modules
   python3 -I tests/runner/check_proofs.py check [--skip STEP,...] [--vectors DIR] GROUP...
 
@@ -48,6 +48,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import proof_registration as reg_mod  # noqa: E402
 import generate_proof_files as gen  # noqa: E402
+import check_reviewed_scope as reviewed_scope  # noqa: E402
 
 ROOT = reg_mod.ROOT
 OUT = ROOT / "build/verification"
@@ -375,8 +376,22 @@ def main(argv):
     if not set(groups) <= set(reg_mod.ISAS) | {"reference"} or not skip <= set(STEPS):
         sys.exit(__doc__)
     version = subprocess.check_output(["lean", "--version"], text=True).strip()
-    if not version.startswith("Lean (version 4.29.1,"):
-        sys.exit("expected pinned Lean 4.29.1, found: " + version)
+    if not version.startswith("Lean (version 4.36.0,"):
+        sys.exit("expected pinned Lean 4.36.0, found: " + version)
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    reviewed = os.environ.get("SSZ_EXPECTED_COMMIT")
+    candidate = os.environ.get("GITHUB_SHA", "") if reviewed else head
+    checked_paths = (*reviewed_scope.FIXED, "docs/reference", "docs/verification.md")
+    dirty = bool(reviewed_scope.git("status", "--porcelain", "--", *checked_paths, root=ROOT).strip())
+    if os.environ.get("GITHUB_ACTIONS") == "true" and not reviewed:
+        sys.exit("CI requires SSZ_EXPECTED_COMMIT for the registered proof checks")
+    if reviewed:
+        if dirty:
+            sys.exit("reviewed proof checkout has uncommitted changes")
+        try:
+            reviewed_scope.check(candidate, reviewed)
+        except (ValueError, subprocess.CalledProcessError) as error:
+            sys.exit(str(error))
     OUT.mkdir(parents=True, exist_ok=True)
     for group in groups:
         (OUT / f"proofs-{group}.json").unlink(missing_ok=True)
@@ -387,8 +402,11 @@ def main(argv):
     reg = reg_mod.load()
     documented = reg_mod.documented_functions()
     common = {
-        "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
-        "tree_modified": bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip()),
+        "commit": candidate,
+        "expected_commit": reviewed,
+        "ci_run": os.environ.get("GITHUB_RUN_ID"),
+        "ci_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+        "tree_modified": dirty,
         "lean": version,
         "recorded_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "registration": "lean/verification-scope.json",

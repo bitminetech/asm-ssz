@@ -83,10 +83,12 @@ theorem perms_rw {p : BitVec 64}
     (h : ((0x200000 : Nat) ≤ p.toNat ∧ p.toNat < 0x200160) ∨ ((0x300000 : Nat) - 640 ≤ p.toNat ∧ p.toNat < (0x300000 : Nat))) :
     perms p = some Perm.rw := by
   have l : inLib p = false := by
-    simp only [inLib, decide_eq_false_iff_not, base]
+    apply decide_eq_false_iff_not.mpr
+    change ¬ (p - 0x100000#64).toNat < 10480
     bv_omega
   have s : inSha p = false := by
-    simp only [inSha, decide_eq_false_iff_not, shaAt]
+    apply decide_eq_false_iff_not.mpr
+    change ¬ (p - 0x1028F0#64).toNat < 896
     bv_omega
   have d : (inData p || inStack p) = true := by
     simp only [inData, inStack, Bool.or_eq_true, decide_eq_true_eq]
@@ -116,7 +118,8 @@ theorem linked : Linked base shaAt mem := by
     have off : (shaAt + BitVec.ofNat 64 i - shaAt).toNat = i := by
       rw [BitVec.add_comm, BitVec.add_sub_cancel, toNat_ofNat_lt (by omega)]
     have nl : inLib (shaAt + BitVec.ofNat 64 i) = false := by
-      simp only [inLib, decide_eq_false_iff_not, base, shaAt]
+      apply decide_eq_false_iff_not.mpr
+      change ¬ (0x1028F0#64 + BitVec.ofNat 64 i - 0x100000#64).toNat < 10480
       bv_omega
     have s : inSha (shaAt + BitVec.ofNat 64 i) = true := by
       simp only [inSha, off, decide_eq_true_eq]; exact hi

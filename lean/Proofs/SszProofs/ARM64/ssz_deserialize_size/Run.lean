@@ -39,18 +39,18 @@ theorem rdokR (A : Adm e m a) {N : Nat} (hN : N + 8 ≤ 2 ^ 64) (h : ∀ p, Ssz.
   rdok0 A hN h fun p hp => notW0 A (h p hp)
 
 theorem head_all (he : entry m a) (A : Adm e m a) :
-    ∃ u, Seg e.base e.sha ret e.state u (enterTrace e.base 3552 e.state.sp 160 ++ headTr e.base e.state) ∧
+    ∃ u, Seg e.base e.sha ret e.state u (enterTrace e.base 7248 e.state.sp 160 ++ headTr e.base e.state) ∧
       Ctx e.base e.sha (s0 e.state) F18 (W0 e) u ∧ HeadOut e.base e.state u := by
   have r := room A
   have df := dfacts he
   have nd := node_in he
   have sf := scr_fit he
-  have ready : EnterReady e.base e.sha 3552 160 e.state :=
+  have ready : EnterReady e.base e.sha 7248 160 e.state :=
     ⟨A.linked, A.running, A.pc, A.spAligned, by decide, by decide, r.1,
       fun k hk => (A.stackPerm _ (frame_byte A (by omega))).2⟩
   obtain ⟨_, l7, st7⟩ := enter_run enter_code ready
   obtain ⟨_, pc7, _⟩ := enter_regs e.state 160
-  have pc0 : (s0 e.state).pc = e.base + BitVec.ofNat 64 3580 := by
+  have pc0 : (s0 e.state).pc = e.base + BitVec.ofNat 64 7276 := by
     rw [pc7, A.pc]; simp only [pc_next]
   have c0 : Ctx e.base e.sha (s0 e.state) F18 (W0 e) (s0 e.state) := Ctx.start l7 st7
   have ok8 : RdOk (s0 e.state) (W0 e) (rT e.state + 8#64) := by

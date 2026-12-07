@@ -40,15 +40,16 @@ def v808 (base sp : BitVec 64) : List Event := [pev base 4468 sp, pev base 4472 
 
 def vcallTr (base sp sha : BitVec 64) (W : BitVec 64) (u3 : State) (evs : List Event) : List Event :=
   serTr base 4504 sp ++ (mkEvent sha (.bl bl904) u3 :: evs) ++
-    [aev base 4544 sp false (W + 0#64), pev base 4548 sp, pev base 4552 sp, pev base 4556 sp]
+    [pev base 4540 sp, aev base 4544 sp false (W + 0#64), pev base 4548 sp, pev base 4552 sp, pev base 4556 sp]
 
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
-theorem var_step_x (he : entry m a) (A : Adm e m a) {E c v k : Nat} {u : State} {evs : List Event}
+theorem var_step_x (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {E c v k : Nat} {u : State} {evs : List Event}
     (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .elems E c v)
     (hs : (nodeRec (D m a) E).sszSize = 0) (hc64 : c < 2 ^ 64)
-    (inv : VInvW e m a E c v k u evs) (hk : k < c) :
+    (inv : VInvW e m a E c v k u evs) (hk : k < c)
+    (accepted : ElemAccepted m a E c v k) :
     ∃ u3 f evs1 t' cb, VInvW e m a E c v (k + 1) t'
         (evs ++ v808 e.base (T0 e).sp ++ offTr e.base (T0 e).sp (Xc a) (Kc a) (Oc m a) (BitVec.ofNat 64 k) (wrc m a) ++
           vcallTr e.base (T0 e).sp e.sha (BitVec.ofNat 64 (walkFrom m k v)) u3 evs1) ∧
@@ -67,8 +68,7 @@ theorem var_step_x (he : entry m a) (A : Adm e m a) {E c v k : Nat} {u : State} 
   have hcf := cur_fits he
   have htab := table_le he hb hs
   have nbs := nB_size (m := m) (a := a) (E := E) (c := c) (v := v) (k := k)
-  obtain ⟨h8, sp, hw1, hlt⟩ := Ssz.Proofs.Reference.CallSite.EncodeChild.elems_var_in he.1.1 (slotValid he)
-    (enc_walk he) hb hs hk
+  obtain ⟨h8, sp, hw1, hlt⟩ := Ssz.Proofs.Reference.CallSite.EncodeChild.elems_var_in he.1.1 (slotValid he) hb hs hk
   have isp := Ssz.Proofs.Reference.CallSite.EncodeChild.inSpan_sub sp h8
   obtain ⟨sfP, srP⟩ := span_rdv isp
   obtain ⟨okS, vS, fS⟩ := rd3 he A (x := walkFrom m k v) (by omega) srP
@@ -81,8 +81,12 @@ theorem var_step_x (he : entry m a) (A : Adm e m a) {E c v k : Nat} {u : State} 
     rw [r1, r1, inv.x28, inv.x24, shl2 k (by omega), ofNat_add]
   have hC : u1.mem.read64 (Kc a + 0#64) = BitVec.ofNat 64 (out m a + (nB m a E c v k).size) := by
     rw [t1.mem]; exact rd_cur inv.cur
-  obtain ⟨u2, s2, c2, pc2, m2, r2⟩ := var_off (ret := ret e) (wr := wrc m a) c1 t1.pc rfl rfl
+  have dsub : BitVec.ofNat 64 (out m a + (nB m a E c v k).size) - u1.readReg64 (.gpr 28#5) =
+      BitVec.ofNat 64 (nB m a E c v k).size := by
+    rw [r1, inv.x28, ← ofNat_add, BitVec.add_comm, BitVec.add_sub_cancel]
+  obtain ⟨u2, s2, c2, pc2, m2, r2⟩ := var_off (ret := ret e) (wr := wrc m a) c1 t1.pc rfl rfl rfl
     (by rw [r1, inv.at_.x21]) (by rw [r1, inv.at_.x19]) (curS he A) (wr_T0 he A) hC
+    (by rw [dsub]; exact shr32_ofNat (accepted.1))
     (by
       rw [T4]
       intro hwr
@@ -93,14 +97,12 @@ theorem var_step_x (he : entry m a) (A : Adm e m a) {E c v k : Nat} {u : State} 
       rwa [← Nat.add_assoc] at this)
   rw [r1, r1, inv.x28, inv.x24] at s2
   rw [T4] at m2
-  have dsub : BitVec.ofNat 64 (out m a + (nB m a E c v k).size) - u1.readReg64 (.gpr 28#5) =
-      BitVec.ofNat 64 (nB m a E c v k).size := by
-    rw [r1, inv.x28, ← ofNat_add, BitVec.add_comm, BitVec.add_sub_cancel]
   rw [dsub] at m2
-  have r2' : ∀ j : BitVec 5, j ≠ 11#5 → j ≠ 12#5 → u2.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j a b => by
-    rw [r2 j a b, r1]
+  have r2' : ∀ j : BitVec 5, j ≠ 11#5 → j ≠ 12#5 → j ≠ 13#5 → u2.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j a b d => by
+    rw [r2 j a b d, r1]
   have h2 := h1.ext s2 c2 (fun j hj => by
-    rw [r2 j (by rcases hj with rfl | rfl | rfl <;> decide) (by rcases hj with rfl | rfl | rfl <;> decide)])
+    rw [r2 j (by rcases hj with rfl | rfl | rfl <;> decide) (by rcases hj with rfl | rfl | rfl <;> decide)
+      (by rcases hj with rfl | rfl | rfl <;> decide)])
   have m1u : u1.mem = u.mem := t1.mem
   have cur2 : HoldsU64 (fun p => u2.mem.read8 p) a.cursor (out m a + (nB m a E c v k).size) := by
     apply u64_congr inv.cur
@@ -125,8 +127,8 @@ theorem var_step_x (he : entry m a) (A : Adm e m a) {E c v k : Nat} {u : State} 
   have hpar := Ssz.Proofs.Reference.CallSite.EncodeChild.EncCall.elemVar (child := cw m a) (out := ByteArray.empty)
     hb hs hk
   obtain ⟨u3, f, evs1, t', sg, ct', Q, at3, tm, vs⟩ := var_call (ret := ret e) c2 pc2 (slotW0 he A)
-    rfl rfl rfl rfl rfl rfl rfl rfl (by rw [r2' _ (by decide) (by decide), inv.x27])
-    (by rw [r2' _ (by decide) (by decide), inv.x25]) okS
+    rfl rfl rfl rfl rfl rfl rfl rfl (by rw [r2' _ (by decide) (by decide) (by decide), inv.x27])
+    (by rw [r2' _ (by decide) (by decide) (by decide), inv.x25]) okS
     (Q := fun u3 f evs1 => ∃ cb : ByteArray,
       nB m a E c v (k + 1) = nP m a E c v k ++ cb ∧
       HoldsU64 (fun p => f.mem.read8 p) a.cursor (out m a + (nP m a E c v k).size + cb.size) ∧
@@ -147,21 +149,21 @@ theorem var_step_x (he : entry m a) (A : Adm e m a) {E c v k : Nat} {u : State} 
         rw [nP_size hk]; exact cu3
       obtain ⟨f, evs1, cb, sg, cf, cr, _, _, hcb, hw, _, cur', _, _, walk, Cent, adm, hlt1⟩ :=
         call_x (o := 4536) (j := E) (t := nestSlot m v k) (pre := nP m a E c v k)
-          he A (ihyp_all m a) c3 pc3 (by decide) i4536 (by rw [pc3]; exact tgt_bl _ 4536 _ (by decide))
-          (by rw [at3.x0, r2' _ (by decide) (by decide), inv.at_.x19]) at3.x1 at3.x2
-          (by rw [at3.x3, r2' _ (by decide) (by decide), inv.at_.x21]) hsl' hcur3 hpar
+          he A ih c3 pc3 (by decide) i4536 (by rw [pc3]; exact tgt_bl _ 4536 _ (by decide))
+          (by rw [at3.x0, r2' _ (by decide) (by decide) (by decide), inv.at_.x19]) at3.x1 at3.x2
+          (by rw [at3.x3, r2' _ (by decide) (by decide) (by decide), inv.at_.x21]) hsl' hcur3 hpar accepted.2
       exact ⟨f, evs1, sg, cf, cr, cb, by rw [nB_succ, hw], cur', c3, hsl', cu3, walk, Cent, adm, hlt1, hcb⟩)
   obtain ⟨cb, hn1, curQ, c3, sl3, cu3, w3, en3, ad3, lt3, hcb⟩ := Q
   have hnp := nP_size (m := m) (a := a) (E := E) (v := v) hk
   have kp : ∀ j : BitVec 5, KeptR j → j ≠ 24#5 → j ≠ 27#5 → j ≠ 11#5 → j ≠ 12#5 →
       t'.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j h1 h2 h3 h4 h5 => by
-    rw [vs.kept j h1 h2 h3, r2' j h4 h5]
+    rw [vs.kept j h1 h2 h3, r2' j h4 h5 (not_kept h1 _ (by decide))]
   refine ⟨u3, f, evs1, t', cb, ⟨h2.ext sg ct' (fun j hj => by
       rw [vs.kept j (by rcases hj with rfl | rfl | rfl <;> exact keptR_of (by decide))
         (by rcases hj with rfl | rfl | rfl <;> decide) (by rcases hj with rfl | rfl | rfl <;> decide)]),
     vs.pc, ?_, ?_, ?_, ?_, ?_, ?_, by omega⟩, at3.pc, c3.sp, c3, sl3, cu3, hpar, w3, en3, ad3, lt3, hcb, hn1, hw1,
     isp⟩
-  · rw [vs.x24, r2' _ (by decide) (by decide), inv.x24, ← ofNat_add]
+  · rw [vs.x24, r2' _ (by decide) (by decide) (by decide), inv.x24, ← ofNat_add]
   · rw [kp _ (keptR_of (by decide)) (by decide) (by decide) (by decide) (by decide), inv.x25]
   · rw [kp _ (keptR_of (by decide)) (by decide) (by decide) (by decide) (by decide), inv.x26]
   · rw [vs.x27, vS, ofNat_add, hw1]

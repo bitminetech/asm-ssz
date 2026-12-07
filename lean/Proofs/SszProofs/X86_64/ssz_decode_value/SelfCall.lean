@@ -43,11 +43,18 @@ structure CallAt (e : Env) (m : Bytes) (a : Args) (u : Cpu) (J j : Nat) (t : Slo
   slotB : u.mem.readSize .q (SP e + 8) = nv t.b
   slotF : u.mem.readSize .q (SP e + 0x10) = nv t.form
   slotS : u.mem.readSize .q (SP e + 0x18) = nv sc
-  fit : t.p < 2 ^ 64 ∧ t.b < 2 ^ 64 ∧ t.form < 2 ^ 64 ∧ sc < 2 ^ 64
+  fit : t.b < 2 ^ 64 ∧ t.form < 2 ^ 64 ∧ sc < 2 ^ 64
 
 /-- In write mode, every byte the child call stores is a byte the caller's walk stores. -/
 def ChildIn (m : Bytes) (a : Args) (j : Nat) (t : SlotRef) (sc : Nat) (st' : DState) : Prop :=
   writes m a = true → ∀ r, kid m a j t sc st' = .ok r → ∀ p, InStores r.writes p → writableW m a p
+
+/-- The caller's result and cursor invariant after the child returns. -/
+abbrev AfterResult (e : Env) (m : Bytes) (a : Args) (v : Cpu) (j : Nat) (t : SlotRef) (sc : Nat) (st' : DState) :
+    Prop :=
+  match kid m a j t sc st' with
+  | .error c => v.regs.get .rax = nv c ∧ c < 2 ^ 64 ∧ (writes m a = false → KeepM e m a v.mem)
+  | .ok r => v.regs.get .rax = 0 ∧ CurAt e m a v r
 
 /-- The state after the self call returned to `J + 5`. -/
 structure AfterCall (e : Env) (m : Bytes) (a : Args) (u v : Cpu) (J : Nat) (j : Nat) (t : SlotRef)
@@ -63,6 +70,9 @@ structure AfterCall (e : Env) (m : Bytes) (a : Args) (u v : Cpu) (J : Nat) (j : 
 /-- In write mode the caller's value region lies off its stack region. -/
 def RegionOffStack (e : Env) (m : Bytes) (a : Args) : Prop :=
   writes m a = true → ∀ p, InRegion m a p → ¬stack e p
+
+theorem Setup.regionOffStack {e : Env} {m : Bytes} {a : Args} (h : Setup e m a) : RegionOffStack e m a :=
+  fun hw _ hp => h.region_not_stack hw hp
 
 theorem regionOffStack_measure {e : Env} {m : Bytes} {a : Args} (hw : writes m a = false) :
     RegionOffStack e m a := fun h => by rw [hw] at h; cases h

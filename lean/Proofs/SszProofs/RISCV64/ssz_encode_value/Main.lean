@@ -51,15 +51,14 @@ theorem known0 : ∀ x v, view0 C e m' x = some v → e.cpu.reg x = v := by
       | (simp [CPU.reg]; done)) x v hx
   simpa using this
 
-/-- The accesses of label 90: fetches and reads of the frame. -/
-theorem finQ : ∀ x ∈ (.fetch (C.base + ofN 0xf80) 2 :: leaveAcc C.base 0xf8c C.sp), Q C e m' x := by
+/-- The accesses of LEAVE: fetches and reads of the frame. -/
+theorem finQ : ∀ x ∈ leaveAcc C.base 0xf8c C.sp, Q C e m' x := by
   have big := g.big
   have hB := g.hB
   intro x hx
   simp only [leaveAcc, List.mem_cons, List.mem_append, List.mem_flatMap, List.mem_range'_1,
     List.not_mem_nil, or_false] at hx
-  rcases hx with rfl | ⟨k, hk, hx⟩ | hx | hx
-  · exact qFetch _ _
+  rcases hx with ⟨k, hk, hx⟩ | hx | hx
   · rcases hx with rfl | rfl
     · exact qFetch _ _
     · have := g.qStack false (q := slot C.sp k) (w := .double) fun i hi =>
@@ -75,30 +74,70 @@ variable {C : Call} (IH : IHyp C) (hBl : frameBytes * levels C.m C.a ≤ C.B) (h
   (href : entry C.m C.a)
 include IH hBl hBb href
 
-theorem wholeG : RunG C 0 (view0 C) mem0 0xf80 (viewEnd C) (fun e m' => Inv C e m' (Wfin C) (fun _ => False))
-    (12 + 8 + stepsBody C) :=
-  ((enterG C).trans (headG C href)).trans (bodyG IH hBl hBb href)
+theorem wholeG : RunO C (OkTop C) 0xc50 (view0 C) mem0 0xf80 (viewEnd C)
+    (fun e m' => Inv C e m' (Wfin C) (fun _ => False)) (12 + 10 + stepsBody C) :=
+  RunO.cons ((enterG C).trans (headG C href)) (bodyG IH hBl hBb href)
 
-/-- The whole call: a uniform trace, and for every good entry a finished run that returns
-0 with the walk's whole result in memory. -/
-theorem doneG : ∃ A n cs, n ≤ 34 + stepsBody C ∧ (∀ x ∈ cs, x = "ssz_encode_value") ∧
+/-- The whole call: a uniform trace, and for every good entry a finished run that returns 0 with
+the walk's whole result in memory when the reference accepts, and `RANGE` with `cursor.out` as at
+entry when it refuses. -/
+theorem doneG : ∃ A n cs, n ≤ 37 + stepsBody C ∧ (∀ x ∈ cs, x = "ssz_encode_value") ∧
     ∀ e m', Good C e m' → (∀ x ∈ A, Q C e m' x) ∧
-      ∃ t, Done C.base e.cpu t A n cs ∧ t.reg 10 = 0 ∧ Ends e t ∧ Inv C e m' (Wfin C) (fun _ => False) t.mem := by
-  obtain ⟨A, n, cs, hn, hcs, H⟩ := wholeG IH hBl hBb href
-  refine ⟨A ++ (.fetch (C.base + ofN 0xf80) 2 :: leaveAcc C.base 0xf8c C.sp), n + 14, cs ++ [], by omega,
-    by simpa using hcs, fun e m' g => ?_⟩
-  have pl : Placed C.base e.cpu.mem := g.base ▸ g.adm.placed
-  have st0 : E.St C.base e.cpu.mem 0 (view0 C e m') (mem0 e m') e.cpu :=
-    ⟨by rw [g.adm.pc, g.base]; rfl, Ssz.RISCV64.Bytes.Auth.refl _, known0 g, rfl⟩
-  obtain ⟨R, Qa⟩ := H e m' g
-  obtain ⟨s, sg, st⟩ := R pl e.cpu st0
-  obtain ⟨t, dT, t10, E, tm⟩ := finish g pl st
-  refine ⟨fun x hx => ?_, t, (sg.done dT).cast rfl rfl rfl, t10, E, by rw [tm]; exact st.mem⟩
-  rcases List.mem_append.mp hx with hx | hx
-  · exact Qa e.cpu pl st0 x hx
-  · exact finQ g x hx
+      ∃ t, Done C.base e.cpu t A n cs ∧ Ends e t ∧
+        (OkTop C → t.reg 10 = 0 ∧ Inv C e m' (Wfin C) (fun _ => False) t.mem) ∧
+        (¬OkTop C → t.reg 10 = ofN Status.RANGE ∧ Inv C e m' .empty (fun _ => False) t.mem) := by
+  classical
+  have W := wholeG IH hBl hBb href
+  by_cases hok : OkTop C
+  · obtain ⟨A, n, cs, hn, hcs, H⟩ := (W.1 hok).trans okExit
+    refine ⟨A ++ leaveAcc C.base 0xf8c C.sp, n + 13, cs ++ [], by omega, by simpa using hcs, fun e m' g => ?_⟩
+    have pl : Placed C.base e.cpu.mem := g.base ▸ g.adm.placed
+    have st0 : E.St C.base e.cpu.mem 0xc50 (view0 C e m') (mem0 e m') e.cpu :=
+      ⟨by rw [g.adm.pc, g.base]; rfl, Ssz.RISCV64.Bytes.Auth.refl _, known0 g, rfl⟩
+    obtain ⟨R, Qa⟩ := H e m' g
+    obtain ⟨s, sg, st⟩ := R pl e.cpu st0
+    obtain ⟨t, dT, t10, E, tm⟩ := finish g pl st
+    refine ⟨fun x hx => ?_, t, (sg.done dT).cast rfl rfl rfl, E, fun _ => ⟨?_, ?_⟩, fun h => absurd hok h⟩
+    · rcases List.mem_append.mp hx with hx | hx
+      · exact Qa e.cpu pl st0 x hx
+      · exact finQ g x hx
+    · rw [t10]; rfl
+    · rw [tm]; exact st.mem
+  · obtain ⟨A, n, cs, hn, hcs, H⟩ := W.2 hok
+    refine ⟨A ++ leaveAcc C.base 0xf8c C.sp, n + 13, cs ++ [], by omega, by simpa using hcs, fun e m' g => ?_⟩
+    have pl : Placed C.base e.cpu.mem := g.base ▸ g.adm.placed
+    have st0 : E.St C.base e.cpu.mem 0xc50 (view0 C e m') (mem0 e m') e.cpu :=
+      ⟨by rw [g.adm.pc, g.base]; rfl, Ssz.RISCV64.Bytes.Auth.refl _, known0 g, rfl⟩
+    obtain ⟨R, Qa⟩ := H e m' g
+    obtain ⟨s, sg, st⟩ := R pl e.cpu st0
+    obtain ⟨t, dT, t10, E, tm⟩ := finish g pl st
+    refine ⟨fun x hx => ?_, t, (sg.done dT).cast rfl rfl rfl, E, fun h => absurd h hok, fun _ => ⟨t10, ?_⟩⟩
+    · rcases List.mem_append.mp hx with hx | hx
+      · exact Qa e.cpu pl st0 x hx
+      · exact finQ g x hx
+    · rw [tm]; exact st.mem
 
 end
+
+/-- After a refusal the 16 bytes of `cursor` are as at entry. -/
+theorem rollback_state {C : Call} {e : Env} {mem : Memory} (g : Good C e C.m)
+    (I : Inv C e C.m .empty (fun _ => False) mem) (hnw : writes C.m C.a = false)
+    {p : Crypto.Baseline.Address} (hp : Within C.a.cursor 16 p) : mem.read8 p = C.m p := by
+  by_cases h8 : Within C.a.cursor 8 p
+  · have hf := g.curFit
+    have hc : (ofN C.a.cursor).toNat = C.a.cursor := toNat_of (by omega)
+    unfold Within at h8
+    have hk : (p - ofN C.a.cursor).toNat < 8 := by bv_omega
+    have hpe : p = ofN C.a.cursor + ofN (p - ofN C.a.cursor).toNat := by
+      rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]; bv_omega
+    have w1 : mem.read64 (ofN C.a.cursor) = ofN (out C.m C.a) := by
+      have := I.toInvE.cur64 g; rw [ByteArray.size_empty, Nat.add_zero] at this; exact this
+    have w2 : e.cpu.mem.read64 (ofN C.a.cursor) = ofN (out C.m C.a) :=
+      read64_of fun i hi => g.adm.memory _
+    rw [hpe]
+    have := bytes_of_read64 (w1.trans w2.symm) hk
+    rw [this, g.adm.memory]
+  · exact I.rest p (g.notStack (Or.inl (Or.inr (Or.inr (Or.inl hp))))) h8 (fun ⟨hw, _⟩ => by rw [hnw] at hw; cases hw)
 
 /-- One level of the induction: `EncAt` from `EncAt` at every smaller number of levels. -/
 theorem encAt {B : Nat} {m : Bytes} {a : Args} (ent : entry m a) (hBl : frameBytes * levels m a ≤ B)
@@ -110,7 +149,7 @@ theorem encAt {B : Nat} {m : Bytes} {a : Args} (ent : entry m a) (hBl : frameByt
   · intro e adm
     have g : Good ⟨e.base, e.cpu.reg 2, B, m, a⟩ e m := ⟨rfl, rfl, ent, ent, adm, fun _ _ => rfl, hB⟩
     obtain ⟨A, n, cs, hn, hcs, H⟩ := doneG (C := ⟨e.base, e.cpu.reg 2, B, m, a⟩) IH hBl hBb ent
-    obtain ⟨hq, t, ⟨evs, hrun, hacc, hlen, hcalls⟩, t10, E, I⟩ := H e m g
+    obtain ⟨hq, t, ⟨evs, hrun, hacc, hlen, hcalls⟩, E, hOK, hERR⟩ := H e m g
     refine ⟨?_, ?_⟩
     · obtain ⟨fn, ex, -⟩ := MachineL.exec_of_runCall adm hrun
       exact ⟨fn, _, ex⟩
@@ -119,19 +158,47 @@ theorem encAt {B : Nat} {m : Bytes} {a : Args} (ent : entry m a) (hBl : frameByt
       subst hr
       have fp : ∀ x ∈ Machine.accesses evs, Footprint.Ok B e (readable m a) (writable m a) x := by
         intro x hx; exact hq x (by rw [← hacc]; exact hx)
-      have st0 : (t.reg 10).toNat = 0 := by rw [t10]; rfl
       have hlen' := len_fin (C := ⟨e.base, e.cpu.reg 2, B, m, a⟩) ent
       have hfit : out m a + encodedLength m a < 2 ^ 64 := by
         obtain ⟨-, -, -, -, -, -, -, -, -, -, -, h, -⟩ := id ent; exact h
+      obtain ⟨hv, hsv⟩ := entry_parts ent
+      have hcomp := Ssz.Proofs.Reference.EncodeComposes.encodeComposes m a.desc _ _ hv hsv.1 hsv.2.1
       refine ⟨⟨?_, Footprint.writes_of fp, Footprint.reads_of fp, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
       · show result m a (t.reg 10).toNat (fun p => t.mem.read8 p)
         unfold result
-        refine ⟨Wfin ⟨e.base, e.cpu.reg 2, B, m, a⟩, fin_ok (C := ⟨e.base, e.cpu.reg 2, B, m, a⟩) ent, st0,
-          ⟨by rw [← hlen']; exact hfit, I.cur⟩, fun hw i => I.ob hw i.val i.isLt (fun h => h)⟩
+        by_cases hok : OkTop (⟨e.base, e.cpu.reg 2, B, m, a⟩ : Call)
+        · obtain ⟨t10, I⟩ := hOK hok
+          obtain ⟨r, hr⟩ := hok
+          have hrw : r = Wfin ⟨e.base, e.cpu.reg 2, B, m, a⟩ := (hcomp.2.1 r hr).symm.trans rfl
+          show match encodeValue (D m a) m (nodeIndex m a) (slotRef m a) with | _ => _
+          rw [hr]
+          rw [hrw]
+          have st0 : (t.reg 10).toNat = 0 := by rw [t10]; rfl
+          exact ⟨st0, ⟨by rw [← hlen']; exact hfit, I.cur⟩, fun hw i => I.ob hw i.val i.isLt (fun h => h)⟩
+        · obtain ⟨t10, I⟩ := hERR hok
+          cases hv' : encodeValue (D m a) m (nodeIndex m a) (slotRef m a) with
+          | ok r => exact absurd ⟨r, hv'⟩ hok
+          | error c =>
+            have hc := hcomp.2.2 c hv'
+            show (t.reg 10).toNat = c
+            rw [t10, hc]; rfl
       · intro p hw hs
         show t.mem.read8 p = m p
-        exact I.rest p hs (fun h => hw (Or.inl h)) (fun h => hw (Or.inr h))
-      · intro h; exact absurd st0 h
+        by_cases hok : OkTop (⟨e.base, e.cpu.reg 2, B, m, a⟩ : Call)
+        · exact (hOK hok).2.rest p hs (fun h => hw (Or.inl h)) (fun h => hw (Or.inr h))
+        · exact (hERR hok).2.rest p hs (fun h => hw (Or.inl h)) (fun h => hw (Or.inr h))
+      · intro hne p hp
+        by_cases hok : OkTop (⟨e.base, e.cpu.reg 2, B, m, a⟩ : Call)
+        · obtain ⟨t10, -⟩ := hOK hok
+          exact absurd (by show (t.reg 10).toNat = 0; rw [t10]; rfl) hne
+        · obtain ⟨t10, I⟩ := hERR hok
+          have hnw : writes m a = false := by
+            by_contra hw
+            have hw' : writes m a = true := by simpa using hw
+            obtain ⟨-, -, -, -, -, -, -, -, -, -, hacc', -⟩ := id ent
+            obtain ⟨b, hb⟩ := hacc' hw'
+            exact hok ⟨b, hb⟩
+          exact rollback_state (C := ⟨e.base, e.cpu.reg 2, B, m, a⟩) g I hnw hp
       · intro c hc
         have hc' : c ∈ Machine.calls e.base evs := hc
         rw [hcalls] at hc'

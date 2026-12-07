@@ -2,6 +2,7 @@ import SszProofs.ARM64.ssz_decode_value.Disp
 import SszProofs.Reference.CallSiteDecodeWrite2
 import SszProofs.Reference.CallSiteDecodeBounds
 import SszProofs.Reference.FrameCodecWalk
+import SszProofs.Reference.DecodeMeasureWrap
 
 /-!
 One self call of `ssz_decode_value` at a BL of the body (any of the six `DE_CHILD` sites),
@@ -31,6 +32,7 @@ open Ssz.Reference (DState DecChild decWalk decStep nodeRec decodeValue)
 open Ssz.Proofs.Reference.DecodeWalk (HoldsStores)
 open Ssz.Proofs.Reference.CallSite.DecodeChild (childArgs ChildSetup childFuel TopCall childRoom)
 open Ssz.Proofs.Reference.DecodeEntry2 (AccOk RegionOf)
+open Ssz.Proofs.Reference.DecodeMeasureWrap (wrapSlot wrapState)
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
@@ -191,7 +193,7 @@ theorem child_setup (he : entry m a) (A : Adm e m a) {u : State} {evs : List Eve
   have spl := e.state.sp.isLt
   refine ⟨fun p hp => keep_val he A core.ctx (Or.inl hp), fun p hp => keep_val he A core.ctx (Or.inr (Or.inr hp)),
     slot_at A wp wb wf tp tb tf, slot_sc A ws tsc, by rw [hsl]; omega, by unfold Ssz.Layout.Fits; rw [hsl]; omega,
-    cur_sl he A, ?_, ⟨hpos, cur.pos⟩, ⟨hnext, cur.next⟩⟩
+    cur_sl he A, ?_, ⟨hpos, cur.pos⟩, ⟨hnext, by rw [cur.next, Nat.mod_eq_of_lt hnext]⟩⟩
   intro hw p hp hs
   exact (A.stackApart p (slot_stack' A hs).1).2.2 (Or.inr ⟨hw, hp⟩)
 
@@ -256,6 +258,33 @@ theorem child_pkg (cs : CallStores) (he : entry m a) {m' : Bytes} {sl j : Nat} {
     | ok st'' =>
       obtain ⟨h1, h2, h3, h4⟩ := hb
       exact ⟨h1, h2, h3, fun _ m1 hm1 hun => hk st'' rfl m1 hm1 (h4 hw) hun⟩
+
+/-- The child's contract from the caller's, measure mode, a child of fixed size type: the call is made
+with the slot `wrapSlot t` and the cursor `wrapState st'` (the walk's numbers modulo 2^64), and the
+result is the caller's walk verdict for the unwrapped call (`DecodeMeasureWrap.wrap_call`); the
+cursor word after an accepted call is `st''.next % 2^64`. -/
+theorem child_pkg_w (he : entry m a) (hw0 : writes m a = false) {m' : Bytes} {sl j : Nat} {t : SlotRef}
+    {sc : Nat} {st' : DState} (hs : ChildSetup m m' a sl (wrapSlot t) sc (wrapState st'))
+    (h : TopCall m a j t sc st') (hfix : (nodeRec (D m a) j).sszSize ≠ 0) :
+    ∃ room, entry m' (childArgs m a j sl room) ∧
+      (∀ status m'', result m' (childArgs m a j sl room) status m'' →
+        match kid m a j t sc st' with
+        | .error c => status = c
+        | .ok st'' => status = 0 ∧ HoldsU64 m'' a.cursor st''.pos ∧
+            u64At m'' (a.cursor + 8) = st''.next % 2 ^ 64) ∧
+      (∀ p, readable m' (childArgs m a j sl room) p → readable m a p ∨ Ssz.Layout.Within sl 32 p) ∧
+      (∀ p, writable m' (childArgs m a j sl room) p → writable m a p) := by
+  obtain ⟨hco, hlev⟩ := Ssz.Proofs.Reference.CallSite.DecodeChild.top_callOk he h
+  obtain ⟨ent, res, rd, wr⟩ := Ssz.Proofs.Reference.DecodeMeasureWrap.wrap_call (room := 0) he hw0 hs hco hlev hfix
+  refine ⟨0, ent, fun status m'' hr => ?_, rd, wr⟩
+  have hb := res status m'' hr
+  unfold kid
+  generalize decWalk (D m a) m (endAddr m a) (childFuel (D m a)) j t sc st' = W at hb ⊢
+  cases W with
+  | error c => exact hb
+  | ok st'' =>
+    obtain ⟨h1, h2, h3, h4⟩ := hb
+    exact ⟨h1, h2, by rw [h4]; exact h3.2⟩
 
 end
 

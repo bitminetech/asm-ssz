@@ -75,7 +75,7 @@ variable {C : Call} (IH : IHyp C) (hBl : frameBytes * levels C.m C.a ≤ C.B) (h
 include IH hBl hBb href
 
 theorem bodyG :
-    RunG C 0xc86 (view2 C) (fun e m' => Inv C e m' .empty (fun _ => False)) 0xf80 (viewEnd C)
+    RunO C (OkTop C) 0xc86 (view2 C) (fun e m' => Inv C e m' .empty (fun _ => False)) 0xf80 (viewEnd C)
       (fun e m' => Inv C e m' (Wfin C) (fun _ => False)) (stepsBody C) := by
   have sp := span_ge
   have hfit : out C.m C.a + encodedLength C.m C.a < 2 ^ 64 := by
@@ -101,8 +101,8 @@ theorem bodyG :
       have S := L0.trans (G.brT at_3a (by omega) (by decide) (T := 0xdb8)
         (vx := fun _ _ => ofN (u64At C.m C.a.node)) (vy := fun _ _ => ofN 9) (fun _ _ _ => by lk) (fun _ _ _ => by lk)
         (fun _ _ _ => tk_eq (by rw [hkind]; exact hk)) (by decide))
-      refine ((RunG.mono S (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) (fun e m' _ => by unfold view40 view2 coreL; wk)
-        (fun _ _ _ _ h => h)).trans (body40 IH hBl hBb href hb)).le ?_
+      refine ((RunO.cons (RunG.mono S (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) (fun e m' _ => by unfold view40 view2 coreL; wk)
+        (fun _ _ _ _ h => h)) (body40 IH hBl hBb href hb)).iff (okTop_fields href hb)).le ?_
       unfold stepsBody; rw [if_pos hf, if_pos hk]
     · have S := (((L0.trans (G.brF at_3a (by omega) (by decide)
           (vx := fun _ _ => ofN (u64At C.m C.a.node)) (vy := fun _ _ => ofN 9) (fun _ _ _ => by lk) (fun _ _ _ => by lk)
@@ -115,8 +115,8 @@ theorem bodyG :
         (G.jump at_42 (by omega) (by decide) (T := 0xcec) (by decide))
       have hp : PartAt (slotRef C.m C.a) (nodeRec (D C.m C.a) (nodeIndex C.m C.a))
           ((slotRef C.m C.a).p + 8) (slotRef C.m C.a).p := Or.inl ⟨hf, hk, rfl, rfl⟩
-      refine ((RunG.mono S (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h)
-        (fun e m' _ => by unfold viewPart view2 coreL; wk) (fun _ _ _ _ h => h)).trans
+      refine (RunO.cons (RunG.mono S (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h)
+        (fun e m' _ => by unfold viewPart view2 coreL; wk) (fun _ _ _ _ h => h))
         (partG IH hBl hBb href hp)).le ?_
       unfold stepsBody; rw [if_pos hf, if_neg hk] <;> omega
   have hf0 : (slotRef C.m C.a).form = formPlace := not_not.mp hf
@@ -135,9 +135,8 @@ theorem bodyG :
       (fun _ _ _ => by lk) (fun _ _ _ => tk_eq (by rw [hssz]; exact hs)) (by decide))
     have hp : PartAt (slotRef C.m C.a) (nodeRec (D C.m C.a) (nodeIndex C.m C.a))
         (slotRef C.m C.a).p (slotRef C.m C.a).b := Or.inr ⟨hf0, hs, rfl, rfl⟩
-    refine ((RunG.mono S (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h)
-      (fun e m' _ => by unfold viewPart view2 coreL; wk) (fun _ _ _ _ h => h)).trans
-      (partG IH hBl hBb href hp)).le ?_
+    refine (RunO.cons (RunG.mono S (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h)
+      (fun e m' _ => by unfold viewPart view2 coreL; wk) (fun _ _ _ _ h => h)) (partG IH hBl hBb href hp)).le ?_
     unfold stepsBody; rw [if_neg hf, if_pos hs]
   have L1 := L0.trans (G.brF at_48 (by omega) (by decide) (N' := 0xc9c)
       (vx := fun _ _ => ofN (u64At C.m (C.a.node + 24))) (vy := fun _ _ => ofN 0) (fun _ _ _ => by lk)
@@ -148,8 +147,8 @@ theorem bodyG :
     have S := L1.trans (G.brT at_4c (by omega) (by decide) (T := 0xdb8)
       (vx := fun _ _ => ofN (u64At C.m C.a.node)) (vy := fun _ _ => ofN 9) (fun _ _ _ => by lk) (fun _ _ _ => by lk)
       (fun _ _ _ => tk_eq (by rw [hkind]; exact hk)) (by decide))
-    refine ((RunG.mono S (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) (fun e m' _ => by unfold view40 view2 coreL; wk)
-      (fun _ _ _ _ h => h)).trans (body40 IH hBl hBb href hb)).le ?_
+    refine ((RunO.cons (RunG.mono S (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) (fun e m' _ => by unfold view40 view2 coreL; wk)
+      (fun _ _ _ _ h => h)) (body40 IH hBl hBb href hb)).iff (okTop_fields href hb)).le ?_
     unfold stepsBody; rw [if_neg hf, if_neg hs, if_pos hk]
   have L2 := (L1.trans (G.brF at_4c (by omega) (by decide)
       (vx := fun _ _ => ofN (u64At C.m C.a.node)) (vy := fun _ _ => ofN 9) (fun _ _ _ => by lk) (fun _ _ _ => by lk)
@@ -202,9 +201,8 @@ theorem bodyG :
           regsOf (coreL C e ++ [(23, ofN ((D C.m C.a).nodeAddr (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).element)),
             (24, ofN (u64At C.m (C.a.node + 8))), (25, ofN (u64At C.m C.a.slot))]) := by
       rw [hlw, hpw]; rfl
-    refine ((RunG.mono S3 (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h)
-      (fun e m' _ => by rw [e60]; unfold view2 coreL; wk) (fun _ _ _ _ h => h)).trans
-      (body60 IH hBl hBb href hb hc64)).le ?_
+    refine ((RunO.cons (RunG.mono S3 (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h)
+      (fun e m' _ => by rw [e60]; unfold view2 coreL; wk) (fun _ _ _ _ h => h)) (body60 IH hBl hBb href hb hc64)).iff (okTop_elems href hb)).le ?_
     unfold stepsBody; rw [if_neg hf, if_neg hs, if_neg hk, if_pos hv] <;> omega
   · -- a fixed-size leaf: its `ssz_size` bytes at `p`
     obtain ⟨hW, hin⟩ := leaf_facts href hf0 hs hk hv
@@ -227,6 +225,7 @@ theorem bodyG :
           rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> lk)
         hsrc hlen)).trans
       (G.jump at_80 (by omega) (by decide) (T := 0xf80) (by decide))
+    refine RunO.ofOk (okTop_leaf href (by unfold encBody; rw [if_neg hf, if_neg hs, if_neg hk, if_neg hv])) ?_
     refine (RunG.mono S (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) (fun _ _ _ _ _ h => h)
       (fun e m' g mem I => by rw [hW]; exact I)).le ?_
     unfold stepsBody; rw [if_neg hf, if_neg hs, if_neg hk, if_neg hv] <;> omega

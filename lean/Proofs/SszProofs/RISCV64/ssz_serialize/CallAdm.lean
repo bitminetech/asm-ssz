@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_serialize.Callee
 import SszProofs.RISCV64.LocalCallL
 
-/-! The callee's general admissible entry at the call (`jal` at linked 0x4a2): stack bound
+/-! The callee's general admissible entry at the call (`jal` at linked 0x1122): stack bound
 1728 below the call's `sp`, inside the caller's 1872-byte region. -/
 
 namespace Ssz.RISCV64.ssz_serialize
@@ -23,7 +23,7 @@ set_option maxHeartbeats 2000000
 set_option maxRecDepth 100000
 
 /-- The call instruction. -/
-def jalOp : Op := .base (.jal 1 0xfffffffffffffb5e)
+def jalOp : Op := .base (.jal 1 0xfffffffffffffb2e)
 
 theorem jal_mem1 (rel : Addr) (s : CPU) : ((Op.base (.jal 1 rel)).step s).mem = s.mem := rfl
 theorem jal_pc1 (rel : Addr) (s : CPU) : ((Op.base (.jal 1 rel)).step s).pc = s.pc + rel := rfl
@@ -32,7 +32,7 @@ theorem jal_reg1 (rel : Addr) (s : CPU) (x : Reg) :
   show (s.put 1 (s.pc + 4#64)).reg x = _
   simp only [reg_put]
 theorem jal_mem (s : CPU) : (jalOp.step s).mem = s.mem := jal_mem1 _ s
-theorem jal_pc (s : CPU) : (jalOp.step s).pc = s.pc + 0xfffffffffffffb5e := jal_pc1 _ s
+theorem jal_pc (s : CPU) : (jalOp.step s).pc = s.pc + 0xfffffffffffffb2e := jal_pc1 _ s
 theorem jal_reg (s : CPU) (x : Reg) :
     (jalOp.step s).reg x = if x = 0 then 0 else if x = 1 then s.pc + 4#64 else s.reg x := jal_reg1 _ s x
 theorem jal_reg' (s : CPU) {x : Reg} (h0 : x ≠ 0) (h1 : x ≠ 1) : (jalOp.step s).reg x = s.reg x := by
@@ -65,7 +65,7 @@ theorem nodeAddr_eq : (descriptorAt m a.type).nodeAddr (descriptorAt m a.type).r
 
 /-- The callee's admissible entry, for every Sail state that agrees with the CPU after the `jal`. -/
 theorem callee_adm (hp : P.nScr ≤ P.scr) {s : CPU}
-    (stJ : St Tr base e.cpu 0x4a2 (WL base e a P) (viewJ a P) s) (sail : Crypto.RISCV64.SailPort.Machine)
+    (stJ : St Tr base e.cpu 0x1122 (WL base e a P) (viewJ a P) s) (sail : Crypto.RISCV64.SailPort.Machine)
     (board : Crypto.RISCV64.SailPort.ScalarBoard sail) (view : Crypto.RISCV64.SailPort.StateAgrees sail (jalOp.step s)) :
     MachineL.Admissible Image.ssz_encode_value (ssz_encode_value.args (calleeA m a P)) ssz_encode_value.bound
       (Ssz.Contract.EncodeValue.readable (mcOf base e a P) (calleeA m a P))
@@ -74,11 +74,11 @@ theorem callee_adm (hp : P.nScr ≤ P.scr) {s : CPU}
   have hb := g.base
   have adm := g.adm
   have C := W.C
-  obtain ⟨bytes, CF⟩ := callee g W hp
+  obtain ⟨bytes, ok, CF⟩ := callee g W hp
   have placed : Placed base e.cpu.mem := hb ▸ adm.placed
   have auth := stJ.auth
   have hsp : s.reg 2 = spc P := stJ.known 2 _ rfl
-  have hpc : s.pc = base + ofN 0x4a2 := stJ.pc
+  have hpc : s.pc = base + ofN 0x1122 := stJ.pc
   have sl := slN_eq g W
   have big := spBig W
   have spA := C.spA
@@ -115,7 +115,7 @@ theorem callee_adm (hp : P.nScr ≤ P.scr) {s : CPU}
     rw [jal_mem]; exact auth.read _ _ (hb ▸ adm.imageRead)
   · show (jalOp.step s).pc = routineBase base Image.ssz_encode_value
     rw [jal_pc, hpc, BitVec.add_assoc]
-    unfold routineBase; rw [show Image.ssz_encode_value.offset = 0 from rfl]
+    unfold routineBase; rw [show Image.ssz_encode_value.offset = 0xc50 from rfl]
     congr 1
   · have r10 : (jalOp.step s).reg 10 = ofN (a.scratch + scrCtx) := by
       rw [jal_reg' s (by decide) (by decide)]; exact stJ.known 10 _ rfl
@@ -140,9 +140,9 @@ theorem callee_adm (hp : P.nScr ≤ P.scr) {s : CPU}
     rw [jal_reg' s (by decide) (by decide), hsp, hspc]; unfold ssz_encode_value.bound
     have := C.spR; unfold bound at this; omega
   · show ((jalOp.step s).reg 1).toNat % 2 = 0
-    have h4 : (s.pc + 4#64).toNat = base.toNat + 0x4a6 := by
+    have h4 : (s.pc + 4#64).toNat = base.toNat + 0x1126 := by
       rw [hpc, show (4#64 : Addr) = ofN 4 from rfl, Ssz.RISCV64.Ops.pc_add]
-      exact Ssz.RISCV64.Ops.addr_toNat placed (N := 0x4a2 + 4) (by have := span_ge; omega)
+      exact Ssz.RISCV64.Ops.addr_toNat placed (N := 0x1122 + 4) (by have := span_ge; omega)
     rw [jal_reg, if_neg (by decide), if_pos rfl, h4]
     have := placed.aligned; omega
   · intro q hq

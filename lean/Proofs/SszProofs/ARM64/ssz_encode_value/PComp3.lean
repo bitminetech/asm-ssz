@@ -41,13 +41,13 @@ theorem wb_comp {E c v : Nat} (hb : encBody (D m a) m (nodeIndex m a) (slotRef m
 theorem comp_jc (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) : JComp e m a := by
   intro E c v u evs h pc x25 x26 x27 hb hs hbk hc64 hm hlen
   have e0 : ePre m a E v 0 = ByteArray.empty := rfl
-  have ho := out_fits he
+  have ho := out_fits he.entry
   have inv0 : CInv e m a E c v 0 u evs := by
     refine ⟨h, pc, x25, by rw [Nat.sub_zero]; exact x26, by rw [Nat.zero_mul, Nat.add_zero]; exact x27, ?_, ?_, ?_,
       Nat.zero_le _⟩
     · rw [e0]
       apply holdsU64_of (by simp; omega)
-      rw [hm, out_T0 he A]; simp
+      rw [hm, out_M1 he.entry A]; simp
     · intro _ i; exact absurd i.isLt (Nat.not_lt_zero i.val)
     · rw [e0]; simp; omega
   obtain ⟨u1, evs1, inv⟩ := comp_all he A ih hb hs hbk hc64 inv0 c (Nat.le_refl _)
@@ -60,7 +60,7 @@ theorem comp_jc (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) : JComp e m a 
   · rw [j2.mem, hw]; exact inv.cur
   · intro hwr; rw [j2.mem, hw]; exact inv.out hwr
   · have hl := inv.len
-    have h2 := steps_ge he
+    have h2 := steps_ge he.entry
     have hL : (ePre m a E v c).size = encodedLength m a := by rw [len_eq he, hw]
     rw [hL] at hl
     unfold stepBound at h2 ⊢

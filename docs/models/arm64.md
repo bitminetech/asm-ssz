@@ -4,7 +4,7 @@ How each instruction of the asm-ssz ARM64 image changes the machine state.
 
 ## Source
 
-- Model: [code-verification@b0f729a](https://github.com/google-deepmind/code-verification/tree/b0f729accbc21a0413e7ca4e1da43fa45b5f2e1b/arm64-semantics/Arm64/Trusted/ISA), the same pinned model that [asm-crypto@c277755](https://github.com/bitminetech/asm-crypto/tree/c277755ea9445bffc28aa2494736050e716c651a) imports unchanged as `ImportedARM64`.
+- Model: [code-verification@b0f729a](https://github.com/google-deepmind/code-verification/tree/b0f729accbc21a0413e7ca4e1da43fa45b5f2e1b/arm64-semantics/Arm64/Trusted/ISA), the same pinned model that [asm-crypto@160e395](https://github.com/bitminetech/asm-crypto/tree/160e3959870a236ec4affc7b8c9d89bd58dbb77e) imports unchanged as `ImportedARM64`.
 - Image: [Image.lean](../../lean/Models/SszModels/ARM64/Image.lean), the `.text` of `build/linux-arm64/ssz.o`, made by [check_arm64_ssz_artifacts.py](../../tests/runner/check_arm64_ssz_artifacts.py) `--render`.
 - Linking: [Program.lean](../../lean/Models/SszModels/ARM64/Program.lean), the text at `base` with its two `crypto_sha256` relocations resolved to the asm-crypto image at `sha`.
 - Decode coverage and layout: [Layout.lean](../../lean/Models/SszModels/ARM64/Layout.lean) and [Decode.lean](../../lean/Models/SszModels/ARM64/Decode.lean).
@@ -29,7 +29,7 @@ How each instruction of the asm-ssz ARM64 image changes the machine state.
 - The built objects match the Lean image on Linux, Windows and macOS: `check_arm64_ssz_artifacts.py`, a Python parser in the trust inventory.
 - `crypto_sha256` in each build is the asm-crypto image of its proof: `check_arm64_ssz_artifacts.py` compares `sha256.o` with `Crypto.ARM64.imageWords`.
 - The model runs one thread at EL0: trusted.
-- Lean 4.29.1 checks the imported files, though upstream uses Lean 4.34.0: kernel replay.
+- CI replays the proofs in a fresh Lean 4.36.0 kernel.
 - `crypto_sha256` meets asm-crypto's checked theorem: CI replays and audits `Crypto.ARM64.sha256.equal` and `Crypto.ARM64.Imported.sha256_callable`.
 - Data accesses are asm-crypto's `dataAccesses` of LDR, STR, LDP and STP, the only asm-ssz memory classes (`permitted`): trusted to match the model.
 - A BL to `crypto_sha256` records the footprint of asm-crypto's checked theorem: input header, used payload, image, 416 stack bytes and digest. The projection drops the callee's own accesses.

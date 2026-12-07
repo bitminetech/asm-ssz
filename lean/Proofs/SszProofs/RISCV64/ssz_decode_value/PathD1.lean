@@ -125,9 +125,8 @@ theorem Good.slotKeep {mem : Memory} {k j : Nat} (hk : k + 8 ≤ 32) (hj : j + 8
     show _ ∧ _
     rw [BitVec.add_assoc, ← BitVec.ofNat_add, e _ (by omega)]; omega
   · intro i hi hx
-    have hx' := hx
-    simp only at hx'
-    rw [BitVec.add_assoc, ← BitVec.ofNat_add, e _ (by omega)] at hx'; omega
+    rw [BitVec.add_assoc, ← BitVec.ofNat_add, e _ (by omega)] at hx
+    omega
 
 end
 

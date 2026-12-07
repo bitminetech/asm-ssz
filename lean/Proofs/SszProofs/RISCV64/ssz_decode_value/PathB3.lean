@@ -73,14 +73,14 @@ theorem outBL (hAl : AlignW) (hP : AlignP) (hB : BaseNext) (h30 : Is30 C) (hk : 
   have P1 := head.trans (blPre g hL)
   by_cases h2 : endAddr C.m C.a < (sB C).pos + scope C.m C.a
   · exact (Outcome.err (c := 5) (by unfold v30 decPart; rw [if_neg hk9, if_pos hk, if_neg hL, if_pos h2]; rfl)
-      (by decide) (P1.trans (blTrunc g h30 h2))).le (by unfold kL; omega)
+      (by decide) (P1.trans (blTrunc g h2))).le (by unfold kL; omega)
   have hv : v30 C = .ok (blF C) := by
     unfold v30 decPart; rw [if_neg hk9, if_pos hk, if_neg hL, if_neg h2]; rfl
   have hin' : inner C = .ok (blF C) := hin.trans hv
   have hnx : (sB C).next + roundUp8 (scope C.m C.a) < 2 ^ 64 := by rw [← blF_next]; exact g.okNext hin'
   obtain ⟨hPE, hlt, hE⟩ := g.encFacts
   have hPp := sB_pos C
-  have hS32 : scope C.m C.a < 2 ^ 32 := g.scope32 h30
+  have hS56 : scope C.m C.a < 2 ^ 57 := g.scopeSmall h2
   have hle := le_rnd8 (scope C.m C.a)
   have hm1 : partRefWrite (rA C) (sB C).next (bA C) (scope C.m C.a) ∈ (blF C).writes := by
     rw [blF_writes]; exact List.mem_append_left _ (List.mem_append_right _ (List.mem_singleton_self _))
@@ -99,7 +99,7 @@ theorem outBL (hAl : AlignW) (hP : AlignP) (hB : BaseNext) (h30 : Is30 C) (hk : 
   have hws : writes C.m C.a = true → ∀ x b, lastStore ((bl1 C).store ((sB C).next,
       bytesAt C.m (sB C).pos (scope C.m C.a))).writes x = some b → x < 2 ^ 64 ∧ ¬Within C.a.cursor 16 (ofN x) :=
     fun hw => g.storeCur hin' hw (fun w h => h)
-  have run := ((P1.trans (blMid g h30 h2 hpr)).trans (blCopy g (by omega) hcp)).trans (blTail g hS32 hws)
+  have run := ((P1.trans (blMid g h2 hpr)).trans (blCopy g (by omega) hcp)).trans (blTail g hS56 hws)
   exact (Outcome.ok hv run).le (by unfold kL; omega)
 
 end

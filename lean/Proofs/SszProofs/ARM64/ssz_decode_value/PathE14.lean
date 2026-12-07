@@ -37,7 +37,7 @@ theorem pe6916 (en' : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) 
   have e63 := pe_e63 he
   have hpp : stp.pos = pos m a := pe_pos pe.part
   have hr := pe_nested_hr he pe.part pe.walk hes hne htab hchk
-  have nlt : stp.next < 2 ^ 64 := by rw [← pe.cur.next]; exact u64_lt _ _
+  have nlt : stp.next < 2 ^ 64 := part_next_lt he pe.part
   have hpw : (partRefWrite r stp.next b count).2.size = 16 := pe_pr_size _ _
   have hc16 : a.cursor + 16 ≤ 2 ^ 64 := he.2.2.2.2.2.1
   -- 6916: X28 = next
@@ -66,7 +66,7 @@ theorem pe6916 (en' : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) 
   -- 6944: cursor.pos := X12
   have x21 : u3.readReg64 (.gpr 21#5) = BitVec.ofNat 64 a.cursor := core3.x21
   obtain ⟨u4, s4, c4, pc4, m4, rg4, _⟩ := step_str (ret := ret e) core3.ctx r3.pc (by decide) i6944
-    (by rw [x21]; exact cur_wr he A core3.ctx) (by rw [x21]; exact cur_ws he)
+    (by rw [x21]; exact cur_wr he A core3.ctx) (by rw [x21]; exact cur_wsF he)
   rw [x21] at s4 m4
   have core4 := core3.ext s4 c4 (good_cur he A (c := 0) (by omega) 6944 true) (fun j _ => rg4 j) (fun p hp => by
     rw [m4, read8_write64_out]

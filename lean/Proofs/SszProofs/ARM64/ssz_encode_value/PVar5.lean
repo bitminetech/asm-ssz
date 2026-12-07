@@ -31,14 +31,22 @@ theorem var_all (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) {E c v : Nat}
     obtain ⟨u', evs', i'⟩ := var_all he A ih hb hs hc64 inv0 n (by omega)
     exact var_step he A ih hb hs hc64 i' (by omega)
 
-theorem var_jv (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) : JVar e m a := by
-  intro E c v u evs h pc x25 x26 x27 hb hs hc64 hm hlen
+theorem var_ready (he : entry m a) (A : Adm e m a) {E c v : Nat}
+    {u : State} {evs : List Event} (h : At e m a u evs)
+    (pc : u.pc = e.base + BitVec.ofNat 64 4452)
+    (x25 : u.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr E))
+    (x26 : u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c)
+    (x27 : u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 v)
+    (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .elems E c v)
+    (hs : (nodeRec (D m a) E).sszSize = 0) (hc64 : c < 2 ^ 64)
+    (hm : u.mem = M1 e m a) (hlen : evs.length ≤ 50) :
+    ∃ t tr, VInv e m a E c v 0 t tr := by
   have ho := out_fits he
   have htab := table_le he hb hs
   have hsz0 : (nB m a E c v 0).size = 4 * c := by
     rw [nB_zero, ByteArray.size_append, Ssz.Proofs.Reference.EncodeComposes.holeBytes_size]; simp
   obtain ⟨u1, s1, c1, pc1, m1, x28, x24, r1⟩ := var_head (ret := ret e) (A := Oc m a) h.ctx pc rfl rfl rfl h.x21 (curS he A)
-    (by rw [hm]; exact out_T0 he A)
+    (by rw [hm]; exact out_M1 he A)
   have l := low0' he A
   have g1 : GoodE e m a [aev e.base 4452 (T0 e).sp false (Kc a + 0#64), pev e.base 4456 (T0 e).sp,
       aev e.base 4460 (T0 e).sp true (Kc a + 0#64), pev e.base 4464 (T0 e).sp] := by
@@ -51,7 +59,7 @@ theorem var_jv (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) : JVar e m a :=
       aev e.base 4460 (T0 e).sp true (Kc a + 0#64), pev e.base 4464 (T0 e).sp]) := by
     refine ⟨h1, pc1, x24, by rw [r1 _ (by decide) (by decide) (by decide), x25],
       by rw [r1 _ (by decide) (by decide) (by decide), x26], by rw [r1 _ (by decide) (by decide) (by decide), x27]; rfl,
-      x28, ?_, fun _ i hi hh => absurd ⟨Nat.zero_le _, by rw [hsz0] at hi; omega⟩ hh, ?_, Nat.zero_le _⟩
+      x28, ?_, fun _ i hi hh => absurd ⟨Nat.zero_le _, by rw [hsz0] at hi; omega⟩ hh, ?_, Nat.zero_le _, ?_⟩
     · rw [hsz0]
       apply holdsU64_of (by omega)
       rw [m1, read64_write64_same, x26, shl2 c hc64, ofNat_add]
@@ -62,6 +70,14 @@ theorem var_jv (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) : JVar e m a :=
       have q2 : c ≤ encMeasure m a * c := Nat.le_mul_of_pos_left _ this
       simp only [List.length_append, List.length_cons, List.length_nil]
       omega
+    · rw [m1, hm]
+      exact saved_after_cursor A he saved_at_start _
+  exact ⟨u1, _, inv0⟩
+
+theorem var_jv (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) : JVar e m a := by
+  intro E c v u evs h pc x25 x26 x27 hb hs hc64 hm hlen
+  obtain ⟨u1, tr, inv0⟩ := var_ready he.entry A h pc x25 x26 x27 hb hs hc64 hm hlen
+  have l := low0' he A
   obtain ⟨u2, evs2, inv⟩ := var_all he A ih hb hs hc64 inv0 c (Nat.le_refl _)
   obtain ⟨u3, s3, c3, t3⟩ := var_test (ret := ret e) inv.at_.ctx inv.pc
   rw [inv.x26, inv.x24, if_pos (Nat.le_refl _)] at t3
@@ -76,7 +92,7 @@ theorem var_jv (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) : JVar e m a :=
     exact outH_holds (inv.out hwr) (fun i hi hh => by
       have := nB_size (m := m) (a := a) (E := E) (c := c) (v := v) (k := c); omega)
   · have hl := inv.len
-    have h2 := steps_ge he
+    have h2 := steps_ge he.entry
     have hL : (nB m a E c v c).size = encodedLength m a := by rw [len_eq he, hw]
     rw [hL, Nat.sub_self] at hl
     unfold stepBound at h2 ⊢

@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_serialize.CallStep
 
-/-! Between the two calls (linked 0x4a6 to 0x4d2, or to 0x4da when `serialized` is too
+/-! Between the two calls (linked 0x1128 to 0x1154, or to 0x115c when `serialized` is too
 small): the measured length, the size check against `serialized.size`, the header stores,
 `ctx.write = 1`, the cursor `serialized + 24` and the arguments of the second call. The run
 starts from the CPU after the first call (`c0`). -/
@@ -162,21 +162,21 @@ theorem mid_cw :
 
 end
 
-theorem len_add {len : Nat} (h : len < 2 ^ 32) : ofN len + 0x18 = ofN (len + 24) := by
+theorem len_add {len : Nat} (h : len ≤ 2 ^ 56) : ofN len + 0x18 = ofN (len + 24) := by
   apply BitVec.eq_of_toNat_eq; simp only [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.reduceToNat]; omega
 
 /-- The loads and the size check, to the branch. -/
-theorem midHead (base : Addr) (a : Args) (P : Pub) (len osz : Nat) (hl : len < 2 ^ 32) :
-    RunM base a P len osz 0x4a6 [] (viewM a P) 0x4b0 []
+theorem midHead (base : Addr) (a : Args) (P : Pub) (len osz : Nat) (hl : len ≤ 2 ^ 56) :
+    RunM base a P len osz 0x1128 [] (viewM a P) 0x1132 []
       (regsOf ([(5, ofN osz), (6, ofN (len + 24)), (22, ofN len)] ++
         [(0, 0), (2, spc P), (9, ofN (a.scratch + 96)), (18, ofN (ndP a P)), (19, ofN a.value),
           (20, ofN a.serialized), (21, ofN a.scratch)])) 3 := by
   exact RunM.ofQ (fun e m c0 g hp M => by
   obtain ⟨⟨l1, c1, q1'⟩, ⟨l2, c2, q2'⟩⟩ := mid_loads g hp M
-  have B := ((p2 (base := base) (e := e) (m := m) (a := a) (load (Tr := Tr2) (c0 := c0) (W := []) (R := viewM a P) at_a6 (by imgT)
+  have B := ((p2 (base := base) (e := e) (m := m) (a := a) (load (Tr := Tr2) (c0 := c0) (W := []) (R := viewM a P) at_a8 (by imgT)
       (by decide) rfl (by decide) rfl l1 c1 M.cur) q1').trans
-    (p2 (load at_a8 (by imgT) (by decide) rfl (by decide) rfl l2 c2 M.sz) q2')).trans
-    (p1 (addiRv at_ac (by imgT) (by decide) rfl (by decide) rfl (len_add hl)))
+    (p2 (load at_aa (by imgT) (by decide) rfl (by decide) rfl l2 c2 M.sz) q2')).trans
+    (p1 (addiRv at_ae (by imgT) (by decide) rfl (by decide) rfl (len_add hl)))
   exact B.weaken (by unfold viewM; wk)) (le_refl _)
 
 end Ssz.RISCV64.ssz_serialize

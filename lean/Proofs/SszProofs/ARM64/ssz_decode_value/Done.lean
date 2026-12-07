@@ -47,6 +47,14 @@ theorem result_ok (he : entry m a) {st : DState} (hw : wv m a = .ok st) {m' : By
   rw [hw]
   exact ⟨rfl, h1, h2, h3⟩
 
+/-- `result_ok` with the cursor word `st.next % 2^64` (an accepted walk's `next` is below 2^64). -/
+theorem result_ok' (he : entry m a) {st : DState} (hw : wv m a = .ok st) {m' : Bytes}
+    (h1 : Ssz.Layout.u64At m' a.cursor = st.pos) (h2 : Ssz.Layout.u64At m' (a.cursor + 8) = st.next % 2 ^ 64)
+    (h3 : writes m a = true → HoldsStores m' st.writes) : spec.result m a 0 m' := by
+  have hb := Ssz.Proofs.Reference.DecodeEntry3.walk_bounds_entry m a he st (by unfold wv at hw; exact hw)
+  rw [Nat.mod_eq_of_lt hb.2] at h2
+  exact result_ok he hw h1 h2 h3
+
 theorem result_err (he : entry m a) {c : Nat} (hw : wv m a = .error c) (m' : Bytes) : spec.result m a c m' := by
   apply Ssz.Proofs.Reference.DecodeEntry3.decodeValue_link_entry m a he
   unfold wv at hw
@@ -109,7 +117,9 @@ theorem good_enter (A : Adm e m a) :
   have l0 := low0 A
   simp only [enterTrace, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
   refine ⟨ownOk_pairEvent (by rw [BitVec.sub_self]; exact Nat.zero_le _) fun p hp => Or.inl (fr 0 (by omega) p
-      (by simpa using hp)), ownOk_plainEvent l0, ?_, ?_, ?_, ?_, ?_⟩
+      (by
+        rw [show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero]
+        exact hp)), ownOk_plainEvent l0, ?_, ?_, ?_, ?_, ?_⟩
   · exact ownOk_pairEvent l0 fun p hp => Or.inl (fr 16 (by omega) p hp)
   · exact ownOk_pairEvent l0 fun p hp => Or.inl (fr 32 (by omega) p hp)
   · exact ownOk_pairEvent l0 fun p hp => Or.inl (fr 48 (by omega) p hp)
@@ -175,7 +185,7 @@ structure DoneOk (e : Env) (m : Bytes) (a : Args) (stB : Bytes → Args → Nat)
   good : Good e (readable m a) (writable m a) ["ssz_decode_value"] (levelStack m a) evs
   walk : wv m a = .ok st
   pos : Ssz.Layout.u64At (fun p => u.mem.read8 p) a.cursor = st.pos
-  next : Ssz.Layout.u64At (fun p => u.mem.read8 p) (a.cursor + 8) = st.next
+  next : Ssz.Layout.u64At (fun p => u.mem.read8 p) (a.cursor + 8) = st.next % 2 ^ 64
   stores : writes m a = true → HoldsStores (fun p => u.mem.read8 p) st.writes
   len : evs.length + 16 ≤ stB m a
 

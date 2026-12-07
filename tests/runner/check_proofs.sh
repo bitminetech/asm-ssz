@@ -1,7 +1,7 @@
 #!/bin/sh
 # Check the registered `equal` proofs (ARCHITECTURE.md section 8, Proof validation).
 #
-# Usage, from any folder, with pinned Lean 4.29.1 on PATH:
+# Usage, from any folder, with pinned Lean 4.36.0 on PATH:
 #   tests/runner/check_proofs.sh fetch
 #   tests/runner/check_proofs.sh check [--skip STEP,...] [--vectors DIR] [GROUP...]
 #   tests/runner/check_proofs.sh [--vectors DIR]       # fetch, then check every group
@@ -17,8 +17,8 @@
 set -eu
 cd "$(dirname "$0")/../.."
 case "$(lean --version)" in
-  'Lean (version 4.29.1,'*) ;;
-  *) echo 'Expected pinned Lean 4.29.1' >&2; exit 1 ;;
+  'Lean (version 4.36.0,'*) ;;
+  *) echo 'Expected pinned Lean 4.36.0' >&2; exit 1 ;;
 esac
 
 fetch() {

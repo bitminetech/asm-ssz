@@ -11,7 +11,7 @@ namespace SszRegistered.ARM64.ssz_level_leaf
 
 /-- The expected machine: the shared ARM64 contract machine of the built image. -/
 abbrev machine : Ssz.Contract.Machine Ssz.Contract.LevelLeaf.Args :=
-  Ssz.ARM64.Contract.machine Ssz.Contract.LevelLeaf.spec 5536 Ssz.ARM64.MerkleRec.leafArgs
+  Ssz.ARM64.Contract.machine Ssz.Contract.LevelLeaf.spec 832 Ssz.ARM64.MerkleRec.leafArgs
 
 /-- `equal`: the contract `Ssz.Contract.LevelLeaf.spec`, with the registered instruction bound. -/
 example : Ssz.Contract.LevelLeaf.spec.Equal .arm64 Ssz.ARM64.MerkleRec.stLeaf machine :=
@@ -26,6 +26,6 @@ example : ∃ e m a, Ssz.Contract.LevelLeaf.spec.entry m a ∧ machine.admissibl
   Ssz.ARM64.ssz_level_leaf.Witness.nonvacuous
 
 /-- A fact that ties the machine to the built image. -/
-example : (Ssz.ARM64.findFunction? "ssz_level_leaf").map (·.offset) = some 5536 := by decide
+example : (Ssz.ARM64.findFunction? "ssz_level_leaf").map (·.offset) = some 832 := by decide
 
 end SszRegistered.ARM64.ssz_level_leaf

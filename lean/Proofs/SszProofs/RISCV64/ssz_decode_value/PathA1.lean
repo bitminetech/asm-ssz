@@ -83,7 +83,7 @@ theorem cpM_step (hw : writes C.m C.a = true) {st : DState} {c src j : Nat} (hcj
   have new : ∀ x, lastStore (st.store (c, bytesAt C.m src (j + 1))).writes x =
       if c ≤ x ∧ x < c + (j + 1) then some (byteAt C.m (src + (x - c))) else lastStore st.writes x :=
     fun x => lastStore_copy _ _ _ _ _ _
-  refine ⟨F.bStore g hW _, ⟨?_, ?_, fun _ x b hx => ?_, fun _ x hx => ?_⟩⟩
+  refine ⟨F.bStore g hW _, ⟨?_, ?_, fun _ x b hx => ?_, fun _ x hx => ?_, ?_⟩⟩
   · rw [curKeep8' g hC]; exact cu.pos
   · rw [curKeep8 g hC _ (k := 8) (by decide)]; exact cu.next
   · rw [new] at hx
@@ -113,6 +113,20 @@ theorem cpM_step (hw : writes C.m C.a = true) {st : DState} {c src j : Nat} (hcj
   · rw [new, if_neg (by omega)]
     have := cu.fit hw x hx
     rwa [old, if_neg (by omega)] at this
+
+  · intro hw' p hs hc hn
+    have hn' : ¬(c ≤ p.toNat ∧ p.toNat < c + (j + 1)) := by
+      intro h
+      rw [new, if_pos h] at hn
+      cases hn
+    have hp : p ≠ ofN (c + j) := fun e => by
+      apply hn'
+      rw [e, toNat_ofN_small hcj]
+      omega
+    rw [Crypto.ARM64.Imported.read8_write8, if_neg hp]
+    apply cu.keep hw' p hs hc
+    rw [old, if_neg (by omega)]
+    rwa [new, if_neg hn'] at hn
 
 end
 

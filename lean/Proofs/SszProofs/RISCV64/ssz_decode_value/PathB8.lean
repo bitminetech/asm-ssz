@@ -83,6 +83,16 @@ theorem blsClrW (hd : dB C ≠ 0) (hw : writes C.m C.a = true) (hc : (sB C).next
   have hWr : writable C.m C.a (ofN ((sB C).next + dataB C - 1)) := wOf hw hX
   have ea : ofN ((sB C).next + dataB C) + 0xffffffffffffffff = ofN ((sB C).next + dataB C - 1) :=
     decN (by omega) hc
+  have qr : Q C (.read (ofN ((sB C).next + dataB C) + 0xffffffffffffffff) .byte) := by
+    rw [ea]
+    refine Footprint.ok_read _ _ fun i hi _ _ => ?_
+    have : i = 0 := by simp [Width.bytes] at hi; omega
+    subst this; rw [BitVec.add_zero]; exact Or.inr hWr
+  have qw : Q C (.write (ofN ((sB C).next + dataB C) + 0xffffffffffffffff) .byte) := by
+    rw [ea]
+    refine Footprint.ok_write _ _ fun i hi _ _ => ?_
+    have : i = 0 := by simp [Width.bytes] at hi; omega
+    subst this; rw [BitVec.add_zero]; exact hWr
   have K3 := (RunC.zero (C := C) (RunC.f1 (C := C) (ssz_encode_value.E.brF
     (R := Function.update (Function.update (VB2 C) 16 (some (ofN (ctxWrite C.m C.a.ctx)))) 0 (some 0))
     (M := cpM C (bs1 C) (sB C).next (sB C).pos (dataB C))
@@ -102,9 +112,7 @@ theorem blsClrW (hd : dB C ≠ 0) (hw : writes C.m C.a = true) (hc : (sB C).next
         rw [lastStore_copy, if_pos ⟨by omega, by omega⟩, show (sB C).next + dataB C - 1 - (sB C).next =
           dataB C - 1 by omega, show (sB C).pos + (dataB C - 1) = (sB C).pos + dataB C - 1 by omega])
       exact congrArg (fun b : UInt8 => b.toBitVec.zeroExtend 64) hb))
-    (by rw [ea]; exact Footprint.ok_read _ _ fun i hi _ _ => by
-      have : i = 0 := by simp [Width.bytes] at hi; omega
-      subst this; rw [BitVec.add_zero]; exact Or.inr hWr))
+    qr)
   have K6 := RunC.snoc K5 (RunC.f1 (ssz_encode_value.E.li at_286 (by omega) (by decide) (by decide)))
   have K7 := RunC.snoc K6 (RunC.f1 (ssz_encode_value.E.sll (vx := 1) (vy := ofN (dB C))
     (val := (1 : Addr) <<< ((ofN (dB C)).setWidth 6).toNat) at_288 (by omega) (by decide) (by decide) rfl
@@ -122,9 +130,7 @@ theorem blsClrW (hd : dB C ≠ 0) (hw : writes C.m C.a = true) (hc : (sB C).next
     (fun mem h => by
       rw [ea, clr_byte _ hd8, bsT_ne hd]
       exact g.byteApp hw (p := (bsC C).pos) (n := (bsC C).next) (ws := (bsC C).writes) h.1 h.2 (by omega) hX))
-    (by rw [ea]; exact Footprint.ok_write _ _ fun i hi _ _ => by
-      have : i = 0 := by simp [Width.bytes] at hi; omega
-      subst this; rw [BitVec.add_zero]; exact hWr))
+    qw)
   exact K10.mono (fun _ _ h => h) (fun _ h => h) (by unfold VB2 keep; wkrB) (fun _ h => h)
 
 theorem blsClr (hd : dB C ≠ 0)
@@ -136,7 +142,7 @@ theorem blsClr (hd : dB C ≠ 0)
   · obtain ⟨hc, hX⟩ := hW hw
     exact (blsClrA g hd).trans (blsClrW g hd hw hc hX)
 
-theorem blsTail (hS : dataB C < 2 ^ 32)
+theorem blsTail (hS : dataB C < 2 ^ 57)
     (hws : writes C.m C.a = true → ∀ x b, lastStore (bsT C).writes x = some b →
       x < 2 ^ 64 ∧ ¬Within C.a.cursor 16 (ofN x)) :
     RunC C 0x1418 (VB2 C) (fun mem => Frm C mem ∧ Cur C (bsT C) mem) 0x18a2 (viewOk C)

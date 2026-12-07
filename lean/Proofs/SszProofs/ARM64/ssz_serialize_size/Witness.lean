@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_serialize_size.Equal
 import SszProofs.ARM64.ssz_hash_tree_root.Witness
 
 /-!
-Non-vacuity of the ARM64 `ssz_serialize_size` contract instance (`ssz_serialize_size.equal`):
+Non-vacuity of the ARM64 `ssz_serialize_size` contract instance (`ssz_serialize_size.equal_of_enc`):
 one concrete entry meets the contract's entry conditions and the admissible assumptions of
 `machine` (memory: `MerkleWitness`).
 
@@ -23,27 +23,14 @@ set_option maxHeartbeats 8000000
 
 def a0 : Args := ⟨desc, value, work, out⟩
 
-def e0 : Env := envOf 928 desc value work out 0 1872
+def e0 : Env := envOf 4608 desc value work out 0 1872
 
-theorem tv_some : (typedValue m desc value).isSome = true := by decide +kernel
-
-theorem fits_ok : (match EthLib.Serialization.Ssz.serialize ((typedValue m desc value).get tv_some).1
-    ((typedValue m desc value).get tv_some).2 with
-    | .ok b => decide (b.size < 2 ^ 32)
-    | .error _ => false) = true := by decide +kernel
-
-/-- The encoding of the witness value fits. -/
-theorem encFits : EncodingFits m desc value := by
-  have h := fits_ok
-  generalize hs : EthLib.Serialization.Ssz.serialize ((typedValue m desc value).get tv_some).1
-    ((typedValue m desc value).get tv_some).2 = r at h
-  cases r with
-  | error _ => cases h
-  | ok b => exact ⟨_, _, b, (Option.some_get tv_some).symm, hs, by simpa using h⟩
+/-- The value ends far below address 2^56. -/
+theorem value_end : value + valueExtent m desc value ≤ 2 ^ 56 := by decide +kernel
 
 theorem entryW : spec.entry m a0 := by
-  refine ⟨typed, encFits, ?_, by show out % 8 = 0; unfold out; decide,
-    by show Fits out 8; unfold Fits out; decide, ?_, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
+  refine ⟨typed, ?_, by show out % 8 = 0; unfold out; decide,
+    by show Fits out 8; unfold Fits out; decide, ?_, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_, value_end⟩
   · show work % 8 = 0 ∧ 8 ≤ scratchSize m work ∧ Fits work (scratchSize m work)
     rw [ss_eq]; unfold Fits work; decide
   · show Ssz.Layout.Apart out 8 work (scratchSize m work)
@@ -82,8 +69,8 @@ theorem data_range (p : Address) (hp : readable m a0 p ∨ writable m a0 p) :
       omega
 
 theorem admW : machine.admissible e0 m a0 := by
-  show Admissible 928 (argList a0) 1872 (readable m a0) (writable m a0) e0 m
-  refine adm_gen 928 desc value work out 0 _ _ _ _ (by decide) rfl ?_ ?_ (fun p hp => data_range p hp)
+  show Admissible 4608 (argList a0) 1872 (readable m a0) (writable m a0) e0 m
+  refine adm_gen 4608 desc value work out 0 _ _ _ _ (by decide) rfl ?_ ?_ (fun p hp => data_range p hp)
   · intro i hi
     simp only [argList, a0, List.length_cons, List.length_nil] at hi
     interval_cases i <;> rfl
@@ -92,7 +79,7 @@ theorem admW : machine.admissible e0 m a0 := by
     rcases hv with rfl | rfl | rfl | rfl <;> decide
 
 /-- Non-vacuity: an entry exists that meets the entry conditions and the admissible
-assumptions of `machine`, the shared ARM64 machine at text offset 928. -/
+assumptions of `machine`, the shared ARM64 machine at text offset 4608. -/
 theorem nonvacuous : ∃ e m a, spec.entry m a ∧ machine.admissible e m a :=
   ⟨e0, m, a0, entryW, admW⟩
 

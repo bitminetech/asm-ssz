@@ -7,7 +7,7 @@ defaultTargets = ["SszReference", "SszModels", "SszProofs"]
 [[require]]
 name = "asm-crypto"
 git = "https://github.com/bitminetech/asm-crypto.git"
-rev = "c277755ea9445bffc28aa2494736050e716c651a"
+rev = "160e3959870a236ec4affc7b8c9d89bd58dbb77e"
 
 # The EthLib SSZ closure at the commit that asm-crypto pins. asm-crypto's
 # ImportedEthLib gives the base and SHA-256 modules; this library gives only

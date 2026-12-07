@@ -19,6 +19,8 @@ import SszProofs.X86_64.ssz_encode_value.Copy
 import SszProofs.X86_64.ssz_encode_value.Shrink
 import SszProofs.X86_64.ssz_encode_value.VarB
 import SszProofs.X86_64.ssz_encode_value.Body
+import SszProofs.X86_64.ssz_encode_value.Witness
+import SszProofs.X86_64.ssz_encode_value.PubNarrow
 import SszProofs.X86_64.ssz_level_root.Step
 import SszProofs.X86_64.Df
 import SszProofs.X86_64.MerkleRecCall
@@ -38,7 +40,21 @@ import SszProofs.X86_64.MerkleRecPubMain
 import SszProofs.X86_64.ssz_hash_tree_root.Witness
 import SszProofs.X86_64.ssz_hash_tree_root.Pub
 import SszProofs.X86_64.ssz_decode_value.Axioms
-import SszProofs.X86_64.ssz_build_proof.Tree5
+import SszProofs.X86_64.ssz_decode_value.Public
+import SszProofs.X86_64.ssz_decode_value.Witness
+import SszProofs.X86_64.ssz_deserialize.Main
+import SszProofs.X86_64.ssz_deserialize.PublicClosing
+import SszProofs.X86_64.ssz_deserialize.Witness
+import SszProofs.X86_64.ssz_deserialize_size.PublicClosing
+import SszProofs.X86_64.ssz_build_proof.Witness
+import SszProofs.X86_64.ssz_build_proof.PubLevels
+import SszProofs.X86_64.ssz_serialize_size.Axioms
+import SszProofs.X86_64.ssz_serialize_size.PubMain
+import SszProofs.X86_64.ssz_serialize.Axioms
+import SszProofs.X86_64.ssz_serialize.PubMain
+import SszProofs.X86_64.ssz_encode_value.PubFinal
+import SszProofs.X86_64.ssz_serialize.Public
+import SszProofs.X86_64.ssz_serialize_size.Public
 
 #print axioms Ssz.X86_64.image_decodes_fully
 #print axioms Ssz.X86_64.routines_cert
@@ -149,6 +165,8 @@ import SszProofs.X86_64.ssz_build_proof.Tree5
 #print axioms Ssz.X86_64.ssz_encode_value.Setup.elem_loop
 #print axioms Ssz.X86_64.ssz_encode_value.Setup.dispatch
 #print axioms Ssz.X86_64.ssz_encode_value.Setup.post
+#print axioms Ssz.X86_64.ssz_encode_value.Setup.post_ref
+#print axioms Ssz.X86_64.ssz_encode_value.eq_finish
 -- `body_partial`: every call reaches label 90 with the walk's bytes within the step bound, or stops at label 40
 -- (container) or label 70 (variable size elements); leaf, vector, PartRef, ByteList, BitList with its delimiter,
 -- label 60 with fixed-size elements are proved.
@@ -165,6 +183,13 @@ import SszProofs.X86_64.ssz_build_proof.Tree5
 #print axioms Ssz.X86_64.ssz_encode_value.body_ok
 #print axioms Ssz.X86_64.ssz_encode_value.Setup.var_run
 #print axioms Ssz.X86_64.ssz_encode_value.Setup.fields_run
+-- ssz_encode_value non-vacuity: a container with one Boolean field, measure mode (write 0), 1728-byte stack.
+#print axioms Ssz.X86_64.ssz_encode_value.Witness.nonvacuous
+-- The two-run proof includes refusal, cursor rollback, both field passes and bounds on recursive calls.
+#print axioms Ssz.X86_64.ssz_encode_value.publicTrace
+#print axioms Ssz.X86_64.ssz_encode_value.publicTraceN
+#print axioms Ssz.X86_64.ssz_encode_value.traceN_of_step
+#print axioms Ssz.X86_64.ssz_encode_value.publicTrace_of_traceN
 -- ssz_hash_tree_root: `equal` proves `spec.Equal .x86_64 stepBound alignedMachine`, where `alignedMachine` is the
 -- shared machine with `link.base % 8 = 0` added to `admissible` (`.p2align 3` before the zero hash table; the
 -- artifact check checks the section alignment). The descriptor end of the contract entry gives
@@ -179,24 +204,37 @@ import SszProofs.X86_64.ssz_build_proof.Tree5
 -- (pubSh: the Ctx fields read, not Ctx bytes 24..32 nor 48..64) `MerkleTight.jointT`, `MerkleTight.rootPubT`.
 #print axioms Ssz.X86_64.ssz_hash_tree_root.publicTrace
 #print axioms Ssz.X86_64.MerkleTight.rootPubT
--- ssz_decode_value, building blocks (no `equal` yet): `equal_of_body` gives the contract's `Spec.Equal` from
--- `StoresIn` (reference request R1: the walk's stores lie in the value region) and `BodyOK` (the body of one call
--- to label 299, the step of the induction on `decRank` at the cumulative stack bound frames x 176, contract
--- `specW`: writable = cursor + the walk's stores, result through the walk); ENTER, LEAVE + ret, the refusal exit
--- (label 280) and the store composition (`holds_append`) are proved.
+-- ssz_decode_value: exact baseline, public trace and witness, followed by decoder lemmas.
+#print axioms Ssz.X86_64.ssz_decode_value.equal
+#print axioms Ssz.X86_64.ssz_decode_value.publicTrace
 #print axioms Ssz.X86_64.ssz_decode_value.equal_of_body
+#print axioms Ssz.X86_64.ssz_decode_value.Witness.nonvacuous
 #print axioms Ssz.X86_64.ssz_decode_value.equal_lift
 #print axioms Ssz.X86_64.ssz_decode_value.Setup.enter
 #print axioms Ssz.X86_64.ssz_decode_value.Setup.post
 #print axioms Ssz.X86_64.ssz_decode_value.Setup.refuse
 #print axioms Ssz.X86_64.ssz_decode_value.holds_append
--- ssz_build_proof, building blocks (no `equal` yet): the machine adds `link.base % 8 = 0` to the shared
--- `Admissible` (`zero_aligned` gives the `ssz_subtree_root` entry's `ctxZero % 8 = 0`); `fields_fit` takes
--- `type + fieldsOffset < 2^64` from the entry's last conjunct. Proved: the head (ENTER, index 0 / 1 and scratch
--- size checks), SETUP_CTX to label 30 of pass 0, label 30 to the `ssz_value_level` call, the call-site `Setup` at
--- every memory that keeps `Inv`, the refusal exits and LEAVE + ret; the `ssz_value_level` call and the work
--- block to label 31, label 31's head, label 38 to the `ssz_child_level` call, the call and the step back to
--- label 31 of the child, label 70 (pass 1 to the OK exit; pass 0 to the branch size refusal or pass 1).
+#print axioms Ssz.X86_64.ssz_decode_value.storesIn
+#print axioms Ssz.X86_64.ssz_decode_value.selfCallOK
+#print axioms Ssz.X86_64.ssz_decode_value.path_pro
+#print axioms Ssz.X86_64.ssz_decode_value.path_d
+#print axioms Ssz.X86_64.ssz_decode_value.path_g
+#print axioms Ssz.X86_64.ssz_decode_value.equal_of_open
+#print axioms Ssz.X86_64.ssz_deserialize.equal
+#print axioms Ssz.X86_64.ssz_deserialize.publicTrace
+#print axioms Ssz.X86_64.ssz_deserialize.Witness.nonvacuous
+#print axioms Ssz.X86_64.ssz_deserialize_size.equal
+#print axioms Ssz.X86_64.ssz_deserialize_size.publicTrace
+#print axioms Ssz.X86_64.ssz_deserialize_size.Witness.nonvacuous
+-- ssz_build_proof: `equal` proves `spec.Equal .x86_64 stepBound machine`, where `machine` is the shared machine
+-- with `link.base % 8 = 0` added to `admissible` (`Aligned.alignedMachine`: SETUP_CTX points ctx.zero at
+-- `link.base + 0x2170`, and the `ssz_subtree_root` entry asks `ctxZero % 8 = 0`). `fields_fit` takes
+-- `type + fieldsOffset < 2^64` from the entry's last conjunct. `Witness.nonvacuous` is one concrete entry that meets
+-- `spec.entry` and `machine.admissible`. publicTrace is not proved yet. The building blocks follow: the head, the
+-- level induction `levels`, the mixin turn, the tree loop, label 70 and the exits.
+#print axioms Ssz.X86_64.ssz_build_proof.equal
+#print axioms Ssz.X86_64.ssz_build_proof.publicTrace
+#print axioms Ssz.X86_64.ssz_build_proof.Witness.nonvacuous
 #print axioms Ssz.X86_64.ssz_build_proof.Setup.head
 #print axioms Ssz.X86_64.ssz_build_proof.Setup.ctx_part
 #print axioms Ssz.X86_64.ssz_build_proof.Setup.slot_part
@@ -220,3 +258,12 @@ import SszProofs.X86_64.ssz_build_proof.Tree5
 #print axioms Ssz.X86_64.ssz_build_proof.Setup.tree_turn
 #print axioms Ssz.X86_64.ssz_build_proof.Setup.tree_loop
 #print axioms Ssz.X86_64.ssz_build_proof.Setup.tree_run
+-- The native serialization callers compose the encoder equality and public trace.
+#print axioms Ssz.X86_64.ssz_serialize_size.equal
+#print axioms Ssz.X86_64.ssz_serialize_size.publicTrace
+#print axioms Ssz.X86_64.ssz_serialize_size.Witness.nonvacuous
+#print axioms Ssz.X86_64.ssz_serialize_size.public_trace_of_callee
+#print axioms Ssz.X86_64.ssz_serialize.equal
+#print axioms Ssz.X86_64.ssz_serialize.publicTrace
+#print axioms Ssz.X86_64.ssz_serialize.Witness.nonvacuous
+#print axioms Ssz.X86_64.ssz_serialize.public_trace_of_callee

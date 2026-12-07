@@ -21,13 +21,24 @@ theorem kle_sbf {kD cs : Nat} {u : Cpu} {J j : Nat} (hlvc : lv (mcall e u J).rea
 
 theorem field_fixed_size {v k : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v)
     (hk : k < (FS m a).length) (hv : fieldVariable (FS m a)[k] = false) {cb : ByteArray}
-    (hcb : encodeValue (D m a) m (FS m a)[k].node (fieldSlot v (FS m a)[k]) = .ok cb) : 1 ≤ cb.size := by
+    (hcb : Ssz.Proofs.Reference.CallSite.EncodeChild.ChildOk (D m a) m (FS m a)[k].node (fieldSlot v (FS m a)[k]) cb true)
+    (hsv : (slotValue (D m a) m (FS m a)[k].node (fieldSlot v (FS m a)[k])).isSome) : 1 ≤ cb.size := by
   obtain ⟨c, hc, hvar⟩ := Ssz.Proofs.Reference.CallSite.EncodeChild.field_node h.allValid h.node_idx.1 hbd hk
   have hcs : c.sszSize ≠ 0 := by
     intro z; rw [hv, z] at hvar; exact absurd hvar (by decide)
   have hne : (D m a).NoEmptyVector := h.dv.2.2.2.2.2.2.2.2.2.2.2.1
-  have := Ssz.Proofs.Reference.CallSite.EncodeChild.fixed_size h.allValid hne hc hcs hcb
+  have := Ssz.Proofs.Reference.CallSite.EncodeChild.fixed_size h.allValid hne hc hcs hsv
+  have e3 : encodeWalk (D m a) m (FS m a)[k].node (fieldSlot v (FS m a)[k]) = cb := hcb.2.2.2
+  have e4 : cb.size = c.sszSize := by rw [← e3]; exact this
   omega
+
+theorem field_fixed_sz {v k : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v)
+    (hk : k < (FS m a).length) (hv : fieldVariable (FS m a)[k] = false) :
+    (nodeRec (D m a) (FS m a)[k].node).sszSize ≠ 0 := by
+  obtain ⟨c, hc, hvar⟩ := Ssz.Proofs.Reference.CallSite.EncodeChild.field_node h.allValid h.node_idx.1 hbd hk
+  have hcs : c.sszSize ≠ 0 := by
+    intro z; rw [hv, z] at hvar; exact absurd hvar (by decide)
+  rw [Ssz.Proofs.Reference.EncodeComposes.nodeRec_of hc]; exact hcs
 
 set_option maxHeartbeats 8000000 in
 /-- Pass 1 for a fixed field `k`: the call, then the loop head with `k + 1`. -/
@@ -35,7 +46,7 @@ theorem f1_fixed (ih : IH stepB m a) {v k : Nat} (hbd : encBody (D m a) m (nodeI
     {u : Cpu} (L : LoopF1 e m a u v k) (hk : k < (FS m a).length) (hv : fieldVariable (FS m a)[k] = false) :
     ∃ tr t n, ∃ cb : ByteArray, Piece e m a u t tr n ∧ LoopF1 e m a t v (k + 1) ∧
       (fixedPre (cw m a) v (FS m a) (k + 1) .empty).size = (fixedPre (cw m a) v (FS m a) k .empty).size + cb.size ∧
-      1 ≤ cb.size ∧ n ≤ 22 + SBF cb.size (lv m a - 1) := by
+      1 ≤ cb.size ∧ n ≤ 26 + SBF cb.size (lv m a - 1) := by
   have r0 := h.rR
   have dsp := h.depth_sub 136 (by decide)
   obtain ⟨tr0, u1, q0, hb1, rip1, mem1, rcx1, regs1⟩ := h.f1_test hbd L hk
@@ -46,10 +57,14 @@ theorem f1_fixed (ih : IH stepB m a) {v k : Nat} (hbd : encBody (D m a) m (nodeI
     (by rw [regs1 _ (by decide) (by decide)]; exact L.r14) (by rw [mem1]; exact L.out) olen
   have pc0 : PCall m a (FS m a)[k].node (fieldSlot v (FS m a)[k]) (fixedPre (cw m a) v (FS m a) k .empty) :=
     .fieldFixed hbd hk hv
-  obtain ⟨trD, f, kD, cb, qD, kle, hcb, h32, hwalk, hroom, hlvc, elen, aft⟩ :=
+  obtain ⟨trD, f, kD, cb, ok, qD, kle, hcb, hwo, hfx, hwalk, hroom, hlvc, elen, cs⟩ :=
     h.call_run ih (J := 449 + 47) (Or.inl rfl) atc pc0
+  have hok : ok = true := hfx (h.field_fixed_sz hbd hk hv)
+  rcases cs with ⟨_, aft⟩ | ⟨hf, _⟩
+  swap
+  · exact absurd (hok.symm.trans hf) (by decide)
   have kle' := h.kle_sbf hlvc elen kle
-  have cb1 := h.field_fixed_size hbd hk hv hcb
+  have cb1 := h.field_fixed_size hbd hk hv (by subst hok; exact hcb) (Ssz.Proofs.Reference.CallSite.EncodeChild.child_slot h.entry pc0).1.2.1
   have hbf := aft.base
   have lf : ∀ d, 24 ≤ d → d + 8 ≤ 144 → u64At f.mem.read (R e - 136 + d) = u64At u.mem.read (R e - 136 + d) :=
     fun d d1 d2 => by rw [aft.locals d d2, locc d d1 d2, mem1]
@@ -69,7 +84,8 @@ theorem f1_fixed (ih : IH stepB m a) {v k : Nat} (hbd : encBody (D m a) m (nodeI
   have ok2 : MemOK e m a M2 := h.memOK_store hbf.mem 56 (by decide) _
   have hbc : Base e m a uc2 := ⟨fc.2.2.2.1, fc.2.2.2.2, by rw [fc.2.2.1]; exact hbf.rsp,
     by rw [fc.2.2.1]; exact hbf.rbx, by rw [fc.2.2.1]; exact hbf.r12, by rw [fc.2.2.1]; exact hbf.r13,
-    by rw [fc.2.1]; exact ok2, by rw [fc.2.1, hM2, h.local_other _ 56 32 (by omega) (by omega) (by omega)]; exact hbf.kind, by rw [fc.2.1, hM2, h.local_other _ 56 72 (by omega) (by omega) (by omega)]; exact hbf.saved⟩
+    by rw [fc.2.1]; exact ok2, by rw [fc.2.1, hM2, h.local_other _ 56 32 (by omega) (by omega) (by omega)]; exact hbf.kind,
+      by rw [fc.2.1, hM2, h.local_other _ 56 72 (by omega) (by omega) (by omega)]; exact hbf.saved⟩
   have pE := h.jmp_base hbc 515 0xffffffffffffff96 2 l_515 411 (by decide) (by rw [ev_offset]; decide) fc.1
   have rg : ∀ g ∈ calleeSaved, uc2.regs.get g = u.regs.get g := fun g hg => by
     have n1 : g ≠ .rax := by rintro rfl; simp [calleeSaved] at hg

@@ -62,7 +62,8 @@ theorem seg38 (hb : Big m a) {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : 
          v.rip = pcAt e.link 800) ∨
        ((refL m a i s).depth < T ∧ (refL m a i s).mode ≠ modePacked ∧ (refL m a i s).count ≤ q ∧
          Cr e m a P lv w i s used acc v ∧ v.rip = pcAt e.link 807) ∨
-       ((refL m a i s).depth < T ∧ AtC e m a P lv w i s used acc q v)) := by
+       ((refL m a i s).depth < T ∧ AtC e m a P lv w i s used acc q v ∧
+         SameBytes (fun p => u.mem.read p) (fun p => v.mem.read p) lv 80)) := by
   have c := hu.cr
   have r := h.room
   obtain ⟨lo, wq, we⟩ := st_fit c.st
@@ -175,10 +176,14 @@ theorem seg38 (hb : Big m a) {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : 
   have c9 : Cr e m a P lv w i s used acc g9 := h.cr_store hb hbig c8 48 (by omega) (by omega) _ l9
     (by rw [fl9]; exact c8.df) R9 (by rw [mem9, e48])
   have iN : nv (idxN e) = SP e + BitVec.ofNat 64 48 := (h.sp_add 48 (by omega)).symm
+  have lvk : ∀ j < 80, g9.mem.read (nv (lv + j)) = u.mem.read (nv (lv + j)) := fun j hj => by
+    have wj := h.scr_w (lv + j) (by omega) (by omega)
+    rw [mem9, e48, h.store_w 48 (by omega) _ _ _ wj, M8]
   refine ⟨_, _, _, ((((((((p1.append p2).append p3).append p4).append p5).append p6).append p7).append p8).append p9),
-    by simp [childB], Or.inr (Or.inr (Or.inr ⟨dT, c9, by rw [rip9, pc8, pcOf_next], by rw [rdi9]; exact c8.rbx,
+    by simp [childB], Or.inr (Or.inr (Or.inr ⟨dT, ⟨c9, by rw [rip9, pc8, pcOf_next], by rw [rdi9]; exact c8.rbx,
       by rw [rsi9]; exact c8.r12, by rw [rdx9, e48, iN], by rw [rcx9, c8.r13, ofNat_add_lit],
-      by rw [iN, mem9, e48, load_store, rax8], hu.qf, q2, by omega⟩))⟩
+      by rw [iN, mem9, e48, load_store, rax8], hu.qf, q2, by omega⟩,
+      lvk⟩))⟩
 
 end Setup
 

@@ -70,9 +70,10 @@ region when the caller's earlier ones do. -/
 def KidStoresIn : Prop := ∀ C, Good C → ∀ j t sc st st', KidF C j t sc st → SIn C st →
   childOf C j t sc st = .ok st' → SIn C st'
 
-/-- **Hypothesis** (reference): `WriteCallF` at every child call (write mode). -/
-def KidWrite : Prop := ∀ C, Good C → writes C.m C.a = true → ∀ j t sc st, KidF C j t sc st → SIn C st →
-  WriteCallF C.m C.a j t sc st
+/-- **Hypothesis** (reference, `DecodeRequests2.write_call_fresh`): `WriteCallF` at every child call
+whose earlier stores lie in the value region (write mode). -/
+def KidWrite : Prop := ∀ C, Good C → writes C.m C.a = true → ∀ j t sc st, KidF C j t sc st →
+  Ssz.Proofs.Reference.DecodeRequests.WalkStoresIn C.m C.a st → WriteCallF C.m C.a j t sc st
 
 /-! ## Label outcomes after a run -/
 

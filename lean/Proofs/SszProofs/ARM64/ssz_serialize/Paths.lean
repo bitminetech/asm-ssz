@@ -3,7 +3,7 @@ import SszProofs.ARM64.ssz_serialize.Call2
 /-!
 `ssz_serialize` after the scratch check passed (`ok_path`): SETUP_CTX and the measuring
 call (`call1`), the size check against `serialized.size` (`mid_cmp`), then either
-BUFFER_TOO_SMALL (1464 and LEAVE) or the header stores and the writing call (`mid_set`,
+BUFFER_TOO_SMALL (5164 and LEAVE) or the header stores and the writing call (`mid_set`,
 `call2`), MOV X0, #0, B 90 and LEAVE.
 -/
 
@@ -11,7 +11,7 @@ namespace Ssz.ARM64.ssz_serialize
 
 open Arm64 Ssz.ARM64 Crypto.ARM64.Imported Ssz.ARM64.MerkleRec Ssz.ARM64.Contract Ssz.ARM64.Bridge
 open Ssz.Contract Ssz.Layout Ssz.Contract.L2 Ssz.Contract.Serialize Ssz.Proofs.Reference.CallSite
-open Ssz.ARM64.ssz_serialize_size hiding argList machine stepBound equal equal_at run_all ok_path sIn sAdm size_fit
+open Ssz.ARM64.ssz_serialize_size hiding argList machine stepBound equal_of_enc equal_at run_all ok_path sIn sAdm size_fit
 open Ssz.ARM64.ssz_verify_merkle_proof (RegOut JumpOut subFlags)
 
 set_option maxRecDepth 100000
@@ -47,27 +47,35 @@ theorem ser_ns (he : entry m a) (A : SAdm e m a) {p : BitVec 64}
   refine ⟨notStack A (Or.inr (Or.inl hp)), fun h => ?_⟩
   unfold scratchBytes Ssz.Layout.Within at h; unfold Ssz.Layout.Within at hp; unfold Ssz.Layout.Apart at os; omega
 
-/-- The serialize walk when both checks pass, and when the second fails. -/
+/-- The serialize walk when both checks pass, when the second fails, and when the measure pass refuses. -/
 theorem walk_ok (he : entry m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch) {bytes : ByteArray}
-    (hb : Ssz.Reference.encodeValue (descriptorAt m a.type) m (descriptorAt m a.type).root
+    (hwc : Ssz.Reference.encodeWalkC (descriptorAt m a.type) m (descriptorAt m a.type).root
       (Ssz.Reference.topSlot (descriptorAt m a.type) a.value) = .ok bytes) (fits : 24 + bytes.size ≤ outSize m a) :
     Ssz.Reference.serializeWalk (descriptorAt m a.type) m a.value (scratchSize m a.scratch) (outSize m a) = .ok bytes := by
   have L := sIn he
   unfold Ssz.Reference.serializeWalk
   rw [nodeRec_root L, if_neg big]
-  simp only
-  rw [walk_eq L hb, if_neg (by omega)]
+  rw [hwc]; dsimp only; rw [if_neg (by omega)]
 
 theorem walk_small (he : entry m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch) {bytes : ByteArray}
-    (hb : Ssz.Reference.encodeValue (descriptorAt m a.type) m (descriptorAt m a.type).root
+    (hwc : Ssz.Reference.encodeWalkC (descriptorAt m a.type) m (descriptorAt m a.type).root
       (Ssz.Reference.topSlot (descriptorAt m a.type) a.value) = .ok bytes) (sm : outSize m a < 24 + bytes.size) :
     Ssz.Reference.serializeWalk (descriptorAt m a.type) m a.value (scratchSize m a.scratch) (outSize m a) =
       .error Status.BUFFER_TOO_SMALL := by
   have L := sIn he
   unfold Ssz.Reference.serializeWalk
   rw [nodeRec_root L, if_neg big]
-  simp only
-  rw [walk_eq L hb, if_pos sm]
+  rw [hwc]; dsimp only; rw [if_pos sm]
+
+theorem walk_refuse (he : entry m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
+    (hwc : Ssz.Reference.encodeWalkC (descriptorAt m a.type) m (descriptorAt m a.type).root
+      (Ssz.Reference.topSlot (descriptorAt m a.type) a.value) = .error Status.RANGE) :
+    Ssz.Reference.serializeWalk (descriptorAt m a.type) m a.value (scratchSize m a.scratch) (outSize m a) =
+      .error Status.RANGE := by
+  have L := sIn he
+  unfold Ssz.Reference.serializeWalk
+  rw [nodeRec_root L, if_neg big]
+  rw [hwc]
 
 end
 

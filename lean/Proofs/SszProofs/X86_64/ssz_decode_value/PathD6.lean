@@ -14,8 +14,8 @@ open Crypto.ARM64.Imported (DataAccess)
 
 theorem CurAt.store_meas {e : Env} {m : Bytes} {a : Args} {u : Cpu} {st : DState} (c : CurAt e m a u st)
     (hw : writes m a = false) (w : Nat × ByteArray) : CurAt e m a u (st.store w) :=
-  ⟨c.pos, c.next, fun h' => by rw [hw] at h'; cases h',
-    fun p ns nc _ => c.keep p ns nc (fun h' => by rw [hw] at h'; cases h'), fun h' => by rw [hw] at h'; cases h'⟩
+  ⟨c.pos, c.next, fun h' => (by rw [hw] at h'; cases h'),
+    fun p ns nc _ => c.keep p ns nc (fun h' => (by rw [hw] at h'; cases h')), fun h' => (by rw [hw] at h'; cases h')⟩
 
 theorem wC_size (m : Bytes) (a : Args) : (wC m a).2.size = 16 := by
   show (u64Bytes _ ++ u64Bytes _).size = 16
@@ -42,14 +42,16 @@ theorem d_meas {v : Cpu} (hc : Core e m a v) (pc : v.rip = pcOf dv e.link 472) (
 
 set_option maxHeartbeats 4000000 in
 /-- Write mode: 468 to label 288, the `PartRef` stored. -/
-theorem d_write {v : Cpu} {r : DState} (hc : Core e m a v) (cur : CurAt e m a v r)
+theorem d_write_observed {v : Cpu} {r : DState} (hc : Core e m a v) (cur : CurAt e m a v r)
     (pc : v.rip = pcOf dv e.link 474) (live : v.ms = none)
     (r14 : v.regs.get .r14 = nv (slotRef m a).p) (r15 : v.regs.get .r15 = nv (slotRef m a).b)
     (r8 : v.regs.get .r8 = nv (next m a)) (r9 : v.regs.get .r9 = nv 1) (hw : writes m a = true)
     (hpl : (slotRef m a).form = formPlace) (hs : (nd m a).sszSize = 0)
     (hwk : walk m a = .ok (r.store (wC m a))) :
     ∃ tr t, DPiece e m a v t tr 5 ∧ Core e m a t ∧ t.rip = pcOf dv e.link 1994 ∧
-      CurAt e m a t (r.store (wC m a)) := by
+      CurAt e m a t (r.store (wC m a)) ∧ tr.map Prod.snd = [i474, i477, i480, i483, i487] ∧
+      accessList (observe v (tr.map Prod.snd)) =
+        [⟨true, nv (slotRef m a).p, 8⟩, ⟨true, nv (slotRef m a).p + 8#64, 8⟩] := by
   have ds := h.dsp
   have he := h.entry
   have cf := h.cursor_fits
@@ -114,7 +116,9 @@ theorem d_write {v : Cpu} {r : DState} (hc : Core e m a v) (cur : CurAt e m a v 
       subst hacc
       right; right
       apply allowed_wr
-      rw [g2 .r14 (by decide), r14, BitVec.add_zero, ← BitVec.ofNat_add]
+      rw [g2 .r14 (by decide), r14]
+      simp only [BitVec.add_zero]
+      rw [← BitVec.ofNat_add]
       exact wr j (by simp only at hj; omega))
     (by rw [sp2]; exact ds)
   generalize hs3 : X86.step i480 s2 = s3 at p3 st3
@@ -123,7 +127,9 @@ theorem d_write {v : Cpu} {r : DState} (hc : Core e m a v) (cur : CurAt e m a v 
   have g3 : ∀ g, s3.regs.get g = s2.regs.get g := by intro g; rw [st3]
   have m3 : s3.mem = v.mem.writeSize .q (nv p) (nv (next m a - (slotRef m a).b)) := by
     rw [st3]; show s2.mem.writeSize .q (s2.regs.get .r14 + 0x0#64) (s2.regs.get .rdx) = _
-    rw [g2 .r14 (by decide), r14, BitVec.add_zero, x2, m2]
+    rw [g2 .r14 (by decide), r14]
+    simp only [BitVec.add_zero]
+    rw [x2, m2]
   have tA : ∀ A, A + 8 ≤ p + 16 → p ≤ A → TextApart e.link (nv A) := by
     intro A hA1 hA2
     apply textApart_nat _ _ (by omega)
@@ -199,12 +205,32 @@ theorem d_write {v : Cpu} {r : DState} (hc : Core e m a v) (cur : CurAt e m a v 
       apply out; apply stk
       have : q = nv q.toNat := by simp
       rw [this]; exact h.stack_nat _ (by omega) hi
-  refine ⟨_, _, P, core, rfl, ⟨?_, ?_, fun hw' => ?_, fun q nsq ncq hin => ?_, ?_⟩⟩
+  have o1 : accessList (observe v [i474]) = [] := by
+    change accessOf i474 v ++ [] = _
+    rw [show accessOf i474 v = _ from accessOf_movReg v 3 .rdx .r8] <;> rfl
+  have o2 : accessList (observe s1 [i477]) = [] := by
+    change accessOf i477 s1 ++ [] = _
+    rw [show accessOf i477 s1 = _ from accessOf_binRegReg s1 3 .sub .q .rdx .r15] <;> rfl
+  have o3 : accessList (observe s2 [i480]) = [⟨true, nv p, 8⟩] := by
+    change accessOf i480 s2 ++ [] = _
+    rw [show accessOf i480 s2 = _ from accessOf_store s2 3 .r14 .rdx 0x0#64,
+      g2 .r14 (by decide), r14, BitVec.add_zero] <;> rfl
+  have o4 : accessList (observe s3 [i483]) = [⟨true, nv p + 8#64, 8⟩] := by
+    change accessOf i483 s3 ++ [] = _
+    rw [show accessOf i483 s3 = _ from accessOf_store s3 4 .r14 .r9 0x8#64,
+      g3 .r14, g2 .r14 (by decide), r14] <;> rfl
+  have o5 : accessList (observe s4 [i487]) = [] := by
+    simp [observe, accessList, accessOf_jmp]
+  have obs12 := piece_access_append p1 p2 o1 o2
+  have obs123 := piece_access_append (p1.append p2) p3 obs12 o3
+  have obs1234 := piece_access_append ((p1.append p2).append p3) p4 obs123 o4
+  have obs := piece_access_append (((p1.append p2).append p3).append p4) p5 obs1234 o5
+  refine ⟨_, _, P, core, rfl, ⟨?_, ?_, fun hw' => ?_, fun q nsq ncq hin => ?_, ?_⟩, rfl, obs⟩
   · show u64At s4.mem.read a.cursor = r.pos
     rw [u64At_congr' (M' := v.mem.read) a.cursor (fun j hj => out _ (curOut _ (by
       unfold Within addr; rw [toNat_ofNat_lt (by omega)]; omega)))]
     exact cur.pos
-  · show u64At s4.mem.read (a.cursor + 8) = r.next
+  · show u64At s4.mem.read (a.cursor + 8) = r.next % 2 ^ 64
     rw [u64At_congr' (M' := v.mem.read) (a.cursor + 8) (fun j hj => out _ (curOut _ (by
       unfold Within addr; rw [toNat_ofNat_lt (by omega)]; omega)))]
     exact cur.next
@@ -229,6 +255,18 @@ theorem d_write {v : Cpu} {r : DState} (hc : Core e m a v) (cur : CurAt e m a v 
     rw [wC_size] at hk
     rw [hwC]
     exact ⟨by omega, (inRegion_iff m a _).mp (inR k hk)⟩
+
+theorem d_write {v : Cpu} {r : DState} (hc : Core e m a v) (cur : CurAt e m a v r)
+    (pc : v.rip = pcOf dv e.link 474) (live : v.ms = none)
+    (r14 : v.regs.get .r14 = nv (slotRef m a).p) (r15 : v.regs.get .r15 = nv (slotRef m a).b)
+    (r8 : v.regs.get .r8 = nv (next m a)) (r9 : v.regs.get .r9 = nv 1) (hw : writes m a = true)
+    (hpl : (slotRef m a).form = formPlace) (hs : (nd m a).sszSize = 0)
+    (hwk : walk m a = .ok (r.store (wC m a))) :
+    ∃ tr t, DPiece e m a v t tr 5 ∧ Core e m a t ∧ t.rip = pcOf dv e.link 1994 ∧
+      CurAt e m a t (r.store (wC m a)) := by
+  obtain ⟨tr, t, piece, core, rip, cursor, _, _⟩ :=
+    h.d_write_observed hc cur pc live r14 r15 r8 r9 hw hpl hs hwk
+  exact ⟨tr, t, piece, core, rip, cursor⟩
 
 end Setup
 

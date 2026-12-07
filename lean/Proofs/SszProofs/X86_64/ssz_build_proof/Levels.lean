@@ -154,14 +154,14 @@ theorem leaf_out (hb : Big m a) {P f lv w i : Nat} {s : SlotRef} {used : Nat} {a
     rw [← hr]; exact treeLoop_q_lt _ _ _ _ _ 0 0 [] rfl (by decide) (Nat.zero_le _)
   rw [er] at hu
   obtain ⟨tr1, v1, n1, p1, n1le, hcase⟩ := h.seg38 hb hbig hu
-  rcases hcase with ⟨hle, c1, rip1⟩ | ⟨hlt, hpk, c1, rip1⟩ | ⟨hlt, hpk, hcnt, c1, rip1⟩ | ⟨hlt, ac⟩
+  rcases hcase with ⟨hle, c1, rip1⟩ | ⟨hlt, hpk, c1, rip1⟩ | ⟨hlt, hpk, hcnt, c1, rip1⟩ | ⟨hlt, ac, -⟩
   · rw [if_pos hle]
     exact ⟨_, _, _, p1, by omega, Out.ok' (c1.at70 rip1)⟩
   · rw [if_neg (by omega), if_pos hpk]
     exact ⟨_, _, _, p1, by omega, Out.packed c1.inv (h.Cr_at c1 rip1)⟩
   · rw [if_neg (by omega), if_neg hpk, if_pos hcnt]
     exact ⟨_, _, _, p1, by omega, Out.gap c1.inv (h.Cr_at c1 rip1)⟩
-  · obtain ⟨tr2, f2, k2, k2le, p2, af⟩ := h.call_child hb v1 ac
+  · obtain ⟨tr2, f2, k2, k2le, p2, af, -⟩ := h.call_child hb v1 ac
     obtain ⟨tr3, v3, p3, a31⟩ := h.seg_next hb hbig ac af
     have hm : (refL m a i s).mode ≠ modePacked := ac.mode
     have hq : r.1 < (refL m a i s).count := ac.qlt

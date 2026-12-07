@@ -131,7 +131,7 @@ jobs:
         with:
           name: results-macos-${{ matrix.isa }}
           path: results-macos-${{ matrix.isa }}.txt
-      # The proofs job checks the code in this runner (check_arm64_ssz_artifacts.py).
+      # The proofs job checks the linked runner against the Lean image.
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
@@ -153,10 +153,10 @@ jobs:
   # the results job ticks an `equal` cell only from a check that passed in it.
   # Mathlib comes from its build cache; the other Lean build folders are cached
   # per group, and Lake rebuilds every module whose source or imports changed.
-  # The ARM64 group also checks the macOS runner, which only the macos job links.
+  # The ARM64 and x86-64 groups also check the macOS runners linked in macos.
   proofs:
     needs: [build, macos]
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && vars.SSZ_EXPECTED_COMMIT != '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -165,8 +165,16 @@ jobs:
     timeout-minutes: 340
     env:
       LEAN_NUM_THREADS: "2"
+      SSZ_EXPECTED_COMMIT: ${{ vars.SSZ_EXPECTED_COMMIT }}
     steps:
+      - name: Require a full reviewed revision
+        run: '[[ "$SSZ_EXPECTED_COMMIT" =~ ^[0-9a-f]{40}$ ]]'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ env.SSZ_EXPECTED_COMMIT }}
+          fetch-depth: 0
+      - name: Fetch the candidate commit for comparison
+        run: git cat-file -e "$GITHUB_SHA^{commit}" || git fetch --no-tags origin "$GITHUB_SHA"
       - name: Free disk space and add swap
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
@@ -178,16 +186,18 @@ jobs:
           df -h / /mnt
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: build, path: build }
-      - if: matrix.group == 'arm64'
+      - if: matrix.group == 'arm64' || matrix.group == 'x86_64'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        with: { name: runner-macos-arm64, path: build/macos-arm64 }
+        with:
+          name: runner-macos-${{ matrix.group }}
+          path: build/macos-${{ matrix.group }}
       - if: matrix.group == 'reference'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: vectors, path: vectors }
       - name: Install pinned Lean
         run: |
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/lean.tar.zst" https://github.com/leanprover/lean4/releases/download/v4.29.1/lean-4.29.1-linux.tar.zst
-          echo "bf062d29556d655685fb287563c249ad6a8fde34352c18b5e32568a595c1aec1  $RUNNER_TEMP/lean.tar.zst" | sha256sum -c -
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/lean.tar.zst" https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst
+          echo "2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb  $RUNNER_TEMP/lean.tar.zst" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/lean"
           tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP/lean" --strip-components=1
           echo "$RUNNER_TEMP/lean/bin" >> "$GITHUB_PATH"
@@ -264,6 +274,8 @@ jobs:
         continue-on-error: true
         with: { pattern: proof-checks-*, path: proof-checks }
       - name: Write the tick tables
+        env:
+          SSZ_EXPECTED_COMMIT: ${{ vars.SSZ_EXPECTED_COMMIT }}
         run: python3 -I tests/runner/tick_tables.py results build --proofs proof-checks
       - name: Write the verification heatmap
         run: python3 -I tests/runner/heatmap.py
@@ -291,7 +303,10 @@ jobs:
             python3 -I tests/runner/panels.py
           fi
       - name: Commit the tick tables and README panels
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: >-
+          github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+          success() && !contains(needs.*.result, 'failure') &&
+          !contains(needs.*.result, 'cancelled')
         run: |
           git add docs/reference docs/verification.md docs/heatmap docs/readme README.md
           if git diff --cached --quiet; then echo "The tick tables and README panels did not change."; exit 0; fi

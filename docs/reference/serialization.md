@@ -63,7 +63,6 @@ ssz_serialize(type, value, scratch, serialized) -> status
 
 - Pass a valid `TypeDescriptor` in `type`. It is not checked.
 - Pass a valid `Value` of that type in `value`. It is not checked.
-- Pass a value whose encoding is shorter than 2^32 bytes.
 - Set the `size` field of `serialized` and of `scratch` to their buffer sizes.
 - Keep `serialized` and `scratch` apart from each other and from the inputs.
 
@@ -94,8 +93,14 @@ ssz_serialize(type, value, scratch, serialized) -> status
 
 ### Reference
 
-- Adapter: [`Ssz.Reference.serialize`](../../lean/Reference/SszReference/Reference/Codec.lean#L18).
-- EthLib: [`EthLib.Serialization.Ssz.serialize`](https://github.com/ethereum/EthLib/blob/784bccaf1632af158cbe8fd7c056137cfd6c47b8/EthLib/Serialization/Ssz/Codec/Serialize.lean#L148).
+- [`Ssz.Reference.serialize`](../../lean/Reference/SszReference/Reference/Codec.lean#L22), on the v0.1.0 encoder [`Ssz.Reference.V010Encode.serialize`](../../lean/Reference/SszReference/Reference/V010Encode.lean#L66).
+- EthLib: [`EthLib.Serialization.Ssz.serialize`](https://github.com/ethereum/EthLib/blob/784bccaf1632af158cbe8fd7c056137cfd6c47b8/EthLib/Serialization/Ssz/Codec/Serialize.lean#L148), which gives the same bytes for every encoding shorter than 2^32 bytes: [`serialize_agrees`](../../lean/Proofs/SszProofs/Reference/V010EncodeAgree.lean#L45).
+
+### Proofs
+
+- `equal` on x86-64: the x86-64 code meets [`Ssz.Contract.Serialize.spec`](../../lean/Reference/SszReference/Contract/ssz_serialize.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/X86_64/ssz_serialize/Statement.lean](../../tests/runner/lean/Registered/X86_64/ssz_serialize/Statement.lean).
+- `equal` on ARM64: the ARM64 code meets [`Ssz.Contract.Serialize.spec`](../../lean/Reference/SszReference/Contract/ssz_serialize.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/ARM64/ssz_serialize/Statement.lean](../../tests/runner/lean/Registered/ARM64/ssz_serialize/Statement.lean).
+- `equal` on RISC-V: the RISC-V code meets [`Ssz.Contract.Serialize.spec`](../../lean/Reference/SszReference/Contract/ssz_serialize.lean) and keeps its trace public, on Linux. Statement: [Registered/RISCV64/ssz_serialize/Statement.lean](../../tests/runner/lean/Registered/RISCV64/ssz_serialize/Statement.lean).
 
 ## Function `ssz_serialize_size`
 
@@ -126,7 +131,6 @@ ssz_serialize_size(type, value, scratch, size) -> status
 
 - Pass a valid `TypeDescriptor` in `type`. It is not checked.
 - Pass a valid `Value` of that type in `value`. It is not checked.
-- Pass a value whose encoding is shorter than 2^32 bytes.
 - Set the `size` field of `scratch` to its buffer size.
 - Keep `size` and `scratch` apart from each other and from the inputs.
 
@@ -154,8 +158,14 @@ ssz_serialize_size(type, value, scratch, size) -> status
 
 ### Reference
 
-- Adapter: [`Ssz.Reference.serializeSize`](../../lean/Reference/SszReference/Reference/Codec.lean#L22).
-- EthLib: [`EthLib.Serialization.Ssz.serialize`](https://github.com/ethereum/EthLib/blob/784bccaf1632af158cbe8fd7c056137cfd6c47b8/EthLib/Serialization/Ssz/Codec/Serialize.lean#L148).
+- [`Ssz.Reference.serializeSize`](../../lean/Reference/SszReference/Reference/Codec.lean#L26), on the v0.1.0 encoder [`Ssz.Reference.V010Encode.serialize`](../../lean/Reference/SszReference/Reference/V010Encode.lean#L66).
+- EthLib: [`EthLib.Serialization.Ssz.serialize`](https://github.com/ethereum/EthLib/blob/784bccaf1632af158cbe8fd7c056137cfd6c47b8/EthLib/Serialization/Ssz/Codec/Serialize.lean#L148), which gives the same size for every encoding shorter than 2^32 bytes: [`serializeSize_agrees`](../../lean/Proofs/SszProofs/Reference/V010EncodeAgree.lean#L170).
+
+### Proofs
+
+- `equal` on x86-64: the x86-64 code meets [`Ssz.Contract.SerializeSize.spec`](../../lean/Reference/SszReference/Contract/ssz_serialize_size.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/X86_64/ssz_serialize_size/Statement.lean](../../tests/runner/lean/Registered/X86_64/ssz_serialize_size/Statement.lean).
+- `equal` on ARM64: the ARM64 code meets [`Ssz.Contract.SerializeSize.spec`](../../lean/Reference/SszReference/Contract/ssz_serialize_size.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/ARM64/ssz_serialize_size/Statement.lean](../../tests/runner/lean/Registered/ARM64/ssz_serialize_size/Statement.lean).
+- `equal` on RISC-V: the RISC-V code meets [`Ssz.Contract.SerializeSize.spec`](../../lean/Reference/SszReference/Contract/ssz_serialize_size.lean) and keeps its trace public, on Linux. Statement: [Registered/RISCV64/ssz_serialize_size/Statement.lean](../../tests/runner/lean/Registered/RISCV64/ssz_serialize_size/Statement.lean).
 
 ## Function `ssz_deserialize`
 
@@ -187,11 +197,6 @@ ssz_deserialize(type, serialized, scratch, value) -> status
 
 - Pass a valid `TypeDescriptor` in `type`. It is not checked.
 - Pass a valid `ByteList` header in `serialized`. The bytes in it can be anything.
-- Pass an encoding shorter than 2^32 bytes.
-- Keep the encoding below address 2^63.
-- Pass a type whose nodes have `ssz_size` below 2^62.
-- Pass a type whose `Vector` nodes have `length` below 2^62.
-- Pass a type whose nodes have `value_fixed` below 2^62.
 - For a variable size type, set the `size` field of `value` to its buffer size.
 - For a fixed size type, give `value` the `mem_size` bytes of the root `TypeNode`.
 - Set the `size` field of `scratch` to its buffer size.
@@ -233,7 +238,13 @@ ssz_deserialize(type, serialized, scratch, value) -> status
 ### Reference
 
 - [`Ssz.Reference.decode`](../../lean/Reference/SszReference/Reference/Decode.lean#L64), on the v0.1.0 decoder [`Ssz.Reference.V010.decodeBytes`](../../lean/Reference/SszReference/Reference/V010.lean#L222).
-- EthLib: [`EthLib.Serialization.Ssz.deserialize`](https://github.com/ethereum/EthLib/blob/784bccaf1632af158cbe8fd7c056137cfd6c47b8/EthLib/Serialization/Ssz/Codec/Deserialize.lean#L285), which accepts the same encodings with the same values.
+- EthLib: [`EthLib.Serialization.Ssz.deserialize`](https://github.com/ethereum/EthLib/blob/784bccaf1632af158cbe8fd7c056137cfd6c47b8/EthLib/Serialization/Ssz/Codec/Deserialize.lean#L285), which accepts the same encodings with the same values when the encoding is shorter than 2^32 bytes: [`deserialize_agrees_ethlib`](../../lean/Proofs/SszProofs/Reference/DecodeEntry2Top.lean#L250).
+
+### Proofs
+
+- `equal` on x86-64: the x86-64 code meets [`Ssz.Contract.Deserialize.spec`](../../lean/Reference/SszReference/Contract/ssz_deserialize.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/X86_64/ssz_deserialize/Statement.lean](../../tests/runner/lean/Registered/X86_64/ssz_deserialize/Statement.lean).
+- `equal` on ARM64: the ARM64 code meets [`Ssz.Contract.Deserialize.spec`](../../lean/Reference/SszReference/Contract/ssz_deserialize.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/ARM64/ssz_deserialize/Statement.lean](../../tests/runner/lean/Registered/ARM64/ssz_deserialize/Statement.lean).
+- `equal` on RISC-V: the RISC-V code meets [`Ssz.Contract.Deserialize.spec`](../../lean/Reference/SszReference/Contract/ssz_deserialize.lean) and keeps its trace public, on Linux. Statement: [Registered/RISCV64/ssz_deserialize/Statement.lean](../../tests/runner/lean/Registered/RISCV64/ssz_deserialize/Statement.lean).
 
 ## Function `ssz_deserialize_size`
 
@@ -264,11 +275,6 @@ ssz_deserialize_size(type, serialized, scratch, size) -> status
 
 - Pass a valid `TypeDescriptor` in `type`. It is not checked.
 - Pass a valid `ByteList` header in `serialized`. The bytes in it can be anything.
-- Pass an encoding shorter than 2^32 bytes.
-- Keep the encoding below address 2^63.
-- Pass a type whose nodes have `ssz_size` below 2^62.
-- Pass a type whose `Vector` nodes have `length` below 2^62.
-- Pass a type whose nodes have `value_fixed` below 2^62.
 - Set the `size` field of `scratch` to its buffer size.
 - Keep `size` and `scratch` apart from each other and from the inputs.
 
@@ -299,7 +305,13 @@ ssz_deserialize_size(type, serialized, scratch, size) -> status
 ### Reference
 
 - [`Ssz.Reference.decode`](../../lean/Reference/SszReference/Reference/Decode.lean#L64), on the v0.1.0 decoder [`Ssz.Reference.V010.decodeBytes`](../../lean/Reference/SszReference/Reference/V010.lean#L222).
-- EthLib: [`EthLib.Serialization.Ssz.deserialize`](https://github.com/ethereum/EthLib/blob/784bccaf1632af158cbe8fd7c056137cfd6c47b8/EthLib/Serialization/Ssz/Codec/Deserialize.lean#L285), which accepts the same encodings with the same values.
+- EthLib: [`EthLib.Serialization.Ssz.deserialize`](https://github.com/ethereum/EthLib/blob/784bccaf1632af158cbe8fd7c056137cfd6c47b8/EthLib/Serialization/Ssz/Codec/Deserialize.lean#L285), which accepts the same encodings with the same values when the encoding is shorter than 2^32 bytes: [`deserializeSize_agrees_ethlib`](../../lean/Proofs/SszProofs/Reference/DecodeEntry2Top.lean#L262).
+
+### Proofs
+
+- `equal` on x86-64: the x86-64 code meets [`Ssz.Contract.DeserializeSize.spec`](../../lean/Reference/SszReference/Contract/ssz_deserialize_size.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/X86_64/ssz_deserialize_size/Statement.lean](../../tests/runner/lean/Registered/X86_64/ssz_deserialize_size/Statement.lean).
+- `equal` on ARM64: the ARM64 code meets [`Ssz.Contract.DeserializeSize.spec`](../../lean/Reference/SszReference/Contract/ssz_deserialize_size.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/ARM64/ssz_deserialize_size/Statement.lean](../../tests/runner/lean/Registered/ARM64/ssz_deserialize_size/Statement.lean).
+- `equal` on RISC-V: the RISC-V code meets [`Ssz.Contract.DeserializeSize.spec`](../../lean/Reference/SszReference/Contract/ssz_deserialize_size.lean) and keeps its trace public, on Linux. Statement: [Registered/RISCV64/ssz_deserialize_size/Statement.lean](../../tests/runner/lean/Registered/RISCV64/ssz_deserialize_size/Statement.lean).
 
 ## Function `ssz_encode_value`
 
@@ -330,7 +342,7 @@ ssz_encode_value(ctx, node, slot, cursor) -> status
 - Pass a `Ctx` that an L2 function filled from a valid `TypeDescriptor`.
 - Pass a `TypeNode` of that descriptor in `node`.
 - Pass a valid `Value` of that type in `slot`.
-- Pass a value whose encoding is shorter than 2^32 bytes.
+- When `ctx.write` is 1, pass a value that a call with `ctx.write` 0 accepted. `ssz_serialize` measures first and writes only after `SSZ_OK`.
 - When `ctx.write` is 1, give `cursor.out` room for the whole encoding.
 
 ### Function does
@@ -362,6 +374,8 @@ ssz_encode_value(ctx, node, slot, cursor) -> status
 
 ### Proofs
 
+- `equal` on x86-64: the x86-64 code meets [`Ssz.Contract.EncodeValue.spec`](../../lean/Reference/SszReference/Contract/ssz_encode_value.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/X86_64/ssz_encode_value/Statement.lean](../../tests/runner/lean/Registered/X86_64/ssz_encode_value/Statement.lean).
+- `equal` on ARM64: the ARM64 code meets [`Ssz.Contract.EncodeValue.spec`](../../lean/Reference/SszReference/Contract/ssz_encode_value.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/ARM64/ssz_encode_value/Statement.lean](../../tests/runner/lean/Registered/ARM64/ssz_encode_value/Statement.lean).
 - `equal` on RISC-V: the RISC-V code meets [`Ssz.Contract.EncodeValue.spec`](../../lean/Reference/SszReference/Contract/ssz_encode_value.lean) and keeps its trace public, on Linux. Statement: [Registered/RISCV64/ssz_encode_value/Statement.lean](../../tests/runner/lean/Registered/RISCV64/ssz_encode_value/Statement.lean).
 
 ## Function `ssz_decode_value`
@@ -394,16 +408,11 @@ ssz_decode_value(ctx, node, slot, cursor) -> status
 - Pass a `TypeNode` of that descriptor in `node`.
 - Pass a `TypeNode` whose type holds no `ByteVector` or `BitVector` of length 0.
 - Set `ctx.end` to the end of the whole encoding.
-- Keep the encoding shorter than 2^32 bytes and below address 2^63.
-- Pass a descriptor whose nodes have `ssz_size` below 2^62.
-- Pass a descriptor whose `Vector` nodes have `length` below 2^62.
-- Pass a descriptor whose nodes have `value_fixed` below 2^62.
-- Give `slot.scope` a number below 2^32, or the `ssz_size` of a fixed size type.
-- When `ctx.write` is 0, keep the value start plus 24 + 32 × (`ctx.end` − `cursor.pos`) below 2^62. The value start is `cursor.next` for a value in place, else `slot.p`.
-- When `ctx.write` is 0, for a fixed size type keep `slot.p + mem_size` below 2^63.
+- When `ctx.write` is 0, for a variable size type keep the value start plus 24 + 32 × (`ctx.end` − `cursor.pos`) below 2^62. The value start is `cursor.next` for a value in place, else `slot.p`.
 - When `ctx.write` is 1, pass an encoding that a call with `ctx.write` 0 accepted.
-- When `ctx.write` is 1, give the value room at `cursor.next` for every part it adds, ending below address 2^64.
+- When `ctx.write` is 1, give the value room at `cursor.next` for every part it adds.
 - For a value in place of a variable size type, keep its `PartRef` apart from the room at `cursor.next`.
+- For a value in place of a variable size type, keep `slot.b` at or below `slot.p`.
 - When `ctx.write` is 1, start a variable size value, its `PartRef` and the room at `cursor.next` at multiples of 8.
 
 ### Function does
@@ -425,7 +434,7 @@ ssz_decode_value(ctx, node, slot, cursor) -> status
 ### Limits
 
 - Stack of its own frame: 176 bytes on x86-64, return address included, and 192 bytes on ARM64 and RISC-V.
-- Recursion depth: at most two calls for each level of nested types.
+- Frames of one call, its own included: max(2 × `levels` − 2, 1), plus 1 for a variable size container in place. `levels` is the number of levels of nested types of `node`.
 
 ### ABI
 
@@ -437,6 +446,12 @@ ssz_decode_value(ctx, node, slot, cursor) -> status
 ### Reference
 
 - [`Ssz.Reference.decodeValue`](../../lean/Reference/SszReference/Reference/DecodeValue.lean#L33), on the v0.1.0 stream method [`Ssz.Reference.V010.deser`](../../lean/Reference/SszReference/Reference/V010.lean#L222).
+
+### Proofs
+
+- `equal` on x86-64: the x86-64 code meets [`Ssz.Contract.DecodeValue.spec`](../../lean/Reference/SszReference/Contract/ssz_decode_value.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/X86_64/ssz_decode_value/Statement.lean](../../tests/runner/lean/Registered/X86_64/ssz_decode_value/Statement.lean).
+- `equal` on ARM64: the ARM64 code meets [`Ssz.Contract.DecodeValue.spec`](../../lean/Reference/SszReference/Contract/ssz_decode_value.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/ARM64/ssz_decode_value/Statement.lean](../../tests/runner/lean/Registered/ARM64/ssz_decode_value/Statement.lean).
+- `equal` on RISC-V: the RISC-V code meets [`Ssz.Contract.DecodeValue.spec`](../../lean/Reference/SszReference/Contract/ssz_decode_value.lean) and keeps its trace public, on Linux. Statement: [Registered/RISCV64/ssz_decode_value/Statement.lean](../../tests/runner/lean/Registered/RISCV64/ssz_decode_value/Statement.lean).
 
 ## Type `Value`
 
@@ -712,46 +727,46 @@ Where the next byte goes or comes from.
 
 | ISA | Linux | Windows | macOS | `equal` |
 |---|---|---|---|---|
-| x86-64 | ✅ | ✅ | ✅ |  |
-| ARM64 | ✅ | ✅ | ✅ |  |
-| RISC-V | ✅ |  |  |  |
+| x86-64 | ✅ | ✅ | ✅ | ✅ |
+| ARM64 | ✅ | ✅ | ✅ | ✅ |
+| RISC-V | ✅ |  |  | ✅ |
 
 ### `ssz_serialize_size`
 
 | ISA | Linux | Windows | macOS | `equal` |
 |---|---|---|---|---|
-| x86-64 | ✅ | ✅ | ✅ |  |
-| ARM64 | ✅ | ✅ | ✅ |  |
-| RISC-V | ✅ |  |  |  |
+| x86-64 | ✅ | ✅ | ✅ | ✅ |
+| ARM64 | ✅ | ✅ | ✅ | ✅ |
+| RISC-V | ✅ |  |  | ✅ |
 
 ### `ssz_deserialize`
 
 | ISA | Linux | Windows | macOS | `equal` |
 |---|---|---|---|---|
-| x86-64 | ✅ | ✅ | ✅ |  |
-| ARM64 | ✅ | ✅ | ✅ |  |
-| RISC-V | ✅ |  |  |  |
+| x86-64 | ✅ | ✅ | ✅ | ✅ |
+| ARM64 | ✅ | ✅ | ✅ | ✅ |
+| RISC-V | ✅ |  |  | ✅ |
 
 ### `ssz_deserialize_size`
 
 | ISA | Linux | Windows | macOS | `equal` |
 |---|---|---|---|---|
-| x86-64 | ✅ | ✅ | ✅ |  |
-| ARM64 | ✅ | ✅ | ✅ |  |
-| RISC-V | ✅ |  |  |  |
+| x86-64 | ✅ | ✅ | ✅ | ✅ |
+| ARM64 | ✅ | ✅ | ✅ | ✅ |
+| RISC-V | ✅ |  |  | ✅ |
 
 ### `ssz_encode_value`
 
 | ISA | Linux | Windows | macOS | `equal` |
 |---|---|---|---|---|
-| x86-64 | ✅ | ✅ | ✅ |  |
-| ARM64 | ✅ | ✅ | ✅ |  |
-| RISC-V | ✅ |  |  |  |
+| x86-64 | ✅ | ✅ | ✅ | ✅ |
+| ARM64 | ✅ | ✅ | ✅ | ✅ |
+| RISC-V | ✅ |  |  | ✅ |
 
 ### `ssz_decode_value`
 
 | ISA | Linux | Windows | macOS | `equal` |
 |---|---|---|---|---|
-| x86-64 | ✅ | ✅ | ✅ |  |
-| ARM64 | ✅ | ✅ | ✅ |  |
-| RISC-V | ✅ |  |  |  |
+| x86-64 | ✅ | ✅ | ✅ | ✅ |
+| ARM64 | ✅ | ✅ | ✅ | ✅ |
+| RISC-V | ✅ |  |  | ✅ |

@@ -4,7 +4,7 @@
   "model": {
     "repository": "https://github.com/opencompl/sail-riscv-lean",
     "commit": "51c635c460125ac87955d061fcd902ce03b8011f",
-    "imported_through": "asm-crypto c277755ea9445bffc28aa2494736050e716c651a, library ImportedRISCV64, local platform module lean/Models/SailPlatform",
+    "imported_through": "asm-crypto 160e3959870a236ec4affc7b8c9d89bd58dbb77e, library ImportedRISCV64, local platform module lean/Models/SszModels/RISCV64/Sail.lean",
     "extension": "lean/Models/SszModels/RISCV64/Sail.lean adds the Sail DIV and REM cases (divu, remu) to asm-crypto's executeScalar, each specialized from the pinned execute and checked against it"
   },
   "build": {
@@ -124,8 +124,8 @@
       },
       "file": "lean/Proofs/SszProofs/RISCV64/ssz_serialize_size/Equal.lean",
       "also": [
-        "Ssz.RISCV64.ssz_serialize_size.equal_of (from ssz_encode_value.EncAll)",
-        "Ssz.RISCV64.ssz_serialize_size.public_trace (Spec.PublicTrace; public_trace_of from ssz_encode_value.EncAll, the callee's trace by its TraceAt, ssz_serialize_size/PubMain.lean)"
+        "Ssz.RISCV64.ssz_serialize_size.equal_of (from the callee equal statement, EncEq)",
+        "Ssz.RISCV64.ssz_serialize_size.public_trace (Spec.PublicTrace; public_trace_of from ssz_encode_value.equal and the TraceAt half of ssz_encode_value.encAll, ssz_serialize_size/PubMain.lean and PubTrace.lean)"
       ],
       "axioms": [
         "propext",
@@ -160,8 +160,8 @@
       },
       "file": "lean/Proofs/SszProofs/RISCV64/ssz_serialize/Equal.lean",
       "also": [
-        "Ssz.RISCV64.ssz_serialize.equal_of (from ssz_encode_value.EncAll)",
-        "Ssz.RISCV64.ssz_serialize.public_trace (Spec.PublicTrace; public_trace_of from ssz_encode_value.EncAll, both callees' traces by their TraceAt, ssz_serialize/PubTrace.lean)"
+        "Ssz.RISCV64.ssz_serialize.equal_of (from the callee equal statement, EncEq)",
+        "Ssz.RISCV64.ssz_serialize.public_trace (Spec.PublicTrace; public_trace_of from ssz_encode_value.equal and the TraceAt half of ssz_encode_value.encAll for both calls, ssz_serialize/PubTrace.lean)"
       ],
       "axioms": [
         "propext",
@@ -176,11 +176,11 @@
       "function": "ssz_decode_value",
       "proof": "equal",
       "theorem": "Ssz.RISCV64.ssz_decode_value.equal",
-      "expected_statement": "no contract in lean/Reference/SszReference/Contract yet",
+      "expected_statement": "Ssz.Contract.DecodeValue.spec.Equal .riscv64 Ssz.RISCV64.ssz_decode_value.stepBound Ssz.RISCV64.ssz_decode_value.machine",
       "targets": [
         "linux-riscv64"
       ],
-      "status": "not proved",
+      "status": "proved",
       "partial": [
         "Ssz.RISCV64.ssz_decode_value.decodes",
         "Ssz.RISCV64.ssz_decode_value.closed",
@@ -192,7 +192,20 @@
         "frame": "Calls and concurrency (register preservation, static), Memory safety (stack accesses in frame, static)",
         "callees_declared": "Calls and concurrency",
         "stack_budget": "Termination and bounds (stack, static budget)"
-      }
+      },
+      "file": "lean/Proofs/SszProofs/RISCV64/ssz_decode_value/Main.lean",
+      "also": [
+        "Ssz.RISCV64.ssz_decode_value.equal_of_pathsBF (equal from the path groups B to F; group A is groupAP, PathsP.lean)",
+        "Ssz.RISCV64.ssz_decode_value.groupBP, groupCP, groupDP, PathE.groupE, groupFP (each path group, no hypothesis)"
+      ],
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "machine": "Ssz.RISCV64.MachineL.machine (general), stack bound 4608 (machineB bound; the contract's stack bound of a call is 192 x rank, DecAt at every B from 192 x rank, DecStep at the tight bound)",
+      "callee": "ssz_decode_value itself (six call sites), the child's DecAt from the induction hypothesis at bound B - 192 (SelfCall*.lean, MerkleRec.callStep)",
+      "non_vacuity": "Ssz.RISCV64.ssz_decode_value.Witness.nonvacuous"
     },
     {
       "function": "ssz_deserialize_size",
@@ -220,23 +233,16 @@
       "function": "ssz_deserialize",
       "proof": "equal",
       "theorem": "Ssz.RISCV64.ssz_deserialize.equal",
-      "expected_statement": "no contract in lean/Reference/SszReference/Contract yet",
+      "expected_statement": "Ssz.Contract.Deserialize.spec.Equal .riscv64 Ssz.RISCV64.ssz_deserialize.stepBound Ssz.RISCV64.ssz_deserialize.machine",
+      "public_trace": "Ssz.RISCV64.ssz_deserialize.publicTrace",
+      "non_vacuity": "Ssz.RISCV64.ssz_deserialize.Witness.nonvacuous",
       "targets": [
         "linux-riscv64"
       ],
-      "status": "not proved",
-      "partial": [
-        "Ssz.RISCV64.ssz_deserialize.decodes",
-        "Ssz.RISCV64.ssz_deserialize.closed",
-        "Ssz.RISCV64.ssz_deserialize.frame"
-      ],
-      "guarantee_groups_partial": {
-        "decodes": "Built code",
-        "closed": "Calls and concurrency (call targets), Termination and bounds (control stays in the function)",
-        "frame": "Calls and concurrency (register preservation, static), Memory safety (stack accesses in frame, static)",
-        "callees_declared": "Calls and concurrency",
-        "stack_budget": "Termination and bounds (stack, static budget)"
-      }
+      "status": "proved",
+      "axioms": ["propext", "Classical.choice", "Quot.sound"],
+      "progress": "The native caller measures, checks capacity, clears the canonical value extent, and invokes the checked decoder in write mode. The decoder preserves padding and the capacity header. Both decoder traces and the exact refusal and return paths are composed in PubFinal.",
+      "files": "lean/Proofs/SszProofs/RISCV64/ssz_deserialize/"
     },
     {
       "function": "ssz_hash_pair",
@@ -487,7 +493,8 @@
       "also": [
         "Ssz.RISCV64.ssz_hash_tree_root.Tight.subStepT (the ssz_subtree_root step at the tight stack bound subT l = 368 l + 336)",
         "Ssz.RISCV64.ssz_hash_tree_root.Tight.rootT_equal (ssz_level_root at every stack bound from rootT l = 368 l + 480; the callee bound 5024 - 128 = 4896 = rootT 12 is below MerkleRec's rootStack 12 = 4992)",
-        "Ssz.RISCV64.MerkleRec.callStepI (callStep where the callee also reads image bytes: the zero table)"
+        "Ssz.RISCV64.MerkleRec.callStepI (callStep where the callee also reads image bytes: the zero table)",
+        "Ssz.RISCV64.ssz_hash_tree_root.PubT.rootPubT (public trace of ssz_level_root at stack bounds from rootT l, narrow sets)"
       ],
       "axioms": [
         "propext",
@@ -496,9 +503,7 @@
       ],
       "machine": "Ssz.RISCV64.MachineL.machine (general: any return address, call ends by call depth), stack bound 5024 = hashTreeRootStack .riscv64; zero table alignment from Placed.aligned (base % 16 = 0), no extra hypothesis",
       "callee": "ssz_value_level through MerkleRec.callStepI and ssz_value_level.equal; ssz_level_root through callStepI and the tight joint induction (Tight.rootT_equal) at stack bound 4896",
-      "not_proved": [
-        "public_trace (Spec.PublicTrace) not proved for this function (the Merkle helpers' two-run steps SubPubStep and LeafPubStep are not proved)"
-      ],
+      "public_trace": "Ssz.RISCV64.ssz_hash_tree_root.publicTrace",
       "non_vacuity": "Ssz.RISCV64.ssz_hash_tree_root.Witness.nonvacuous"
     },
     {
@@ -541,11 +546,11 @@
       "function": "ssz_build_proof",
       "proof": "equal",
       "theorem": "Ssz.RISCV64.ssz_build_proof.equal",
-      "expected_statement": "Ssz.Contract.<ssz_build_proof>.spec.Equal .riscv64 stepBound exec, with exec the Sail run of the linked image (lean/Reference/SszReference/Contract/ssz_build_proof.lean)",
+      "expected_statement": "Ssz.Contract.BuildProof.spec.Equal .riscv64 Ssz.RISCV64.ssz_build_proof.stepBound Ssz.RISCV64.ssz_build_proof.machine",
       "targets": [
         "linux-riscv64"
       ],
-      "status": "not proved",
+      "status": "proved",
       "partial": [
         "Ssz.RISCV64.ssz_build_proof.decodes",
         "Ssz.RISCV64.ssz_build_proof.closed",
@@ -559,8 +564,16 @@
         "callees_declared": "Calls and concurrency",
         "stack_budget": "Termination and bounds (stack, static budget)"
       },
-      "progress": "proved (no sorry, axioms propext, Classical.choice, Quot.sound): the head (ENTER 96, index load, ROOT_NODE), the three refusals before SETUP_CTX closed against the contract result through buildProofWalk (pathZero NOT_A_GINDEX, pathOne ROOT_HAS_NO_BRANCH, pathSmall BUFFER_TOO_SMALL), LEAVE + ret (finish), every status load before LEAVE, SETUP_CTX, the log2 loop (logLoop), pass 0 to label 30 (start: entry -> At30 0), the memory invariant of both passes (Inv; Inv.mono: a change of stack bytes below the slots or of writable bytes outside the Ctx, the sha header and the two size words keeps it; Inv.setup: it gives BuildProofCall.Setup); open: label 30 slot and the ssz_value_level call, the work block, the level loop (mixin turn, tree loop with the ssz_subtree_root calls in pass 1, the ssz_child_level call, branch stores), label 70 (branch size check, header, pass switch), the level induction against checkLevels/proofLevels/treeLoop, stepBound, Guarantees and equal",
-      "files": "lean/Proofs/SszProofs/RISCV64/ssz_build_proof/"
+      "file": "lean/Proofs/SszProofs/RISCV64/ssz_build_proof/Main.lean",
+      "axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ],
+      "machine": "Ssz.RISCV64.MachineL.machine (general: any return address, call ends by call depth), stack bound 4944 = buildProofStack .riscv64; zero table alignment from Placed.aligned",
+      "callee": "ssz_value_level, ssz_child_level and ssz_subtree_root through the call steps (callStepI) and their equal theorems (ssz_subtree_root at the tight bound 4752); the level induction over valueFuel levels with the ssz_child_level call per level",
+      "public_trace": "Ssz.RISCV64.ssz_build_proof.publicTrace",
+      "non_vacuity": "Ssz.RISCV64.ssz_build_proof.Witness.nonvacuous"
     },
     {
       "function": "ssz_verify_merkle_proof",
@@ -595,7 +608,8 @@
         "Classical.choice",
         "Quot.sound"
       ],
-      "machine": "Ssz.RISCV64.MachineL.machine (general: any return address, call ends by call depth)"
+      "machine": "Ssz.RISCV64.MachineL.machine (general: any return address, call ends by call depth)",
+      "non_vacuity": "Ssz.RISCV64.ssz_verify_merkle_proof.Example.nonvacuous"
     }
   ],
   "machine": {

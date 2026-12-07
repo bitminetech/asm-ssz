@@ -1,5 +1,5 @@
 import SszProofs.RISCV64.ssz_deserialize_size.Callee
-import SszProofs.RISCV64.ssz_serialize_size.CallAdm
+import SszProofs.RISCV64.LocalCallL
 
 /-! The callee's general admissible entry at a call of `DE_TOP` (`jal` at linked `J`):
 stack bound 4224 below the call's `sp`, inside the caller's 4384-byte region. -/
@@ -16,13 +16,19 @@ open Ssz.RISCV64.Machine (Env)
 open Ssz.RISCV64.VL (St)
 open Ssz.RISCV64.SailRun (Placed imageSpan)
 open Ssz.RISCV64.ssz_child_level (toNat_of u64_lt)
-open Ssz.RISCV64.ssz_serialize_size (jal_mem1 jal_pc1 jal_reg1)
 open Ssz.Proofs.Reference.CallSite.DecodeTop (topArgs)
 
 local notation "ofN" => BitVec.ofNat 64
 
 set_option maxHeartbeats 2000000
 set_option maxRecDepth 100000
+
+theorem jal_mem1 (rel : Addr) (s : CPU) : ((Op.base (.jal 1 rel)).step s).mem = s.mem := rfl
+theorem jal_pc1 (rel : Addr) (s : CPU) : ((Op.base (.jal 1 rel)).step s).pc = s.pc + rel := rfl
+theorem jal_reg1 (rel : Addr) (s : CPU) (x : Reg) :
+    ((Op.base (.jal 1 rel)).step s).reg x = if x = 0 then 0 else if x = 1 then s.pc + 4#64 else s.reg x := by
+  show (s.put 1 (s.pc + 4#64)).reg x = _
+  simp only [reg_put]
 
 /-- A call instruction. -/
 def jalOp (rel : Addr) : Op := .base (.jal 1 rel)
@@ -83,7 +89,7 @@ theorem cread {x : List (Addr × Addr)} (hx : XN P x) {p : Crypto.Baseline.Addre
 /-- The callee's admissible entry, for every Sail state that agrees with the CPU after the `jal`. -/
 theorem callee_adm {x : List (Addr × Addr)} (hx : XN P x) (CF : CalleeFacts m a P (mcOf base e a P x))
     (hS : Ssz.Proofs.Reference.Frame.DescSame (descriptorAt m a.type) (descriptorAt (mcOf base e a P x) a.type))
-    {J : Nat} {rel : Addr} (hJ : J + 4 ≤ imageSpan) (hJ2 : J % 2 = 0) (hrel : ofN J + rel = ofN 0x500) {s : CPU}
+    {J : Nat} {rel : Addr} (hJ : J + 4 ≤ imageSpan) (hJ2 : J % 2 = 0) (hrel : ofN J + rel = ofN 0x1180) {s : CPU}
     (hpc : s.pc = base + ofN J) (auth : Ssz.RISCV64.Bytes.Auth e.cpu.mem s.mem)
     (hmem : ∀ p, s.mem.read8 p = mcOf base e a P x p)
     (hsp : s.reg 2 = spc P) (h10 : s.reg 10 = ofN (a.scratch + 96)) (h11 : s.reg 11 = ofN (ndP a P))

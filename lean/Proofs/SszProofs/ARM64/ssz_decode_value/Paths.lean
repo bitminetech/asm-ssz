@@ -1,6 +1,7 @@
 import SszProofs.ARM64.ssz_decode_value.Refuse
 import SszProofs.ARM64.ssz_decode_value.Step3
 import SszProofs.Reference.CallSiteDecodeMeasure
+import SszProofs.Reference.DecodeRequests
 
 /-!
 The instruction bound `stB` of `ssz_decode_value` on ARM64 and the split of `Body stB` into
@@ -16,8 +17,9 @@ one statement per path group, so that the groups can be proved apart.
 - `Core e m a u evs`: what holds at every label of the body: the segment from the state
   after ENTER, `Ctx`, `Good`, X19 = ctx, X20 = node, X21 = cursor, the saved cursor at
   `S0 + 128`, `slot.p` at `S0 + 144`, `slot.form` at `S0 + 152`.
-- `CurAt m a u st`: the cursor words are `st.pos` and `st.next`, and in write mode the
-  stores of `st` hold.
+- `CurAt m a u st`: the cursor words are `st.pos` and `st.next` modulo 2^64 (the walk's
+  `next` is a natural number that may pass 2^64 in measure mode; the routine holds it as a word),
+  and in write mode the stores of `st` hold.
 - The labels, each a continuation (`Done` from every state at the label that meets its
   condition): `J5276` (after the prologue), `J20` (5472, fixed vector), `J30` (5572, a part),
   `J31` (5656, a part that is not a container), `J50` (6516, a vector or list part),
@@ -77,6 +79,15 @@ theorem wv_eq (m : Bytes) (a : Args) :
   rw [valueFuel_eq]
   rfl
 
+/-- The walk state of a part (labels 30, 31, 50: `st0`, or `st0` with `next := slot.p + value_fixed` for a
+nested value that is not a container) has `next` below 2^64. -/
+theorem part_next_lt {m : Bytes} {a : Args} (he : entry m a) {r b : Nat} {stp : DState}
+    (hP : Ssz.Proofs.Reference.CallSite.DecodeRel.PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp) :
+    stp.next < 2 ^ 64 := by
+  rcases hP with ⟨hpl, hk, _, _, rfl⟩ | ⟨_, _, _, _, rfl⟩
+  · exact Ssz.Proofs.Reference.DecodeRequests.nest_fit m a he hpl (Or.inr hk)
+  · exact Ssz.Proofs.Reference.DecodeEntry3.next_lt m a
+
 /-- The node record of the call. -/
 abbrev nd (m : Bytes) (a : Args) : Ssz.Layout.TypeNode := nodeRec (D m a) (nodeIndex m a)
 
@@ -95,10 +106,10 @@ structure Core (e : Env) (m : Bytes) (a : Args) (u : State) (evs : List Event) :
   slotP : u.mem.read64 (S0 e.state + 144#64) = BitVec.ofNat 64 (slotRef m a).p
   slotForm : u.mem.read64 (S0 e.state + 152#64) = BitVec.ofNat 64 (slotRef m a).form
 
-/-- The cursor words are those of `st`, and in write mode the stores of `st` hold. -/
+/-- The cursor words are `st.pos` and `st.next % 2^64`, and in write mode the stores of `st` hold. -/
 structure CurAt (m : Bytes) (a : Args) (u : State) (st : DState) : Prop where
   pos : Ssz.Layout.u64At (fun p => u.mem.read8 p) a.cursor = st.pos
-  next : Ssz.Layout.u64At (fun p => u.mem.read8 p) (a.cursor + 8) = st.next
+  next : Ssz.Layout.u64At (fun p => u.mem.read8 p) (a.cursor + 8) = st.next % 2 ^ 64
   stores : writes m a = true → HoldsStores (fun p => u.mem.read8 p) st.writes
 
 /-- The registers of a part (labels 30, 31, 50): X22 = the `PartRef` address `r`, X23 =

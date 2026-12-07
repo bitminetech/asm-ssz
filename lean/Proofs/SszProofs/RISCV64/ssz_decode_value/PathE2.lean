@@ -161,14 +161,16 @@ theorem Good.size0E (h : Is30 C) : (nd C).sszSize = 0 := by
     · exact absurd h hp
     · rw [← e]; exact hs
 
-theorem Good.scopeLtE (_h : Is30 C) : scope C.m C.a < 2 ^ 64 := g.scopeLt
+theorem Good.scopeLtE (_h : Is30 C) : scope C.m C.a < 2 ^ 64 := MerkleRec.u64_lt _ _
 
 theorem Good.noEmptyE : (D C.m C.a).NoEmptyVector :=
   (Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry C.m C.a g.ent []).2.2
 
 theorem Good.vecLenE (hv : (nd C).kind = kindVector) : 0 < (nd C).length ∧ (nd C).length < 2 ^ 64 := by
   have hn := Ssz.Proofs.Reference.DecodeEntry2.node_of_lt g.node_eq.2
-  exact ⟨Nat.pos_of_ne_zero ((Good.noEmptyE g) _ g.node_eq.2 _ hn hv), g.lengthLt⟩
+  exact ⟨Nat.pos_of_ne_zero ((Good.noEmptyE g) _ g.node_eq.2 _ hn hv), by
+    have := MerkleRec.u64_lt C.m ((D C.m C.a).nodeAddr (nodeIndex C.m C.a) + 8)
+    rw [(nodeWords C _).1] at this; exact this⟩
 
 theorem Good.eszLtE (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList) : (en C).sszSize < 2 ^ 64 := by
   have hn := Ssz.Proofs.Reference.DecodeEntry2.node_of_lt ((Good.elemLtE g) hs)

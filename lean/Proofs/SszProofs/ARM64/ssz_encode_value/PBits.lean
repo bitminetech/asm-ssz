@@ -66,8 +66,8 @@ variable {e : Env} {m : Bytes} {a : Args}
 
 theorem bit_fit (he : EntryK m a) {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b)
     (hk : (nd m a).kind = kindBitList) : partCount m r + 7 < 2 ^ 64 := by
-  have hn := node_some he
-  have hle := Ssz.Proofs.Reference.MerkleWalkBounds.bitList_level_le (D m a) (allValid he) m _ _ (slotValid he) _ hn hk
+  have hn := node_some he.entry
+  have hle := Ssz.Proofs.Reference.MerkleWalkBounds.bitList_level_le (D m a) (allValid he.entry) m _ _ (slotValid he.entry) _ hn hk
   rw [Ssz.Proofs.Reference.CallSite.EncodeChild.part_level hn hrb,
     Ssz.Proofs.Reference.MerkleWalkBounds.partLevel_bitList_length _ _ _ _ _ _ hn hk] at hle
   exact (Ssz.Proofs.Reference.MerkleWalkBounds.bits_nowrap _
@@ -82,12 +82,12 @@ theorem wb_bits {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b) (hk : (nd 
 
 theorem not_k (he : EntryK m a) {p : Address} (hp : ¬Ssz.Layout.Within a.cursor 16 p) :
     ¬Within (Kc a + 0#64) 8 p := fun hin => by
-  have hf := cur_fits he
+  have hf := cur_fits he.entry
   rw [k0, within_nat_iff (by omega)] at hin; exact hp (by unfold Ssz.Layout.Within at hin ⊢; omega)
 
 theorem out_pos (he : EntryK m a) {j : Nat} (hj : j < encodedLength m a) :
     Ssz.Layout.Within (out m a) (encodedLength m a) (Oc m a + BitVec.ofNat 64 j) := by
-  have ho := out_fits he
+  have ho := out_fits he.entry
   have := within_offset_nat (a := out m a) (n := encodedLength m a) (k := j) (by omega) hj
   exact this
 
@@ -146,7 +146,7 @@ theorem bitsTr_length (base S K X A wr r : BitVec 64) : (bitsTr base S K X A wr 
 theorem bits_done (he : EntryK m a) (A : Adm e m a) : JBits e m a := by
   intro r b u evs h pc x26 x27 hrb hk hm hlen
   have fit := bit_fit he hrb hk
-  obtain ⟨sf, sr⟩ := span_rdv (Ssz.Proofs.Reference.CallSite.EncodeChild.part_bitList (allValid he) (slotValid he)
+  obtain ⟨sf, sr⟩ := span_rdv (Ssz.Proofs.Reference.CallSite.EncodeChild.part_bitList (allValid he.entry) (slotValid he.entry)
     hrb hk)
   have hw := wb_bits hrb hk
   generalize hc : partCount m r = cnt at fit sf sr hw x26
@@ -154,7 +154,7 @@ theorem bits_done (he : EntryK m a) (A : Adm e m a) : JBits e m a := by
   generalize hn : (cnt + 7) / 8 = nb at sf sr hw
   have hsz : (wb m a).size = if cnt % 8 = 0 then nb + 1 else nb := by rw [hw, md_size, Ssz.Layout.bytesAt_size]
   have hL : encodedLength m a = (wb m a).size := len_eq he
-  have ho := out_fits he
+  have ho := out_fits he.entry
   have c64 : cnt < 2 ^ 64 := by omega
   have nbv : (BitVec.ofNat 64 cnt + 7#64) >>> 3 = BitVec.ofNat 64 nb := by
     apply BitVec.eq_of_toNat_eq
@@ -174,28 +174,28 @@ theorem bits_done (he : EntryK m a) (A : Adm e m a) : JBits e m a := by
   have pos : ∀ j, j < (wb m a).size → Ssz.Layout.Within (out m a) (encodedLength m a) (Oc m a + BitVec.ofNat 64 j) :=
     fun j hj => out_pos he (by omega)
   have nbLe : nb ≤ encodedLength m a := by rw [hL, hsz]; split <;> omega
-  have so := srcOk he A (x := src) (k := nb) sf sr nbLe
-  have m0 : u.mem.read64 (Kc a + 0#64) = Oc m a := by rw [hm]; exact out_T0 he A
+  have so := srcOk he.entry A (x := src) (k := nb) sf sr nbLe
+  have m0 : u.mem.read64 (Kc a + 0#64) = Oc m a := by rw [hm]; exact out_M1 he.entry A
   have a0 : Oc m a + BitVec.ofNat 64 nb + 0#64 = Oc m a + BitVec.ofNat 64 nb := BitVec.add_zero _
   have am : ∀ j, j + 1 = nb → Oc m a + BitVec.ofNat 64 nb + mone = Oc m a + BitVec.ofNat 64 j := fun j hj => by
     subst hj; rw [mone_last]
   have last_pos : cnt % 8 ≠ 0 → nb - 1 + 1 = nb := fun h8 => by omega
   obtain ⟨u1, s1, c1, pc1, k1, b1, d0o, d1o, o1, _⟩ := bitlist_out (ret := ret e) (O := Oc m a) (wr := wrc m a)
-    h.ctx pc rfl rfl rfl rfl rfl rfl rfl h.x21 h.x19 (curS he A) (wr_T0 he A) m0
+    h.ctx pc rfl rfl rfl rfl rfl rfl rfl h.x21 h.x19 (curS he.entry A) (wr_T0 he.entry A) m0
     (by rw [x26, toNat_ofNat_lt c64]; exact fit)
     (by rw [x27, x26, nbv, nbT]; exact so)
     (by
       rw [x26, nbv, rv, a0]; intro hwr h0
-      have hwr' := (wr_ne he).mp hwr
+      have hwr' := (wr_ne he.entry).mp hwr
       have h8 := r8.mp h0
-      obtain ⟨w1, w2, _, w4, _⟩ := out_bytes he A hwr' (pos nb (by rw [hsz, if_pos h8]; omega))
+      obtain ⟨w1, w2, _, w4, _⟩ := out_bytes he.entry A hwr' (pos nb (by rw [hsz, if_pos h8]; omega))
       exact ⟨w4, Or.inl w1, not_k he w2⟩)
     (by
       rw [x26, nbv, rv]; intro hwr h0
-      have hwr' := (wr_ne he).mp hwr
+      have hwr' := (wr_ne he.entry).mp hwr
       have h8 : cnt % 8 ≠ 0 := fun h' => h0 (r8.mpr h')
       rw [am (nb - 1) (by omega)]
-      obtain ⟨w1, w2, _, w4, w5⟩ := out_bytes he A hwr' (pos (nb - 1) (by rw [hsz, if_neg h8]; omega))
+      obtain ⟨w1, w2, _, w4, w5⟩ := out_bytes he.entry A hwr' (pos (nb - 1) (by rw [hsz, if_neg h8]; omega))
       exact ⟨w5, w4, Or.inl w1, not_k he w2⟩)
   simp only [x26, x27, nbv, rv, nbT] at s1 k1 b1 d0o d1o o1
   have l := low0' he A
@@ -209,13 +209,13 @@ theorem bits_done (he : EntryK m a) (A : Adm e m a) : JBits e m a := by
     · exact ok_pev l
     · exact ok_pev l
     · exact ok_pev l
-    · exact copyTr_ok l (cur_w he) (ctxw_fp he) (copy_fp he sf sr nbLe) ev hev
-    · refine bitsTr_ok l (cur_w he) (ctxw_fp he) (fun hwr h0 => ?_) (fun hwr h0 => ?_) ev hev
+    · exact copyTr_ok l (cur_w he.entry) (ctxw_fp he.entry) (copy_fp he.entry sf sr nbLe) ev hev
+    · refine bitsTr_ok l (cur_w he.entry) (ctxw_fp he.entry) (fun hwr h0 => ?_) (fun hwr h0 => ?_) ev hev
       · have h8 := r8.mp h0
-        rw [a0]; exact Or.inr ⟨(wr_ne he).mp hwr, pos nb (by rw [hsz, if_pos h8]; omega)⟩
+        rw [a0]; exact Or.inr ⟨(wr_ne he.entry).mp hwr, pos nb (by rw [hsz, if_pos h8]; omega)⟩
       · have h8 : cnt % 8 ≠ 0 := fun h' => h0 (r8.mpr h')
         rw [am (nb - 1) (by omega)]
-        exact Or.inr ⟨(wr_ne he).mp hwr, pos (nb - 1) (by rw [hsz, if_neg h8]; omega)⟩
+        exact Or.inr ⟨(wr_ne he.entry).mp hwr, pos (nb - 1) (by rw [hsz, if_neg h8]; omega)⟩
   refine ⟨u1, _, ⟨h.seg.trans s1, c1, pc1, h.good.append g1, ?_, ?_, ?_⟩⟩
   · apply holdsU64_of (by rw [← hL]; omega)
     rw [k1, hsz]
@@ -223,10 +223,10 @@ theorem bits_done (he : EntryK m a) (A : Adm e m a) : JBits e m a := by
     · rw [if_pos (r8.mpr h8), if_pos h8, ofNat_add, ofNat_add, Nat.add_assoc]
     · rw [if_neg (fun h' => h8 (r8.mp h')), if_neg h8, ofNat_add]
   · intro hwr
-    have hwr' : wrc m a ≠ 0#64 := (wr_ne he).mpr hwr
+    have hwr' : wrc m a ≠ 0#64 := (wr_ne he.entry).mpr hwr
     have bval : ∀ j, j < nb → byteAt (fun p => u.mem.read8 p) (src + j) = byteAt m (src + j) := fun j hj => by
       unfold byteAt; congr 1
-      exact val8 he A h.ctx (sr _ (by have := within_offset_nat sf hj; rwa [ofNat_add] at this))
+      exact val8 he.entry A h.ctx (sr _ (by have := within_offset_nat sf hj; rwa [ofNat_add] at this))
     have bdat : ∀ i, i < nb → (cnt % 8 ≠ 0 → i + 1 ≠ nb) →
         byteAt (fun p => u1.mem.read8 p) (out m a + i) = byteAt m (src + i) := by
       intro i hi hl
@@ -266,7 +266,7 @@ theorem bits_done (he : EntryK m a) (A : Adm e m a) : JBits e m a := by
         show (⟨u1.mem.read8 (BitVec.ofNat 64 (out m a + (nb - 1)))⟩ : UInt8) =
           ⟨u.mem.read8 (BitVec.ofNat 64 (src + (nb - 1)))⟩ ||| ⟨1#8 <<< (cnt % 8)⟩
         rw [this]; rfl
-  · have h2 := steps_ge he
+  · have h2 := steps_ge he.entry
     have h3 := copyTr_length e.base 3932 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 src) (Oc m a) nb (wrc m a)
     have h4 := bitsTr_length e.base (T0 e).sp (Kc a) (Xc a) (Oc m a + BitVec.ofNat 64 nb) (wrc m a)
       (BitVec.ofNat 64 (cnt % 8))

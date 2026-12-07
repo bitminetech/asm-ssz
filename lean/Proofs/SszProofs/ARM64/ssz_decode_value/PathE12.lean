@@ -119,7 +119,7 @@ theorem pe_pos_store (he : entry m a) (A : Adm e m a) {t u : State} {st : DState
   · show u64At _ a.cursor = x
     rw [u64At_read64 _ u.mem (fun _ => rfl), hm, BitVec.add_zero, read64_write64_same, BitVec.toNat_ofNat,
       Nat.mod_eq_of_lt hx]
-  · show u64At _ (a.cursor + 8) = st.next
+  · show u64At _ (a.cursor + 8) = st.next % 2 ^ 64
     rw [← cur.next]
     exact u64At_congr fun i hi => out _ (by
       unfold Ssz.Layout.Within Ssz.Layout.addr; rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; omega)

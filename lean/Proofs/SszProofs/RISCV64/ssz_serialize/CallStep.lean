@@ -1,8 +1,9 @@
 import SszProofs.RISCV64.ssz_serialize.CallGen
 import SszProofs.RISCV64.ssz_encode_value.Spec
+import SszProofs.RISCV64.ssz_encode_value.CallRun
 
 /-! One call of `ssz_encode_value` from `ssz_serialize` (either `jal`), through
-`LocalCallL.call` with the callee's `EncAll` (bound 1728): the segment, the callee's result,
+`LocalCallL.call` with the callee's `equal` (bound 1728): the segment, the callee's result,
 its accesses checked against the caller's footprint, and the bytes it leaves unchanged. -/
 
 namespace Ssz.RISCV64.ssz_serialize
@@ -22,22 +23,32 @@ local notation "ofN" => BitVec.ofNat 64
 set_option maxHeartbeats 2000000
 set_option maxRecDepth 100000
 
-theorem callee_name (base : Addr) : Machine.calleeName base (base + 0) = "ssz_encode_value" := by
-  unfold Machine.calleeName
-  rw [if_neg (by
-    unfold Ssz.RISCV64.shaBase Image.shaOffset
-    rw [show (base + 0 : Addr) = base + ofN 0 from rfl, Ssz.RISCV64.Bytes.addr_eq_iff base (by decide) (by decide)]
-    decide)]
-  simp [Image.functions, routineBase, show Image.ssz_encode_value.offset = 0 from rfl,
-    show Image.ssz_encode_value.name = "ssz_encode_value" from rfl]
+/-- The callee's `equal` (its contract statement), the first hypothesis of the L2 proofs. -/
+abbrev EncEq : Prop :=
+  Ssz.Contract.EncodeValue.spec.Equal .riscv64 ssz_encode_value.stepBound ssz_encode_value.machine
+
+/-- The callee's trace statement at the contract machine, the second hypothesis of the
+public trace proofs (`ssz_encode_value.TraceAt` at the bound of the contract machine). -/
+abbrev EncTr : Prop :=
+  ∀ m a, Ssz.Contract.EncodeValue.entry m a → ssz_encode_value.TraceAt ssz_encode_value.bound m a
+
+/-- `EqualAt` of the callee at one entry, from its `equal`. -/
+theorem EncEq.at (h : EncEq) {m : Bytes} {a : Ssz.Contract.EncodeValue.Args}
+    (ent : Ssz.Contract.EncodeValue.entry m a) :
+    MachineL.EqualAt Ssz.Contract.EncodeValue.spec .riscv64 ssz_encode_value.stepBound
+      (ssz_encode_value.machineB ssz_encode_value.bound) m a :=
+  (MachineL.equal_iff _ _ _ _).mp h m a ent
+
+theorem callee_name (base : Addr) : Machine.calleeName base (base + ofN 0xc50) = "ssz_encode_value" :=
+  ssz_encode_value.callee_name base
 
 section
 variable {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P) (W : WordFacts e m a P)
 include g W
 
 /-- One call: the callee's run and what the caller needs of it. -/
-theorem callStep (hE : ssz_encode_value.EncAll) {mc : Bytes} {N : Nat} {rel : Addr} {s : CPU}
-    (hN : N + 4 ≤ 0x1200) (even : N % 2 = 0) (hrel : ofN N + rel = 0) (listed : localAt N = some (jalR rel))
+theorem callStep (hEq : EncEq) {mc : Bytes} {N : Nat} {rel : Addr} {s : CPU}
+    (hN : N + 4 ≤ 0x1200) (even : N % 2 = 0) (hrel : ofN N + rel = ofN 0xc50) (listed : localAt N = some (jalR rel))
     (F : CalleeFoot base m a P mc) (J : AtJal base e m a P mc N s)
     (hlv : ssz_encode_value.levels mc (calleeA m a P) ≤ 12) :
     ∃ (e' : Env) (out : CPU) (trace : List Event),
@@ -65,8 +76,7 @@ theorem callStep (hE : ssz_encode_value.EncAll) {mc : Bytes} {N : Nat} {rel : Ad
     simp [Ssz.RISCV64.Ops.fetch_ok placed (N := N) (w := 4) (by have := span_ge; omega) even]
   have listed' : localAt (s.pc - base).toNat = some (jalR rel) := by
     rw [J.pc, Ssz.RISCV64.Ops.off_toNat base (by omega)]; exact listed
-  have eqC := (hE ssz_encode_value.bound mc (calleeA m a P) F.entry
-    (by unfold ssz_encode_value.frameBytes ssz_encode_value.bound; omega) (le_refl _)).1
+  have eqC := hEq.at F.entry
   obtain ⟨e', out, trace, he'c, he'b, adm', hrun, segC, G, opc, osp, osaved, opl⟩ :=
     LocalCallL.call eqC adm.view.ram 0 J.auth listed' perms rfl
       (fun sail bd vw => callee_admG g W hN even hrel F J sail bd vw)
@@ -86,7 +96,7 @@ theorem callStep (hE : ssz_encode_value.EncAll) {mc : Bytes} {N : Nat} {rel : Ad
   have cimg : ∀ q, Machine.image e' q ↔ Machine.image e q := by
     intro q; unfold Machine.image; rw [he'b, g.base]
   have curStk : ∀ q, Within (slN P) 48 q → Machine.stack bound e q := fun q h => loc_stack g W h
-  have hjpc : ((jalR rel).step s).pc = base + 0 := by rw [jalR_pc, J.pc, BitVec.add_assoc, hrel]
+  have hjpc : ((jalR rel).step s).pc = base + ofN 0xc50 := by rw [jalR_pc, J.pc, BitVec.add_assoc, hrel]
   refine ⟨e', out, trace, he'c, he'b, adm', hrun, ?_, ?_, ?_, ?_, G.result, ?_, ?_, ?_, opl, ?_⟩
   · have hc : Machine.calleeName base ((jalR rel).step s).pc = "ssz_encode_value" := by
       rw [hjpc]; exact callee_name base

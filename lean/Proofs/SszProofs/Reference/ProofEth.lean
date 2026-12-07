@@ -80,8 +80,8 @@ theorem layoutChunksAt_nested_range (b : Nat) (values : List (Desc × Value)) (l
       cases rs with
       | nil => simp at h
       | cons r rs =>
-        have hx : (hashTreeRootAtM sha256Hasher b x.1 x.2).run = .ok r := by simpa using hk 0 (by simp) (by simp)
-        have hrest := ih rs (by simpa using h) (fun k h₁ h₂ => by simpa using hk (k + 1) (by simpa using h₁) (by simpa using h₂))
+        have hx : (hashTreeRootAtM sha256Hasher b x.1 x.2).run = .ok r := hk 0 (by simp) (by simp)
+        have hrest := ih rs (by simpa using h) (fun k h₁ h₂ => hk (k + 1) (by simpa using h₁) (by simpa using h₂))
         simp only [List.map_cons, List.mapM_cons, ExceptT.run_bind, hx, hrest]
         rfl
   have hsl : ((values.map some).drop start).take (stop - start) =

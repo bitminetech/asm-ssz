@@ -58,14 +58,14 @@ theorem equal_at (he : spec.entry m a) (adm : machineA.admissible e m a) :
   subst h1 h2 hrun
   refine ⟨?_, R.back⟩
   exact
-    { result := by rw [project_status, project_after]; exact R.res
-      writes := fun p hp => by rw [project_writes] at hp; exact R.good.wr p hp
-      reads := fun p hp => by rw [project_reads] at hp; exact R.good.rd p hp
-      unchanged := fun p hw hs => by rw [project_after]; exact R.kept p hw hs
+    { result := by erw [project_status, project_after]; exact R.res
+      writes := fun p hp => by erw [project_writes] at hp; exact R.good.wr p hp
+      reads := fun p hp => by erw [project_reads] at hp; exact R.good.rd p hp
+      unchanged := fun p hw hs => by erw [project_after]; exact R.kept p hw hs
       rollback := fun _ p hp => hp.elim
-      calls := fun c hc => by rw [project_calls] at hc; exact R.good.cl c hc
-      stack := by rw [project_stack]; exact stackUse_le R.good.st
-      steps := by rw [project_steps]; exact R.len }
+      calls := fun c hc => by erw [project_calls] at hc; exact R.good.cl c hc
+      stack := by erw [project_stack]; exact stackUse_le R.good.st
+      steps := by erw [project_steps]; exact R.len }
 
 end
 

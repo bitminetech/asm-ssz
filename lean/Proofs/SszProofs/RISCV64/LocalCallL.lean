@@ -184,7 +184,6 @@ def regFile (g : Nat → Addr) : Vector Addr 32 := Vector.ofFn fun i => if i.val
 
 theorem board_regs (pc : Addr) (g : Nat → Addr) : ScalarBoard (regMachine pc g) := by
   constructor <;> simp [regMachine, sailRegs, scalarBoardState, scalarRAMState, Std.ExtDHashMap.get?_insert]
-  rfl
 
 theorem regs_agree (pc : Addr) (g : Nat → Addr) (mem : Memory) :
     RegistersAgree (regMachine pc g) ⟨pc, regFile g, mem⟩ := by

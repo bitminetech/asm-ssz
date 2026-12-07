@@ -7,7 +7,7 @@ import SszReference.Contract.ssz_deserialize_size
 /-!
 `ssz_deserialize_size` on ARM64: its machine and entry facts.
 
-The machine is the shared ARM64 machine at text offset 3552.
+The machine is the shared ARM64 machine at text offset 7248.
 Frame: ENTER 64, 160 bytes; the slot at SP + 96 (32 bytes), the cursor at SP + 128
 (16 bytes). Stack grant: `deserializeStack .arm64` = 4384.
 -/
@@ -22,12 +22,12 @@ set_option maxRecDepth 100000
 /-- The argument registers X0 to X3. -/
 def argList (a : Args) : List Nat := [a.type, a.serialized, a.scratch, a.size]
 
-/-- The machine of `ssz_deserialize_size`: the shared ARM64 machine at text offset 3552. -/
-def machine : Ssz.Contract.Machine Args := Ssz.ARM64.Contract.machine spec 3552 argList
+/-- The machine of `ssz_deserialize_size`: the shared ARM64 machine at text offset 7248. -/
+def machine : Ssz.Contract.Machine Args := Ssz.ARM64.Contract.machine spec 7248 argList
 
 /-- The shared admissible entry with the contract's stack bound 4384. -/
 abbrev Adm (e : Env) (m : Bytes) (a : Args) : Prop :=
-  Admissible 3552 (argList a) 4384 (readable m a) (writable m a) e m
+  Admissible 7248 (argList a) 4384 (readable m a) (writable m a) e m
 
 abbrev s0 (s : State) : State := enterState s 160
 abbrev S0 (s : State) : BitVec 64 := (s0 s).sp

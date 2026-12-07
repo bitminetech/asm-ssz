@@ -106,9 +106,10 @@ theorem bitListBytes_toOption (l : Nat) (b : ByteArray) :
         intro hall
         apply hz
         have hlt : b.size - 1 < b.data.size := by show b.size - 1 < b.size; omega
-        have := Array.all_eq_true.mp hall (b.size - 1) hlt
+        have hlast := Array.all_eq_true.mp hall (b.size - 1) hlt
         rw [getElem!_pos b (b.size - 1) (by omega)]
-        simpa using this
+        change b.data[b.size - 1] = 0
+        simpa only [beq_iff_eq] using hlast
       rw [if_neg hall, if_neg hz']
       by_cases hl : bitCount b ≤ l
       · rw [if_neg (by unfold bitCount at hl; omega), if_pos ⟨h0, hz, hl⟩]; rfl

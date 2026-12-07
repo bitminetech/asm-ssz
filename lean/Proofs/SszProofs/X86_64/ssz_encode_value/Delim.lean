@@ -12,7 +12,8 @@ theorem ba_push_size (o : ByteArray) (b : UInt8) : (o.push b).size = o.size + 1 
 theorem ba_push_lt (o : ByteArray) (b : UInt8) (i : Nat) (hi : i < o.size) (h2 : i < (o.push b).size) :
     (o.push b)[i] = o[i] := by
   have hi' : i < o.data.size := hi
-  show (o.data.push b)[i]'h2 = o.data[i]'hi; simp [Array.getElem_push, hi]; rfl
+  show (o.data.push b)[i]'h2 = o.data[i]'hi
+  simp [Array.getElem_push, hi]
 
 theorem ba_push_eq (o : ByteArray) (b : UInt8) (h2 : o.size < (o.push b).size) : (o.push b)[o.size] = b := by
   show (o.data.push b)[o.data.size]'h2 = b; simp [Array.getElem_push]
@@ -25,7 +26,6 @@ theorem ba_set_get (o : ByteArray) (v : UInt8) (i j : Nat) (hj : j < o.size) (hi
   have hj' : j < o.data.size := hj
   show (o.data.setIfInBounds j v)[i]'h2 = if j = i then v else o.data[i]'hi
   simp only [Array.setIfInBounds, dif_pos hj', Array.getElem_set]
-  split <;> rfl
 
 theorem byte_back (M : Mem) (P : Val) (v : Val) : (M.writeSize .b P v).read P = BitVec.setWidth 8 (v >>> (8 * 0)) := by
   simp only [Mem.writeSize, Size.bytes]

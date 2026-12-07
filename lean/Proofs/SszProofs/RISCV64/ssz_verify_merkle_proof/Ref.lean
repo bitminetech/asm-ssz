@@ -36,7 +36,7 @@ theorem climb_eq (g : Nat) : ∀ (br : List ByteArray) (l : Nat) (node : ByteArr
     congr 1
     simp only [EthLib.Cryptography.Merkle.ordered, EthLib.Cryptography.Merkle.Position.isLeft, hashStep,
       combineM]
-    split <;> split <;> (try simp_all) <;> rfl
+    by_cases h : g >>> l % 2 = 0 <;> simp [h] <;> rfl
 
 theorem climbFrom_snoc (g : Nat) : ∀ (xs : List ByteArray) (l : Nat) (node b : ByteArray),
     climbFrom g l node (xs ++ [b]) = hashStep g (l + xs.length) (climbFrom g l node xs) b

@@ -35,9 +35,9 @@ theorem mid_facts :
   simp only [runBlock, midB, List.foldl, ld, leaI]
   simp only [movLoad_step, lea_step, ssz_encode_value.cmpRM_step, live]
   refine ⟨trivial, by simp [rip_add], trivial, ?_, ?_, ?_, ?_, ?_⟩
-  · simp (config := {decide := true}) [Regs.get_set_ne]
-  · simp (config := {decide := true}) [Regs.get_set_ne, ssz_value_level.sub_cf]
-  · simp (config := {decide := true}) [Regs.get_set_ne, ssz_value_level.sub_zf]
+  · simp (config := {decide := true}) [Regs.get_set_ne] <;> rfl
+  · simp (config := {decide := true}) [Regs.get_set_ne, ssz_value_level.sub_cf] <;> rfl
+  · simp (config := {decide := true}) [Regs.get_set_ne, ssz_value_level.sub_zf] <;> rfl
   · simp [Ssz.X86_64.df_sub]
   · intro g n1 n2
     simp only [Regs.get_set_ne _ _ _ _ (Ne.symm n1), Regs.get_set_ne _ _ _ _ (Ne.symm n2)]
@@ -84,8 +84,12 @@ theorem hdr_straight (link : Link) (text : TextLoaded link s.mem)
     Straight link hdrB s := by
   simp only [Straight, hdrB, stI, stR, leaI]
   simp only [movStore_step, stImm_step, lea_step, live]
-  simp (config := {decide := true}) [text, Regs.get_set_ne, textLoaded_store t8, textLoaded_store t16,
-    textLoaded_store tw, textLoaded_store tc]
+  have t8' : TextApart link (s.regs.get .r15 + BitVec.ofNat 64 8) := t8
+  have t16' : TextApart link (s.regs.get .r15 + BitVec.ofNat 64 16) := t16
+  have tw' : TextApart link (s.regs.get .rbx + BitVec.ofNat 64 16) := tw
+  have tc' : TextApart link (s.regs.get .rsp + BitVec.ofNat 64 32) := tc
+  simp (config := {decide := true}) [text, Regs.get_set_ne, textLoaded_store t8', textLoaded_store t16',
+    textLoaded_store tw', textLoaded_store tc']
 
 end
 

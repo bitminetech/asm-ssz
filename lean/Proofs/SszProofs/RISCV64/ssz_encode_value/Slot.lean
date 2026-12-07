@@ -56,10 +56,6 @@ theorem Good.spcLoc {o : Nat} (ho : o ≤ 16) :
     ∀ i < 8, 8 ≤ (C.spc + ofN 40 + ofN i - (C.spc + ofN o)).toNat := by
   intro i hi; bv_omega
 
-theorem Good.spcAl {o : Nat} (ho : o % 8 = 0) : (C.spc + ofN o).toNat % 8 = 0 := by
-  have big := g.big
-  unfold Call.spc; generalize C.sp = sp at *; bv_omega
-
 end
 
 theorem far_words {q : Addr} {o1 o2 : Nat} (h : o1 + 8 ≤ o2 ∨ o2 + 8 ≤ o1) (h2 : o2 < 64) (h1 : o1 < 64) :

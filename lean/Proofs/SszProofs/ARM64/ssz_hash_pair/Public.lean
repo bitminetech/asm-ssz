@@ -48,12 +48,14 @@ theorem public_trace : spec.PublicTrace machine := by
       (BitVec.ofNat 64 a.right) (BitVec.ofNat 64 a.out) (bufOf m₂ a) ++ tailTrace e₂.base e₂.state.sp =
       ownTrace e₂ m₂ a := rfl
   have same : SamePublic e₁ e₂ := ⟨hb, hs, hk, hpc, hsp, by assumption⟩
-  have L : ∀ A S B : List Event, (A ++ S ++ B).length = (A ++ B).length + S.length := by
-    intro A S B; simp only [List.length_append]; omega
   refine ⟨?_, ?_, ?_, ?_⟩
-  · rw [project_reads, project_reads, dataBytes_congr same, dataBytes_call n₁, dataBytes_call n₂, r₁, r₂, own₁]
-  · rw [project_writes, project_writes, dataBytes_congr same, dataBytes_call n₁, dataBytes_call n₂, r₁, r₂, own₁]
-  · rw [project_calls, project_calls, calls_congr same, calls_call n₁, calls_call n₂, r₁, r₂, own₁]
-  · rw [project_steps, project_steps, L, L, r₁, r₂, ownTrace_length, ownTrace_length, len₁, len₂]
+  · erw [project_reads, project_reads, dataBytes_congr same, dataBytes_call n₁, dataBytes_call n₂, r₁, r₂, own₁]
+  · erw [project_writes, project_writes, dataBytes_congr same, dataBytes_call n₁, dataBytes_call n₂, r₁, r₂, own₁]
+  · erw [project_calls, project_calls, calls_congr same, calls_call n₁, calls_call n₂, r₁, r₂, own₁]
+  · erw [project_steps, project_steps]
+    have ownLen := congrArg List.length own₁
+    rw [← r₁, ← r₂] at ownLen
+    simp only [List.length_append, len₁, len₂] at ownLen ⊢
+    omega
 
 end Ssz.ARM64.ssz_hash_pair

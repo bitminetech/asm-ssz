@@ -53,7 +53,7 @@ structure DoneW (e : Env) (m : Bytes) (a : Args) (u : State) (evs : List Event) 
   pc : u.pc = e.base + BitVec.ofNat 64 4560
 
 /-- The whole walk of one call from `DoneW` at label 90. -/
-theorem walkW_of_done (he : entry m a) (A : Adm e m a) {u : State} {evs : List Event} (D : DoneW e m a u evs) :
+theorem walkW_of_done (he : EntryK m a) (A : Adm e m a) {u : State} {evs : List Event} (D : DoneW e m a u evs) :
     ∃ fin, DWalk e.base e.sha 0 e.state fin (callTr e.base e.state.sp evs) := by
   have frameOut : ∀ p, Within (S0 e.state) 96 p → ¬Wset e (writable m a) p := by
     intro p hp hw
@@ -64,7 +64,7 @@ theorem walkW_of_done (he : entry m a) (A : Adm e m a) {u : State} {evs : List E
   have frameRd : ∀ k, k < 96 → e.state.mem.canRead (S0 e.state + BitVec.ofNat 64 k) 1 = true :=
     fun k hk => (A.stackPerm _ (frame_k A he (by omega))).1
   have al : (S0 e.state).toNat % 16 = 0 := by
-    have h1 := A.spAligned; have h2 := Nat.le_trans (stack144 he) A.stackRoom
+    have h1 := A.spAligned; have h2 := Nat.le_trans (stack144 he.entry) A.stackRoom
     unfold S0; bv_omega
   obtain ⟨fin, tw, -⟩ := tail D.ctx D.pc (by decide) rfl frameOut frameRd al
   have seg0 := (enter (ret := ret e) (W := Wset e (writable m a)) (ready A he)).1
@@ -76,8 +76,8 @@ end
 def DoneW2 (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args) : Prop :=
   ∃ u₁ u₂ evs, DoneW e₁ m₁ a u₁ evs ∧ DoneW e₂ m₂ a u₂ evs
 
-/-- The two runs of one step. -/
-structure Run2 (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args) : Prop where
+/-- Both native entries agree on the encoder’s public reads. -/
+structure EntryPair (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args) : Prop where
   he₁ : entry m₁ a
   he₂ : entry m₂ a
   A₁ : Adm e₁ m₁ a
@@ -87,19 +87,9 @@ structure Run2 (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args) : Prop where
   hsp : e₂.state.sp = e₁.state.sp
   ag : ∀ p, RdE m₁ a p → m₁ p = m₂ p
 
-/-- `PubE` from `DoneW2` at every two runs. -/
-theorem pubE_of_doneW2 {m₁ : Bytes} {a : Args}
-    (h : ∀ (e₁ e₂ : Env) (m₂ : Bytes), Run2 e₁ e₂ m₁ m₂ a → DoneW2 e₁ e₂ m₁ m₂ a) (he₁ : entry m₁ a) :
-    PubE m₁ a := by
-  intro e₁ e₂ m₂ f₁ f₂ evs₁ evs₂ he₂ A₁ A₂ hb hs hsp ag w₁ w₂
-  obtain ⟨u₁, u₂, evs, D₁, D₂⟩ := h e₁ e₂ m₂ ⟨he₁, he₂, A₁, A₂, hb.symm, hs.symm, hsp.symm, ag⟩
-  obtain ⟨_, k₁⟩ := walkW_of_done he₁ A₁ D₁
-  obtain ⟨_, k₂⟩ := walkW_of_done he₂ A₂ D₂
-  rw [(w₁.unique k₁).2, (w₂.unique k₂).2, hb, hsp]
+namespace EntryPair
 
-namespace Run2
-
-variable {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} (P : Run2 e₁ e₂ m₁ m₂ a)
+variable {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} (P : EntryPair e₁ e₂ m₁ m₂ a)
 include P
 
 open Ssz.Proofs.Reference.Frame
@@ -129,7 +119,8 @@ theorem outE : out m₂ a = out m₁ a :=
 theorem oc : Oc m₂ a = Oc m₁ a := by unfold Oc; rw [P.outE]
 
 theorem wrc : wrc m₂ a = wrc m₁ a := by
-  have hx := sameBytes_of_agree (fun p hp => (P.ag p (Or.inl (Or.inr (Or.inl hp)))).symm) P.he₁.1.2.2.1
+  have hx := sameBytes_of_agree (a := a.ctx) (n := 24) (fun p hp => (P.ag p (Or.inl (Or.inr hp))).symm)
+    (by have := P.he₁.1.2.2.1; unfold Ssz.Layout.Fits at this; omega)
   unfold Ssz.ARM64.ssz_encode_value.wrc Ssz.Layout.ctxWrite
   rw [u64_in hx 16 (by omega)]
 
@@ -146,6 +137,82 @@ theorem nd : nd m₂ a = nd m₁ a := by
   unfold Ssz.ARM64.ssz_encode_value.nd
   rw [P.idx]; exact P.nodeRec (node_of P.he₁).1
 
+
+/-- Agreement of the public read footprint gives the same reference verdict and encoding. -/
+theorem encode_eq :
+    Ssz.Reference.encodeValue (D m₂ a) m₂ (nodeIndex m₂ a) (slotRef m₂ a) =
+      Ssz.Reference.encodeValue (D m₁ a) m₁ (nodeIndex m₁ a) (slotRef m₁ a) := by
+  obtain ⟨⟨hdv, _⟩, _, _, _, hsv, _⟩ := P.he₁
+  rw [P.idx, P.slot]
+  exact encodeValue_frame_at (m := m₁) (m' := m₂) (d := a.desc) (i := nodeIndex m₁ a)
+    (s := slotRef m₁ a) hdv (fun p hp => (P.ag p (Or.inl (Or.inl hp))).symm)
+    hsv (fun p hp => (P.ag p (Or.inr (Or.inr (Or.inr hp)))).symm)
+
+end EntryPair
+
+/-- The two runs of one step. -/
+structure Run2 (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args) : Prop where
+  he₁ : EntryK m₁ a
+  he₂ : entry m₂ a
+  A₁ : Adm e₁ m₁ a
+  A₂ : Adm e₂ m₂ a
+  hb : e₂.base = e₁.base
+  hs : e₂.sha = e₁.sha
+  hsp : e₂.state.sp = e₁.state.sp
+  ag : ∀ p, RdE m₁ a p → m₁ p = m₂ p
+
+namespace Run2
+
+variable {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} (P : Run2 e₁ e₂ m₁ m₂ a)
+include P
+
+open Ssz.Proofs.Reference.Frame
+
+def entries : EntryPair e₁ e₂ m₁ m₂ a :=
+  ⟨P.he₁.entry, P.he₂, P.A₁, P.A₂, P.hb, P.hs, P.hsp, P.ag⟩
+
+theorem agree : AgreeOn (RdE m₁ a) m₁ m₂ := P.entries.agree
+
+theorem hT : (T0 e₂).sp = (T0 e₁).sp := P.entries.hT
+
+theorem u64 {x : Nat} (hx : x + 8 ≤ 2 ^ 64) (h : ∀ q, Ssz.Layout.Within x 8 q → RdE m₁ a q) :
+    Ssz.Layout.u64At m₂ x = Ssz.Layout.u64At m₁ x := P.entries.u64 hx h
+
+theorem desc : DescSame (D m₁ a) (D m₂ a) := P.entries.desc
+
+theorem idx : nodeIndex m₂ a = nodeIndex m₁ a := P.entries.idx
+
+theorem slot : slotRef m₂ a = slotRef m₁ a := P.entries.slot
+
+theorem outE : out m₂ a = out m₁ a := P.entries.outE
+
+theorem oc : Oc m₂ a = Oc m₁ a := P.entries.oc
+
+theorem wrc : wrc m₂ a = wrc m₁ a := P.entries.wrc
+
+theorem nodeAddr (j : Nat) : (D m₂ a).nodeAddr j = (D m₁ a).nodeAddr j := P.entries.nodeAddr j
+
+theorem nodeRec {j : Nat} (hj : j < (D m₁ a).nodesCount) : nodeRec (D m₂ a) j = nodeRec (D m₁ a) j :=
+  P.entries.nodeRec hj
+
+theorem nd : nd m₂ a = nd m₁ a := P.entries.nd
+
+/-- The reference also accepts at the second memory. -/
+theorem k₂ : EntryK m₂ a := by
+  obtain ⟨bytes, hb⟩ := P.he₁.ok
+  exact ⟨P.he₂, bytes, P.entries.encode_eq.trans hb⟩
+
 end Run2
+
+/-- `PubE` from `DoneW2` at every two runs. -/
+theorem pubE_of_doneW2 {m₁ : Bytes} {a : Args}
+    (h : ∀ (e₁ e₂ : Env) (m₂ : Bytes), Run2 e₁ e₂ m₁ m₂ a → DoneW2 e₁ e₂ m₁ m₂ a) (he₁ : EntryK m₁ a) :
+    PubE m₁ a := by
+  intro e₁ e₂ m₂ f₁ f₂ evs₁ evs₂ he₂ A₁ A₂ hb hs hsp ag w₁ w₂
+  have P : Run2 e₁ e₂ m₁ m₂ a := ⟨he₁, he₂, A₁, A₂, hb.symm, hs.symm, hsp.symm, ag⟩
+  obtain ⟨u₁, u₂, evs, D₁, D₂⟩ := h e₁ e₂ m₂ P
+  obtain ⟨_, k₁⟩ := walkW_of_done he₁ A₁ D₁
+  obtain ⟨_, k₂⟩ := walkW_of_done P.k₂ A₂ D₂
+  rw [(w₁.unique k₁).2, (w₂.unique k₂).2, hb, hsp]
 
 end Ssz.ARM64.ssz_encode_value

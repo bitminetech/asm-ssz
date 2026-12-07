@@ -62,8 +62,10 @@ import SszProofs.Reference.AxiomsCallSiteEncode
 import SszProofs.Reference.AxiomsCodecWalk
 import SszProofs.Reference.AxiomsDecodeComposes
 import SszProofs.Reference.AxiomsDecodeEntry
+import SszProofs.Reference.AxiomsDecodeMeasureWrap
 import SszProofs.Reference.AxiomsDecodeRequests
 import SszProofs.Reference.AxiomsDecodeStores
+import SszProofs.Reference.AxiomsDecodeWalkAgree
 import SszProofs.Reference.AxiomsDescriptorEnd
 import SszProofs.Reference.AxiomsEncodeComposes
 import SszProofs.Reference.AxiomsFrame
@@ -113,6 +115,7 @@ import SszProofs.Reference.CallSiteLevelRoot2
 import SszProofs.Reference.CallSiteMeasure
 import SszProofs.Reference.CallSiteProgressive
 import SszProofs.Reference.CallSiteProgressiveBounds
+import SszProofs.Reference.CallSiteProgressiveCalls
 import SszProofs.Reference.CallSiteProgressiveMeasure
 import SszProofs.Reference.CallSiteShared
 import SszProofs.Reference.CallSiteSubtree
@@ -121,6 +124,7 @@ import SszProofs.Reference.Callees
 import SszProofs.Reference.ChildBuild
 import SszProofs.Reference.ChildFields
 import SszProofs.Reference.ChildMain
+import SszProofs.Reference.ChildPositions
 import SszProofs.Reference.ChildRead
 import SszProofs.Reference.ChildShape
 import SszProofs.Reference.ChildSlot
@@ -161,6 +165,8 @@ import SszProofs.Reference.DecodeEntry2Write
 import SszProofs.Reference.DecodeEntry3
 import SszProofs.Reference.DecodeHelpers
 import SszProofs.Reference.DecodeList
+import SszProofs.Reference.DecodeMeasureWrap
+import SszProofs.Reference.DecodePadding
 import SszProofs.Reference.DecodeRequests
 import SszProofs.Reference.DecodeRequests2
 import SszProofs.Reference.DecodeScope
@@ -190,6 +196,7 @@ import SszProofs.Reference.DecodeStoresVarLoop
 import SszProofs.Reference.DecodeStoresWrap
 import SszProofs.Reference.DecodeStruct
 import SszProofs.Reference.DecodeVector
+import SszProofs.Reference.DecodeWalkAgree
 import SszProofs.Reference.DecodeWalkLink
 import SszProofs.Reference.DescriptorEnd
 import SszProofs.Reference.EncodeComposes
@@ -257,8 +264,6 @@ import SszProofs.Reference.ProofSpine
 import SszProofs.Reference.ProofWalk
 import SszProofs.Reference.ReadMono
 import SszProofs.Reference.ScratchAxBridge
-import SszProofs.Reference.ScratchBPGindex
-import SszProofs.Reference.ScratchBPW
 import SszProofs.Reference.SubtreeArith
 import SszProofs.Reference.SubtreeContract
 import SszProofs.Reference.SubtreeWalk

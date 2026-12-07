@@ -59,7 +59,7 @@ variable {C : Call} (g : Good C)
 include g
 
 /-- 0x13a8..0x13c0: LIMIT passed, `cursor.pos` moves, the data size, `s10 := next`, `a6 := ctx.write`. -/
-theorem blsMidA (hS : scope C.m C.a < 2 ^ 32) (hL : ¬(nd C).length < bitsB C) :
+theorem blsMidA (hS : scope C.m C.a < 2 ^ 57) (hL : ¬(nd C).length < bitsB C) :
     RunC C 0x13a8 (bW8 C) (MA C) 0x13c0
       (bV1 C)
       (fun mem => Frm C mem ∧ Cur C (bsP C) mem) 6 := by
@@ -107,7 +107,7 @@ theorem blsMidM (hw : writes C.m C.a = false) :
   have en : (bs1 C).next = (bsP C).next := store_next _ _
   exact ⟨F, cu.measure hw ep en⟩
 
-theorem blsMidW (hS : scope C.m C.a < 2 ^ 32) (hw : writes C.m C.a = true) (hal : rA C % 8 = 0)
+theorem blsMidW (hS : scope C.m C.a < 2 ^ 57) (hw : writes C.m C.a = true) (hal : rA C % 8 = 0)
     (hbc : bA C ≤ (sB C).next) (hc : (sB C).next < 2 ^ 64) (hr : rA C + 16 ≤ 2 ^ 64)
     (hX : ∀ i < 16, VR C (ofN (rA C + i))) :
     RunC C 0x13c0
@@ -148,7 +148,7 @@ theorem blsMidW (hS : scope C.m C.a < 2 ^ 32) (hw : writes C.m C.a = true) (hal 
       rw [eq]; exact e)) (hq 8 (by decide)))
   exact M10.mono (fun _ _ h => h) (fun _ h => h) (by unfold VB2 keep; wkrB) (fun _ h => h)
 
-theorem blsMid (hS : scope C.m C.a < 2 ^ 32) (hL : ¬(nd C).length < bitsB C)
+theorem blsMid (hS : scope C.m C.a < 2 ^ 57) (hL : ¬(nd C).length < bitsB C)
     (hW : writes C.m C.a = true → rA C % 8 = 0 ∧ bA C ≤ (sB C).next ∧ (sB C).next < 2 ^ 64 ∧
       rA C + 16 ≤ 2 ^ 64 ∧ ∀ i < 16, VR C (ofN (rA C + i))) :
     RunC C 0x13a8 (bW8 C) (MA C) 0x13d0 (VB2 C) (fun mem => Frm C mem ∧ Cur C (bs1 C) mem) 10 := by

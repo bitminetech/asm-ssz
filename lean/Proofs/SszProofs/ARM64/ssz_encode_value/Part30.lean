@@ -55,10 +55,10 @@ theorem span_rdv {x n : Nat} (h : InSpan (Ssz.Layout.descriptorAt m a.desc) m (n
     x + n ≤ 2 ^ 64 ∧ ∀ q, Ssz.Layout.Within x n q → RdV m a q :=
   ⟨h.1, fun q hq => Or.inr (Or.inr (h.2 q hq))⟩
 
-theorem allValid (he : EntryK m a) : Ssz.Proofs.Reference.MerkleSeq.AllValid (D m a) := he.1.1.1.2.2.2.2.2.2.2.2.1
-theorem slotValid (he : EntryK m a) : SlotValid (D m a) m (nodeIndex m a) (slotRef m a) := he.1.2.2.2.2.1
+theorem allValid (he : entry m a) : Ssz.Proofs.Reference.MerkleSeq.AllValid (D m a) := he.1.1.2.2.2.2.2.2.2.2.1
+theorem slotValid (he : entry m a) : SlotValid (D m a) m (nodeIndex m a) (slotRef m a) := he.2.2.2.2.1
 
-theorem partRef_rdv (he : EntryK m a) {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b) :
+theorem partRef_rdv (he : entry m a) {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b) :
     r + 16 ≤ 2 ^ 64 ∧ ∀ q, Ssz.Layout.Within r 16 q → RdV m a q := by
   rcases hrb with ⟨hf, hk, rfl, rfl⟩ | ⟨hf, hs, rfl, rfl⟩
   · exact span_rdv (Ssz.Proofs.Reference.CallSite.EncodeChild.ref_top (allValid he) (slotValid he) hf hk)
@@ -85,7 +85,7 @@ theorem wb_bytes {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b) (hk : (nd
   exact Ssz.Proofs.Reference.EncodeComposes.empty_append _
 
 /-- The nodes table of the `Ctx`. -/
-theorem nodes_T0 (he : EntryK m a) (A : Adm e m a) :
+theorem nodes_T0 (he : entry m a) (A : Adm e m a) :
     RdOk (T0 e) (WS e m a) (Xc a + 0#64) ∧
       (T0 e).mem.read64 (Xc a + 0#64) = BitVec.ofNat 64 ((D m a).base + (D m a).nodesOffset) ∧
       ∀ p, Within (Xc a + 0#64) 8 p → readable m a p ∨ writable m a p := by
@@ -97,7 +97,7 @@ theorem nodes_T0 (he : EntryK m a) (A : Adm e m a) :
   rw [show Xc a + 0#64 = BitVec.ofNat 64 a.ctx from BitVec.add_zero _]
   refine ⟨o, ?_, f⟩
   rw [v]
-  have h2 : Ssz.Layout.ctxNodes m a.ctx = a.desc + (Ssz.Layout.descriptorAt m a.desc).nodesOffset := he.1.1.2.2.2.1
+  have h2 : Ssz.Layout.ctxNodes m a.ctx = a.desc + (Ssz.Layout.descriptorAt m a.desc).nodesOffset := he.1.2.2.2.1
   unfold Ssz.Layout.ctxNodes at h2
   rw [h2]; rfl
 
@@ -119,18 +119,18 @@ theorem part_done (he : EntryK m a) (A : Adm e m a) (j40 : J40 e m a) (jb : JBit
     {r b : Nat} {u : State} {evs : List Event} (h : At e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 3824)
     (x22 : u.readReg64 (.gpr 22#5) = BitVec.ofNat 64 r) (x23 : u.readReg64 (.gpr 23#5) = BitVec.ofNat 64 b)
     (x24 : u.readReg64 (.gpr 24#5) = BitVec.ofNat 64 (nd m a).kind)
-    (hrb : PartAt (slotRef m a) (nd m a) r b) (hm : u.mem = M1 e m a) (hlen : evs.length ≤ 13) :
+    (hrb : PartAt (slotRef m a) (nd m a) r b) (hm : u.mem = M1 e m a) (hlen : evs.length ≤ 15) :
     ∃ u' evs', Done e m a u' evs' := by
-  obtain ⟨rf, rr⟩ := partRef_rdv he hrb
+  obtain ⟨rf, rr⟩ := partRef_rdv he.entry hrb
   have p0 : BitVec.ofNat 64 r + 0#64 = BitVec.ofNat 64 r := BitVec.add_zero _
   have p8 : BitVec.ofNat 64 r + 8#64 = BitVec.ofNat 64 (r + 8) := ofNat_add _ _
-  obtain ⟨okO, vO, fO⟩ := rd3 he A (x := r) (by omega) fun q hq => rr q (by unfold Ssz.Layout.Within at hq ⊢; omega)
-  obtain ⟨okC, vC, fC⟩ := rd3 he A (x := r + 8) (by omega) fun q hq => rr q (by unfold Ssz.Layout.Within at hq ⊢; omega)
+  obtain ⟨okO, vO, fO⟩ := rd3 he.entry A (x := r) (by omega) fun q hq => rr q (by unfold Ssz.Layout.Within at hq ⊢; omega)
+  obtain ⟨okC, vC, fC⟩ := rd3 he.entry A (x := r + 8) (by omega) fun q hq => rr q (by unfold Ssz.Layout.Within at hq ⊢; omega)
   rw [← p0] at okO vO fO; rw [← p8] at okC vC fC
   obtain ⟨u1, s1, c1, m1, x27, x26, r1, pc1⟩ := label30 (ret := ret e) h.ctx pc rfl rfl rfl x22 okO okC
   rw [vO, x23, ofNat_add] at x27
   rw [vC] at x26
-  have n_lt_k := (nd_lt he).1
+  have n_lt_k := (nd_lt he.entry).1
   have l := low0' he A
   have g1 : GoodE e m a [aev e.base 3824 (T0 e).sp false (BitVec.ofNat 64 r + 0#64), pev e.base 3828 (T0 e).sp,
       aev e.base 3832 (T0 e).sp false (BitVec.ofNat 64 r + 8#64), pev e.base 3836 (T0 e).sp, pev e.base 3840 (T0 e).sp] := by
@@ -163,10 +163,10 @@ theorem part_done (he : EntryK m a) (A : Adm e m a) (j40 : J40 e m a) (jb : JBit
   by_cases h4 : (nd m a).kind = kindByteList
   · have pc2 : u2.pc = e.base + BitVec.ofNat 64 3860 := by
       have := t2.pc; rwa [if_pos (by rw [k1, h4]; rfl)] at this
-    obtain ⟨sf, sr⟩ := span_rdv (Ssz.Proofs.Reference.CallSite.EncodeChild.part_byteList (allValid he) (slotValid he)
+    obtain ⟨sf, sr⟩ := span_rdv (Ssz.Proofs.Reference.CallSite.EncodeChild.part_byteList (allValid he.entry) (slotValid he.entry)
       hrb h4)
     have hk : partCount m r ≤ encodedLength m a := by rw [len_eq he, wb_bytes hrb h4, Ssz.Layout.bytesAt_size]
-    have so := srcOk he A (x := b + partOffset m r) (k := partCount m r) sf sr hk
+    have so := srcOk he.entry A (x := b + partOffset m r) (k := partCount m r) sf sr hk
     have m2 : u2.mem = M1 e m a := by rw [t2.mem, m1, hm]
     have x27' : u2.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (b + partOffset m r) := by rw [t2.regs, x27]; rfl
     have x26' : u2.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (partCount m r) := by rw [t2.regs, x26]; rfl
@@ -174,7 +174,7 @@ theorem part_done (he : EntryK m a) (A : Adm e m a) (j40 : J40 e m a) (jb : JBit
     obtain ⟨u3, s3, c3, pc3, post, _⟩ := bytelist_out (ret := ret e) (O := Oc m a) (wr := wrc m a) c2 pc2 rfl rfl rfl rfl rfl rfl
       (by rw [t2.regs, r1 _ (by decide) (by decide) (by decide), h.x21])
       (by rw [t2.regs, r1 _ (by decide) (by decide) (by decide), h.x19])
-      (by rw [m2]; exact out_T0 he A) (by rw [m2]; exact wr_T0 he A) ((curS he A).cur c2)
+      (by rw [m2]; exact out_M1 he.entry A) (by rw [m2]; exact wr_M1 he.entry A) ((curS he.entry A).cur c2)
       (by rw [x27', x26', nt]; exact so)
     rw [x27', x26', nt] at s3
     rw [x27', x26'] at post
@@ -187,8 +187,8 @@ theorem part_done (he : EntryK m a) (A : Adm e m a) (j40 : J40 e m a) (jb : JBit
       rcases hev with rfl | rfl | hev | rfl
       all_goals first
         | exact ok_pev l
-        | exact copyTr_ok l (cur_w he) (ctxw_fp he) (copy_fp he sf sr hk) ev hev
-    have hl := steps_ge he
+        | exact copyTr_ok l (cur_w he.entry) (ctxw_fp he.entry) (copy_fp he.entry sf sr hk) ev hev
+    have hl := steps_ge he.entry
     have h3 := copyTr_length e.base 3868 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 (b + partOffset m r)) (Oc m a)
       (partCount m r) (wrc m a)
     refine ⟨u3, _, done_copy he A h ((s1.trans s2).trans s3) c3 pc3 (g1.append (g2.append g3)) ?_
@@ -212,8 +212,8 @@ theorem part_done (he : EntryK m a) (A : Adm e m a) (j40 : J40 e m a) (jb : JBit
       exact jb r b u3 _ h3 pc3 x26' x27' hrb h6 (by rw [t3.mem, t2.mem, m1, hm]) (by simp; omega)
     · have pc3 : u3.pc = e.base + BitVec.ofNat 64 4040 := by
         have := t3.pc; rwa [if_neg (by rw [k2]; exact lt64 _ n_lt_k 6 h6 (by decide))] at this
-      obtain ⟨okE, vE, fE⟩ := nfld he A 16 (by omega)
-      obtain ⟨okD, vD, fD⟩ := nodes_T0 he A
+      obtain ⟨okE, vE, fE⟩ := nfld he.entry A 16 (by omega)
+      obtain ⟨okD, vD, fD⟩ := nodes_T0 he.entry A
       have r3 : ∀ j : BitVec 5, j ≠ 11#5 → j ≠ 26#5 → j ≠ 27#5 → u3.readReg64 (.gpr j) = u.readReg64 (.gpr j) :=
         fun j a1 a2 a3 => by rw [t3.regs, t2.regs, r1 j a1 a2 a3]
       obtain ⟨u4, s4, c4, pc4, mm4, x25, r4⟩ := label33 (ret := ret e) c3 pc3 rfl rfl rfl rfl
@@ -229,7 +229,7 @@ theorem part_done (he : EntryK m a) (A : Adm e m a) (j40 : J40 e m a) (jb : JBit
         (by rcases hj with rfl | rfl | rfl <;> decide) (by rcases hj with rfl | rfl | rfl <;> decide)
         (by rcases hj with rfl | rfl | rfl <;> decide))
       have el : u64At m (a.node + 16) = (nd m a).element := by
-        rw [show nd m a = Ssz.Layout.nodeAt m a.node from (node_of he).2.2]; rfl
+        rw [show nd m a = Ssz.Layout.nodeAt m a.node from (node_of he.entry).2.2]; rfl
       rw [vD, vE, el, naddr] at x25
       refine j60 (nd m a).element (partCount m r) (b + partOffset m r) u4 _ h4' pc4 x25
         (by rw [r4 _ (by decide) (by decide) (by decide) (by decide), x26'])

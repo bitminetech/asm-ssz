@@ -1,4 +1,5 @@
 import SszProofs.X86_64.ssz_encode_value.BitsRun
+import SszProofs.X86_64.ssz_encode_value.Accept
 
 /-! `BodyOK` up to the two paths still open: every call reaches label 90 with the walk's
 bytes within the step bound, or stops at label 40 (a container) or label 70 (variable
@@ -31,7 +32,7 @@ theorem run60 (ih : IH stepB m a) {ee c A : Nat}
     (hbd : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .elems ee c A) {u : Cpu}
     (L : At60 e m a u ee c (A % 2 ^ 64)) :
     ∃ tr t n, Piece e m a u t tr n ∧
-      (Done e m a t (W0 m a) ∧ n ≤ 16 + 256 * lv m a * (W0 m a).size ∨ Rest e m a t ∧ n ≤ 3) := by
+      (DoneC e m a t (encodeWalkC (D m a) m (nodeIndex m a) (slotRef m a)) ∧ n ≤ 16 + 256 * lv m a * (W0 m a).size ∨ Rest e m a t ∧ n ≤ 3) := by
   by_cases hes : (nodeRec (D m a) ee).sszSize = 0
   · obtain ⟨tr, t, n, p, cs⟩ := h.at60 (h.elems_lt hbd) L
     rcases cs with ⟨_, n3, V⟩ | ⟨hs, _⟩ | ⟨hs, _⟩
@@ -39,13 +40,13 @@ theorem run60 (ih : IH stepB m a) {ee c A : Nat}
     · exact absurd hes hs
     · exact absurd hes hs
   · obtain ⟨tr, t, n, p, d, b⟩ := h.run60_fixed ih hbd hes L
-    exact ⟨tr, t, n, p, Or.inl ⟨d, b⟩⟩
+    exact ⟨tr, t, n, p, Or.inl ⟨doneC_of_accepts (e := e) (m := m) (a := a) d (h.accepts_elems_fixed hbd hes), b⟩⟩
 
 /-- Label 30 from a `PartRef` at `r`, offsets from `b`. -/
 theorem part_run (ih : IH stepB m a) {u : Cpu} {r b : Nat} (hrb : PartAt (slotRef m a) (nd m a) r b)
     (P : AtPart e m a u r b) :
     ∃ tr t n, Piece e m a u t tr n ∧
-      (Done e m a t (W0 m a) ∧ n ≤ 40 + 256 * lv m a * (W0 m a).size ∨ Rest e m a t ∧ n ≤ 19) := by
+      (DoneC e m a t (encodeWalkC (D m a) m (nodeIndex m a) (slotRef m a)) ∧ n ≤ 40 + 256 * lv m a * (W0 m a).size ∨ Rest e m a t ∧ n ≤ 19) := by
   obtain ⟨tr0, u0, p0, P0, fl0⟩ := h.part_head hrb P
   obtain ⟨w0, hbody⟩ := h.w0_part hrb
   have ll := h.len_le
@@ -53,7 +54,7 @@ theorem part_run (ih : IH stepB m a) {u : Cpu} {r b : Nat} (hrb : PartAt (slotRe
   rcases cs with ⟨k9, n3, F⟩ | ⟨k4, nn, d⟩ | ⟨k6, n5, P6⟩ | ⟨k9, k4, k6, n9, L⟩
   · refine ⟨_, _, _, p0.append p1, Or.inr ⟨Or.inl ⟨_, F, ?_⟩, by omega⟩⟩
     rw [hbody]; unfold partBody; rw [if_pos k9]
-  · refine ⟨_, _, _, p0.append p1, Or.inl ⟨d, ?_⟩⟩
+  · refine ⟨_, _, _, p0.append p1, Or.inl ⟨doneC_of_accepts (e := e) (m := m) (a := a) d (h.accepts_byteList hrb k4), ?_⟩⟩
     have hw : W0 m a = ByteArray.empty ++ bytesAt m (b + partOffset m r) (partCount m r) := by
       rw [w0]; unfold encPart; simp only [k4, show kindByteList ≠ kindContainer by decide, if_false, if_true]
     have sz : (W0 m a).size = partCount m r := by
@@ -61,7 +62,7 @@ theorem part_run (ih : IH stepB m a) {u : Cpu} {r b : Nat} (hrb : PartAt (slotRe
     rw [nn]
     split <;> omega
   · obtain ⟨tr2, t2, n2, p2, d2, b2⟩ := h.bits_run hrb k6 P6
-    exact ⟨_, _, _, (p0.append p1).append p2, Or.inl ⟨d2, by omega⟩⟩
+    exact ⟨_, _, _, (p0.append p1).append p2, Or.inl ⟨doneC_of_accepts (e := e) (m := m) (a := a) d2 (h.accepts_bitList hrb k6), by omega⟩⟩
   · have hbd : encBody (D m a) m (nodeIndex m a) (slotRef m a) =
         .elems (nd m a).element (partCount m r) (b + partOffset m r) := by
       rw [hbody]; unfold partBody; rw [if_neg k9, if_neg k4, if_neg k6]
@@ -73,7 +74,7 @@ theorem part_run (ih : IH stepB m a) {u : Cpu} {r b : Nat} (hrb : PartAt (slotRe
 /-- Every call: label 90 with the walk's bytes within the step bound, or one of the open paths. -/
 theorem body_partial (ih : IH stepB m a) :
     ∃ tr t n, Piece e m a e.cpu t tr n ∧
-      (Done e m a t (W0 m a) ∧ n + 9 ≤ stepB m a ∨ Rest e m a t ∧ n ≤ 60) := by
+      (DoneC e m a t (encodeWalkC (D m a) m (nodeIndex m a) (slotRef m a)) ∧ n + 10 ≤ stepB m a ∨ Rest e m a t ∧ n ≤ 60) := by
   have sb := h.sb_eq
   have ll := h.len_le
   obtain ⟨tr0, u0, n0, p0, cs⟩ := h.dispatch
@@ -106,7 +107,7 @@ theorem body_partial (ih : IH stepB m a) :
       Ssz.Proofs.Reference.EncodeWalk.step_place_bytes _ m _ _ _ _ hf hs hk hv
     have sz : (W0 m a).size = (nd m a).sszSize := by
       rw [hw, ByteArray.size_append, Ssz.Layout.bytesAt_size, ByteArray.size_empty, Nat.zero_add]
-    refine ⟨_, _, _, p0.append p1, Or.inl ⟨d1, ?_⟩⟩
+    refine ⟨_, _, _, p0.append p1, Or.inl ⟨doneC_of_accepts (e := e) (m := m) (a := a) d1 (h.accepts_leaf hf hs hk hv), ?_⟩⟩
     rw [n24]
     split <;> omega
 

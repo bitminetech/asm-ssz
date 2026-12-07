@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_deserialize_size.Fin
 
-/-! The code after each call as `RF` blocks from the CPU after the call to LEAVE (0xdcc). -/
+/-! The code after each call as `RF` blocks from the CPU after the call to LEAVE (0x1a5c). -/
 
 namespace Ssz.RISCV64.ssz_deserialize_size
 
@@ -27,8 +27,8 @@ include hf
 
 /-- A refusal of the callee (either call site): to LEAVE with `a0 = c`. -/
 theorem postErr {J : Nat} {imm : Addr} (listed : localAt J = some (.base (.scalar ⟨.branch .ne 10 0 imm, 2⟩)))
-    (hJ : J + 2 ≤ imageSpan) (hJ2 : J % 2 = 0) (ht : ofN J + imm = ofN 0xdc0) {c : Nat} (hc : c ≠ 0) (hc64 : c < 2 ^ 64) :
-    ∃ A, RF base u Qf J [] (viewA a P c) 0xdcc [] (viewA a P c) A 2 := by
+    (hJ : J + 2 ≤ imageSpan) (hJ2 : J % 2 = 0) (ht : ofN J + imm = ofN 0x1a50) {c : Nat} (hc : c ≠ 0) (hc64 : c < 2 ^ 64) :
+    ∃ A, RF base u Qf J [] (viewA a P c) 0x1a5c [] (viewA a P c) A 2 := by
   obtain ⟨A2, h2⟩ := t89err hf (W := []) (R := viewA a P c) rfl rfl hc hc64
   exact ⟨_, (f1 hf (brT listed hJ hJ2 rfl rfl
     (by rw [show (0 : Addr) = ofN 0 from rfl, tkN hc64 (by decide)]; simp [hc]) ht)).trans h2⟩
@@ -50,7 +50,7 @@ include hf alP crP rvP qP alE crE rvE qE hp he
 
 /-- From label 87 with `s7 = v`: refusal 6 when `pos ≠ end`. -/
 theorem post87err {R : Regs} (hR : ∀ x w, viewA a P 0 x = some w → R x = some w) (hne : pos ≠ en) :
-    ∃ A n, n ≤ 5 ∧ RF base u Qf 0xdb2 [] R 0xdcc [] (viewF P 6) A n := by
+    ∃ A n, n ≤ 5 ∧ RF base u Qf 0x1a42 [] R 0x1a5c [] (viewF P 6) A n := by
   obtain ⟨T1, -⟩ := t87 (R := R) hf (hR 2 _ rfl) (hR 9 _ rfl) (hR 0 _ rfl) alP crP rvP qP alE crE rvE qE hp he
   obtain ⟨A1, h1⟩ := T1 hne
   obtain ⟨A2, h2⟩ := t89err (base := base) (u := u) (Qf := Qf) hf (W := [])
@@ -68,22 +68,21 @@ theorem post87err {R : Regs} (hR : ∀ x w, viewA a P 0 x = some w → R x = som
 theorem post87ok {R : Regs} (hR : ∀ x w, viewA a P 0 x = some w → R x = some w) {v : Addr} (h23 : R 23 = some v)
     (heq : pos = en) (alS : (ofN a.size + 0x0).toNat % 8 = 0) (cwS : u.mem.canWrite (ofN a.size + 0x0) 8 = true)
     (qS : Qf (.write (ofN a.size + 0x0) .double)) :
-    ∃ A n, n ≤ 9 ∧ RF base u Qf 0xdb2 [] R 0xdcc [(ofN a.size + 0x0, v)] (viewF P 0) A n := by
+    ∃ A n, n ≤ 9 ∧ RF base u Qf 0x1a42 [] R 0x1a5c [(ofN a.size + 0x0, v)] (viewF P 0) A n := by
   obtain ⟨-, T2⟩ := t87 (R := R) hf (hR 2 _ rfl) (hR 9 _ rfl) (hR 0 _ rfl) alP crP rvP qP alE crE rvE qE hp he
   obtain ⟨A1, h1⟩ := T2 heq
   have u3 : ∀ x, x ≠ 5 → x ≠ 6 → x ≠ 10 → (Function.update (Function.update (Function.update R 5 (some (ofN pos)))
       6 (some (ofN en))) 10 (some 0x6)) x = R x := by
     intro x h5 h6 h10
     rw [Function.update_of_ne h10, Function.update_of_ne h6, Function.update_of_ne h5]
-  obtain ⟨A2, h2⟩ := t88 hf (W := []) (sz := ofN a.size) (v := v) (by rw [u3 20 (by decide) (by decide) (by decide)]; exact hR 20 _ rfl)
+  obtain ⟨A2, h2⟩ := t88 hf (W := []) (R := Function.update (Function.update (Function.update R 5 (some (ofN pos))) 6 (some (ofN en))) 10 (some 0x6)) (sz := ofN a.size) (v := v) (by rw [u3 20 (by decide) (by decide) (by decide)]; exact hR 20 _ rfl)
     (by rw [u3 23 (by decide) (by decide) (by decide)]; exact h23)
     (by rw [u3 0 (by decide) (by decide) (by decide)]; exact hR 0 _ rfl) alS cwS qS
   exact ⟨_, _, le_refl _, (h1.trans h2).weaken (by
     unfold viewF; apply regsOf_weaken
     simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
     refine ⟨⟨by decide, by simp⟩, ⟨by decide, ?_⟩⟩
-    rw [Function.update_of_ne (by decide), Function.update_of_ne (by decide), u3 2 (by decide) (by decide) (by decide)]
-    exact hR 2 _ rfl)⟩
+    exact (u3 _ (by decide) (by decide) (by decide)).trans (hR 2 _ rfl))⟩
 
 end
 
@@ -94,10 +93,10 @@ include hf
 /-- The fixed-size root accepted by the callee: `s7 = mem_size`, then label 87. -/
 theorem fix0 (alM : (ofN (ndP a P) + 0x20).toNat % 8 = 0) (crM : u.mem.canRead (ofN (ndP a P) + 0x20) 8 = true)
     (rvM : u.mem.read64 (ofN (ndP a P) + 0x20) = ofN P.nMem) (qM : Qf (.read (ofN (ndP a P) + 0x20) .double)) :
-    ∃ A, RF base u Qf 0xd82 [] (viewA a P 0) 0xdb2 [] (Function.update (viewA a P 0) 23 (some (ofN P.nMem))) A 3 :=
+    ∃ A, RF base u Qf 0x1a12 [] (viewA a P 0) 0x1a42 [] (Function.update (viewA a P 0) 23 (some (ofN P.nMem))) A 3 :=
   ⟨_, ((f1 (base := base) hf (brF (Tr := Tr2) (W := []) at_e2 (by imgS) (by decide) rfl rfl (by decide))).trans
     (f2 hf (load at_e4 (by imgS) (by decide) rfl (by decide) rfl alM crM rvM) qM)).trans
-    (f1 hf (jumpR at_e8 (by imgS) (by decide) (T := 0xdb2) (by decide)))⟩
+    (f1 hf (jumpR at_e8 (by imgS) (by decide) (T := 0x1a42) (by decide)))⟩
 
 /-- The variable-size root accepted by the callee: `s7 = cursor.next − 0` and the kind. -/
 theorem var0 {nx : Nat} (alN : (spc P + 0x28).toNat % 8 = 0) (crN : u.mem.canRead (spc P + 0x28) 8 = true)
@@ -107,22 +106,23 @@ theorem var0 {nx : Nat} (alN : (spc P + 0x28).toNat % 8 = 0) (crN : u.mem.canRea
     (hk : P.nKind < 2 ^ 64) :
     let R := Function.update (Function.update (Function.update (Function.update (viewA a P 0) 23 (some (ofN nx)))
       23 (some (ofN nx))) 28 (some (ofN P.nKind))) 30 (some 0x4)
-    (P.nKind = 4 → ∃ A, RF base u Qf 0xd9a [] (viewA a P 0) 0xdbe [] R A 6) ∧
-    (P.nKind = 6 → ∃ A, RF base u Qf 0xd9a [] (viewA a P 0) 0xdbe [] (Function.update R 30 (some 0x6)) A 8) ∧
-    (P.nKind ≠ 4 → P.nKind ≠ 6 → ∃ A, RF base u Qf 0xd9a [] (viewA a P 0) 0xdb2 [] (Function.update R 30 (some 0x6)) A 8) := by
+    (P.nKind = 4 → ∃ A, RF base u Qf 0x1a2a [] (viewA a P 0) 0x1a4e [] R A 6) ∧
+    (P.nKind = 6 → ∃ A, RF base u Qf 0x1a2a [] (viewA a P 0) 0x1a4e [] (Function.update R 30 (some 0x6)) A 8) ∧
+    (P.nKind ≠ 4 → P.nKind ≠ 6 → ∃ A, RF base u Qf 0x1a2a [] (viewA a P 0) 0x1a42 [] (Function.update R 30 (some 0x6)) A 8) := by
   intro R
-  have B := ((((f1 (base := base) hf (brF (Tr := Tr2) (W := []) at_fa (by imgS) (by decide) rfl rfl (by decide))).trans
+  have B0 := f1 (base := base) (u := u) (Qf := Qf) hf (brF (Tr := Tr2) (W := []) (R := viewA a P 0) at_fa (by imgS) (by decide) rfl rfl (by decide))
+  have B := (((B0.trans
     (f2 hf (load at_fc (by imgS) (by decide) rfl (by decide) rfl alN crN rvN) qN)).trans
     (f1 hf (subR at_fe (by imgS) (by decide) rfl (by decide) rfl rfl (val := ofN nx) (BitVec.sub_zero _)))).trans
     (f2 hf (load at_102 (by imgS) (by decide) rfl (by decide) rfl alK crK rvK) qK)).trans
     (f1 hf (liR at_106 (by imgS) (by decide) rfl (by decide)))
   refine ⟨fun h4 => ⟨_, B.trans (f1 hf (brT at_108 (by imgS) (by decide) rfl rfl
-      (by rw [show (0x4 : Addr) = ofN 4 from rfl, tkE hk (by decide)]; simp [h4]) (T := 0xdbe) (by decide)))⟩,
+      (by rw [show (0x4 : Addr) = ofN 4 from rfl, tkE hk (by decide)]; simp [h4]) (T := 0x1a4e) (by decide)))⟩,
     fun h6 => ⟨_, ((B.trans (f1 hf (brF at_108 (by imgS) (by decide) rfl rfl
       (by rw [show (0x4 : Addr) = ofN 4 from rfl, tkE hk (by decide)]; simp [h6])))).trans
       (f1 hf (liR at_10c (by imgS) (by decide) rfl (by decide)))).trans
       (f1 hf (brT at_10e (by imgS) (by decide) rfl rfl
-      (by rw [show (0x6 : Addr) = ofN 6 from rfl, tkE hk (by decide)]; simp [h6]) (T := 0xdbe) (by decide)))⟩,
+      (by rw [show (0x6 : Addr) = ofN 6 from rfl, tkE hk (by decide)]; simp [h6]) (T := 0x1a4e) (by decide)))⟩,
     fun h4 h6 => ⟨_, ((B.trans (f1 hf (brF at_108 (by imgS) (by decide) rfl rfl
       (by rw [show (0x4 : Addr) = ofN 4 from rfl, tkE hk (by decide)]; simp [h4])))).trans
       (f1 hf (liR at_10c (by imgS) (by decide) rfl (by decide)))).trans

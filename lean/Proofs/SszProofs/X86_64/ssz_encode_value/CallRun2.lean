@@ -12,10 +12,6 @@ structure AfterRet (e : Env) (m : Bytes) (a : Args) (u f : Cpu) (J : Nat) : Prop
   saved : ∀ g ∈ calleeSaved, f.regs.get g = u.regs.get g
   locals : ∀ d, d + 8 ≤ 144 → u64At f.mem.read (R e - 136 + d) = u64At u.mem.read (R e - 136 + d)
 
-/-- The offset of the instruction after the status check of a call at site `J`
-(`test %rax, %rax` and `jnz` to label 280). -/
-def chk (J : Nat) : Nat := if J = 913 then 10 else 14
-
 /-- The state after a recursive call returned status 0 and the status check fell through. -/
 structure AfterCall (e : Env) (m : Bytes) (a : Args) (u f : Cpu) (J : Nat) (o : ByteArray) (H : Nat → Prop) : Prop where
   base : Base e m a f
@@ -43,16 +39,22 @@ variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
 include h
 
 set_option maxHeartbeats 8000000 in
-theorem call_ret {SB : Bytes → Args → Nat} (ih : IH SB m a) {u : Cpu} {J j : Nat} (hJ : CallSite J)
+/-- The call piece together with the actual callee execution and its entry facts. -/
+theorem call_ret_observed {SB : Bytes → Args → Nat} (ih : IH SB m a) {u : Cpu} {J j : Nat} (hJ : CallSite J)
     {t : SlotRef} {pre : ByteArray} {H : Nat → Prop} (c : AtCall e m a u J j t pre H) (hc : PCall m a j t pre) :
-    ∃ tr f k cb ok, Piece e m a u f tr (1 + k) ∧ k ≤ SB (mcall e u J).read (cargs e m a j) ∧
+    ∃ tr f cb ok, Piece e m a u f ((u.rip, callI J) :: tr) (1 + tr.length) ∧
+      tr.length ≤ SB (mcall e u J).read (cargs e m a j) ∧
       Ssz.Proofs.Reference.CallSite.EncodeChild.ChildOk (D m a) m j t cb ok ∧
       (writes m a = true → ok = true) ∧ ((nodeRec (D m a) j).sszSize ≠ 0 → ok = true) ∧
       encWalk (D m a) m (fuelW m a) j t pre = pre ++ cb ∧ pre.size + cb.size ≤ encodedLength m a ∧
       lv (mcall e u J).read (cargs e m a j) + 1 ≤ lv m a ∧
       encodedLength (mcall e u J).read (cargs e m a j) = cb.size ∧ AfterRet e m a u f J ∧
       (ok = true → f.regs.get .rax = 0 ∧ OutH m a f.mem (pre ++ cb) H) ∧
-      (ok = false → f.regs.get .rax = nv 31) := by
+      (ok = false → f.regs.get .rax = nv 31) ∧
+      Ssz.Contract.EncodeValue.entry (mcall e u J).read (cargs e m a j) ∧
+      machineL.admissible (cenvL e m a u J j) (mcall e u J).read (cargs e m a j) ∧
+      Exec (cenvL e m a u J j) f (project (cenvL e m a u J j) f tr) ∧
+      (∀ p, stack (cenvL e m a u J j) p → stack e p) := by
   have r := h.rR
   have r2 := h.room
   have hR : R e = (e.cpu.regs.get .rsp).toNat := rfl
@@ -184,10 +186,10 @@ theorem call_ret {SB : Bytes → Args → Nat} (ih : IH SB m a) {u : Cpu} {J j :
   have rax1 : ok = false → f.regs.get .rax = nv 31 := fun hok => by
     have hs1 : (f.regs.get .rax).toNat = 31 := (gres'.2 hok)
     exact BitVec.eq_of_toNat_eq (by rw [hs1, nv_toNat (by decide)])
-  refine ⟨(u.rip, callI J) :: trace, f, trace.length, cb, ok, ⟨full, by simp [Nat.add_comm], bal, ?dep, ?safe, ?calls⟩,
+  refine ⟨trace, f, cb, ok, ⟨full, by simp [Nat.add_comm], bal, ?dep, ?safe, ?calls⟩,
     stepsle, hcb, hwo, hfx, hwalk, hroom, by rw [lvc]; exact hlv, elen, ⟨⟨fl, Rt.2.2.2, ?rsp, ?rbx, ?r12, ?r13, ?mok, ?kind, ?saved⟩,
       by rw [Rt.1, ra], fun g hg => by rw [Rt.2.2.1 g hg, regc g (by rintro rfl; simp [calleeSaved] at hg)], locals⟩,
-    fun hok => ⟨rax0 hok, outf hok⟩, rax1⟩
+    fun hok => ⟨rax0 hok, outf hok⟩, rax1, cf.1, adm, hr ▸ ex, csub⟩
   case saved => rw [locals 72 (by omega)]; exact hb.saved
   case rsp =>
     rw [Rt.2.1, rspc, SP]; apply BitVec.eq_of_toNat_eq
@@ -275,6 +277,21 @@ theorem call_ret {SB : Bytes → Args → Nat} (ih : IH SB m a) {u : Cpu} {J j :
     · have gc := G.calls nm (by rw [hr]; exact hn)
       simpa [specL, spec] using gc
 
+theorem call_ret {SB : Bytes → Args → Nat} (ih : IH SB m a) {u : Cpu} {J j : Nat} (hJ : CallSite J)
+    {t : SlotRef} {pre : ByteArray} {H : Nat → Prop} (c : AtCall e m a u J j t pre H) (hc : PCall m a j t pre) :
+    ∃ tr f k cb ok, Piece e m a u f tr (1 + k) ∧ k ≤ SB (mcall e u J).read (cargs e m a j) ∧
+      Ssz.Proofs.Reference.CallSite.EncodeChild.ChildOk (D m a) m j t cb ok ∧
+      (writes m a = true → ok = true) ∧ ((nodeRec (D m a) j).sszSize ≠ 0 → ok = true) ∧
+      encWalk (D m a) m (fuelW m a) j t pre = pre ++ cb ∧ pre.size + cb.size ≤ encodedLength m a ∧
+      lv (mcall e u J).read (cargs e m a j) + 1 ≤ lv m a ∧
+      encodedLength (mcall e u J).read (cargs e m a j) = cb.size ∧ AfterRet e m a u f J ∧
+      (ok = true → f.regs.get .rax = 0 ∧ OutH m a f.mem (pre ++ cb) H) ∧
+      (ok = false → f.regs.get .rax = nv 31) := by
+  obtain ⟨tr, f, cb, ok, piece, steps, child, writes_ok, fixed_ok, walk, room, levels, len, after,
+    success, refused, _⟩ := h.call_ret_observed ih hJ c hc
+  exact ⟨_, f, tr.length, cb, ok, piece, steps, child, writes_ok, fixed_ok, walk, room, levels, len,
+    after, success, refused⟩
+
 theorem call_check_gen {f : Cpu} (hb : Base e m a f) (tj : Nat) (lt : listed ev tj [i501] = true)
     (pc : f.rip = pcAt e.link tj) (len : Nat) (d : Val)
     (lj : listed ev (tj + 3) [⟨.jcc .ne d, len⟩] = true) (T : Nat) (hT : T < 976)
@@ -292,7 +309,8 @@ theorem call_check_gen {f : Cpu} (hb : Base e m a f) (tj : Nat) (lt : listed ev 
   have rZ : Z.regs = f.regs := by rw [st]
   have dZ : Z.flags.df = false := by rw [st]; simp [Ssz.X86_64.df_logic, hb.df]
   have bZ : Base e m a Z := ⟨lZ, dZ, by rw [rZ]; exact hb.rsp, by rw [rZ]; exact hb.rbx, by rw [rZ]; exact hb.r12,
-    by rw [rZ]; exact hb.r13, by rw [mZ]; exact hb.mem, by rw [mZ]; exact hb.kind, by rw [mZ]; exact hb.saved⟩
+    by rw [rZ]; exact hb.r13, by rw [mZ]; exact hb.mem, by rw [mZ]; exact hb.kind,
+      by rw [mZ]; exact hb.saved⟩
   have p2 := h.jcc_base bZ (tj + 3) .ne d len lj T hT target pZ
   have ne : Cc.ne.eval Z.flags = !decide (f.regs.get .rax = 0) := by rw [st]; exact ne_logic_q _ _ _
   rw [ne] at p2

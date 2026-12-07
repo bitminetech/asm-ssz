@@ -43,19 +43,13 @@ end
 section
 variable (SB : Bytes → Args → Nat) (e : Env) (m : Bytes) (a : Args)
 
-/-- 486 (label 31) with a budget of 96 steps. -/
-def J486P : Prop :=
-  ∀ u n r b stp, Reach e m a u n → n ≤ 96 → Core e m a u → u.rip = pcOf dv e.link 492 →
-    PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp →
-    (nd m a).kind ≠ kindContainer →
-    u.regs.get .r14 = nv r → u.regs.get .r15 = nv b → u.regs.get .rbp = nv (scope m a) →
-    u.regs.get .rcx = nv (nd m a).kind → CurAt e m a u stp → Fin SB e m a
+/-- 486 (label 31) with a budget of 96 steps (the budget of `J486`). -/
+abbrev J486P : Prop := J486 SB e m a
 
 end
 
 theorem j486_of_P {SB : Bytes → Args → Nat} {e : Env} {m : Bytes} {a : Args} (h : J486P SB e m a) :
-    J486 SB e m a :=
-  fun u n r b stp hr hn hc pc hp hk r14 r15 rbp rcx cur => h u n r b stp hr (by omega) hc pc hp hk r14 r15 rbp rcx cur
+    J486 SB e m a := h
 
 /-- (c) with `RegionOffStack`. -/
 def PathCV (SB : Bytes → Args → Nat) : Prop :=

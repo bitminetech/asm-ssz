@@ -17,12 +17,24 @@ namespace Ssz.ARM64.ssz_encode_value
 open Ssz.ARM64.Contract
 open Ssz.Contract.EncodeValue
 
-theorem step (e : Ssz.ARM64.Contract.Env) (m : Bytes) (a : Args) (he : entry m a)
+/-- The induction step when the reference accepts the call: the whole proof above. -/
+theorem step_ok (e : Ssz.ARM64.Contract.Env) (m : Bytes) (a : Args) (he : EntryK m a)
     (adm : bmachine.admissible e m a) (ih : IHyp m a) : EqualAt bspec stepBound bmachine e m a :=
   equalAt_of_done he adm (body he adm (cont_j40 he adm ih) (bits_done he adm)
     (elems_done he adm (comp_jc he adm ih) (var_jv he adm ih)))
 
-theorem equal : spec.Equal .arm64 stepBound machine :=
-  equal_of_step stepBound fun e m a he adm ih => step e m a he adm ih
+/-- The induction step when the reference refuses the call (status `RANGE`, `cursor` rolled
+back): NOT proved; `equal_of_refusal` takes it as a hypothesis. -/
+def RefusalStep : Prop :=
+  ∀ (e : Ssz.ARM64.Contract.Env) (m : Bytes) (a : Args), entry m a →
+    (¬∃ bytes, Ssz.Reference.encodeValue (D m a) m (nodeIndex m a) (slotRef m a) = .ok bytes) →
+    bmachine.admissible e m a → IHyp m a → EqualAt bspec stepBound bmachine e m a
+
+/-- `Equal` of the contract from the accepted case (proved here) and the refusal case. -/
+theorem equal_of_refusal (hr : RefusalStep) : spec.Equal .arm64 stepBound machine :=
+  equal_of_step stepBound fun e m a he adm ih => by
+    by_cases hok : ∃ bytes, Ssz.Reference.encodeValue (D m a) m (nodeIndex m a) (slotRef m a) = .ok bytes
+    · exact step_ok e m a ⟨he, hok⟩ adm ih
+    · exact hr e m a he hok adm ih
 
 end Ssz.ARM64.ssz_encode_value

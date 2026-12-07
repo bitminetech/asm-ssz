@@ -4,8 +4,6 @@ import SszProofs.Reference.MerkleWalkBounds2
 /-!
 Group (f), pass 1 complete.
 
-- `place_tp`: a child slot in place of a fixed-size child is below 2^64 (read mode from
-  `MB`, write mode from `AccOk`).
 - `iter_fix`: 6068 to 6204 for a fixed field: `fix_head`, `DE_CHILD` with its BL at 6192
   (`de_call`), a refusal to 280 (`cbnz x0`), else the next record.
 - `pass1`: `J44 → J41` (induction on the fields left).
@@ -33,26 +31,6 @@ variable {e : Env} {m : Bytes} {a : Args}
 theorem dc6156 : DeCode 6156 10#5 22#5 0#16 27#5 24#5 :=
   ⟨i6156, i6160, i6164, i6168, i6172, i6176, i6180, i6184, i6188⟩
 
-/-- A child slot in place of a fixed-size child is below 2^64. -/
-theorem place_tp (he : entry m a) {j : Nat} {t : SlotRef} {sc : Nat} {st' : DState} (h : TopCall m a j t sc st')
-    (hj : j < (D m a).nodesCount) (hpl : t.form = Ssz.Layout.formPlace)
-    (hs : (nodeRec (D m a) j).sszSize ≠ 0) : t.p < 2 ^ 64 := by
-  cases hw : writes m a with
-  | false =>
-    obtain ⟨_, hmb⟩ := Ssz.Proofs.Reference.CallSite.DecodeChild.top_mok he hw h
-    unfold Ssz.Proofs.Reference.DecodeEntry2.MB at hmb
-    rw [if_pos hs] at hmb
-    omega
-  | true =>
-    obtain ⟨_, _, _, _, v, N, hN64, _, _, hstep⟩ := Ssz.Proofs.Reference.DecodeEntry3.write_inside_entry m a he hw
-    obtain ⟨_, hN, hE⟩ := Ssz.Proofs.Reference.DecodeEntry2.callOk_of_entry m a he []
-    obtain ⟨_, _, _, hin, _⟩ := Ssz.Proofs.Reference.CallSite.DecodeRel.call_acc hN hE hstep h
-    unfold Ssz.Proofs.Reference.DecodeEntry2.inPlaceOf at hin
-    rw [if_pos hpl, if_pos hs] at hin
-    have := Ssz.Proofs.Reference.MerkleWalkBounds.node_mem_pos (D m a) hN j _
-      (Ssz.Proofs.Reference.DecodeEntry2.node_of_lt hj) hs
-    omega
-
 /-- 6068 to 6204 for a fixed field `k`. -/
 theorem iter_fix (en : ErrNZ) (cs : CallStores) (ih : IHyp stB m a) (hB : ∀ m a, 2 ^ 72 * Cb m a ≤ stB m a)
     (he : entry m a) (A : Adm e m a) (fend : fa m a (nd m a).length < 2 ^ 64)
@@ -77,20 +55,14 @@ theorem iter_fix (en : ErrNZ) (cs : CallStores) (ih : IHyp stB m a) (hB : ∀ m 
   have hs : (nodeRec (D m a) f.node).sszSize ≠ 0 := by
     rw [hfv] at hv0
     intro h; rw [h] at hv0; simp at hv0
-  have tp : v + f.memOffset < 2 ^ 64 := place_tp he hdc hj rfl hs
-  obtain ⟨b1, _, _⟩ := (nodeBounds_iff m a).mp (Ssz.Proofs.Reference.DecodeEntry3.nodeBounds_of_entry m a he)
-  have tsc : (nodeRec (D m a) f.node).sszSize < 2 ^ 64 := by
-    have := b1 _ _ (Ssz.Proofs.Reference.DecodeEntry2.node_of_lt hj); omega
   obtain ⟨w, ev1, cw, hl1, pcw, x10, x24, x27, kw, mw⟩ := fix_head he A fend core pc p hkl hf hfv
-  have hpos : st.pos < 2 ^ 64 := by rw [← p.cur.pos]; exact u64_lt _ _
-  have hnext : st.next < 2 ^ 64 := by rw [← p.cur.next]; exact u64_lt _ _
   obtain ⟨g, ev2, cg, pcg, hl2, kept2, fr2, res⟩ :=
-    de_call (j := f.node) (t := ⟨v + f.memOffset, v, Ssz.Layout.formPlace⟩)
+    de_call_any (j := f.node) (t := ⟨v + f.memOffset, v, Ssz.Layout.formPlace⟩)
       (sc := (nodeRec (D m a) f.node).sszSize) (st' := st) en cs he A ih cw dc6156 pcw (by decide) (by decide) i6192
       (by decide) (by decide) (by decide) (by decide) x10
       (by rw [kw _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact p.x22)
       (by show (0#16 : BitVec 16).zeroExtend 64 = BitVec.ofNat 64 Ssz.Layout.formPlace; decide) x27 x24
-      tp (show v < 2 ^ 64 by omega) (show Ssz.Layout.formPlace < 2 ^ 64 by decide) tsc (p.cur.mem_eq mw) p.so hpos hnext hdc
+      (p.cur.mem_eq mw) p.so hdc
   have pcg' : g.pc = e.base + BitVec.ofNat 64 6196 := pcg
   have kg : ∀ j : BitVec 5, j = 22#5 ∨ j = 25#5 ∨ j = 28#5 → g.readReg64 (.gpr j) = u.readReg64 (.gpr j) :=
     fun j hj => by

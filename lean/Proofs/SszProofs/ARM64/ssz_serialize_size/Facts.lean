@@ -5,10 +5,10 @@ import SszProofs.ARM64.MerkleRecLeave
 import SszProofs.ARM64.Bridge
 
 /-!
-`ssz_serialize_size` (text 928) and `ssz_serialize` (text 1184) on ARM64: the facts of the
+`ssz_serialize_size` (text 4608) and `ssz_serialize` (text 4880) on ARM64: the facts of the
 entry that both share. Both start with the same 51 words up to the first BL to
 `ssz_encode_value` (ENTER 48, the head, SETUP_CTX, the slot, the cursor, the
-arguments); `o0` is the entry offset (928 or 1184).
+arguments); `o0` is the entry offset (4608 or 4880).
 
 `Adm o0 t v sc x3 R W e m`: the shared ARM64 admissible entry at `o0` with the argument
 registers `t, v, sc, x3` (type, value, scratch, and `size` or `serialized`), the stack

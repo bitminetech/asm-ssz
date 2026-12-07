@@ -2,7 +2,7 @@ import SszProofs.RISCV64.ssz_serialize.Setup2b
 import SszProofs.RISCV64.ssz_serialize.Small
 
 /-! From the entry through the first (measuring) call of `ssz_encode_value`, to linked
-0x4a6: the state after the call (`AfterOne`), the callee's trace and its facts. The code
+0x1128: the state after the call (`AfterOne`), the callee's trace and its facts. The code
 before the call enters as uniform data (`H1`, from `okRun`). -/
 
 namespace Ssz.RISCV64.ssz_serialize
@@ -27,7 +27,7 @@ set_option maxRecDepth 100000
 
 /-- The state after the first call. -/
 structure AfterOne (base : Addr) (e : Env) (m : Bytes) (a : Args) (P : Pub) (len : Nat) (c0 : CPU) : Prop where
-  pc : c0.pc = base + ofN 0x4a6
+  pc : c0.pc = base + ofN 0x1128
   known : ∀ x v, viewM a P x = some v → c0.reg x = v
   s0 : c0.reg 8 = e.cpu.reg 8
   s11 : c0.reg 27 = e.cpu.reg 27
@@ -60,40 +60,23 @@ theorem mc_slot {k : Nat} (hk : k < 11) :
   · simp only [slotN, List.mem_cons, List.not_mem_nil, or_false] at h
     rcases h with rfl | rfl | rfl | rfl <;> (unfold slot; generalize P.sp = sp at *; bv_omega)
 
-/-- The encoding length the callee reports is the caller's. -/
-theorem enc_len {bytes : ByteArray} (CF : CalleeFacts m a P (mcOf base e a P) bytes) {st : Nat} {m' : Bytes}
-    (hr : Ssz.Contract.EncodeValue.result (mcOf base e a P) (calleeA m a P) st m') :
-    Ssz.Contract.EncodeValue.encodedLength (mcOf base e a P) (calleeA m a P) = bytes.size := by
-  have hcur := (CF.result _ _ hr).2
-  have sl := slN_eq g W
-  have big := spBig W
-  have hr' := hr
-  unfold Ssz.Contract.EncodeValue.result at hr'
-  obtain ⟨b, hb, -, hh, -⟩ := hr'
-  have o0 : Ssz.Contract.EncodeValue.out (mcOf base e a P) (calleeA m a P) = 0 := by
-    show u64At (mcOf base e a P) (slN P + 32) = 0
-    have : slN P + 32 = (P.sp - ofN 112).toNat := by rw [sl]; generalize P.sp = sp at *; bv_omega
-    rw [this]; exact w_cur W
-  rw [o0, Nat.zero_add] at hh
-  have : b.size = bytes.size := by rw [← hh.2, ← hcur.2]; rfl
-  unfold Ssz.Contract.EncodeValue.encodedLength; rw [hb]; exact this
-
 end
 
-/-- Through the first call. -/
-theorem toMid (hE : ssz_encode_value.EncAll) {base : Addr} {a : Args} {P : Pub} {A1 : List Access} {n1 : Nat}
-    (H1 : ∀ e m, Good base e m a P → RQ base e m a 0x400 [] (view0 a e.cpu) 0x4a2 (WL base e a P) (viewJ a P) A1 n1)
+/-- Through the first call and the branch that falls through (the callee returned 0). -/
+theorem toMid (hEq : EncEq) {base : Addr} {a : Args} {P : Pub} {A1 : List Access} {n1 : Nat}
+    (H1 : ∀ e m, Good base e m a P → RQ base e m a 0x1080 [] (view0 a e.cpu) 0x1122 (WL base e a P) (viewJ a P) A1 n1)
     {e : Env} {m : Bytes} (g : Good base e m a P) (hp : P.nScr ≤ P.scr) {bytes : ByteArray}
-    (CF : CalleeFacts m a P (mcOf base e a P) bytes) :
-    ∃ (e1 : Env) (c0 : CPU) (tr : List Event),
-      Seg base e.cpu.mem e.cpu 0 c0 0 (A1 ++ Access.fetch (base + ofN 0x4a2) 4 :: Machine.accesses tr)
-        (n1 + (1 + tr.length)) ([] ++ "ssz_encode_value" :: Machine.calls base tr) ∧
+    {ok : Bool} (CF : CalleeFacts m a P (mcOf base e a P) bytes ok) (hok : ok = true) :
+    ∃ (e1 : Env) (c0 out : CPU) (tr : List Event),
+      Seg base e.cpu.mem e.cpu 0 c0 0
+        ((A1 ++ Access.fetch (base + ofN 0x1122) 4 :: Machine.accesses tr) ++ [Access.fetch (base + ofN 0x1126) 2])
+        (n1 + (1 + tr.length) + 1) (([] ++ "ssz_encode_value" :: Machine.calls base tr) ++ []) ∧
       AfterOne base e m a P bytes.size c0 ∧
       (∀ x ∈ Machine.accesses tr, Q e m a x) ∧ tr.length ≤ ssz_encode_value.stepsFor bytes.size (lvTop m a) ∧
       (∀ c ∈ Machine.calls base tr, c = "ssz_encode_value") ∧
       e1.base = base ∧ e1.cpu.reg 2 = spc P ∧
       ssz_encode_value.AdmB ssz_encode_value.bound e1 (mcOf base e a P) (calleeA m a P) ∧
-      runCall base e1.cpu 0 tr.length = some (c0, tr) := by
+      runCall base e1.cpu 0 tr.length = some (out, tr) := by
   have W := wordFacts g hp
   have F := facts g.ent g.adm
   have V := pubv g
@@ -110,7 +93,7 @@ theorem toMid (hE : ssz_encode_value.EncAll) {base : Addr} {a : Args} {P : Pub} 
     · rw [zero_eq g W] at h; exact Or.inr (Or.inr (Or.inr (Or.inl h)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h))))
-  have J : AtJal base e m a P (mcOf base e a P) 0x4a2 s :=
+  have J : AtJal base e m a P (mcOf base e a P) 0x1122 s :=
     ⟨stJ.auth, fun p => by rw [stJ.mem]; rfl, stJ.pc, stJ.known 2 _ rfl, stJ.known 10 _ rfl, stJ.known 11 _ rfl,
       stJ.known 12 _ rfl, stJ.known 13 _ rfl,
       fun p hi => mc_eq g W p (fun hs => (adm.stackApart p hs).1 hi) (fun hc =>
@@ -118,11 +101,11 @@ theorem toMid (hE : ssz_encode_value.EncAll) {base : Addr} {a : Args} {P : Pub} 
           have := W.C.sF; have := W.C.big; unfold scr at *; unfold Within scratchSize; omega)) hi)⟩
   obtain ⟨lvE, lvL⟩ := lv_of g W (setup g W hp).desc
   obtain ⟨e1, out, tr, he1c, he1b, adm1, hrun, segC, Qc, hlen, hcalls, hres, opc, osp, osaved, opl, ounch⟩ :=
-    callStep g W hE (N := 0x4a2) (rel := 0xfffffffffffffb5e) (by decide) (by decide) (by decide) Listed.at_a2
+    callStep g W hEq (N := 0x1122) (rel := 0xfffffffffffffb2e) (by decide) (by decide) (by decide) Listed.at_a2
       hfoot J (by rw [lvE]; exact lvL)
   have big := spBig W
   have sl := slN_eq g W
-  have hcur := (CF.result _ _ hres).2
+  have hcur := ((CF.result _ _ hres).1 hok).2
   have K1 : ∀ p, ¬Within (slN P + 32) 8 p → ¬Deep P p → out.mem.read8 p = mcOf base e a P p :=
     fun p h1 h2 => ounch p (fun hw => h1 (CF.writes p hw)) h2
   have cur : out.mem.read64 (spc P + 0x20) = ofN bytes.size := by
@@ -135,7 +118,7 @@ theorem toMid (hE : ssz_encode_value.EncAll) {base : Addr} {a : Args} {P : Pub} 
     rw [← this, show u64At (fun p => out.mem.read8 p) (slN P + 32) = bytes.size from hcur.2,
       toNat_of (by have := CF.lt; omega)]
   have sz : out.mem.read64 (ofN a.serialized + 0x0) = ofN (outSize m a) := by
-    obtain ⟨-, -, -, -, -, -, apS, -⟩ := g.ent
+    obtain ⟨-, -, -, -, -, apS, -⟩ := g.ent
     have sF := W.C.sF; have sb := W.C.big; unfold scr at sF sb
     have hk : u64At (fun p => out.mem.read8 p) a.serialized = outSize m a := by
       unfold outSize byteListSize
@@ -163,10 +146,14 @@ theorem toMid (hE : ssz_encode_value.EncAll) {base : Addr} {a : Args} {P : Pub} 
   have kn : ∀ x v, viewJ a P x = some v → s.reg x = v := stJ.known
   have hsb : ssz_encode_value.stepBound (mcOf base e a P) (calleeA m a P) =
       ssz_encode_value.stepsFor bytes.size (lvTop m a) := by
-    unfold ssz_encode_value.stepBound; rw [enc_len g W CF hres, lvE]
-  refine ⟨e1, out, tr, seg1.trans segC, ⟨?_, ?_, ?_, ?_, slotOut, ⟨segC.auth, cur, sz, rfl⟩, K1, opl⟩, Qc,
-    by rw [← hsb]; exact hlen, hcalls, he1b, ?_, adm1, by rw [he1c]; exact hrun⟩
-  · rw [opc]
+    unfold ssz_encode_value.stepBound; rw [CF.len, lvE]
+  have hpc : out.pc = base + ofN 0x1126 := opc
+  have hs0 : (out.reg 10).toNat = 0 := ((CF.result _ _ hres).1 hok).1
+  have h10 : out.reg 10 = 0 := BitVec.eq_of_toNat_eq (by rw [hs0]; rfl)
+  obtain ⟨u, gB, upc, ur, um⟩ := bneFall placed segC.auth hpc h10
+  refine ⟨e1, u, out, tr, (seg1.trans segC).trans gB, ⟨upc, ?_, ?_, ?_, fun k hk => by rw [um]; exact slotOut k hk,
+    ⟨gB.auth, by rw [um]; exact cur, by rw [um]; exact sz, rfl⟩, fun p h1 h2 => by rw [um]; exact K1 p h1 h2,
+    by rw [um]; exact opl⟩, Qc, by rw [← hsb]; exact hlen, hcalls, he1b, ?_, adm1, by rw [he1c]; exact hrun⟩
   · intro x v hx
     unfold viewM at hx
     have l := Ssz.RISCV64.ssz_child_level.regsOf_weaken (R := fun x => some (out.reg x))
@@ -179,9 +166,9 @@ theorem toMid (hE : ssz_encode_value.EncAll) {base : Addr} {a : Args} {P : Pub} 
         ⟨by decide, congrArg some ((osaved 19 (by decide)).trans (kn 19 _ rfl))⟩,
         ⟨by decide, congrArg some ((osaved 20 (by decide)).trans (kn 20 _ rfl))⟩,
         ⟨by decide, congrArg some ((osaved 21 (by decide)).trans (kn 21 _ rfl))⟩⟩) x v hx
-    simpa using l
-  · rw [osaved 8 (by decide)]; exact stJ.frame 8 rfl
-  · rw [osaved 27 (by decide)]; exact stJ.frame 27 rfl
+    rw [ur]; simpa using l
+  · rw [ur, osaved 8 (by decide)]; exact stJ.frame 8 rfl
+  · rw [ur, osaved 27 (by decide)]; exact stJ.frame 27 rfl
   · rw [he1c, jalR_reg' _ s (by decide) (by decide)]; exact stJ.known 2 _ rfl
 
 end Ssz.RISCV64.ssz_serialize

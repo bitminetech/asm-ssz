@@ -48,9 +48,11 @@ theorem writes_eq : writes m args = false := by decide +kernel
 
 theorem enc_eq : encodeValue (D m args) m 0 ⟨0x200400, 0, 0⟩ = .ok ⟨#[0]⟩ := by decide +kernel
 
+theorem walk_eq : encodeWalk (D m args) m 0 ⟨0x200400, 0, 0⟩ = ⟨#[0]⟩ := by decide +kernel
+
 theorem len_eq : encodedLength m args = 1 := by
   unfold encodedLength
-  rw [nodeIndex_eq, slotRef_eq, enc_eq]
+  rw [nodeIndex_eq, slotRef_eq, walk_eq]
   rfl
 
 theorem slotValid : SlotValid (D m args) m 0 ⟨0x200400, 0, 0⟩ := by
@@ -63,7 +65,7 @@ theorem span (p : Address) (hp : slotSpan (D m args) m 0 ⟨0x200400, 0, 0⟩ p)
     0x200400 ≤ p.toNat ∧ p.toNat < 0x200401 := by
   have hn : (D m args).node? 0 = some n0 := node_zero
   simp only [slotSpan, hn, Option.getD_some, Ssz.Layout.Within, n0] at hp
-  simpa using hp
+  simpa [Ssz.Layout.formPlace] using hp
 
 theorem levels_le : ((Builder.info (D m args) (D m args).fuel (nodeIndex m args)).map (·.levels)).getD 0 ≤
     Builder.maxLevels := by decide +kernel
@@ -72,7 +74,7 @@ theorem entry_holds : spec.entry m args := by
   have hD : (D m args).IsNodeAddr args.node := ⟨0, by show 0 < (descriptorAt m desc).nodesCount; rw [nodes_two]; decide,
     by decide +kernel⟩
   refine ⟨⟨dvalid, ctxFor⟩, hD, by decide, by unfold Fits; decide, ?_, by decide, by unfold Fits; decide,
-    ?_, by unfold Ssz.Layout.Apart; decide, ?_, ⟨⟨#[0]⟩, ?_, by decide⟩, ?_, ?_, levels_le⟩
+    ?_, by unfold Ssz.Layout.Apart; decide, ?_, ?_, ?_, ?_, levels_le⟩
   · rw [nodeIndex_eq, slotRef_eq]; exact slotValid
   · unfold ApartFromShared
     rw [show args.ctx = ctx from rfl, show args.desc = desc from rfl, size_eq, sha_eq, zero_eq]
@@ -86,7 +88,7 @@ theorem entry_holds : spec.entry m args := by
     unfold Ssz.Layout.Within at w
     simp only [args, cursor] at w
     omega
-  · rw [nodeIndex_eq, slotRef_eq]; exact enc_eq
+  · intro h; rw [writes_eq] at h; cases h
   · rw [out_eq, len_eq]; decide
   · intro h; rw [writes_eq] at h; cases h
 
@@ -110,7 +112,7 @@ theorem data_range (p : Address) (hp : spec.readable m args p ∨ spec.writable 
 theorem image_range (p : Address) (h : image env p) : p.toNat < 0x200000 := by
   unfold image Ssz.Layout.Within at h
   have h1 : env.base.toNat = 0x100000 := rfl
-  have h2 : env.sha.toNat = 0x1028B0 := rfl
+  have h2 : env.sha.toNat = 0x1028F0 := rfl
   have h3 : textBytes = 10480 := rfl
   omega
 

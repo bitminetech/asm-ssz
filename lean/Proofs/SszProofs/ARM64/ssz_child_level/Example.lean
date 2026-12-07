@@ -108,11 +108,13 @@ theorem lib_length : (program base shaAt).code.length = 11664 := by
 theorem sha_length : (shaProgram shaAt).code.length = 896 := program_code_length shaAt
 
 theorem not_lib {p : BitVec 64} (h : (0x200000 : Nat) ≤ p.toNat) : inLib p = false := by
-  simp only [inLib, decide_eq_false_iff_not, base]
+  apply decide_eq_false_iff_not.mpr
+  change ¬ (p - 0x100000#64).toNat < 10480
   bv_omega
 
 theorem not_sha {p : BitVec 64} (h : (0x200000 : Nat) ≤ p.toNat) : inSha p = false := by
-  simp only [inSha, decide_eq_false_iff_not, shaAt]
+  apply decide_eq_false_iff_not.mpr
+  change ¬ (p - 0x1028F0#64).toNat < 896
   bv_omega
 
 /-- A data byte is mapped read-write. -/
@@ -167,7 +169,8 @@ theorem linked : Linked base shaAt mem := by
     have off : (shaAt + BitVec.ofNat 64 i - shaAt).toNat = i := by
       rw [BitVec.add_comm, BitVec.add_sub_cancel, toNat_ofNat_lt (by omega)]
     have nl : inLib (shaAt + BitVec.ofNat 64 i) = false := by
-      simp only [inLib, decide_eq_false_iff_not, base, shaAt]
+      apply decide_eq_false_iff_not.mpr
+      change ¬ (0x1028F0#64 + BitVec.ofNat 64 i - 0x100000#64).toNat < 10480
       bv_omega
     have s : inSha (shaAt + BitVec.ofNat 64 i) = true := by
       simp only [inSha, off, decide_eq_true_eq]; exact hi
@@ -274,7 +277,8 @@ theorem span (p : Address) (hp : slotSpan (D m args) m 0 ⟨0x200400, 0x200400, 
     0x200400 ≤ p.toNat ∧ p.toNat < 0x200401 := by
   have hn : (D m args).node? 0 = some n0 := node_zero
   simp only [slotSpan, hn, Option.getD_some, Ssz.Layout.Within, n0] at hp
-  simpa using hp
+  rw [if_pos (show 0 = formPlace from rfl)] at hp
+  exact hp
 
 theorem facts : args.ctx = 0x200200 ∧ args.desc = 0x200000 ∧ args.level = 0x200500 ∧ args.index = 0x200580 ∧
     args.child = 0x200600 ∧ args.node = 0 ∧ args.slot = ⟨0x200400, 0x200400, 0⟩ ∧ Ssz.Layout.levelSize = 96 :=

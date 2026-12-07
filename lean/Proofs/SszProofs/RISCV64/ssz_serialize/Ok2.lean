@@ -58,20 +58,22 @@ theorem fin_q {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good
     · exact Footprint.ok_fetch _ _
 
 /-- The second call and the end, when `serialized` holds the encoding. -/
-theorem afterOk (hE : ssz_encode_value.EncAll) {base : Addr} {a : Args} {P : Pub} {len osz : Nat}
+theorem afterOk (hEq : EncEq) {base : Addr} {a : Args} {P : Pub} {len osz : Nat}
     {AM : List Access} {nM : Nat}
     (HM : ∀ e m c0, Good base e m a P → P.nScr ≤ P.scr → MidPre e m a P len osz c0 →
-      RQ2 base e m a c0 0x4a6 [] (viewM a P) 0x4d2 (W2 a P len) (viewJ2 a P len) AM nM)
+      RQ2 base e m a c0 0x1128 [] (viewM a P) 0x1154 (W2 a P len) (viewJ2 a P len) AM nM)
     {e : Env} {m : Bytes} (g : Good base e m a P) (hp : P.nScr ≤ P.scr) {bytes : ByteArray}
     (hb : Ssz.Reference.encodeValue (descriptorAt m a.type) m (descriptorAt m a.type).root
-      (Ssz.Reference.topSlot (descriptorAt m a.type) a.value) = .ok bytes) (hlt : bytes.size < 2 ^ 32)
+      (Ssz.Reference.topSlot (descriptorAt m a.type) a.value) = .ok bytes)
+    (hwalk : Ssz.Reference.encodeWalk (descriptorAt m a.type) m (descriptorAt m a.type).root
+      (Ssz.Reference.topSlot (descriptorAt m a.type) a.value) = bytes)
     (hlen : bytes.size = len) (hosz : outSize m a = osz) (fits : 24 + bytes.size ≤ outSize m a)
     {c0 : CPU} (O : AfterOne base e m a P len c0) :
     ∃ (e2 : Env) (out2 : CPU) (tr : List Event) (t : CPU),
-      Done base c0 t ((AM ++ Access.fetch (base + ofN 0x4d2) 4 :: Machine.accesses tr) ++
-          ([.fetch (base + ofN 0x4d6) 2, .fetch (base + ofN 0x4d8) 2] ++ leaveAcc base 0x4dc P.sp))
+      Done base c0 t ((AM ++ Access.fetch (base + ofN 0x1154) 4 :: Machine.accesses tr) ++
+          ([.fetch (base + ofN 0x1158) 2, .fetch (base + ofN 0x115a) 2] ++ leaveAcc base 0x115e P.sp))
         (nM + (1 + tr.length) + 15) (([] ++ "ssz_encode_value" :: Machine.calls base tr) ++ []) ∧
-      (∀ x ∈ AM ++ Access.fetch (base + ofN 0x4d2) 4 :: Machine.accesses tr, Q e m a x) ∧
+      (∀ x ∈ AM ++ Access.fetch (base + ofN 0x1154) 4 :: Machine.accesses tr, Q e m a x) ∧
       tr.length ≤ ssz_encode_value.stepsFor bytes.size (lvTop m a) ∧
       (∀ c ∈ Machine.calls base tr, c = "ssz_encode_value") ∧
       e2.base = base ∧ e2.cpu.reg 2 = spc P ∧
@@ -101,14 +103,14 @@ theorem afterOk (hE : ssz_encode_value.EncAll) {base : Addr} {a : Args} {P : Pub
   have segM' := ssz_serialize_size.Seg.reauth segM O.mid.auth
   -- the second call
   have K1 := O.keep
-  obtain ⟨F2, WR2, R2⟩ := foot2 g W hp K1 h24 (len := len) hb hlt fits
+  obtain ⟨F2, WR2, LN2, R2⟩ := foot2 g W hp K1 h24 (len := len) hb hwalk fits
   have kn : ∀ x v, viewJ2 a P len x = some v → s.reg x = v := stM.known
-  have J : AtJal base e m a P (mc2 c0 a P len) 0x4d2 s :=
+  have J : AtJal base e m a P (mc2 c0 a P len) 0x1154 s :=
     ⟨Ssz.RISCV64.LocalCallL.Auth.trans O.mid.auth stM.auth, fun p => by rw [stM.mem]; rfl, stM.pc,
       kn 2 _ rfl, kn 10 _ rfl, kn 11 _ rfl, kn 12 _ rfl, kn 13 _ rfl, fun p hi => mc2_img g W hp K1 h24 p hi⟩
   obtain ⟨lvE, lvL⟩ := lv_of g W (setup2 g W hp K1 h24 (len := len)).desc
   obtain ⟨e2, out2, tr, he2c, he2b, adm2, hrun, segC, Qc, hlen2, hcalls, hres, opc, osp, osaved, opl, ounch⟩ :=
-    callStep g W hE (N := 0x4d2) (rel := 0xfffffffffffffb2e) (by decide) (by decide) (by decide) Listed.at_d2
+    callStep g W hEq (N := 0x1154) (rel := 0xfffffffffffffafc) (by decide) (by decide) (by decide) Listed.at_d4
       F2 J (by rw [lvE]; exact lvL)
   obtain ⟨-, hcur2, hbytes⟩ := R2 _ _ hres
   -- the end
@@ -120,17 +122,7 @@ theorem afterOk (hE : ssz_encode_value.EncAll) {base : Addr} {a : Args} {P : Pub
   obtain ⟨t, dT, tpc, t2, tk, t10, tx, tm⟩ := finOk placed segC.auth (by rw [opc]) P.sp osp
     (by omega) spA canR
   -- the frame slots after the second call
-  have hlenE : Ssz.Contract.EncodeValue.encodedLength (mc2 c0 a P len) (calleeA m a P) = bytes.size := by
-    have hr' := hres
-    unfold Ssz.Contract.EncodeValue.result at hr'
-    obtain ⟨b, hb2, -, hh, -⟩ := hr'
-    have o0 : Ssz.Contract.EncodeValue.out (mc2 c0 a P len) (calleeA m a P) = a.serialized + 24 :=
-      w2_cur g W hp K1 h24
-    rw [o0] at hh
-    have : b.size = bytes.size := by
-      have h1 : u64At (fun p => out2.mem.read8 p) (slN P + 32) = a.serialized + 24 + b.size := hh.2
-      rw [hcur2.2] at h1; omega
-    unfold Ssz.Contract.EncodeValue.encodedLength; rw [hb2]; exact this
+  have hlenE := LN2
   have slotOut : ∀ k, k < 11 → out2.mem.read64 (slot P.sp k) = e.cpu.reg (savedReg k) := by
     intro k hk
     rw [← mc_slot g W hk]

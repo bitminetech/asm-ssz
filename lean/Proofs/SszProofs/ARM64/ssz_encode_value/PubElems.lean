@@ -43,7 +43,7 @@ theorem elems_x (he : entry m a) (A : Adm e m a) {E c v : Nat} {u : State} {evs 
         (BitVec.ofNat 64 ((D m a).nodeAddr E))) ∧ u'.pc = e.base + BitVec.ofNat 64 4452 ∧
       u'.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr E) ∧
       u'.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c ∧ u'.readReg64 (.gpr 27#5) = BitVec.ofNat 64 v ∧
-      u'.mem = (T0 e).mem) ∧
+      u'.mem = M1 e m a) ∧
     ((nodeRec (D m a) E).sszSize ≠ 0 → (nodeRec (D m a) E).kind ≤ kindBoolean →
       ∃ u', DoneW e m a u' (evs ++ packTr e.base (T0 e).sp (BitVec.ofNat 64 ((D m a).nodeAddr E)) a
         (BitVec.ofNat 64 v) (Oc m a) (c * (nodeRec (D m a) E).sszSize) (wrc m a))) ∧
@@ -52,7 +52,7 @@ theorem elems_x (he : entry m a) (A : Adm e m a) {E c v : Nat} {u : State} {evs 
       u'.pc = e.base + BitVec.ofNat 64 4392 ∧
       u'.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr E) ∧
       u'.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c ∧ u'.readReg64 (.gpr 27#5) = BitVec.ofNat 64 v ∧
-      u'.mem = (T0 e).mem) := by
+      u'.mem = M1 e m a) := by
   have hE := elem_lt he hb
   obtain ⟨okS, vS, fS⟩ := efld he A hE 24 (by omega)
   obtain ⟨okK, vK, fK⟩ := efld he A hE 0 (by omega)
@@ -88,8 +88,8 @@ theorem elems_x (he : entry m a) (A : Adm e m a) {E c v : Nat} {u : State} {evs 
       toNat_ofNat_lt (by omega)
     obtain ⟨u2, s2, c2, pc2, _, _⟩ := packed_out (ret := ret e) (O := Oc m a) (wr := wrc m a) c1 pc1
       rfl rfl rfl rfl rfl rfl (by rw [r1 _ (by decide) (by decide), h.x21])
-      (by rw [r1 _ (by decide) (by decide), h.x19]) (by rw [m1']; exact out_T0 he A)
-      (by rw [m1']; exact wr_T0 he A) ((curS he A).cur c1) (by rw [x27', nmul, nt]; exact so)
+      (by rw [r1 _ (by decide) (by decide), h.x19]) (by rw [m1']; exact out_M1 he A)
+      (by rw [m1']; exact wr_M1 he A) ((curS he A).cur c1) (by rw [x27', nmul, nt]; exact so)
     rw [x27', nmul, nt] at s2
     exact ⟨u2, h.seg.trans (s1.trans s2), c2, pc2⟩
   · rw [if_pos (by unfold kindBoolean at hk; omega)] at pc1

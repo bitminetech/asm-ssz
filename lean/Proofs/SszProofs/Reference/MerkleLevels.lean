@@ -133,18 +133,15 @@ theorem childLevel_fields (D : Descriptor) (m : Memory) (L : Level) (k : Nat) (h
 theorem layout_vector (ed : Desc) (N : Nat) (vs : List Value) (h : vs.length = N) :
     merkleLayout (.vector ed N) (.seq vs) = sequenceLayout ed vs (some N) := by
   simp [merkleLayout, h, bind, Except.bind]
-  rfl
 
 theorem layout_list (ed : Desc) (N : Nat) (vs : List Value) (h : vs.length ≤ N) :
     merkleLayout (.list ed N) (.seq vs) = sequenceLayout ed vs (some N) (some (lengthWord vs.length)) := by
   simp [merkleLayout, Nat.not_lt.mpr h, bind, Except.bind]
-  rfl
 
 theorem sequenceLayout_nested (ed : Desc) (vs : List Value) (N : Nat) (mix : Option ByteArray)
     (hb : ed.isBasic = false) :
     sequenceLayout ed vs (some N) mix = .ok ⟨.nested ((vs.map fun v => (ed, v)).map some), some N, mix⟩ := by
   simp [sequenceLayout, hb, MerkleLayout.nesting, pure, Except.pure, List.map_map]
-  rfl
 
 theorem sequenceLayout_nested_none (ed : Desc) (vs : List Value) (mix : Option ByteArray)
     (hb : ed.isBasic = false) :
@@ -169,11 +166,12 @@ theorem serializeEachFrom_ok (e : Desc) :
     cases parts with
     | nil => simp at hl
     | cons p ps =>
-      have hv : EthLib.Serialization.Ssz.serialize e v = .ok p := by simpa using hk 0 (by simp) (by simp)
+      have hv : EthLib.Serialization.Ssz.serialize e v = .ok p :=
+        hk 0 (by simp) (by simp)
       rw [serializeEachFrom, hv]
       simp only [bind, Except.bind]
       rw [serializeEachFrom_ok e vs ps (p :: done) (by simpa using hl)
-        (fun k h₁ h₂ => by simpa using hk (k + 1) (by simpa using h₁) (by simpa using h₂))]
+        (fun k h₁ h₂ => hk (k + 1) (by simpa using h₁) (by simpa using h₂))]
       simp
 
 theorem serializeEach_ok (e : Desc) (vs : List Value) (parts : List ByteArray) (hl : parts.length = vs.length)
@@ -187,11 +185,12 @@ theorem serializeEach_ok (e : Desc) (vs : List Value) (parts : List ByteArray) (
     cases parts with
     | nil => simp at hl
     | cons p ps =>
-      have hv : EthLib.Serialization.Ssz.serialize e v = .ok p := by simpa using hk 0 (by simp) (by simp)
+      have hv : EthLib.Serialization.Ssz.serialize e v = .ok p :=
+        hk 0 (by simp) (by simp)
       rw [serializeEach, hv]
       simp only [bind, Except.bind]
       rw [serializeEachFrom_ok e vs ps [p] (by simpa using hl)
-        (fun k h₁ h₂ => by simpa using hk (k + 1) (by simpa using h₁) (by simpa using h₂))]
+        (fun k h₁ h₂ => hk (k + 1) (by simpa using h₁) (by simpa using h₂))]
       simp
 
 theorem concat_parts (m : Memory) (a w : Nat) :

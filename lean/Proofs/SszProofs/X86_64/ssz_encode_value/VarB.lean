@@ -98,7 +98,8 @@ theorem var_entry {ee c A : Nat} (hbd : encBody (D m a) m (nodeIndex m a) (slotR
   have hbA : Base e m a ua := ⟨fa.2.1, fa.2.2.1, by rw [fa.2.2.2.2.1]; exact hb.rsp,
     by rw [fa.2.2.2.2.2.1]; exact hb.rbx, by rw [fa.2.2.2.2.2.2.1]; exact hb.r12,
     by rw [fa.2.2.2.2.2.2.2.1]; exact hb.r13, by rw [fa.2.2.2.1]; exact ok3,
-    by rw [fa.2.2.2.1, loc 32 (by decide) (by decide) (by decide)]; exact hb.kind, by rw [fa.2.2.2.1, loc 72 (by decide) (by decide) (by decide)]; exact hb.saved⟩
+    by rw [fa.2.2.2.1, loc 32 (by decide) (by decide) (by decide)]; exact hb.kind,
+      by rw [fa.2.2.2.1, loc 72 (by decide) (by decide) (by decide)]; exact hb.saved⟩
   have ol : out m a < 2 ^ 64 := by omega
   refine ⟨_, _, qA, ⟨hbA, fa.1, by rw [fa.2.2.2.2.2.2.2.2]; exact V.rbp, ?_, ?_, ?_, ?_, ?_, Nat.zero_le _⟩⟩
   · rw [fa.2.2.2.1, loc 40 (by decide) (by decide) (by decide)]; exact V.cnt
