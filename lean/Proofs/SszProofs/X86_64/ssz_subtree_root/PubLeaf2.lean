@@ -7,45 +7,45 @@ runs: bytes 0..64 are not leaf-writable and keep their values, the walk fields 6
 same reference words (`leaf_result_frameN`). `leafOk_of` is `MerkleRec.sub_case`'s callee part. -/
 namespace Ssz.X86_64.MerkleRec
 open X86 Ssz.X86_64 Machine Ssz.Contract Ssz.Contract.L0 Ssz.Layout Ssz.Reference
-  Ssz.Proofs.Reference.CallSite.Measure Ssz.Proofs.Reference.CallSite.Bounds
-  Ssz.Proofs.Reference.CallSite.SubtreeCall
+  Ssz.Proofs.Reference.CallSite.MeasureP Ssz.Proofs.Reference.CallSite.Measure Ssz.Proofs.Reference.CallSite.Bounds
+  Ssz.Proofs.Reference.CallSite.ProgressiveBounds Ssz.Proofs.Reference.CallSite.SubtreeCall
 
 /-- The leaf callee facts of `ssz_subtree_root` at measure `n` (as in `sub_case`). -/
-theorem leafOk_of (n : Nat) (m : Bytes) (a : SubtreeRoot.Args) (ent : SubtreeRoot.entry m a)
-    (hμ : measure (SubtreeRoot.D m a) a.node .subtree < n + 1) :
-    ssz_subtree_root.LeafOk m a (bS m a) (leafS (lvS m a)) bL sbL ∧
+theorem leafOk_of (J : ∀ n, Joint n) (n : Nat) (m : Bytes) (a : SubtreeRoot.Args) (ent : SubtreeRoot.entry m a)
+    (hμ : measure4 (SubtreeRoot.D m a) a.node .subtree < n + 1) :
+    ssz_subtree_root.LeafOk m a (bSub m a) (leafStepsP cst K (subLv m a)) bLeaf stLeaf ∧
     ∀ mc x k, LeafSetup m mc a x k →
-      measure (LevelLeaf.D mc (leafArgs m a x)) (leafArgs m a x).node .leaf < n ∧
-      bL mc (leafArgs m a x) = leafStack .x86_64 (lvS m a) := by
-  obtain ⟨hl1, _⟩ := sub_stack .x86_64 ent
-  have hl : 1 ≤ lvS m a := hl1
+      measure4 (LevelLeaf.D mc (leafArgs m a x)) (leafArgs m a x).node .leaf < n ∧
+      bLeaf mc (leafArgs m a x) = tL (subLv m a) := by
+  obtain ⟨hl1, _⟩ := sub_stackT ent
+  have hl : 1 ≤ subLv m a := hl1
   have hv : DescriptorValid m a.desc := ent.1.1
   have key : ∀ mc x k, LeafSetup m mc a x k → LevelLeaf.entry mc (leafArgs m a x) ∧
-      measure (LevelLeaf.D mc (leafArgs m a x)) (leafArgs m a x).node .leaf < n ∧
-      lvL mc (leafArgs m a x) = lvS m a := by
+      measure4 (LevelLeaf.D mc (leafArgs m a x)) (leafArgs m a x).node .leaf < n ∧
+      leafLv mc (leafArgs m a x) = subLv m a := by
     intro mc x k hs
     obtain ⟨entL, _⟩ := levelLeaf_call ent hs
     have hag := (kept_agree ent hs.keep).1
     have hD := Ssz.Proofs.Reference.Frame.descSame_of_agree hv hag.desc
-    have lvc : lvL mc (leafArgs m a x) = lvS m a := levelsOf_same hD _
-    have mu : measure (LevelLeaf.D mc (leafArgs m a x)) (leafArgs m a x).node .leaf < n := by
-      have e1 := measure_same hD a.node .leaf
-      have : measure (descriptorAt m a.desc) a.node .subtree < n + 1 := hμ
-      exact e1.trans_lt (Nat.lt_of_lt_of_le (measure_sub_leaf _ _) (by omega))
+    have lvc : leafLv mc (leafArgs m a x) = subLv m a := levelsOf_same hD _
+    have mu : measure4 (LevelLeaf.D mc (leafArgs m a x)) (leafArgs m a x).node .leaf < n := by
+      have e1 := measure4_same hD a.node .leaf
+      have : measure4 (descriptorAt m a.desc) a.node .subtree < n + 1 := hμ
+      exact e1.trans_lt (Nat.lt_of_lt_of_le (measure4_sub_leaf _ _) (by omega))
     exact ⟨entL, mu, lvc⟩
   refine ⟨fun mc x k hs => ?_, fun mc x k hs => ?_⟩
   · obtain ⟨entL, mu, lvc⟩ := key mc x k hs
-    have stk : bL mc (leafArgs m a x) + 128 ≤ bS m a := by
-      unfold bL bS
+    have stk : bLeaf mc (leafArgs m a x) + 128 ≤ bSub m a := by
+      show tL (leafLv mc (leafArgs m a x)) + 128 ≤ tS (subLv m a)
       rw [lvc]
-      have := stack_sub_leaf .x86_64 hl
-      simp only [frameSub] at this
+      have := stackT_sub_leaf hl
       omega
-    have stp : sbL mc (leafArgs m a x) ≤ leafS (lvS m a) := by
-      unfold sbL; rw [lvc]
-    exact ⟨(joint n).1 mc _ entL mu, stk, stp⟩
+    have stp : stLeaf mc (leafArgs m a x) ≤ leafStepsP cst K (subLv m a) := by
+      show leafStepsP cst K (leafLv mc (leafArgs m a x)) ≤ _
+      rw [lvc]
+    exact ⟨(J n).1 mc _ entL mu, stk, stp⟩
   · obtain ⟨_, mu, lvc⟩ := key mc x k hs
-    exact ⟨mu, by unfold bL; rw [lvc]⟩
+    exact ⟨mu, by show tL (leafLv mc (leafArgs m a x)) = _; rw [lvc]⟩
 
 /-- Equal 8-byte words have equal bytes. -/
 theorem byte_of_u64eq {M M' : Bytes} {A : Nat} (h : u64At M A = u64At M' A) (i : Nat) (hi : i < 8) :

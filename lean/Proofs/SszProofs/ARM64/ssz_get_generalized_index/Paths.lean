@@ -60,7 +60,7 @@ theorem lenTail_lands (h : St C 2660 r p s) (L : Linked C.base C.sha C.mem) {K :
     simp only [last, ite_true]
     refine ⟨t8, _, _, ?_, ?_, h8, ?_⟩
     · exact g2.trans (g3.trans (g4.trans (g5.trans (g6.trans (g7.trans g8)))))
-    · exact (((Keeps.refl _ r).upd 6#5 (by decide) _).upd 1#5 (by decide) _).upd 15#5 (by decide) _ |>.upd 15#5
+    · exact ((((Keeps.refl _ r).upd 6#5 (by decide) _).upd 1#5 (by decide) _).upd 15#5 (by decide) _).upd 15#5
         (by decide) _
     · refine ⟨?_, ?_, ?_, ?_, ?_⟩
       · rv; rw [l1, l15]
@@ -108,7 +108,7 @@ theorem actPath_lands (h : St C 2696 r p s) (L : Linked C.base C.sha C.mem) {K :
     · obtain ⟨t5, g5, h5⟩ := step_bcond_no h4 L c2712
         (by rw [imm_ext 1 (by decide), cond_ne_add1]; simpa using ch)
       obtain ⟨t6, g6, h6⟩ := step_b (o' := 2660) h5 L c2716 (by decide)
-      simp only [ch, ite_true] at ok ⊢
+      rw [if_pos ch] at ok ⊢
       obtain ⟨r6, h6, er⟩ := h6.gen
       have hl6 : Live r6 l := by refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> (rw [er]; rv; assumption)
       have hk6 : KOk r6 K := hk'.keep (by rw [er]; exact (Keeps.refl _ r).upd 6#5 (by decide) _)
@@ -117,7 +117,7 @@ theorem actPath_lands (h : St C 2696 r p s) (L : Linked C.base C.sha C.mem) {K :
         (g1.trans (g2.trans (g3.trans (g4.trans (g5.trans g6))))) (by rw [er]; exact (Keeps.refl _ r).upd 6#5 (by decide) _) lt
     · obtain ⟨t5, g5, h5⟩ := step_bcond_yes (o' := 3328) h4 L c2712
         (by rw [imm_ext 1 (by decide), cond_ne_add1]; simpa using ch) (by decide)
-      simp only [ch, ite_false]
+      rw [if_neg ch]
       exact Lands.fail (g1.trans (g2.trans (g3.trans (g4.trans g5)))) ((Keeps.refl _ r).upd 6#5 (by decide) _) h5
   · obtain ⟨t2, g2, h2⟩ := step_bcond_yes (o' := 3328) h1 L c2700 (by rw [cond_ne]; simpa using e9) (by decide)
     simp only [e9, ite_false]
@@ -321,3 +321,4 @@ theorem elemPath_lands (h : St C 2804 r p s) (L : Linked C.base C.sha C.mem) {K 
       (g9.trans g10))))))))) (Keeps.refl _ r) v
 
 end Ssz.ARM64.ssz_get_generalized_index
+

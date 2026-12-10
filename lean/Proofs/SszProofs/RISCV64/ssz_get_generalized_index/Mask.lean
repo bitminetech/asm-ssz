@@ -122,9 +122,9 @@ theorem good_transfer (ent : entry m a) (hU : Agree m V a b) : Good (pubOf b V a
     by simp only [pubOf] at *; rw [h0]; exact pF, gA, gF⟩
   intro i hi
   rw [nc] at hi
-  obtain ⟨lt, kd, sq, ct⟩ := nodes i hi
+  obtain ⟨lt, kd, sq, ct, sp⟩ := nodes i hi
   have ne := node_eq b ent hU hi
-  refine ⟨by rw [nc]; exact lt, by rw [ne]; exact kd, ?_, ?_⟩
+  refine ⟨by rw [nc]; exact lt, by rw [ne]; exact kd, ?_, ?_, by rw [ne]; exact sp⟩
   · rw [ne, nc]; exact sq
   · rw [ne, fc]
     intro h9

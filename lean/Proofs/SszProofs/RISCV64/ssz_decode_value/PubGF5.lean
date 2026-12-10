@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_decode_value.PubGF4
 
-/-! Group F for two calls, part 5: the blocks of `NEXT_END` (0x14fc and 0x1586) and of label 47
+/-! Group F for two calls, part 5: the blocks of `NEXT_END` (0x18bc and 0x1946) and of label 47
 with explicit access lists. The loop of `NEXT_END` over fixed fields is cut into one turn
 (`neIter`), the part before it (`Good.nePre`) and the two exits (`neTailNone`, `neTailNext`); the
 loop itself is done by induction for two calls in the next part. -/

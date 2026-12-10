@@ -36,7 +36,8 @@ theorem subtreeRoot_eq_T (g : Nat → ByteArray) (d : Nat) :
     EthLib.Serialization.Ssz.subtreeRoot combine d g = T g d 0 := by
   unfold EthLib.Serialization.Ssz.subtreeRoot EthLib.Cryptography.Merkle.root EthLib.Cryptography.Merkle.node
   have := node_go_eq_T g d 0
-  simpa using this
+  rw [Nat.zero_mul] at this
+  exact this
 
 /-- `T` reads only the leaves it covers. -/
 theorem T_congr (g g' : Nat → ByteArray) :

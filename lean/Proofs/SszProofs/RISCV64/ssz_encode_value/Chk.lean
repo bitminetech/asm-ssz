@@ -34,7 +34,7 @@ theorem chkOffset {N : Nat} {rS : Reg} {imm : Addr} (hr28 : rS ≠ 28) (hr7 : rS
     (l1 : localAt (N + 4) = some (.base (.sub 28 28 rS)))
     (l2 : localAt (N + 8) = some (.base (.scalar ⟨.srli 7 28 32, 4⟩)))
     (l3 : localAt (N + 12) = some (.base (.scalar ⟨.branch .ne 7 0 imm, 4⟩)))
-    (ht : ofN (N + 12) + imm = ofN (0xc50 + 0x334)) (span : N + 16 ≤ imageSpan) (ev : N % 2 = 0)
+    (ht : ofN (N + 12) + imm = ofN (0x1010 + 0x334)) (span : N + 16 ≤ imageSpan) (ev : N % 2 = 0)
     {R : V} (T : Tail C R) {W : ByteArray} {H : Nat → Prop}
     (hS : ∀ e m', Good C e m' → R e m' rS = some (ofN (out C.m C.a)))
     (hfit : out C.m C.a + W.size < 2 ^ 64) :

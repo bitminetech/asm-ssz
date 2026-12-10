@@ -46,10 +46,10 @@ theorem path47P {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args}
     exact P.fo₂
   have pos₁ : PosF (fsl m₁ a) (f0 :: rest) i 0 := posF_first fl₁ P.hi₁ hv (fun i0 _ h => skip i0 h)
   have pos₂ : PosF (fsl m₂ a) (f0 :: rest) i 0 := by rw [fEq]; exact pos₁
-  obtain ⟨v₁, sg₁, c₁, r₁⟩ := step_mov (ret := ret e₁) P.c₁.ctx P.pc₁ (by decide) i6256 rfl (by decide)
-  obtain ⟨v₂, sg₂, c₂, r₂⟩ := step_mov (ret := ret e₂) P.c₂.ctx P.pc₂ (by decide) i6256 rfl (by decide)
-  have a₁ := (Pub.Acc.start P.c₁).regE sg₁ c₁ (good_pev1 pr.A₁ 6256) r₁
-  have a₂ := (Pub.Acc.start P.c₂).regE sg₂ c₂ (good_pev1 pr.A₂ 6256) r₂
+  obtain ⟨v₁, sg₁, c₁, r₁⟩ := step_mov (ret := ret e₁) P.c₁.ctx P.pc₁ (by decide) i7504 rfl (by decide)
+  obtain ⟨v₂, sg₂, c₂, r₂⟩ := step_mov (ret := ret e₂) P.c₂.ctx P.pc₂ (by decide) i7504 rfl (by decide)
+  have a₁ := (Pub.Acc.start P.c₁).regE sg₁ c₁ (good_pev1 pr.A₁ 7504) r₁
+  have a₂ := (Pub.Acc.start P.c₂).regE sg₂ c₂ (good_pev1 pr.A₂ 7504) r₂
   have ls₁ := (LS.of_PS P.p₁).kp r₁.mem (r₁.other _ (by decide)) (r₁.other _ (by decide))
   have ls₂ := (LS.of_PS P.p₂).kp r₂.mem (r₂.other _ (by decide)) (r₂.other _ (by decide))
   rw [P.fv₁] at ls₁

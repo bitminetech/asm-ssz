@@ -12,7 +12,7 @@ open Ssz.ARM64.ssz_value_level (pev)
 section
 variable (stB : Bytes → Args → Nat) (e : Env) (m : Bytes) (a : Args)
 def J5276K : Prop :=
-  ∀ u evs, Core e m a u evs → evs.length ≤ 16 → u.pc = e.base + BitVec.ofNat 64 5276 →
+  ∀ u evs, Core e m a u evs → evs.length ≤ 16 → u.pc = e.base + BitVec.ofNat 64 6524 →
     u.readReg64 (.gpr 22#5) = BitVec.ofNat 64 (slotRef m a).p →
     u.readReg64 (.gpr 23#5) = BitVec.ofNat 64 (slotRef m a).b →
     u.readReg64 (.gpr 9#5) = BitVec.ofNat 64 (slotRef m a).form →
@@ -21,32 +21,32 @@ def J5276K : Prop :=
     CurAt m a u (st0 m a) → KeepsUnstored m a u (st0 m a) → DoneKeeping e m a stB
 
 def J20K : Prop :=
-  ∀ u evs, Core e m a u evs → evs.length ≤ 64 → u.pc = e.base + BitVec.ofNat 64 5472 →
+  ∀ u evs, Core e m a u evs → evs.length ≤ 64 → u.pc = e.base + BitVec.ofNat 64 6720 →
     (slotRef m a).form = Ssz.Layout.formPlace → (nd m a).sszSize ≠ 0 →
     (nd m a).kind = Ssz.Layout.kindVector →
     PartRegs m a u (slotRef m a).p (slotRef m a).b →
     u.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (nd m a).sszSize → CurAt m a u (st0 m a) → KeepsUnstored m a u (st0 m a) → DoneKeeping e m a stB
 
 def J30K : Prop :=
-  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 32 → u.pc = e.base + BitVec.ofNat 64 5572 →
+  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 32 → u.pc = e.base + BitVec.ofNat 64 6820 →
     PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp →
     PartRegs m a u r b → CurAt m a u stp → KeepsUnstored m a u stp → DoneKeeping e m a stB
 
 def J31K : Prop :=
-  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 48 → u.pc = e.base + BitVec.ofNat 64 5656 →
+  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 48 → u.pc = e.base + BitVec.ofNat 64 6904 →
     PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp →
     (nd m a).kind ≠ Ssz.Layout.kindContainer →
     PartRegs m a u r b → CurAt m a u stp → KeepsUnstored m a u stp → DoneKeeping e m a stB
 
 def J50K : Prop :=
-  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 64 → u.pc = e.base + BitVec.ofNat 64 6516 →
+  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 64 → u.pc = e.base + BitVec.ofNat 64 7764 →
     PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp →
     (nd m a).kind ≠ Ssz.Layout.kindContainer → (nd m a).kind ≠ Ssz.Layout.kindByteList →
     (nd m a).kind ≠ Ssz.Layout.kindBitList →
     PartRegs m a u r b → CurAt m a u stp → KeepsUnstored m a u stp → DoneKeeping e m a stB
 
 def J40K : Prop :=
-  ∀ u evs v stf, Core e m a u evs → evs.length ≤ 64 → u.pc = e.base + BitVec.ofNat 64 6028 →
+  ∀ u evs v stf, Core e m a u evs → evs.length ≤ 64 → u.pc = e.base + BitVec.ofNat 64 7276 →
     FieldsAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) v stf →
     u.readReg64 (.gpr 22#5) = BitVec.ofNat 64 v →
     u.readReg64 (.gpr 24#5) = BitVec.ofNat 64 (nd m a).kind →
@@ -54,20 +54,20 @@ def J40K : Prop :=
     CurAt m a u stf → KeepsUnstored m a u stf → DoneKeeping e m a stB
 
 def J288K : Prop :=
-  ∀ u evs st, Core e m a u evs → evs.length + 32 ≤ stB m a → u.pc = e.base + BitVec.ofNat 64 7052 →
+  ∀ u evs st, Core e m a u evs → evs.length + 32 ≤ stB m a → u.pc = e.base + BitVec.ofNat 64 8300 →
     decStep (D m a) m (kid m a) (endAddr m a) (nodeIndex m a) (slotRef m a) (scope m a) (st0 m a) =
       decFinish (slotRef m a) (.ok st) →
     CurAt m a u st → KeepsUnstored m a u st → DoneKeeping e m a stB
 
 def JLeafK : Prop :=
-  ∀ u evs, Core e m a u evs → evs.length ≤ 64 → u.pc = e.base + BitVec.ofNat 64 5336 →
+  ∀ u evs, Core e m a u evs → evs.length ≤ 64 → u.pc = e.base + BitVec.ofNat 64 6584 →
     (slotRef m a).form = Ssz.Layout.formPlace → (nd m a).sszSize ≠ 0 →
     (nd m a).kind ≠ Ssz.Layout.kindContainer → (nd m a).kind ≠ Ssz.Layout.kindVector →
     PartRegs m a u (slotRef m a).p (slotRef m a).b →
     u.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (nd m a).sszSize → CurAt m a u (st0 m a) → KeepsUnstored m a u (st0 m a) → DoneKeeping e m a stB
 
 def JLeaf2K : Prop :=
-  ∀ u evs, Core e m a u evs → evs.length ≤ 96 → u.pc = e.base + BitVec.ofNat 64 5368 →
+  ∀ u evs, Core e m a u evs → evs.length ≤ 96 → u.pc = e.base + BitVec.ofNat 64 6616 →
     (slotRef m a).form = Ssz.Layout.formPlace → (nd m a).sszSize ≠ 0 →
     (nd m a).kind ≠ Ssz.Layout.kindContainer → (nd m a).kind ≠ Ssz.Layout.kindVector →
     scope m a = (nd m a).sszSize → pos m a + (nd m a).sszSize ≤ endAddr m a →
@@ -78,12 +78,12 @@ def JLeaf2K : Prop :=
     CurAt m a u (st0 m a) → KeepsUnstored m a u (st0 m a) → DoneKeeping e m a stB
 
 def JBitsK : Prop :=
-  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 70 → u.pc = e.base + BitVec.ofNat 64 5800 →
+  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 70 → u.pc = e.base + BitVec.ofNat 64 7048 →
     PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp →
     (nd m a).kind = Ssz.Layout.kindBitList → PartRegs m a u r b → CurAt m a u stp → KeepsUnstored m a u stp → DoneKeeping e m a stB
 
 def JDelimK : Prop :=
-  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 90 → u.pc = e.base + BitVec.ofNat 64 5860 →
+  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 90 → u.pc = e.base + BitVec.ofNat 64 7108 →
     PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp →
     (nd m a).kind = Ssz.Layout.kindBitList → PartRegs m a u r b → CurAt m a u stp → KeepsUnstored m a u stp →
     stp.pos + scope m a ≤ endAddr m a → scope m a ≠ 0 →

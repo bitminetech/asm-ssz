@@ -36,7 +36,7 @@ theorem write_top_setup (he : entry m a) (A : Adm e m a)
   have cur := curN_eq A
   have spLt := e.state.sp.isLt
   have plt := A.placed.1
-  have tb : textBytes = 10480 := rfl
+  have tb : textBytes = 11728 := rfl
   have b := bl_facts he
   have df := dfacts he
   have vFits := (fit A).2.2.2

@@ -159,7 +159,7 @@ theorem var_vf_low (D : Descriptor) (hN : AllValid D) (i : Nat) (n : TypeNode) (
     (hk : n.kind = kindContainer) (fs : List TypeField) (hfs : D.fieldsOf n = some fs)
     (hsome : ∃ k, ∃ hk : k < fs.length, (nodeRec D fs[k].node).sszSize = 0) :
     8 + (fs.map (wlN D)).sum ≤ n.valueFixed := by
-  obtain ⟨n', x, hn', hx, hs', _, _, hvf, _, _, _, hcont⟩ := hN i (node_lt hn)
+  obtain ⟨n', x, hn', hx, hs', _, _, hvf, _, _, _, hcont, _, _, _⟩ := hN i (node_lt hn)
   rw [hn] at hn'; cases hn'
   obtain ⟨_, fs', hfs', hlt, _⟩ := hcont hk
   rw [hfs] at hfs'; cases hfs'
@@ -270,8 +270,8 @@ theorem rsum_add (n : Nat) (c d : Nat → Nat) : rsum n (fun k => c k + d k) = r
 
 theorem rsum_congr (n : Nat) (c d : Nat → Nat) (h : ∀ k, k < n → c k = d k) : rsum n c = rsum n d := by
   apply Nat.le_antisymm
-  · exact rsum_le n c d (fun k hk => by rw [h k hk]; exact Nat.le_refl _)
-  · exact rsum_le n d c (fun k hk => by rw [h k hk]; exact Nat.le_refl _)
+  · exact rsum_le n c d (fun k hk => by rw [h k hk])
+  · exact rsum_le n d c (fun k hk => by rw [h k hk])
 
 /-- A list's sum as a sum by index. -/
 theorem sum_eq_rsum : ∀ (l : List Nat), l.sum = rsum l.length (fun k => l[k]?.getD 0)

@@ -26,19 +26,19 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-/-- After the call of entry `k`: a refusal goes to 280 (0x16b8 → 0x18fe). -/
+/-- After the call of entry `k`: a refusal goes to 280 (0x1a78 → 0x1cbe). -/
 theorem err52 {k x : Nat} (hx0 : x ≠ 0) (hx64 : x < 2 ^ 64) :
-    RunC C 0x16b8 (A52 C k x) (AfterM C (.error x) (fun _ => True)) 0x18fe (viewErr C x) (Frm C) 1 := by
+    RunC C 0x1a78 (A52 C k x) (AfterM C (.error x) (fun _ => True)) 0x1cbe (viewErr C x) (Frm C) 1 := by
   have sp := span_ge
   have B1 := RunC.zero (RunC.f1 (C := C) (ssz_encode_value.E.brT (R := Function.update (A52 C k x) 0 (some 0))
-    (M := AfterM C (.error x) (fun _ => True)) (T := 0x18fe) (vx := ofN x) (vy := ofN 0) at_538 (by omega) (by decide)
+    (M := AfterM C (.error x) (fun _ => True)) (T := 0x1cbe) (vx := ofN x) (vy := ofN 0) at_538 (by omega) (by decide)
     rfl rfl (by rw [tk_ne hx64 (by decide)]; simpa using hx0) (by decide)))
   exact B1.mono (fun _ _ h => h) (fun _ h => h) (by unfold viewErr keep; wkrF) (fun _ h => h.1)
 
-/-- After the call of entry `k`: on acceptance the next entry (0x16b8 → 0x169a). -/
+/-- After the call of entry `k`: on acceptance the next entry (0x1a78 → 0x1a5a). -/
 theorem ok52 (h30 : Is30 C) (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList) {k : Nat} (hk : k < cnt C)
     {st2 : DState} :
-    RunC C 0x16b8 (A52 C k 0) (AfterM C (.ok st2) (fun _ => True)) 0x169a (W52 C (k + 1))
+    RunC C 0x1a78 (A52 C k 0) (AfterM C (.ok st2) (fun _ => True)) 0x1a5a (W52 C (k + 1))
       (AfterM C (.ok st2) (fun _ => True)) 5 := by
   have sp := span_ge
   have hel := Good.elemLtE g hs
@@ -58,7 +58,7 @@ theorem ok52 (h30 : Is30 C) (hs : (nd C).kind = kindVector ∨ (nd C).kind = kin
   have B4 := RunC.snoc B3 (RunC.f1 (ssz_encode_value.E.addi (val := ofN (cnt C - (k + 1))) at_542 (by omega)
     (by decide) (by decide) rfl
     (by rw [decE (by omega) (by omega), Nat.sub_sub])))
-  have B5 := RunC.snoc B4 (RunC.f1 (ssz_encode_value.E.jump (T := 0x169a) at_544 (by omega) (by decide)
+  have B5 := RunC.snoc B4 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1a5a) at_544 (by omega) (by decide)
     (by decide)))
   exact B5.mono (fun _ _ h => h) (fun _ h => h) (by unfold W52 keep; wkrF) (fun _ h => h)
 
@@ -67,7 +67,7 @@ theorem loop52 (hHR : HoldsOfResult) (hEP : CallErrPos) (hCF : CallFit) (h30 : I
     (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList) (hes : (en C).sszSize ≠ 0)
     (h0 : scope C.m C.a ≠ 0) (hm : scope C.m C.a % (en C).sszSize = 0) (hl : cnt C ≤ (nd C).length) :
     ∀ j k st, k + j = cnt C → (List.range k).foldlM (f52 C) (st52 C) = .ok st → WalkStoresIn C.m C.a st →
-      OutcomeP C 0x169a (W52 C k) (M52 C st) (fixV C) (j * (20 + stepsFor (rank C.m C.a - 1)) + 10) := by
+      OutcomeP C 0x1a5a (W52 C k) (M52 C st) (fixV C) (j * (20 + stepsFor (rank C.m C.a - 1)) + 10) := by
   have sp := span_ge
   intro j
   induction j with
@@ -76,7 +76,7 @@ theorem loop52 (hHR : HoldsOfResult) (hEP : CallErrPos) (hCF : CallFit) (h30 : I
     have e : k = cnt C := by omega
     subst e
     have B1 := RunC.zero (RunC.f1 (C := C) (ssz_encode_value.E.brT (R := Function.update (W52 C (cnt C)) 0 (some 0))
-      (M := M52 C st) (T := 0x18a2) (vx := ofN (cnt C - cnt C)) (vy := ofN 0) at_51a (by omega) (by decide)
+      (M := M52 C st) (T := 0x1c62) (vx := ofN (cnt C - cnt C)) (vy := ofN 0) at_51a (by omega) (by decide)
       rfl rfl (by rw [Nat.sub_self]; decide) (by decide)))
     refine OutcomeP.ofOk (by rw [fixV_eq]; exact hp) ((RunP.ofC B1).mono (fun _ _ h => h) (fun _ h => h)
       (by unfold viewOk keep; wkrF) (fun _ h => ⟨h.1, h.2.1⟩) |>.le (by omega))

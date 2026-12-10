@@ -39,7 +39,7 @@ theorem callStepP {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub}
       u64At (mcOf base e a P xn) (slN P + 40) =
         (Ssz.Reference.nodeRec (descriptorAt m a.type) (descriptorAt m a.type).root).memSize)
     {J : Nat} {rel : Addr} (listed : localAt J = some (jalOp rel)) (hJ : J + 4 ≤ imageSpan) (hJ2 : J % 2 = 0)
-    (hrel : ofN J + rel = ofN 0x1180) {s : CPU} (stJ : St Tr base e.cpu J (Wx base a P x e m) (viewJ a P) s) :
+    (hrel : ofN J + rel = ofN 0x1540) {s : CPU} (stJ : St Tr base e.cpu J (Wx base a P x e m) (viewJ a P) s) :
     ∃ (e' : Env) (out : CPU) (trace : List Event),
       e'.cpu = (jalOp rel).step s ∧ e'.base = base ∧
       ssz_decode_value.AdmB cBound e' (mcOf base e a P xn) (calleeA m a P) ∧
@@ -85,8 +85,8 @@ theorem callToP {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub}
       u64At (mcOf base e a P xn) (slN P + 40) =
         (Ssz.Reference.nodeRec (descriptorAt m a.type) (descriptorAt m a.type).root).memSize)
     {J : Nat} {rel : Addr} (listed : localAt J = some (jalOp rel)) (hJ : J + 4 ≤ imageSpan) (hJ2 : J % 2 = 0)
-    (hrel : ofN J + rel = ofN 0x1180) {A1 : List Access} {n1 : Nat}
-    (H1 : ∀ e m, Good base e m a P → RQ base e m a 0x1930 [] (view0 a e.cpu) J (Wx base a P x e m) (viewJ a P) A1 n1) :
+    (hrel : ofN J + rel = ofN 0x1540) {A1 : List Access} {n1 : Nat}
+    (H1 : ∀ e m, Good base e m a P → RQ base e m a 0x1cf0 [] (view0 a e.cpu) J (Wx base a P x e m) (viewJ a P) A1 n1) :
     ∃ (e' : Env) (out : CPU) (trace : List Event),
       Seg base e.cpu.mem e.cpu 0 out 0 (A1 ++ [Access.fetch (base + ofN J) 4] ++ Machine.accesses trace)
         (n1 + (1 + trace.length)) ("ssz_decode_value" :: Machine.calls base trace) ∧
@@ -103,7 +103,7 @@ theorem callToP {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub}
   have jacc : (jalOp rel).accesses s = [Access.fetch (base + ofN J) 4] := by
     show [Access.fetch s.pc 4] = _; rw [hpcs]
   have nm : Machine.calleeName base ((jalOp rel).step s).pc = "ssz_decode_value" := by
-    have : ((jalOp rel).step s).pc = base + ofN 0x1180 := by
+    have : ((jalOp rel).step s).pc = base + ofN 0x1540 := by
       rw [show ((jalOp rel).step s).pc = s.pc + rel from jal_pc1 rel s, hpcs, BitVec.add_assoc, hrel]
     rw [this]; exact callee_name base
   have big := spBig C

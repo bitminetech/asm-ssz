@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_level_leaf.PackedB
 
-/-! `ssz_level_leaf` on a packed level: the copy loop and the state at 0x35a. -/
+/-! `ssz_level_leaf` on a packed level: the copy loop and the state at 0x3ee. -/
 
 namespace Ssz.RISCV64.ssz_level_leaf
 

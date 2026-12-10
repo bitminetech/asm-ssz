@@ -85,7 +85,8 @@ theorem nodeWord_ag {i : Nat} (F : DFacts m₁ a i) {j k : Nat} (hj : j < (Ssz.C
 theorem pubAgreeN (ent : Ssz.Contract.ValueLevel.entry m₁ a)
     (agD : ∀ p, descriptorBytes m₁ a.desc p → m₁ p = m₂ p)
     (s0 : u64At m₁ a.slot = u64At m₂ a.slot) (s16 : u64At m₁ (a.slot + 16) = u64At m₂ (a.slot + 16))
-    (c0 : u64At m₁ a.ctx = u64At m₂ a.ctx) : pubOf m₁ a = pubOf m₂ a := by
+    (c0 : u64At m₁ a.ctx = u64At m₂ a.ctx) (c8 : u64At m₁ (a.ctx + 8) = u64At m₂ (a.ctx + 8)) :
+    pubOf m₁ a = pubOf m₂ a := by
   obtain ⟨i, F⟩ := dfacts ent
   have hn := node_eq F
   have nW : ∀ k, k ≤ 64 → k % 8 = 0 → u64At m₁ (a.node + k) = u64At m₂ (a.node + k) := fun k hk hk8 => by
@@ -99,13 +100,15 @@ theorem pubAgreeN (ent : Ssz.Contract.ValueLevel.entry m₁ a)
   have e5 : (pubOf m₁ a).chunks = (pubOf m₂ a).chunks := by unfold pubOf; exact nW 56 (by omega) rfl
   have e6 : (pubOf m₁ a).elem = (pubOf m₂ a).elem := by unfold pubOf; exact nW 16 (by omega) rfl
   have e7 : (pubOf m₁ a).nodes = (pubOf m₂ a).nodes := by unfold pubOf; exact c0
+  have e10 : (pubOf m₁ a).len = (pubOf m₂ a).len := by unfold pubOf; exact nW 8 (by omega) rfl
+  have e11 : (pubOf m₁ a).flds = (pubOf m₂ a).flds := by unfold pubOf; exact c8
   have hE : usesElem (pubOf m₁ a).form (pubOf m₁ a).kind (pubOf m₁ a).ssz →
       u64At m₁ (eAddr (pubOf m₁ a).nodes (pubOf m₁ a).elem + 24) = u64At m₂ (eAddr (pubOf m₁ a).nodes (pubOf m₁ a).elem + 24) ∧
       u64At m₁ (eAddr (pubOf m₁ a).nodes (pubOf m₁ a).elem) = u64At m₂ (eAddr (pubOf m₁ a).nodes (pubOf m₁ a).elem) := by
     intro hu
     have hk := elem_kind ent F hu
     have he := elem_lt F.all hn hk
-    obtain ⟨-, -, -, pe, -, -, pn⟩ := pub_node (m := m₁) (a := a)
+    obtain ⟨-, -, -, pe, -, -, pn, -, -⟩ := pub_node (m := m₁) (a := a)
     have hea : eAddr (pubOf m₁ a).nodes (pubOf m₁ a).elem =
         (Ssz.Contract.ValueLevel.D m₁ a).nodeAddr (nodeAt m₁ a.node).element := by
       rw [pn, pe, F.nodes]; unfold eAddr Descriptor.nodeAddr nodeStride; rfl
@@ -116,13 +119,13 @@ theorem pubAgreeN (ent : Ssz.Contract.ValueLevel.entry m₁ a)
     obtain ⟨s1, k1⟩ := pubOf_e m₁ a hu
     obtain ⟨s2, k2⟩ := pubOf_e m₂ a hu₂
     obtain ⟨h24, h0⟩ := hE hu
-    refine Ssz.RISCV64.ssz_value_level.Pub.ext' e1 e2 e3 e4 e5 e6 e7 ?_ ?_
+    refine Ssz.RISCV64.ssz_value_level.Pub.ext' e1 e2 e3 e4 e5 e6 e7 ?_ ?_ e10 e11
     · rw [s1, s2, ← e6, ← e7]; exact h24
     · rw [k1, k2, ← e6, ← e7]; exact h0
   · have hu₂ : ¬usesElem (pubOf m₂ a).form (pubOf m₂ a).kind (pubOf m₂ a).ssz := by rwa [← e2, ← e3, ← e4]
     obtain ⟨s1, k1⟩ := pubOf_e0 m₁ a hu
     obtain ⟨s2, k2⟩ := pubOf_e0 m₂ a hu₂
-    exact Ssz.RISCV64.ssz_value_level.Pub.ext' e1 e2 e3 e4 e5 e6 e7 (by rw [s1, s2]) (by rw [k1, k2])
+    exact Ssz.RISCV64.ssz_value_level.Pub.ext' e1 e2 e3 e4 e5 e6 e7 (by rw [s1, s2]) (by rw [k1, k2]) e10 e11
 
 end
 

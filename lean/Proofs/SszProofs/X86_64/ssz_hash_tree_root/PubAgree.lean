@@ -7,8 +7,8 @@ readable bytes, and the agreement of the two `ssz_value_level` call memories.
 
 - `rootAddr_same`, `big_same`, `topForm_same`: the root node address, the size check and the
   form are functions of the descriptor and the size word.
-- `callV_agree`: the two `ssz_value_level` call memories agree on the descriptor, the first
-  `Ctx` word and the slot words 0 and 16 (`ssz_value_level.sameRunD`). -/
+- `callV_agree`: the two `ssz_value_level` call memories agree on the descriptor, the first two
+  `Ctx` words and the slot words 0 and 16 (`ssz_value_level.sameRunD`). -/
 namespace Ssz.X86_64.ssz_hash_tree_root
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.HashTreeRoot Ssz.Contract.L2 MerkleRec Ssz.Reference
   Ssz.Proofs.Reference
@@ -64,6 +64,15 @@ theorem mcV_nodes (hb : Big m a) (w : Cpu) (c : AtV e m a w) :
     exact h.mcV_off w c p ns)
   exact cw.nodes
 
+/-- The `fields` word of the `Ctx` at the call. -/
+theorem mcV_fields (hb : Big m a) (w : Cpu) (c : AtV e m a w) :
+    (X86.step callV w).mem.readSize .q (nv (a.scratch + 104)) = nv (a.type + (descriptorAt m a.type).fieldsOffset) := by
+  obtain ⟨s256, sfit, s8⟩ := h.scr_big hb
+  have cw : CtxWords e m a (X86.step callV w).mem := c.ctx.transfer (by omega) (fun p cb => by
+    have ns : ¬stack e p := fun s' => h.writable_not_stack (h.ctx_writable hb p cb) s'
+    exact h.mcV_off w c p ns)
+  exact cw.fields
+
 /-- A slot word at the call. -/
 theorem mcV_slot (w : Cpu) (c : AtV e m a w) (k : Nat) (hk : k ≤ 16) :
     (X86.step callV w).mem.readSize .q (nv (slotN e + k)) = w.mem.readSize .q (nv (slotN e + k)) := by
@@ -83,7 +92,7 @@ end Setup
 theorem callV_agree {e₁ e₂ : Env} {m₁ m₂ : Bytes} (h₁ : Setup e₁ m₁ a) (h₂ : Setup e₂ m₂ a) (E : SameEnv e₁ e₂)
     (ag : ∀ p, readable m₁ a p → m₁ p = m₂ p) (hb₁ : Big m₁ a) (hb₂ : Big m₂ a)
     {w₁ w₂ : Cpu} (c₁ : AtV e₁ m₁ a w₁) (c₂ : AtV e₂ m₂ a w₂) :
-    (∀ p, (descriptorBytes (mcV w₁) a.type p ∨ Within (a.scratch + 96) 8 p) → mcV w₁ p = mcV w₂ p) ∧
+    (∀ p, (descriptorBytes (mcV w₁) a.type p ∨ Within (a.scratch + 96) 16 p) → mcV w₁ p = mcV w₂ p) ∧
     u64At (mcV w₁) (slotN e₁) = u64At (mcV w₂) (slotN e₁) ∧
     u64At (mcV w₁) (slotN e₁ + 16) = u64At (mcV w₂) (slotN e₁ + 16) := by
   obtain ⟨s256, sfit, s8⟩ := h₁.scr_big hb₁
@@ -101,16 +110,26 @@ theorem callV_agree {e₁ e₂ : Env} {m₁ m₂ : Bytes} (h₁ : Setup e₁ m�
   refine ⟨fun p hp => ?_, ?_, ?_⟩
   · rcases hp with hp | hp
     · rw [hdb] at hp; exact off p (Or.inl hp)
-    · have e1 := h₁.mcV_nodes hb₁ w₁ c₁
-      have e2 := h₂.mcV_nodes hb₂ w₂ c₂
-      rw [hD.nodesOffset] at e2
-      unfold Within at hp
-      have pe : p = nv (a.scratch + 96) + BitVec.ofNat 64 (p.toNat - (a.scratch + 96)) := by
-        rw [nv_add]; apply BitVec.eq_of_toNat_eq
-        simp only [BitVec.toNat_ofNat]; have := p.isLt
-        rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; omega
-      rw [pe]
-      exact read_of_load (by rw [e1, e2]) _ (by omega)
+    · unfold Within at hp
+      by_cases hlo : p.toNat < a.scratch + 104
+      · have e1 := h₁.mcV_nodes hb₁ w₁ c₁
+        have e2 := h₂.mcV_nodes hb₂ w₂ c₂
+        rw [hD.nodesOffset] at e2
+        have pe : p = nv (a.scratch + 96) + BitVec.ofNat 64 (p.toNat - (a.scratch + 96)) := by
+          rw [nv_add]; apply BitVec.eq_of_toNat_eq
+          simp only [BitVec.toNat_ofNat]; have := p.isLt
+          rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; omega
+        rw [pe]
+        exact read_of_load (by rw [e1, e2]) _ (by omega)
+      · have e1 := h₁.mcV_fields hb₁ w₁ c₁
+        have e2 := h₂.mcV_fields hb₂ w₂ c₂
+        rw [hD.fieldsOffset] at e2
+        have pe : p = nv (a.scratch + 104) + BitVec.ofNat 64 (p.toNat - (a.scratch + 104)) := by
+          rw [nv_add]; apply BitVec.eq_of_toNat_eq
+          simp only [BitVec.toNat_ofNat]; have := p.isLt
+          rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; omega
+        rw [pe]
+        exact read_of_load (by rw [e1, e2]) _ (by omega)
   · have q1 := h₁.u64_slot w₁ c₁ 0 (by decide) _ av (by rw [Nat.add_zero]; exact c₁.slot.p)
     have q2 := h₂.u64_slot w₂ c₂ 0 (by decide) _ av (by rw [Nat.add_zero]; exact c₂.slot.p)
     rw [Nat.add_zero] at q1 q2; rw [hn] at q2; rw [q1, q2]

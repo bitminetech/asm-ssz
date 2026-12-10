@@ -22,7 +22,7 @@ abbrev slotN (s : State) : Nat := (S0 s + 96#64).toNat
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
-theorem slotN_eq (A : Adm e m a) : slotN e.state = e.state.sp.toNat - 96 := by
+theorem slotN_eq (A : Adm e m a) : slotN e.state = e.state.sp.toNat - 112 := by
   have r := room A
   unfold slotN
   rw [BitVec.toNat_add, S0_toNat r.1]
@@ -31,10 +31,10 @@ theorem slotN_eq (A : Adm e m a) : slotN e.state = e.state.sp.toNat - 96 := by
 
 /-- A byte of `SetKeep` (with the zero table in the text) is not a stack byte. -/
 theorem setKeep_ns (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
-    {p : BitVec 64} (hp : SetKeep m a (e.base.toNat + 8400) p) : ¬stack e p := by
+    {p : BitVec 64} (hp : SetKeep m a (e.base.toNat + 9648) p) : ¬stack e p := by
   have hf := (scr_fit he).1
   have b := big_size he big
-  have tb : textBytes = 10480 := rfl
+  have tb : textBytes = 11728 := rfl
   rcases hp with hp | hp | hp | hp
   · exact notStack A (Or.inl hp)
   · apply notStack A (Or.inr (Or.inr ?_))
@@ -49,14 +49,14 @@ theorem setKeep_ns (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scr
 theorem setup_v (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
     {P : Nat} {t : State} (h : At30 e m a P t) :
     BuildProofCall.Setup m (fun p => (memV t.mem e.state).read8 p) a ∧
-      ctxZero (fun p => (memV t.mem e.state).read8 p) (BuildProofCall.ctxOf a) = e.base.toNat + 8400 := by
+      ctxZero (fun p => (memV t.mem e.state).read8 p) (BuildProofCall.ctxOf a) = e.base.toNat + 9648 := by
   obtain ⟨s1, z1⟩ := h.setup he A big
   have ag : AgreeOn (SetKeep m a (ctxZero (fun p => t.mem.read8 p) (BuildProofCall.ctxOf a)))
       (fun p => t.mem.read8 p) (fun p => (memV t.mem e.state).read8 p) := by
     intro p hp
     rw [z1] at hp
     have ns := setKeep_ns he A big hp
-    have out : ∀ c, 96 ≤ c → c + 8 ≤ 192 → ¬Within (S0 e.state + BitVec.ofNat 64 c) 8 p :=
+    have out : ∀ c, 96 ≤ c → c + 8 ≤ 208 → ¬Within (S0 e.state + BitVec.ofNat 64 c) 8 p :=
       fun c h1 h2 hw => ns (frame_within A h2 hw)
     show (memV t.mem e.state).read8 p = t.mem.read8 p
     unfold memV

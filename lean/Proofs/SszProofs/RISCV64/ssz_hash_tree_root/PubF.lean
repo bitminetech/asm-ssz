@@ -1,9 +1,6 @@
 import SszProofs.RISCV64.ssz_hash_tree_root.PubE
-import SszProofs.RISCV64.ssz_hash_tree_root.PubNJoint
-import SszProofs.RISCV64.ssz_level_leaf.PubD
-import SszProofs.RISCV64.ssz_subtree_root.PubLeafF
 
-/-! `ssz_hash_tree_root`: the two `ssz_level_root` call memories of two runs agree on `RdRn`
+/-! `ssz_hash_tree_root`: the two `ssz_level_root` call memories of two runs agree on `RdR`
 (`callR_pub`): the descriptor and the value bytes keep their entry values; the `Ctx` fields
 (bytes 0 to 47) hold the same words; the zero roots are the same image bytes; the `Level` holds
 the same reference `Level` (`topLevel_same`). -/
@@ -23,6 +20,62 @@ local notation "ofN" => BitVec.ofNat 64
 
 set_option maxRecDepth 100000
 set_option linter.constructorNameAsVariable false
+
+/-- Equal little-endian numbers: equal bytes. -/
+theorem readLE_bytes_eqH (M M' : Crypto.Baseline.Memory) : ∀ (w A : Nat), readLE M A w = readLE M' A w →
+    ∀ i < w, M (addr (A + i)) = M' (addr (A + i))
+  | 0, _, _, i, hi => absurd hi (Nat.not_lt_zero _)
+  | w + 1, A, h, i, hi => by
+    simp only [readLE] at h
+    have b1 : (byteAt M A).toNat < 256 := UInt8.toNat_lt _
+    have b2 : (byteAt M' A).toNat < 256 := UInt8.toNat_lt _
+    have hb : (byteAt M A).toNat = (byteAt M' A).toNat := by omega
+    have hr : readLE M (A + 1) w = readLE M' (A + 1) w := by omega
+    rcases i with _ | i
+    · have := UInt8.toNat_inj.mp hb
+      simp only [byteAt] at this
+      simpa using this
+    · have := readLE_bytes_eqH M M' w (A + 1) hr i (by omega)
+      rwa [show A + 1 + i = A + (i + 1) by omega] at this
+
+/-- Two memories that hold one `Level` at `A` have the same 80 bytes there. -/
+theorem holdsLevel_bytesH {M M' : Crypto.Baseline.Memory} {A : Nat} {l : Level} (h : HoldsLevel M A l)
+    (h' : HoldsLevel M' A l) : ∀ i < 80, M (addr (A + i)) = M' (addr (A + i)) := by
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
+  obtain ⟨k0, k1, k2, k3, k4, k5, k6, k7, k8, k9⟩ := h'
+  intro i hi
+  have g : ∀ d, u64At M (A + d) = u64At M' (A + d) → d ≤ i → i < d + 8 → M (addr (A + i)) = M' (addr (A + i)) :=
+    fun d hd h1 h2 => by
+      have := readLE_bytes_eqH M M' 8 (A + d) hd (i - d) (by omega)
+      rwa [show A + d + (i - d) = A + i by omega] at this
+  by_cases c0 : i < 8
+  · exact g 0 (by rw [Nat.add_zero]; exact h0.2.trans k0.2.symm) (by omega) (by omega)
+  by_cases c1 : i < 16
+  · exact g 8 (h1.2.trans k1.2.symm) (by omega) (by omega)
+  by_cases c2 : i < 24
+  · exact g 16 (h2.2.trans k2.2.symm) (by omega) (by omega)
+  by_cases c3 : i < 32
+  · exact g 24 (h3.2.trans k3.2.symm) (by omega) (by omega)
+  by_cases c4 : i < 40
+  · exact g 32 (h4.2.trans k4.2.symm) (by omega) (by omega)
+  by_cases c5 : i < 48
+  · exact g 40 (h5.2.trans k5.2.symm) (by omega) (by omega)
+  by_cases c6 : i < 56
+  · exact g 48 (h6.2.trans k6.2.symm) (by omega) (by omega)
+  by_cases c7 : i < 64
+  · exact g 56 (h7.2.trans k7.2.symm) (by omega) (by omega)
+  by_cases c8 : i < 72
+  · exact g 64 (h8.2.trans k8.2.symm) (by omega) (by omega)
+  · exact g 72 (h9.2.trans k9.2.symm) (by omega) (by omega)
+
+
+theorem byte_of_u64eqH {M M' : Bytes} {A : Nat} (h : u64At M A = u64At M' A) (i : Nat) (hi : i < 8) :
+    M (addr (A + i)) = M' (addr (A + i)) := by
+  have e1 := Ssz.Proofs.Reference.MerklePacked.readLE_byte M 8 A i hi
+  have e2 := Ssz.Proofs.Reference.MerklePacked.readLE_byte M' 8 A i hi
+  unfold u64At at h
+  rw [h, e2] at e1
+  exact BitVec.eq_of_toNat_eq e1.symm
 
 /-- Two memories that hold the zero table at `z` agree on its bytes. -/
 theorem zt_bytes_eq {m m' : Bytes} {z : Nat} (h : ZeroTable m z) (h' : ZeroTable m' z) {p : Address}
@@ -104,12 +157,12 @@ end
 section
 variable {b : Nat} {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args}
 
-/-- The two `ssz_level_root` call memories agree on `RdRn`. -/
+/-- The two `ssz_level_root` call memories agree on `RdR`. -/
 theorem callR_pub (ent₁ : entry m₁ a) (ent₂ : entry m₂ a) (adm₁ : Adm b e₁ m₁ a) (adm₂ : Adm b e₂ m₂ a)
     (hb : 128 ≤ b) (hbig : ¬scr m₁ a < nScr m₁ a) (hbase : e₁.base = e₂.base)
     (ag : ∀ p, readable m₁ a p → m₁ p = m₂ p) {s₁ out₁ s₂ out₂ : CPU}
     (h₁ : After1 b e₁ m₁ a s₁ out₁) (h₂ : After1 b e₂ m₂ a s₂ out₂) :
-    ∀ p, RdRn (mc2 m₁ a out₁) (lrArgs m₁ a) p → mc2 m₁ a out₁ p = mc2 m₂ a out₂ p := by
+    ∀ p, RdR (mc2 m₁ a out₁) (lrArgs m₁ a) p → mc2 m₁ a out₁ p = mc2 m₂ a out₂ p := by
   have hv := ent₁.1.1
   have hv₂ := ent₂.1.1
   have hD := descSame' hv ag
@@ -132,11 +185,11 @@ theorem callR_pub (ent₁ : entry m₁ a) (ent₂ : entry m₂ a) (adm₁ : Adm 
     rw [M₁.readable p hp, M₂.readable p ((readable_same ent₁ ag p).mpr hp)]
     exact ag p hp
   intro p hp
-  rcases hp with hd | hc | hz | hl | hs
+  rcases hp with (hd | hc | hz) | hl | hs
   · have hd' : descriptorBytes (mc2 m₁ a out₁) a.type p := hd
     rw [F₁.descBytes] at hd'
     exact off p (Or.inl hd')
-  · have hc' : Within (a.scratch + 96) 48 p := hc
+  · have hc' : Within (a.scratch + 96) 48 p := hc.1
     have hin : InScr a p := by unfold InScr Within at *; omega
     rw [M₁.scr p hin, M₂.scr p hin]
     have W : ∀ k, (k = 0 ∨ k = 8 ∨ k = 16 ∨ k = 24 ∨ k = 32 ∨ k = 40) →
@@ -159,7 +212,7 @@ theorem callR_pub (ent₁ : entry m₁ a) (ent₂ : entry m₂ a) (adm₁ : Adm 
       have := p.isLt
       rw [Nat.mod_eq_of_lt (by omega)]; omega
     rw [pe]
-    exact Ssz.RISCV64.MerkleRec.byte_of_u64eq (W _ hk) _ (by omega)
+    exact byte_of_u64eqH (W _ hk) _ (by omega)
   · have hz₁ : ctxZero (mc2 m₁ a out₁) (ctxOf a) = (zv e₁.base).toNat := by
       unfold ctxZero ctxOf scrCtx
       rw [show a.scratch + 96 + 40 = a.scratch + 136 by omega, word2 M₁ hF (by omega) (by omega)]
@@ -179,7 +232,7 @@ theorem callR_pub (ent₁ : entry m₁ a) (ent₂ : entry m₂ a) (adm₁ : Adm 
     have pe : p = addr (Ssz.Reference.scrLevelAt a.scratch + (p.toNat - Ssz.Reference.scrLevelAt a.scratch)) := by
       apply BitVec.eq_of_toNat_eq; simp only [addr]; rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by have := p.isLt; omega)]; omega
     rw [pe]
-    exact Ssz.RISCV64.ssz_level_leaf.holdsLevel_bytes L₁ L₂ _ (by omega)
+    exact holdsLevel_bytesH L₁ L₂ _ (by omega)
   · have e1 : (lrArgs m₁ a).slot = Ssz.Proofs.Reference.MerkleLinks.topSlot m₁ a.type a.value := rfl
     have e2 : (lrArgs m₁ a).node = (descriptorAt m₁ a.type).root := rfl
     have e3 : (lrArgs m₁ a).desc = a.type := rfl

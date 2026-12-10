@@ -5,7 +5,7 @@ Group (f), labels 47 and 49: the facts of the loops and the `NEXT_END` macro.
 
 - `LS e m a v stf s1 st w u`: the state of the span loop and the bodies loop (the walk after pass 1
   is `s1`, the cursor holds `st`; the word at `S0 + 176` is `w`); `LS.kp`, `LS.of_PS`, `off_in2`.
-- `NE N`: the words of `NEXT_END` at `N` (6260 in label 47, 6360 in label 49) and its branch targets.
+- `NE N`: the words of `NEXT_END` at `N` (7508 in label 47, 7608 in label 49) and its branch targets.
 - `ne_scan`: the loop over the fixed fields (`N + 8`).
 - `next_end`: `N` to `N + 56`: X9 = the next variable field's record (0 when none), X10 = where
   the body of the current variable field ends.
@@ -120,12 +120,12 @@ theorem NE.p {N : Nat} (ne : NE N) {k : Nat} (hk : k ≤ 56) (h4 : k % 4 = 0) : 
 
 end
 
-theorem ne6260 : NE 6260 :=
-  ⟨by decide, by decide, i6260, i6264, i6268, i6272, i6276, i6280, i6284, i6288, i6292, i6296, i6300, i6304, i6308,
-    i6312, by decide, by decide, by decide, by decide⟩
+theorem ne6260 : NE 7508 :=
+  ⟨by decide, by decide, i7508, i7512, i7516, i7520, i7524, i7528, i7532, i7536, i7540, i7544, i7548, i7552, i7556,
+    i7560, by decide, by decide, by decide, by decide⟩
 
-theorem ne6360 : NE 6360 :=
-  ⟨by decide, by decide, i6360, i6364, i6368, i6372, i6376, i6380, i6384, i6388, i6392, i6396, i6400, i6404, i6408,
-    i6412, by decide, by decide, by decide, by decide⟩
+theorem ne6360 : NE 7608 :=
+  ⟨by decide, by decide, i7608, i7612, i7616, i7620, i7624, i7628, i7632, i7636, i7640, i7644, i7648, i7652, i7656,
+    i7660, by decide, by decide, by decide, by decide⟩
 
 end Ssz.ARM64.ssz_decode_value

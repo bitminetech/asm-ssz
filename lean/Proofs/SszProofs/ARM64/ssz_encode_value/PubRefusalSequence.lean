@@ -64,10 +64,10 @@ theorem var_child_refusalW2 (P : EntryPair e₁ e₂ m₁ m₂ a) (ihp : IHP m�
   rw [slot] at sl₂
   rw [size, P.outE] at cu₂
   have eq := callee_two P ihp ctx₁ ctx₂ sl₁ sl₂ cu₁ cu₂ hc w₁ w₂ en₁ en₂ ad₁ ad₂ lt₁
-  have tg : u₂'.pc + bl904 = e₂.base + BitVec.ofNat 64 3632 := by rw [pc₂]; exact tgt_bl _ 4536 _ (by decide)
+  have tg : u₂'.pc + bl904 = e₂.base + BitVec.ofNat 64 4880 := by rw [pc₂]; exact tgt_bl _ 5784 _ (by decide)
   have ne : u₂'.pc + bl904 ≠ e₂.sha := by
     rw [tg]
-    exact MerkleRec.local_ne_sha (by have ts : textBytes = 10480 := rfl; omega) P.A₂.placed
+    exact MerkleRec.local_ne_sha (by have ts : textBytes = 11728 := rfl; omega) P.A₂.placed
   have mk : mkEvent e₂.sha (.bl bl904) u₂' = mkEvent e₂.sha (.bl bl904) u₁' :=
     MerkleRec.mkEvent_bl_congr (by rw [pc₂, pc₁, P.hb]) (by rw [sp₂, sp₁, P.hT]) ne
   unfold elementTestTrace at R₁ R₂

@@ -1,6 +1,6 @@
 import SszProofs.X86_64.ssz_level_root.Code
 
-/-! The instructions of `ssz_subtree_root` as decoded from the image (routine start `0x460`
+/-! The instructions of `ssz_subtree_root` as decoded from the image (routine start `0x540`
 in `.text`), by straight block, with the labels of the frontier loop:
 - 0x00 ENTER 0x48; 0x0e pre block (range copied to RSP, RSP + 8; `out` at RSP + 0x10), `jb` at 0x38;
 - 0x3a zero path (`lo ≥ count`: `out` := zero root of `depth`), `jmp` to label 90 at 0x6a;
@@ -80,12 +80,12 @@ theorem l_xor0 : listed st 0xc5 [xorD .rbp] = true := by decide +kernel
 theorem l_cmp20 : listed st 0xc7 [binM .cmp .rbp .rsp 0x18 5] = true := by decide +kernel
 theorem l_jae20 : listed st 0xcc [jcc .ae 0x8c 6] = true := by decide +kernel
 theorem l_leaf : listed st 0xd2 leafB = true := by decide +kernel
-theorem l_callL : listed st 0xf1 [call 0xfffffffffffffdba] = true := by decide +kernel
+theorem l_callL : listed st 0xf1 [call 0xfffffffffffffd5a] = true := by decide +kernel
 theorem l_j0 : listed st 0xf6 [stI .rsp 0x38 0 9] = true := by decide +kernel
 theorem l_m21 : listed st 0xff m21B = true := by decide +kernel
 theorem l_je21 : listed st 0x10c [jcc .e 0x1d 2] = true := by decide +kernel
 theorem l_merge : listed st 0x10e mergeB = true := by decide +kernel
-theorem l_callM : listed st 0x11f [call 0xfffffffffffffa7c] = true := by decide +kernel
+theorem l_callM : listed st 0x11f [call 0xfffffffffffff99c] = true := by decide +kernel
 theorem l_incJ : listed st 0x124 [incM .rsp 0x38 5] = true := by decide +kernel
 theorem l_jmp21 : listed st 0x129 [jmp 0xffffffffffffffd4 2] = true := by decide +kernel
 theorem l_store : listed st 0x12b storeB = true := by decide +kernel
@@ -101,12 +101,12 @@ theorem l_zj : listed st 0x190 zjB = true := by decide +kernel
 theorem l_jmpP : listed st 0x1a4 [jmp 3 2] = true := by decide +kernel
 theorem l_hP : listed st 0x1a6 [movR .rdx .r15] = true := by decide +kernel
 theorem l_argP : listed st 0x1a9 [movR .rdi .rbx, movR .rcx .r15] = true := by decide +kernel
-theorem l_callP : listed st 0x1af [call 0xfffffffffffff9ec] = true := by decide +kernel
+theorem l_callP : listed st 0x1af [call 0xfffffffffffff90c] = true := by decide +kernel
 theorem l_jmpP2 : listed st 0x1b4 [jmp 0x21 2] = true := by decide +kernel
 theorem l_cmpQ : listed st 0x1b6 [cmpMI .rsp 0x28 0 6] = true := by decide +kernel
 theorem l_jeQ : listed st 0x1bc [jcc .e 0x19 2] = true := by decide +kernel
 theorem l_c2 : listed st 0x1be c2B = true := by decide +kernel
-theorem l_callQ : listed st 0x1d2 [call 0xfffffffffffff9c9] = true := by decide +kernel
+theorem l_callQ : listed st 0x1d2 [call 0xfffffffffffff8e9] = true := by decide +kernel
 theorem l_inc41 : listed st 0x1d7 [incR .rbp] = true := by decide +kernel
 theorem l_jmp41 : listed st 0x1da [jmp 0xffffffffffffff8d 2] = true := by decide +kernel
 theorem l_fin : listed st 0x1dc [ld .rdx .rsp 0x10 5, cmpMI .rsp 0x28 0 6] = true := by decide +kernel

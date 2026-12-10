@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_decode_value.PathB7
 
 /-!
-Group (b), label 35 (a `BitList` part from the delimiter, 5860 to 6024): the value lemmas of the
+Group (b), label 35 (a `BitList` part from the delimiter, 7108 to 7272): the value lemmas of the
 byte operations (clz, sub, lslv, bic on 32 bit registers).
 -/
 

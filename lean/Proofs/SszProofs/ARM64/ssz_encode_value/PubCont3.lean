@@ -95,9 +95,9 @@ theorem p1_two_step (P : EntryPair e₁ e₂ m₁ m₂ a) (ihp : IHP m₁ a) {v 
       p1_fix_x P.he₂ P.A₂ (ihp.2 m₂ a) hb₂ i₂ hk₂ hfk₂ H₂ hv'
     rw [hsz, P.outE] at cu₂
     have ee : ev₁ = ev₂ := callee_two P ihp c₁ c₂ sl₁ sl₂ cu₁ cu₂ hc₁ w₁ w₂ en₁ en₂ ad₁ ad₂ lt₁
-    have tg : u3₂.pc + bl544 = e₂.base + BitVec.ofNat 64 3632 := by rw [pc₂]; exact tgt_bl _ 4176 _ (by decide)
+    have tg : u3₂.pc + bl544 = e₂.base + BitVec.ofNat 64 4880 := by rw [pc₂]; exact tgt_bl _ 5424 _ (by decide)
     have ne : u3₂.pc + bl544 ≠ e₂.sha := by
-      rw [tg]; exact MerkleRec.local_ne_sha (by have ts : textBytes = 10480 := rfl; omega) P.A₂.placed
+      rw [tg]; exact MerkleRec.local_ne_sha (by have ts : textBytes = 11728 := rfl; omega) P.A₂.placed
     have mk : mkEvent e₂.sha (.bl bl544) u3₂ = mkEvent e₂.sha (.bl bl544) u3₁ :=
       MerkleRec.mkEvent_bl_congr (by rw [pc₂, pc₁, P.hb]) (by rw [sp₂, sp₁, P.hT]) ne
     unfold fixTr at Q₂
@@ -154,9 +154,9 @@ theorem p2_two_step (P : EntryPair e₁ e₂ m₁ m₂ a) (ihp : IHP m₁ a) {v 
       (fun q hq => (P.ag q (Or.inr (Or.inr (Or.inr (hsub q hq))))).symm)
     rw [fr, hcb₁] at hcb₂
     have hcb : cb₂ = cb₁ := (Except.ok.inj hcb₂).symm
-    have tg : u4₂.pc + bl672 = e₂.base + BitVec.ofNat 64 3632 := by rw [pc₂]; exact tgt_bl _ 4304 _ (by decide)
+    have tg : u4₂.pc + bl672 = e₂.base + BitVec.ofNat 64 4880 := by rw [pc₂]; exact tgt_bl _ 5552 _ (by decide)
     have ne : u4₂.pc + bl672 ≠ e₂.sha := by
-      rw [tg]; exact MerkleRec.local_ne_sha (by have ts : textBytes = 10480 := rfl; omega) P.A₂.placed
+      rw [tg]; exact MerkleRec.local_ne_sha (by have ts : textBytes = 11728 := rfl; omega) P.A₂.placed
     have mk : mkEvent e₂.sha (.bl bl672) u4₂ = mkEvent e₂.sha (.bl bl672) u4₁ :=
       MerkleRec.mkEvent_bl_congr (by rw [pc₂, pc₁, P.hb]) (by rw [sp₂, sp₁, P.hT]) ne
     unfold fixTr at Q₂

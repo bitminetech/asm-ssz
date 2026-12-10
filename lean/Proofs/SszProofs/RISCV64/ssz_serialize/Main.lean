@@ -40,7 +40,7 @@ theorem need_eq {m : Bytes} {a : Args} (ent : entry m a) : scratchNeed m a.type 
 /-- The uniform data of the code before the first call. -/
 theorem okData (base : Addr) (a : Args) (P : Pub) (hp : P.nScr ≤ P.scr) :
     ∃ A1 n1, n1 ≤ 64 ∧ ∀ e m, Good base e m a P →
-      RQ base e m a 0x1080 [] (view0 a e.cpu) 0x1122 (WL base e a P) (viewJ a P) A1 n1 := by
+      RQ base e m a 0x1440 [] (view0 a e.cpu) 0x14e2 (WL base e a P) (viewJ a P) A1 n1 := by
   obtain ⟨A1, n1, hn, H⟩ := okRun base a P hp
   exact ⟨A1, n1, hn, fun e m g => H e m g⟩
 
@@ -48,14 +48,14 @@ theorem okData (base : Addr) (a : Args) (P : Pub) (hp : P.nScr ≤ P.scr) :
 theorem midOkData (base : Addr) (a : Args) (P : Pub) (len osz : Nat) (hl : len ≤ 2 ^ 56) (ho : osz < 2 ^ 64)
     (hs : len + 24 ≤ osz) :
     ∃ AM nM, nM ≤ 15 ∧ ∀ e m c0, Good base e m a P → P.nScr ≤ P.scr → MidPre e m a P len osz c0 →
-      RQ2 base e m a c0 0x1128 [] (viewM a P) 0x1154 (W2 a P len) (viewJ2 a P len) AM nM :=
+      RQ2 base e m a c0 0x14e8 [] (viewM a P) 0x1514 (W2 a P len) (viewJ2 a P len) AM nM :=
   (midHead base a P len osz hl).trans (midOk base a P len osz hl ho hs)
 
 /-- The uniform data of the block between the calls, `serialized` too small. -/
 theorem midSmallData (base : Addr) (a : Args) (P : Pub) (len osz : Nat) (hl : len ≤ 2 ^ 56) (ho : osz < 2 ^ 64)
     (hs : osz < len + 24) :
     ∃ AM nM, nM ≤ 4 ∧ ∀ e m c0, Good base e m a P → P.nScr ≤ P.scr → MidPre e m a P len osz c0 →
-      RQ2 base e m a c0 0x1128 [] (viewM a P) 0x115c [] (viewB a P len osz) AM nM :=
+      RQ2 base e m a c0 0x14e8 [] (viewM a P) 0x151c [] (viewB a P len osz) AM nM :=
   (midHead base a P len osz hl).trans (midSmall base a P len osz hl ho hs)
 
 

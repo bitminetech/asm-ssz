@@ -1,12 +1,12 @@
 import SszProofs.ARM64.ssz_decode_value.PathJ3
 
 /-!
-Group (b), label 35, the delimiter clear (5968 to 6000) and the hand over to `bits_fin`.
+Group (b), label 35, the delimiter clear (7216 to 7248) and the hand over to `bits_fin`.
 
 - `clr_tab`, `clr_eq`: the cleared byte as a bit vector.
 - `hold_clr`: the stores of a walk state after one more single byte store.
 - `good_bev1`, `vr_read`: one byte access of the value region.
-- `bits_mid`: from the state at 5968 (after `COPY_IN`), `Done`.
+- `bits_mid`: from the state at 7216 (after `COPY_IN`), `Done`.
 -/
 
 namespace Ssz.ARM64.ssz_decode_value

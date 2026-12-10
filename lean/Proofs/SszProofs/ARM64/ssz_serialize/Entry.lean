@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_serialize_size.Equal
 import SszReference.Contract.ssz_serialize
 
 /-!
-`ssz_serialize` on ARM64: its machine (the shared ARM64 machine at text offset 4880), and
+`ssz_serialize` on ARM64: its machine (the shared ARM64 machine at text offset 6128), and
 its contract entry as the shared facts `L2In` and `Adm` of `ssz_serialize_size/`.
 -/
 
@@ -18,11 +18,11 @@ set_option maxRecDepth 100000
 def argList (a : Args) : List Nat := [a.type, a.value, a.scratch, a.serialized]
 
 /-- The machine of `ssz_serialize`: the shared ARM64 machine at text offset 4880. -/
-def machine : Ssz.Contract.Machine Args := Ssz.ARM64.Contract.machine spec 4880 argList
+def machine : Ssz.Contract.Machine Args := Ssz.ARM64.Contract.machine spec 6128 argList
 
 /-- The shared admissible entry of `ssz_serialize`. -/
 abbrev SAdm (e : Env) (m : Bytes) (a : Args) : Prop :=
-  Adm 4880 a.type a.value a.scratch a.serialized (readable m a) (writable m a) e m
+  Adm 6128 a.type a.value a.scratch a.serialized (readable m a) (writable m a) e m
 
 section
 variable {e : Env} {m : Bytes} {a : Args}

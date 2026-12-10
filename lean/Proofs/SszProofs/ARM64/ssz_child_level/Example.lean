@@ -25,7 +25,7 @@ set_option maxRecDepth 100000
 set_option maxHeartbeats 8000000
 
 def base : BitVec 64 := 0x100000#64
-def shaAt : BitVec 64 := 0x102D90#64
+def shaAt : BitVec 64 := 0x102DD0#64
 
 def desc : Nat := 0x200000
 def ctx : Nat := 0x200200
@@ -34,7 +34,7 @@ def index : Nat := 0x200580
 def child : Nat := 0x200600
 def zero : Nat := 0x210000
 
-def inLib (p : BitVec 64) : Bool := decide ((p - base).toNat < 11664)
+def inLib (p : BitVec 64) : Bool := decide ((p - base).toNat < 11728)
 def inSha (p : BitVec 64) : Bool := decide ((p - shaAt).toNat < 896)
 def inData (p : BitVec 64) : Bool := decide ((0x200000 : Nat) ≤ p.toNat ∧ p.toNat < 0x210820)
 def inStack (p : BitVec 64) : Bool := decide ((0x2FFF80 : Nat) ≤ p.toNat ∧ p.toNat < 0x300000)
@@ -96,7 +96,7 @@ theorem rw_perm {p : BitVec 64} (h : perms p = some Perm.rw) :
   simp [Memory.canRead, Memory.canWrite, Memory.allPerm, Memory.allNoLazyFree, perm_mem, lazy_mem, h,
     Perm.rw, Perm.rwx]
 
-theorem lib_length : (program base shaAt).code.length = 11664 := by
+theorem lib_length : (program base shaAt).code.length = 11728 := by
   simp only [program, Program.ofWords, List.length_flatMap, Program.wordToBytesLE, List.length_cons,
     List.length_nil]
   have sum4 : ∀ l : List (BitVec 32), (l.map fun _ => 4).sum = 4 * l.length := by
@@ -109,12 +109,12 @@ theorem sha_length : (shaProgram shaAt).code.length = 896 := program_code_length
 
 theorem not_lib {p : BitVec 64} (h : (0x200000 : Nat) ≤ p.toNat) : inLib p = false := by
   apply decide_eq_false_iff_not.mpr
-  change ¬ (p - 0x100000#64).toNat < 10480
+  change ¬ (p - 0x100000#64).toNat < 11728
   bv_omega
 
 theorem not_sha {p : BitVec 64} (h : (0x200000 : Nat) ≤ p.toNat) : inSha p = false := by
   apply decide_eq_false_iff_not.mpr
-  change ¬ (p - 0x1028F0#64).toNat < 896
+  change ¬ (p - 0x102DD0#64).toNat < 896
   bv_omega
 
 /-- A data byte is mapped read-write. -/
@@ -170,7 +170,7 @@ theorem linked : Linked base shaAt mem := by
       rw [BitVec.add_comm, BitVec.add_sub_cancel, toNat_ofNat_lt (by omega)]
     have nl : inLib (shaAt + BitVec.ofNat 64 i) = false := by
       apply decide_eq_false_iff_not.mpr
-      change ¬ (0x1028F0#64 + BitVec.ofNat 64 i - 0x100000#64).toNat < 10480
+      change ¬ (0x102DD0#64 + BitVec.ofNat 64 i - 0x100000#64).toNat < 11728
       bv_omega
     have s : inSha (shaAt + BitVec.ofNat 64 i) = true := by
       simp only [inSha, off, decide_eq_true_eq]; exact hi
@@ -333,8 +333,8 @@ theorem data_range (p : Address) (hp : readable m args p ∨ writable m args p) 
 theorem image_range (p : Address) (h : image env p) : p.toNat < 0x200000 := by
   unfold image Ssz.Layout.Within at h
   have h1 : env.base.toNat = 0x100000 := rfl
-  have h2 : env.sha.toNat = 0x102D90 := rfl
-  have h3 : textBytes = 11664 := rfl
+  have h2 : env.sha.toNat = 0x102DD0 := rfl
+  have h3 : textBytes = 11728 := rfl
   omega
 
 theorem stack_range (p : Address) (h : stack env p) : 0x2FFF80 ≤ p.toNat ∧ p.toNat < 0x300000 := by

@@ -40,8 +40,8 @@ theorem nestedOf_size (part : Image) (count : Nat) : (nestedOf part count).size 
   unfold nestedOf
   dsimp only
   rw [place_size _ _ _ (by rw [u64Bytes_size, pad8_size, append_size, place_size _ _ _
-      (by rw [partRefBytes_size, zeros_size]; decide), zeros_size]; unfold roundUp8; omega),
-    pad8_size, append_size, place_size _ _ _ (by rw [partRefBytes_size, zeros_size]; decide), zeros_size]
+      (by rw [partRefBytes_size, zeros_size]), zeros_size]; unfold roundUp8; omega),
+    pad8_size, append_size, place_size _ _ _ (by rw [partRefBytes_size, zeros_size]), zeros_size]
   unfold roundUp8; omega
 
 theorem imgV_of_imgP (i : Nat) (n : TypeNode) (hn : D.node? i = some n) (hk : n.kind ≠ kindContainer)

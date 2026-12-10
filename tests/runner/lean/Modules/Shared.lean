@@ -167,6 +167,7 @@ import SszProofs.Reference.DecodeHelpers
 import SszProofs.Reference.DecodeList
 import SszProofs.Reference.DecodeMeasureWrap
 import SszProofs.Reference.DecodePadding
+import SszProofs.Reference.DecodeProgressive
 import SszProofs.Reference.DecodeRequests
 import SszProofs.Reference.DecodeRequests2
 import SszProofs.Reference.DecodeScope

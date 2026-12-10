@@ -51,7 +51,7 @@ theorem EncEq.at (h : EncEq) {m : Bytes} {a : Ssz.Contract.EncodeValue.Args}
 def lvTop (m : Bytes) (a : Args) : Nat :=
   Ssz.Proofs.Reference.CallSite.Measure.levelsOf (descriptorAt m a.type) (descriptorAt m a.type).root
 
-theorem callee_name (base : Addr) : Machine.calleeName base (base + ofN 0xc50) = "ssz_encode_value" :=
+theorem callee_name (base : Addr) : Machine.calleeName base (base + ofN 0x1010) = "ssz_encode_value" :=
   ssz_encode_value.callee_name base
 
 /-- Size bytes are apart from the frame slots. -/
@@ -126,12 +126,12 @@ theorem runOk (hEq : EncEq) {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : 
   obtain ⟨A1, n1, hn1, H1⟩ := okRun base a P hp
   obtain ⟨R1, Q1⟩ := H1 e m g
   obtain ⟨s, seg1, stJ⟩ := R1 placed e.cpu (st0 g)
-  have stJ' : St Tr base e.cpu 0x1052 (WL base e a P) (viewJ a P) s := stJ
+  have stJ' : St Tr base e.cpu 0x1412 (WL base e a P) (viewJ a P) s := stJ
   have listed : localAt (s.pc - base).toNat = some jalOp := stJ.listed (by decide) Listed.at_a2
   have perms : (jalOp.accesses s).all (Access.permitted e.cpu.mem) = true := by
     show [Access.fetch s.pc 4].all _ = true
     rw [stJ.pc]
-    simp [Ssz.RISCV64.Ops.fetch_ok placed (N := 0x1052) (w := 4) (by have := span_ge; omega) (by decide)]
+    simp [Ssz.RISCV64.Ops.fetch_ok placed (N := 0x1412) (w := 4) (by have := span_ge; omega) (by decide)]
   obtain ⟨lvE, lvL⟩ := lv_eq g W hp
   have eqC := hEq.at CF.entry
   obtain ⟨e', out, trace, he'c, he'b, adm', hrun, segC, G, opc, osp, osaved, -⟩ :=
@@ -148,7 +148,7 @@ theorem runOk (hEq : EncEq) {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : 
     intro j h0 hj
     exact (adm.stackPerm _ (stkN _ (by generalize P.sp = sp at *; bv_omega) (by generalize P.sp = sp at *; bv_omega))).1
   have spcE : s.reg 2 = spc P := stJ.known 2 _ rfl
-  have hpc : out.pc = base + ofN 0x1056 := by
+  have hpc : out.pc = base + ofN 0x1416 := by
     rw [opc, jal_reg, if_neg (by decide), if_pos rfl, stJ.pc, show (4#64 : Addr) = ofN 4 from rfl,
       Ssz.RISCV64.Ops.pc_add]
   have hsp2 : out.reg 2 = P.sp + -(ofN 144) := by rw [osp, jal_reg' s (by decide) (by decide), spcE]; rfl
@@ -278,7 +278,7 @@ theorem runOk (hEq : EncEq) {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : 
     rw [hcalls] at hc
     simp only [List.nil_append, List.append_nil, List.mem_cons] at hc
     rcases hc with hc | hc
-    · rw [hc, jal_pc, stJ.pc, show base + ofN 0x1052 + 0xfffffffffffffbfe = base + ofN 0xc50 by bv_omega]
+    · rw [hc, jal_pc, stJ.pc, show base + ofN 0x1412 + 0xfffffffffffffbfe = base + ofN 0x1010 by bv_omega]
       exact callee_name base
     · have := G.calls c (by show c ∈ Machine.calls e'.base trace; rw [he'b]; exact hc)
       simpa [Ssz.Contract.EncodeValue.spec] using this
@@ -321,12 +321,12 @@ theorem runRefuse (hEq : EncEq) {base : Addr} {e : Env} {m : Bytes} {a : Args} {
   obtain ⟨A1, n1, hn1, H1⟩ := okRun base a P hp
   obtain ⟨R1, Q1⟩ := H1 e m g
   obtain ⟨s, seg1, stJ⟩ := R1 placed e.cpu (st0 g)
-  have stJ' : St Tr base e.cpu 0x1052 (WL base e a P) (viewJ a P) s := stJ
+  have stJ' : St Tr base e.cpu 0x1412 (WL base e a P) (viewJ a P) s := stJ
   have listed : localAt (s.pc - base).toNat = some jalOp := stJ.listed (by decide) Listed.at_a2
   have perms : (jalOp.accesses s).all (Access.permitted e.cpu.mem) = true := by
     show [Access.fetch s.pc 4].all _ = true
     rw [stJ.pc]
-    simp [Ssz.RISCV64.Ops.fetch_ok placed (N := 0x1052) (w := 4) (by have := span_ge; omega) (by decide)]
+    simp [Ssz.RISCV64.Ops.fetch_ok placed (N := 0x1412) (w := 4) (by have := span_ge; omega) (by decide)]
   obtain ⟨lvE, lvL⟩ := lv_eq g W hp
   have eqC := hEq.at CF.entry
   obtain ⟨e', out, trace, he'c, he'b, adm', hrun, segC, G, opc, osp, osaved, -⟩ :=
@@ -343,7 +343,7 @@ theorem runRefuse (hEq : EncEq) {base : Addr} {e : Env} {m : Bytes} {a : Args} {
     intro j h0 hj
     exact (adm.stackPerm _ (stkN _ (by generalize P.sp = sp at *; bv_omega) (by generalize P.sp = sp at *; bv_omega))).1
   have spcE : s.reg 2 = spc P := stJ.known 2 _ rfl
-  have hpc : out.pc = base + ofN 0x1056 := by
+  have hpc : out.pc = base + ofN 0x1416 := by
     rw [opc, jal_reg, if_neg (by decide), if_pos rfl, stJ.pc, show (4#64 : Addr) = ofN 4 from rfl,
       Ssz.RISCV64.Ops.pc_add]
   have hsp2 : out.reg 2 = P.sp + -(ofN 144) := by rw [osp, jal_reg' s (by decide) (by decide), spcE]; rfl
@@ -449,7 +449,7 @@ theorem runRefuse (hEq : EncEq) {base : Addr} {e : Env} {m : Bytes} {a : Args} {
     rw [hcalls] at hc
     simp only [List.nil_append, List.append_nil, List.mem_cons] at hc
     rcases hc with hc | hc
-    · rw [hc, jal_pc, stJ.pc, show base + ofN 0x1052 + 0xfffffffffffffbfe = base + ofN 0xc50 by bv_omega]
+    · rw [hc, jal_pc, stJ.pc, show base + ofN 0x1412 + 0xfffffffffffffbfe = base + ofN 0x1010 by bv_omega]
       exact callee_name base
     · have := G.calls c (by show c ∈ Machine.calls e'.base trace; rw [he'b]; exact hc)
       simpa [Ssz.Contract.EncodeValue.spec] using this

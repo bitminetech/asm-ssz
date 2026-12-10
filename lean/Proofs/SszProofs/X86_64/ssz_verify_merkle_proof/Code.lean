@@ -3,7 +3,7 @@ import SszProofs.X86_64.Frame
 
 /-! The instructions of `ssz_verify_merkle_proof` as decoded from the image, cut
 into straight segments and the jumps between them. Offsets are from the routine
-start (`0xd00` in `.text`). -/
+start (`0x11b0` in `.text`). -/
 namespace Ssz.X86_64.ssz_verify_merkle_proof
 open X86 Ssz.X86_64
 

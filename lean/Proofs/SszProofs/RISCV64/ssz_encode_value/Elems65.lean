@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_encode_value.Ser
 
-/-! Label 65 of `ssz_encode_value` (offsets 0xeee to 0xf10): `count` entries of a fixed-size
+/-! Label 65 of `ssz_encode_value` (offsets 0x12ae to 0x12d0): `count` entries of a fixed-size
 composite type, each encoded in place by a recursive call. The loop state after `k`
 entries is the reference's `elemPre … k`. -/
 
@@ -45,7 +45,7 @@ theorem elemPre_succ (D : Descriptor) (child : EncChild) (e a k : Nat) (out : By
   unfold elemPre; rw [List.range_succ, List.foldl_append]; rfl
 
 /-- The `SER_CHILD` of label 65. -/
-theorem call65 : CallAt 0xef2 25 25 23 (ofN formPlace) 0xfffffffffffffd4e where
+theorem call65 : CallAt 0x12b2 25 25 23 (ofN formPlace) 0xfffffffffffffd4e where
   l0 := at_2a2
   l1 := at_2a4
   l2 := at_2a6
@@ -79,9 +79,9 @@ variable {C : Call} (IH : IHyp C) (hBl : frameBytes * levels C.m C.a ≤ C.B) (h
 include IH hBl hBb href hb hs hbk hc64
 
 theorem loop65 : ∀ d k, c - k = d → k ≤ c →
-    RunG C 0xeee (view65 C ((D C.m C.a).nodeAddr e0) c a (nodeRec (D C.m C.a) e0).memSize k)
+    RunG C 0x12ae (view65 C ((D C.m C.a).nodeAddr e0) c a (nodeRec (D C.m C.a) e0).memSize k)
       (fun e m' => Inv C e m' (elemPre (D C.m C.a) (encWalk (D C.m C.a) C.m (fuelC (D C.m C.a))) e0 a k .empty) H)
-      0xf80 (view65 C ((D C.m C.a).nodeAddr e0) c a (nodeRec (D C.m C.a) e0).memSize c)
+      0x1340 (view65 C ((D C.m C.a).nodeAddr e0) c a (nodeRec (D C.m C.a) e0).memSize c)
       (fun e m' => Inv C e m' (elemPre (D C.m C.a) (encWalk (D C.m C.a) C.m (fuelC (D C.m C.a))) e0 a c .empty) H)
       (steps65 C e0 a k c) := by
   have hel := elem_lt href hb
@@ -93,7 +93,7 @@ theorem loop65 : ∀ d k, c - k = d → k ≤ c →
     intro k hd hk
     have hk' : k = c := by omega
     rw [hk']
-    refine (G.brT at_29e (by omega) (by decide) (T := 0xf80) (vx := fun _ _ => ofN (c - c)) (vy := fun _ _ => 0)
+    refine (G.brT at_29e (by omega) (by decide) (T := 0x1340) (vx := fun _ _ => ofN (c - c)) (vy := fun _ _ => 0)
       (fun _ _ _ => rfl) (fun _ _ _ => rfl) (fun _ _ _ => by simp [Branch.taken]) (by decide)).le ?_
     unfold steps65; simp
   | succ d ih =>
@@ -119,7 +119,7 @@ theorem loop65 : ∀ d k, c - k = d → k ≤ c →
         (vx := fun _ _ => 0) (vy := fun _ _ => 0)
         (fun _ _ _ => by simp [okV, upd]) (fun _ _ _ => by rw [okV_of (by decide) (by decide)]; rfl)
         (fun _ _ _ => by simp [Branch.taken]))).trans
-      (G.ldp at_2b8 (by omega) (by decide) (by decide) (vb := ofN ((D C.m C.a).nodeAddr e0)) (N' := 0xf0c)
+      (G.ldp at_2b8 (by omega) (by decide) (by decide) (vb := ofN ((D C.m C.a).nodeAddr e0)) (N' := 0x12cc)
         (x := (D C.m C.a).nodeAddr e0 + 32) (fun _ _ _ => by rw [okV_of (by decide) (by decide)]; rfl) (by addrEq)
         (by omega) (by omega) (node_nc href hel (k := 32) (by omega)) (fun _ _ _ I => ⟨_, _, I⟩))
     have S2 := ((S1.trans (G.add at_2bc (by omega) (by decide) (by decide)
@@ -136,7 +136,7 @@ theorem loop65 : ∀ d k, c - k = d → k ≤ c →
         (val := fun _ _ => ofN (c - (k + 1)))
         (fun _ _ _ => by simp (config := {decide := true}) [upd, Function.update_apply, okV, keepV_of]; rfl)
         (fun _ _ _ => back' (k := 1) rfl (by omega)))).trans
-      (G.jump at_2c0 (by omega) (by decide) (T := 0xeee) (by decide))
+      (G.jump at_2c0 (by omega) (by decide) (T := 0x12ae) (by decide))
     refine ((RunG.mono S2 (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) ?_ ?_).trans
       (ih (k + 1) (by omega) (by omega))).le ?_
     · intro e m' _

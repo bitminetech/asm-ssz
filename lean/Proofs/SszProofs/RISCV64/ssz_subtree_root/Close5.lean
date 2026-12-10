@@ -31,7 +31,7 @@ theorem closeStep (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (
       exact ⟨v, true, A, n, cs, g, q, hn, hc, h'⟩
   | false =>
     rcases h2 with h2 | h2
-    · obtain ⟨v, A, g, q, h'⟩ := closeD ent adm (by omega) h hj h2
+    · obtain ⟨v, A, g, q, h', -⟩ := closeD ent adm (by omega) h hj h2
       exact ⟨v, false, A, 8, [], g, q, by omega, fun c hc => absurd hc List.not_mem_nil, h'⟩
     · obtain ⟨v, A, n, cs, g, q, hn, hc, h'⟩ := closeA ent adm hb hlt h hj h2
       exact ⟨v, true, A, n, cs, g, q, hn, hc, h'⟩

@@ -72,11 +72,12 @@ theorem fields_shape (hm : (L m a).mode = modeFields) :
       (L m a).count = (valueLevel (D m a) m a.node a.slot).count := by
     rcases hw with e1 | ⟨_, _, _, e1⟩ <;> rw [e1] <;> exact ⟨rfl, rfl, rfl⟩
   have hmW : (valueLevel (D m a) m a.node a.slot).mode ≠ modePacked := by rw [← same.1, hm]; decide
-  obtain ⟨n, hn, sh⟩ := ChildShape.level_shape (D m a) m h.allValid a.node a.slot hs hmW
+  have hmP : (valueLevel (D m a) m a.node a.slot).mode ≠ modePositions := by rw [← same.1, hm]; decide
+  obtain ⟨n, hn, sh⟩ := ChildShape.level_shape (D m a) m h.allValid a.node a.slot hs hmW hmP
   rcases sh with ⟨hk, _, ha, hc⟩ | ⟨_, hf, _⟩
   · obtain ⟨n', info, hn', _, _, _, _, _, _, _, _, hcont⟩ := h.allValid a.node hs.1
     rw [hn] at hn'; cases hn'
-    exact ⟨n, hn, hs.1, by rw [same.2.1, ha], by rw [same.2.2, hc], (hcont hk).1⟩
+    exact ⟨n, hn, hs.1, by rw [same.2.1, ha], by rw [same.2.2, hc], (hcont.1 hk).1⟩
   · rw [← same.1, hm] at hf; rcases hf with c | c <;> exact absurd c (by decide)
 
 end Setup

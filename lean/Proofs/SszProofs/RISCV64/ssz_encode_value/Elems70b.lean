@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_encode_value.Elems70
 
-/-! Label 70: the offset table's holes (0xf12 to 0xf22), the loop, and its exit to label 90. -/
+/-! Label 70: the offset table's holes (0x12d2 to 0x12e2), the loop, and its exit to label 90. -/
 
 namespace Ssz.RISCV64.ssz_encode_value
 
@@ -40,9 +40,9 @@ variable {C : Call} (IH : IHyp C) (hBl : frameBytes * levels C.m C.a ≤ C.B) (h
 include IH hBl hBb href hb hs hc64
 
 theorem loop70 : ∀ d k, c - k = d → k ≤ c →
-    RunO C (Acc70 C e0 c a k) 0xf22 (view70 C ((D C.m C.a).nodeAddr e0) c a k)
+    RunO C (Acc70 C e0 c a k) 0x12e2 (view70 C ((D C.m C.a).nodeAddr e0) c a k)
       (fun e m' => Inv C e m' (W70 C e0 c a k) (holes70 c k))
-      0xf80 (view70 C ((D C.m C.a).nodeAddr e0) c a c) (fun e m' => Inv C e m' (W70 C e0 c a c) (fun _ => False))
+      0x1340 (view70 C ((D C.m C.a).nodeAddr e0) c a c) (fun e m' => Inv C e m' (W70 C e0 c a c) (fun _ => False))
       (steps70 C e0 a k c (writes C.m C.a)) := by
   have sp := span_ge
   intro d
@@ -52,7 +52,7 @@ theorem loop70 : ∀ d k, c - k = d → k ≤ c →
     have hk' : k = c := by omega
     subst hk'
     refine ⟨fun _ => ?_, fun h => absurd (acc70_end C e0 k a) h⟩
-    refine (RunG.mono (G.brT at_2d2 (by omega) (by decide) (T := 0xf80) (vx := fun _ _ => ofN k)
+    refine (RunG.mono (G.brT at_2d2 (by omega) (by decide) (T := 0x1340) (vx := fun _ _ => ofN k)
       (vy := fun _ _ => ofN k) (fun _ _ _ => rfl) (fun _ _ _ => rfl) (fun _ _ _ => geu_true (le_refl _) (by omega))
       (by decide)) (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) (fun _ _ _ _ _ h => h)
       (fun e m' g mem I => I.holes fun i h => by unfold holes70 at h; omega)).le ?_
@@ -74,9 +74,9 @@ theorem loop70 : ∀ d k, c - k = d → k ≤ c →
 
 /-- The holes of the offset table, then the loop. -/
 theorem body70 :
-    RunO C (Acc70 C e0 c a 0) 0xf12 (view60 C ((D C.m C.a).nodeAddr e0) c a)
+    RunO C (Acc70 C e0 c a 0) 0x12d2 (view60 C ((D C.m C.a).nodeAddr e0) c a)
       (fun e m' => Inv C e m' .empty (fun _ => False))
-      0xf80 (view70 C ((D C.m C.a).nodeAddr e0) c a c) (fun e m' => Inv C e m' (W70 C e0 c a c) (fun _ => False))
+      0x1340 (view70 C ((D C.m C.a).nodeAddr e0) c a c) (fun e m' => Inv C e m' (W70 C e0 c a c) (fun _ => False))
       (5 + steps70 C e0 a 0 c (writes C.m C.a)) := by
   have sp := span_ge
   have hz := W70_zero C e0 c a
@@ -99,7 +99,7 @@ theorem body70 :
       (val := fun _ _ => ofN (out C.m C.a + (W70 C e0 c a 0).size)) (fun _ _ _ => by simp [upd])
       (fun _ _ _ => by simp (config := {decide := true}) [upd, Function.update_apply])
       (fun _ _ _ => by rw [hz, Nat.add_comm, BitVec.ofNat_add]))).trans
-    (G.sd at_2cc (by omega) (by decide) (vb := ofN C.a.cursor) (N' := 0xf20) (vr := fun _ _ => ofN (out C.m C.a + (W70 C e0 c a 0).size))
+    (G.sd at_2cc (by omega) (by decide) (vb := ofN C.a.cursor) (N' := 0x12e0) (vr := fun _ _ => ofN (out C.m C.a + (W70 C e0 c a 0).size))
       (M' := fun e m' => Inv C e m' (W70 C e0 c a 0) (holes70 c 0))
       (fun _ _ _ => by simp (config := {decide := true}) [upd, Function.update_apply]; rfl)
       (fun _ _ _ => by simp [upd]) (fun _ _ _ => cur_al href) (fun e m' g => by rw [add0]; exact g.canWCur)
@@ -107,7 +107,7 @@ theorem body70 :
         rw [add0]
         exact I.stCur g (by omega) fun i hi hh => absurd ⟨by omega, by omega⟩ hh)
       (fun e m' g => by rw [add0]; exact g.qCurW))
-  refine (RunO.cons (RunG.mono (S1.trans (G.li at_2d0 (by omega) (by decide) (by decide) (N' := 0xf22)))
+  refine (RunO.cons (RunG.mono (S1.trans (G.li at_2d0 (by omega) (by decide) (by decide) (N' := 0x12e2)))
     (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) (fun e m' _ => by unfold view70 coreL; wk) (fun _ _ _ _ h => h))
     (loop70 IH hBl hBb href hb hs hc64 c 0 (by omega) (by omega))).le (by omega)
 

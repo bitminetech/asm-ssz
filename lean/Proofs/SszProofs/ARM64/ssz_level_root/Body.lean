@@ -22,15 +22,10 @@ theorem levelAt_congr {m₁ m₂ : Bytes} {l : Nat} (h : SameBytes m₁ m₂ l 8
     u64_in h 40 (by omega), u64_in h 48 (by omega), u64_in h 56 (by omega), u64_in h 64 (by omega),
     u64_in h 72 (by omega)]
 
-theorem within112 {S p : BitVec 64} (h : Within (S + 112#64) 32 p) : Within (S + 96#64) 48 p := by
-  unfold Within at *
-  have e : p - (S + 96#64) = (p - (S + 112#64)) + 16#64 := by bv_omega
-  rw [e, BitVec.toNat_add]; simp only [BitVec.toNat_ofNat]; omega
-
 /-- The own events after the subtree call, towards the guarantees. -/
 def FinOut (e : Env) (m : Bytes) (a : LevelRoot.Args) (f fin : State) (evs : List Event) : Prop :=
   Walk e.base e.sha (e.state.readReg64 (x 30)) f fin evs ∧ Returned e fin ∧ fin.readReg64 (x 0) = 0#64 ∧
-    Good e (LevelRoot.readable m a) (LevelRoot.writable m a) names (Bnd m a) evs ∧ evs.length ≤ 6312 ∧
+    Good e (LevelRoot.readable m a) (LevelRoot.writable m a) names (Bnd m a) evs ∧ evs.length ≤ 22 + cst.hp + cst.af ∧
     LevelRoot.result m a Status.OK (fun p => fin.mem.read8 p) ∧
     ∀ p, ¬LevelRoot.writable m a p → ¬stack e p → fin.mem.read8 p = m p
 
@@ -41,7 +36,7 @@ theorem S0_dist (he : LevelRoot.entry m a) (A : Adm e m a) : (e.state.sp - S0 e.
   rw [S0_eq]
   have h : (e.state.sp - (e.state.sp - BitVec.ofNat 64 144)).toNat = 144 := by
     have := (room he A).1; bv_omega
-  rw [h]; have := (bound he).2; omega
+  rw [h]; have := (bound he).2.1; omega
 
 /-- A load of `Level` doubleword `k`, as an own event. -/
 theorem ownOk_level (he : LevelRoot.entry m a) (A : Adm e m a) {k o : Nat} (hk : k + 8 ≤ 64) :
@@ -79,7 +74,7 @@ theorem ownOk_pev' (he : LevelRoot.entry m a) (A : Adm e m a) {o : Nat} :
 /-- The LEAVE events. -/
 theorem good_leave (he : LevelRoot.entry m a) (A : Adm e m a) :
     Good e (LevelRoot.readable m a) (LevelRoot.writable m a) names (Bnd m a)
-      (leaveTrace e.base 1184 (S0 e.state) 144) := by
+      (leaveTrace e.base 1392 (S0 e.state) 144) := by
   apply good_of_own
   have d := S0_dist he A
   have pr : ∀ c, c + 16 ≤ 96 → ∀ p, Within (S0 e.state + BitVec.ofNat 64 c) 8 p ∨

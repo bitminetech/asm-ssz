@@ -1,7 +1,8 @@
+import SszProofs.ARM64.ssz_level_leaf.Measure
 import SszProofs.ARM64.ssz_subtree_root.HashCall
 
 /-!
-The BL to `ssz_level_leaf` (1420) of the leaf loop of `ssz_subtree_root` and the whole
+The BL to `ssz_level_leaf` (1628) of the leaf loop of `ssz_subtree_root` and the whole
 callee, from the induction hypothesis (`IHLeaf`), under `SubtreeCall.levelLeaf_call`:
 `h` := leaf `lo + k`, `Inv` kept.
 -/
@@ -20,7 +21,7 @@ set_option maxHeartbeats 2000000
 /-- The induction hypothesis for `ssz_level_leaf` below a `ssz_subtree_root` call. -/
 def IHLeaf (m : Bytes) (a : SubtreeRoot.Args) : Prop :=
   ∀ e' m' a', LevelLeaf.entry m' a' →
-    measure (LevelLeaf.D m' a') a'.node .leaf < measure (SubtreeRoot.D m a) a.node .subtree →
+    Ssz.Proofs.Reference.CallSite.MeasureP.measure4 (LevelLeaf.D m' a') a'.node .leaf < Ssz.Proofs.Reference.CallSite.MeasureP.measure4 (SubtreeRoot.D m a) a.node .subtree →
     leafM.admissible e' m' a' → EqualAt leafSpec stLeaf leafM e' m' a'
 
 theorem ll_args {t : State} {a' : LevelLeaf.Args} (h0 : t.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a'.ctx)
@@ -57,11 +58,11 @@ abbrev xI (s : State) : Nat := (S0 s + 96#64).toNat
 structure LeafOut (e : Env) (m : Bytes) (a : SubtreeRoot.Args) (s1 t g : State) (k : Nat) (Fr : Frontier)
     (evs : List Event) : Prop where
   ctx : Ctx e.base e.sha s1 FL (Wall e m a) g
-  pc : g.pc = e.base + BitVec.ofNat 64 1424
+  pc : g.pc = e.base + BitVec.ofNat 64 1632
   regs : ∀ j : BitVec 5, Kept j → g.readReg64 (.gpr j) = t.readReg64 (.gpr j)
   good : Good e (SubtreeRoot.readable m a) (SubtreeRoot.writable m a) names (Bnd m a)
-    (mkEvent e.sha (.bl 0xfffffffffffffdb4#64) t :: evs)
-  steps : evs.length ≤ leafSteps cst K (subLv m a)
+    (mkEvent e.sha (.bl 0xfffffffffffffd74#64) t :: evs)
+  steps : evs.length ≤ Ssz.Proofs.Reference.CallSite.ProgressiveBounds.leafStepsP cst K (subLv m a)
   res : rootAt (fun p => g.mem.read8 p) (hN m a) =
     leafRoot (SubtreeRoot.D m a) m (valueFuel (SubtreeRoot.D m a)) (SubtreeRoot.L m a) (lo m a + k)
   inv : Inv e m a g Fr
@@ -108,13 +109,13 @@ theorem notLeafW (he : SubtreeRoot.entry m a) {M : Bytes} (hag : L0Agree m M a.c
 
 theorem leaf_call (he : SubtreeRoot.entry m a) (A : Adm e m a) (ih : IHLeaf m a) {s1 t : State} {ret : BitVec 64}
     (c1 : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) s1) (c : Ctx e.base e.sha s1 FL (Wall e m a) t)
-    (pc : t.pc = e.base + BitVec.ofNat 64 1420) {k : Nat} (hk : k < mm m a)
+    (pc : t.pc = e.base + BitVec.ofNat 64 1628) {k : Nat} (hk : k < mm m a)
     (h0 : t.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx) (h1 : t.readReg64 (.gpr 1#5) = BitVec.ofNat 64 a.level)
     (h2 : t.readReg64 (.gpr 2#5) = S0 e.state + 96#64) (h3 : t.readReg64 (.gpr 3#5) = BitVec.ofNat 64 (lw m a))
     (h4 : t.readReg64 (.gpr 4#5) = BitVec.ofNat 64 (hN m a))
     (hx : t.mem.read64 (S0 e.state + 96#64) = BitVec.ofNat 64 (lo m a + k))
     {Fr : Frontier} (I : Inv e m a t Fr) :
-    ∃ g evs, Seg e.base e.sha ret t g (mkEvent e.sha (.bl 0xfffffffffffffdb4#64) t :: evs) ∧
+    ∃ g evs, Seg e.base e.sha ret t g (mkEvent e.sha (.bl 0xfffffffffffffd74#64) t :: evs) ∧
       LeafOut e m a s1 t g k Fr evs := by
   have r := room he A
   have hb := bound he
@@ -149,21 +150,21 @@ theorem leaf_call (he : SubtreeRoot.entry m a) (A : Adm e m a) (ih : IHLeaf m a)
   generalize hmt : (fun p => t.mem.read8 p) = mt at hs entL resL rdL wrL hag hdesc shaE
   have hv := he.1.1
   have hlv : leafLv mt (SubtreeCall.leafArgs m a (xI e.state)) = subLv m a := levelsOf_agree hv hdesc a.node
-  have hmeas : measure (LevelLeaf.D mt (SubtreeCall.leafArgs m a (xI e.state)))
-      (SubtreeCall.leafArgs m a (xI e.state)).node .leaf < measure (SubtreeRoot.D m a) a.node .subtree := by
-    show measure (descriptorAt mt a.desc) a.node .leaf < measure (descriptorAt m a.desc) a.node .subtree
-    rw [measure_agree hv hdesc]
-    exact measure_sub_leaf _ _
-  have hBc : 128 + leafStack .arm64 (leafLv mt (SubtreeCall.leafArgs m a (xI e.state))) ≤ Bnd m a := by
+  have hmeas : Ssz.Proofs.Reference.CallSite.MeasureP.measure4 (LevelLeaf.D mt (SubtreeCall.leafArgs m a (xI e.state)))
+      (SubtreeCall.leafArgs m a (xI e.state)).node .leaf < Ssz.Proofs.Reference.CallSite.MeasureP.measure4 (SubtreeRoot.D m a) a.node .subtree := by
+    show Ssz.Proofs.Reference.CallSite.MeasureP.measure4 (descriptorAt mt a.desc) a.node .leaf < Ssz.Proofs.Reference.CallSite.MeasureP.measure4 (descriptorAt m a.desc) a.node .subtree
+    rw [Ssz.ARM64.ssz_level_leaf.measure4_agree hv hdesc]
+    exact Ssz.Proofs.Reference.CallSite.MeasureP.measure4_sub_leaf _ _
+  have hBc : 128 + tL (leafLv mt (SubtreeCall.leafArgs m a (xI e.state))) ≤ Bnd m a := by
     rw [hlv]; exact hb.1
   have tsp : t.sp = S0 e.state := c0.sp
   have spu : t.sp = e.state.sp - BitVec.ofNat 64 128 := by rw [tsp, S0_eq]
-  have pcT : t.pc + 0xfffffffffffffdb4#64 = e.base + BitVec.ofNat 64 832 := by rw [pc]; bv_omega
+  have pcT : t.pc + 0xfffffffffffffd74#64 = e.base + BitVec.ofNat 64 976 := by rw [pc]; bv_omega
   have keepT : Keep e.state.mem t.mem := (enter_keep _).trans c0.keep
   have x2 : t.readReg64 (.gpr 2#5) = BitVec.ofNat 64 (SubtreeCall.leafArgs m a (xI e.state)).index := by
     rw [h2]; show _ = BitVec.ofNat 64 (S0 e.state + 96#64).toNat; rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
-  have admL : leafM.admissible (calleeEnv e.base e.sha (.bl 0xfffffffffffffdb4#64) t
-      (leafStack .arm64 (leafLv mt (SubtreeCall.leafArgs m a (xI e.state))))) mt (SubtreeCall.leafArgs m a (xI e.state)) := by
+  have admL : leafM.admissible (calleeEnv e.base e.sha (.bl 0xfffffffffffffd74#64) t
+      (tL (leafLv mt (SubtreeCall.leafArgs m a (xI e.state))))) mt (SubtreeCall.leafArgs m a (xI e.state)) := by
     rw [← hmt]
     refine callee_adm (k := 128) (L := fun p => Ssz.Layout.Within (xI e.state) 8 p) A keepT c.linked c.running
       (by omega) spu (leafSpec_stack _ _ _) (by rw [hmt]; exact hBc)
@@ -180,52 +181,52 @@ theorem leaf_call (he : SubtreeRoot.entry m a) (A : Adm e m a) (ih : IHLeaf m a)
       · exact Or.inr (Or.inr h)
     · intro p hp; rw [hmt] at hp; exact wrL p hp
   have callee := ih _ _ _ entL hmeas admL
-  generalize hBc' : leafStack .arm64 (leafLv mt (SubtreeCall.leafArgs m a (xI e.state))) = Bc at admL callee hBc
-  have AL : Admissible 832 (MerkleRec.leafArgs (SubtreeCall.leafArgs m a (xI e.state))) Bc
+  generalize hBc' : tL (leafLv mt (SubtreeCall.leafArgs m a (xI e.state))) = Bc at admL callee hBc
+  have AL : Admissible 976 (MerkleRec.leafArgs (SubtreeCall.leafArgs m a (xI e.state))) Bc
       (LevelLeaf.readable mt (SubtreeCall.leafArgs m a (xI e.state)))
       (LevelLeaf.writable mt (SubtreeCall.leafArgs m a (xI e.state)))
-      (calleeEnv e.base e.sha (.bl 0xfffffffffffffdb4#64) t Bc) mt := by
-    have h : Admissible 832 (MerkleRec.leafArgs (SubtreeCall.leafArgs m a (xI e.state)))
+      (calleeEnv e.base e.sha (.bl 0xfffffffffffffd74#64) t Bc) mt := by
+    have h : Admissible 976 (MerkleRec.leafArgs (SubtreeCall.leafArgs m a (xI e.state)))
         (leafSpec.stackBound .arm64 mt (SubtreeCall.leafArgs m a (xI e.state)))
         (leafSpec.readable mt (SubtreeCall.leafArgs m a (xI e.state)))
         (leafSpec.writable mt (SubtreeCall.leafArgs m a (xI e.state)))
-        (calleeEnv e.base e.sha (.bl 0xfffffffffffffdb4#64) t Bc) mt := admL
+        (calleeEnv e.base e.sha (.bl 0xfffffffffffffd74#64) t Bc) mt := admL
     rw [leafSpec_stack, leafSpec_readable, leafSpec_writable, hBc'] at h
     exact h
   have S0N := S0_toNat r.1
-  have cstack : ∀ p, stack (calleeEnv e.base e.sha (.bl 0xfffffffffffffdb4#64) t Bc) p →
+  have cstack : ∀ p, stack (calleeEnv e.base e.sha (.bl 0xfffffffffffffd74#64) t Bc) p →
       e.state.sp.toNat - Bnd m a ≤ p.toNat ∧ p.toNat < (S0 e.state).toNat := by
     intro p hp
     unfold stack at hp
     rw [callee_sp, tsp] at hp
     simp only [calleeEnv] at hp
     omega
-  have inner : Inner (calleeEnv e.base e.sha (.bl 0xfffffffffffffdb4#64) t Bc) e :=
+  have inner : Inner (calleeEnv e.base e.sha (.bl 0xfffffffffffffd74#64) t Bc) e :=
     ⟨rfl, rfl, fun p hp => by have := cstack p hp; rw [stack_iff A]; omega⟩
-  obtain ⟨g, evs, sg, cg, gpc, gsp, gregs, G, unch⟩ := step_lcall (ret := ret) c pc (by decide) i1420 fl_kept admL
+  obtain ⟨g, evs, sg, cg, gpc, gsp, gregs, G, unch⟩ := step_lcall (ret := ret) c pc (by decide) i1628 fl_kept admL
     callee (fun p hp => by
       rcases hp with h | h
       · exact Or.inl (wrL p h)
       · exact Or.inr (Or.inl (cstack p h)))
   have hroom := AL.stackRoom
   rw [callee_sp] at hroom
-  have gR : ∀ p ∈ dataBytes (calleeEnv e.base e.sha (.bl 0xfffffffffffffdb4#64) t Bc) false evs,
+  have gR : ∀ p ∈ dataBytes (calleeEnv e.base e.sha (.bl 0xfffffffffffffd74#64) t Bc) false evs,
       LevelLeaf.readable mt (SubtreeCall.leafArgs m a (xI e.state)) p ∨
         LevelLeaf.writable mt (SubtreeCall.leafArgs m a (xI e.state)) p := by
     have h := G.reads; rw [leafSpec_readable, leafSpec_writable] at h; exact h
-  have gW : ∀ p ∈ dataBytes (calleeEnv e.base e.sha (.bl 0xfffffffffffffdb4#64) t Bc) true evs,
+  have gW : ∀ p ∈ dataBytes (calleeEnv e.base e.sha (.bl 0xfffffffffffffd74#64) t Bc) true evs,
       LevelLeaf.writable mt (SubtreeCall.leafArgs m a (xI e.state)) p := by
     have h := G.writes; rw [leafSpec_writable] at h; exact h
-  have gC : ∀ c ∈ calls (calleeEnv e.base e.sha (.bl 0xfffffffffffffdb4#64) t Bc) evs, c ∈ names := by
+  have gC : ∀ c ∈ calls (calleeEnv e.base e.sha (.bl 0xfffffffffffffd74#64) t Bc) evs, c ∈ names := by
     have h := G.calls; rw [leafSpec_callees] at h; exact h
-  have gS : stackUse (calleeEnv e.base e.sha (.bl 0xfffffffffffffdb4#64) t Bc) evs ≤ Bc := by
+  have gS : stackUse (calleeEnv e.base e.sha (.bl 0xfffffffffffffd74#64) t Bc) evs ≤ Bc := by
     have h := G.stack; rw [leafSpec_stack, hBc'] at h; exact h
   have gT : evs.length ≤ stLeaf mt (SubtreeCall.leafArgs m a (xI e.state)) := G.steps
   have gRes : LevelLeaf.result mt (SubtreeCall.leafArgs m a (xI e.state)) (project
-      (calleeEnv e.base e.sha (.bl 0xfffffffffffffdb4#64) t Bc) g evs).status (fun p => g.mem.read8 p) := by
+      (calleeEnv e.base e.sha (.bl 0xfffffffffffffd74#64) t Bc) g evs).status (fun p => g.mem.read8 p) := by
     have h := G.result; rw [leafSpec_result] at h; exact h
   have gU : ∀ p, ¬LevelLeaf.writable mt (SubtreeCall.leafArgs m a (xI e.state)) p →
-      ¬stack (calleeEnv e.base e.sha (.bl 0xfffffffffffffdb4#64) t Bc) p → g.mem.read8 p = t.mem.read8 p := by
+      ¬stack (calleeEnv e.base e.sha (.bl 0xfffffffffffffd74#64) t Bc) p → g.mem.read8 p = t.mem.read8 p := by
     have h := unch; rw [leafSpec_writable] at h; exact h
   clear G unch
   have resG := resL _ _ gRes
@@ -241,10 +242,10 @@ theorem leaf_call (he : SubtreeRoot.entry m a) (A : Adm e m a) (ih : IHLeaf m a)
     rw [hmt] at h'; exact h'
   have hF := level_fit he
   have nsW : ∀ p, SubtreeRoot.readable m a p ∨ SubtreeRoot.writable m a p →
-      ¬stack (calleeEnv e.base e.sha (.bl 0xfffffffffffffdb4#64) t Bc) p :=
+      ¬stack (calleeEnv e.base e.sha (.bl 0xfffffffffffffd74#64) t Bc) p :=
     fun p hp hs' => notStack A hp (inner.sub p hs')
   have nsL : ∀ p, Within (S0 e.state + 96#64) 32 p →
-      ¬stack (calleeEnv e.base e.sha (.bl 0xfffffffffffffdb4#64) t Bc) p := by
+      ¬stack (calleeEnv e.base e.sha (.bl 0xfffffffffffffd74#64) t Bc) p := by
     intro p hp hs'
     have h1 := (cstack p hs').2
     have := frame_toNat r.1 (c := 96) (by omega)
@@ -258,12 +259,12 @@ theorem leaf_call (he : SubtreeRoot.entry m a) (A : Adm e m a) (ih : IHLeaf m a)
   refine ⟨g, evs, sg, ⟨cg, by rw [gpc], fun j hj => gregs j hj, ?_, ?_, resG.2.1, ?_, ?_⟩⟩
   · have d := S0_dist he A
     have gb : Good e (SubtreeRoot.readable m a) (SubtreeRoot.writable m a) names (Bnd m a)
-        [mkEvent e.sha (.bl 0xfffffffffffffdb4#64) t] := by
+        [mkEvent e.sha (.bl 0xfffffffffffffd74#64) t] := by
       apply good_bl (by rw [pcT]; exact local_ne_sha (by decide) A.placed) rfl
       · rw [spu]
         have h128 : (e.state.sp - (e.state.sp - BitVec.ofNat 64 128)).toNat = 128 := by bv_omega
         rw [h128]; omega
-      · rw [pcT, name_at 832 _ name832 (local_ne_sha (by decide) A.placed)]; simp [names]
+      · rw [pcT, name_at 976 _ name976 (local_ne_sha (by decide) A.placed)]; simp [names]
     have gc : Good e (SubtreeRoot.readable m a) (SubtreeRoot.writable m a) names (Bnd m a) evs := by
       refine Good.of_callee (k := 128) (Bc := Bc) inner gR gW gC gS ?_ ?_
         (fun c hc => hc) r.1 (by rw [callee_sp, spu]) hroom hBc
@@ -276,7 +277,7 @@ theorem leaf_call (he : SubtreeRoot.entry m a) (A : Adm e m a) (ih : IHLeaf m a)
       · intro p hp _; exact wrL p hp
     have := gb.append gc
     simpa only [List.singleton_append] using this
-  · have h : evs.length ≤ leafSteps cst K (leafLv mt (SubtreeCall.leafArgs m a (xI e.state))) := gT
+  · have h : evs.length ≤ Ssz.Proofs.Reference.CallSite.ProgressiveBounds.leafStepsP cst K (leafLv mt (SubtreeCall.leafArgs m a (xI e.state))) := gT
     rw [hlv] at h; exact h
   · refine inv_of_same he I (fun p hp => ?_) ?_ ?_
     · rcases hp with hp | hp

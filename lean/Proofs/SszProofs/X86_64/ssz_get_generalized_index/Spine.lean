@@ -1,4 +1,5 @@
 import SszProofs.X86_64.ssz_get_generalized_index.List
+import SszProofs.X86_64.ssz_hash_pair.Post
 
 /-! The placement of a chunk of a progressive node on its spine (label 65, offsets 499 to 620):
 the over flag test, the walk down the spine (`spineWalk`), the bit count, and the splice of the
@@ -22,13 +23,15 @@ theorem loopLen_stop (rem d : Nat) (h : ¬ (d < 64 ∧ 2 ^ d ≤ rem)) : loopLen
   rw [loopLen, if_neg h]
 
 theorem loopLen_step (rem d : Nat) (h : d < 64 ∧ 2 ^ d ≤ rem) : loopLen rem d = 9 + loopLen (rem - 2 ^ d) (d + 2) := by
-  rw [loopLen, if_pos h]
+  conv_lhs => rw [loopLen]
+  rw [if_pos h]
 
 theorem spineWalk_stop (rem d : Nat) (h : ¬ (d < 64 ∧ 2 ^ d ≤ rem)) : spineWalk rem d = (rem, d) := by
   rw [spineWalk, if_neg h]
 
 theorem spineWalk_step (rem d : Nat) (h : d < 64 ∧ 2 ^ d ≤ rem) : spineWalk rem d = spineWalk (rem - 2 ^ d) (d + 2) := by
-  rw [spineWalk, if_pos h]
+  conv_lhs => rw [spineWalk]
+  rw [if_pos h]
 
 theorem loopLen_le (rem : Nat) : ∀ d, d ≤ 64 → d % 2 = 0 → loopLen rem d ≤ 9 * ((64 - d) / 2) + 6 := by
   induction rem using Nat.strong_induction_on with
@@ -52,6 +55,31 @@ theorem spineTurn_eq (st : GState) (leaf next : Nat) (pk : Bool) :
   by_cases ho : st.over = true
   · simp [ho]
   · by_cases hb : Nat.log2 st.index + 1 + spineAdded leaf ≤ 64 <;> simp [ho, hb]
+
+theorem spineRes_lt (idx : Nat) (o : Bool) (leaf : Nat) (hi : idx < 2 ^ 64) (hl : leaf < 2 ^ 64)
+    (hpos : o = false → 1 ≤ idx) : (spineRes idx o leaf).1 < 2 ^ 64 := by
+  unfold spineRes
+  split_ifs with h1 h2
+  · exact hi
+  · exact (spineIndex_lt_iff (hpos (by simpa using h1)) hl).mpr h2
+  · exact hi
+
+theorem spineRes_pos (idx : Nat) (o : Bool) (leaf : Nat) (hi : idx < 2 ^ 64) (hl : leaf < 2 ^ 64)
+    (hpos : o = false → 1 ≤ idx) : (spineRes idx o leaf).2 = false → 1 ≤ (spineRes idx o leaf).1 := by
+  unfold spineRes
+  split_ifs with h1 h2
+  · intro h; cases h
+  · intro _
+    show 1 ≤ spineIndex idx leaf
+    have hi1 := hpos (by simpa using h1)
+    have hb := spineIndex_bits hi1 hl
+    have h2' : 2 ≤ spineAdded leaf := by simp only [spineAdded]; omega
+    by_contra hz
+    have hz0 : spineIndex idx leaf = 0 := by omega
+    rw [hz0] at hb
+    simp at hb
+    omega
+  · intro h; cases h
 
 /-- The data accesses of the spine step (without the next step). -/
 def spineAcc (P idx : Nat) (o : Bool) (leaf : Nat) : List DataAccess :=
@@ -209,110 +237,110 @@ theorem seg_spineLoop (rem : Nat) : ∀ (d : Nat) (u : Cpu) (k : Nat), Com e m a
       (∀ g, g ≠ .rcx → g ≠ .rdx → g ≠ .rsi → t.regs.get g = u.regs.get g) ∧ t.mem = u.mem := by
   induction rem using Nat.strong_induction_on with
   | _ rem ih =>
-  intro d u k c pc hr hd rcx rsi
-  have room := h.room.1
-  have v := h.adm.valid
-  obtain ⟨tr1, t1, p1, g1, m1, l1, r1⟩ := flag_jump' e room v 509 (cmpI .rcx 0x40) .ae 0x16 2 sp_l3 537 (by decide)
-    (by decide +kernel) u pc c.live (c.text h) c.rsp rfl rfl _ _ (cmpRegImm_step u c.live .rcx 0x40 4)
-  rw [accCmpI] at p1
-  rw [ae_sub, rcx, nv_toNat hd, show (0x40 : Val).toNat = 64 from rfl] at r1
-  have c1 := c.frame (t := t1) l1 (fun g _ => by rw [g1]) m1
-  by_cases hd64 : d < 64
-  swap
-  · have hge : 64 ≤ d := by omega
-    simp only [hge, decide_true, if_true] at r1
-    have hw : ¬ (d < 64 ∧ 2 ^ d ≤ rem) := fun hh => hd64 hh.1
-    refine ⟨tr1, t1, ?_, c1, r1, ?_, ?_, ?_, by rw [m1]⟩
-    · have hl : 2 = loopLen rem d := by
-        have := loopLen_stop rem d hw
-        rw [if_neg hd64] at this
-        omega
-      rw [← hl]; exact p1
-    · rw [spineWalk_stop rem d hw, g1, rcx]
-    · rw [spineWalk_stop rem d hw, g1, rsi]
-    · intro g _ _ _; rw [g1]
-  have hnge : ¬ 64 ≤ d := by omega
-  simp only [hnge, decide_false, Bool.false_eq_true, if_false] at r1
-  obtain ⟨tr2, u2, p2, g2, m2, rp2, l2⟩ := one_step e room 515 (movD .rdx 1 5) sp_l4 t1 r1 l1 (c1.text h) c1.rsp rfl rfl
-    (t1.regs.set .rdx (nv 1)) t1.mem
-    (by rw [movD, movImmD_step t1 l1, show ((1 : Val) &&& Size.d.mask &&& Size.d.mask) = nv 1 by decide])
-    (by rw [movD, movImmD_step t1 l1]) (by rw [movD, movImmD_step t1 l1]) (by rw [movD, movImmD_step t1 l1]; exact l1)
-  rw [movD, acc_movImmD] at p2
-  have c2 := c1.set l2 .rdx _ (by simp [comRegs]) g2 m2
-  have rcx2 : u2.regs.get .rcx = nv d := by rw [g2, Regs.get_set_ne _ _ _ _ (by decide), g1, rcx]
-  have rdx2 : u2.regs.get .rdx = nv 1 := by rw [g2, Regs.get_set_same]
-  have cl2 : clCount u2 = d := by rw [clCount_eq, rcx2, nv_toNat hd, Nat.mod_eq_of_lt hd64]
-  have hp : 2 ^ d < 2 ^ 64 := Nat.pow_lt_pow_right (by decide) hd64
-  obtain ⟨tr3, u3, p3, g3, m3, rp3, l3⟩ := one_step e room 520 clRdx sp_l5 u2 rp2 l2 (c2.text h) c2.rsp rfl rfl
-    (u2.regs.set .rdx (nv (2 ^ d))) u2.mem
-    (by rw [clRdx, shlCl_step u2 l2, cl2, rdx2, shl_nv, shl1_val d hd64])
-    (by rw [clRdx, shlCl_step u2 l2]) (by rw [clRdx, shlCl_step u2 l2]) (by rw [clRdx, shlCl_step u2 l2]; exact l2)
-  rw [clRdx, acc_shift] at p3
-  have c3 := c2.set l3 .rdx _ (by simp [comRegs]) g3 m3
-  have rsi3 : u3.regs.get .rsi = nv rem := by
-    rw [g3, Regs.get_set_ne _ _ _ _ (by decide), g2, Regs.get_set_ne _ _ _ _ (by decide), g1, rsi]
-  have rdx3 : u3.regs.get .rdx = nv (2 ^ d) := by rw [g3, Regs.get_set_same]
-  obtain ⟨tr4, t4, p4, g4, m4, l4, r4⟩ := flag_jump' e room v 523 (cmpR .rsi .rdx) .b 9 2 sp_l6 537 (by decide)
-    (by decide +kernel) u3 rp3 l3 (c3.text h) c3.rsp rfl rfl _ _ (cmpRegReg_step u3 l3 .rsi .rdx 3)
-  have acc4 : accessOf (cmpR .rsi .rdx) u3 = [] := by
-    simp [accessOf, cmpR, Crypto.X86_64.dataAccesses, Crypto.X86_64.operandAccess]
-  rw [acc4] at p4
-  rw [b_sub, rsi3, rdx3, nv_toNat hr, nv_toNat hp] at r4
-  have c4 := c3.frame (t := t4) l4 (fun g _ => by rw [g4]) m4
-  by_cases hlt : rem < 2 ^ d
-  · simp only [hlt, decide_true, if_true] at r4
-    have hw : ¬ (d < 64 ∧ 2 ^ d ≤ rem) := fun hh => by omega
-    refine ⟨tr1 ++ tr2 ++ tr3 ++ tr4, t4, ?_, c4, r4, ?_, ?_, ?_, by rw [m4, m3, m2, m1]⟩
-    · have hl : 2 + 1 + 1 + 2 = loopLen rem d := by
-        have := loopLen_stop rem d hw
-        rw [if_pos hd64] at this
-        omega
-      have hP := ((p1.append p2).append p3).append p4
+    intro d u k c pc hr hd rcx rsi
+    have room := h.room.1
+    have v := h.adm.valid
+    obtain ⟨tr1, t1, p1, g1, m1, l1, r1⟩ := flag_jump' e room v 509 (cmpI .rcx 0x40) .ae 0x16 2 sp_l3 537 (by decide)
+      (by decide +kernel) u pc c.live (c.text h) c.rsp rfl rfl _ _ (cmpRegImm_step u c.live .rcx 0x40 4)
+    rw [accCmpI] at p1
+    rw [ae_sub, rcx, nv_toNat hd, show (0x40 : Val).toNat = 64 from rfl] at r1
+    have c1 := c.frame (t := t1) l1 (fun g _ => by rw [g1]) m1
+    by_cases hd64 : d < 64
+    swap
+    · have hge : 64 ≤ d := by omega
+      simp only [hge, decide_true, if_true] at r1
+      have hw : ¬ (d < 64 ∧ 2 ^ d ≤ rem) := fun hh => hd64 hh.1
+      refine ⟨tr1, t1, ?_, c1, r1, ?_, ?_, ?_, by rw [m1]⟩
+      · have hl : 2 = loopLen rem d := by
+          have := loopLen_stop rem d hw
+          rw [if_neg hd64] at this
+          omega
+        rw [← hl]; exact p1
+      · rw [spineWalk_stop rem d hw, g1, rcx]
+      · rw [spineWalk_stop rem d hw, g1, rsi]
+      · intro g _ _ _; rw [g1]
+    have hnge : ¬ 64 ≤ d := by omega
+    simp only [hnge, decide_false, Bool.false_eq_true, if_false] at r1
+    obtain ⟨tr2, u2, p2, g2, m2, rp2, l2⟩ := one_step e room 515 (movD .rdx 1 5) sp_l4 t1 r1 l1 (c1.text h) c1.rsp rfl rfl
+      (t1.regs.set .rdx (nv 1)) t1.mem
+      (by rw [movD, movImmD_step t1 l1, show ((1 : Val) &&& Size.d.mask &&& Size.d.mask) = nv 1 by decide])
+      (by rw [movD, movImmD_step t1 l1]) (by rw [movD, movImmD_step t1 l1]) (by rw [movD, movImmD_step t1 l1]; exact l1)
+    rw [movD, acc_movImmD] at p2
+    have c2 := c1.set l2 .rdx _ (by simp [comRegs]) g2 m2
+    have rcx2 : u2.regs.get .rcx = nv d := by rw [g2, Regs.get_set_ne _ _ _ _ (by decide), g1, rcx]
+    have rdx2 : u2.regs.get .rdx = nv 1 := by rw [g2, Regs.get_set_same]
+    have cl2 : clCount u2 = d := by rw [clCount_eq, rcx2, nv_toNat hd, Nat.mod_eq_of_lt hd64]
+    have hp : 2 ^ d < 2 ^ 64 := Nat.pow_lt_pow_right (by decide) hd64
+    obtain ⟨tr3, u3, p3, g3, m3, rp3, l3⟩ := one_step e room 520 clRdx sp_l5 u2 rp2 l2 (c2.text h) c2.rsp rfl rfl
+      (u2.regs.set .rdx (nv (2 ^ d))) u2.mem
+      (by rw [clRdx, shlCl_step u2 l2, cl2, rdx2, shl_nv, shl1_val d hd64])
+      (by rw [clRdx, shlCl_step u2 l2]) (by rw [clRdx, shlCl_step u2 l2]) (by rw [clRdx, shlCl_step u2 l2]; exact l2)
+    rw [clRdx, acc_shift] at p3
+    have c3 := c2.set l3 .rdx _ (by simp [comRegs]) g3 m3
+    have rsi3 : u3.regs.get .rsi = nv rem := by
+      rw [g3, Regs.get_set_ne _ _ _ _ (by decide), g2, Regs.get_set_ne _ _ _ _ (by decide), g1, rsi]
+    have rdx3 : u3.regs.get .rdx = nv (2 ^ d) := by rw [g3, Regs.get_set_same]
+    obtain ⟨tr4, t4, p4, g4, m4, l4, r4⟩ := flag_jump' e room v 523 (cmpR .rsi .rdx) .b 9 2 sp_l6 537 (by decide)
+      (by decide +kernel) u3 rp3 l3 (c3.text h) c3.rsp rfl rfl _ _ (cmpRegReg_step u3 l3 .rsi .rdx 3)
+    have acc4 : accessOf (cmpR .rsi .rdx) u3 = [] := by
+      simp [accessOf, cmpR, Crypto.X86_64.dataAccesses, Crypto.X86_64.operandAccess]
+    rw [acc4] at p4
+    rw [b_sub, rsi3, rdx3, nv_toNat hr, nv_toNat hp] at r4
+    have c4 := c3.frame (t := t4) l4 (fun g _ => by rw [g4]) m4
+    by_cases hlt : rem < 2 ^ d
+    · simp only [hlt, decide_true, if_true] at r4
+      have hw : ¬ (d < 64 ∧ 2 ^ d ≤ rem) := fun hh => by omega
+      refine ⟨tr1 ++ tr2 ++ tr3 ++ tr4, t4, ?_, c4, r4, ?_, ?_, ?_, by rw [m4, m3, m2, m1]⟩
+      · have hl : 2 + 1 + 1 + 2 = loopLen rem d := by
+          have := loopLen_stop rem d hw
+          rw [if_pos hd64] at this
+          omega
+        have hP := ((p1.append p2).append p3).append p4
+        rw [hl] at hP
+        simpa using hP
+      · rw [spineWalk_stop rem d hw, g4, g3, Regs.get_set_ne _ _ _ _ (by decide), rcx2]
+      · rw [spineWalk_stop rem d hw, g4, rsi3]
+      · intro g h1 h2 h3'
+        rw [g4, g3, Regs.get_set_ne _ _ _ _ (Ne.symm h2), g2, Regs.get_set_ne _ _ _ _ (Ne.symm h2), g1]
+    have hle : 2 ^ d ≤ rem := by omega
+    simp only [hlt, decide_false, Bool.false_eq_true, if_false] at r4
+    have rsi4 : t4.regs.get .rsi = nv rem := by rw [g4, rsi3]
+    have rdx4 : t4.regs.get .rdx = nv (2 ^ d) := by rw [g4, rdx3]
+    obtain ⟨tr5, u5, p5, g5, m5, rp5, l5⟩ := one_step e room 528 subRS sp_l7 t4 r4 l4 (c4.text h) c4.rsp rfl rfl
+      (t4.regs.set .rsi (nv (rem - 2 ^ d))) t4.mem
+      (by rw [subRS, subRR_step t4 l4, rsi4, rdx4, nv_sub rem (2 ^ d) hle hr])
+      (by rw [subRS, subRR_step t4 l4]) (by rw [subRS, subRR_step t4 l4]) (by rw [subRS, subRR_step t4 l4]; exact l4)
+    rw [subRS, accessOf_binRegReg] at p5
+    have c5 := c4.set l5 .rsi _ (by simp [comRegs]) g5 m5
+    have rcx5 : u5.regs.get .rcx = nv d := by
+      rw [g5, Regs.get_set_ne _ _ _ _ (by decide), g4, g3, Regs.get_set_ne _ _ _ _ (by decide), rcx2]
+    obtain ⟨tr6, u6, p6, g6, m6, rp6, l6⟩ := one_step e room 531 addC2 sp_l8 u5 rp5 l5 (c5.text h) c5.rsp rfl rfl
+      (u5.regs.set .rcx (nv (d + 2))) u5.mem
+      (by rw [addC2, addRI_step u5 l5, rcx5, ofNat_add_lit])
+      (by rw [addC2, addRI_step u5 l5]) (by rw [addC2, addRI_step u5 l5]) (by rw [addC2, addRI_step u5 l5]; exact l5)
+    rw [addC2, accessOf_binRegImm] at p6
+    have c6 := c5.set l6 .rcx _ (by simp [comRegs]) g6 m6
+    obtain ⟨tr7, t7, p7, g7, m7, l7, r7⟩ := jmp' e room v 535 0xffffffffffffffe4 2 sp_l9 509 (by decide)
+      (by decide +kernel) u6 rp6 l6 (c6.text h) c6.rsp
+    have c7 := c6.frame (t := t7) l7 (fun g _ => by rw [g7]) m7
+    have rcx7 : t7.regs.get .rcx = nv (d + 2) := by rw [g7, g6, Regs.get_set_same]
+    have rsi7 : t7.regs.get .rsi = nv (rem - 2 ^ d) := by
+      rw [g7, g6, Regs.get_set_ne _ _ _ _ (by decide), g5, Regs.get_set_same]
+    obtain ⟨tr8, t8, p8, c8, r8, rcx8, rsi8, oth8, m8⟩ := ih (rem - 2 ^ d) (by have := Nat.two_pow_pos d; omega)
+      (d + 2) t7 k c7 r7 (Nat.lt_of_le_of_lt (Nat.sub_le _ _) hr) (by omega) rcx7 rsi7
+    have hc : d < 64 ∧ 2 ^ d ≤ rem := ⟨hd64, hle⟩
+    refine ⟨tr1 ++ tr2 ++ tr3 ++ tr4 ++ tr5 ++ tr6 ++ tr7 ++ tr8, t8, ?_, c8, r8, ?_, ?_, ?_, ?_⟩
+    · have hP := ((((((p1.append p2).append p3).append p4).append p5).append p6).append p7).append p8
+      have hl : 2 + 1 + 1 + 2 + 1 + 1 + 1 + loopLen (rem - 2 ^ d) (d + 2) = loopLen rem d := by
+        have := loopLen_step rem d hc; omega
       rw [hl] at hP
       simpa using hP
-    · rw [spineWalk_stop rem d hw, g4, g3, Regs.get_set_ne _ _ _ _ (by decide), rcx2]
-    · rw [spineWalk_stop rem d hw, g4, rsi3]
+    · rw [spineWalk_step rem d hc]; exact rcx8
+    · rw [spineWalk_step rem d hc]; exact rsi8
     · intro g h1 h2 h3'
-      rw [g4, g3, Regs.get_set_ne _ _ _ _ (Ne.symm h2), g2, Regs.get_set_ne _ _ _ _ (Ne.symm h2), g1]
-  have hle : 2 ^ d ≤ rem := by omega
-  simp only [hlt, decide_false, Bool.false_eq_true, if_false] at r4
-  have rsi4 : t4.regs.get .rsi = nv rem := by rw [g4, rsi3]
-  have rdx4 : t4.regs.get .rdx = nv (2 ^ d) := by rw [g4, rdx3]
-  obtain ⟨tr5, u5, p5, g5, m5, rp5, l5⟩ := one_step e room 528 subRS sp_l7 t4 r4 l4 (c4.text h) c4.rsp rfl rfl
-    (t4.regs.set .rsi (nv (rem - 2 ^ d))) t4.mem
-    (by rw [subRS, subRR_step t4 l4, rsi4, rdx4, nv_sub rem (2 ^ d) hle hr])
-    (by rw [subRS, subRR_step t4 l4]) (by rw [subRS, subRR_step t4 l4]) (by rw [subRS, subRR_step t4 l4]; exact l4)
-  rw [subRS, accessOf_binRegReg] at p5
-  have c5 := c4.set l5 .rsi _ (by simp [comRegs]) g5 m5
-  have rcx5 : u5.regs.get .rcx = nv d := by
-    rw [g5, Regs.get_set_ne _ _ _ _ (by decide), g4, g3, Regs.get_set_ne _ _ _ _ (by decide), rcx2]
-  obtain ⟨tr6, u6, p6, g6, m6, rp6, l6⟩ := one_step e room 531 addC2 sp_l8 u5 rp5 l5 (c5.text h) c5.rsp rfl rfl
-    (u5.regs.set .rcx (nv (d + 2))) u5.mem
-    (by rw [addC2, addRI_step u5 l5, rcx5, ofNat_add_lit])
-    (by rw [addC2, addRI_step u5 l5]) (by rw [addC2, addRI_step u5 l5]) (by rw [addC2, addRI_step u5 l5]; exact l5)
-  rw [addC2, accessOf_binRegImm] at p6
-  have c6 := c5.set l6 .rcx _ (by simp [comRegs]) g6 m6
-  obtain ⟨tr7, t7, p7, g7, m7, l7, r7⟩ := jmp' e room v 535 0xffffffffffffffe4 2 sp_l9 509 (by decide)
-    (by decide +kernel) u6 rp6 l6 (c6.text h) c6.rsp
-  have c7 := c6.frame (t := t7) l7 (fun g _ => by rw [g7]) m7
-  have rcx7 : t7.regs.get .rcx = nv (d + 2) := by rw [g7, g6, Regs.get_set_same]
-  have rsi7 : t7.regs.get .rsi = nv (rem - 2 ^ d) := by
-    rw [g7, g6, Regs.get_set_ne _ _ _ _ (by decide), g5, Regs.get_set_same]
-  obtain ⟨tr8, t8, p8, c8, r8, rcx8, rsi8, oth8, m8⟩ := ih (rem - 2 ^ d) (by have := Nat.two_pow_pos d; omega)
-    (d + 2) t7 k c7 r7 (by omega) (by omega) rcx7 rsi7
-  have hc : d < 64 ∧ 2 ^ d ≤ rem := ⟨hd64, hle⟩
-  refine ⟨tr1 ++ tr2 ++ tr3 ++ tr4 ++ tr5 ++ tr6 ++ tr7 ++ tr8, t8, ?_, c8, r8, ?_, ?_, ?_, ?_⟩
-  · have hP := ((((((p1.append p2).append p3).append p4).append p5).append p6).append p7).append p8
-    have hl : 2 + 1 + 1 + 2 + 1 + 1 + 1 + loopLen (rem - 2 ^ d) (d + 2) = loopLen rem d := by
-      rw [loopLen_step rem d hc]; omega
-    rw [hl] at hP
-    simpa using hP
-  · rw [spineWalk_step rem d hc]; exact rcx8
-  · rw [spineWalk_step rem d hc]; exact rsi8
-  · intro g h1 h2 h3'
-    rw [oth8 g h1 h2 h3', g7, g6, Regs.get_set_ne _ _ _ _ (Ne.symm h1), g5, Regs.get_set_ne _ _ _ _ (Ne.symm h3'), g4, g3,
-      Regs.get_set_ne _ _ _ _ (Ne.symm h2), g2, Regs.get_set_ne _ _ _ _ (Ne.symm h2), g1]
-  · rw [m8, m7, m6, m5, m4, m3, m2, m1]
+      rw [oth8 g h1 h2 h3', g7, g6, Regs.get_set_ne _ _ _ _ (Ne.symm h1), g5, Regs.get_set_ne _ _ _ _ (Ne.symm h3'), g4, g3,
+        Regs.get_set_ne _ _ _ _ (Ne.symm h2), g2, Regs.get_set_ne _ _ _ _ (Ne.symm h2), g1]
+    · rw [m8, m7, m6, m5, m4, m3, m2, m1]
 
 /-- Offsets 563 to 606: the splice of the mixin bit, the `k` one bits, the zero bit and the `d` low
 bits of the remainder into the index; the bit count was checked. -/
@@ -600,7 +628,7 @@ theorem seg_spine {k : Nat} {u : Cpu} (c : Com e m a k u) (pc : u.rip = pcAt e.l
       r8_9 rcx9 rsi9
     have hsr : spineRes idx false leaf = (spineIndex idx leaf, false) := by simp [spineRes, hb]
     refine ⟨tr1 ++ tr2 ++ tr3 ++ tr4 ++ tr5 ++ tr6 ++ tr7 ++ tr8 ++ tr9 ++ tr10, t10, ?_, c10, r10, ?_, ?_, ?_⟩
-    · have hP := (((((((((p1.append p2).append p3).append p4).append p5).append p6).append p7).append p8).append
+    · have hP := ((((((((p1.append p2).append p3).append p4).append p5).append p6).append p7).append p8).append
         p9).append p10
       have hl2 : 2 + 1 + loopLen leaf 0 + 1 + 1 + 1 + 1 + 1 + 2 + 13 = spineLen idx false leaf := by
         simp only [spineLen, hb, if_true, Bool.false_eq_true, if_false]; omega
@@ -628,7 +656,7 @@ theorem seg_spine {k : Nat} {u : Cpu} (c : Com e m a k u) (pc : u.rip = pcAt e.l
     have c11 := c10.frame (t := t11) l11 (fun g _ => by rw [g11]) m11
     have hsr : spineRes idx false leaf = (idx, true) := by simp [spineRes, hb]
     refine ⟨tr1 ++ tr2 ++ tr3 ++ tr4 ++ tr5 ++ tr6 ++ tr7 ++ tr8 ++ tr9 ++ tr10 ++ tr11, t11, ?_, c11, r11, ?_, ?_, ?_⟩
-    · have hP := ((((((((((p1.append p2).append p3).append p4).append p5).append p6).append p7).append p8).append
+    · have hP := (((((((((p1.append p2).append p3).append p4).append p5).append p6).append p7).append p8).append
         p9).append p10).append p11
       have hl2 : 2 + 1 + loopLen leaf 0 + 1 + 1 + 1 + 1 + 1 + 2 + 1 + 1 = spineLen idx false leaf := by
         simp only [spineLen, hb, if_false, Bool.false_eq_true]; omega

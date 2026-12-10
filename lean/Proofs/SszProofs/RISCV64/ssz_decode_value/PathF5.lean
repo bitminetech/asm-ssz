@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_decode_value.PathF4
 
-/-! Group F, pass 1, a variable field `k` (0x144c → 0x144c, or `TRUNCATED` at 0x18c8):
+/-! Group F, pass 1, a variable field `k` (0x180c → 0x180c, or `TRUNCATED` at 0x1c88):
 4 offset bytes within `ctx.end`, `cursor.pos` past them, the first variable field's record
 noted at `sp + 80`.
 
@@ -57,7 +57,7 @@ theorem iter41V (h40 : Is40 C) (hPP : PassPos) {k b : Nat} (hk : k < (fRecs C).l
     (hv : fieldVariable (fRecs C)[k] = true) (hJ : J41 C (k + 1) b) {st : DState}
     (hpre : decFixedPass (D C.m C.a) (childOf C) (sl C).p (endAddr C.m C.a) ((fRecs C).take k) (stA C) = .ok st)
     (hSI : WalkStoresIn C.m C.a st) :
-    OutcomeP C 0x144c (V41 C k) (M41 C k st) (verdF C) (16 + b) := by
+    OutcomeP C 0x180c (V41 C k) (M41 C k st) (verdF C) (16 + b) := by
   have hs := span_ge
   have hkd := h40.kind
   have hkn : k < (nd C).length := by rw [← fRecs_len]; exact hk
@@ -76,7 +76,7 @@ theorem iter41V (h40 : Is40 C) (hPP : PassPos) {k b : Nat} (hk : k < (fRecs C).l
   -- the walk after this field
   have hsucc := fPass_succ (c := childOf C) (v := (sl C).p) (e := endAddr C.m C.a) hk hpre
   rw [if_pos hv] at hsucc
-  -- the shared prefix 0x144c .. 0x145e
+  -- the shared prefix 0x180c .. 0x181e
   let R0 := V41 C k
   have R1 := RunC.f2 (C := C) (ssz_encode_value.E.ld (R := R0) (M := M41 C k st) at_2cc (by omega) (by decide) (by decide) rfl
     (g.slotAl (k := 88) (by decide) (by decide)) (g.slotR (k := 88) (by decide))
@@ -92,12 +92,12 @@ theorem iter41V (h40 : Is40 C) (hPP : PassPos) {k b : Nat} (hk : k < (fRecs C).l
     (g.slotAl (k := 80) (by decide) (by decide)) (g.slotR (k := 80) (by decide))
     (fun mem H => g.locR H.2.2 (j := 80) (v := ofN (fv C k)) (by simp [loc41]))) (g.qRd (j := 80) (by decide)))
 
-  -- 0x1466 .. 0x14b6, from the view `RA` and the memory after the note
-  have tail : ∀ {RA : Regs} {nA : Nat}, RunC C 0x144c (V41 C k) (M41 C k st) 0x1466 RA
+  -- 0x1826 .. 0x1876, from the view `RA` and the memory after the note
+  have tail : ∀ {RA : Regs} {nA : Nat}, RunC C 0x180c (V41 C k) (M41 C k st) 0x1826 RA
       (fun mem => Frm C mem ∧ CurF C st mem ∧ LocW C (loc41 C (k + 1)) mem) nA →
       RA 19 = some (cur C) → RA 9 = some (ofN C.a.ctx) → RA 2 = some (sp1 C) →
       RA 26 = some (ofN (fAddr C k)) → (∀ x v, V41 C k x = some v → x ≠ 26 → RA x = some v) → nA ≤ 8 →
-      OutcomeP C 0x144c (V41 C k) (M41 C k st) (verdF C) (16 + b) := by
+      OutcomeP C 0x180c (V41 C k) (M41 C k st) (verdF C) (16 + b) := by
     intro RA nA RR r19 r9 r2 r26 rK hnA
     have q0 := g.qCur (k := 0) (by decide) false
     have q1 := g.qCur (k := 0) (by decide) true
@@ -113,7 +113,7 @@ theorem iter41V (h40 : Is40 C) (hPP : PassPos) {k b : Nat} (hk : k < (fRecs C).l
       (fun mem H => (g.roKeep64 H.1 (g.ctxRO (k := 24) (by decide))).trans g.endEq)) (g.roQ (g.ctxRO (k := 24) (by decide))))
     by_cases hT : endAddr C.m C.a < st.pos + 4
     · -- TRUNCATED
-      have T4 := RunC.snoc T3 (RunC.f1 (ssz_encode_value.E.brT (T := 0x18c8) at_2f2 (by omega) (by decide) rfl rfl
+      have T4 := RunC.snoc T3 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1c88) at_2f2 (by omega) (by decide) rfl rfl
         (by rw [tkF_ltu (by omega) (by omega)]; simp [hT]) (by decide)))
       have T5 := T4.trans (refuseC (C := C) at_748 at_74a (by omega) (by decide) (by decide)
         (fun x v hx => by
@@ -139,12 +139,12 @@ theorem iter41V (h40 : Is40 C) (hPP : PassPos) {k b : Nat} (hk : k < (fRecs C).l
         (fun mem H => by
           rw [addZ]
           exact ⟨Frm.posStore g H.1 _, CurF.posStore g H.2.1 _, LocW.curStore g H.2.2 (by simp [loc41]) _⟩)) q1)
-      have T6 := RunC.snoc T5 (RunC.f1 (ssz_encode_value.E.jump (T := 0x14b2) at_2fa (by omega) (by decide) (by decide)))
+      have T6 := RunC.snoc T5 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1872) at_2fa (by omega) (by decide) (by decide)))
       have T7 := RunC.snoc T6 (RunC.f1 (ssz_encode_value.E.addi (val := ofN (fAddr C (k + 1))) at_332 (by omega)
         (by decide) (by decide)
         (by rw [Function.update_of_ne (by decide), Function.update_of_ne (by decide), Function.update_of_ne (by decide)]; exact r26)
         (by rw [hfa1, BitVec.ofNat_add]; rfl)))
-      have T8 := RunC.snoc T7 (RunC.f1 (ssz_encode_value.E.jump (T := 0x144c) at_336 (by omega) (by decide) (by decide)))
+      have T8 := RunC.snoc T7 (RunC.f1 (ssz_encode_value.E.jump (T := 0x180c) at_336 (by omega) (by decide) (by decide)))
       have hpre' : decFixedPass (D C.m C.a) (childOf C) (sl C).p (endAddr C.m C.a) ((fRecs C).take (k + 1)) (stA C) =
           .ok { st with pos := st.pos + 4 } := by rw [hsucc, if_neg hT]
       have O := hJ _ hpre' hSI
@@ -190,7 +190,7 @@ theorem iter41V (h40 : Is40 C) (hPP : PassPos) {k b : Nat} (hk : k < (fRecs C).l
       simp only [Function.update_of_ne h6, Function.update_of_ne h7, Function.update_of_ne h0]
       exact hx) (by omega)
   · have e1 : fv C (k + 1) = fv C k := by rw [fv_succ hk, if_neg (fun h => h0 h.1)]
-    have S1 := RunC.snoc R6 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x1466) at_2e0 (by omega) (by decide) rfl rfl
+    have S1 := RunC.snoc R6 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x1826) at_2e0 (by omega) (by decide) rfl rfl
       (by rw [show (0 : Addr) = ofN 0 from rfl, tkF_ne hfvlt (by decide)]; simp [h0]) (by decide))))
     have S2 := S1.mono (fun _ _ h => h) (fun _ h => h) (fun _ _ h => h)
       (fun mem H => ⟨H.1, H.2.1, by unfold loc41; rw [e1]; exact H.2.2⟩ :

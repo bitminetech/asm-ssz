@@ -1,5 +1,6 @@
 import SszProofs.RISCV64.ssz_child_level.Fin
 import SszProofs.Reference.ValueLevelWalk
+import SszProofs.Reference.ChildPositions
 
 /-! POSITIONS mode of `ssz_child_level`, chain free: what the entry says about a level whose
 mode is `SSZ_MODE_POSITIONS`, the scan of the field records against `findPosition`, and the
@@ -38,6 +39,7 @@ theorem rd_rec {m : Bytes} {a : Args} (he : entry m a) {k t : Nat} (hk : k < (D 
   simp only [nodeStride, fieldStride] at h1 h2
   have : 32 * k + 32 ≤ 32 * (D m a).fieldsCount := by omega
   unfold D at *
+  have hDs : (D m a).size = (descriptorAt m a.desc).size := rfl
   exact rd_desc he (by omega) (by omega) (by omega)
 
 /-- Every readable byte is in the board's RAM window. -/
@@ -57,105 +59,14 @@ theorem ram_of_read {e : Machine.Env} {m : Bytes} {a : Args} (adm : Adm e m a) {
 
 /-! ## Level shape -/
 
-theorem walkOf_fields {m : Memory} {w L : Level} (h : WalkOf m w L) :
-    L.mode = w.mode ∧ L.count = w.count ∧ L.a = w.a ∧ L.b = w.b := by
-  rcases h with rfl | ⟨_, k, _, rfl⟩
-  · exact ⟨rfl, rfl, rfl, rfl⟩
-  · exact ⟨rfl, rfl, rfl, rfl⟩
-
-theorem elementsLevel_mode (D : Descriptor) (depth e start count mixin length : Nat) :
-    (elementsLevel D depth e start count mixin length).mode ≠ modePositions := by
-  unfold elementsLevel
-  dsimp only
-  split_ifs <;> simp [packedLevel, modePacked, modeFixed, modeVariable, modePositions]
-
-theorem partLevel_positions {D : Descriptor} {depth i part count : Nat}
-    (h : (partLevel D depth i part count).mode = modePositions) :
-    ((D.node? i).getD default).kind = kindContainer ∧
-      partLevel D depth i part count = fieldsLevel D depth i part := by
-  by_cases k9 : ((D.node? i).getD default).kind = kindContainer
-  · refine ⟨k9, ?_⟩
-    unfold partLevel
-    simp only [if_pos k9]
-  · exfalso
-    unfold partLevel at h
-    simp only [if_neg k9] at h
-    split_ifs at h
-    · revert h; simp [packedLevel, modePacked, modePositions]
-    · revert h; simp [packedLevel, modePacked, modePositions]
-    · exact elementsLevel_mode _ _ _ _ _ _ _ h
-    · exact elementsLevel_mode _ _ _ _ _ _ _ h
-
-theorem fieldsLevel_spine {D : Descriptor} {depth i start : Nat} {n : TypeNode} (hn : D.node? i = some n)
-    (hs : n.chunks = chunksSpine) :
-    fieldsLevel D depth i start =
-      ⟨modePositions, D.lastPosition n + 1, D.nodeAddr i, start, 0, depth, mixinActiveFields, 0, 0, 0⟩ := by
-  unfold fieldsLevel
-  simp only [hn, Option.getD_some, if_pos hs]
-
-theorem fieldsLevel_mode_pos {D : Descriptor} {depth i start : Nat}
-    (h : (fieldsLevel D depth i start).mode = modePositions) :
-    ((D.node? i).getD default).chunks = chunksSpine := by
-  unfold fieldsLevel at h
-  dsimp only at h
-  split_ifs at h with hs
-  · exact hs
-  · revert h; simp [modeFields, modePositions]
-
-theorem valueLevel_positions_aux {D : Descriptor} {m : Memory} {i : Nat} {s : SlotRef}
-    (h : (valueLevel D m i s).mode = modePositions) :
-    ∃ st, ((D.node? i).getD default).kind = kindContainer ∧
-      valueLevel D m i s = fieldsLevel D (depthFor ((D.node? i).getD default).chunks) i st := by
-  unfold valueLevel at h ⊢
-  dsimp only at h ⊢
-  split_ifs at h ⊢
-  all_goals first
-    | exact ⟨_, ‹((D.node? i).getD default).kind = kindContainer›, rfl⟩
-    | (obtain ⟨k9, e⟩ := partLevel_positions h; exact ⟨_, k9, e⟩)
-    | exact absurd h (elementsLevel_mode _ _ _ _ _ _ _)
-    | exact absurd h (by simp [packedLevel, modePacked, modePositions])
-
-theorem node_getD_kind {D : Descriptor} {i : Nat} (h : ((D.node? i).getD default).kind = kindContainer) :
-    ∃ n, D.node? i = some n ∧ n.kind = kindContainer := by
-  cases hn : D.node? i with
-  | none => rw [hn] at h; exact absurd h (by decide)
-  | some n => rw [hn] at h; exact ⟨n, rfl, h⟩
-
-theorem nodeIndex_addr (D : Descriptor) (i : Nat) : D.nodeIndex (D.nodeAddr i) = i := by
-  unfold Descriptor.nodeIndex Descriptor.nodeAddr nodeStride
-  omega
-
-/-- A level in POSITIONS mode is the level of a progressive container node. -/
-theorem pos_facts {m : Bytes} {a : Args} (he : entry m a) (hm : (L m a).mode = modePositions) :
-    ∃ n, (D m a).node? a.node = some n ∧ n.kind = kindContainer ∧ n.chunks = chunksSpine ∧
-      a.node < (D m a).nodesCount ∧ (L m a).a = (D m a).nodeAddr a.node ∧
-      n = nodeAt m ((D m a).nodeAddr a.node) ∧ (L m a).count = (D m a).lastPosition n + 1 ∧
-      0 < n.length ∧ n.element + n.length ≤ (D m a).fieldsCount := by
-  obtain ⟨⟨hv, -⟩, ⟨hsv, hw⟩, -⟩ := he
-  obtain ⟨e1, e2, e3, e4⟩ := walkOf_fields hw
-  have hmw : (valueLevel (D m a) m a.node a.slot).mode = modePositions := by rw [← e1]; exact hm
-  obtain ⟨st, hk, he'⟩ := valueLevel_positions_aux hmw
-  obtain ⟨n, hn, hkn⟩ := node_getD_kind hk
-  have hs := fieldsLevel_mode_pos (by rw [← he']; exact hmw)
-  rw [hn, Option.getD_some] at hs he'
-  rw [fieldsLevel_spine hn hs] at he'
-  rw [he'] at e2 e3
-  have hi : a.node < (D m a).nodesCount := hsv.1
-  obtain ⟨-, -, -, -, -, -, -, -, hN, -⟩ := hv
-  obtain ⟨hl, hf⟩ := (hN a.node hi).container_fields hn hkn
-  have hnat : n = nodeAt m ((D m a).nodeAddr a.node) := by
-    have h0 := hn
-    unfold Descriptor.node? at h0
-    rw [if_pos hi] at h0
-    exact (Option.some.inj h0).symm
-  exact ⟨n, hn, hkn, hs, hi, e3, hnat, e2, hl, hf⟩
+open Ssz.Proofs.Reference.ChildPositions (walkOf_fields elementsLevel_mode partLevel_positions fieldsLevel_spine fieldsLevel_mode_pos valueLevel_positions_aux node_getD_kind nodeIndex_addr pos_facts flags_pos)
 
 /-! ## The scan against `findPosition` -/
 
-theorem posScan_le (m : Bytes) (base len idx : Nat) : ∀ n i, len - i = n → posScan m base len idx i ≤ len := by
+theorem posScan_le0 (m : Bytes) (base len idx : Nat) : ∀ n i, len - i = n → posScan m base len idx i ≤ len := by
   intro n
   induction n with
-  | zero => intro i h; rw [posScan, if_neg (by omega)]; exact le_refl _
+  | zero => intro i h; rw [posScan, if_neg (by omega)]
   | succ n ih =>
     intro i h
     rw [posScan, if_pos (by omega)]
@@ -192,8 +103,9 @@ theorem scan_spec {D : Descriptor} {m : Bytes} {base e len idx : Nat}
     · have hps : posScan m base len idx i = posScan m base len idx (i + 1) := by
         rw [posScan, if_pos hlt, if_neg hc]
       have hfp : D.findPosition idx (e + i) (n + 1) = D.findPosition idx (e + (i + 1)) n := by
-        unfold Descriptor.findPosition
-        rw [if_neg (by rw [← hp]; exact hc), Nat.add_assoc]
+        have hc' : ¬ (((D.field? (e + i)).getD default).position = idx) := by rw [← hp]; exact hc
+        conv_lhs => unfold Descriptor.findPosition
+        simp only [hc', ↓reduceIte, Nat.add_assoc]
       obtain ⟨A, B⟩ := ih (i + 1) (by omega) (by omega)
       rw [hps, hfp]
       refine ⟨A, fun h => ?_⟩
@@ -217,26 +129,6 @@ theorem posAddrs_mem (m : Bytes) (base len idx : Nat) : ∀ n i, len - i = n →
         exact ⟨j, by omega, h2, h3⟩
 
 /-! ## The machine's quantities in POSITIONS mode -/
-
-/-- The words the scan reads are the records' positions. -/
-theorem flags_pos {m : Bytes} {a : Args} (n : TypeNode) (hf : n.element + n.length ≤ (D m a).fieldsCount) :
-    ∀ j, j < n.length →
-      u64At m (a.desc + (D m a).fieldsOffset + 32 * n.element + 32 * j + 24) / 256 =
-        (((D m a).field? (n.element + j)).getD default).position := by
-  intro j hj
-  have hk : n.element + j < (D m a).fieldsCount := by omega
-  have hfield : ((D m a).field? (n.element + j)).getD default = fieldAt m ((D m a).fieldAddr (n.element + j)) := by
-    unfold Descriptor.field?
-    rw [if_pos hk]
-    rfl
-  rw [hfield]
-  have hadd : a.desc + (D m a).fieldsOffset + 32 * n.element + 32 * j + 24 = (D m a).fieldAddr (n.element + j) + 24 := by
-    unfold Descriptor.fieldAddr fieldStride
-    show a.desc + (D m a).fieldsOffset + 32 * n.element + 32 * j + 24 =
-      a.desc + (D m a).fieldsOffset + 32 * (n.element + j) + 24
-    omega
-  rw [hadd]
-  rfl
 
 /-- The scan's facts in POSITIONS mode. -/
 theorem pos_vals {m : Bytes} {a : Args} (he : entry m a) (hm : (L m a).mode = modePositions) :
@@ -282,7 +174,7 @@ theorem pos_vals {m : Bytes} {a : Args} (he : entry m a) (hm : (L m a).mode = mo
     unfold hitOf; rw [if_pos hmp, hix]
   have hle : hitOf m a ≤ lenOf m a := by
     rw [hH]
-    exact posScan_le m _ _ _ (lenOf m a - 0) 0 rfl
+    exact posScan_le0 m _ _ _ (lenOf m a - 0) 0 rfl
   refine ⟨n, hn, hk, hs, hi, ha, hc, hl, hf, hlen, hel, hfl, hle, ?_, ?_, ?_⟩
   · intro h
     have := hscan.1 (by rw [← hH]; exact h)
@@ -320,7 +212,7 @@ theorem childGap_iff {m : Bytes} {a : Args} (he : entry m a) :
       simp at h
     · rw [hnone h.2]
       rfl
-  · have h1 : (L m a).mode == modePositions = false := by simpa using hm
+  · have h1 : ((L m a).mode == modePositions) = false := by simpa using hm
     unfold childGap
     rw [h1, Bool.false_and]
     unfold IsGap

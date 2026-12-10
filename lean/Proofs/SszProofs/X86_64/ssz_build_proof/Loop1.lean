@@ -2,8 +2,8 @@ import SszProofs.X86_64.ssz_build_proof.Steps
 import SszProofs.X86_64.ssz_level_leaf.Steps
 
 /-! The in-level state of `ssz_build_proof` (`Cr`: `At31` without RIP) and label 31's head
-(offsets 275 to 299): `t := D − used`; `t = 0` ends the pass (713); a level with no mixin
-goes down its tree (label 35, 443); else the mixin turn starts (299). -/
+(offsets 275 to 299): `t := D − used`; `t = 0` ends the pass (895); a level with no mixin
+goes down its tree (label 35, 497); else the mixin turn starts (299). -/
 namespace Ssz.X86_64.ssz_build_proof
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.BuildProof Ssz.Contract.L2 MerkleRec Ssz.Reference
   Ssz.Proofs.Reference
@@ -94,13 +94,13 @@ theorem lv_w {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArray} 
   obtain ⟨lo, wq, we⟩ := st_fit c.st
   exact h.scr_w _ (by omega) (by omega)
 
-/-- Label 31's head: `t = D − used`; `t = 0` jumps to 713; no mixin jumps to 443; else on to 299
+/-- Label 31's head: `t = D − used`; `t = 0` jumps to 895; no mixin jumps to 497; else on to 299
 with `rcx = t`. -/
 theorem seg31 {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArray} {u : Cpu}
     (hu : At31 e m a P lv w i s used acc u) :
     ∃ tr v n, BPiece e m a u v tr n ∧ n ≤ 5 ∧ Cr e m a P lv w i s used acc v ∧
-      ((used = dOf m a ∧ v.rip = pcAt e.link 713) ∨
-       (used < dOf m a ∧ (refL m a i s).mixin = 0 ∧ v.rip = pcAt e.link 443) ∨
+      ((used = dOf m a ∧ v.rip = pcAt e.link 895) ∨
+       (used < dOf m a ∧ (refL m a i s).mixin = 0 ∧ v.rip = pcAt e.link 497) ∨
        (used < dOf m a ∧ (refL m a i s).mixin ≠ 0 ∧ v.rip = pcAt e.link 299 ∧
          v.regs.get .rcx = nv (dOf m a - used))) := by
   have c := hu.cr
@@ -112,23 +112,23 @@ theorem seg31 {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArray}
     rcases Nat.eq_zero_or_pos (index m a) with q | q
     · rw [q]; decide
     · exact (Nat.log2_lt (by omega)).mpr il
-  -- tB
-  have rsp1 : ∀ x ∈ observe u tB, x.1.regs.get .rsp = u.regs.get .rsp := by
-    simp only [observe, tB]
+  -- b275
+  have rsp1 : ∀ x ∈ observe u b275, x.1.regs.get .rsp = u.regs.get .rsp := by
+    simp only [observe, b275]
     simp (config := {decide := true}) [movReg_step, ssz_level_leaf.subRR_step, hu.live, Regs.get_set_ne]
-  obtain ⟨tr1, p1⟩ := block_piece (N := 4240) (Al := Allowed e m a) (C := CallOk) bp member 275 tB l_tB u hu.rip
-    (by simp only [Straight, tB]; simp (config := {decide := true}) [movReg_step, ssz_level_leaf.subRR_step,
+  obtain ⟨tr1, p1⟩ := block_piece (N := 5792) (Al := Allowed e m a) (C := CallOk) bp member 275 b275 l_b275 u hu.rip
+    (by simp only [Straight, b275]; simp (config := {decide := true}) [movReg_step, ssz_level_leaf.subRR_step,
       hu.live, text])
     (plain_of _ (by decide))
-    (by simp only [observe, tB, accessList, List.flatMap_cons, List.flatMap_nil]
+    (by simp only [observe, b275, accessList, List.flatMap_cons, List.flatMap_nil]
         simp [movReg_step, ssz_level_leaf.subRR_step, hu.live, accessOf_movReg, accessOf_binRegReg]
         exact safeAcc_nil _ _)
     (fun x hx => by rw [rsp1 x hx, hu.rsp]; exact dsp)
-  have f1 : runBlock tB u = {u with regs := (u.regs.set .rcx (u.regs.get .rbp)).set .rcx (u.regs.get .rbp - u.regs.get .r14), rip := u.rip + BitVec.ofNat 64 3 + BitVec.ofNat 64 3, flags := Flags.sub .q (u.regs.get .rbp) (u.regs.get .r14) u.flags} := by
-    simp only [runBlock, tB, List.foldl, movReg_step u hu.live]
+  have f1 : runBlock b275 u = {u with regs := (u.regs.set .rcx (u.regs.get .rbp)).set .rcx (u.regs.get .rbp - u.regs.get .r14), rip := u.rip + BitVec.ofNat 64 3 + BitVec.ofNat 64 3, flags := Flags.sub .q (u.regs.get .rbp) (u.regs.get .r14) u.flags} := by
+    simp only [runBlock, b275, List.foldl, movReg_step u hu.live]
     rw [ssz_level_leaf.subRR_step _ (by exact hu.live)]
     simp [Regs.get_set_same]
-  generalize hs1 : runBlock tB u = s1 at p1 f1
+  generalize hs1 : runBlock b275 u = s1 at p1 f1
   have l1 : s1.ms = none := by rw [f1]; exact hu.live
   have pc1 : s1.rip = pcAt e.link 281 := by rw [f1]; show u.rip + _ + _ = _; rw [hu.rip, pcOf_next, pcOf_next]
   have r1 : ∀ g, g ≠ .rcx → s1.regs.get g = u.regs.get g := fun g hg => by
@@ -149,19 +149,19 @@ theorem seg31 {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArray}
     · have : nv (dOf m a) ≠ nv used := fun e' => q (by
         have := congrArg BitVec.toNat e'; rw [toNat_ofNat_lt (by omega), toNat_ofNat_lt (by omega)] at this; omega)
       simp [this, q]
-  obtain ⟨tr2, s2, p2, l2, pc2, rg2, mm2, fl2⟩ := h.jcc_piece l_je70a (je70a_target e.link) (by decide)
+  obtain ⟨tr2, s2, p2, l2, pc2, rg2, mm2, fl2⟩ := h.jcc_piece l_j281 (j281_target e.link) (by decide)
     (h.Cr_at c1 pc1)
   have c2 : Cr e m a P lv w i s used acc s2 := c1.same l2 (by rw [fl2]; exact c1.df) (fun g _ => by rw [rg2])
     mm2
   by_cases q1 : used = dOf m a
   · rw [z1, decide_eq_true q1, if_pos rfl] at pc2
-    exact ⟨_, _, _, p1.append p2, by simp [tB], c2, Or.inl ⟨q1, pc2⟩⟩
+    exact ⟨_, _, _, p1.append p2, by simp [b275], c2, Or.inl ⟨q1, pc2⟩⟩
   rw [z1, decide_eq_false q1, if_neg (by decide)] at pc2
   have ul : used < dOf m a := by have := hu.usedLe; omega
-  -- mixT
+  -- b287
   obtain ⟨lo, wq, we⟩ := st_fit c.st
   have r12_2 : s2.regs.get .r12 = nv lv := c2.r12
-  obtain ⟨tr3, s3, p3, l3, pc3, rg3, mm3, fl3⟩ := h.cmpM_piece l_mixT (h.Cr_at c2 pc2) (fun k hk => by
+  obtain ⟨tr3, s3, p3, l3, pc3, rg3, mm3, fl3⟩ := h.cmpM_piece l_b287 (h.Cr_at c2 pc2) (fun k hk => by
     rw [r12_2, nv_add, show (0x30 : Val).toNat = 48 from rfl, ← BitVec.ofNat_add]
     exact safe_r (Or.inr (by rw [Nat.add_assoc]; exact h.lv_w c2 (48 + k) (by omega))))
   have c3 : Cr e m a P lv w i s used acc s3 := c2.same l3 (by rw [fl3, df_sub]; exact c2.df)
@@ -177,15 +177,15 @@ theorem seg31 {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArray}
     · have : nv (refL m a i s).mixin ≠ 0 := fun e' => q (by
         have := congrArg BitVec.toNat e'; rw [toNat_ofNat_lt ml] at this; simpa using this)
       rw [decide_eq_false this, decide_eq_false q]
-  obtain ⟨tr4, s4, p4, l4, pc4, rg4, mm4, fl4⟩ := h.jcc_piece l_je35a (je35a_target e.link) (by decide)
+  obtain ⟨tr4, s4, p4, l4, pc4, rg4, mm4, fl4⟩ := h.jcc_piece l_j293 (j293_target e.link) (by decide)
     (h.Cr_at c3 pc3)
   have c4 : Cr e m a P lv w i s used acc s4 := c3.same l4 (by rw [fl4]; exact c3.df) (fun g _ => by rw [rg4])
     mm4
   by_cases q2 : (refL m a i s).mixin = 0
   · rw [z3, decide_eq_true q2, if_pos rfl] at pc4
-    exact ⟨_, _, _, ((p1.append p2).append p3).append p4, by simp [tB], c4, Or.inr (Or.inl ⟨ul, q2, pc4⟩)⟩
+    exact ⟨_, _, _, ((p1.append p2).append p3).append p4, by simp [b275], c4, Or.inr (Or.inl ⟨ul, q2, pc4⟩)⟩
   rw [z3, decide_eq_false q2, if_neg (by decide)] at pc4
-  refine ⟨_, _, _, ((p1.append p2).append p3).append p4, by simp [tB], c4, Or.inr (Or.inr ⟨ul, q2, pc4, ?_⟩)⟩
+  refine ⟨_, _, _, ((p1.append p2).append p3).append p4, by simp [b275], c4, Or.inr (Or.inr ⟨ul, q2, pc4, ?_⟩)⟩
   rw [rg4, rg3, rg2, rcx1]
 
 end Setup

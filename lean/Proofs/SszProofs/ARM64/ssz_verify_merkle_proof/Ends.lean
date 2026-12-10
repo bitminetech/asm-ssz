@@ -1,12 +1,12 @@
 import SszProofs.ARM64.ssz_verify_merkle_proof.StepCall
 
 /-!
-ENTER 128 at offset 3264 and LEAVE 128 with RET at offset 3600 of
+ENTER 128 at offset 4512 and LEAVE 128 with RET at offset 4848 of
 `ssz_verify_merkle_proof`, in terms of `Ctx`.
 
-`enter_start`: from the entry state, the seven ENTER words reach offset 3292
+`enter_start`: from the entry state, the seven ENTER words reach offset 4540
 with `Ctx` (nothing written outside the frame record). `leave_end`: from
-`Ctx` at offset 3600, LEAVE and RET return to the caller with SP, X18 and X19
+`Ctx` at offset 4848, LEAVE and RET return to the caller with SP, X18 and X19
 to X30 as at entry, X0 and memory as before LEAVE.
 -/
 
@@ -25,14 +25,14 @@ theorem frame_inStack {S p : BitVec 64} (room : 640 ≤ S.toNat) (h : Within (fr
   rw [inStack_iff room]; omega
 
 theorem enter_start (F : Frame sha s) (linked : Linked base sha s.mem) (running : s.status = .Running)
-    (pc : s.pc = base + BitVec.ofNat 64 3264) :
-    Seg base sha ret s (enterState s 224) (enterTrace base 3264 s.sp 224) ∧
-      Ctx base sha s W (enterState s 224) ∧ (enterState s 224).pc = base + BitVec.ofNat 64 3292 ∧
+    (pc : s.pc = base + BitVec.ofNat 64 4512) :
+    Seg base sha ret s (enterState s 224) (enterTrace base 4512 s.sp 224) ∧
+      Ctx base sha s W (enterState s 224) ∧ (enterState s 224).pc = base + BitVec.ofNat 64 4540 ∧
       ∀ j : BitVec 5, j ≠ 29#5 → (enterState s 224).readReg64 (.gpr j) = s.readReg64 (.gpr j) := by
   have room := F.room
   have frameW : ∀ k, k < 96 → s.mem.canWrite (frameOf s.sp + BitVec.ofNat 64 k) 1 = true := fun k hk =>
     (F.stackPerm _ (frame_inStack room (within_offset _ k 96 hk (by omega)))).2
-  have ready : EnterReady base sha 3264 224 s :=
+  have ready : EnterReady base sha 4512 224 s :=
     ⟨linked, running, pc, F.spAligned, by decide, by decide, by omega, frameW⟩
   have seg := enter_seg (ret := ret) enter_code ready
   obtain ⟨_, l7, st7⟩ := enter_run enter_code ready
@@ -53,14 +53,14 @@ theorem enter_start (F : Frame sha s) (linked : Linked base sha s.mem) (running 
   · rw [pc7, pc]; simp only [pc_next]
 
 theorem leave_end {t : State} (F : Frame sha s) (c : Ctx base sha s W t)
-    (pc : t.pc = base + BitVec.ofNat 64 3600) :
-    Walk base sha (s.readReg64 (x 30)) t (leaveState t 224) (leaveTrace base 3600 (frameOf s.sp) 224) ∧
+    (pc : t.pc = base + BitVec.ofNat 64 4848) :
+    Walk base sha (s.readReg64 (x 30)) t (leaveState t 224) (leaveTrace base 4848 (frameOf s.sp) 224) ∧
       (leaveState t 224).sp = s.sp ∧ (leaveState t 224).pc = s.readReg64 (x 30) ∧
       (∀ n, 19 ≤ n → n ≤ 30 → (leaveState t 224).readReg64 (x n) = s.readReg64 (x n)) ∧
       (leaveState t 224).readReg64 (x 18) = s.readReg64 (x 18) ∧
       (leaveState t 224).readReg64 (x 0) = t.readReg64 (x 0) ∧ (leaveState t 224).mem = t.mem := by
   have room := F.room
-  have ready : LeaveReady base sha 3600 t := by
+  have ready : LeaveReady base sha 4848 t := by
     refine ⟨c.linked, c.running, pc, by rw [c.sp]; exact frame_aligned F.spAligned room, ?_⟩
     intro k hk
     rw [c.sp]

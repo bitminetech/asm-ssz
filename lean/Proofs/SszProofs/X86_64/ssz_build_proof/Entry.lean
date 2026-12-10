@@ -10,8 +10,8 @@ The machine is the shared one (`Machine.machine`) with one more admissible fact:
 `link.base`. The assembly puts `.p2align 3` before the zero table, so a linked text section
 is 8 byte aligned.
 
-The stack region is `[R + 8 - 4240, R + 8)` (R the entry RSP). After ENTER 128 RSP is
-`SP = R - 184`. -/
+The stack region is `[R + 8 - 5792, R + 8)` (R the entry RSP). After ENTER 144 RSP is
+`SP = R - 200`. -/
 namespace Ssz.X86_64.ssz_build_proof
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.BuildProof Ssz.Contract.L2 MerkleRec
 open Ssz.X86_64.ssz_level_root (nv nv_add M1 Keep0 Saved)
@@ -28,7 +28,7 @@ def machine : Ssz.Contract.Machine Args :=
 structure Setup (e : Env) (m : Bytes) (a : Args) : Prop where
   entry : Ssz.Contract.BuildProof.entry m a
   adm : Admissible bp (args a) (readable m a) (writable m a) e m
-  bound : e.bound = 4240
+  bound : e.bound = 5792
   base8 : e.link.base.toNat % 8 = 0
 
 /-- The bytes an access of direction `w` may touch outside the stack: writes the footprint,
@@ -39,10 +39,10 @@ def Allowed (e : Env) (m : Bytes) (a : Args) (w : Bool) (p : Address) : Prop :=
 def CallOk (c : String) : Prop := c ∈ spec.callees
 
 /-- A piece of a run of `ssz_build_proof`. -/
-abbrev BPiece (e : Env) (m : Bytes) (a : Args) := Piece e 4240 (Allowed e m a) CallOk
+abbrev BPiece (e : Env) (m : Bytes) (a : Args) := Piece e 5792 (Allowed e m a) CallOk
 
-/-- RSP after ENTER: `R - 184`. -/
-def SP (e : Env) : Val := nv ((e.cpu.regs.get .rsp).toNat - 184)
+/-- RSP after ENTER: `R - 200`. -/
+def SP (e : Env) : Val := nv ((e.cpu.regs.get .rsp).toNat - 200)
 
 /-- The root `TypeNode` address. -/
 abbrev rootAddr (m : Bytes) (a : Args) : Nat :=
@@ -65,17 +65,17 @@ theorem argFit : a.type < 2 ^ 64 ∧ a.value < 2 ^ 64 ∧ a.gindex < 2 ^ 64 ∧ 
   ⟨h.adm.argFit _ (by simp [args]), h.adm.argFit _ (by simp [args]), h.adm.argFit _ (by simp [args]),
     h.adm.argFit _ (by simp [args]), h.adm.argFit _ (by simp [args])⟩
 
-theorem room : 4240 ≤ (e.cpu.regs.get .rsp).toNat + 8 ∧ (e.cpu.regs.get .rsp).toNat + 8 ≤ 2 ^ 64 := by
+theorem room : 5792 ≤ (e.cpu.regs.get .rsp).toNat + 8 ∧ (e.cpu.regs.get .rsp).toNat + 8 ≤ 2 ^ 64 := by
   have := h.adm.stackFits; rw [h.bound] at this; exact this
 
 theorem aligned : (e.cpu.regs.get .rsp).toNat % 16 = 8 := h.adm.aligned
 
 theorem stack_iff (p : Address) :
-    stack e p ↔ (e.cpu.regs.get .rsp).toNat + 8 - 4240 ≤ p.toNat ∧ p.toNat < (e.cpu.regs.get .rsp).toNat + 8 := by
+    stack e p ↔ (e.cpu.regs.get .rsp).toNat + 8 - 5792 ≤ p.toNat ∧ p.toNat < (e.cpu.regs.get .rsp).toNat + 8 := by
   have r := h.room
   rw [stack_iff_gen e (by rw [h.bound]; exact r.1) r.2, h.bound]
 
-theorem rsp_sub (k : Nat) (hk : k ≤ 4232) :
+theorem rsp_sub (k : Nat) (hk : k ≤ 5784) :
     e.cpu.regs.get .rsp - BitVec.ofNat 64 k = nv ((e.cpu.regs.get .rsp).toNat - k) := by
   have := h.room
   have := (e.cpu.regs.get .rsp).isLt
@@ -93,16 +93,16 @@ theorem writable_not_stack {p : Val} (hp : writable m a p) : ¬stack e p :=
 theorem code_not_stack {p : Val} (hp : code e.link p) : ¬stack e p :=
   fun st => (h.adm.stackApart p st).1 hp
 
-theorem stack_frame (p : Val) (lo : (e.cpu.regs.get .rsp).toNat - 4232 ≤ p.toNat)
+theorem stack_frame (p : Val) (lo : (e.cpu.regs.get .rsp).toNat - 5784 ≤ p.toNat)
     (hi : p.toNat < (e.cpu.regs.get .rsp).toNat + 8) : stack e p := by
   have := h.room
   rw [h.stack_iff]; omega
 
-theorem stack_not_code (p : Val) (lo : (e.cpu.regs.get .rsp).toNat - 4232 ≤ p.toNat)
+theorem stack_not_code (p : Val) (lo : (e.cpu.regs.get .rsp).toNat - 5784 ≤ p.toNat)
     (hi : p.toNat < (e.cpu.regs.get .rsp).toNat + 8) : ¬code e.link p :=
   (h.adm.stackApart p (h.stack_frame p lo hi)).1
 
-theorem textApart_stack (A : Nat) (lo : (e.cpu.regs.get .rsp).toNat - 4232 ≤ A)
+theorem textApart_stack (A : Nat) (lo : (e.cpu.regs.get .rsp).toNat - 5784 ≤ A)
     (hi : A + 8 ≤ (e.cpu.regs.get .rsp).toNat + 8) : TextApart e.link (nv A) := by
   have := h.room
   apply textApart_nat _ _ (by omega)
@@ -129,7 +129,7 @@ theorem keep0_text {M : Mem} (hk : Keep0 e M) : TextLoaded e.link M :=
     exact hk p (fun st => (h.adm.stackApart p st).1 c))
 
 /-- An 8-byte store inside the frame keeps `Keep0`. -/
-theorem keep0_store {M : Mem} (hk : Keep0 e M) (A : Nat) (lo : (e.cpu.regs.get .rsp).toNat - 4232 ≤ A)
+theorem keep0_store {M : Mem} (hk : Keep0 e M) (A : Nat) (lo : (e.cpu.regs.get .rsp).toNat - 5784 ≤ A)
     (hi : A + 8 ≤ (e.cpu.regs.get .rsp).toNat + 8) (v : Val) : Keep0 e (M.writeSize .q (nv A) v) := by
   intro p hp
   have r := h.room
@@ -153,8 +153,8 @@ theorem type_end : a.type + (descriptorAt m a.type).size < 2 ^ 64 := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, f⟩ := h.entry
   exact f
 
-theorem depth_le (x : Val) (k : Nat) (hk : k ≤ 192) (hx : x = e.cpu.regs.get .rsp - BitVec.ofNat 64 k) :
-    (e.cpu.regs.get .rsp + 8 - x).toNat ≤ 4240 := by
+theorem depth_le (x : Val) (k : Nat) (hk : k ≤ 208) (hx : x = e.cpu.regs.get .rsp - BitVec.ofNat 64 k) :
+    (e.cpu.regs.get .rsp + 8 - x).toNat ≤ 5792 := by
   have := h.room
   rw [hx, h.rsp_sub k (by omega), show e.cpu.regs.get .rsp + 8 - nv ((e.cpu.regs.get .rsp).toNat - k) =
     BitVec.ofNat 64 (k + 8) by
@@ -165,18 +165,18 @@ theorem depth_le (x : Val) (k : Nat) (hk : k ≤ 192) (hx : x = e.cpu.regs.get .
       omega, toNat_ofNat_lt (by omega)]
   omega
 
-theorem depth_sp : (e.cpu.regs.get .rsp + 8 - SP e).toNat = 192 := by
+theorem depth_sp : (e.cpu.regs.get .rsp + 8 - SP e).toNat = 208 := by
   have := h.room
   unfold SP
   rw [BitVec.toNat_sub, BitVec.toNat_add, toNat_ofNat_lt (by omega), show (8 : Val).toNat = 8 from rfl]
   have := (e.cpu.regs.get .rsp).isLt
   omega
 
-theorem sp_toNat : (SP e).toNat = (e.cpu.regs.get .rsp).toNat - 184 := by
+theorem sp_toNat : (SP e).toNat = (e.cpu.regs.get .rsp).toNat - 200 := by
   have := h.room; unfold SP; rw [toNat_ofNat_lt (by omega)]
 
 /-- A stack slot `SP + k`. -/
-theorem sp_add (k : Nat) (hk : k ≤ 184) : SP e + BitVec.ofNat 64 k = nv ((e.cpu.regs.get .rsp).toNat - 184 + k) := by
+theorem sp_add (k : Nat) (hk : k ≤ 200) : SP e + BitVec.ofNat 64 k = nv ((e.cpu.regs.get .rsp).toNat - 200 + k) := by
   have := h.room; unfold SP; rw [nv_add, toNat_ofNat_lt (by omega)]
 
 end Setup

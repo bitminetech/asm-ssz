@@ -29,7 +29,7 @@ def slot : Nat := 0x200518
 def cursor : Nat := 0x200680
 
 def state : State :=
-  ((((({ mem := mem, pc := base + BitVec.ofNat 64 3632, sp := BitVec.ofNat 64 (0x20F000 : Nat) } : State).writeReg64
+  ((((({ mem := mem, pc := base + BitVec.ofNat 64 4880, sp := BitVec.ofNat 64 (0x20F000 : Nat) } : State).writeReg64
     (x 0) (BitVec.ofNat 64 ctx)).writeReg64 (x 1) (BitVec.ofNat 64 node)).writeReg64 (x 2)
     (BitVec.ofNat 64 slot)).writeReg64 (x 3) (BitVec.ofNat 64 cursor)).writeReg64 (x 30)
     (BitVec.ofNat 64 (0x400000 : Nat))
@@ -112,8 +112,8 @@ theorem data_range (p : Address) (hp : spec.readable m args p ∨ spec.writable 
 theorem image_range (p : Address) (h : image env p) : p.toNat < 0x200000 := by
   unfold image Ssz.Layout.Within at h
   have h1 : env.base.toNat = 0x100000 := rfl
-  have h2 : env.sha.toNat = 0x1028F0 := rfl
-  have h3 : textBytes = 10480 := rfl
+  have h2 : env.sha.toNat = 0x102DD0 := rfl
+  have h3 : textBytes = 11728 := rfl
   omega
 
 theorem stack_range (p : Address) (h : stack env p) : 0x20E940 ≤ p.toNat ∧ p.toNat < 0x20F000 := by

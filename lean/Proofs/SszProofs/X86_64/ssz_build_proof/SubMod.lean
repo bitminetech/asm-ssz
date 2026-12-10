@@ -43,7 +43,7 @@ theorem inv_mix (hb : Big m a) {Y : Val → Prop}
   obtain ⟨s256, sfit, _⟩ := h.scr_big hb
   have r := h.room
   obtain ⟨sv, sb, ss, sr⟩ := inv.slots
-  have fw (k : Nat) (hk : k + 8 ≤ 184) :
+  have fw (k : Nat) (hk : k + 8 ≤ 200) :
       M'.readSize .q (SP e + BitVec.ofNat 64 k) = M.readSize .q (SP e + BitVec.ofNat 64 k) :=
     hs.word _ (fun j hj q => q.elim (h.scrMod_frame k j hk hj) (fun y => (hY _ y).2.2.2 (h.stk k j hk hj)))
   refine ⟨fun p ns nw => ?_, fun p lo hi => ?_, ⟨?_, ?_, ?_, ?_⟩,
@@ -88,7 +88,7 @@ theorem inv_sub (hb : Big m a) (o : Nat) (lo : a.branch + 24 ≤ o) (hi : o + 32
 
 /-- A frame word is not in `SubMod`. -/
 theorem sub_word (hb : Big m a) (o : Nat) (lo : a.branch + 24 ≤ o) (hi : o + 32 ≤ a.branch + branchSize m a.branch)
-    {M M' : Mem} (hs : SameOff (SubMod e m a o) M M') (k : Nat) (hk : k + 8 ≤ 184) :
+    {M M' : Mem} (hs : SameOff (SubMod e m a o) M M') (k : Nat) (hk : k + 8 ≤ 200) :
     M'.readSize .q (SP e + BitVec.ofNat 64 k) = M.readSize .q (SP e + BitVec.ofNat 64 k) :=
   hs.word _ (fun j hj q => by
     rcases q with q | q | q

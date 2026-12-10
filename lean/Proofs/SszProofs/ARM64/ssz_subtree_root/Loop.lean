@@ -25,7 +25,7 @@ theorem leaf_turn (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < cn
     ∃ u evs, Seg e.base e.sha (e.state.readReg64 (x 30)) t u evs ∧
       LSt e m a s1 u (k + 1) (leafTurn (leafF m a) (lo m a) k Fr).1 (leafTurn (leafF m a) (lo m a) k Fr).2 ∧
       Good e (SubtreeRoot.readable m a) (SubtreeRoot.writable m a) names (Bnd m a) evs ∧
-      evs.length ≤ leafSteps cst K (subLv m a) + cst.loop := by
+      evs.length ≤ Ssz.Proofs.Reference.CallSite.ProgressiveBounds.leafStepsP cst K (subLv m a) + cst.loop := by
   have hk1 : k + 1 < 2 ^ 64 := Ssz.Proofs.Reference.MerkleWalkBounds.merge_k_lt _ _ _ _ (cnt_lt m a) hk
   obtain ⟨u1, evs1, sg1, M1, g1, l1⟩ := turn_a he A hz ih c1 so L hk
   obtain ⟨u2, evs2, sg2, E2, g2, l2⟩ := merge_loop he A hz c1 so hk (k + 1 - 2 ^ 0) 0 _ u1 rfl
@@ -52,7 +52,7 @@ theorem leaf_loop (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < cn
         LSt e m a s1 u (mm m a) (leafLoop (leafF m a) (lo m a) (mm m a) k Fr hv).1
           (leafLoop (leafF m a) (lo m a) (mm m a) k Fr hv).2 ∧
         Good e (SubtreeRoot.readable m a) (SubtreeRoot.writable m a) names (Bnd m a) evs ∧
-        evs.length ≤ n * (leafSteps cst K (subLv m a) + cst.loop)
+        evs.length ≤ n * (Ssz.Proofs.Reference.CallSite.ProgressiveBounds.leafStepsP cst K (subLv m a) + cst.loop)
   | 0, k, Fr, hv, t, hn, hk, L => by
     have hkm : k = mm m a := by omega
     rw [leafLoop, if_neg (by omega)]

@@ -50,7 +50,7 @@ section
 variable {e : Env} {m : Crypto.Baseline.Memory} {a : Args}
 
 /-- The bytes the callee loads. -/
-theorem p24_class (he : entry m a) (adm : Adm e m a) {p : BitVec 64}
+theorem p24_class (he : entry m a) (adm : Adm e m a) (hg : Ssz.Reference.childGap (D m a) (L m a) (idx m a) = false) {p : BitVec 64}
     (hp : Ssz.ARM64.ssz_value_level.P24 (mcOf e.state) (bArgs m a e.state) p) :
     (readable m a p ∧ ¬stack e p) ∨ Within (S0 e.state + 96#64) 24 p := by
   have hun : ∀ q, readable m a q → ¬walkBytes a.level q → mcOf e.state q = m q := fun q hq hw =>
@@ -74,7 +74,7 @@ theorem p24_class (he : entry m a) (adm : Adm e m a) {p : BitVec 64}
     exact h
   · -- the child's value bytes
     left
-    obtain ⟨_, hcv, hcs⟩ := Ref.slot he
+    obtain ⟨_, hcv, hcs⟩ := Ref.slot he hg
     have hda : Frame.AgreeOn (descriptorBytes m a.desc) m (mcOf e.state) := hsh.mono fun q hq => Or.inl hq
     have hS := Frame.descSame_of_agree he.1.1 hda
     have hspan : Frame.AgreeOn (slotSpan (D m a) m (Ref.cs m a).1 (Ref.cs m a).2) m (mcOf e.state) := by
@@ -87,7 +87,7 @@ theorem p24_class (he : entry m a) (adm : Adm e m a) {p : BitVec 64}
       show (descriptorAt (mcOf e.state) a.desc).nodeIndex ((D m a).nodeAddr (Ref.cs m a).1) = _
       rw [Frame.nodeIndex_same hS]; exact MerkleLevels.nodeIndex_nodeAddr _ _
     have hsr : Ssz.Contract.ValueLevel.slotRef (mcOf e.state) (bArgs m a e.state) = (Ref.cs m a).2 :=
-      slot_at he adm
+      slot_at he adm hg
     have e2 : Ssz.Contract.ValueLevel.D (mcOf e.state) (bArgs m a e.state) = descriptorAt (mcOf e.state) a.desc :=
       rfl
     generalize bArgs m a e.state = bb at h hni hsr e2

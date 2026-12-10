@@ -16,11 +16,11 @@ set_option maxRecDepth 100000
 /-- The final return loads the saved registers and keeps the already proved result memory. -/
 theorem finishRestored {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} {u : CPU}
     (g : Good base e m a P) (C : CallFacts e m a P)
-    (auth : Auth e.cpu.mem u.mem) (pc : u.pc = base + ofN 0x1c7c) (sp : u.reg 2 = spc P)
+    (auth : Auth e.cpu.mem u.mem) (pc : u.pc = base + ofN 0x203c) (sp : u.reg 2 = spc P)
     (r8 : u.reg 8 = e.cpu.reg 8) (r27 : u.reg 27 = e.cpu.reg 27)
     (slots : ∀ k, k < 11 → u.mem.read64 (slot P.sp k) = e.cpu.reg (savedReg k)) :
-    ∃ t, Done base u t (leaveAcc base 0x1c7c P.sp) 13 [] ∧
-      (∀ x ∈ leaveAcc base 0x1c7c P.sp, Q e m a x) ∧ Ends e t ∧
+    ∃ t, Done base u t (leaveAcc base 0x203c P.sp) 13 [] ∧
+      (∀ x ∈ leaveAcc base 0x203c P.sp, Q e m a x) ∧ Ends e t ∧
       t.reg 10 = u.reg 10 ∧ t.mem = u.mem := by
   have adm := g.adm
   have placed : Placed base e.cpu.mem := g.base ▸ adm.placed

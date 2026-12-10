@@ -82,11 +82,11 @@ section
 variable {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} {xn : List (Addr × Addr)} {J : Nat}
   {out : CPU} {trace : List Event} {e' : Env}
 
-/-- From `out`: an `RF` block to LEAVE (0x1a5c), LEAVE, and the return. -/
+/-- From `out`: an `RF` block to LEAVE (0x1e1c), LEAVE, and the return. -/
 theorem finishOut (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (hx : XN P xn)
     (O : Out base e m a P xn J out trace e') {c : Nat} (h10 : out.reg 10 = ofN c) {c' : Nat} {k : Nat}
     {W' : List (Addr × Addr)} (hW' : ∀ w ∈ W', ∀ k < 11, ∀ i < 8, 8 ≤ (slot P.sp k + ofN i - w.1).toNat)
-    (post : ∃ AA n, n ≤ k ∧ RF base out (Q e m a) (J + 4) [] (viewA a P c) 0x1a5c W' (viewF P c') AA n) :
+    (post : ∃ AA n, n ≤ k ∧ RF base out (Q e m a) (J + 4) [] (viewA a P c) 0x1e1c W' (viewF P c') AA n) :
     ∃ t AF nF, nF ≤ k + 13 ∧ Done base out t AF nF [] ∧ (∀ x ∈ AF, Q e m a x) ∧ Ends e t ∧
       t.reg 10 = ofN c' ∧ t.mem = writes out.mem W' := by
   obtain ⟨AA, n, hn, hRF, QA⟩ := post
@@ -112,7 +112,7 @@ theorem finishOut (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (hx : XN P xn)
     rw [stu.mem, Ssz.RISCV64.Mem.writes_read64_outside _ _ _ (fun w hw i hi => hW' w hw k hk i hi)]
     exact O.slots k hk
   have u10 : u.reg 10 = ofN c' := stu.known 10 _ rfl
-  refine ⟨t, AA ++ leaveAcc base 0x1a5c P.sp, n + 13, by omega, seg.done dT |>.cast rfl rfl rfl, ?_, ⟨?_, ?_, ?_⟩, ?_, ?_⟩
+  refine ⟨t, AA ++ leaveAcc base 0x1e1c P.sp, n + 13, by omega, seg.done dT |>.cast rfl rfl rfl, ?_, ⟨?_, ?_, ?_⟩, ?_, ?_⟩
   · intro x hx
     simp only [List.mem_append] at hx
     rcases hx with hx | hx

@@ -148,11 +148,11 @@ variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
 include h
 
 /-- LEAVE with its instructions. -/
-theorem post_x {f : Cpu} (hf : At e 812 f) :
-    ∃ tr W, BPiece e m a f W tr 7 ∧ W.ms = none ∧ W.rip = pcAt e.link 829 ∧ W.flags.df = false ∧
-      W.regs.get .rsp = e.cpu.regs.get .rsp ∧ W.mem = f.mem ∧ tr.map Prod.snd = leaveCode 0x88 7 := by
+theorem post_x {f : Cpu} (hf : At e 1291 f) :
+    ∃ tr W, BPiece e m a f W tr 7 ∧ W.ms = none ∧ W.rip = pcAt e.link 1308 ∧ W.flags.df = false ∧
+      W.regs.get .rsp = e.cpu.regs.get .rsp ∧ W.mem = f.mem ∧ tr.map Prod.snd = leaveCode 0x98 7 := by
   obtain ⟨tr, W, P, l, p, d, r, -, -, mW⟩ := h.post hf
-  obtain ⟨T, R, E⟩ := rebuild e.link 812 (leaveCode 0x88 7) l_leave f hf.rip
+  obtain ⟨T, R, E⟩ := rebuild e.link 1291 (leaveCode 0x98 7) l_leave f hf.rip
     (leave_straight f hf.live _ _ _ hf.text)
   obtain rfl := instrs_of P R (by rw [← List.length_map (f := Prod.snd) (as := T), E]; rfl)
   exact ⟨_, W, P, l, p, d, r, mW, E⟩
@@ -161,7 +161,7 @@ end Setup
 
 /-- From the two states at label 99: LEAVE and `ret`, with equal observations. -/
 theorem Pr.tail {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} (pr : Pr e₁ e₂ m₁ m₂ a) {g₁ g₂ : Cpu}
-    (x₁ : At e₁ 812 g₁) (x₂ : At e₂ 812 g₂) :
+    (x₁ : At e₁ 1291 g₁) (x₂ : At e₂ 1291 g₂) :
     ∃ y₁ F₁ y₂ F₂, Ssz.X86_64.Run e₁.link g₁ y₁ F₁ ∧ closes 0 y₁ = true ∧
       Ssz.X86_64.Run e₂.link g₂ y₂ F₂ ∧ closes 0 y₂ = true ∧
       SameObs e₁ e₂ (observe g₁ (y₁.map Prod.snd)) (observe g₂ (y₂.map Prod.snd)) ∧ y₁.length = y₂.length := by
@@ -171,8 +171,8 @@ theorem Pr.tail {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} (pr : Pr e₁ e
   have tW₁ : TextLoaded e₁.link W₁.mem := by rw [mW₁]; exact x₁.text
   have tW₂ : TextLoaded e₂.link W₂.mem := by rw [mW₂]; exact x₂.text
   have sp : SP e₂ = SP e₁ := by unfold SP; rw [E.rsp]
-  refine ⟨_, _, _, _, P₁.run.append (one_run bp member e₁.link 829 retI l_ret W₁ p₁ l₁ tW₁),
-    by rw [P₁.closes 0 _]; rfl, P₂.run.append (one_run bp member e₂.link 829 retI l_ret W₂ p₂ l₂ tW₂),
+  refine ⟨_, _, _, _, P₁.run.append (one_run bp member e₁.link 1308 retI l_retI W₁ p₁ l₁ tW₁),
+    by rw [P₁.closes 0 _]; rfl, P₂.run.append (one_run bp member e₂.link 1308 retI l_retI W₂ p₂ l₂ tW₂),
     by rw [P₂.closes 0 _]; rfl, ?_, by simp [P₁.len, P₂.len]⟩
   refine SameObs.run_app P₁.run P₂.run (ssz_subtree_root.sameObs_block (s₁ := g₁) (s₂ := g₂) E E₁ E₂
     (fun i hi => (leave_plain _ _ i hi).2) (by

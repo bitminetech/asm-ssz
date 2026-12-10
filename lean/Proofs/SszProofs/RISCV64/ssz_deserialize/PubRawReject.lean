@@ -22,9 +22,9 @@ theorem rawRejectTail {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub}
     {xn J} {ca : Env} {out : CPU} {tr : List Event}
     (O : Out base e m a P xn J out tr ca) {c : Nat} (hw : rawMeasure m a = .error c)
     {imm : Addr} (listed : localAt (J + 4) = some (.base (.scalar ⟨.branch .ne 10 0 imm, 2⟩)))
-    (hJ : J + 4 + 2 ≤ imageSpan) (hj : (J + 4) % 2 = 0) (ht : ofN (J + 4) + imm = ofN 0x1ba0) :
+    (hJ : J + 4 + 2 ≤ imageSpan) (hj : (J + 4) % 2 = 0) (ht : ofN (J + 4) + imm = ofN 0x1f60) :
     ∃ t, Done base out t
-      ([.fetch (base + ofN (J + 4)) 2, .fetch (base + ofN 0x1ba0) 2] ++ leaveAcc base 0x1c7c P.sp)
+      ([.fetch (base + ofN (J + 4)) 2, .fetch (base + ofN 0x1f60) 2] ++ leaveAcc base 0x203c P.sp)
       (2 + 13) [] := by
   have H := O.CF.result _ _ O.G.result
   change Verdict (rawMeasure m a) _ _ _ _ _ at H
@@ -40,7 +40,7 @@ theorem rawRejectTail {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub}
     listed hJ hj rfl rfl hTaken ht
   have br2 := brT (base := base) (c0 := out) (Tr := Tr2) (W := []) (R := viewA a P c)
     at_120 (by have := Ssz.RISCV64.ssz_deserialize.span_ge; omega) (by decide) rfl rfl hTaken
-    (T := 0x1c7c) (by decide)
+    (T := 0x203c) (by decide)
   have st : St Tr2 base out (J + 4) [] (viewA a P c) out :=
     ⟨O.pc, rfl, Ssz.RISCV64.Bytes.Auth.refl _, fun _ _ => rfl, known_after O c h10⟩
   obtain ⟨u, seg, hu⟩ := (br1.trans br2) O.placed out st
@@ -55,7 +55,7 @@ theorem tracePairRawReject {base : Addr} {e₁ e₂ : Env} {m₁ m₂ : Bytes} {
     (agree : ∀ p, readable m₁ a p → m₁ p = m₂ p)
     {xn J} (pair : MeasurePair base e₁ e₂ m₁ m₂ a P xn J) {c : Nat} (hw : rawMeasure m₁ a = .error c)
     {imm : Addr} (listed : localAt (J + 4) = some (.base (.scalar ⟨.branch .ne 10 0 imm, 2⟩)))
-    (hJ : J + 4 + 2 ≤ imageSpan) (hj : (J + 4) % 2 = 0) (ht : ofN (J + 4) + imm = ofN 0x1ba0) :
+    (hJ : J + 4 + 2 ≤ imageSpan) (hj : (J + 4) % 2 = 0) (ht : ofN (J + 4) + imm = ofN 0x1f60) :
     TracePair base e₁ e₂ := by
   obtain ⟨ca₁, ca₂, out₁, out₂, tr₁, tr₂, A, n, cs, S₁, S₂, O₁, O₂⟩ := pair
   have hw₂ := (rawMeasure_same g₁ g₂ hp agree).trans hw

@@ -23,7 +23,6 @@ open Ssz.RISCV64.FrameMacros (slot savedReg)
 open Ssz.Proofs.Reference.Frame (AgreeOn sameBytes_of_agree within_addr)
 open Ssz.Proofs.Reference.CallSite (L0Agree)
 open Ssz.Proofs.Reference.CallSite.SubtreeCall (LeafSetup leafArgs levelLeaf_call Node HashSetup hashArgs hashPair_call)
-open Ssz.Proofs.Reference.CallSite.Bounds (leafSteps)
 
 local notation "ofN" => BitVec.ofNat 64
 
@@ -128,8 +127,8 @@ theorem hashCallT (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (
   · exact (hres _ _ P.res).2
 
 
-theorem leafCallT (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (eqL : LeafEq b m a) {s : CPU} {k : Nat}
-    (pc : s.pc = e.base + ofN 0x4b4) (R9 : Regs9 e m a s) (M : MemOk b e m a s.mem) (hk : k < mm m a)
+theorem leafCallT (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) {sbL : Bytes → Ssz.Contract.LevelLeaf.Args → Nat} {KL : Nat} (eqL : LeafEq sbL KL b m a) {s : CPU} {k : Nat}
+    (pc : s.pc = e.base + ofN 0x564) (R9 : Regs9 e m a s) (M : MemOk b e m a s.mem) (hk : k < mm m a)
     (r10 : s.reg 10 = ofN a.ctx) (r11 : s.reg 11 = ofN a.level) (r12 : s.reg 12 = sp1 e)
     (r13 : s.reg 13 = ofN (lw m a)) (r14 : s.reg 14 = ofN (hN m a))
     (idx : s.mem.read64 (sp1 e + 0x0) = ofN (lo m a + k)) :
@@ -166,7 +165,7 @@ theorem leafCallT (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (eqL : 
         ← addZ (sp1 e), idx, toNat_of (by omega)]
   obtain ⟨hE, hres, hRd, hWr⟩ := levelLeaf_call ent hS
   have hD : AgreeOn (descriptorBytes m a.desc) m (fun p => s.mem.read8 p) := hag.desc
-  have eq := eqL _ _ hE rfl rfl hD
+  have eq := eqL.1 _ _ hE rfl rfl hD
   have hsp : (sp1 e) = ofN (sp1 e).toNat := by rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
   obtain ⟨out, ec, trace, hec, heb, admc, hrun, seg, P⟩ := callTrace (bc := b - 128) eq adm M.auth pc Listed.at_b4 (by imgS)
     (by decide) (by decide) (fun _ => rfl) M.chg (R9.sp.trans sp1_eq) (by omega) (by decide)
@@ -208,10 +207,6 @@ theorem leafCallT (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (eqL : 
     exact P.keep p (fun h => hw (wsub p h)) (fun hcs => hs (cstack_stack (by omega) hcs))
   have fk : ∀ p, Frame e 128 p → out.mem.read8 p = s.mem.read8 p := fun p hp => P.fkeep p hp
   obtain ⟨-, rroot, rwalk, r5⟩ := hres _ _ P.res
-  have hsteps : sbLeaf (fun p => s.mem.read8 p) (leafArgs m a (sp1 e).toNat) = leafSteps consts KK (lvS m a) := by
-    show leafSteps consts KK (Ssz.Proofs.Reference.CallSite.Measure.levelsOf (descriptorAt (fun p => s.mem.read8 p) a.desc)
-      a.node) = leafSteps consts KK (Ssz.Proofs.Reference.CallSite.Measure.levelsOf (descriptorAt m a.desc) a.node)
-    rw [levelsOf_agree ent.1.1 hD]
   refine ⟨out, ec, trace, heb, by rw [hec, jal_reg' _ _ (by decide) (by decide)]; exact R9.sp, admc, hE,
     hrun, seg, ?_, P.res, ⟨P.pc, P.saved, R9.post P.sp P.saved,
     ⟨P.auth, P.chg, ?_, ?_, ?_, ?_, ?_⟩, fk, ?_⟩, rroot⟩

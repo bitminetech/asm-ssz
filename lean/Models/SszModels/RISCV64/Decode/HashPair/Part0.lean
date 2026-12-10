@@ -140,8 +140,8 @@ private theorem c_66 (s : RegisterMachine) (profile : DecodeProfile s) :
   ssz_decode16 (0x85b6#16) in s under profile
 
 private theorem c_68 (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_hash_pair s 0x68 (.base (.jal 1 0x27b8)) := by
-  ssz_decode32 (0x7b8020ef#32) in s under profile
+    SszDecodeAt Image.ssz_hash_pair s 0x68 (.base (.jal 1 0x2818)) := by
+  ssz_decode32 (0x19020ef#32) in s under profile
 
 private theorem c_6c (s : RegisterMachine) (profile : DecodeProfile s) :
     SszDecodeAt Image.ssz_hash_pair s 0x6c (.base (.scalar ⟨.addi 10 0 0x0, 2⟩)) := by
@@ -233,7 +233,7 @@ def ssz_hash_pair_part0 : List (Nat × Op) := [
   (0x60, .base (.scalar ⟨.store .double 17 7 0x18, 4⟩)),
   (0x64, .base (.scalar ⟨.add 10 0 5, 2⟩)),
   (0x66, .base (.scalar ⟨.add 11 0 13, 2⟩)),
-  (0x68, .base (.jal 1 0x27b8)),
+  (0x68, .base (.jal 1 0x2818)),
   (0x6c, .base (.scalar ⟨.addi 10 0 0x0, 2⟩)),
   (0x6e, .base (.scalar ⟨.load .double 1 2 0x0, 2⟩)),
   (0x70, .base (.scalar ⟨.load .double 9 2 0x8, 2⟩)),

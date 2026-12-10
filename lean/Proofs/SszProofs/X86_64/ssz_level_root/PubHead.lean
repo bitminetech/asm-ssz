@@ -21,7 +21,7 @@ variable {e : Env} {m : Bytes} {a : Args} {N : Nat} (h : Setup e m a N)
 include h
 
 /-- The head with its access list. -/
-theorem head_acc : ∃ tr u, RPiece e m a N e.cpu u tr 19 ∧ AtS e m a u ∧
+theorem head_acc : ∃ tr u, RPiece e m a N e.cpu u tr 19 ∧ AtS e m a u 0x3b (L m a).depth ∧
     accessList (observe e.cpu (tr.map Prod.snd)) = headAcc (e.cpu.regs.get .rsp) (nv a.level) ∧
     Machine.calls e.link (observe e.cpu (tr.map Prod.snd)) = [] := by
   have r := h.room
@@ -73,8 +73,8 @@ end Setup
 /-- The heads of two runs from entries with the same public state. -/
 theorem head_same {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} {N₁ N₂ : Nat} (h₁ : Setup e₁ m₁ a N₁)
     (h₂ : Setup e₂ m₂ a N₂) (E : SameEnv e₁ e₂) :
-    ∃ tr₁ u₁ tr₂ u₂, RPiece e₁ m₁ a N₁ e₁.cpu u₁ tr₁ 19 ∧ AtS e₁ m₁ a u₁ ∧
-      RPiece e₂ m₂ a N₂ e₂.cpu u₂ tr₂ 19 ∧ AtS e₂ m₂ a u₂ ∧
+    ∃ tr₁ u₁ tr₂ u₂, RPiece e₁ m₁ a N₁ e₁.cpu u₁ tr₁ 19 ∧ AtS e₁ m₁ a u₁ 0x3b (L m₁ a).depth ∧
+      RPiece e₂ m₂ a N₂ e₂.cpu u₂ tr₂ 19 ∧ AtS e₂ m₂ a u₂ 0x3b (L m₂ a).depth ∧
       SameObs e₁ e₂ (observe e₁.cpu (tr₁.map Prod.snd)) (observe e₂.cpu (tr₂.map Prod.snd)) := by
   obtain ⟨tr₁, u₁, P₁, A₁, acc₁, c₁⟩ := h₁.head_acc
   obtain ⟨tr₂, u₂, P₂, A₂, acc₂, c₂⟩ := h₂.head_acc

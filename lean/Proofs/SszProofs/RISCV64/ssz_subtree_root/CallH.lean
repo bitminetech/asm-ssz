@@ -40,7 +40,7 @@ theorem lay (ent : entry m a) :
 /-- A level that is not packed gives the leaf work at least a size field and a `Level`. -/
 theorem lws_big (ent : entry m a) (hlt : lo m a < cnt m a) (hm : (L m a).mode ≠ modePacked) : 104 ≤ lws m a := by
   obtain ⟨-, -, -, -, -, -, w7⟩ := Ssz.Proofs.Reference.SubtreeContract.SubtreeRoot.subtree_work m a ent
-  have hc := Ssz.Proofs.Reference.ChildShape.child_work m a.desc a.node a.slot _ _ ent.1.1 ent.2.1 hm hlt
+  have hc := Ssz.Proofs.Reference.ChildShape.leaf_room m a.desc a.node a.slot _ _ ent.1.1 ent.2.1 hm hlt
   have w7' : leafWorkNeed (D m a) a.node ≤ lws m a := w7
   unfold levelSize at hc
   have : leafWorkNeed (descriptorAt m a.desc) a.node = leafWorkNeed (D m a) a.node := rfl

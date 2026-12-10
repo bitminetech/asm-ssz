@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_deserialize_size.Ctx
 
-/-! The head of `DE_TOP` (linked offsets 0x19ba to 0x19dc): the encoding's start and count
+/-! The head of `DE_TOP` (linked offsets 0x1d7a to 0x1d9c): the encoding's start and count
 from the `ByteList` header, `ctx.end`, the cursor's `pos`, the slot's `p`, `b` (the value
 start 0) and `scope`, and the root node's `kind` and `ssz_size`. -/
 
@@ -80,7 +80,7 @@ theorem inFrame_topW (a : Args) (P : Pub) : InFrame P.sp (topW a P) := by
   · exact ⟨136, by omega, by omega, by bv_omega⟩
 
 theorem topHead (base : Addr) (a : Args) (P : Pub) (hp : P.nScr ≤ P.scr) :
-    RunG base a P 0x19ba (Ws base a P) (fun _ _ => viewT a P) 0x19dc (Wt base a P) (fun _ _ => viewK a P) 13 := by
+    RunG base a P 0x1d7a (Ws base a P) (fun _ _ => viewT a P) 0x1d9c (Wt base a P) (fun _ _ => viewK a P) 13 := by
   exact RunG.ofQ (fun e m g => by
     have F := facts g.ent g.adm
     have V := pubv g

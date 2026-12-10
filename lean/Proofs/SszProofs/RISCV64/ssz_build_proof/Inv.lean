@@ -127,7 +127,7 @@ theorem inCtx_word (hF : a.scratch + 144 ≤ 2 ^ 64) {j : Nat} (hj : (8 ≤ j �
   unfold InCtx Within; rw [toNat_of (by omega)]; omega
 
 /-- `Inv` is kept by a change of `Safe` bytes only. -/
-theorem Inv.mono (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 144 ≤ scr m a) {M M' : Memory}
+theorem Inv.mono (ent : entry m a) (adm : Adm b e m a) (hb : 208 ≤ b) (hs : 144 ≤ scr m a) {M M' : Memory}
     (h : Inv b e m a M) (hch : ∀ p, M'.read8 p ≠ M.read8 p → Safe b e m a p) : Inv b e m a M' := by
   have big : b ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
   have sF := (facts ent adm).sF

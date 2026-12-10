@@ -80,7 +80,7 @@ theorem spLoop_lands (L : Linked C.base C.sha C.mem) :
         have e6 : r9 6#5 = r 6#5 + 2#64 := by
           rw [er]; rv; rw [imm_ext 2 (by decide)]
         have e8 : r9 8#5 = r 8#5 - shift64 1#64 .LSL (r 6#5).toNat := by
-          rw [er]; rv; rw [awc_sub_fst, imm16_ext 1 (by decide)]
+          rw [er]; rv; simp only [awc_sub_fst, imm16_ext 1 (by decide)]
         have kk : Keeps [6, 7, 8] r r9 := by
           rw [er]
           exact ((((Keeps.refl _ r).upd 7#5 (by decide) _).upd 7#5 (by decide) _).upd 8#5 (by decide) _).upd 6#5
@@ -124,10 +124,7 @@ theorem blk68 (h : St C 3180 r p s) (L : Linked C.base C.sha C.mem) :
   · exact g1.trans (g2.trans (g3.trans (g4.trans (g5.trans (g6.trans (g7.trans (g8.trans (g9.trans (g10.trans
       (g11.trans (g12.trans (g13.trans g14))))))))))))
   · rw [er]
-    exact ((((((((((((((Keeps.refl _ r).upd 7#5 (by decide) _).upd 4#5 (by decide) _).upd 4#5 (by decide) _).upd
-      4#5 (by decide) _).upd 4#5 (by decide) _).upd 5#5 (by decide) _).upd 7#5 (by decide) _).upd 7#5
-      (by decide) _).upd 0#5 (by decide) _).upd 0#5 (by decide) _).upd 1#5 (by decide) _).upd 15#5
-      (by decide) _).upd 15#5 (by decide) _
+    exact (((((((((((((Keeps.refl _ r).upd 7#5 (by decide) _).upd 4#5 (by decide) _).upd 4#5 (by decide) _).upd 4#5 (by decide) _).upd 4#5 (by decide) _).upd 5#5 (by decide) _).upd 7#5 (by decide) _).upd 7#5 (by decide) _).upd 0#5 (by decide) _).upd 0#5 (by decide) _).upd 1#5 (by decide) _).upd 15#5 (by decide) _).upd 15#5 (by decide) _
   · rw [er]
     simp only [spB, spK, spl, upd, BitVec.reduceEq, ite_true, ite_false, awc_sub_fst, imm16_ext 64 (by decide),
       imm16_ext 1 (by decide), imm_ext 1 (by decide), imm_ext 0 (by decide), cond_eq, shift64_lsl0,
@@ -172,9 +169,6 @@ theorem blkD (h : St C 3236 r p s) (L : Linked C.base C.sha C.mem) :
     · rv
       simp only [spl, awc_sub_fst, imm16_ext 64 (by decide), cond_eq, imm_ext 0 (by decide), shift64_lsl0,
         decide_eq_true_eq, BitVec.zero_add]
-      by_cases z : shift64 (r 15#5) .LSR (64#64 - r 6#5).toNat = 0#64
-      · simp [z]
-      · simp [z]
     · rv
       simp only [spl, shift64_lsl0]
   · obtain ⟨t3, g3, h3⟩ := step_bcond_no h2 L c3244 (by rw [cond_cc, imm_ext 64 (by decide)]; simpa using lt)
@@ -314,9 +308,7 @@ theorem spCont_lands (h : St C 3012 r p s) (L : Linked C.base C.sha C.mem) {K : 
   rw [e8, e16] at sp
   have kk : Keep r r12 := by
     rw [er]
-    exact ((((((((Keeps.refl _ r).upd 7#5 (by decide) _).upd 16#5 (by decide) _).upd 16#5 (by decide) _).upd 16#5
-      (by decide) _).upd 8#5 (by decide) _).upd 8#5 (by decide) _).upd 16#5 (by decide) _).upd 17#5 (by decide) _).upd
-      16#5 (by decide) _
+    exact (((((((((Keeps.refl _ r).upd 7#5 (by decide) _).upd 16#5 (by decide) _).upd 16#5 (by decide) _).upd 16#5 (by decide) _).upd 8#5 (by decide) _).upd 8#5 (by decide) _).upd 16#5 (by decide) _).upd 17#5 (by decide) _).upd 16#5 (by decide) _
   unfold spCont
   simp only [out, ite_false]
   refine Lands.pre ?_ kk sp

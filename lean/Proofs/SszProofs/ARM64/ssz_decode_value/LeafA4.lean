@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_decode_value.LeafA3
 import SszProofs.ARM64.ssz_decode_value.KeepFrame
 
 /-!
-Group (a), the end of the fixed size leaf (5424 to 5468): `cursor.pos := pos + ssz_size`,
+Group (a), the end of the fixed size leaf (6672 to 6716): `cursor.pos := pos + ssz_size`,
 `COPY_IN` of the `ssz_size` encoding bytes to `slot.p` in write mode, `b 288`.
 
 - `ssz_le_mem`, `leaf_vr`: the leaf's bytes `[slot.p, slot.p + ssz_size)` lie in the value
@@ -10,7 +10,7 @@ Group (a), the end of the fixed size leaf (5424 to 5468): `cursor.pos := pos + s
 - `cur_pos`: the cursor after `cursor.pos := x`.
 - `cur_keep`: `CurAt` over a stretch that keeps the cursor bytes and adds no store.
 - `leafSt`: the walk state of an accepted leaf.
-- `leaf_ok`: from the state at 5424, `Done` by `J288`.
+- `leaf_ok`: from the state at 6672, `Done` by `J288`.
 -/
 
 namespace Ssz.ARM64.ssz_decode_value
@@ -97,7 +97,7 @@ theorem good_one (A : Adm e m a) (o : Nat) :
 /-- Finish the accepted leaf copy and keep each byte outside its stores. -/
 theorem leaf_ready (hB : ∀ m a, 2 ^ 70 ≤ stB m a) (he : entry m a) (A : Adm e m a)
     {u : State} {evs : List Event} (core : Core e m a u evs) (hl : evs.length ≤ 160)
-    (pc : u.pc = e.base + BitVec.ofNat 64 5424)
+    (pc : u.pc = e.base + BitVec.ofNat 64 6672)
     (hpl : (slotRef m a).form = Ssz.Layout.formPlace) (hz : (nd m a).sszSize ≠ 0)
     (hk9 : (nd m a).kind ≠ Ssz.Layout.kindContainer) (hk7 : (nd m a).kind ≠ Ssz.Layout.kindVector)
     (hfit : pos m a + (nd m a).sszSize ≤ endAddr m a)
@@ -106,15 +106,15 @@ theorem leaf_ready (hB : ∀ m a, 2 ^ 70 ≤ stB m a) (he : entry m a) (A : Adm 
     (x11 : u.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (pos m a))
     (x12 : u.readReg64 (.gpr 12#5) = BitVec.ofNat 64 (pos m a + (nd m a).sszSize))
     (cur : CurAt m a u (st0 m a)) :
-    ∃ v L, Core e m a v L ∧ L.length + 32 ≤ stB m a ∧ v.pc = e.base + BitVec.ofNat 64 7052 ∧
+    ∃ v L, Core e m a v L ∧ L.length + 32 ≤ stB m a ∧ v.pc = e.base + BitVec.ofNat 64 8300 ∧
       CurAt m a v (leafSt m a) ∧ (KeepsUnstored m a u (st0 m a) → KeepsUnstored m a v (leafSt m a)) := by
   have hc : a.cursor + 16 ≤ 2 ^ 64 := he.2.2.2.2.2.1
   have e63 : endAddr m a ≤ 2 ^ 56 := by
     obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he; exact h
   have sslt := ssz_lt he
   have hB' := hB m a
-  -- 5424: cursor.pos := pos + ssz
-  obtain ⟨u1, s1, c1, pc1, m1, g1, _⟩ := step_str (ret := ret e) core.ctx pc (by decide) i5424
+  -- 6672: cursor.pos := pos + ssz
+  obtain ⟨u1, s1, c1, pc1, m1, g1, _⟩ := step_str (ret := ret e) core.ctx pc (by decide) i6672
     (by rw [core.x21]; exact canWrite_range _ _ 16 0 8 (by omega) (fun k hk => cur_wr_u A hc core.ctx hk))
     (by rw [core.x21]; intro p hp; refine Or.inl (Or.inl ?_)
         rw [ofNat_add, within_nat_iff (by omega)] at hp; unfold Ssz.Layout.Within at hp ⊢; omega)
@@ -122,7 +122,7 @@ theorem leaf_ready (hB : ∀ m a, 2 ^ 70 ≤ stB m a) (he : entry m a) (A : Adm 
   rw [core.x21] at s1
   have cur1 : CurAt m a u1 { st0 m a with pos := pos m a + (nd m a).sszSize } :=
     cur_pos he cur rfl m1 (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)])
-  have core1 := core.ext s1 c1 (good_cur he A (c := 0) (by omega) 5424 true)
+  have core1 := core.ext s1 c1 (good_cur he A (c := 0) (by omega) 6672 true)
     (fun j _ => g1 j)
     (fun p hp => by
       rw [m1]
@@ -130,14 +130,14 @@ theorem leaf_ready (hB : ∀ m a, 2 ^ 70 ≤ stB m a) (he : entry m a) (A : Adm 
       intro hw
       apply cur_not_fr A (p := p) _ (by rw [sp_T0]; exact hp)
       rw [ofNat_add, within_nat_iff (by omega)] at hw; unfold Ssz.Layout.Within at hw ⊢; omega)
-  -- 5428: COPY_IN
+  -- 6676: COPY_IN
   obtain ⟨u2, evs2, core2, hl2, pc2, cop, oth, regs2⟩ := copy_dec he A copyIn5428 (by decide) (by decide) core1 pc1
     (src := pos m a) (dst := (slotRef m a).p) (k := (nd m a).sszSize)
     (by rw [g1]; exact x11) (by rw [g1]; exact x22) (by rw [g1]; exact x10) (Nat.le_refl _) hfit
     (fun hw => leaf_vr he hw hpl hz hk9 hk7)
-  -- 5468: b 288
-  obtain ⟨u3, s3, c3, j3⟩ := step_b (ret := ret e) (d := 7052) core2.ctx pc2 (by decide) i5468 (by decide)
-  have core3 := core2.ext s3 c3 (good_pev1 A 5468) (fun j _ => j3.regs j) (fun p _ => by rw [j3.mem])
+  -- 6716: b 288
+  obtain ⟨u3, s3, c3, j3⟩ := step_b (ret := ret e) (d := 8300) core2.ctx pc2 (by decide) i6716 (by decide)
+  have core3 := core2.ext s3 c3 (good_pev1 A 6716) (fun j _ => j3.regs j) (fun p _ => by rw [j3.mem])
   -- the cursor and the store
   have curb : ∀ i, i < 16 → u3.mem.read8 (Ssz.Layout.addr (a.cursor + i)) = u1.mem.read8 (Ssz.Layout.addr (a.cursor + i)) := by
     intro i hi
@@ -182,10 +182,10 @@ theorem leaf_ready (hB : ∀ m a, 2 ^ 70 ≤ stB m a) (he : entry m a) (A : Adm 
       (fun p h => oth p (fun hw j hj => h hw j (by rwa [Ssz.Layout.bytesAt_size])))
     exact copied.mem_eq j3.mem
 
-/-- From 5424 with every check of the leaf passed: `Done` by `J288`. -/
+/-- From 6672 with every check of the leaf passed: `Done` by `J288`. -/
 theorem leaf_ok (hB : ∀ m a, 2 ^ 70 ≤ stB m a) (he : entry m a) (A : Adm e m a) (j288 : J288 stB e m a)
     {u : State} {evs : List Event} (core : Core e m a u evs) (hl : evs.length ≤ 160)
-    (pc : u.pc = e.base + BitVec.ofNat 64 5424)
+    (pc : u.pc = e.base + BitVec.ofNat 64 6672)
     (hpl : (slotRef m a).form = Ssz.Layout.formPlace) (hz : (nd m a).sszSize ≠ 0)
     (hk9 : (nd m a).kind ≠ Ssz.Layout.kindContainer) (hk7 : (nd m a).kind ≠ Ssz.Layout.kindVector)
     (hfit : pos m a + (nd m a).sszSize ≤ endAddr m a)

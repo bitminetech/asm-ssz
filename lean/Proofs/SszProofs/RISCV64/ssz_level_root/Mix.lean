@@ -1,9 +1,13 @@
 import SszProofs.RISCV64.ssz_level_root.MixPre
+import SszProofs.RISCV64.ssz_level_root.Sub
+import SszProofs.RISCV64.ssz_active_fields_word.Main
 import SszProofs.RISCV64.ssz_hash_pair.Main
-import SszProofs.RISCV64.MerkleRecBytes
 
-/-! `ssz_level_root` with a length mixed in: the call of `ssz_hash_pair` at 0x3d2 through its
-`equal`, to the state at 0x3d6. -/
+/-! `ssz_level_root` with something mixed in, from `AtMix` (0x47e): the call of `ssz_hash_pair` at
+0x486 through its `equal`, to `AtFin` (0x48a); and the mixin 2 path to `AtMix` (the call of
+`ssz_active_fields_word` at 0x47a through its `equal`). -/
+
+set_option maxRecDepth 100000
 
 namespace Ssz.RISCV64.ssz_level_root
 
@@ -23,60 +27,13 @@ open Ssz.RISCV64.ssz_level_root.Listed
 open Ssz.RISCV64.FrameMacros (slot)
 open Ssz.Reference (valueLevel)
 open Ssz.Proofs.Reference.Frame (AgreeOn u64At_same)
-open Ssz.Proofs.Reference.CallSite.LevelRootCall (RangeSetup MixSetup stArgs hpArgs subtreeRoot_call hashPair_call)
+open Ssz.Proofs.Reference.CallSite.LevelRootCall (MixSetup ActiveSetup afArgs hpArgs mixWordOf
+  hashPair_call activeFields_call)
 
 local notation "ofN" => BitVec.ofNat 64
 
-section
-variable {b : Nat} {e : Env} {m : Bytes} {a : Args} {s out : CPU}
-
-/-- The length word's address. -/
-abbrev xOf (e : Env) : Nat := (sp1 e).toNat + 16
-
-theorem xOf_eq (adm : Adm b e m a) (hb : 144 ≤ b) : xOf e = (e.cpu.reg 2).toNat - 128 := by
-  have big : b ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
-  unfold xOf; rw [sp1_toNat (by omega)]; omega
-
-theorem x_frame (adm : Adm b e m a) (hb : 144 ≤ b) {p : Address} (hp : Within (xOf e) 32 p) : Frame e 144 p := by
-  have big : b ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
-  rw [xOf_eq adm hb] at hp
-  unfold Within at hp; unfold Frame
-  generalize e.cpu.reg 2 = S at big hp
-  constructor <;> bv_omega
-
-theorem w2_stack (adm : Adm b e m a) (hb : 144 ≤ b) (len : Nat) :
-    ∀ w ∈ W2 (sp1 e) len, ∀ i < 8, Machine.stack b e (w.1 + ofN i) := by
-  have big : b ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
-  intro w hw i hi
-  simp only [W2, List.nil_append, List.mem_append, List.mem_singleton] at hw
-  rcases hw with ((rfl | rfl) | rfl) | rfl
-  · exact stack_below (128 - i) (by omega) (by omega) big (by unfold sp1; generalize e.cpu.reg 2 = S at big; bv_omega)
-  · exact stack_below (120 - i) (by omega) (by omega) big (by unfold sp1; generalize e.cpu.reg 2 = S at big; bv_omega)
-  · exact stack_below (112 - i) (by omega) (by omega) big (by unfold sp1; generalize e.cpu.reg 2 = S at big; bv_omega)
-  · exact stack_below (104 - i) (by omega) (by omega) big (by unfold sp1; generalize e.cpu.reg 2 = S at big; bv_omega)
-
-theorem w2_far (adm : Adm b e m a) (hb : 144 ≤ b) (len : Nat) :
-    ∀ w ∈ W2 (sp1 e) len, ∀ i < 8, 96 < (e.cpu.reg 2 - (w.1 + ofN i)).toNat := by
-  have big : b ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
-  intro w hw i hi
-  simp only [W2, List.nil_append, List.mem_append, List.mem_singleton] at hw
-  unfold sp1 at hw
-  generalize e.cpu.reg 2 = S at big hw
-  rcases hw with ((rfl | rfl) | rfl) | rfl <;> bv_omega
-
-theorem add_lit (S : Addr) : S + 0x10 + ofN 8 = S + 0x18 := by bv_omega
-theorem add_lit2 (S : Addr) : S + 0x10 + ofN 16 = S + 0x20 := by bv_omega
-theorem add_lit3 (S : Addr) : S + 0x10 + ofN 24 = S + 0x28 := by bv_omega
-
-theorem x_eq : ofN (xOf e) = sp1 e + 0x10 := by
-  unfold xOf; rw [BitVec.ofNat_add, BitVec.ofNat_toNat, BitVec.setWidth_eq]; rfl
-
-theorem slot_near (adm : Adm b e m a) (hb : 144 ≤ b) {k i : Nat} (hk : k < 11) (hi : i < 8) :
-    (e.cpu.reg 2 - (Ssz.RISCV64.FrameMacros.slot (e.cpu.reg 2) k + ofN i)).toNat ≤ 96 := by
-  have big : b ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
-  unfold Ssz.RISCV64.FrameMacros.slot
-  generalize e.cpu.reg 2 = S at big
-  bv_omega
+/-- The step bound of `ssz_active_fields_word` at every memory. -/
+def afB : Nat := 13 * 2 ^ 64 + 20
 
 theorem argRegs4 {t : CPU} {x0 x1 x2 x3 : Nat} (h0 : t.reg 10 = ofN x0) (h1 : t.reg 11 = ofN x1)
     (h2 : t.reg 12 = ofN x2) (h3 : t.reg 13 = ofN x3) :
@@ -89,146 +46,182 @@ theorem argRegs4 {t : CPU} {x0 x1 x2 x3 : Nat} (h0 : t.reg 10 = ofN x0) (h1 : t.
   | 2, _ => exact h2
   | 3, _ => exact h3
 
-/-- A byte the stores of the length word leave, after the first call. -/
-theorem keep2 {s2 : CPU} (adm : Adm b e m a) (hb : 144 ≤ b) (hs : s2.mem = writes out.mem (W2 (sp1 e) (L m a).length))
-    {p : Address} (hp : ¬Machine.stack b e p) : s2.mem.read8 p = out.mem.read8 p := by
-  rw [hs]; exact writes_keep_stack (w2_stack adm hb _) hp
+theorem argRegs3 {t : CPU} {x0 x1 x2 : Nat} (h0 : t.reg 10 = ofN x0) (h1 : t.reg 11 = ofN x1)
+    (h2 : t.reg 12 = ofN x2) :
+    ∀ i (h : i < [x0, x1, x2].length), t.reg (BitVec.ofNat 5 (10 + i)) = ofN [x0, x1, x2][i] := by
+  intro i h
+  simp only [List.length_cons, List.length_nil] at h
+  match i, h with
+  | 0, _ => exact h0
+  | 1, _ => exact h1
+  | 2, _ => exact h2
 
-/-- The call memory of the hash call is a `MixSetup`. -/
-theorem mixSetup (ent : entry m a) (adm : Adm b e m a) (hb : 144 + 576 ≤ b) (h : After1 b e m a s out) {s2 : CPU}
-    (hs : s2.mem = writes out.mem (W2 (sp1 e) (L m a).length)) : MixSetup m (mcOf s2) a (xOf e) := by
+section
+variable {b : Nat} {e : Env} {m : Bytes} {a : Args} {u v : CPU}
+
+theorem x_far (adm : Adm b e m a) (hb : 144 ≤ b) {p : Address} (hp : Within (xOf e) 32 p) :
+    96 < (e.cpu.reg 2 - p).toNat := by
+  have big : b ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
+  rw [xOf_eq adm hb] at hp
+  unfold Within at hp
+  generalize e.cpu.reg 2 = S at big hp
+  bv_omega
+
+/-- The view at the call of `ssz_active_fields_word`. -/
+def viewA (m : Bytes) (a : Args) (sp : Addr) : Regs :=
+  regsOf [(0, 0), (2, sp), (9, ofN a.ctx), (18, ofN a.level), (19, ofN a.work), (20, ofN a.out),
+    (10, ofN a.ctx), (11, ofN (u64At m (a.level + 16))), (12, sp + 0x10)]
+
+/-- The view at the call of `ssz_hash_pair`. -/
+def viewH (a : Args) (sp : Addr) : Regs :=
+  regsOf [(0, 0), (2, sp), (9, ofN a.ctx), (18, ofN a.level), (19, ofN a.work), (20, ofN a.out),
+    (10, ofN a.ctx), (11, ofN a.out), (12, sp + 0x10), (13, ofN a.out)]
+
+/-- From the `mixin` test to the call of `ssz_active_fields_word` (mixin 2). -/
+theorem mix2Run (ent : entry m a) (adm : Adm b e m a) (hb : 144 + 576 ≤ b) (h : After1 b e m a u)
+    (hm2 : (L m a).mixin = 2) :
+    ∃ A, RQ Tr e.base u (Q b e m a) 0x456 [] (view1 a (sp1 e)) 0x47a [] (viewA m a (sp1 e)) A 7 := by
+  have hf : ∀ ad k, Q b e m a (.fetch ad k) := fun _ _ => Footprint.ok_fetch _ _
+  have mx : (ofN (L m a).mixin : Addr) ≠ 0 := by
+    intro h0
+    have := congrArg BitVec.toNat h0
+    have hl : (L m a).mixin < 2 ^ 64 := u64_lt m _
+    rw [toNat_of hl] at this
+    have h00 : (L m a).mixin = 0 := this
+    omega
+  have tk : Branch.taken .ne (ofN (L m a).mixin) (0x1 : Addr) = true := by
+    rw [hm2]; decide
+  have C := ((((((mixinLoad ent adm h).trans
+    (q1 hf (brF (c := .eq) (vx := ofN (L m a).mixin) (vy := 0) at_4a (by imgR) (by decide) rfl rfl
+      (by simp [Branch.taken]; exact mx)))).trans
+    (q1 hf (liR at_4e (by imgR) (by decide) (by decide) (by decide)))).trans
+    (q1 hf (brT (c := .ne) (vx := ofN (L m a).mixin) (vy := 0x1) at_50 (by imgR) (by decide) rfl rfl tk
+      (T := 0x472) (by decide)))).trans
+    (q1 hf (mvR at_62 (by imgR) (by decide) rfl (by decide) rfl))).trans
+    (q2 hf (load at_64 (by imgR) (by decide) rfl (by decide) rfl (lvl_al ent (k := 16) (by omega) rfl)
+      (lvl_canRead ent adm h (k := 16) (by omega)) (wk1 ent adm h (k := 16) (by omega)))
+      (level_read ent adm (k := 16) (by omega)))).trans
+    (q1 hf (addiR at_68 (by imgR) (by decide) rfl (by decide) rfl))
+  refine ⟨_, RQ.congrW (RQ.weaken C ?_) rfl⟩
+  unfold viewA
+  wkr
+
+/-- The call memory of `ssz_active_fields_word` is an `ActiveSetup`. -/
+theorem activeSetup (ent : entry m a) (adm : Adm b e m a) (hb : 144 + 576 ≤ b) (h : After1 b e m a u)
+    {s2 : CPU} (hs : s2.mem = u.mem) : ActiveSetup m (mcOf s2) a (xOf e) := by
   have big : b ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
   have hx0 := xOf_eq adm (by omega) (e := e)
   have cF := ent.1.2.2.1
-  have shF := ent.1.2.2.2.2.2.1.2.1
-  unfold Fits at cF shF
-  obtain ⟨_, hres, _, _⟩ := subtreeRoot_call ent h.rs
-  have R1 := hres _ _ h.post.res
-  have kp : ∀ p, readable m a p → ¬Ssz.Contract.SubtreeRoot.writable (mcOf s) (subArgs e a) p →
-      mcOf s2 p = m p := by
-    intro p hp hn
+  have dF : Fits a.desc (descriptorAt m a.desc).size := ent.1.1.2.1
+  have hpos : 0 < (descriptorAt m a.desc).size := by
+    obtain ⟨_, _, h1, _, h5, _, h7, _⟩ := ent.1.1
+    unfold descFixed at h1
+    omega
+  unfold Fits at cF dF
+  have hm' : mcOf s2 = fun p => u.mem.read8 p := by
+    funext p; show s2.mem.read8 p = _; rw [hs]
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro p hp
     show s2.mem.read8 p = m p
-    rw [keep2 adm (by omega) hs (fun hst => (adm.stackApart p hst).2.1 hp)]
-    exact keep1 adm hb h.st h.post hp hn
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro i hi
-    have hw : Within a.ctx 64 (addr (a.ctx + i)) := by unfold Within addr; rw [toNat_of (by omega)]; omega
-    exact kp _ (Or.inl (Or.inr (Or.inl hw))) (fun hc => ctx_notW ent hw (subW h.rs ent hc))
-  · intro i hi
-    have hw : Within (ctxSha m a.ctx) 24 (addr (ctxSha m a.ctx + i)) := by
-      unfold Within addr; rw [toNat_of (by omega)]; omega
-    exact kp _ (Or.inl (Or.inr (Or.inr (Or.inl (by unfold Within at hw ⊢; omega)))))
-      (fun hc => sha_notW ent hw (subW h.rs ent hc))
+    rw [hs]; exact h.keep p hp.1 hp.2
+  · rw [hm']
+    exact sameBytes_of_u64eq (h.wsz.symm)
   · refine ⟨by rw [hx0]; have := adm.spAligned; omega, by unfold Fits; rw [hx0]; have := (e.cpu.reg 2).isLt; omega⟩
-  · apply apart_of_disj (by omega) (by omega) (by rw [hx0]; have := (e.cpu.reg 2).isLt; omega) shF
+  · apply apart_of_disj (by omega) (by omega) (by rw [hx0]; have := (e.cpu.reg 2).isLt; omega) cF
     intro p h1 h2
     exact (adm.stackApart p (frame_stack (by omega) (x_frame adm (by omega) h1))).2.1
-      (Or.inl (Or.inr (Or.inr (Or.inl h2))))
-  · show rootAt (fun p => s2.mem.read8 p) (xOf e) = _
-    rw [hs]
-    unfold W2
-    exact rootAt_mixin_nested out.mem (by rw [hx0]; have := (e.cpu.reg 2).isLt; omega) (u64_lt m _)
-      x_eq.symm (by rw [x_eq]; exact (add_lit _).symm) (by rw [x_eq]; exact (add_lit2 _).symm)
-      (by rw [x_eq]; exact (add_lit3 _).symm)
-  · have oF := ent.2.2.2.2.2.1.2
-    unfold Fits at oF
-    refine (Ssz.Proofs.Reference.Frame.rootAt_same (m := fun p => out.mem.read8 p) (fun i hi => ?_)).trans R1.2.1
-    have hw : writable m a (addr (a.out + i)) := Or.inl (by unfold Within addr; rw [toNat_of (by omega)]; omega)
-    exact keep2 adm (by omega) hs (fun hst => (adm.stackApart _ hst).2.2 hw)
+      (Or.inl (Or.inr (Or.inl h2)))
+  · apply apart_of_disj (by omega) hpos (by rw [hx0]; have := (e.cpu.reg 2).isLt; omega) dF
+    intro p h1 h2
+    exact (adm.stackApart p (frame_stack (by omega) (x_frame adm (by omega) h1))).2.1
+      (Or.inl (Or.inl h2))
 
-theorem slot_away_loc (S : Addr) (big : 144 ≤ S.toNat) {k i j : Nat} (hk : k < 11) (hi : i < 8) (hj : j + 8 ≤ 48) :
-    8 ≤ (slot S k + ofN i - (S + -(ofN 144) + ofN j)).toNat := by
-  unfold slot; bv_omega
-
-
-/-- The path with a length mixed in. -/
-theorem pathMix (ent : entry m a) (adm : Adm b e m a) (hb : 144 + 576 ≤ b) (h : After1 b e m a s out)
-    (hm : (L m a).mixin ≠ 0) :
-    ∃ u A n cs, Seg e.base e.cpu.mem out 0 u 0 A n cs ∧ (∀ x ∈ A, Q b e m a x) ∧
-      n ≤ 12 + ssz_hash_pair.steps ∧ (∀ c ∈ cs, c ∈ spec.callees) ∧ AtFin b e m a u := by
+/-- The call of `ssz_active_fields_word` (mixin 2): the state at 0x47e. -/
+theorem afCall (ent : entry m a) (adm : Adm b e m a) (hb : 144 + 576 ≤ b) (h : After1 b e m a u)
+    (hm2 : (L m a).mixin = 2) :
+    ∃ t A n cs, Seg e.base e.cpu.mem u 0 t 0 A n cs ∧ (∀ x ∈ A, Q b e m a x) ∧
+      n ≤ 8 + afB ∧ (∀ c ∈ cs, c ∈ spec.callees) ∧ AtMix b e m a t := by
+  have hbA : ssz_active_fields_word.bound = 0 := rfl
   have big : b ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
   have hx0 := xOf_eq adm (by omega) (e := e)
-  have P := h.post
-  obtain ⟨A1, R⟩ := mixPre ent adm hb h hm
-  obtain ⟨s2, g2, st2⟩ := R.1 P.placed out (st1 h)
-  have MS := mixSetup ent adm hb h st2.mem
-  obtain ⟨hE2, hres2, hRd2, hWr2⟩ := hashPair_call ent MS hm
-  have eqH : EqualAt Ssz.Contract.HashPair.spec .riscv64 ssz_hash_pair.stepBound
-      (MachineL.machine Image.ssz_hash_pair ssz_hash_pair.args ssz_hash_pair.bound
-        Ssz.Contract.HashPair.spec.readable Ssz.Contract.HashPair.spec.writable) (mcOf s2) (hpArgs a (xOf e)) :=
-    (MachineL.equal_iff _ _ _ _).mp ssz_hash_pair.equal _ _ hE2
+  obtain ⟨A1, R⟩ := mix2Run ent adm hb h hm2
+  obtain ⟨s2, g2, st2⟩ := R.1 h.placed u (st1 h)
+  have e2 : s2.mem = u.mem := st2.mem
+  have AS := activeSetup ent adm hb h e2
+  obtain ⟨hE, hres, hRd, hWr⟩ := activeFields_call ent AS hm2
+  have eqA : EqualAt Ssz.Contract.ActiveFieldsWord.spec .riscv64 ssz_active_fields_word.stepBound
+      (MachineL.machine Image.ssz_active_fields_word ssz_active_fields_word.args ssz_active_fields_word.bound
+        Ssz.Contract.ActiveFieldsWord.spec.readable Ssz.Contract.ActiveFieldsWord.spec.writable)
+      (mcOf s2) (afArgs m a (xOf e)) :=
+    (MachineL.equal_iff _ _ _ _).mp ssz_active_fields_word.equal _ _ hE
   have k10 : s2.reg 10 = ofN a.ctx := st2.known 10 _ rfl
-  have k11 : s2.reg 11 = ofN a.out := st2.known 11 _ rfl
+  have k11 : s2.reg 11 = ofN (u64At m (a.level + 16)) := st2.known 11 _ rfl
   have k12 : s2.reg 12 = sp1 e + 0x10 := st2.known 12 _ rfl
-  have k13 : s2.reg 13 = ofN a.out := st2.known 13 _ rfl
   have k2 : s2.reg 2 = sp1 e := st2.known 2 _ rfl
   have cF := ent.1.2.2.1
-  have oF := ent.2.2.2.2.2.1.2
-  unfold Fits at cF oF
-  obtain ⟨out2, A, n, cs, seg, ok, hn, hc, P2⟩ := callStep eqH adm (LocalCallL.Auth.trans P.auth st2.auth)
-    st2.pc at_52 (by imgR) (by decide) (by decide) (fun _ => rfl)
-    (by rw [st2.mem]; exact Chg.writes P.chg (w2_stack adm (by omega) _)) (by rw [k2]; exact sp1_eq)
-    (show ssz_hash_pair.bound + 144 ≤ b by unfold ssz_hash_pair.bound; omega) (by decide)
-    (argRegs4 k10 k11 (by rw [k12, ← x_eq]; rfl) k13)
+  unfold Fits at cF
+  have lA : (L m a).a < 2 ^ 64 := u64_lt m _
+  obtain ⟨out2, A, n, cs, seg, ok, hn, hc, P⟩ := callStepW eqA adm (LocalCallL.Auth.trans h.auth st2.auth)
+    st2.pc at_6a (by imgR) (by decide) (by decide) (fun _ => rfl)
+    (by rw [e2]; exact h.chg) (by rw [k2]; exact sp1_eq)
+    (show ssz_active_fields_word.bound + 144 ≤ b by omega) (by decide)
+    (argRegs3 k10 k11 (by rw [k12, ← x_eq]; rfl))
     (by
       intro y hy
-      simp only [ssz_hash_pair.args, hpArgs, List.mem_cons, List.not_mem_nil, or_false] at hy
-      rcases hy with h' | h' | h' | h' <;> rw [h'] <;> omega)
-    (by simp only [ssz_hash_pair.args, List.length_cons, List.length_nil]; omega)
-    (fun p hp => by
-      rcases hRd2 p hp with h' | h' | h'
-      · exact Or.inl h'
-      · exact Or.inr (Or.inl h')
-      · exact Or.inr (Or.inr (x_frame adm (by omega) h')))
-    hWr2
-  have hshaE : ctxSha (mcOf s2) a.ctx = ctxSha m a.ctx :=
-    (Ssz.Proofs.Reference.Frame.ctx_fields_frame MS.ctxSame).2.2.2.2.1
-  obtain ⟨_, hres, _, _⟩ := subtreeRoot_call ent h.rs
-  have R1 := hres _ _ P.res
-  have lF : a.level + 96 ≤ 2 ^ 64 := ent.2.2.2.1
-  have lvl : Ssz.Contract.L0.WalkOf m (valueLevel (D m a) m a.node a.slot) (levelAt (fun p => out2.mem.read8 p) a.level) := by
-    rw [Ssz.Proofs.Reference.Frame.levelAt_same (m := fun p => out.mem.read8 p) (fun i hi => ?_)]
-    · exact R1.2.2.1
-    · have hw : Within a.level 96 (addr (a.level + i)) := by unfold Within addr; rw [toNat_of (by omega)]; omega
-      have hrd : readable m a (addr (a.level + i)) := Or.inr (Or.inl hw)
-      have ns : ¬Machine.stack b e (addr (a.level + i)) := fun hst => (adm.stackApart _ hst).2.1 hrd
-      rw [P2.keep _ ?_ (fun hcs => ns (cstack_stack (show 576 + 144 ≤ b by omega) hcs))]
-      · exact keep2 adm (by omega) st2.mem ns
-      · obtain ⟨_, _, _, _, _, _, _, _, h3, _, _, h6, _⟩ := ent
-        have h6' := h6.2.2.1
-        intro hw2
-        rcases hw2 with hw2 | hw2
-        · have hw2' : Within a.out 32 (addr (a.level + i)) := hw2
-          unfold Apart at h3; unfold Within at hw hw2'; unfold levelSize at h3; omega
-        · have hw2' : Within (ctxSha (mcOf s2) a.ctx + 24) 64 (addr (a.level + i)) := hw2
-          rw [hshaE] at hw2'
-          unfold Apart at h6'; unfold Within at hw hw2'; unfold levelSize at h6'; omega
-  refine ⟨out2, A1 ++ A, 11 + n, [] ++ cs, (Seg.lift P.auth g2).trans seg,
-    fun y hy => (List.mem_append.mp hy).elim (R.2 y) (ok y), ?_, ?_, ⟨?_, ?_, ?_, ?_, ?_, P2.auth, P2.placed, P2.chg, ?_⟩⟩
-  · have : ssz_hash_pair.stepBound (mcOf s2) (hpArgs a (xOf e)) = ssz_hash_pair.steps := rfl
+      simp only [ssz_active_fields_word.args, afArgs, List.mem_cons, List.not_mem_nil, or_false] at hy
+      rcases hy with h' | h' | h' <;> rw [h'] <;> omega)
+    (by simp only [ssz_active_fields_word.args, List.length_cons, List.length_nil]; omega)
+    (fun p hp => Or.inl (hRd p hp))
+    (fun p hp => Or.inr (x_frame adm (by omega) (hWr p hp)))
+  have hK : ssz_active_fields_word.stepBound (mcOf s2) (afArgs m a (xOf e)) ≤ afB := by
+    show 13 * u64At (mcOf s2) ((afArgs m a (xOf e)).node + 8) + 20 ≤ 13 * 2 ^ 64 + 20
+    have := u64_lt (mcOf s2) ((afArgs m a (xOf e)).node + 8)
     omega
+  have kpW : ∀ p, ¬Machine.stack b e p → out2.mem.read8 p = u.mem.read8 p := by
+    intro p ns
+    rw [P.keep p (fun hw => ns (frame_stack (by omega) (x_frame adm (by omega) (hWr p hw))))
+      (fun hc => ns (cstack_stack (by omega) hc))]
+    show s2.mem.read8 p = _
+    rw [e2]
+  have lF : a.level + 96 ≤ 2 ^ 64 := ent.2.2.2.1
+  have oF := ent.2.2.2.2.2.1.2
+  unfold Fits at oF
+  refine ⟨out2, A1 ++ A, 7 + n, [] ++ cs, (Seg.lift h.auth g2).trans seg,
+    fun y hy => (List.mem_append.mp hy).elim (R.2 y) (ok y), by omega, ?_,
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, P.auth, P.placed, P.chg, ?_, ?_, ?_, ?_, ?_⟩⟩
   · intro c hcs
     rw [List.nil_append] at hcs
     rcases hc c hcs with h' | h'
-    · rw [h', name_hash]; exact (by decide : "ssz_hash_pair" ∈ spec.callees)
-    · exact (by decide : ∀ c ∈ Ssz.Contract.HashPair.spec.callees, c ∈ spec.callees) c h'
-  · rw [P2.pc, st2.pc, show (4#64 : Addr) = ofN 4 from rfl, Ssz.RISCV64.Ops.pc_add]
-  · rw [P2.sp, k2]
-  · rw [P2.saved 8 (by decide), st2.frame 8 rfl, P.saved 8 (by decide), h.st.frame 8 rfl]
-  · rw [P2.saved 27 (by decide), st2.frame 27 rfl, P.saved 27 (by decide), h.st.frame 27 rfl]
+    · rw [h', name_af]; exact (by decide : "ssz_active_fields_word" ∈ spec.callees)
+    · exact (by decide : ∀ c ∈ Ssz.Contract.ActiveFieldsWord.spec.callees, c ∈ spec.callees) c h'
+  · rw [P.pc, st2.pc, show (4#64 : Addr) = ofN 4 from rfl, Ssz.RISCV64.Ops.pc_add]
+  · rw [P.sp, k2]
+  · rw [P.saved 8 (by decide), st2.frame 8 rfl, h.r8]
+  · rw [P.saved 27 (by decide), st2.frame 27 rfl, h.r27]
+  · rw [P.saved 9 (by decide)]; exact st2.known 9 _ rfl
+  · rw [P.saved 18 (by decide)]; exact st2.known 18 _ rfl
+  · rw [P.saved 19 (by decide)]; exact st2.known 19 _ rfl
+  · rw [P.saved 20 (by decide)]; exact st2.known 20 _ rfl
+  · intro p hrd hnw
+    rw [kpW p (fun hst => (adm.stackApart p hst).2.1 hrd)]
+    exact h.keep p hrd hnw
   · intro k hk
-    rw [← slots1 adm hb h hk]
+    rw [← h.slots k hk]
     refine Ssz.RISCV64.Bytes.read64_eq _ _ _ (fun i hi => ?_)
-    rw [P2.fkeep _ (slot_frame adm (by omega) hk hi)]
-    show s2.mem.read8 _ = _
-    rw [st2.mem]
-    apply writes_read8_keep
-    intro w hw j hj he
-    have hfar := w2_far adm (by omega) (L m a).length w hw j hj
-    rw [← he] at hfar
-    have hf := slot_near adm (show 144 ≤ b by omega) hk hi
-    omega
-  · exact (hres2 _ _ P2.res).2.2 lvl
+    rw [P.fkeep _ (slot_frame adm (by omega) hk hi) (fun hw => ?_)]
+    · show s2.mem.read8 _ = _
+      rw [e2]
+    · have h1 := x_far adm (by omega) (hWr _ hw)
+      have h2 := slot_near adm (show 144 ≤ b by omega) hk hi
+      omega
+  · refine (Ssz.Proofs.Reference.Frame.rootAt_same (m := fun p => u.mem.read8 p) (fun i hi => ?_)).trans h.root
+    have hw : writable m a (addr (a.out + i)) := Or.inl (by unfold Within addr; rw [toNat_of (by omega)]; omega)
+    exact kpW _ (fun hst => (adm.stackApart _ hst).2.2 hw)
+  · rw [Ssz.Proofs.Reference.Frame.levelAt_same (m := fun p => u.mem.read8 p) (fun i hi => ?_)]
+    · exact h.walk
+    · have hw : Within a.level 96 (addr (a.level + i)) := by unfold Within addr; rw [toNat_of (by omega)]; omega
+      exact kpW _ (fun hst => (adm.stackApart _ hst).2.1 (Or.inr (Or.inl hw)))
+  · exact (hres _ _ P.res).2
 
 end
 

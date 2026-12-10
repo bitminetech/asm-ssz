@@ -1,14 +1,14 @@
 import SszProofs.ARM64.ssz_decode_value.PathEDefs
 
 /-!
-Group (e), label 50 (6516 to 6536) and the head of the fixed size elements (6540 to 6564).
+Group (e), label 50 (7764 to 7784) and the head of the fixed size elements (7788 to 7812).
 
 - `Core.reg`, `Core.flag`, `Core.jump`, `PEAt.keep`: `Core` and `PEAt` over one step.
-- `pe_udiv`, `pe_msub`: the `udiv` and `msub` of 6544 and 6548 on naturals.
-- `PEVar`: the continuation at 6712 (label 60, variable size elements).
-- `pe_head : J50` from `PE55`, `PE6568` and `PEVar`: the element node (6516 to 6532), the
-  split on its `ssz_size` (6536), the empty part (6540 to label 55), `SCOPE_UNDIVIDED`
-  (6552) and `LIMIT` (6564).
+- `pe_udiv`, `pe_msub`: the `udiv` and `msub` of 7792 and 7796 on naturals.
+- `PEVar`: the continuation at 7960 (label 60, variable size elements).
+- `pe_head : J50` from `PE55`, `PE6568` and `PEVar`: the element node (7764 to 7780), the
+  split on its `ssz_size` (7784), the empty part (7788 to label 55), `SCOPE_UNDIVIDED`
+  (7800) and `LIMIT` (7812).
 -/
 
 namespace Ssz.ARM64.ssz_decode_value
@@ -24,9 +24,9 @@ open Ssz.Proofs.Reference.CallSite.DecodeRel (PartAt varTable)
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
-/-- 6712 (label 60): variable size elements. -/
+/-- 7960 (label 60): variable size elements. -/
 def PEVar (stB : Bytes → Args → Nat) (e : Env) (m : Bytes) (a : Args) : Prop :=
-  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 96 → u.pc = e.base + BitVec.ofNat 64 6712 →
+  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 96 → u.pc = e.base + BitVec.ofNat 64 7960 →
     PEAt m a u r b stp → (en m a).sszSize = 0 → Done e m a stB
 
 section

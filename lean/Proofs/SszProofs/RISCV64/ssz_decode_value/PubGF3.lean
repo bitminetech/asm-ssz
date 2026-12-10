@@ -43,13 +43,13 @@ theorem OutcomePair.weakF {N : Nat} {R₁ R₂ R₁1 R₂1 : Regs} {M₁ M₂ M�
 
 theorem OutcomePair.errF {N : Nat} {R₁ R₂ : Regs} {M₁ M₂ : Memory → Prop} {v₁ v₂ : Except Nat DState} {c : Nat}
     (hv : v₁ = v₂) (h₁ : v₁ = .error c)
-    (h : RunPair C₁ C₂ N R₁ R₂ M₁ M₂ 0x18fe (viewErr C₁ c) (viewErr C₂ c) (Frm C₁) (Frm C₂)) :
+    (h : RunPair C₁ C₂ N R₁ R₂ M₁ M₂ 0x1cbe (viewErr C₁ c) (viewErr C₂ c) (Frm C₁) (Frm C₂)) :
     OutcomePair C₁ C₂ N R₁ R₂ M₁ M₂ v₁ v₂ :=
   ⟨hv, fun st e => (by rw [h₁] at e; cases e), fun c' e => (by rw [h₁] at e; cases e; exact h)⟩
 
 theorem OutcomePair.okF {N : Nat} {R₁ R₂ : Regs} {M₁ M₂ : Memory → Prop} {v₁ v₂ : Except Nat DState} {st : DState}
     (hv : v₁ = v₂) (h₁ : v₁ = .ok st)
-    (h : RunPair C₁ C₂ N R₁ R₂ M₁ M₂ 0x18a2 (viewOk C₁) (viewOk C₂)
+    (h : RunPair C₁ C₂ N R₁ R₂ M₁ M₂ 0x1c62 (viewOk C₁) (viewOk C₂)
       (fun mem => Frm C₁ mem ∧ Cur C₁ st mem) (fun mem => Frm C₂ mem ∧ Cur C₂ st mem)) :
     OutcomePair C₁ C₂ N R₁ R₂ M₁ M₂ v₁ v₂ :=
   ⟨hv, fun st' e => (by rw [h₁] at e; cases e; exact h), fun c e => (by rw [h₁] at e; cases e)⟩

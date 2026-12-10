@@ -64,7 +64,7 @@ theorem frame_perm (A : Adm e m a) :
 theorem al0 (A : Adm e m a) : (S0 e.state).toNat % 16 = 0 := S0_aligned A.spAligned (room A).1
 
 /-- A byte neither writable nor on the stack is outside `Wr`. -/
-theorem notWr (A : Adm e m a) {Wc : BitVec 64 → Prop} {B : Nat} (hB : B ≤ 4960) {p : BitVec 64}
+theorem notWr (A : Adm e m a) {Wc : BitVec 64 → Prop} {B : Nat} (hB : B ≤ 6688) {p : BitVec 64}
     (hw : ¬Wc p) (hs : ¬stack e p) : ¬Wr e.state Wc B p := by
   have r := room A
   have S := S0_toNat r.1

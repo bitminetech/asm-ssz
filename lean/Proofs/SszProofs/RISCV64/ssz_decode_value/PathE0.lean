@@ -4,7 +4,7 @@ import SszProofs.Reference.DecodeEntry2Top
 
 /-! Group E, tools: the facts of a call at label 50 (its node is a `Vector` or a `List`,
 its element node is a node of the descriptor), the node and cursor words as loads, the
-`divu` and `remu` instructions, and the refusal blocks (`li a0, c; j 0x18fe`). -/
+`divu` and `remu` instructions, and the refusal blocks (`li a0, c; j 0x1cbe`). -/
 
 namespace Ssz.RISCV64.ssz_decode_value.PathE
 
@@ -69,7 +69,7 @@ abbrev en (C : Call) : TypeNode := nodeRec (D C.m C.a) (nd C).element
 /-- The element node's record address (`s8` after `NODE`). -/
 def eAddr (C : Call) : Nat := (D C.m C.a).nodeAddr (nd C).element
 
-/-- The view at label 50 after `NODE` (from 0x164e): s2 node, s4 the `PartRef` address,
+/-- The view at label 50 after `NODE` (from 0x1a0e): s2 node, s4 the `PartRef` address,
 s5 the offset base, s6 kind, s7 scope, s8 the element node. -/
 def VE (C : Call) : Regs := MerkleRec.regsOf (keep C ++
   [(18, ofN C.a.node), (20, ofN (rA C)), (21, ofN (bA C)), (22, ofN (nd C).kind), (23, ofN (scope C.m C.a)),
@@ -203,13 +203,13 @@ end
 
 /-! ## Refusals -/
 
-/-- A refusal block `li a0, c; j 0x18fe` at `L` (or `li a0, c` falling through at 0x18fc). -/
+/-- A refusal block `li a0, c; j 0x1cbe` at `L` (or `li a0, c` falling through at 0x1cbc). -/
 theorem refuse {C : Call} {L : Nat} {R : Regs} {M : Memory → Prop} {c : Nat} {imm : Addr}
     (l1 : localAt L = some (.base (.scalar ⟨.addi 10 0 (ofN c), 2⟩)))
     (l2 : localAt (L + 2) = some (.base (.scalar ⟨.jump imm, 2⟩))) (hL : L + 4 ≤ imageSpan) (ev : L % 2 = 0)
-    (ht : ofN (L + 2) + imm = ofN 0x18fe)
+    (ht : ofN (L + 2) + imm = ofN 0x1cbe)
     (hR : ∀ x v, MerkleRec.regsOf (keep C) x = some v → R x = some v) (hM : ∀ mem, M mem → Frm C mem) :
-    RunC C L R M 0x18fe (viewErr C c) (Frm C) 2 := by
+    RunC C L R M 0x1cbe (viewErr C c) (Frm C) 2 := by
   have S1 := RunC.f1 (C := C) (ssz_encode_value.E.li (R := R) (M := M) l1 (by omega) ev (by decide))
   have S2 := RunC.snoc S1 (RunC.f1 (ssz_encode_value.E.jump l2 (by omega) (by omega) ht))
   refine S2.mono (fun _ _ h => h) (fun _ h => h) ?_ hM

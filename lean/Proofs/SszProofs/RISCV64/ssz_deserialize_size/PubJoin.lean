@@ -32,11 +32,11 @@ variable {base : Addr} {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} {P : Pub
 /-- A local path to LEAVE has one trace for both admissible entries. -/
 theorem finishPrePair (g₁ : Good base e₁ m₁ a P) (g₂ : Good base e₂ m₂ a P)
     {c k : Nat} {W : Env → Bytes → List (Addr × Addr)}
-    (pre : RunG base a P 0x1930 (fun _ _ => []) (fun e _ => view0 a e.cpu)
-      0x1a5c W (fun _ _ => viewF P c) k) : TracePair base e₁ e₂ := by
+    (pre : RunG base a P 0x1cf0 (fun _ _ => []) (fun e _ => view0 a e.cpu)
+      0x1e1c W (fun _ _ => viewF P c) k) : TracePair base e₁ e₂ := by
   obtain ⟨A, n, _, H⟩ := pre
   have one : ∀ e m, Good base e m a P →
-      ∃ t, Done base e.cpu t (A ++ leaveAcc base 0x1a5c P.sp) (n + 13) [] := by
+      ∃ t, Done base e.cpu t (A ++ leaveAcc base 0x1e1c P.sp) (n + 13) [] := by
     intro e m g
     obtain ⟨R, _⟩ := H e m g
     have C := facts g.ent g.adm
@@ -70,8 +70,8 @@ theorem callPrefixPair (g₁ : Good base e₁ m₁ a P) (g₂ : Good base e₂ m
       u64At (mcOf base e a P xn) (slN P + 40) =
         (nodeRec (descriptorAt m a.type) (descriptorAt m a.type).root).memSize)
     {J : Nat} {rel : Addr} (listed : localAt J = some (jalOp rel)) (hJ : J + 4 ≤ imageSpan) (hJ2 : J % 2 = 0)
-    (hrel : ofN J + rel = ofN 0x1180) {k : Nat}
-    (pre : RunG base a P 0x1930 (fun _ _ => []) (fun e _ => view0 a e.cpu)
+    (hrel : ofN J + rel = ofN 0x1540) {k : Nat}
+    (pre : RunG base a P 0x1cf0 (fun _ _ => []) (fun e _ => view0 a e.cpu)
       J (Wx base a P x) (fun _ _ => viewJ a P) k) :
     ∃ c₁ c₂ out₁ out₂ tr₁ tr₂ A n cs,
       Seg base e₁.cpu.mem e₁.cpu 0 out₁ 0 A n cs ∧
@@ -107,9 +107,9 @@ theorem callPrefixPair (g₁ : Good base e₁ m₁ a P) (g₂ : Good base e₂ m
 theorem finishOutU (g : Good base e₁ m₁ a P) (hp : P.nScr ≤ P.scr)
     {xn : List (Addr × Addr)} {J : Nat} {out : CPU} {trace : List Event} {c₁ : Env}
     (O : Out base e₁ m₁ a P xn J out trace c₁) {c : Nat} (h10 : out.reg 10 = ofN c)
-    {W R A n} (post : RT base out (J + 4) [] (viewA a P c) 0x1a5c W R A n)
+    {W R A n} (post : RT base out (J + 4) [] (viewA a P c) 0x1e1c W R A n)
     (hsp : R 2 = some (spc P)) :
-    ∃ t, Done base out t (A ++ leaveAcc base 0x1a5c P.sp) (n + 13) [] := by
+    ∃ t, Done base out t (A ++ leaveAcc base 0x1e1c P.sp) (n + 13) [] := by
   have C := callFacts g hp
   have placed : Placed base e₁.cpu.mem := g.base ▸ g.adm.placed
   have st : St Tr2 base out (J + 4) [] (viewA a P c) out :=

@@ -12,7 +12,7 @@ open Arm64 Ssz.ARM64 Ssz.ARM64.Contract Ssz.ARM64.Bridge Crypto.ARM64.Imported
 open Ssz.Contract.ChildLevel Ssz.Contract.L0
 open Ssz.Layout (u64At Fits Level levelAt formPlace formNested modeFixed modeVariable modeFields Descriptor
   descriptorAt SlotRef slotAt)
-open Ssz.Reference (walkFrom valueLevel childLevel)
+open Ssz.Reference (walkFrom valueLevel childLevel childGap)
 open Ssz.Proofs.Reference
 
 set_option maxRecDepth 100000
@@ -26,10 +26,10 @@ section
 
 variable {e : Env} {m : Crypto.Baseline.Memory} {a : Args}
 
-theorem slot_at (he : entry m a) (adm : Adm e m a) : slotAt (mcOf e.state) (slotOf e.state) = (Ref.cs m a).2 := by
-  obtain ⟨vp, vb, vf, -⟩ := slot_vals he adm
+theorem slot_at (he : entry m a) (adm : Adm e m a) (hg : childGap (D m a) (L m a) (idx m a) = false) : slotAt (mcOf e.state) (slotOf e.state) = (Ref.cs m a).2 := by
+  obtain ⟨vp, vb, vf, -⟩ := slot_vals he adm hg
   obtain ⟨rp, rb, rf⟩ := slot_read e.state
-  obtain ⟨lp, lb, lf⟩ := cs_lt he
+  obtain ⟨lp, lb, lf⟩ := cs_lt he hg
   have u : ∀ c, u64At (mcOf e.state) (slotOf e.state + c) = ((memBl e.state).read64 (S0 e.state + 96#64 +
       BitVec.ofNat 64 c)).toNat := by
     intro c
@@ -46,7 +46,7 @@ theorem slot_at (he : entry m a) (adm : Adm e m a) : slotAt (mcOf e.state) (slot
   rw [h0, h8, h16]
 
 /-- What `Frame.calleeFrame` gives at the BL. -/
-theorem callee_frame (he : entry m a) (adm : Adm e m a) :
+theorem callee_frame (he : entry m a) (adm : Adm e m a) (hg : childGap (D m a) (L m a) (idx m a) = false) :
     Ssz.Contract.ValueLevel.entry (mcOf e.state) (bArgs m a e.state) ∧
       valueLevel (Ssz.Contract.ValueLevel.D (mcOf e.state) (bArgs m a e.state)) (mcOf e.state)
           (Ssz.Contract.ValueLevel.nodeIndex (mcOf e.state) (bArgs m a e.state))
@@ -55,8 +55,8 @@ theorem callee_frame (he : entry m a) (adm : Adm e m a) :
       ∀ p, Ssz.Contract.ValueLevel.readable (mcOf e.state) (bArgs m a e.state) p →
         readable m a p ∨ Ssz.Layout.Within (slotOf e.state) 32 p := by
   have hsf := slot_fit adm
-  refine Frame.calleeFrame m (mcOf e.state) a (slotOf e.state) (fun p => stack e p ∨ walkBytes a.level p) he
-    ?_ ?_ ?_ ?_ hsf (slot_at he adm)
+  refine Frame.calleeFrame m (mcOf e.state) a (slotOf e.state) (fun p => stack e p ∨ walkBytes a.level p) he hg
+    ?_ ?_ ?_ ?_ hsf (slot_at he adm hg)
   · intro p hc
     rcases hc with hs | hw
     · have hn := adm.stackApart p hs
@@ -123,10 +123,10 @@ theorem u_canWrite (adm : Adm e m a) {u : State} (at_ : AtCall e u) (p : BitVec 
   have := enter_canWrite e.state.mem (e.state.sp + (0 - BitVec.ofNat 64 128)) (fun n => e.state.readReg64 (x n)) p 1
   rw [← m0_eq] at this; exact this
 
-theorem callee_adm (he : entry m a) (adm : Adm e m a) {u : State} (at_ : AtCall e u) :
+theorem callee_adm (he : entry m a) (adm : Adm e m a) (hg : Ssz.Reference.childGap (D m a) (L m a) (idx m a) = false) {u : State} (at_ : AtCall e u) :
     Ssz.ARM64.ssz_value_level.Adm (calleeE e u) (mcOf e.state) (bArgs m a e.state) := by
-  obtain ⟨-, -, hread⟩ := callee_frame he adm
-  obtain ⟨-, -, -, vA⟩ := slot_vals he adm
+  obtain ⟨-, -, hread⟩ := callee_frame he adm hg
+  obtain ⟨-, -, -, vA⟩ := slot_vals he adm hg
   have hsf := slot_fit adm
   have slotStack : ∀ p, Ssz.Layout.Within (slotOf e.state) 32 p → stack e p := by
     intro p hp
@@ -160,7 +160,7 @@ theorem callee_adm (he : entry m a) (adm : Adm e m a) {u : State} (at_ : AtCall 
     simp only [Ssz.ARM64.ssz_value_level.argList, bArgs, Frame.calleeArgs, List.mem_cons, List.mem_nil_iff,
       or_false] at hv
     have hc : a.ctx + 64 ≤ 2 ^ 64 := he.1.2.2.1
-    have := Ref.nodeAddr_lt he
+    have := Ref.nodeAddr_lt he hg
     have := child_fit he
     rcases hv with rfl | rfl | rfl | rfl <;> omega
   · intro p hp

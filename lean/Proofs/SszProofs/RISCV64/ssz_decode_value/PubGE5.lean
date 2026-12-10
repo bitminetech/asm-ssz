@@ -16,7 +16,7 @@ section
 variable {C₁ C₂ : Call}
 
 def PairDispatch50 (C₁ C₂ : Call) (d : Dispatch50) : Prop :=
-  RunPair C₁ C₂ 0x1652 (V50 C₁) (V50 C₂) (ME C₁) (ME C₂) d.pc (d.regs C₁) (d.regs C₂) (d.mem C₁) (d.mem C₂)
+  RunPair C₁ C₂ 0x1a12 (V50 C₁) (V50 C₂) (ME C₁) (ME C₂) d.pc (d.regs C₁) (d.regs C₂) (d.mem C₁) (d.mem C₂)
 
 theorem fixedDispatch_same (gp : GoodPair C₁ C₂)
     (hs : (nd C₁).kind = kindVector ∨ (nd C₁).kind = kindList) : fixedDispatch C₂ = fixedDispatch C₁ := by
@@ -28,7 +28,7 @@ theorem variableDispatch_same (gp : GoodPair C₁ C₂) : variableDispatch C₂ 
   rw [varTable_same gp, Agree2.nd gp.g₁ gp.agree, Agree2.scope gp.g₁ gp.agree]
 
 theorem pair_pre50 (gp : GoodPair C₁ C₂) (hs : (nd C₁).kind = kindVector ∨ (nd C₁).kind = kindList) :
-    RunPair C₁ C₂ 0x12a8 (V30 C₁) (V30 C₂) (ME C₁) (ME C₂) 0x1652 (V50 C₁) (V50 C₂) (ME C₁) (ME C₂) := by
+    RunPair C₁ C₂ 0x1668 (V30 C₁) (V30 C₂) (ME C₁) (ME C₂) 0x1a12 (V50 C₁) (V50 C₂) (ME C₁) (ME C₂) := by
   have g := gp.g₁
   have h := gp.agree
   have hs₂ : (nd C₂).kind = kindVector ∨ (nd C₂).kind = kindList := by rw [Agree2.nd g h]; exact hs

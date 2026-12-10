@@ -90,7 +90,7 @@ theorem varCall (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (h0 : P.nSsz = 0
       u64At (mcOf base e a P (varN P)) (slN P + 40) =
         (nodeRec (descriptorAt m a.type) (descriptorAt m a.type).root).memSize := fun h => absurd h hs0
   obtain ⟨e', out, trace, A, n, hn, QA, Qtr, seg, O⟩ := callTo hD g hp (varW_eq P) hx hform hnx
-    (J := 0x1a26) (rel := 0xfffffffffffff75a) at_f6 (by imgS) (by decide) (by decide) (varRun base a P hp h0)
+    (J := 0x1de6) (rel := 0xfffffffffffff75a) at_f6 (by imgS) (by decide) (by decide) (varRun base a P hp h0)
   have CF := O.CF
   have Rv := CF.result _ _ O.G.result
   rw [hsl, hst] at Rv
@@ -106,7 +106,7 @@ theorem varCall (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (h0 : P.nSsz = 0
     unfold Verdict at Rv'
     have hne : c' ≠ 0 := Ssz.Proofs.Reference.DecodeRequests2.walk_err_ne0 _ _ _ _ _ _ _ _ _ (by unfold varWalk at hW; exact hW)
     have hc' : c ≠ 0 := by rw [Rv']; exact hne
-    have post : ∃ AA nn, nn ≤ 2 ∧ RF base out (Q e m a) (0x1a26 + 4) [] (viewA a P c) 0x1a5c [] (viewF P c) AA nn := by
+    have post : ∃ AA nn, nn ≤ 2 ∧ RF base out (Q e m a) (0x1de6 + 4) [] (viewA a P c) 0x1e1c [] (viewF P c) AA nn := by
       obtain ⟨AA, h⟩ := postErr (u := out) (Qf := Q e m a) hf (a := a) (P := P) at_fa (by imgS) (by decide) (by decide)
         (c := c) hc' c64
       exact ⟨AA, 2, le_refl _, h.weaken (by unfold viewF viewA; wk)⟩
@@ -138,13 +138,13 @@ theorem varCall (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (h0 : P.nSsz = 0
     have dswV := dsw_varOk g hp h0 hW
     -- the runs that end with the size store of `st.next`
     have fin4 : ∀ {RR : Regs} {A1 : List Access} {n1 : Nat},
-        RF base out (Q e m a) (0x1a26 + 4) [] (viewA a P 0) 0x1a4e [] RR A1 n1 →
+        RF base out (Q e m a) (0x1de6 + 4) [] (viewA a P 0) 0x1e0e [] RR A1 n1 →
         RR 20 = some (ofN a.size) → RR 23 = some (ofN st.next) → RR 0 = some 0 → RR 2 = some (spc P) → n1 ≤ 8 →
         RunOut base e m a (120 + ssz_decode_value.stepsFor 22) 0 (some st.next) := by
       intro RR A1 n1 R1 h20 h23 h0' h2 hn1
       obtain ⟨A2, h2'⟩ := t88 (u := out) (Qf := Q e m a) hf (W := []) (R := RR) (sz := ofN a.size) (v := ofN st.next)
         h20 h23 h0' alS cwS qS
-      have post : ∃ AA nn, nn ≤ 13 ∧ RF base out (Q e m a) (0x1a26 + 4) [] (viewA a P 0) 0x1a5c
+      have post : ∃ AA nn, nn ≤ 13 ∧ RF base out (Q e m a) (0x1de6 + 4) [] (viewA a P 0) 0x1e1c
           [(ofN a.size + 0x0, ofN st.next)] (viewF P 0) AA nn :=
         ⟨A1 ++ A2, n1 + 5, by omega, (R1.trans h2').weaken (viewF_of (by simp) (by
           rw [Function.update_of_ne (by decide), Function.update_of_ne (by decide)]
@@ -185,7 +185,7 @@ theorem varCall (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (h0 : P.nSsz = 0
       by_cases hpe : st.pos = startOf m a + countOf m a
       · obtain ⟨A1, n1, hn1, h1⟩ := post87ok (u := out) (Qf := Q e m a) hf (a := a) (P := P) alP crP rvP qP alE crE rvE qE
           hpos64 (hcs_of g) hR (v := ofN st.next) g23 (by rw [hpe, eqE]) alS cwS qS
-        have post : ∃ AA nn, nn ≤ 17 ∧ RF base out (Q e m a) (0x1a26 + 4) [] (viewA a P 0) 0x1a5c
+        have post : ∃ AA nn, nn ≤ 17 ∧ RF base out (Q e m a) (0x1de6 + 4) [] (viewA a P 0) 0x1e1c
             [(ofN a.size + 0x0, ofN st.next)] (viewF P 0) AA nn :=
           ⟨A0 ++ A1, 8 + n1, by omega, R1.trans h1⟩
         obtain ⟨t, AF, nF, hnF, D, QF, E, h10', tm⟩ := finishOut g hp hx O h10 (c' := 0) (k := 17)
@@ -196,7 +196,7 @@ theorem varCall (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (h0 : P.nSsz = 0
         unfold Agrees; rw [dswk, if_neg (by rw [not_not]; exact hpe)]; exact ⟨rfl, rfl⟩
       · obtain ⟨A1, n1, hn1, h1⟩ := post87err (u := out) (Qf := Q e m a) hf (a := a) (P := P) alP crP rvP qP alE crE rvE qE
           hpos64 (hcs_of g) hR (by rw [eqE]; exact hpe)
-        have post : ∃ AA nn, nn ≤ 13 ∧ RF base out (Q e m a) (0x1a26 + 4) [] (viewA a P 0) 0x1a5c [] (viewF P 6) AA nn :=
+        have post : ∃ AA nn, nn ≤ 13 ∧ RF base out (Q e m a) (0x1de6 + 4) [] (viewA a P 0) 0x1e1c [] (viewF P 6) AA nn :=
           ⟨A0 ++ A1, 8 + n1, by omega, R1.trans h1⟩
         obtain ⟨t, AF, nF, hnF, D, QF, E, h10', tm⟩ := finishOut g hp hx O h10 (c' := 6) (k := 13) (W' := [])
           (fun w hw => by simp at hw) post

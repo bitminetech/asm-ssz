@@ -16,16 +16,17 @@ open Crypto.ARM64.Imported (DataAccess)
 
 /-- The fixed context of the two runs. -/
 structure Pair (n : Nat) (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args) : Prop where
+  J : ∀ n, Joint n
   ih : QP n
-  h₁ : Setup e₁ m₁ a (bS m₁ a)
-  h₂ : Setup e₂ m₂ a (bS m₂ a)
-  μ₁ : CallSite.Measure.measure (D m₁ a) a.node .subtree < n + 1
-  μ₂ : CallSite.Measure.measure (D m₂ a) a.node .subtree < n + 1
+  h₁ : Setup e₁ m₁ a (bSub m₁ a)
+  h₂ : Setup e₂ m₂ a (bSub m₂ a)
+  μ₁ : CallSite.MeasureP.measure4 (D m₁ a) a.node .subtree < n + 1
+  μ₂ : CallSite.MeasureP.measure4 (D m₂ a) a.node .subtree < n + 1
   E : SameEnv e₁ e₂
   ag : ∀ p, RdS m₁ a p → m₁ p = m₂ p
 
 /-- `Two` at the bounds `bS`. -/
-abbrev T2 (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args) := Two e₁ e₂ m₁ m₂ a (bS m₁ a) (bS m₂ a)
+abbrev T2 (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args) := Two e₁ e₂ m₁ m₂ a (bSub m₁ a) (bSub m₂ a)
 
 theorem Pair.PN {n : Nat} {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} (X : Pair n e₁ e₂ m₁ m₂ a) : PubNums m₁ m₂ a :=
   pubNums X.h₁.entry X.ag
@@ -56,7 +57,7 @@ theorem merge_turn_two {u₁ u₂ : Cpu} {k j : Nat} {F₁ F₂ : Frontier} {hc�
   obtain ⟨a₂, P2, M2, r2, rdi2, rsi2, rdx2, rcx2, mem2⟩ := X.h₂.merge_pre_x s₂ pc₂ hk₂ hj hjd₂ hb
   have T1 : T2 e₁ e₂ m₁ m₂ a u₁ a₁ u₂ a₂ := Two.of_xp X.E P1 P2 (by rw [fs_same X.E])
   rw [PN.hN_eq] at rdx2
-  obtain ⟨f₁, f₂, TH, H₁, H₂⟩ := hash_two X.h₁ X.h₂ X.E X.ag 0x11f 0xfffffffffffffa7c l_callM (by decide) _ l_incJ
+  obtain ⟨f₁, f₂, TH, H₁, H₂⟩ := hash_two X.h₁ X.h₂ X.E X.ag 0x11f 0xfffffffffffff99c l_callM (by decide) _ l_incJ
     rfl (by decide) (subtreeSlotAt a.work j) (hN m₁ a) M1.l.core M2.l.core r1 r2 (X.h₁.slot_node j hjd)
     X.h₁.h_node (X.h₂.slot_node j hjd₂) (by rw [← PN.hN_eq]; exact X.h₂.h_node) rdi1 rsi1 rdx1 rcx1
     rdi2 rsi2 rdx2 rcx2
@@ -126,7 +127,7 @@ theorem leaf_turn_two {u₁ u₂ : Cpu} {k : Nat} {F₁ F₂ : Frontier} {hv₁ 
   have lv2 := lv1.keep (X.h₁.lvKeep_off off1) (X.h₂.lvKeep_off off2)
   -- the leaf call
   obtain ⟨f₁, f₂, TL, ⟨cf₁, rf₁, gf₁, hf₁, frf₁, slf₁, wkf₁⟩, ⟨cf₂, rf₂, gf₂, hf₂, frf₂, slf₂, wkf₂⟩, lv3⟩ :=
-    leaf_two n X.ih X.h₁ X.h₂ X.μ₁ X.μ₂ X.E X.ag B1.core B2.core rb1 rb2 k hk hk₂ rdi1 rsi1 rdx1 rcx1 r81
+    leaf_two X.J n X.ih X.h₁ X.h₂ X.μ₁ X.μ₂ X.E X.ag B1.core B2.core rb1 rb2 k hk hk₂ rdi1 rsi1 rdx1 rcx1 r81
       rdi2 rsi2 rdx2 rcx2 r82 sx1 sx2 lv2
   have L₁ : LSt e₁ m₁ a f₁ k F₁ (leafF m₁ a (lo0 m₁ a + k)) :=
     ⟨cf₁, by rw [gf₁ .rbp (by simp [calleeSaved])]; exact B1.rbp, frf₁ F₁ B1.fr, hf₁,

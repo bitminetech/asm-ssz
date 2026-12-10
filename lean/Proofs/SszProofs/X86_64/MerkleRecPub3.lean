@@ -67,12 +67,16 @@ theorem read_of_load {M₁ M₂ : Mem} {x : Val} (h : M₁.readSize .q x = M₂.
     M₁.read (x + BitVec.ofNat 64 k) = M₂.read (x + BitVec.ofNat 64 k) := by
   rw [← store_load_byte M₁ M₁ x x k hk, ← store_load_byte M₁ M₂ x x k hk, h]
 
-/-- The shared bytes of two memories that agree on them. -/
+/-- The shared bytes of two memories that agree on them (the agreement is on the narrow `Ctx` bytes). -/
 theorem pubShared_frame {m m' : Bytes} {c d : Nat} (hv : DescriptorValid m d) (hc : c + 64 ≤ 2 ^ 64)
     (ha : Frame.AgreeOn (pubShared m c d) m m') : pubShared m' c d = pubShared m c d := by
   have hb := Frame.descriptorBytes_frame hv (ha.mono fun p hp => Or.inl hp)
-  have hs : SameBytes m m' c 64 := Frame.sameBytes_of_agree (ha.mono fun p hp => Or.inr (Or.inl hp)) hc
-  obtain ⟨_, _, _, _, _, e6⟩ := Frame.ctx_fields_frame hs
+  have hs : SameBytes m m' (c + 40) 8 :=
+    Frame.sameBytes_of_agree (ha.mono fun p hp => Or.inr (Or.inl
+      ⟨by unfold Within at *; omega, fun q => by unfold Within at *; omega⟩)) (by omega)
+  have e6 : ctxZero m' c = ctxZero m c := by
+    unfold ctxZero
+    exact Frame.u64At_same (fun i hi => hs i hi)
   funext p
   unfold pubShared; rw [hb, e6]
 

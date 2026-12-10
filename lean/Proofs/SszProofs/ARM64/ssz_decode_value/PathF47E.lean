@@ -6,7 +6,7 @@ Group (f), label 49: the part of an iteration before `DE_CHILD`.
 - `core_st`: a store of a register to the frame word `[sp, #k]`, `160 ≤ k`, from `Core`.
 - `LS.keep`: `LS` over a stretch that keeps X22, X25, the frame bytes from `S0 + 168` and every byte
   off the stack.
-- `body_prep`: 6416 to 6460: `[sp, #160] := X9`, X27 = the span, X10 = `v + mem_offset`,
+- `body_prep`: 7664 to 7708: `[sp, #160] := X9`, X27 = the span, X10 = `v + mem_offset`,
   X24 = the field's node.
 -/
 
@@ -59,16 +59,16 @@ theorem LS.keep (he : entry m a) (A : Adm e m a) {v w : Nat} {stf s1 st : DState
     by rw [l 184 (by omega) (by omega)]; exact p.l184, by rw [l 168 (by omega) (by omega)]; exact p.l168,
     by rw [l 176 (by omega) (by omega)]; exact p.l176, cur_frame he A hm p.so p.cur, p.so⟩
 
-/-- 6416 to 6460. -/
+/-- 7664 to 6460. -/
 theorem body_prep_frame (he : entry m a) (A : Adm e m a) (hk : (nd m a).kind = Ssz.Layout.kindContainer)
     {v w : Nat} {stf s1 st : DState} {i : Nat} (hil : i < (fsl m a).length) {f : TypeField}
     (hf : (fsl m a)[i] = f) {stop : Nat}
-    {u : State} {evs : List Event} (core : Core e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 6416)
+    {u : State} {evs : List Event} (core : Core e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 7664)
     (p : LS e m a v stf s1 st w u) (hv : fieldVariable f = true)
     (x28 : u.readReg64 (.gpr 28#5) = BitVec.ofNat 64 (fa m a i))
     (x10 : u.readReg64 (.gpr 10#5) = BitVec.ofNat 64 stop) (hstop : stop < 2 ^ 64)
     (hle : u32At m (stf.pos + f.sszOffset) ≤ stop) :
-    ∃ x evs', Core e m a x evs' ∧ x.pc = e.base + BitVec.ofNat 64 6460 ∧ evs'.length = evs.length + 11 ∧
+    ∃ x evs', Core e m a x evs' ∧ x.pc = e.base + BitVec.ofNat 64 7708 ∧ evs'.length = evs.length + 11 ∧
       x.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (v + f.memOffset) ∧
       x.readReg64 (.gpr 24#5) = BitVec.ofNat 64 ((D m a).nodeAddr f.node) ∧
       x.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (stop - u32At m (stf.pos + f.sszOffset)) ∧
@@ -76,71 +76,71 @@ theorem body_prep_frame (he : entry m a) (A : Adm e m a) (hk : (nd m a).kind = S
       LS e m a v stf s1 st w x ∧
       (∀ q, ¬Contract.stack e q → x.mem.read8 q = u.mem.read8 q) := by
   subst hf
-  -- 6416: [sp, #160] := X9
-  obtain ⟨u1, c1, pc1, m1, r1⟩ := core_st A core pc (by decide) i6416 (k := 160) (by omega) (by omega)
+  -- 7664: [sp, #160] := X9
+  obtain ⟨u1, c1, pc1, m1, r1⟩ := core_st A core pc (by decide) i7664 (k := 160) (by omega) (by omega)
   have x28' : u1.readReg64 (.gpr 28#5) = BitVec.ofNat 64 (fa m a i) := by rw [r1]; exact x28
   have l168 : u1.mem.read64 (S0 e.state + 168#64) = BitVec.ofNat 64 stf.pos := by
     rw [m1, read64_write64_sep _ _ _ _ (by unfold Sep8; bv_omega)]; exact p.l168
-  -- 6420: X14 = ssz_offset
-  obtain ⟨ok2, val2, g2⟩ := frec he A hk (hil.trans_eq fsl_len) (c := 16) (by omega) 6420
+  -- 7668: X14 = ssz_offset
+  obtain ⟨ok2, val2, g2⟩ := frec he A hk (hil.trans_eq fsl_len) (c := 16) (by omega) 7668
   rw [← ofNat_add] at ok2 val2 g2
-  obtain ⟨u2, s2, c2, r2⟩ := step_ld (ret := ret e) c1.ctx pc1 (by decide) i6420 rfl (by decide) x28' ok2
+  obtain ⟨u2, s2, c2, r2⟩ := step_ld (ret := ret e) c1.ctx pc1 (by decide) i7668 rfl (by decide) x28' ok2
   have core2 := c1.reg s2 c2 g2 r2
   have v14 : u2.readReg64 (.gpr 14#5) = BitVec.ofNat 64 (fsl m a)[i].sszOffset := by
     rw [r2.val, val2, fsl_get hil]; rfl
-  -- 6424: X11 = the start of the encoding
-  obtain ⟨u3, s3, c3, r3⟩ := ld_loc A core2.ctx r2.pc (by decide) i6424 rfl (by decide) (k := 168) (by omega)
+  -- 7672: X11 = the start of the encoding
+  obtain ⟨u3, s3, c3, r3⟩ := ld_loc A core2.ctx r2.pc (by decide) i7672 rfl (by decide) (k := 168) (by omega)
   have core3 := core2.reg s3 c3 (good_loc A (c := 168) (by omega) _ false) r3
   have v11 : u3.readReg64 (.gpr 11#5) = BitVec.ofNat 64 stf.pos := by rw [r3.val, r2.mem]; exact l168
-  -- 6428: X15 = the offset word
+  -- 7676: X15 = the offset word
   obtain ⟨hlo, hhi⟩ := off_in2 he p hil hv
-  obtain ⟨cr, vr, gr⟩ := pe_word he A core3.ctx hlo (by have := p.pe; omega) 6428
+  obtain ⟨cr, vr, gr⟩ := pe_word he A core3.ctx hlo (by have := p.pe; omega) 7676
   have ad : u3.readReg64 (.gpr 11#5) + (u3.readReg64 (.gpr 14#5) <<< 0) =
       BitVec.ofNat 64 (stf.pos + (fsl m a)[i].sszOffset) := by
     rw [r3.other 14#5 (by decide), v14, v11, BitVec.shiftLeft_zero, ofNat_add]
-  obtain ⟨u4, s4, c4, r4⟩ := step_ldrw_reg (ret := ret e) core3.ctx r3.pc (by decide) i6428 rfl (by decide)
+  obtain ⟨u4, s4, c4, r4⟩ := step_ldrw_reg (ret := ret e) core3.ctx r3.pc (by decide) i7676 rfl (by decide)
     (by rw [ad]; exact cr)
   rw [ad] at s4
   have v15 : u4.readReg64 (.gpr 15#5) = BitVec.ofNat 64 (u32At m (stf.pos + (fsl m a)[i].sszOffset)) := by
     rw [r4.val, ad]; exact vr
   have core4 := core3.reg s4 c4 gr r4
-  -- 6432: X27 = the span
-  obtain ⟨u5, s5, c5, r5⟩ := step_subr (ret := ret e) core4.ctx r4.pc (by decide) i6432 rfl (by decide)
+  -- 7680: X27 = the span
+  obtain ⟨u5, s5, c5, r5⟩ := step_subr (ret := ret e) core4.ctx r4.pc (by decide) i7680 rfl (by decide)
   have core5 := core4.reg s5 c5 (good_pev1 A _) r5
   have x10_4 : u4.readReg64 (.gpr 10#5) = BitVec.ofNat 64 stop := by
     rw [r4.other 10#5 (by decide), r3.other 10#5 (by decide), r2.other 10#5 (by decide), r1 10#5]; exact x10
   have v27 : u5.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (stop - u32At m (stf.pos + (fsl m a)[i].sszOffset)) := by
     rw [r5.val, v15, x10_4, ofNat_sub64 hle hstop]
-  -- 6436, 6440: X10 = v + mem_offset
+  -- 7684, 7688: X10 = v + mem_offset
   have x28_5 : u5.readReg64 (.gpr 28#5) = BitVec.ofNat 64 (fa m a i) := by
     rw [r5.other _ (by decide), r4.other _ (by decide), r3.other _ (by decide), r2.other _ (by decide)]; exact x28'
-  obtain ⟨ok6, val6, g6⟩ := frec he A hk (hil.trans_eq fsl_len) (c := 8) (by omega) 6436
+  obtain ⟨ok6, val6, g6⟩ := frec he A hk (hil.trans_eq fsl_len) (c := 8) (by omega) 7684
   rw [← ofNat_add] at ok6 val6 g6
-  obtain ⟨u6, s6, c6, r6⟩ := step_ld (ret := ret e) core5.ctx r5.pc (by decide) i6436 rfl (by decide) x28_5 ok6
+  obtain ⟨u6, s6, c6, r6⟩ := step_ld (ret := ret e) core5.ctx r5.pc (by decide) i7684 rfl (by decide) x28_5 ok6
   have core6 := core5.reg s6 c6 g6 r6
-  obtain ⟨u7, s7, c7, r7⟩ := step_addr (ret := ret e) core6.ctx r6.pc (by decide) i6440 rfl (by decide)
+  obtain ⟨u7, s7, c7, r7⟩ := step_addr (ret := ret e) core6.ctx r6.pc (by decide) i7688 rfl (by decide)
   have core7 := core6.reg s7 c7 (good_pev1 A _) r7
   have x22_6 : u6.readReg64 (.gpr 22#5) = BitVec.ofNat 64 v := by
     rw [r6.other _ (by decide), r5.other _ (by decide), r4.other _ (by decide), r3.other _ (by decide),
       r2.other _ (by decide), r1 22#5]; exact p.x22
   have v10 : u7.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (v + (fsl m a)[i].memOffset) := by
     rw [r7.val, x22_6, r6.val, val6, fsl_get hil, ofNat_add]; rfl
-  -- 6444 to 6456: X24 = the field's node
+  -- 7692 to 7704: X24 = the field's node
   have x28_7 : u7.readReg64 (.gpr 28#5) = BitVec.ofNat 64 (fa m a i) := by
     rw [r7.other _ (by decide), r6.other _ (by decide)]; exact x28_5
-  obtain ⟨ok8, val8, g8⟩ := frec he A hk (hil.trans_eq fsl_len) (c := 0) (by omega) 6444
+  obtain ⟨ok8, val8, g8⟩ := frec he A hk (hil.trans_eq fsl_len) (c := 0) (by omega) 7692
   rw [← ofNat_add] at ok8 val8 g8
-  obtain ⟨u8, s8, c8, r8⟩ := step_ld (ret := ret e) core7.ctx r7.pc (by decide) i6444 rfl (by decide) x28_7 ok8
+  obtain ⟨u8, s8, c8, r8⟩ := step_ld (ret := ret e) core7.ctx r7.pc (by decide) i7692 rfl (by decide) x28_7 ok8
   have core8 := core7.reg s8 c8 g8 r8
   have v11' : u8.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (fsl m a)[i].node := by
     rw [r8.val, val8, fsl_get hil]; rfl
-  obtain ⟨ok9, val9, g9⟩ := nodes_T0 he A 6448
-  obtain ⟨u9, s9, c9, r9⟩ := step_ld (ret := ret e) core8.ctx r8.pc (by decide) i6448 rfl (by decide)
+  obtain ⟨ok9, val9, g9⟩ := nodes_T0 he A 7696
+  obtain ⟨u9, s9, c9, r9⟩ := step_ld (ret := ret e) core8.ctx r8.pc (by decide) i7696 rfl (by decide)
     core8.x19 ok9
   have core9 := core8.reg s9 c9 g9 r9
-  obtain ⟨u10, s10, c10, r10⟩ := step_movz (ret := ret e) core9.ctx r9.pc (by decide) i6452 rfl (by decide)
+  obtain ⟨u10, s10, c10, r10⟩ := step_movz (ret := ret e) core9.ctx r9.pc (by decide) i7700 rfl (by decide)
   have core10 := core9.reg s10 c10 (good_pev1 A _) r10
-  obtain ⟨u11, s11, c11, r11⟩ := step_madd (ret := ret e) core10.ctx r10.pc (by decide) i6456 rfl (by decide)
+  obtain ⟨u11, s11, c11, r11⟩ := step_madd (ret := ret e) core10.ctx r10.pc (by decide) i7704 rfl (by decide)
   have core11 := core10.reg s11 c11 (good_pev1 A _) r11
   have v24 : u11.readReg64 (.gpr 24#5) = BitVec.ofNat 64 ((D m a).nodeAddr (fsl m a)[i].node) := by
     rw [r11.val, r10.other _ (by decide), r9.val, val9, r10.other _ (by decide), r9.other _ (by decide), v11', r10.val]
@@ -177,12 +177,12 @@ theorem body_prep_frame (he : entry m a) (A : Adm e m a) (hk : (nd m a).kind = S
 theorem body_prep (he : entry m a) (A : Adm e m a) (hk : (nd m a).kind = Ssz.Layout.kindContainer)
     {v w : Nat} {stf s1 st : DState} {i : Nat} (hil : i < (fsl m a).length) {f : TypeField}
     (hf : (fsl m a)[i] = f) {stop : Nat}
-    {u : State} {evs : List Event} (core : Core e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 6416)
+    {u : State} {evs : List Event} (core : Core e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 7664)
     (p : LS e m a v stf s1 st w u) (hv : fieldVariable f = true)
     (x28 : u.readReg64 (.gpr 28#5) = BitVec.ofNat 64 (fa m a i))
     (x10 : u.readReg64 (.gpr 10#5) = BitVec.ofNat 64 stop) (hstop : stop < 2 ^ 64)
     (hle : u32At m (stf.pos + f.sszOffset) ≤ stop) :
-    ∃ x evs', Core e m a x evs' ∧ x.pc = e.base + BitVec.ofNat 64 6460 ∧ evs'.length = evs.length + 11 ∧
+    ∃ x evs', Core e m a x evs' ∧ x.pc = e.base + BitVec.ofNat 64 7708 ∧ evs'.length = evs.length + 11 ∧
       x.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (v + f.memOffset) ∧
       x.readReg64 (.gpr 24#5) = BitVec.ofNat 64 ((D m a).nodeAddr f.node) ∧
       x.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (stop - u32At m (stf.pos + f.sszOffset)) ∧

@@ -54,11 +54,11 @@ variable {base : Addr} {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} {P : Pub
 /-- A local path to LEAVE has one trace for both admissible entries. -/
 theorem finishPrePair (g₁ : Good base e₁ m₁ a P) (g₂ : Good base e₂ m₂ a P)
     {c k : Nat} {W : Env → Bytes → List (Addr × Addr)}
-    (pre : RunG base a P 0x1a80 (fun _ _ => []) (fun e _ => view0 a e.cpu)
-      0x1c7c W (fun _ _ => viewF P c) k) : TracePair base e₁ e₂ := by
+    (pre : RunG base a P 0x1e40 (fun _ _ => []) (fun e _ => view0 a e.cpu)
+      0x203c W (fun _ _ => viewF P c) k) : TracePair base e₁ e₂ := by
   obtain ⟨A, n, _, H⟩ := pre
   have one : ∀ e m, Good base e m a P →
-      ∃ t, Done base e.cpu t (A ++ leaveAcc base 0x1c7c P.sp) (n + 13) [] := by
+      ∃ t, Done base e.cpu t (A ++ leaveAcc base 0x203c P.sp) (n + 13) [] := by
     intro e m g
     obtain ⟨R, _⟩ := H e m g
     have C := facts g.ent g.adm

@@ -28,13 +28,13 @@ abbrev cw (m : Bytes) (a : Args) : Ssz.Reference.EncChild :=
 
 /-- Label 40 onwards, for a container at `v`. -/
 def J40 (e : Env) (m : Bytes) (a : Args) : Prop :=
-  ∀ (v : Nat) (u : State) (evs : List Event), At e m a u evs → u.pc = e.base + BitVec.ofNat 64 4060 →
+  ∀ (v : Nat) (u : State) (evs : List Event), At e m a u evs → u.pc = e.base + BitVec.ofNat 64 5308 →
     u.readReg64 (.gpr 22#5) = BitVec.ofNat 64 v → encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v →
     u.mem = M1 e m a → evs.length ≤ 40 → ∃ u' evs', Done e m a u' evs'
 
 /-- Label 60 onwards, for `c` elements of node `E` from `v`. -/
 def J60 (e : Env) (m : Bytes) (a : Args) : Prop :=
-  ∀ (E c v : Nat) (u : State) (evs : List Event), At e m a u evs → u.pc = e.base + BitVec.ofNat 64 4320 →
+  ∀ (E c v : Nat) (u : State) (evs : List Event), At e m a u evs → u.pc = e.base + BitVec.ofNat 64 5568 →
     u.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr E) → u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c →
     u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 v →
     encBody (D m a) m (nodeIndex m a) (slotRef m a) = .elems E c v → c < 2 ^ 64 →
@@ -42,7 +42,7 @@ def J60 (e : Env) (m : Bytes) (a : Args) : Prop :=
 
 /-- 280 onwards, for a `BitList` part. -/
 def JBits (e : Env) (m : Bytes) (a : Args) : Prop :=
-  ∀ (r b : Nat) (u : State) (evs : List Event), At e m a u evs → u.pc = e.base + BitVec.ofNat 64 3920 →
+  ∀ (r b : Nat) (u : State) (evs : List Event), At e m a u evs → u.pc = e.base + BitVec.ofNat 64 5168 →
     u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (partCount m r) →
     u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (b + partOffset m r) →
     PartAt (slotRef m a) (nd m a) r b → (nd m a).kind = kindBitList → u.mem = M1 e m a →
@@ -116,7 +116,7 @@ theorem CopyPost.mem_eq {t t' u : State} {K O wr src n : BitVec 64} (hm : t.mem 
 
 /-- Label 30 and its kind tests. -/
 theorem part_done (he : EntryK m a) (A : Adm e m a) (j40 : J40 e m a) (jb : JBits e m a) (j60 : J60 e m a)
-    {r b : Nat} {u : State} {evs : List Event} (h : At e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 3824)
+    {r b : Nat} {u : State} {evs : List Event} (h : At e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 5072)
     (x22 : u.readReg64 (.gpr 22#5) = BitVec.ofNat 64 r) (x23 : u.readReg64 (.gpr 23#5) = BitVec.ofNat 64 b)
     (x24 : u.readReg64 (.gpr 24#5) = BitVec.ofNat 64 (nd m a).kind)
     (hrb : PartAt (slotRef m a) (nd m a) r b) (hm : u.mem = M1 e m a) (hlen : evs.length ≤ 15) :
@@ -132,8 +132,8 @@ theorem part_done (he : EntryK m a) (A : Adm e m a) (j40 : J40 e m a) (jb : JBit
   rw [vC] at x26
   have n_lt_k := (nd_lt he.entry).1
   have l := low0' he A
-  have g1 : GoodE e m a [aev e.base 3824 (T0 e).sp false (BitVec.ofNat 64 r + 0#64), pev e.base 3828 (T0 e).sp,
-      aev e.base 3832 (T0 e).sp false (BitVec.ofNat 64 r + 8#64), pev e.base 3836 (T0 e).sp, pev e.base 3840 (T0 e).sp] := by
+  have g1 : GoodE e m a [aev e.base 5072 (T0 e).sp false (BitVec.ofNat 64 r + 0#64), pev e.base 5076 (T0 e).sp,
+      aev e.base 5080 (T0 e).sp false (BitVec.ofNat 64 r + 8#64), pev e.base 5084 (T0 e).sp, pev e.base 5088 (T0 e).sp] := by
     apply good_of_own
     simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
     exact ⟨ok_rd l fO, ok_pev l, ok_rd l fC, ok_pev l, ok_pev l⟩
@@ -144,7 +144,7 @@ theorem part_done (he : EntryK m a) (A : Adm e m a) (j40 : J40 e m a) (jb : JBit
   by_cases hc : (nd m a).kind = kindContainer
   · rw [if_pos (by rw [x24, hc]; rfl)] at pc1
     obtain ⟨u2, s2, c2, pc2, mm2, x22', r2⟩ := at204 (ret := ret e) c1 pc1 rfl
-    have g2 : GoodE e m a [pev e.base 3844 (T0 e).sp, pev e.base 3848 (T0 e).sp] := by
+    have g2 : GoodE e m a [pev e.base 5092 (T0 e).sp, pev e.base 5096 (T0 e).sp] := by
       apply good_of_own
       simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
       exact ⟨ok_pev l, ok_pev l⟩
@@ -154,14 +154,14 @@ theorem part_done (he : EntryK m a) (A : Adm e m a) (j40 : J40 e m a) (jb : JBit
   have n9 : u.readReg64 (.gpr 24#5) ≠ 9#64 := by rw [x24]; exact lt64 _ n_lt_k 9 hc (by decide)
   rw [if_neg n9] at pc1
   obtain ⟨u2, s2, c2, t2⟩ := at212 (ret := ret e) c1 pc1
-  have g2 : GoodE e m a [pev e.base 3852 (T0 e).sp, pev e.base 3856 (T0 e).sp] := by
+  have g2 : GoodE e m a [pev e.base 5100 (T0 e).sp, pev e.base 5104 (T0 e).sp] := by
     apply good_of_own
     simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
     exact ⟨ok_pev l, ok_pev l⟩
   have h2 := h1.ext s2 c2 g2 (fun j _ => t2.regs j)
   have cnt_lt : partCount m r < 2 ^ 64 := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _
   by_cases h4 : (nd m a).kind = kindByteList
-  · have pc2 : u2.pc = e.base + BitVec.ofNat 64 3860 := by
+  · have pc2 : u2.pc = e.base + BitVec.ofNat 64 5108 := by
       have := t2.pc; rwa [if_pos (by rw [k1, h4]; rfl)] at this
     obtain ⟨sf, sr⟩ := span_rdv (Ssz.Proofs.Reference.CallSite.EncodeChild.part_byteList (allValid he.entry) (slotValid he.entry)
       hrb h4)
@@ -178,9 +178,9 @@ theorem part_done (he : EntryK m a) (A : Adm e m a) (j40 : J40 e m a) (jb : JBit
       (by rw [x27', x26', nt]; exact so)
     rw [x27', x26', nt] at s3
     rw [x27', x26'] at post
-    have g3 : GoodE e m a ([pev e.base 3860 (T0 e).sp, pev e.base 3864 (T0 e).sp] ++
-        copyTr e.base 3868 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 (b + partOffset m r)) (Oc m a) (partCount m r)
-          (wrc m a) ++ [pev e.base 3908 (T0 e).sp]) := by
+    have g3 : GoodE e m a ([pev e.base 5108 (T0 e).sp, pev e.base 5112 (T0 e).sp] ++
+        copyTr e.base 5116 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 (b + partOffset m r)) (Oc m a) (partCount m r)
+          (wrc m a) ++ [pev e.base 5156 (T0 e).sp]) := by
       apply good_of_own
       intro ev hev
       simp only [List.mem_append, List.mem_cons, List.mem_nil_iff, or_false, or_assoc] at hev
@@ -189,16 +189,16 @@ theorem part_done (he : EntryK m a) (A : Adm e m a) (j40 : J40 e m a) (jb : JBit
         | exact ok_pev l
         | exact copyTr_ok l (cur_w he.entry) (ctxw_fp he.entry) (copy_fp he.entry sf sr hk) ev hev
     have hl := steps_ge he.entry
-    have h3 := copyTr_length e.base 3868 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 (b + partOffset m r)) (Oc m a)
+    have h3 := copyTr_length e.base 5116 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 (b + partOffset m r)) (Oc m a)
       (partCount m r) (wrc m a)
     refine ⟨u3, _, done_copy he A h ((s1.trans s2).trans s3) c3 pc3 (g1.append (g2.append g3)) ?_
       (post.mem_eq (by rw [m2, hm])) (wb_bytes hrb h4) sf sr⟩
     simp only [List.length_append, List.length_cons, List.length_nil] at h3 ⊢
     split at h3 <;> omega
-  · have pc2 : u2.pc = e.base + BitVec.ofNat 64 3912 := by
+  · have pc2 : u2.pc = e.base + BitVec.ofNat 64 5160 := by
       have := t2.pc; rwa [if_neg (by rw [k1]; exact lt64 _ n_lt_k 4 h4 (by decide))] at this
     obtain ⟨u3, s3, c3, t3⟩ := at272 (ret := ret e) c2 pc2
-    have g3 : GoodE e m a [pev e.base 3912 (T0 e).sp, pev e.base 3916 (T0 e).sp] := by
+    have g3 : GoodE e m a [pev e.base 5160 (T0 e).sp, pev e.base 5164 (T0 e).sp] := by
       apply good_of_own
       simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
       exact ⟨ok_pev l, ok_pev l⟩
@@ -207,10 +207,10 @@ theorem part_done (he : EntryK m a) (A : Adm e m a) (j40 : J40 e m a) (jb : JBit
     have x27' : u3.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (b + partOffset m r) := by rw [t3.regs, t2.regs, x27]; rfl
     have x26' : u3.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (partCount m r) := by rw [t3.regs, t2.regs, x26]; rfl
     by_cases h6 : (nd m a).kind = kindBitList
-    · have pc3 : u3.pc = e.base + BitVec.ofNat 64 3920 := by
+    · have pc3 : u3.pc = e.base + BitVec.ofNat 64 5168 := by
         have := t3.pc; rwa [if_pos (by rw [k2, h6]; rfl)] at this
       exact jb r b u3 _ h3 pc3 x26' x27' hrb h6 (by rw [t3.mem, t2.mem, m1, hm]) (by simp; omega)
-    · have pc3 : u3.pc = e.base + BitVec.ofNat 64 4040 := by
+    · have pc3 : u3.pc = e.base + BitVec.ofNat 64 5288 := by
         have := t3.pc; rwa [if_neg (by rw [k2]; exact lt64 _ n_lt_k 6 h6 (by decide))] at this
       obtain ⟨okE, vE, fE⟩ := nfld he.entry A 16 (by omega)
       obtain ⟨okD, vD, fD⟩ := nodes_T0 he.entry A
@@ -219,9 +219,9 @@ theorem part_done (he : EntryK m a) (A : Adm e m a) (j40 : J40 e m a) (jb : JBit
       obtain ⟨u4, s4, c4, pc4, mm4, x25, r4⟩ := label33 (ret := ret e) c3 pc3 rfl rfl rfl rfl
         (by rw [r3 _ (by decide) (by decide) (by decide), h.x20])
         (by rw [r3 _ (by decide) (by decide) (by decide), h.x19]) okE okD
-      have g4 : GoodE e m a [aev e.base 4040 (T0 e).sp false (BitVec.ofNat 64 a.node + 16#64),
-          aev e.base 4044 (T0 e).sp false (Xc a + 0#64), pev e.base 4048 (T0 e).sp, pev e.base 4052 (T0 e).sp,
-          pev e.base 4056 (T0 e).sp] := by
+      have g4 : GoodE e m a [aev e.base 5288 (T0 e).sp false (BitVec.ofNat 64 a.node + 16#64),
+          aev e.base 5292 (T0 e).sp false (Xc a + 0#64), pev e.base 5296 (T0 e).sp, pev e.base 5300 (T0 e).sp,
+          pev e.base 5304 (T0 e).sp] := by
         apply good_of_own
         simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
         exact ⟨ok_rd l fE, ok_rd l fD, ok_pev l, ok_pev l, ok_pev l⟩

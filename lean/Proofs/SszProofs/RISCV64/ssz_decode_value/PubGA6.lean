@@ -20,10 +20,10 @@ set_option maxRecDepth 100000
 section
 variable {C₁ C₂ : Call}
 
-/-- The leaf from 0x11f0 for two calls: every check of `decLeaf` and the copy. -/
+/-- The leaf from 0x15b0 for two calls: every check of `decLeaf` and the copy. -/
 theorem leafOutPair (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (hp : (sl C₁).form = formPlace) (hs : (nd C₁).sszSize ≠ 0)
     (hin : inner C₁ = vL C₁) (hvv : vL C₁ = vL C₂) :
-    OutcomePair C₁ C₂ 0x11f0 (V3 C₁) (V3 C₂) (M0 C₁) (M0 C₂) (vL C₁) (vL C₂) := by
+    OutcomePair C₁ C₂ 0x15b0 (V3 C₁) (V3 C₂) (M0 C₁) (M0 C₂) (vL C₁) (vL C₂) := by
   by_cases h1 : scope C₁.m C₁.a ≠ (nd C₁).sszSize
   · exact OutcomePair.err (c := 2) hvv (by unfold vL decLeaf; rw [if_pos h1]; rfl) (pair_leafScope g₁ g₂ h hp h1)
   have h1' : scope C₁.m C₁.a = (nd C₁).sszSize := not_not.mp h1
@@ -33,7 +33,7 @@ theorem leafOutPair (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂)
       (by unfold vL decLeaf; rw [if_neg h1, if_pos h2]; rfl) (pair_leafTrunc g₁ g₂ h hp h2))
   have hPS : (st0 C₁).pos + (nd C₁).sszSize ≤ endAddr C₁.m C₁.a := by omega
   have P2 := P1.trans (pair_leafPre2 g₁ g₂ h hp h2)
-  have okC : vL C₁ = .ok (stL C₁) → RunPair C₁ C₂ 0x1238 (VC C₁) (VC C₂) (M0 C₁) (M0 C₂) 0x18a2 (viewOk C₁)
+  have okC : vL C₁ = .ok (stL C₁) → RunPair C₁ C₂ 0x15f8 (VC C₁) (VC C₂) (M0 C₁) (M0 C₂) 0x1c62 (viewOk C₁)
       (viewOk C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ (stL C₁) mem) (fun mem => Frm C₂ mem ∧ Cur C₂ (stL C₁) mem) :=
     fun hv' => by
       have := pair_copy0 g₁ g₂ h hp hs (hin.trans hv') hPS

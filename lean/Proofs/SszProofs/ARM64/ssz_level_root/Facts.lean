@@ -15,11 +15,11 @@ open Ssz.Contract Ssz.Proofs.Reference.CallSite.Measure Ssz.Proofs.Reference.Cal
 
 set_option maxRecDepth 100000
 
-abbrev Bnd (m : Bytes) (a : LevelRoot.Args) : Nat := rootStack .arm64 (rootLv m a)
+abbrev Bnd (m : Bytes) (a : LevelRoot.Args) : Nat := tR (rootLv m a)
 
 /-- The admissible entry of the induction's `ssz_level_root`. -/
 abbrev Adm (e : Env) (m : Bytes) (a : LevelRoot.Args) : Prop :=
-  Admissible 1056 (rootArgs a) (Bnd m a) (LevelRoot.readable m a) (LevelRoot.writable m a) e m
+  Admissible 1216 (rootArgs a) (Bnd m a) (LevelRoot.readable m a) (LevelRoot.writable m a) e m
 
 theorem adm_of {e : Env} {m : Bytes} {a : LevelRoot.Args} (h : rootM.admissible e m a) : Adm e m a := h
 
@@ -35,14 +35,15 @@ theorem fit (A : Adm e m a) : a.ctx < 2 ^ 64 ∧ a.level < 2 ^ 64 ∧ a.work < 2
   ⟨A.argFit _ (by simp [rootArgs]), A.argFit _ (by simp [rootArgs]), A.argFit _ (by simp [rootArgs]),
     A.argFit _ (by simp [rootArgs])⟩
 
-/-- The grant holds the frame and the deeper of the two callees. -/
+/-- The grant holds the frame and the deepest callee. -/
 theorem bound (he : LevelRoot.entry m a) :
-    144 + subStack .arm64 (rootLv m a) ≤ Bnd m a ∧ 144 + 512 ≤ Bnd m a := by
-  have h := (root_stack .arm64 he).1
-  exact ⟨stack_root_sub .arm64 h, stack_root_hash .arm64 h⟩
+    144 + tS (rootLv m a) ≤ Bnd m a ∧ 144 + 512 ≤ Bnd m a ∧
+      144 + tP (rootLv m a) ≤ Bnd m a ∧ 144 + afStack .arm64 ≤ Bnd m a := by
+  have h := (root_stackT he).1
+  exact ⟨stackT_root_sub h, stackT_root_hash h, stackT_root_prog h, stackT_root_active h⟩
 
 theorem room (he : LevelRoot.entry m a) (A : Adm e m a) : 144 ≤ e.state.sp.toNat ∧ Bnd m a ≤ e.state.sp.toNat := by
-  have := (bound he).2
+  have := (bound he).2.1
   have r := A.stackRoom
   exact ⟨by omega, r⟩
 
@@ -70,7 +71,7 @@ theorem frame_stack (he : LevelRoot.entry m a) (A : Adm e m a) {p : BitVec 64}
   rw [stack_iff A]
   have := room he A
   rw [S0_toNat this.1] at h1
-  have := (bound he).2
+  have := (bound he).2.1
   omega
 
 /-- ENTER keeps readable bytes readable and writability. -/
@@ -94,7 +95,7 @@ theorem frame_within (he : LevelRoot.entry m a) (A : Adm e m a) {c k : Nat} (hck
   rw [BitVec.toNat_sub, ha] at h
   rw [stack_iff A]
   have := p.isLt
-  have := (bound he).2
+  have := (bound he).2.1
   constructor <;> (by_contra hc; rw [Nat.mod_eq_of_lt (by omega)] at h <;> omega) <;> omega
 
 /-- Bytes of the contract are not stack bytes. -/

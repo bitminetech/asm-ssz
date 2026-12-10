@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_decode_value.Done
 
-/-! Label 280 (0x18fe..0x190a): a refusal restores the cursor from the words saved at entry.
+/-! Label 280 (0x1cbe..0x1cca): a refusal restores the cursor from the words saved at entry.
 
 `Frm` survives every store to a cursor word (`Frm.curStore`): the frame is stack, the
 cursor is writable, and the two are apart. After the two stores every cursor byte is the
@@ -137,8 +137,8 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-/-- **Label 280**: 0x18fe → 0x190a, 4 instructions. -/
-theorem tail280 (c : Nat) : RunC C 0x18fe (viewErr C c) (Frm C) 0x190a (viewEnd C c) (Rst C) 4 := by
+/-- **Label 280**: 0x1cbe → 0x1cca, 4 instructions. -/
+theorem tail280 (c : Nat) : RunC C 0x1cbe (viewErr C c) (Frm C) 0x1cca (viewEnd C c) (Rst C) 4 := by
   have hs := span_ge
   have k2 : viewErr C c 2 = some (sp1 C) := rfl
   have k19 : viewErr C c 19 = some (cur C) := rfl

@@ -9,7 +9,7 @@ open Crypto.ARM64.Imported (DataAccess)
 /-! ## Jumps -/
 
 theorem jcc_piece_taken (e : Env) (m : Bytes) (a : Args) (j : Nat) (c : Cc) (d : Val) (len : Nat)
-    (ok : listed cl j [jc c d len] = true) (T : Nat) (hT : T < 245)
+    (ok : listed cl j [jc c d len] = true) (T : Nat) (hT : T < 306)
     (target : BitVec.ofNat 64 (cl.offset + j) + BitVec.ofNat 64 len + d = BitVec.ofNat 64 (cl.offset + T))
     (s : Cpu) (pc : s.rip = pcAt e.link j) (live : s.ms = none) (text : TextLoaded e.link s.mem)
     (holds : c.eval s.flags = true) (dep : (e.cpu.regs.get .rsp + 8 - s.regs.get .rsp).toNat ≤ 104)
@@ -32,7 +32,7 @@ theorem jcc_piece_fall (e : Env) (m : Bytes) (a : Args) (j : Nat) (c : Cc) (d : 
   rw [st] at p; exact p
 
 theorem jmp_piece (e : Env) (m : Bytes) (a : Args) (j : Nat) (d : Val) (len : Nat)
-    (ok : listed cl j [jm d len] = true) (T : Nat) (hT : T < 245)
+    (ok : listed cl j [jm d len] = true) (T : Nat) (hT : T < 306)
     (target : BitVec.ofNat 64 (cl.offset + j) + BitVec.ofNat 64 len + d = BitVec.ofNat 64 (cl.offset + T))
     (s : Cpu) (pc : s.rip = pcAt e.link j) (live : s.ms = none) (text : TextLoaded e.link s.mem)
     (dep : (e.cpu.regs.get .rsp + 8 - s.regs.get .rsp).toNat ≤ 104) (valid : e.link.Valid) :

@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_build_proof.Vals
 
 /-!
-`ssz_build_proof` from its entry to the end of the checks: ENTER 96 (frame 192), the
+`ssz_build_proof` from its entry to the end of the checks: ENTER 96 (frame 208), the
 head (`head_all`) and the index and size checks (`pre_all`), under `Ctx` with only the
 locals and the stack below the frame writable.
 -/
@@ -17,9 +17,9 @@ set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
 /-- The bytes the run may change, besides the frame record: the caller's writable bytes
-`Wc`, the stack below the frame (`B` bytes granted), and the locals at SP + 96 to 192. -/
+`Wc`, the stack below the frame (`B` bytes granted), and the locals at SP + 96 to 208. -/
 def Wr (s : State) (Wc : BitVec 64 → Prop) (B : Nat) (p : BitVec 64) : Prop :=
-  Wc p ∨ (s.sp.toNat - B ≤ p.toNat ∧ p.toNat < (S0 s).toNat) ∨ Within (S0 s + 96#64) 96 p
+  Wc p ∨ (s.sp.toNat - B ≤ p.toNat ∧ p.toNat < (S0 s).toNat) ∨ Within (S0 s + 96#64) 112 p
 
 section
 variable {e : Env} {m : Bytes} {a : Args} {ret : BitVec 64}
@@ -27,8 +27,8 @@ variable {e : Env} {m : Bytes} {a : Args} {ret : BitVec 64}
 /-- The writes of the head and the checks: none outside the frame. -/
 abbrev W0 (e : Env) : BitVec 64 → Prop := Wr e.state (fun _ => False) 0
 
-theorem frame_byte (A : Adm e m a) {k : Nat} (hk : k < 192) :
-    stack e (e.state.sp + (0 - BitVec.ofNat 64 192) + BitVec.ofNat 64 k) := by
+theorem frame_byte (A : Adm e m a) {k : Nat} (hk : k < 208) :
+    stack e (e.state.sp + (0 - BitVec.ofNat 64 208) + BitVec.ofNat 64 k) := by
   rw [← S0_eq']
   apply frame_within A (c := k) (k := 1) (by omega)
   unfold Within; simp
@@ -39,24 +39,24 @@ theorem notW0 (A : Adm e m a) {p : BitVec 64} (hp : readable m a p) : ¬W0 e p :
   rintro (h | ⟨h1, h2⟩ | h)
   · exact h
   · omega
-  · exact notStack A (Or.inl hp) (frame_within A (c := 96) (k := 96) (by omega) h)
+  · exact notStack A (Or.inl hp) (frame_within A (c := 96) (k := 112) (by omega) h)
 
 theorem rdokR (A : Adm e m a) {N : Nat} (hN : N + 8 ≤ 2 ^ 64) (h : ∀ p, Ssz.Layout.Within N 8 p → readable m a p) :
     RdOk (s0 e.state) (W0 e) (BitVec.ofNat 64 N) :=
   rdok0 A hN h fun p hp => notW0 A (h p hp)
 
 theorem head_all (he : entry m a) (A : Adm e m a) :
-    ∃ u, Seg e.base e.sha ret e.state u (enterTrace e.base 2496 e.state.sp 192 ++ headTr e.base e.state) ∧
+    ∃ u, Seg e.base e.sha ret e.state u (enterTrace e.base 3376 e.state.sp 208 ++ headTr e.base e.state) ∧
       Ctx e.base e.sha (s0 e.state) F18 (W0 e) u ∧ HeadOut e.base e.state u := by
   have r := room A
   have df := dfacts he
   have gf := gix_fit he
-  have ready : EnterReady e.base e.sha 2496 192 e.state :=
+  have ready : EnterReady e.base e.sha 3376 208 e.state :=
     ⟨A.linked, A.running, A.pc, A.spAligned, by decide, by decide, r.1,
       fun k hk => (A.stackPerm _ (frame_byte A (by omega))).2⟩
   obtain ⟨_, l7, st7⟩ := enter_run enter_code ready
-  obtain ⟨_, pc7, _⟩ := enter_regs e.state 192
-  have pc0 : (s0 e.state).pc = e.base + BitVec.ofNat 64 2524 := by
+  obtain ⟨_, pc7, _⟩ := enter_regs e.state 208
+  have pc0 : (s0 e.state).pc = e.base + BitVec.ofNat 64 3404 := by
     rw [pc7, A.pc]; simp only [pc_next]
   have c0 : Ctx e.base e.sha (s0 e.state) F18 (W0 e) (s0 e.state) := Ctx.start l7 st7
   have okG : RdOk (s0 e.state) (W0 e) (rG e.state + 0#64) := by
@@ -74,7 +74,7 @@ theorem head_all (he : entry m a) (A : Adm e m a) :
 /-- The entry, the head and the checks. -/
 theorem pre_all (he : entry m a) (A : Adm e m a) :
     ∃ u v L, Seg e.base e.sha ret e.state v
-        ((enterTrace e.base 2496 e.state.sp 192 ++ headTr e.base e.state) ++ L) ∧
+        ((enterTrace e.base 3376 e.state.sp 208 ++ headTr e.base e.state) ++ L) ∧
       Ctx e.base e.sha (s0 e.state) F18 (W0 e) v ∧ HeadOut e.base e.state u ∧ v.mem = m0 e.state ∧
       (∀ j : BitVec 5, j ≠ 9#5 → j ≠ 10#5 → v.readReg64 (.gpr j) = u.readReg64 (.gpr j)) ∧
       L.length ≤ 7 ∧ (∀ ev ∈ L, ChkEv e.base e.state ev) ∧ ChkEnd e.base e.state v := by

@@ -154,7 +154,7 @@ theorem work_part (hb : Big m a) {P : Nat} {u : Cpu} (hu : AfterV e m a P u) :
     omega
   have wW : ∀ k < 8, writable m a (nv (a.scratch + 256 + k)) := fun k hk => h.scr_w _ (by omega) (by omega)
   have text := hu.text
-  obtain ⟨tr, p⟩ := block_piece (N := 4240) (Al := Allowed e m a) (C := CallOk) bp member 246 workB l_workB u hu.rip
+  obtain ⟨tr, p⟩ := block_piece (N := 5792) (Al := Allowed e m a) (C := CallOk) bp member 246 b246 l_b246 u hu.rip
     (workB_straight u hu.live e.link text (by rw [addr]; exact h.textApart_writable _ (by omega) wW)) workB_plain (by
       rw [workB_access u hu.live, hscr, e112, add0, add0, ofNat_add_lit]
       intro acc hacc j hj
@@ -166,25 +166,25 @@ theorem work_part (hb : Big m a) {P : Nat} {u : Cpu} (hu : AfterV e m a P u) :
       · rw [← BitVec.ofNat_add]; exact safe_w (wW j hj))
     (fun x hx => by rw [workB_rsp u hu.live x hx, hu.rsp]; exact dsp)
   obtain ⟨l, rip, mem, df, r13, r14, rest⟩ := workB_facts u hu.live
-  have meq : (runBlock workB u).mem = u.mem.writeSize .q (nv (a.scratch + 256)) (nv (scratchSize m a.scratch - 256)) := by
+  have meq : (runBlock b246 u).mem = u.mem.writeSize .q (nv (a.scratch + 256)) (nv (scratchSize m a.scratch - 256)) := by
     rw [mem, addr0, hw]
-  have mod : SameOff (ScrMod e m a) u.mem (runBlock workB u).mem := by
+  have mod : SameOff (ScrMod e m a) u.mem (runBlock b246 u).mem := by
     rw [meq]; exact h.store_scr _ (by omega) (by omega) _
-  have hold' : HoldsLevel (fun p => (runBlock workB u).mem.read p) (a.scratch + scrLevel) (topLv m a) :=
+  have hold' : HoldsLevel (fun p => (runBlock b246 u).mem.read p) (a.scratch + scrLevel) (topLv m a) :=
     holds_same hu.hold (by
       rw [meq]; intro j hj
       exact store_nat_outside _ _ (by omega) _ _ (by rw [toNat_ofNat_lt (by unfold scrLevel; omega)]; unfold scrLevel; omega))
-  have work' : HoldsU64 (fun p => (runBlock workB u).mem.read p) (a.scratch + scrWork) (scratchSize m a.scratch - scrWork) := by
+  have work' : HoldsU64 (fun p => (runBlock b246 u).mem.read p) (a.scratch + scrWork) (scratchSize m a.scratch - scrWork) := by
     rw [meq]
     have := ssz_value_level.holds_read (u.mem.writeSize .q (nv (a.scratch + 256)) (nv (scratchSize m a.scratch - 256)))
       (a.scratch + 256) 0 (scratchSize m a.scratch - 256) (by simp; omega) (by omega)
       (by rw [add0]; exact load_store _ _ _)
     exact this
   have stt := CallSite.BuildProofCall.initState h.entry hb hold' work'
-  have hpass : (runBlock workB u).mem.readSize .q (SP e + 0x38) = nv P := by
+  have hpass : (runBlock b246 u).mem.readSize .q (SP e + 0x38) = nv P := by
     rw [show (0x38 : Val) = BitVec.ofNat 64 56 from rfl, h.frame_word mod 56 (by omega)]; exact hu.pass
   have g (q : GPR) (n1 : q ≠ .rax) (n2 : q ≠ .rcx) (n3 : q ≠ .r13) (n4 : q ≠ .r14) :
-      (runBlock workB u).regs.get q = u.regs.get q := rest q n1 n2 n3 n4
+      (runBlock b246 u).regs.get q = u.regs.get q := rest q n1 n2 n3 n4
   refine ⟨tr, _, p, ⟨l, by rw [df, hu.df], by rw [rip, hu.rip, pcOf_next], by rw [g _ (by decide) (by decide)
     (by decide) (by decide), hu.rsp], by rw [g _ (by decide) (by decide) (by decide) (by decide), hu.rbx],
     by rw [g _ (by decide) (by decide) (by decide) (by decide), hu.rbp],

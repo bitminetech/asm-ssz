@@ -1,11 +1,11 @@
 import SszProofs.RISCV64.ssz_decode_value.PathE12
 
-/-! Group E, **loop 52** (0x169a): the fixed-size entries of a part, one self call each
-(`DE_CHILD` with the `jal` at 0x16b4).
+/-! Group E, **loop 52** (0x1a5a): the fixed-size entries of a part, one self call each
+(`DE_CHILD` with the `jal` at 0x1a74).
 
-State at 0x169a after `k` entries: s9 `count − k`, s10 `next + k·mem_size` (`W52`); memory
+State at 0x1a5a after `k` entries: s9 `count − k`, s10 `next + k·mem_size` (`W52`); memory
 `Frm ∧ CurF st` (`M52`) with `st` the walk state after the first `k` calls (`f52`), its stores
-in the value region (`WalkStoresIn`). Per entry: `beqz s9` (0x169a), `ld s6`, the child slot
+in the value region (`WalkStoresIn`). Per entry: `beqz s9` (0x1a5a), `ld s6`, the child slot
 at `sp` (`sd` × 4), the argument moves, the call (`Good.selfCall`), `bnez a0` to 280 on a
 refusal, else `ld t1 mem_size`, `add s10`, `addi s9, -1`, `j 52b`. -/
 
@@ -39,18 +39,18 @@ def f52 (C : Call) : DState → Nat → Except Nat DState := fun st k =>
 
 theorem fixV_eq (C : Call) : fixV C = (List.range (cnt C)).foldlM (f52 C) (st52 C) := rfl
 
-/-- The view at 0x169a after `k` entries (s6 is not kept: it holds `ssz_size` after an entry). -/
+/-- The view at 0x1a5a after `k` entries (s6 is not kept: it holds `ssz_size` after an entry). -/
 def W52 (C : Call) (k : Nat) : Regs := MerkleRec.regsOf (keep C ++
   [(18, ofN C.a.node), (20, ofN (rA C)), (21, ofN (bA C)), (23, ofN (scope C.m C.a)),
     (24, ofN (eAddr C)), (25, ofN (cnt C - k)), (26, ofN ((stA C).next + k * (en C).memSize))])
 
-/-- The view after the call (0x16b8), status `c`. -/
+/-- The view after the call (0x1a78), status `c`. -/
 def A52 (C : Call) (k c : Nat) : Regs := MerkleRec.regsOf (keep C ++
   [(10, ofN c), (18, ofN C.a.node), (20, ofN (rA C)), (21, ofN (bA C)),
     (23, ofN (scope C.m C.a)), (24, ofN (eAddr C)), (25, ofN (cnt C - k)),
     (26, ofN ((stA C).next + k * (en C).memSize))])
 
-/-- The memory at 0x169a. -/
+/-- The memory at 0x1a5a. -/
 def M52 (C : Call) (st : DState) (mem : Memory) : Prop := Frm C mem ∧ CurF C st mem
 
 theorem st52_writes (C : Call) :
@@ -68,14 +68,14 @@ theorem kindsE (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList) :
     (nd C).kind ≠ kindContainer ∧ (nd C).kind ≠ kindByteList ∧ (nd C).kind ≠ kindBitList := by
   rcases hs with h | h <;> rw [h] <;> exact ⟨by decide, by decide, by decide⟩
 
-/-- 0x169a → 0x16b8 for entry `k`: the slot words, the arguments and the call. -/
+/-- 0x1a5a → 0x1a78 for entry `k`: the slot words, the arguments and the call. -/
 theorem call52 (hHR : HoldsOfResult) (hCF : CallFit) (h30 : Is30 C)
     (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList) (hes : (en C).sszSize ≠ 0)
     (h0 : scope C.m C.a ≠ 0) (hm : scope C.m C.a % (en C).sszSize = 0) (hl : cnt C ≤ (nd C).length)
     {k : Nat} (hk : k < cnt C) {st : DState} (hp : (List.range k).foldlM (f52 C) (st52 C) = .ok st)
     (hW : WalkStoresIn C.m C.a st) :
     TopCall C.m C.a (nd C).element (sl52 C k) (en C).sszSize st ∧
-    RunP C 0x169a (W52 C k) (M52 C st) 0x16b8
+    RunP C 0x1a5a (W52 C k) (M52 C st) 0x1a78
       (A52 C k (codeOf (childOf C (nd C).element (sl52 C k) (en C).sszSize st)))
       (AfterM C (childOf C (nd C).element (sl52 C k) (en C).sszSize st) (fun _ => True))
       (12 + stepsFor (rank C.m C.a - 1)) := by

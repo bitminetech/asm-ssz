@@ -18,7 +18,7 @@ variable {stB : Bytes → Args → Nat} {e : Env} {m : Bytes} {a : Args}
 theorem disp_nested_keeping (he : entry m a) (A : Adm e m a) (j30 : J30K stB e m a)
     (j40 : J40K stB e m a)
     {u : State} {evs : List Event} (core : Core e m a u evs)
-    (hl : evs.length ≤ 16) (pc : u.pc = e.base + BitVec.ofNat 64 5276)
+    (hl : evs.length ≤ 16) (pc : u.pc = e.base + BitVec.ofNat 64 6524)
     (pr : PartRegs m a u (slotRef m a).p (slotRef m a).b)
     (r9 : u.readReg64 (.gpr 9#5) = BitVec.ofNat 64 (slotRef m a).form)
     (cur : CurAt m a u (st0 m a)) (hpl : (slotRef m a).form ≠ Ssz.Layout.formPlace)
@@ -26,14 +26,14 @@ theorem disp_nested_keeping (he : entry m a) (A : Adm e m a) (j30 : J30K stB e m
   have klt := kind_lt he
   have hc : a.cursor + 16 ≤ 2 ^ 64 := he.2.2.2.2.2.1
   have flt : (slotRef m a).form < 2 ^ 64 := u64_lt m _
-  obtain ⟨u1, s1, c1, j1⟩ := step_cbz_next (ret := ret e) core.ctx pc (by decide) i5276
+  obtain ⟨u1, s1, c1, j1⟩ := step_cbz_next (ret := ret e) core.ctx pc (by decide) i6524
     (by rw [r9]; intro h; exact hpl ((ofNat_eq_iff flt (by decide)).mp h))
-  obtain ⟨ok, val, g2⟩ := node_word he A (c := 48) (by omega) 5280
-  obtain ⟨u2, s2, c2, r2⟩ := step_ld (ret := ret e) c1 j1.pc (by decide) i5280 rfl (by decide)
+  obtain ⟨ok, val, g2⟩ := node_word he A (c := 48) (by omega) 6528
+  obtain ⟨u2, s2, c2, r2⟩ := step_ld (ret := ret e) c1 j1.pc (by decide) i6528 rfl (by decide)
     (by rw [j1.regs]; exact core.x20) ok
   have hv : u2.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (nd m a).valueFixed := by
     rw [r2.val, val, nd, (node_of he).2.2]; rfl
-  obtain ⟨u3, s3, c3, r3⟩ := step_addr (ret := ret e) c2 r2.pc (by decide) i5284 rfl (by decide)
+  obtain ⟨u3, s3, c3, r3⟩ := step_addr (ret := ret e) c2 r2.pc (by decide) i6532 rfl (by decide)
   have x22 : u2.readReg64 (.gpr 22#5) = BitVec.ofNat 64 (slotRef m a).p := by
     rw [r2.other _ (by decide), j1.regs]; exact pr.x22
   have x21 : u3.readReg64 (.gpr 21#5) = BitVec.ofNat 64 a.cursor := by
@@ -42,7 +42,7 @@ theorem disp_nested_keeping (he : entry m a) (A : Adm e m a) (j30 : J30K stB e m
     rw [r3.val, x22, hv, ofNat_add]
   have cw : ∀ k, k < 16 → u3.mem.canWrite (BitVec.ofNat 64 a.cursor + BitVec.ofNat 64 k) 1 = true :=
     fun k hk => cur_wr_u A hc c3 hk
-  obtain ⟨u4, s4, c4, pc4, m4, g4, _⟩ := step_str (ret := ret e) c3 r3.pc (by decide) i5288
+  obtain ⟨u4, s4, c4, pc4, m4, g4, _⟩ := step_str (ret := ret e) c3 r3.pc (by decide) i6536
     (by rw [x21]; exact canWrite_range _ _ 16 8 8 (by omega) cw)
     (by rw [x21]; intro p hp; refine Or.inl (Or.inl ?_)
         rw [ofNat_add, within_nat_iff (by omega)] at hp; unfold Ssz.Layout.Within at hp ⊢; omega)
@@ -71,27 +71,27 @@ theorem disp_nested_keeping (he : entry m a) (A : Adm e m a) (j30 : J30K stB e m
     intro hw
     apply cur_not_fr A (p := p) _ (by rw [sp_T0]; exact hp)
     rw [ofNat_add, within_nat_iff (by omega)] at hw; unfold Ssz.Layout.Within at hw ⊢; omega
-  have g' := (good_pev1 A 5276).append (g2.append ((good_pev1 A 5284).append (good_cur he A (c := 8) (by omega) 5288 true)))
-  obtain ⟨u5, s5, c5, f5⟩ := step_cmpi (ret := ret e) c4 pc4 (by decide) i5292
+  have g' := (good_pev1 A 6524).append (g2.append ((good_pev1 A 6532).append (good_cur he A (c := 8) (by omega) 6536 true)))
+  obtain ⟨u5, s5, c5, f5⟩ := step_cmpi (ret := ret e) c4 pc4 (by decide) i6540
   have x24 : u4.readReg64 (.gpr 24#5) = BitVec.ofNat 64 (nd m a).kind := by rw [k4 _ (by decide)]; exact pr.x24
   by_cases hk9 : (nd m a).kind = Ssz.Layout.kindContainer
-  · obtain ⟨u6, s6, c6, j6⟩ := step_bcond_taken (ret := ret e) (d := 6028) c5 f5.pc (by decide) i5296 (by decide)
+  · obtain ⟨u6, s6, c6, j6⟩ := step_bcond_taken (ret := ret e) (d := 7276) c5 f5.pc (by decide) i6544 (by decide)
       (by rw [f5.pstate, eq_iff', x24, hk9]; rfl)
     have k6 : ∀ j, j ≠ 10#5 → u6.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j hj => by
       rw [j6.regs, f5.regs, k4 j hj]
     have core6 := core.ext (s1.trans (s2.trans (s3.trans (s4.trans (s5.trans s6))))) c6
-      (g'.append ((good_pev1 A 5292).append (good_pev1 A 5296))) (keep_regs k6)
+      (g'.append ((good_pev1 A 6540).append (good_pev1 A 6544))) (keep_regs k6)
       (fun p hp => by rw [j6.mem, f5.mem]; exact fr4 p hp)
     exact j40 u6 _ _ _ core6 (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
       j6.pc ⟨hk9, rfl, Or.inl ⟨hpl, rfl⟩⟩ (by rw [k6 _ (by decide)]; exact pr.x22)
       (by rw [k6 _ (by decide)]; exact pr.x24) (by rw [k6 _ (by decide)]; exact pr.x25)
       (cur4.mem_eq (by rw [j6.mem, f5.mem])) (kept4.mem_eq (by rw [j6.mem, f5.mem]))
-  · obtain ⟨u6, s6, c6, j6⟩ := step_bcond_next (ret := ret e) c5 f5.pc (by decide) i5296
+  · obtain ⟨u6, s6, c6, j6⟩ := step_bcond_next (ret := ret e) c5 f5.pc (by decide) i6544
       (by rw [f5.pstate, eq_iff', x24]; simp only [decide_eq_false_iff_not]; intro h
           exact hk9 ((ofNat_eq_iff klt (by decide)).mp h))
-    obtain ⟨u7, s7, c7, r7⟩ := step_mov (ret := ret e) c6 j6.pc (by decide) i5300 rfl (by decide)
-    obtain ⟨u8, s8, c8, r8⟩ := step_addi (ret := ret e) c7 r7.pc (by decide) i5304 rfl (by decide)
-    obtain ⟨u9, s9, c9, j9⟩ := step_b (ret := ret e) (d := 5572) c8 r8.pc (by decide) i5308 (by decide)
+    obtain ⟨u7, s7, c7, r7⟩ := step_mov (ret := ret e) c6 j6.pc (by decide) i6548 rfl (by decide)
+    obtain ⟨u8, s8, c8, r8⟩ := step_addi (ret := ret e) c7 r7.pc (by decide) i6552 rfl (by decide)
+    obtain ⟨u9, s9, c9, j9⟩ := step_b (ret := ret e) (d := 6820) c8 r8.pc (by decide) i6556 (by decide)
     have x22' : u6.readReg64 (.gpr 22#5) = BitVec.ofNat 64 (slotRef m a).p := by
       rw [j6.regs, f5.regs, k4 _ (by decide)]; exact pr.x22
     have k9 : ∀ j, j ≠ 10#5 → j ≠ 22#5 → j ≠ 23#5 → u9.readReg64 (.gpr j) = u.readReg64 (.gpr j) :=
@@ -99,8 +99,8 @@ theorem disp_nested_keeping (he : entry m a) (A : Adm e m a) (j30 : J30K stB e m
         rw [j9.regs, r8.other _ h22, r7.other _ h23, j6.regs, f5.regs, k4 j h10]
     have m9 : u9.mem = u4.mem := by rw [j9.mem, r8.mem, r7.mem, j6.mem, f5.mem]
     have core9 := core.ext (s1.trans (s2.trans (s3.trans (s4.trans (s5.trans (s6.trans (s7.trans (s8.trans s9))))))))
-      c9 (g'.append ((good_pev1 A 5292).append ((good_pev1 A 5296).append ((good_pev1 A 5300).append
-        ((good_pev1 A 5304).append (good_pev1 A 5308))))))
+      c9 (g'.append ((good_pev1 A 6540).append ((good_pev1 A 6544).append ((good_pev1 A 6548).append
+        ((good_pev1 A 6552).append (good_pev1 A 6556))))))
       (fun j hj => by rcases hj with rfl | rfl | rfl <;> exact k9 _ (by decide) (by decide) (by decide))
       (fun p hp => by rw [m9]; exact fr4 p hp)
     refine j30 u9 _ ((slotRef m a).p + 8) (slotRef m a).p _ core9

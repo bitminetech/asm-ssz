@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_serialize.CallStep
 
-/-! Between the two calls (linked 0x1128 to 0x1154, or to 0x115c when `serialized` is too
+/-! Between the two calls (linked 0x14e8 to 0x1514, or to 0x151c when `serialized` is too
 small): the measured length, the size check against `serialized.size`, the header stores,
 `ctx.write = 1`, the cursor `serialized + 24` and the arguments of the second call. The run
 starts from the CPU after the first call (`c0`). -/
@@ -167,7 +167,7 @@ theorem len_add {len : Nat} (h : len ≤ 2 ^ 56) : ofN len + 0x18 = ofN (len + 2
 
 /-- The loads and the size check, to the branch. -/
 theorem midHead (base : Addr) (a : Args) (P : Pub) (len osz : Nat) (hl : len ≤ 2 ^ 56) :
-    RunM base a P len osz 0x1128 [] (viewM a P) 0x1132 []
+    RunM base a P len osz 0x14e8 [] (viewM a P) 0x14f2 []
       (regsOf ([(5, ofN osz), (6, ofN (len + 24)), (22, ofN len)] ++
         [(0, 0), (2, spc P), (9, ofN (a.scratch + 96)), (18, ofN (ndP a P)), (19, ofN a.value),
           (20, ofN a.serialized), (21, ofN a.scratch)])) 3 := by

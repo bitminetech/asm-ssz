@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_serialize_size.Head
 import SszProofs.RISCV64.ssz_serialize_size.Ops2
 
-/-! The size check passed (linked offsets 0xfee to 0x1052): SETUP_CTX fills the `Ctx` at
+/-! The size check passed (linked offsets 0x13ae to 0x1412): SETUP_CTX fills the `Ctx` at
 `scratch + 96` and the `sha` header at `scratch + 8`, TOP_SLOT writes the slot at the
 call's `sp`, a zero cursor at `sp + 32`, and the arguments of the call. -/
 
@@ -114,7 +114,7 @@ theorem st_loc {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Goo
 /-! ## The block -/
 
 /-- The zero table address as `lla` computes it. -/
-def zv (base : Addr) : Addr := base + ofN 0x102c + 0x1000 + 0xfffffffffffffc6c
+def zv (base : Addr) : Addr := base + ofN 0x13ec + 0x1000 + 0xfffffffffffffc6c
 
 /-- The `form` word of the top slot as the code computes it. -/
 def fv (P : Pub) : Addr := (if (ofN P.nSsz).toNat < (1 : Addr).toNat then (1 : Addr) else 0) <<< (1 : BitVec 6).toNat
@@ -171,7 +171,7 @@ theorem inFrame_slotW (a : Args) (P : Pub) : InFrame P.sp (slotW a P) := by
 def viewS (a : Args) (P : Pub) : Regs := regsOf ([(18, ofN (ndP a P))] ++ coreL a P)
 
 theorem ctx (base : Addr) (a : Args) (P : Pub) (hp : P.nScr ≤ P.scr) :
-    RunG base a P 0xfee W0 (fun _ _ => viewS a P) 0x1052 (Wc base a P) (fun _ _ => viewJ a P) 40 := by
+    RunG base a P 0x13ae W0 (fun _ _ => viewS a P) 0x1412 (Wc base a P) (fun _ _ => viewJ a P) 40 := by
   exact RunG.ofQ (fun e m g => by
     have F := facts g.ent g.adm
     have V := pubv g
@@ -228,7 +228,7 @@ theorem ctx (base : Addr) (a : Args) (P : Pub) (hp : P.nScr ≤ P.scr) :
       obtain ⟨-, -, -, -, -, -, hff, -⟩ := hv
       simp only [descriptorAt, fieldStride] at hff
       rw [← (pubv g).2.2.2.1]; unfold fOff; omega
-    -- C1: 0xfee to 0xffc
+    -- C1: 0x13ae to 0x13bc
     obtain ⟨s1a, s1c, s1q⟩ := st_scr g op (j := 96) (by omega) (by omega) (by omega)
       (ad := ofN (a.scratch + 96) + 0x0) (add0 _)
     have C1 := (((q1 (base := base) (e := e) (m := m) (a := a) (addiRv (W := enterWrites e.cpu) (R := viewS a P) at_3e (by imgS)
@@ -238,7 +238,7 @@ theorem ctx (base : Addr) (a : Args) (P : Pub) (hp : P.nScr ≤ P.scr) :
       (q2 (store at_48 (by imgS) (by decide) rfl rfl s1a s1c) s1q)
     have C1w := C1.weaken (R2 := regsOf ([(9, ofN (a.scratch + 96)), (5, ofN (a.type + P.nOff)), (18, ofN (ndP a P))]
       ++ coreL a P)) (by unfold coreL; wk)
-    -- C2: 0xffc to 0x1016
+    -- C2: 0x13bc to 0x13d6
     obtain ⟨s2a, s2c, s2q⟩ := st_scr g op (j := 104) (by omega) (by omega) (by omega)
       (ad := ofN (a.scratch + 96) + 0x8) (by addrEqS)
     obtain ⟨s3a, s3c, s3q⟩ := st_scr g op (j := 112) (by omega) (by omega) (by omega)
@@ -257,7 +257,7 @@ theorem ctx (base : Addr) (a : Args) (P : Pub) (hp : P.nScr ≤ P.scr) :
       (q2 (store at_62 (by imgS) (by decide) rfl rfl s5a s5c) s5q)
     have C2w := C2.weaken (R2 := regsOf ([(9, ofN (a.scratch + 96)), (5, ofN (a.scratch + 8)), (18, ofN (ndP a P))]
       ++ coreL a P)) (by unfold coreL; wk)
-    -- C3: 0x1016 to 0x1038
+    -- C3: 0x13d6 to 0x13f8
     obtain ⟨s6a, s6c, s6q⟩ := st_scr g op (j := 8) (by omega) (by omega) (by omega)
       (ad := ofN (a.scratch + 8) + 0x0) (add0 _)
     obtain ⟨s7a, s7c, s7q⟩ := st_scr g op (j := 16) (by omega) (by omega) (by omega)
@@ -279,7 +279,7 @@ theorem ctx (base : Addr) (a : Args) (P : Pub) (hp : P.nScr ≤ P.scr) :
       (by unfold coreL; wk))
     have C123 := C3w.congrW (W2 := enterWrites e.cpu ++ scrW base a P)
       (by simp only [scrW, zv, List.append_assoc, List.cons_append, List.nil_append])
-    -- C4: 0x1038 to 0x1052
+    -- C4: 0x13f8 to 0x1412
     obtain ⟨t0a, t0c, t0q⟩ := st_loc g (k := 0) (by omega) (by omega) (ad := P.sp + -(ofN 144) + 0x0) rfl
     obtain ⟨t1a, t1c, t1q⟩ := st_loc g (k := 8) (by omega) (by omega) (ad := P.sp + -(ofN 144) + 0x8) rfl
     obtain ⟨t2a, t2c, t2q⟩ := st_loc g (k := 16) (by omega) (by omega) (ad := P.sp + -(ofN 144) + 0x10) rfl

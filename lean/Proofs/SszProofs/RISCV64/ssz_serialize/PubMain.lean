@@ -25,10 +25,10 @@ set_option maxRecDepth 100000
 
 /-- The run without the calls, its trace exposed. -/
 theorem runSmallT {base : Addr} {a : Args} {P : Pub} {A : List Access} {n : Nat}
-    (H : ∀ e m, Good base e m a P → RQ base e m a 0x1080 [] (view0 a e.cpu) 0x115c (enterWrites e.cpu) (viewC a P) A n)
+    (H : ∀ e m, Good base e m a P → RQ base e m a 0x1440 [] (view0 a e.cpu) 0x151c (enterWrites e.cpu) (viewC a P) A n)
     {e : Env} {m : Bytes} (g : Good base e m a P) :
     ∃ (t : CPU) (evs : List Event), runCall base e.cpu 0 evs.length = some (t, evs) ∧
-      Machine.accesses evs = A ++ ([.fetch (base + ofN 0x115c) 2] ++ leaveAcc base 0x115e P.sp) ∧
+      Machine.accesses evs = A ++ ([.fetch (base + ofN 0x151c) 2] ++ leaveAcc base 0x151e P.sp) ∧
       evs.length = n + 14 ∧ Machine.calls base evs = [] ++ [] := by
   obtain ⟨R, -⟩ := H e m g
   have F := facts g.ent g.adm

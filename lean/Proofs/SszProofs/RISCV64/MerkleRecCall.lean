@@ -68,6 +68,19 @@ structure Post {Args : Type} (spec : Ssz.Contract.Spec Args) (b : Nat) (e : Env)
   chg : Chg b e W m out.mem
   fkeep : ∀ p, Frame e F p → out.mem.read8 p = mc p
 
+/-- The state after a call that may write a buffer in the caller's frame returns. -/
+structure PostW {Args : Type} (spec : Ssz.Contract.Spec Args) (b : Nat) (e : Env) (W : Address → Prop) (m : Bytes)
+    (F bc : Nat) (mc : Bytes) (ac : Args) (s out : CPU) : Prop where
+  pc : out.pc = s.pc + 4#64
+  sp : out.reg 2 = s.reg 2
+  saved : ∀ x ∈ calleeSaved, out.reg x = s.reg x
+  res : spec.result mc ac (out.reg 10).toNat (fun p => out.mem.read8 p)
+  keep : ∀ p, ¬spec.writable mc ac p → ¬CStack e F bc p → out.mem.read8 p = mc p
+  auth : Auth e.cpu.mem out.mem
+  placed : Placed e.base out.mem
+  chg : Chg b e W m out.mem
+  fkeep : ∀ p, Frame e F p → ¬spec.writable mc ac p → out.mem.read8 p = mc p
+
 section
 variable {Args : Type}
 
@@ -103,8 +116,9 @@ theorem reg_ne {i j : Nat} (h : i < 32 ∧ j < 32 ∧ i ≠ j) : BitVec.ofNat 5 
   simp only [BitVec.toNat_ofNat] at this
   omega
 
-/-- **The call step.** -/
-theorem callStepWith {spec : Ssz.Contract.Spec Args} {sb : Bytes → Args → Nat} {r : Routine}
+/-- **The call step**, for a callee that may also write bytes of the caller's frame (a buffer on the
+stack); `fkeep` then excludes the callee's writable bytes. -/
+theorem callStepCore {spec : Ssz.Contract.Spec Args} {sb : Bytes → Args → Nat} {r : Routine}
     {argsOf : Args → List Nat} {bc : Nat} {mc : Bytes} {ac : Args}
     (eq : EqualAt spec .riscv64 sb (MachineL.machine r argsOf bc spec.readable spec.writable) mc ac)
     {extra : Env → Memory → Prop}
@@ -121,10 +135,10 @@ theorem callStepWith {spec : Ssz.Contract.Spec Args} {sb : Bytes → Args → Na
     (args : ∀ i (h : i < (argsOf ac).length), s.reg (BitVec.ofNat 5 (10 + i)) = ofN (argsOf ac)[i])
     (fit : ∀ x ∈ argsOf ac, x < 2 ^ 64) (hlen : (argsOf ac).length ≤ 8)
     (rd : ∀ p, spec.readable mc ac p → R p ∨ W p ∨ Frame e F p)
-    (wr : ∀ p, spec.writable mc ac p → W p) :
+    (wr : ∀ p, spec.writable mc ac p → W p ∨ Frame e F p) :
     ∃ out A n cs, Seg e.base e.cpu.mem s 0 out 0 A n cs ∧ (∀ x ∈ A, Footprint.Ok b e R W x) ∧
       n ≤ 1 + sb mc ac ∧ (∀ c ∈ cs, c = calleeName e.base (routineBase e.base r) ∨ c ∈ spec.callees) ∧
-      Post spec b e W m F bc mc ac s out ∧
+      PostW spec b e W m F bc mc ac s out ∧
       ∃ ec, ec.cpu = (Op.base (.jal 1 rel)).step s ∧ extra ec out.mem := by
   have placed : Placed e.base e.cpu.mem := adm.placed
   have spR := adm.stackRAM
@@ -189,13 +203,20 @@ theorem callStepWith {spec : Ssz.Contract.Spec Args} {sb : Bytes → Args → Na
       have hc := cst' p hp
       have hs := cstack_stack hF hc
       obtain ⟨i1, i2, i3⟩ := adm.stackApart p hs
-      refine ⟨by unfold Machine.image at i1 ⊢; exact i1, fun h => ?_, fun h => i3 (wr p h)⟩
+      refine ⟨by unfold Machine.image at i1 ⊢; exact i1, fun h => ?_, fun h => ?_⟩
+      swap
+      · rcases wr p h with h' | h'
+        · exact i3 h'
+        · unfold Frame at h'; unfold CStack at hc; omega
       rcases rd p h with h | h | h
       · exact i2 h
       · exact i3 h
       · unfold Frame at h; unfold CStack at hc; omega
     · intro p hp
-      have : ¬Machine.image e p := adm.dataApart p (wr p hp)
+      have : ¬Machine.image e p := by
+        rcases wr p hp with h | h
+        · exact adm.dataApart p h
+        · exact (adm.stackApart p (frame_stack (by omega) h)).1
       unfold Machine.image at this ⊢; exact this
     · intro p hp
       obtain ⟨h1, h2⟩ := adm.stackPerm p (cstack_stack hF (cst' p hp))
@@ -207,7 +228,10 @@ theorem callStepWith {spec : Ssz.Contract.Spec Args} {sb : Bytes → Args → Na
       · exact (adm.writePerm p h).1
       · exact (adm.stackPerm p (frame_stack (by omega) h)).1
     · intro p hp
-      obtain ⟨h1, h2⟩ := adm.writePerm p (wr p hp)
+      obtain ⟨h1, h2⟩ : e.cpu.mem.canRead p 1 = true ∧ e.cpu.mem.canWrite p 1 = true := by
+        rcases wr p hp with h | h
+        · exact adm.writePerm p h
+        · exact adm.stackPerm p (frame_stack (by omega) h)
       exact ⟨auth.read _ _ h1, (Ssz.RISCV64.Bytes.canWrite_of_auth auth _ _).trans h2⟩
   obtain ⟨e', out, trace, he'c, he'b, adm', hrun, seg, G, opc, osp, osaved, oplaced⟩ :=
     LocalCallL.call eq adm.view.ram 0 auth listed' perms rfl admF
@@ -228,7 +252,9 @@ theorem callStepWith {spec : Ssz.Contract.Spec Args} {sb : Bytes → Args → Na
           unfold dataBytes
           simp only [List.mem_filter, List.mem_flatMap, Bool.and_eq_true, decide_eq_true_eq]
           exact ⟨⟨x, ⟨hx, hw⟩, hp⟩, hs', hi'⟩
-        exact wr p (G.writes p hd)
+        rcases wr p (G.writes p hd) with h | h
+        · exact h
+        · exact absurd (frame_stack (by omega) h) hs
       · have hd : p ∈ dataBytes bc e' Machine.Access.isRead trace := by
           unfold dataBytes
           simp only [List.mem_filter, List.mem_flatMap, Bool.and_eq_true, decide_eq_true_eq]
@@ -238,7 +264,9 @@ theorem callStepWith {spec : Ssz.Contract.Spec Args} {sb : Bytes → Args → Na
           · exact Or.inl h
           · exact Or.inr h
           · exact absurd (frame_stack (by omega) h) hs
-        · exact Or.inr (wr p h)
+        · rcases wr p h with h' | h'
+          · exact Or.inr h'
+          · exact absurd (frame_stack (by omega) h') hs
   · have := G.steps
     show 1 + trace.length ≤ 1 + sb mc ac
     have : (project bc e' out trace).steps = trace.length := rfl
@@ -260,13 +288,15 @@ theorem callStepWith {spec : Ssz.Contract.Spec Args} {sb : Bytes → Args → Na
       rw [osaved x hx, jal_reg' rel s (by rintro rfl; revert hx; decide) (by rintro rfl; revert hx; decide)]
     · intro p hp
       by_cases hw : spec.writable mc ac p
-      · exact Or.inr (wr p hw)
+      · rcases wr p hw with h' | h'
+        · exact Or.inr h'
+        · exact Or.inl (frame_stack (by omega) h')
       · by_cases hc : CStack e F bc p
         · exact Or.inl (cstack_stack hF hc)
         · rw [kp p hw hc, ← mem p] at hp
           exact chg p hp
-    · intro p hp
-      refine kp p (fun hw => (adm.stackApart p (frame_stack (by omega) hp)).2.2 (wr p hw)) ?_
+    · intro p hp hw
+      refine kp p hw ?_
       intro hc; unfold Frame at hp; unfold CStack at hc; omega
   · have hrun' : runCall e'.base e'.cpu 0 trace.length = some (out, trace) := by
       rw [he'b, he'c]
@@ -275,6 +305,36 @@ theorem callStepWith {spec : Ssz.Contract.Spec Args} {sb : Bytes → Args → Na
     have hx := proveExtra e' adm' f _ ex
     rw [hfinal] at hx
     exact ⟨e', he'c, hx⟩
+
+
+/-- **The call step.** -/
+theorem callStepWith {spec : Ssz.Contract.Spec Args} {sb : Bytes → Args → Nat} {r : Routine}
+    {argsOf : Args → List Nat} {bc : Nat} {mc : Bytes} {ac : Args}
+    (eq : EqualAt spec .riscv64 sb (MachineL.machine r argsOf bc spec.readable spec.writable) mc ac)
+    {extra : Env → Memory → Prop}
+    (proveExtra : ∀ ec, Admissible r (argsOf ac) bc (spec.readable mc ac) (spec.writable mc ac) ec mc →
+      ∀ f run, Machine.Exec bc ec f run → extra ec f.cpu.mem)
+    {rC : Routine} {argsC : List Nat} {b : Nat} {R W : Address → Prop} {e : Env} {m : Bytes}
+    (adm : Admissible rC argsC b R W e m)
+    {s : CPU} {N : Nat} {rel : Addr}
+    (auth : Auth e.cpu.mem s.mem) (pc : s.pc = e.base + ofN N)
+    (listed : localAt N = some (.base (.jal 1 rel))) (hN : N + 4 ≤ imageSpan) (even : N % 2 = 0)
+    (target : ofN N + rel = ofN r.offset)
+    (mem : ∀ p, s.mem.read8 p = mc p) (chg : Chg b e W m s.mem)
+    {F : Nat} (sp : s.reg 2 = e.cpu.reg 2 - ofN F) (hF : bc + F ≤ b) (hF16 : F % 16 = 0)
+    (args : ∀ i (h : i < (argsOf ac).length), s.reg (BitVec.ofNat 5 (10 + i)) = ofN (argsOf ac)[i])
+    (fit : ∀ x ∈ argsOf ac, x < 2 ^ 64) (hlen : (argsOf ac).length ≤ 8)
+    (rd : ∀ p, spec.readable mc ac p → R p ∨ W p ∨ Frame e F p)
+    (wr : ∀ p, spec.writable mc ac p → W p) :
+    ∃ out A n cs, Seg e.base e.cpu.mem s 0 out 0 A n cs ∧ (∀ x ∈ A, Footprint.Ok b e R W x) ∧
+      n ≤ 1 + sb mc ac ∧ (∀ c ∈ cs, c = calleeName e.base (routineBase e.base r) ∨ c ∈ spec.callees) ∧
+      Post spec b e W m F bc mc ac s out ∧
+      ∃ ec, ec.cpu = (Op.base (.jal 1 rel)).step s ∧ extra ec out.mem := by
+  obtain ⟨out, A, n, cs, seg, hq, hn, hcs, P, ex⟩ :=
+    callStepCore eq proveExtra adm auth pc listed hN even target mem chg sp hF hF16 args fit hlen rd
+      (fun p h => Or.inl (wr p h))
+  exact ⟨out, A, n, cs, seg, hq, hn, hcs, ⟨P.pc, P.sp, P.saved, P.res, P.keep, P.auth, P.placed, P.chg,
+    fun p hp => P.fkeep p hp (fun hw => (adm.stackApart p (frame_stack (by omega) hp)).2.2 (wr p hw))⟩, ex⟩
 
 /-- Compose a call with its ordinary contract postcondition. -/
 theorem callStep {spec : Ssz.Contract.Spec Args} {sb : Bytes → Args → Nat} {r : Routine}
@@ -297,6 +357,31 @@ theorem callStep {spec : Ssz.Contract.Spec Args} {sb : Bytes → Args → Nat} {
       Post spec b e W m F bc mc ac s out := by
   obtain ⟨out, A, n, cs, seg, hq, hn, hcs, post, _⟩ :=
     callStepWith (extra := fun _ _ => True) eq (fun _ _ _ _ _ => trivial)
+      adm auth pc listed hN even target mem chg sp hF hF16 args fit hlen rd wr
+  exact ⟨out, A, n, cs, seg, hq, hn, hcs, post⟩
+
+/-- Compose a call with its contract postcondition, for a callee that writes a buffer in the
+caller's frame. -/
+theorem callStepW {spec : Ssz.Contract.Spec Args} {sb : Bytes → Args → Nat} {r : Routine}
+    {argsOf : Args → List Nat} {bc : Nat} {mc : Bytes} {ac : Args}
+    (eq : EqualAt spec .riscv64 sb (MachineL.machine r argsOf bc spec.readable spec.writable) mc ac)
+    {rC : Routine} {argsC : List Nat} {b : Nat} {R W : Address → Prop} {e : Env} {m : Bytes}
+    (adm : Admissible rC argsC b R W e m)
+    {s : CPU} {N : Nat} {rel : Addr}
+    (auth : Auth e.cpu.mem s.mem) (pc : s.pc = e.base + ofN N)
+    (listed : localAt N = some (.base (.jal 1 rel))) (hN : N + 4 ≤ imageSpan) (even : N % 2 = 0)
+    (target : ofN N + rel = ofN r.offset)
+    (mem : ∀ p, s.mem.read8 p = mc p) (chg : Chg b e W m s.mem)
+    {F : Nat} (sp : s.reg 2 = e.cpu.reg 2 - ofN F) (hF : bc + F ≤ b) (hF16 : F % 16 = 0)
+    (args : ∀ i (h : i < (argsOf ac).length), s.reg (BitVec.ofNat 5 (10 + i)) = ofN (argsOf ac)[i])
+    (fit : ∀ x ∈ argsOf ac, x < 2 ^ 64) (hlen : (argsOf ac).length ≤ 8)
+    (rd : ∀ p, spec.readable mc ac p → R p ∨ W p ∨ Frame e F p)
+    (wr : ∀ p, spec.writable mc ac p → W p ∨ Frame e F p) :
+    ∃ out A n cs, Seg e.base e.cpu.mem s 0 out 0 A n cs ∧ (∀ x ∈ A, Footprint.Ok b e R W x) ∧
+      n ≤ 1 + sb mc ac ∧ (∀ c ∈ cs, c = calleeName e.base (routineBase e.base r) ∨ c ∈ spec.callees) ∧
+      PostW spec b e W m F bc mc ac s out := by
+  obtain ⟨out, A, n, cs, seg, hq, hn, hcs, post, _⟩ :=
+    callStepCore (extra := fun _ _ => True) eq (fun _ _ _ _ _ => trivial)
       adm auth pc listed hN even target mem chg sp hF hF16 args fit hlen rd wr
   exact ⟨out, A, n, cs, seg, hq, hn, hcs, post⟩
 

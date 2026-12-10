@@ -90,7 +90,8 @@ theorem dvalid : DescriptorValid m desc := by
     have : i = 0 := by omega
     subst this
     exact ⟨⟨2, 0, 0, 1, 1, 1, 1, 1, 328⟩, ⟨1, 1, 1, 1, 1, 72, 1, []⟩, node_zero, info_zero, rfl, rfl, rfl, rfl, rfl,
-      rfl, fun h => by revert h; decide, fun h => by revert h; decide⟩
+      rfl, fun h => by revert h; decide, fun h => by revert h; decide, fun h => by revert h; decide,
+      fun _ => by decide, fun h => absurd h (by decide)⟩
   · exact ⟨⟨1, 1, 1, 1, 1, 72, 1, []⟩, info_zero, by decide⟩
   · exact ⟨.bool, by rfl, rfl⟩
   · refine ⟨?_, ?_⟩
@@ -131,12 +132,12 @@ theorem return_zero : mem.readSize .q rsp = 0 := by
   · unfold mem linkedMem
     have v : (rsp + BitVec.ofNat 64 j).toNat = 0x7fff0008 + j := by
       rw [BitVec.toNat_add, toNat_ofNat_lt (by omega)]; show (0x7fff0008 + j) % 2 ^ 64 = _; omega
-    have ts : textSize = 0x2990 := rfl
+    have ts : textSize = 0x2e40 := rfl
     rw [writeSeg_outside _ _ _ _ _ (ssz_hash_pair.le_sub_of_outside _ _ _
         (by rw [ssz_hash_pair.Witness.image_size]; decide)
         (by rw [v, ssz_hash_pair.Witness.image_size]; right; show 0x404000 + 1200 ≤ _; omega)),
       writeSeg_outside _ _ _ _ _ (ssz_hash_pair.le_sub_of_outside _ _ _ (by rw [ts]; decide) (by
-        rw [v, ts]; right; show 0x400000 + 0x2990 ≤ _; omega))]
+        rw [v, ts]; right; show 0x400000 + 0x2e40 ≤ _; omega))]
 
 /-- The readable and writable bytes of the witness lie in `[0x200000, 0x200208)`. -/
 theorem data_range (p : Address) (hp : readable m args p ∨ writable m args p) :
@@ -149,7 +150,7 @@ theorem data_range (p : Address) (hp : readable m args p ∨ writable m args p) 
   · simp only [writable, Within, args, gindex] at w; omega
 
 theorem admissible : machine.admissible env m args := by
-  have ts : textSize = 0x2990 := rfl
+  have ts : textSize = 0x2e40 := rfl
   refine ⟨{
     valid := ssz_hash_pair.Witness.valid
     loaded := linked_loaded link ssz_hash_pair.Witness.valid data

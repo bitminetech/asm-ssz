@@ -23,34 +23,34 @@ theorem path_b_of_keeping (bl : BaseLe)
   intro e m a he adm j50 j288 u evs r b stp core hl pc hp hk9 pr cur kept
   have A : Adm e m a := adm
   have klt := kind_lt he
-  obtain ⟨u1, s1, c1, f1⟩ := step_cmpi (ret := ret e) core.ctx pc (by decide) i5656
-  have core1 := core.ext s1 c1 (good_pev1 A 5656) (fun j _ => f1.regs j) (fun p _ => by rw [f1.mem])
+  obtain ⟨u1, s1, c1, f1⟩ := step_cmpi (ret := ret e) core.ctx pc (by decide) i6904
+  have core1 := core.ext s1 c1 (good_pev1 A 6904) (fun j _ => f1.regs j) (fun p _ => by rw [f1.mem])
   by_cases h4 : (nd m a).kind = Ssz.Layout.kindByteList
-  · obtain ⟨u2, s2, c2, j2⟩ := step_bcond_next (ret := ret e) c1 f1.pc (by decide) i5660
+  · obtain ⟨u2, s2, c2, j2⟩ := step_bcond_next (ret := ret e) c1 f1.pc (by decide) i6908
       (by rw [f1.pstate, ne_iff', pr.x24, h4]; rfl)
-    have core2 := core1.ext s2 c2 (good_pev1 A 5660) (fun j _ => j2.regs j) (fun p _ => by rw [j2.mem])
+    have core2 := core1.ext s2 c2 (good_pev1 A 6908) (fun j _ => j2.regs j) (fun p _ => by rw [j2.mem])
     exact bytelist_keeping he A bl j288 (stB_ge70 m a) core2
       (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) j2.pc hp h4
       (pr_keep (fun j => by rw [j2.regs, f1.regs]) pr) (cur.mem_eq (by rw [j2.mem, f1.mem])) (kept.mem_eq (by rw [j2.mem, f1.mem]))
-  · obtain ⟨u2, s2, c2, j2⟩ := step_bcond_taken (ret := ret e) (d := 5792) c1 f1.pc (by decide) i5660 (by decide)
+  · obtain ⟨u2, s2, c2, j2⟩ := step_bcond_taken (ret := ret e) (d := 7040) c1 f1.pc (by decide) i6908 (by decide)
       (by rw [f1.pstate, ne_iff', pr.x24]; simp only [Bool.not_eq_true', decide_eq_false_iff_not]
           intro h; exact h4 ((ofNat_eq_iff klt (by decide)).mp h))
-    have core2 := core1.ext s2 c2 (good_pev1 A 5660) (fun j _ => j2.regs j) (fun p _ => by rw [j2.mem])
-    obtain ⟨u3, s3, c3, f3⟩ := step_cmpi (ret := ret e) c2 j2.pc (by decide) i5792
-    have core3 := core2.ext s3 c3 (good_pev1 A 5792) (fun j _ => f3.regs j) (fun p _ => by rw [f3.mem])
+    have core2 := core1.ext s2 c2 (good_pev1 A 6908) (fun j _ => j2.regs j) (fun p _ => by rw [j2.mem])
+    obtain ⟨u3, s3, c3, f3⟩ := step_cmpi (ret := ret e) c2 j2.pc (by decide) i7040
+    have core3 := core2.ext s3 c3 (good_pev1 A 7040) (fun j _ => f3.regs j) (fun p _ => by rw [f3.mem])
     have x24 : u2.readReg64 (.gpr 24#5) = BitVec.ofNat 64 (nd m a).kind := by rw [j2.regs, f1.regs]; exact pr.x24
     by_cases h6 : (nd m a).kind = Ssz.Layout.kindBitList
-    · obtain ⟨u4, s4, c4, j4⟩ := step_bcond_next (ret := ret e) c3 f3.pc (by decide) i5796
+    · obtain ⟨u4, s4, c4, j4⟩ := step_bcond_next (ret := ret e) c3 f3.pc (by decide) i7044
         (by rw [f3.pstate, ne_iff', x24, h6]; rfl)
-      have core4 := core3.ext s4 c4 (good_pev1 A 5796) (fun j _ => j4.regs j) (fun p _ => by rw [j4.mem])
+      have core4 := core3.ext s4 c4 (good_pev1 A 7044) (fun j _ => j4.regs j) (fun p _ => by rw [j4.mem])
       exact bits e m a he adm j288 u4 _ r b stp core4
         (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) j4.pc hp h6
         (pr_keep (fun j => by rw [j4.regs, f3.regs, j2.regs, f1.regs]) pr)
         (cur.mem_eq (by rw [j4.mem, f3.mem, j2.mem, f1.mem])) (kept.mem_eq (by rw [j4.mem, f3.mem, j2.mem, f1.mem]))
-    · obtain ⟨u4, s4, c4, j4⟩ := step_bcond_taken (ret := ret e) (d := 6516) c3 f3.pc (by decide) i5796 (by decide)
+    · obtain ⟨u4, s4, c4, j4⟩ := step_bcond_taken (ret := ret e) (d := 7764) c3 f3.pc (by decide) i7044 (by decide)
         (by rw [f3.pstate, ne_iff', x24]; simp only [Bool.not_eq_true', decide_eq_false_iff_not]
             intro h; exact h6 ((ofNat_eq_iff klt (by decide)).mp h))
-      have core4 := core3.ext s4 c4 (good_pev1 A 5796) (fun j _ => j4.regs j) (fun p _ => by rw [j4.mem])
+      have core4 := core3.ext s4 c4 (good_pev1 A 7044) (fun j _ => j4.regs j) (fun p _ => by rw [j4.mem])
       exact j50 u4 _ r b stp core4
         (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) j4.pc hp hk9 h4 h6
         (pr_keep (fun j => by rw [j4.regs, f3.regs, j2.regs, f1.regs]) pr)

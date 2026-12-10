@@ -1,3 +1,4 @@
+import SszProofs.Reference.MerkleWalkBounds
 import SszProofs.ARM64.ssz_encode_value.CopyDone
 import SszProofs.Reference.EncodeComposesBytes
 import SszProofs.Reference.MerkleNodes
@@ -141,7 +142,7 @@ theorem leaf_done (he : EntryK m a) (A : Adm e m a) (hf : (slotRef m a).form = f
   obtain ⟨u2, s2, c2, t2⟩ := at96 (ret := ret e) c1 pc1
   have n7 : u1.readReg64 (.gpr 24#5) ≠ 7#64 := by
     rw [r1 _ (by decide), x24]; exact lt64 _ n_lt_k 7 hv (by decide)
-  have pc2 : u2.pc = e.base + BitVec.ofNat 64 3744 := by have := t2.pc; rw [if_neg n7] at this; exact this
+  have pc2 : u2.pc = e.base + BitVec.ofNat 64 4992 := by have := t2.pc; rw [if_neg n7] at this; exact this
   have m2 : u2.mem = M1 e m a := by rw [t2.mem, mem1, mem0]
   have r2 : ∀ j : BitVec 5, j ≠ 10#5 → u2.readReg64 (.gpr j) = u0.readReg64 (.gpr j) := fun j hj => by
     rw [t2.regs, r1 _ hj]
@@ -169,12 +170,12 @@ theorem leaf_done (he : EntryK m a) (A : Adm e m a) (hf : (slotRef m a).form = f
     · rw [nt] at hj; rw [b3 hw j hj, m2, ← mem0]
     · rw [nt] at hq; rw [o3 p hp hq, m2, ← mem0]
   have l := low0' he A
-  have g : GoodE e m a ([pev e.base 3696 (T0 e).sp, aev e.base 3720 (T0 e).sp false (BitVec.ofNat 64 a.node + 24#64),
-      pev e.base 3724 (T0 e).sp, pev e.base 3728 (T0 e).sp, pev e.base 3732 (T0 e).sp] ++
-      [pev e.base 3736 (T0 e).sp, pev e.base 3740 (T0 e).sp] ++
-      ([pev e.base 3744 (T0 e).sp, pev e.base 3748 (T0 e).sp] ++
-        copyTr e.base 3752 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 (slotRef m a).p) (Oc m a) (nd m a).sszSize (wrc m a) ++
-        [pev e.base 3792 (T0 e).sp])) := by
+  have g : GoodE e m a ([pev e.base 4944 (T0 e).sp, aev e.base 4968 (T0 e).sp false (BitVec.ofNat 64 a.node + 24#64),
+      pev e.base 4972 (T0 e).sp, pev e.base 4976 (T0 e).sp, pev e.base 4980 (T0 e).sp] ++
+      [pev e.base 4984 (T0 e).sp, pev e.base 4988 (T0 e).sp] ++
+      ([pev e.base 4992 (T0 e).sp, pev e.base 4996 (T0 e).sp] ++
+        copyTr e.base 5000 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 (slotRef m a).p) (Oc m a) (nd m a).sszSize (wrc m a) ++
+        [pev e.base 5040 (T0 e).sp])) := by
     apply good_of_own
     intro ev hev
     simp only [List.mem_append, List.mem_cons, List.mem_nil_iff, or_false, or_assoc] at hev
@@ -185,14 +186,14 @@ theorem leaf_done (he : EntryK m a) (A : Adm e m a) (hf : (slotRef m a).form = f
       | exact copyTr_ok l (cur_w he.entry) (ctxw_fp he.entry) (copy_fp he.entry (by omega) fs hk) ev hev
   have hl : ((proTr e.base (T0 e).sp (BitVec.ofNat 64 a.node) (BitVec.ofNat 64 a.slot)
       (BitVec.ofNat 64 a.cursor)) ++
-      ([pev e.base 3696 (T0 e).sp, aev e.base 3720 (T0 e).sp false (BitVec.ofNat 64 a.node + 24#64),
-      pev e.base 3724 (T0 e).sp, pev e.base 3728 (T0 e).sp, pev e.base 3732 (T0 e).sp] ++
-      [pev e.base 3736 (T0 e).sp, pev e.base 3740 (T0 e).sp] ++
-      ([pev e.base 3744 (T0 e).sp, pev e.base 3748 (T0 e).sp] ++
-        copyTr e.base 3752 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 (slotRef m a).p) (Oc m a) (nd m a).sszSize (wrc m a) ++
-        [pev e.base 3792 (T0 e).sp]))).length + 16 ≤ stepBound m a := by
+      ([pev e.base 4944 (T0 e).sp, aev e.base 4968 (T0 e).sp false (BitVec.ofNat 64 a.node + 24#64),
+      pev e.base 4972 (T0 e).sp, pev e.base 4976 (T0 e).sp, pev e.base 4980 (T0 e).sp] ++
+      [pev e.base 4984 (T0 e).sp, pev e.base 4988 (T0 e).sp] ++
+      ([pev e.base 4992 (T0 e).sp, pev e.base 4996 (T0 e).sp] ++
+        copyTr e.base 5000 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 (slotRef m a).p) (Oc m a) (nd m a).sszSize (wrc m a) ++
+        [pev e.base 5040 (T0 e).sp]))).length + 16 ≤ stepBound m a := by
     have h1 := steps_ge he.entry
-    have h2 := copyTr_length e.base 3752 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 (slotRef m a).p) (Oc m a)
+    have h2 := copyTr_length e.base 5000 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 (slotRef m a).p) (Oc m a)
       (nd m a).sszSize (wrc m a)
     simp only [List.length_append, List.length_cons, List.length_nil, proTr] at h2 ⊢
     split at h2 <;> omega

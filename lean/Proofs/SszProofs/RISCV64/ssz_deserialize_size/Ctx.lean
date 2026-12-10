@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_deserialize_size.Head
 import SszProofs.RISCV64.ssz_serialize_size.Ops2
 
-/-! The size check passed (linked offsets 0x196e to 0x19ba): SETUP_CTX fills the `Ctx` at
+/-! The size check passed (linked offsets 0x1d2e to 0x1d7a): SETUP_CTX fills the `Ctx` at
 `scratch + 96` and the `sha` header at `scratch + 8`; then `li s6, 0` (the value start of
 the measure pass). -/
 
@@ -114,7 +114,7 @@ theorem st_loc {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Goo
 /-! ## The block -/
 
 /-- The zero table address as `lla` computes it. -/
-def zv (base : Addr) : Addr := base + ofN 0x19ac + 0x0 + 0x2ec
+def zv (base : Addr) : Addr := base + ofN 0x1d6c + 0x0 + 0x2ec
 
 /-- The `sp` of the call. -/
 def spc (P : Pub) : Addr := P.sp + -(ofN 160)
@@ -151,7 +151,7 @@ theorem inScr_scrW (base : Addr) (a : Args) (P : Pub) : InScr a.scratch (scrW ba
 def viewS (a : Args) (P : Pub) : Regs := regsOf ([(18, ofN (ndP a P))] ++ coreL a P)
 
 theorem ctx (base : Addr) (a : Args) (P : Pub) (hp : P.nScr ≤ P.scr) :
-    RunG base a P 0x196e W0 (fun _ _ => viewS a P) 0x19ba (Ws base a P) (fun _ _ => viewT a P) 26 := by
+    RunG base a P 0x1d2e W0 (fun _ _ => viewS a P) 0x1d7a (Ws base a P) (fun _ _ => viewT a P) 26 := by
   exact RunG.ofQ (fun e m g => by
     have F := facts g.ent g.adm
     have V := pubv g
@@ -190,7 +190,7 @@ theorem ctx (base : Addr) (a : Args) (P : Pub) (hp : P.nScr ≤ P.scr) :
       obtain ⟨-, -, -, -, -, -, hff, -⟩ := hv
       simp only [descriptorAt, fieldStride] at hff
       rw [← (pubv g).2.2.2.1]; unfold fOff; omega
-    -- C1: 0x196e to 0x37c
+    -- C1: 0x1d2e to 0x37c
     obtain ⟨s1a, s1c, s1q⟩ := st_scr g op (j := 96) (by omega) (by omega) (by omega)
       (ad := ofN (a.scratch + 96) + 0x0) (add0 _)
     have C1 := (((q1 (base := base) (e := e) (m := m) (a := a) (addiRv (W := enterWrites e.cpu) (R := viewS a P) at_3e (by imgS)

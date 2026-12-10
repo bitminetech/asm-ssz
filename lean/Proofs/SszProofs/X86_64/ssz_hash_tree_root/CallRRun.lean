@@ -1,13 +1,13 @@
 import SszProofs.X86_64.ssz_hash_tree_root.CallR
-import SszProofs.X86_64.ssz_hash_tree_root.Tight
+import SszProofs.X86_64.MerkleRecMain
 import SszProofs.X86_64.ssz_level_leaf.CallRRun
 
 /-! The `call` of `ssz_level_root` at 0xd8 as a piece (`MerkleRec.call_piece` with the
-tight-bound `EqualAt` of `MerkleTight.root`), and the state after it (`AfterR`). The
-callee's stack region is `[R - 88 - b, R - 88)` with `b = MerkleTight.bR ≤ 4160`.
+tight-bound `EqualAt` of `MerkleRec.root_tight`), and the state after it (`AfterR`). The
+callee's stack region is `[R - 88 - b, R - 88)` with `b = MerkleRec.bRoot ≤ 5696`.
 
 The `ssz_level_root` entry asks the zero roots to start at a multiple of 8; they start at
-`link.base + 0x2170`, so this step takes `link.base % 8 = 0` as a hypothesis (`Admissible`
+`link.base + 0x2620`, so this step takes `link.base % 8 = 0` as a hypothesis (`Admissible`
 does not give it). -/
 namespace Ssz.X86_64.ssz_hash_tree_root
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.HashTreeRoot Ssz.Contract.L2 MerkleRec Ssz.Reference
@@ -24,6 +24,19 @@ abbrev mcR (x : Cpu) : Bytes := fun p => (X86.step callR x).mem.read p
 
 /-- The nesting of the root type. -/
 abbrev lvTop (m : Bytes) (a : Args) : Nat := CallSite.Measure.levelsOf (descriptorAt m a.type) (descriptorAt m a.type).root
+
+/-- The step bound of `ssz_level_root` at the nesting of the root type. -/
+def topSteps (m : Bytes) (a : Args) : Nat :=
+  Ssz.Proofs.Reference.CallSite.ProgressiveBounds.rootStepsP MerkleRec.cst MerkleRec.K (lvTop m a)
+
+/-- The tight root bound for a nesting of at most 12. -/
+theorem bRoot_le (m : Bytes) (a : Ssz.Contract.LevelRoot.Args) (ent : Ssz.Contract.LevelRoot.entry m a) :
+    MerkleRec.bRoot m a ≤ 5696 := by
+  have h := (Ssz.Proofs.Reference.CallSite.Bounds.root_extra ent).2.2.2
+  have h12 : Builder.maxLevels = 12 := rfl
+  have : MerkleRec.rootLv m a ≤ 12 := by unfold MerkleRec.rootLv; rw [← h12]; exact h
+  unfold MerkleRec.bRoot MerkleRec.tR
+  omega
 
 /-- The state after `ssz_level_root` returns (offset 0xdd). -/
 structure AfterR (e : Env) (m : Bytes) (a : Args) (f : Cpu) : Prop where
@@ -51,7 +64,7 @@ theorem callR_step_eq (x : Cpu) (c : AtR e m a x) :
     X86.step callR x = {x with regs := x.regs.set .rsp (nv ((e.cpu.regs.get .rsp).toNat - 96)), mem := x.mem.writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 96)) (pcAt e.link 0xdd), rip := e.link.base + BitVec.ofNat 64 level_root.offset} := by
   have r := h.room
   have tgt := callR_target e.link
-  have st := call_step x c.live 0xfffffffffffffc33 5 (by
+  have st := call_step x c.live 0xfffffffffffffac3 5 (by
     rw [c.rip, tgt]; exact h.adm.valid.canonicalText _ (by decide +kernel))
   have r8 : x.regs.get .rsp - 8 = nv ((e.cpu.regs.get .rsp).toNat - 96) := by
     rw [c.rsp]; unfold SP; rw [← h.rsp_sub 88 (by omega), ← h.rsp_sub 96 (by omega)]; bv_omega
@@ -62,7 +75,7 @@ theorem cenvR_rsp (x : Cpu) (c : AtR e m a x) (b : Nat) :
   show (X86.step callR x).regs.get .rsp = _
   rw [h.callR_step_eq x c]; simp
 
-theorem cstackR_iff (x : Cpu) (c : AtR e m a x) (b : Nat) (hb : b ≤ 4160) (p : Address) :
+theorem cstackR_iff (x : Cpu) (c : AtR e m a x) (b : Nat) (hb : b ≤ 5696) (p : Address) :
     stack (cenvR e x b) p ↔ (e.cpu.regs.get .rsp).toNat - 88 - b ≤ p.toNat ∧ p.toNat < (e.cpu.regs.get .rsp).toNat - 88 := by
   have r := h.room
   have hr : ((cenvR e x b).cpu.regs.get .rsp).toNat = (e.cpu.regs.get .rsp).toNat - 96 := by
@@ -71,7 +84,7 @@ theorem cstackR_iff (x : Cpu) (c : AtR e m a x) (b : Nat) (hb : b ≤ 4160) (p :
     show (cenvR e x b).bound = b from rfl]
   constructor <;> intro q <;> omega
 
-theorem cstackR_sub (x : Cpu) (c : AtR e m a x) (b : Nat) (hb : b ≤ 4160) (p : Address)
+theorem cstackR_sub (x : Cpu) (c : AtR e m a x) (b : Nat) (hb : b ≤ 5696) (p : Address)
     (hp : stack (cenvR e x b) p) : stack e p := by
   have := h.room
   rw [h.cstackR_iff x c b hb] at hp; exact h.stack_frame p (by omega) (by omega)
@@ -92,7 +105,7 @@ theorem mcR_saved (x : Cpu) (c : AtR e m a x) (p : Val)
 
 theorem call_root (hb : Big m a) (fl : a.type + (descriptorAt m a.type).fieldsOffset < 2 ^ 64)
     (ba : e.link.base.toNat % 8 = 0) (x : Cpu) (c : AtR e m a x) :
-    ∃ tr f k, k ≤ MerkleRec.rootS (lvTop m a) ∧ HPiece e m a x f tr (1 + k) ∧ AfterR e m a f := by
+    ∃ tr f k, k ≤ topSteps m a ∧ HPiece e m a x f tr (1 + k) ∧ AfterR e m a f := by
   obtain ⟨s256, sfit, s8⟩ := h.scr_big hb
   have r := h.room
   have st := h.callR_step_eq x c
@@ -141,9 +154,9 @@ theorem call_root (hb : Big m a) (fl : a.type + (descriptorAt m a.type).fieldsOf
     omega
   obtain ⟨ent, res, incl, inclW⟩ := CallSite.HashTreeRootCall.levelRoot_call h.entry hs hb hlev hwork zal
   have F := CallSite.HashTreeRootCall.facts h.entry hs
-  generalize hB : MerkleTight.bR (mcR x) (la m a) = b
-  have bl : b ≤ 4160 := by rw [← hB]; exact MerkleTight.bR_le _ _ ent
-  have eq := MerkleTight.root _ _ ent
+  generalize hB : MerkleRec.bRoot (mcR x) (la m a) = b
+  have bl : b ≤ 5696 := by rw [← hB]; exact bRoot_le _ _ ent
+  have eq := MerkleRec.root_tight _ _ ent
   have zcode : ∀ p, Within (ctxZero (mcR x) (CallSite.HashTreeRootCall.ctxOf a)) (65 * 32) p → code e.link p := by
     intro p hp
     rw [hzero] at hp
@@ -219,16 +232,16 @@ theorem call_root (hb : Big m a) (fl : a.type + (descriptorAt m a.type).fieldsOf
   have hcn : callName e.link x callR = some "ssz_level_root" := by
     simp only [callName, callR]
     rw [c.rip, callR_target]; exact congrArg some (ssz_level_leaf.calleeName_lr e.link h.adm.valid)
-  obtain ⟨trace, f, run, P, hr, ex, G, R, fl', ft⟩ := call_piece (N := 4256) (Al := Allowed e m a) (C := CallOk)
-    (spec := withBound Ssz.Contract.LevelRoot.spec MerkleTight.bR) eq c.live fetched rfl (cenvR e x b) rfl rfl
+  obtain ⟨trace, f, run, P, hr, ex, G, R, fl', ft⟩ := call_piece (N := 5792) (Al := Allowed e m a) (C := CallOk)
+    (spec := MerkleRec.rootSpec) eq c.live fetched rfl (cenvR e x b) rfl rfl
     ⟨adm, hB.symm⟩ notRet
     (by rw [callR, accessOf_call])
     (fun j hj => by
       rw [c.rsp, sp96, nv_add, toNat_ofNat_lt (by omega)]
       exact h.stack_frame _ (by rw [toNat_ofNat_lt (by omega)]; omega) (by rw [toNat_ofNat_lt (by omega)]; omega))
     (by rw [c.rsp, h.depth_sp]; omega)
-    (h.cstackR_sub x c b bl) (by show MerkleTight.bR _ _ ≤ b; rw [hB])
-    (depC_of hR (by rw [h.cenvR_rsp x c, toNat_ofNat_lt (by omega)]; show b ≤ _; omega) (by show 96 + b ≤ 4256; omega) r.2)
+    (h.cstackR_sub x c b bl) (by show MerkleRec.bRoot _ _ ≤ b; rw [hB])
+    (depC_of hR (by rw [h.cenvR_rsp x c, toNat_ofNat_lt (by omega)]; show b ≤ _; omega) (by show 96 + b ≤ 5792; omega) r.2)
     (fun p hp ns => by
       show readable m a p ∨ writable m a p ∨ code e.link p
       rcases incl p hp with q | q | q
@@ -237,11 +250,11 @@ theorem call_root (hb : Big m a) (fl : a.type + (descriptorAt m a.type).fieldsOf
       · exact Or.inr (Or.inr (zcode p q)))
     (fun p hp _ => ⟨inclW p hp, Or.inr (Or.inl (inclW p hp))⟩)
     (fun c' hc => by rw [hcn] at hc; cases hc; show _ ∈ spec.callees; simp [spec])
-    (fun c' hc => (show (withBound Ssz.Contract.LevelRoot.spec MerkleTight.bR).callees ⊆ spec.callees by decide) hc)
-  have stepsle : trace.length ≤ MerkleRec.rootS (lvTop m a) := by
+    (fun c' hc => (show (MerkleRec.rootSpec).callees ⊆ spec.callees by decide) hc)
+  have stepsle : trace.length ≤ topSteps m a := by
     have := G.steps; rw [hr] at this
-    have e1 : MerkleRec.sbR (mcR x) (la m a) = MerkleRec.rootS (lvTop m a) := by
-      unfold MerkleRec.sbR MerkleRec.lvR
+    have e1 : MerkleRec.stRoot (mcR x) (la m a) = topSteps m a := by
+      unfold MerkleRec.stRoot topSteps lvTop MerkleRec.rootLv
       rw [show Ssz.Contract.LevelRoot.D (mcR x) (la m a) = descriptorAt (mcR x) a.type from rfl,
         show (la m a).node = (descriptorAt m a.type).root from rfl, MerkleRec.levelsOf_same F.same]
     rw [← e1]; exact this

@@ -24,7 +24,7 @@ variable {e : Env} {m : Bytes} {a : Args}
 theorem call_x (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {u : State} {o : Nat} {off : BitVec 64}
     {j : Nat} {t : SlotRef} {pre : ByteArray}
     (c : Ctx e.base e.sha (T0 e) F18 (WS e m a) u) (pc : u.pc = e.base + BitVec.ofNat 64 o) (ho : Plain o)
-    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 3632)
+    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 4880)
     (x0 : u.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
     (x1 : u.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m a).nodeAddr j))
     (x2 : u.readReg64 (.gpr 2#5) = slA e) (x3 : u.readReg64 (.gpr 3#5) = BitVec.ofNat 64 a.cursor)

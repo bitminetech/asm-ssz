@@ -31,7 +31,7 @@ theorem Pr.pass_cmp_two {j P : Nat} (hP : P ≤ 1)
 /-- One `jcc` in both runs. -/
 theorem Pr.jcc_two {j t len : Nat} {c : Cc} {d : Val} (l : listed bp j [⟨.jcc c d, len⟩] = true)
     (tgt₁ : pcAt e₁.link j + BitVec.ofNat 64 len + d = pcAt e₁.link t)
-    (tgt₂ : pcAt e₂.link j + BitVec.ofNat 64 len + d = pcAt e₂.link t) (ht : t < 830) {u₁ u₂ : Cpu}
+    (tgt₂ : pcAt e₂.link j + BitVec.ofNat 64 len + d = pcAt e₂.link t) (ht : t < 1309) {u₁ u₂ : Cpu}
     (hu₁ : At e₁ j u₁) (hu₂ : At e₂ j u₂) :
     ∃ g₁ g₂, BTwo e₁ e₂ m₁ m₂ a u₁ g₁ u₂ g₂ ∧
       (g₁.ms = none ∧ g₁.rip = pcAt e₁.link (if c.eval u₁.flags = true then t else j + len) ∧ g₁.regs = u₁.regs ∧
@@ -49,9 +49,9 @@ theorem Pr.seg1 : Seg70OnePair e₁ e₂ m₁ m₂ a := by
   have f₁ := pr.h₁.at70_frm hu₁
   have f₂ := pr.h₂.at70_frm hu₂
   obtain ⟨g₁, g₂, T1, ⟨a₁, rg₁, mm₁, -, n₁⟩, ⟨a₂, rg₂, mm₂, -, n₂⟩⟩ :=
-    pr.pass_cmp_two (le_refl 1) l_endT f₁ f₂ hu₁.pass hu₂.pass
+    pr.pass_cmp_two (le_refl 1) l_b895 f₁ f₂ hu₁.pass hu₂.pass
   obtain ⟨h₁, h₂, T2, ⟨l₁, pc₁, rh₁, mh₁, fh₁⟩, ⟨l₂, pc₂, rh₂, mh₂, fh₂⟩⟩ :=
-    pr.jcc_two l_jne79 (jne79_target e₁.link) (jne79_target e₂.link) (by decide) a₁ a₂
+    pr.jcc_two l_j901 (j901_target e₁.link) (j901_target e₂.link) (by decide) a₁ a₂
   rw [n₁, show decide ((1 : Nat) = 0) = false from rfl, Bool.not_false, if_pos rfl] at pc₁
   rw [n₂, show decide ((1 : Nat) = 0) = false from rfl, Bool.not_false, if_pos rfl] at pc₂
   exact ⟨h₁, h₂, T1.append T2, pr.h₁.at_of a₁ l₁ pc₁ (by rw [rh₁]) mh₁ (by rw [fh₁]),

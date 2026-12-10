@@ -136,7 +136,7 @@ theorem equal : spec.Equal .x86_64 stepBound machine := by
     · exact absurd s ns
     · exact absurd c nc'
     · rw [hw] at o; exact o
-  refine ⟨⟨⟨?_, ?_⟩, fun p hp => by simpa using ok true p hp, fun p hp => by simpa using ok false p hp, ?_,
+  refine ⟨⟨⟨?_, ?_⟩, fun p hp => by have := ok true p hp; exact this, fun p hp => by have := ok false p hp; exact this, ?_,
     fun _ p hp => absurd hp id, ?_, ?_, ?_⟩, ret⟩
   · show (f'.regs.get .rax).toNat = Status.OK
     rw [fa]; rfl

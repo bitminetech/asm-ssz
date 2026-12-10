@@ -164,17 +164,26 @@ theorem Vals.slotTr_eq {e₁ e₂ : Env} (V : Vals e₁ e₂) : slotTr e₂.base
 theorem Vals.workTr_eq {e₁ e₂ : Env} (V : Vals e₁ e₂) : workTr e₂.base e₂.state = workTr e₁.base e₁.state := by
   unfold workTr wA; rw [V.base, V.S0, V.rS]
 
+/-- The same refusal label in both runs. -/
+def RefAt2 (e₁ e₂ : Env) (c : Nat) (g₁ g₂ : State) : Prop :=
+  (c = Status.PATH_INTO_MIXIN ∧ g₁.pc = e₁.base + BitVec.ofNat 64 4448 ∧ g₂.pc = e₂.base + BitVec.ofNat 64 4448) ∨
+    (c = Status.PATH_INTO_PACKED ∧ g₁.pc = e₁.base + BitVec.ofNat 64 4456 ∧ g₂.pc = e₂.base + BitVec.ofNat 64 4456) ∨
+    (c = Status.PATH_INTO_GAP ∧ g₁.pc = e₁.base + BitVec.ofNat 64 4464 ∧ g₂.pc = e₂.base + BitVec.ofNat 64 4464) ∨
+    (c = Status.PATH_PAST_SPINE ∧ g₁.pc = e₁.base + BitVec.ofNat 64 4472 ∧ g₂.pc = e₂.base + BitVec.ofNat 64 4472) ∨
+    (c = Status.PATH_INTO_GAP ∧ g₁.pc = e₁.base + BitVec.ofNat 64 4476 ∧ g₂.pc = e₂.base + BitVec.ofNat 64 4476 ∧
+      g₁.readReg64 (.gpr 0#5) = BitVec.ofNat 64 c ∧ g₂.readReg64 (.gpr 0#5) = BitVec.ofNat 64 c)
+
 /-- The end of a pass of both runs, in the case `r` of the reference (the reference of run 1):
-all `D` turns taken and the nodes `acc ++ nodes`, at label 70 (3128); or a refusal label of
+all `D` turns taken and the nodes `acc ++ nodes`, at label 70 (4364); or a refusal label of
 status `c`. -/
 def OutPair (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args) (P : Nat) (acc₁ acc₂ : List ByteArray) (g₁ g₂ : State) :
     Except Nat (List ByteArray) → Prop
   | .ok nodes =>
-    (∃ lv w i s, Cr e₁ m₁ a P lv w i s (dN m₁ a) (acc₁ ++ nodes) g₁ ∧ g₁.pc = e₁.base + BitVec.ofNat 64 3128) ∧
-    (∃ lv w i s, Cr e₂ m₂ a P lv w i s (dN m₂ a) (acc₂ ++ nodes) g₂ ∧ g₂.pc = e₂.base + BitVec.ofNat 64 3128)
+    (∃ lv w i s, Cr e₁ m₁ a P lv w i s (dN m₁ a) (acc₁ ++ nodes) g₁ ∧ g₁.pc = e₁.base + BitVec.ofNat 64 4364) ∧
+    (∃ lv w i s, Cr e₂ m₂ a P lv w i s (dN m₂ a) (acc₂ ++ nodes) g₂ ∧ g₂.pc = e₂.base + BitVec.ofNat 64 4364)
   | .error c =>
     Ctx e₁.base e₁.sha (s0 e₁.state) F18 (Wall e₁ m₁ a) g₁ ∧ Ctx e₂.base e₂.sha (s0 e₂.state) F18 (Wall e₂ m₂ a) g₂ ∧
-      RefAt e₁ c g₁ ∧ RefAt e₂ c g₂
+      RefAt2 e₁ e₂ c g₁ g₂
 
 section defs
 variable (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args)

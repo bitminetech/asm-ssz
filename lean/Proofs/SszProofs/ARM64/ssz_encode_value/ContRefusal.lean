@@ -29,7 +29,7 @@ theorem p2_prefix {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A : Adm e m
 theorem cont_refused {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A : Adm e m a)
     (ih : IHyp m a) (refuses : ¬Accepted m a)
     {v : Nat} {s : State} {tr : List Event} (at_ : At e m a s tr)
-    (pc : s.pc = e.base + BitVec.ofNat 64 4060)
+    (pc : s.pc = e.base + BitVec.ofNat 64 5308)
     (x22 : s.readReg64 (.gpr 22#5) = BitVec.ofNat 64 v)
     (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v)
     (mem : s.mem = M1 e m a) (len : tr.length ≤ 40) : ∃ f L, Refused e m a f L := by

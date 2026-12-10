@@ -15,9 +15,9 @@ set_option maxRecDepth 10000
 set_option maxHeartbeats 1200000
 
 theorem exit68_u {C : Call} (g : Good C) (st : DState) {count : Nat} (hc : count < 2 ^ 62) :
-    RunCU C 0x1824 (W68 C count count) (M68 C st) 0x18a2 (viewOk C) (fun mem => Frm C mem ∧ Cur C st mem) 1 := by
+    RunCU C 0x1be4 (W68 C count count) (M68 C st) 0x1c62 (viewOk C) (fun mem => Frm C mem ∧ Cur C st mem) 1 := by
   have sp := span_ge
-  have B := RunC.f1 (C := C) (ssz_encode_value.E.brT (R := W68 C count count) (M := M68 C st) (T := 0x18a2) at_6a4
+  have B := RunC.f1 (C := C) (ssz_encode_value.E.brT (R := W68 C count count) (M := M68 C st) (T := 0x1c62) at_6a4
     (by omega) (by decide) rfl rfl
     (by rw [tk_geu (by omega) (by omega)]; simp) (by decide))
   exact B.mono (fun _ _ h => h) (fun _ h => h) (by unfold viewOk keep; wkrF) (fun _ h => ⟨h.1, h.2.1.1⟩)
@@ -48,8 +48,8 @@ theorem nst_same (gp : GoodPair C₁ C₂) (count : Nat) : nst C₂ count = nst 
   rw [Agree2.rA gp.g₁ gp.agree, Agree2.bA gp.g₁ gp.agree, Agree2.stA gp.g₁ gp.agree]
 
 theorem pair_exit68 (gp : GoodPair C₁ C₂) (st : DState) {count : Nat} (hc : count < 2 ^ 62) :
-    RunPair C₁ C₂ 0x1824 (W68 C₁ count count) (W68 C₂ count count) (M68 C₁ st) (M68 C₂ st)
-      0x18a2 (viewOk C₁) (viewOk C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ st mem)
+    RunPair C₁ C₂ 0x1be4 (W68 C₁ count count) (W68 C₂ count count) (M68 C₁ st) (M68 C₂ st)
+      0x1c62 (viewOk C₁) (viewOk C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ st mem)
       (fun mem => Frm C₂ mem ∧ Cur C₂ st mem) := by
   have r₁ := exit68_acc gp.g₁ st hc
   have r₂ := exit68_acc gp.g₂ st hc
@@ -65,7 +65,7 @@ theorem loop68Pair (gp : GoodPair C₁ C₂) (h30 : Is30 C₁) (hs : (nd C₁).k
     (hc₂ : checkOffsets C₂.m (pos C₂.m C₂.a) (scope C₂.m C₂.a) count = .ok ()) :
     ∀ j k st, k + j = count → (List.range k).foldlM (g68 C₁ count) (nst C₁ count) = .ok st →
       (List.range k).foldlM (g68 C₂ count) (nst C₂ count) = .ok st → WalkStoresIn C₁.m C₁.a st → WalkStoresIn C₂.m C₂.a st →
-      OutcomePair C₁ C₂ 0x1824 (W68 C₁ count k) (W68 C₂ count k) (M68 C₁ st) (M68 C₂ st) (tabV C₁ count) (tabV C₂ count) := by
+      OutcomePair C₁ C₂ 0x1be4 (W68 C₁ count k) (W68 C₂ count k) (M68 C₁ st) (M68 C₂ st) (tabV C₁ count) (tabV C₂ count) := by
   have g₁ := gp.g₁
   have g₂ := gp.g₂
   have h := gp.agree

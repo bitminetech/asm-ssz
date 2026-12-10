@@ -1,5 +1,6 @@
 import SszProofs.RISCV64.ssz_level_leaf.PackedE
 import SszProofs.RISCV64.ssz_level_leaf.ChildE
+import SszProofs.RISCV64.ssz_level_leaf.ChildG
 
 /-! `ssz_level_leaf` on RISC-V: one entry's `EqualAt` from the `EqualAt` of `ssz_level_root` on
 the child (`step`). The joint induction (MerkleRec.lean) supplies it. -/
@@ -17,15 +18,17 @@ open Ssz.RISCV64.Seg (Seg Done)
 open Ssz.Proofs.Reference.Frame (AgreeOn)
 
 /-- **`ssz_level_leaf`, one entry.** -/
-theorem step {b : Nat} {m : Bytes} {a : Args} (ent : entry m a) (hb : 128 + 96 ≤ b)
+theorem step {b : Nat} {m : Bytes} {a : Args} (ent : entry m a) (hb : 96 + 128 ≤ b)
     (hbs : b ≤ spec.stackBound .riscv64 m a)
     {sbR : Bytes → Ssz.Contract.LevelRoot.Args → Nat}
-    (eqR : (L m a).mode ≠ Ssz.Layout.modePacked → ∀ mc, Ssz.Contract.LevelRoot.entry mc (rootArgs m a) →
-      AgreeOn (descriptorBytes m a.desc) m mc →
+    (eqR : (L m a).mode ≠ Ssz.Layout.modePacked →
+      Ssz.Reference.childGap (descriptorAt m a.desc) (L m a) (idx m a) = false →
+      ∀ mc, Ssz.Contract.LevelRoot.entry mc (rootArgs m a) → AgreeOn (descriptorBytes m a.desc) m mc →
       EqualAt Ssz.Contract.LevelRoot.spec .riscv64 sbR (Root.machine (b - 96)) mc (rootArgs m a))
-    {K : Nat} (hK : (L m a).mode ≠ Ssz.Layout.modePacked → ∀ mc, AgreeOn (descriptorBytes m a.desc) m mc →
-      sbR mc (rootArgs m a) ≤ K)
-    {sbL : Bytes → Args → Nat} (hsb : 274 ≤ sbL m a ∧ 48 + (400 + 5 * 2 ^ 64) + K ≤ sbL m a) :
+    {K : Nat} (hK : (L m a).mode ≠ Ssz.Layout.modePacked →
+      Ssz.Reference.childGap (descriptorAt m a.desc) (L m a) (idx m a) = false →
+      ∀ mc, AgreeOn (descriptorBytes m a.desc) m mc → sbR mc (rootArgs m a) ≤ K)
+    {sbL : Bytes → Args → Nat} (hsb : 720 ≤ sbL m a ∧ 720 + (400 + 11 * 2 ^ 64) + K ≤ sbL m a) :
     EqualAt spec .riscv64 sbL (Leaf.machine b) m a := by
   intro e adm
   have adm' : Adm b e m a := adm
@@ -46,16 +49,22 @@ theorem step {b : Nat} {m : Bytes} {a : Args} (ent : entry m a) (hb : 128 + 96 �
     simpa using this)
   have key : ∃ u A n cs, Seg e.base e.cpu.mem s0 0 u 0 A n cs ∧ (∀ x ∈ A, Q b e m a x) ∧
       18 + n + 14 ≤ sbL m a ∧ (∀ c ∈ cs, c ∈ spec.callees) ∧ AtFin b e m a u := by
+    have h5 : ssz_child_level.stepBound (fun p => s0.mem.read8 p) (Ssz.Proofs.Reference.CallSite.LeafCall.clArgs a) ≤
+        400 + 11 * 2 ^ 64 := by
+      unfold ssz_child_level.stepBound
+      have := u64_lt (fun p => s0.mem.read8 p) (Ssz.Proofs.Reference.CallSite.LeafCall.clArgs a).index
+      have := u64_lt (fun p => s0.mem.read8 p) (u64At (fun p => s0.mem.read8 p)
+        ((Ssz.Proofs.Reference.CallSite.LeafCall.clArgs a).level + 16) + 8)
+      omega
     by_cases hm : (L m a).mode = Ssz.Layout.modePacked
     · obtain ⟨u, A, n, g, q, hn, hu⟩ := pathPacked ent adm' (by omega) hm st0
       exact ⟨u, A, n, [], g, q, by omega, fun c hc => absurd hc List.not_mem_nil, hu⟩
-    · obtain ⟨u, A, n, cs, g, q, hn, hc, hu⟩ := pathChild ent adm' hb hm (eqR hm) (hK hm) st0
-      have h5 : ssz_child_level.stepBound (fun p => s0.mem.read8 p) (Ssz.Proofs.Reference.CallSite.LeafCall.clArgs a) ≤
-          400 + 5 * 2 ^ 64 := by
-        unfold ssz_child_level.stepBound
-        have := u64_lt (fun p => s0.mem.read8 p) (Ssz.Proofs.Reference.CallSite.LeafCall.clArgs a).index
-        omega
-      exact ⟨u, A, n, cs, g, q, by omega, hc, hu⟩
+    · by_cases hg : Ssz.Reference.childGap (D m a) (L m a) (idx m a) = true
+      · obtain ⟨u, A, n, cs, g, q, hn, hc, hu⟩ := pathGap ent adm' hb hm hg st0
+        exact ⟨u, A, n, cs, g, q, by omega, hc, hu⟩
+      · have hg' : Ssz.Reference.childGap (D m a) (L m a) (idx m a) = false := by simpa using hg
+        obtain ⟨u, A, n, cs, g, q, hn, hc, hu⟩ := pathChild ent adm' hb hm hg' (eqR hm hg') (hK hm hg') st0
+        exact ⟨u, A, n, cs, g, q, by omega, hc, hu⟩
   obtain ⟨u, A2, n2, cs2, g2, q2, hn2, hc2, hu⟩ := key
   obtain ⟨t, d, qf, E, chg⟩ := finish adm' (by omega) hu
   have D := (g0.trans g2).done d

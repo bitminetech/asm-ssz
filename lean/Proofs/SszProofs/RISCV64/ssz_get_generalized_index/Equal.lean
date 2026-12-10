@@ -93,7 +93,11 @@ theorem equal : spec.Equal .riscv64 stepBound machine := by
     · show spec.result m a (out.reg 10).toNat (fun p => out.mem.read8 p)
       rw [Ssz.Proofs.Reference.GindexWalk.result_iff_walk m a ent.1]
       have sim := runA_sim (descriptorAt m a.type) (pathSteps m a.path) (start (pubOf e.base m a))
-        ⟨(descriptorAt m a.type).root, 1, false, false⟩ ⟨rfl, rfl, rfl, fun _ => rfl⟩
+        ⟨(descriptorAt m a.type).root, 1, false, false⟩ ⟨rfl, rfl, rfl, fun _ => rfl⟩ (fun _ => Nat.le_refl 1)
+        (fun x hx => by
+          simp only [pathSteps, List.mem_map, List.mem_range] at hx
+          obtain ⟨k, _, rfl⟩ := hx
+          exact u64_lt _ _)
       have r10' : out.reg 10 = BitVec.ofNat 64
           (statusA (runA (descriptorAt m a.type) (start (pubOf e.base m a)) (pathSteps m a.path))) := r10
       have mem' : out.mem = memA (pubOf e.base m a) (mE e)

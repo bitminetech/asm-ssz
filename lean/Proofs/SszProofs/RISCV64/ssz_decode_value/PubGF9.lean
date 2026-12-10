@@ -3,8 +3,8 @@ import SszProofs.RISCV64.ssz_decode_value.PubGF8
 /-! Group F for two calls, part 9: pass 1 by induction (`loop41Pair`), labels 44 and 46 for two calls
 (`j44Pair`), and label 40 up to the state after pass 1 (`out40Pair_of`).
 
-- `PJ44 C₁ C₂`: from 0x14b8 after an accepted pass 1, the outcome of label 40 for both calls.
-- `PRest47 C₁ C₂`: from 0x14fc, the first variable field `i0` noted, the outcome of label 40 for both
+- `PJ44 C₁ C₂`: from 0x1878 after an accepted pass 1, the outcome of label 40 for both calls.
+- `PRest47 C₁ C₂`: from 0x18bc, the first variable field `i0` noted, the outcome of label 40 for both
   calls (labels 47 and 49; the hypothesis of `j44Pair`). -/
 
 namespace Ssz.RISCV64.ssz_decode_value.Pub
@@ -55,14 +55,14 @@ theorem gf_u32 (g : Good C₁) (h : Agree2 C₁ C₂) {q : Nat} (h1 : pos C₁.m
 
 /-! ## The definitions -/
 
-/-- From 0x14b8 after an accepted pass 1, the outcome of label 40 for both calls. -/
+/-- From 0x1878 after an accepted pass 1, the outcome of label 40 for both calls. -/
 def PJ44 (C₁ C₂ : Call) : Prop :=
   ∀ st1, decFixedPass (D C₁.m C₁.a) (childOf C₁) (sl C₁).p (endAddr C₁.m C₁.a) (fRecs C₁) (stA C₁) = .ok st1 →
     WalkStoresIn C₁.m C₁.a st1 → WalkStoresIn C₂.m C₂.a st1 →
-    OutcomePair C₁ C₂ 0x14b8 (V41 C₁ (nd C₁).length) (V41 C₂ (nd C₁).length) (M41 C₁ (nd C₁).length st1)
+    OutcomePair C₁ C₂ 0x1878 (V41 C₁ (nd C₁).length) (V41 C₂ (nd C₁).length) (M41 C₁ (nd C₁).length st1)
       (M41 C₂ (nd C₁).length st1) (verdF C₁) (verdF C₁)
 
-/-- From 0x14fc, the first variable field `i0` noted, after an accepted pass 1 whose first offset is
+/-- From 0x18bc, the first variable field `i0` noted, after an accepted pass 1 whose first offset is
 the bytes read: the outcome of label 40 for both calls. -/
 def PRest47 (C₁ C₂ : Call) : Prop :=
   ∀ (st1 : DState) (i0 : Nat) (hi : i0 < (fRecs C₁).length),
@@ -70,15 +70,15 @@ def PRest47 (C₁ C₂ : Call) : Prop :=
     WalkStoresIn C₁.m C₁.a st1 → WalkStoresIn C₂.m C₂.a st1 → fieldVariable (fR C₁ i0 hi) = true →
     (∀ (i : Nat) (h : i < (fRecs C₁).length), i < i0 → fieldVariable (fRecs C₁)[i] = false) →
     u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i0 hi).sszOffset) = st1.pos - pos C₁.m C₁.a →
-    OutcomePair C₁ C₂ 0x14fc (V41 C₁ i0) (V41 C₂ i0) (M41 C₁ (nd C₁).length st1)
+    OutcomePair C₁ C₂ 0x18bc (V41 C₁ i0) (V41 C₂ i0) (M41 C₁ (nd C₁).length st1)
       (M41 C₂ (nd C₁).length st1) (verdF C₁) (verdF C₁)
 
 /-! ## The blocks of labels 44 and 46 -/
 
 theorem pair_j44pre (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) {st1 : DState}
     (hle : pos C₁.m C₁.a ≤ st1.pos) (hp64 : st1.pos < 2 ^ 64) :
-    RunPair C₁ C₂ 0x14b8 (V41 C₁ (nd C₁).length) (V41 C₂ (nd C₁).length) (M41 C₁ (nd C₁).length st1)
-      (M41 C₂ (nd C₁).length st1) 0x14c4 (V44 C₁ st1) (V44 C₂ st1) (M41 C₁ (nd C₁).length st1)
+    RunPair C₁ C₂ 0x1878 (V41 C₁ (nd C₁).length) (V41 C₂ (nd C₁).length) (M41 C₁ (nd C₁).length st1)
+      (M41 C₂ (nd C₁).length st1) 0x1884 (V44 C₁ st1) (V44 C₂ st1) (M41 C₁ (nd C₁).length st1)
       (M41 C₂ (nd C₁).length st1) := by
   have r₁ := j44pre_acc g₁ (st1 := st1) hle hp64
   have r₂ := j44pre_acc g₂ (st1 := st1) (by rw [Agree2.pos g₁ h]; exact hle) hp64
@@ -89,8 +89,8 @@ theorem pair_j44pre (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂)
 theorem pair_j44noneOk (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (h40 : Is40 C₁) {st1 : DState}
     (hp64 : st1.pos < 2 ^ 64) (hle : pos C₁.m C₁.a ≤ st1.pos) (h0 : fv C₁ (nd C₁).length = 0)
     (hsc : scope C₁.m C₁.a = st1.pos - pos C₁.m C₁.a) :
-    RunPair C₁ C₂ 0x14c4 (V44 C₁ st1) (V44 C₂ st1) (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1)
-      0x18a2 (viewOk C₁) (viewOk C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ st1 mem)
+    RunPair C₁ C₂ 0x1884 (V44 C₁ st1) (V44 C₂ st1) (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1)
+      0x1c62 (viewOk C₁) (viewOk C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ st1 mem)
       (fun mem => Frm C₂ mem ∧ Cur C₂ st1 mem) := by
   have r₁ := j44noneOk_acc g₁ hp64 hle h0 hsc
   have r₂ := j44noneOk_acc g₂ hp64 (by rw [Agree2.pos g₁ h]; exact hle)
@@ -103,8 +103,8 @@ theorem pair_j44noneOk (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C�
 theorem pair_j44noneBad (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (h40 : Is40 C₁) {st1 : DState}
     (hp64 : st1.pos < 2 ^ 64) (hle : pos C₁.m C₁.a ≤ st1.pos) (h0 : fv C₁ (nd C₁).length = 0)
     (hsc : ¬scope C₁.m C₁.a = st1.pos - pos C₁.m C₁.a) :
-    RunPair C₁ C₂ 0x14c4 (V44 C₁ st1) (V44 C₂ st1) (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1)
-      0x18fe (viewErr C₁ Status.SCOPE) (viewErr C₂ Status.SCOPE) (Frm C₁) (Frm C₂) := by
+    RunPair C₁ C₂ 0x1884 (V44 C₁ st1) (V44 C₂ st1) (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1)
+      0x1cbe (viewErr C₁ Status.SCOPE) (viewErr C₂ Status.SCOPE) (Frm C₁) (Frm C₂) := by
   have r₁ := j44noneBad_acc g₁ hp64 hle h0 hsc
   have r₂ := j44noneBad_acc g₂ hp64 (by rw [Agree2.pos g₁ h]; exact hle)
     (by rw [Agree2.nd g₁ h, fv_same g₁ h h40]; exact h0)
@@ -118,8 +118,8 @@ theorem pair_j46Ok (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) 
     (hv0 : fieldVariable (fR C₁ i0 hi0) = true) (hfv : fv C₁ (nd C₁).length = fAddr C₁ i0)
     (hq : pos C₁.m C₁.a + (fR C₁ i0 hi0).sszOffset + 4 ≤ endAddr C₁.m C₁.a)
     (hfo : u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i0 hi0).sszOffset) = st1.pos - pos C₁.m C₁.a) :
-    RunPair C₁ C₂ 0x14c4 (V44 C₁ st1) (V44 C₂ st1) (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1)
-      0x14fc (V41 C₁ i0) (V41 C₂ i0) (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1) := by
+    RunPair C₁ C₂ 0x1884 (V44 C₁ st1) (V44 C₂ st1) (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1)
+      0x18bc (V41 C₁ i0) (V41 C₂ i0) (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1) := by
   have h40₂ := (Agree2.is40 g₁ h).mpr h40
   have hi0₂ := gf_k₂ g₁ h h40 hi0
   have hf : fR C₂ i0 hi0₂ = fR C₁ i0 hi0 := fR_same g₁ h h40 hi0₂ hi0
@@ -141,8 +141,8 @@ theorem pair_j46Bad (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂)
     (hv0 : fieldVariable (fR C₁ i0 hi0) = true) (hfv : fv C₁ (nd C₁).length = fAddr C₁ i0)
     (hq : pos C₁.m C₁.a + (fR C₁ i0 hi0).sszOffset + 4 ≤ endAddr C₁.m C₁.a)
     (hfo : ¬u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i0 hi0).sszOffset) = st1.pos - pos C₁.m C₁.a) :
-    RunPair C₁ C₂ 0x14c4 (V44 C₁ st1) (V44 C₂ st1) (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1)
-      0x18fe (viewErr C₁ Status.FIRST_OFFSET) (viewErr C₂ Status.FIRST_OFFSET) (Frm C₁) (Frm C₂) := by
+    RunPair C₁ C₂ 0x1884 (V44 C₁ st1) (V44 C₂ st1) (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1)
+      0x1cbe (viewErr C₁ Status.FIRST_OFFSET) (viewErr C₂ Status.FIRST_OFFSET) (Frm C₁) (Frm C₂) := by
   have h40₂ := (Agree2.is40 g₁ h).mpr h40
   have hi0₂ := gf_k₂ g₁ h h40 hi0
   have hf : fR C₂ i0 hi0₂ = fR C₁ i0 hi0 := fR_same g₁ h h40 hi0₂ hi0

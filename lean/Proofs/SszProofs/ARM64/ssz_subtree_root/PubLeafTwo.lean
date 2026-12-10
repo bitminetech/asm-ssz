@@ -48,7 +48,7 @@ theorem rdL_two (P : P2 e₁ e₂ m₁ m₂ a) {t₁ t₂ : State} {k : Nat} (hk
   intro p hp
   rcases hp with h | h | h | h
   · have h1 : pubShared m₁ a.ctx a.desc p := by rw [← pub_eq_l0 hv l1]; exact h
-    have h2 : pubShared m₂ a.ctx a.desc p := by rw [pub_eq_l0 hv P.l0]; exact h1
+    have h2 : pubShared m₂ a.ctx a.desc p := by rw [P.pubEq]; exact h1
     exact (pub_val_l0 l1 h1).trans ((P.ag p (Or.inl h1)).trans (pub_val_l0 l2 h2).symm)
   · obtain ⟨i, hi, rfl⟩ := within_addr' h
     exact lv i hi

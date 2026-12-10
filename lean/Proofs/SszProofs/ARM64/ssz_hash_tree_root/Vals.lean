@@ -1,6 +1,7 @@
 import SszProofs.ARM64.ssz_hash_tree_root.Setup
 import SszProofs.Reference.CallSiteHashTreeRoot2
-import SszProofs.ARM64.ssz_subtree_root.ZeroPath
+import SszProofs.ARM64.ssz_get_generalized_index.Arith
+import SszProofs.Reference.MerkleWalkBounds
 
 /-!
 `ssz_hash_tree_root`: the values the head and the setup load, against the contract
@@ -118,6 +119,14 @@ theorem szW_val (he : entry m a) (A : Adm e m a) : szW e.state = BitVec.ofNat 64
   rw [szW, reg2 A, BitVec.add_zero]
   exact rd0 A (by omega) (fun p hp => Or.inl (Or.inr (Or.inr hp)))
 
+/-- `CC` of the subtraction flags of two 64 bit numbers is `x < y`. -/
+theorem cc_ofNat {x y : Nat} (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) :
+    ConditionHolds .CC (Ssz.ARM64.ssz_verify_merkle_proof.subFlags (BitVec.ofNat 64 x) (BitVec.ofNat 64 y)) =
+      decide (x < y) := by
+  rw [show Ssz.ARM64.ssz_verify_merkle_proof.subFlags (BitVec.ofNat 64 x) (BitVec.ofNat 64 y) =
+    (AddWithCarry64 (BitVec.ofNat 64 x) (~~~(BitVec.ofNat 64 y)) true).2 from rfl,
+    Ssz.ARM64.ssz_get_generalized_index.cond_cc, toNat_ofNat_lt hx, toNat_ofNat_lt hy]
+
 /-- The size check: the branch to BUFFER_TOO_SMALL is taken exactly when `scratch` is
 below the root node's `scratch` bytes. -/
 theorem cc_iff (he : entry m a) (A : Adm e m a) :
@@ -127,7 +136,7 @@ theorem cc_iff (he : entry m a) (A : Adm e m a) :
   have l1 : scratchSize m a.scratch < 2 ^ 64 := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _
   have l2 : (rootNode m a.type).scratch < 2 ^ 64 := by
     rw [rootNode_eq he]; exact Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _
-  exact Ssz.ARM64.ssz_subtree_root.cc_ofNat l1 l2
+  exact cc_ofNat l1 l2
 
 end
 

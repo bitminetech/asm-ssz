@@ -78,7 +78,7 @@ theorem whole : ∃ trace f, Ssz.X86_64.Run e.link e.cpu trace f ∧ closes 0 tr
   have room := h.room
   obtain ⟨tr1, T, p1, l1, rp1, rsp1, oth1, m1⟩ := seg_enter h
   obtain ⟨tr2, I, p2, hd2⟩ := seg_init h l1 rp1 rsp1 oth1 m1
-  have hw : WalkOk (dOf m a) (st0 (dOf m a)) := ⟨h.dvalid.2.2.2.2.2.2.2.1, show (1 : Nat) < 2 ^ 64 by decide⟩
+  have hw : WalkOk (dOf m a) (st0 (dOf m a)) := ⟨h.dvalid.2.2.2.2.2.2.2.1, show (1 : Nat) < 2 ^ 64 by decide, fun _ => le_refl 1⟩
   obtain ⟨tr3, L, p3, lo⟩ := loop h (stepsOf m a) 0 (st0 (dOf m a)) I hd2 hw (Nat.zero_le _) List.drop_zero.symm
   obtain ⟨tr4, U, p4, l4, rp4, rsp4, rax4, tx4, sl4, dat4, res4⟩ := seg_exit h (r := runOf m a) (t := L) lo
   obtain ⟨tr5, W, p5, l5, rp5, rsp5, m5, rax5, tx5, ret5, sv5⟩ := seg_tail h l4 rp4 rsp4 tx4 sl4

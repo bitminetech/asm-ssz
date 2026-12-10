@@ -58,9 +58,9 @@ theorem e55 (hP : PartW C) : E55 C := by
       cases e : writes C.m C.a
       · rfl
       · rw [g.writes_iff, h0] at e; exact absurd e (by decide)
-    have S3 := RunC.snoc S2 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x16de) (vy := ofN 0) at_54e (by omega)
+    have S3 := RunC.snoc S2 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x1a9e) (vy := ofN 0) at_54e (by omega)
       (by decide) rfl rfl (by rw [cw, tk_eq cl (by decide)] <;> first | omega | simpa using h0) (by decide))))
-    have S4 := RunC.snoc S3 (RunC.f1 (ssz_encode_value.E.jump (T := 0x18a2) at_55e (by omega) (by decide) (by decide)))
+    have S4 := RunC.snoc S3 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1c62) at_55e (by omega) (by decide) (by decide)))
     refine (S4.mono (fun _ _ h => h) (fun _ h => h) ?_ ?_).le (by omega)
     · unfold viewOk keep; wkr
     · intro mem ⟨F, cu⟩; exact ⟨F, Cur.measure cu hw _⟩
@@ -79,7 +79,7 @@ theorem e55 (hP : PartW C) : E55 C := by
       at_55a (by omega) (by decide) rfl a8 w8 (fun mem h => by
         obtain ⟨mem0, ⟨F, cu⟩, rfl⟩ := h
         exact prStore g F cu hw (n := 0) hr hreg hbc hc (by decide))) q8)
-    have S7 := RunC.snoc S6 (RunC.f1 (ssz_encode_value.E.jump (T := 0x18a2) at_55e (by omega) (by decide) (by decide)))
+    have S7 := RunC.snoc S6 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1c62) at_55e (by omega) (by decide) (by decide)))
     refine S7.mono (fun _ _ h => h) (fun _ h => h) ?_ (fun _ h => h)
     unfold viewOk keep; wkr
 

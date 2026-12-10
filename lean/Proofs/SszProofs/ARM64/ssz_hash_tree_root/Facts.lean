@@ -8,13 +8,13 @@ import SszReference.Contract.ssz_hash_tree_root
 /-!
 `ssz_hash_tree_root` on ARM64: its machine and entry facts.
 
-The machine `machineA` is the shared ARM64 machine at text offset 1712 with one more
+The machine `machineA` is the shared ARM64 machine at text offset 2256 with one more
 admissibility condition: the load address is a multiple of 8. SETUP_CTX points
-`ctx.zero` at the zero table inside the text (`adr`, text offset 8400), and the
+`ctx.zero` at the zero table inside the text (`adr`, text offset 9648), and the
 callees' entries ask `ctx.zero % 8 = 0`; the shared `Admissible` says nothing about the
 alignment of `base`.
 
-Frame: ENTER 32, 128 bytes; the slot at SP + 96 (32 bytes). Stack grant: 4960.
+Frame: ENTER 32, 128 bytes; the slot at SP + 96 (32 bytes). Stack grant: 6688.
 -/
 
 namespace Ssz.ARM64.ssz_hash_tree_root
@@ -27,21 +27,21 @@ set_option maxRecDepth 100000
 /-- The argument registers X0 to X3. -/
 def argList (a : Args) : List Nat := [a.type, a.value, a.scratch, a.root]
 
-/-- The machine of `ssz_hash_tree_root`: the shared ARM64 machine at text offset 1712,
+/-- The machine of `ssz_hash_tree_root`: the shared ARM64 machine at text offset 2256,
 whose admissible entries also load the text at a multiple of 8. -/
 def machineA : Ssz.Contract.Machine Args where
   Env := Env
   Final := Arm64.State
-  admissible e m a := Admissible 1712 (argList a) (spec.stackBound .arm64 m a) (spec.readable m a)
+  admissible e m a := Admissible 2256 (argList a) (spec.stackBound .arm64 m a) (spec.readable m a)
     (spec.writable m a) e m ∧ e.base.toNat % 8 = 0
   stack := stack
   exec := Exec
   returned := Returned
   samePublic := SamePublic
 
-/-- The shared admissible entry with the contract's stack bound 4960. -/
+/-- The shared admissible entry with the contract's stack bound 6688. -/
 abbrev Adm (e : Env) (m : Bytes) (a : Args) : Prop :=
-  Admissible 1712 (argList a) 4960 (readable m a) (writable m a) e m
+  Admissible 2256 (argList a) 6688 (readable m a) (writable m a) e m
 
 theorem adm_of {e : Env} {m : Bytes} {a : Args} (h : machineA.admissible e m a) :
     Adm e m a ∧ e.base.toNat % 8 = 0 := h
@@ -95,11 +95,11 @@ theorem fit (A : Adm e m a) : a.type < 2 ^ 64 ∧ a.value < 2 ^ 64 ∧ a.scratch
   ⟨A.argFit _ (by simp [argList]), A.argFit _ (by simp [argList]), A.argFit _ (by simp [argList]),
     A.argFit _ (by simp [argList])⟩
 
-theorem room (A : Adm e m a) : 128 ≤ e.state.sp.toNat ∧ 4960 ≤ e.state.sp.toNat :=
+theorem room (A : Adm e m a) : 128 ≤ e.state.sp.toNat ∧ 6688 ≤ e.state.sp.toNat :=
   ⟨by have := A.stackRoom; omega, A.stackRoom⟩
 
 theorem stack_iff (A : Adm e m a) (p : BitVec 64) :
-    stack e p ↔ e.state.sp.toNat - 4960 ≤ p.toNat ∧ p.toNat < e.state.sp.toNat := by
+    stack e p ↔ e.state.sp.toNat - 6688 ≤ p.toNat ∧ p.toNat < e.state.sp.toNat := by
   unfold stack; rw [A.stackBytes]
 
 theorem frame_within (A : Adm e m a) {c k : Nat} (hck : c + k ≤ 128) {p : BitVec 64}
@@ -153,7 +153,7 @@ theorem rdok0 (A : Adm e m a) {N : Nat} (hN : N + 8 ≤ 2 ^ 64) {V : BitVec 64 �
   · rw [within_nat_iff hN] at hp; exact hV p hp
 
 /-- The stack distance of every own instruction after ENTER. -/
-theorem S0_dist (A : Adm e m a) : (e.state.sp - S0 e.state).toNat ≤ 4960 := by
+theorem S0_dist (A : Adm e m a) : (e.state.sp - S0 e.state).toNat ≤ 6688 := by
   rw [S0_eq]
   have r := room A
   have : (e.state.sp - (e.state.sp - BitVec.ofNat 64 128)).toNat = 128 := by bv_omega

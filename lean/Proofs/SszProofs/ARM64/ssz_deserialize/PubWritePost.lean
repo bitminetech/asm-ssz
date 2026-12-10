@@ -31,7 +31,7 @@ theorem writePost (he : entry m a) (A : Adm e m a)
     (out : DOutFor e m a (topRoom (DD m a) size) s f (writeCallPC m a) bl events) :
     ∃ r, Walk e.base e.sha (ret e) f r
       (writeReturnEvents e.base (S0 e.state) (cA e.state) (nodeA e.state) (kindW e.state) (rootNode m a.type).sszSize ++
-       leaveTrace e.base 8368 (S0 e.state) 160) := by
+       leaveTrace e.base 9616 (S0 e.state) 160) := by
   have ts := write_top_setup he A big g z written extent
   have hm : (fun p => s.mem.read8 p) = writeBytes e m a t := by funext p; rw [ac.mem]
   have verdict := top_result (room := topRoom (DD m a) size) ts (f.readReg64 (x 0)).toNat
@@ -86,7 +86,7 @@ theorem writePost (he : entry m a) (A : Adm e m a)
       omega
     apply BitVec.eq_of_toNat_eq
     rw [afterPos, pos, afterEnd, beforeEnd, toNat_ofNat_lt endN]
-  have pReturn : f.pc = e.base + BitVec.ofNat 64 (if (rootNode m a.type).sszSize = 0 then 8308 else 8268) := by
+  have pReturn : f.pc = e.base + BitVec.ofNat 64 (if (rootNode m a.type).sszSize = 0 then 9556 else 9516) := by
     rw [out.pc]
     unfold writeCallPC
     split <;> rfl

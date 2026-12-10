@@ -10,22 +10,32 @@ open Crypto.ARM64.Imported (DataAccess)
 
 /-! ## Instruction bound -/
 
-theorem posLen_le (D : Descriptor) (i s : Nat) : posLen D i s ≤ 30 := by
+theorem posLen_le (D : Descriptor) (i s : Nat) : posLen D i s ≤ 40 := by
   unfold posLen depN kdN
   dsimp only
   split_ifs <;> omega
 
-theorem tailLen_le (kind depth : Nat) : tailLen kind depth ≤ 27 := by
-  unfold tailLen lsN
+theorem tailLen0_le (kind depth : Nat) : tailLen0 kind depth ≤ 27 := by
+  unfold tailLen0 lsN
   split_ifs <;> omega
 
-theorem turnLen_le (D : Descriptor) (st : GState) (s : Nat) (l : Bool) : turnLen D st s l ≤ 67 := by
-  have hp := posLen_le D st.node s
-  have ht := tailLen_le (nodeRec D st.node).kind (treeDepth (nodeRec D st.node).chunks)
-  unfold turnLen lkN
-  split_ifs <;> (try split) <;> omega
+theorem tailLen_le (n : TypeNode) (st : GState) (leaf : Nat) : tailLen n st leaf ≤ 330 := by
+  have h1 := spineLen_le st.index st.over leaf
+  have h2 := tailLen0_le n.kind (treeDepth n.chunks)
+  unfold tailLen
+  split_ifs <;> omega
 
-theorem walkLen_le (D : Descriptor) : ∀ (st : GState) (rest : List Nat), walkLen D st rest ≤ 2 + 67 * rest.length
+theorem actLen_le (kind chunks stp : Nat) : actLen kind chunks stp ≤ 7 := by
+  unfold actLen
+  split_ifs <;> omega
+
+theorem turnLen_le (D : Descriptor) (st : GState) (s : Nat) (l : Bool) : turnLen D st s l ≤ 400 := by
+  have hp := posLen_le D st.node s
+  have ha := actLen_le (nodeRec D st.node).kind (nodeRec D st.node).chunks s
+  unfold turnLen lkN
+  split_ifs <;> first | omega | (split <;> first | omega | (rename_i leaf _ _ _; have := tailLen_le (nodeRec D st.node) st leaf; omega))
+
+theorem walkLen_le (D : Descriptor) : ∀ (st : GState) (rest : List Nat), walkLen D st rest ≤ 2 + 400 * rest.length
   | _, [] => by simp [walkLen]
   | st, s :: rest => by
     simp only [walkLen, List.length_cons]
@@ -33,14 +43,14 @@ theorem walkLen_le (D : Descriptor) : ∀ (st : GState) (rest : List Nat), walkL
     generalize asmStep D st s rest.isEmpty = o
     cases o with
     | next st' => have := walkLen_le D st' rest; simp only; rw [Nat.mul_succ]; omega
-    | stop _ => simp only; omega
-    | fail _ => simp only; omega
+    | stop _ => show turnLen D st s rest.isEmpty + 0 ≤ _; generalize turnLen D st s rest.isEmpty = t at ht ⊢; exact Nat.le_trans (Nat.le_trans (Nat.le_of_eq (Nat.add_zero t)) ht) (by rw [Nat.mul_succ]; exact Nat.le_add_left_of_le (Nat.le_add_left _ _))
+    | fail _ => show turnLen D st s rest.isEmpty + 0 ≤ _; generalize turnLen D st s rest.isEmpty = t at ht ⊢; exact Nat.le_trans (Nat.le_trans (Nat.le_of_eq (Nat.add_zero t)) ht) (by rw [Nat.mul_succ]; exact Nat.le_add_left_of_le (Nat.le_add_left _ _))
 
 theorem exitLen_le (r : Except Nat GState) : exitLen r ≤ 6 := by
   unfold exitLen; split <;> (try split_ifs) <;> omega
 
-/-- The instruction bound: 38 instructions outside the loop, at most 67 per step. -/
-def stepBound (m : Bytes) (a : Args) : Nat := 40 + 67 * pathCount m a.path
+/-- The instruction bound: 38 instructions outside the loop, at most 400 per step. -/
+def stepBound (m : Bytes) (a : Args) : Nat := 40 + 400 * pathCount m a.path
 
 theorem allLen_le (m : Bytes) (a : Args) : allLen m a ≤ stepBound m a := by
   have hw := walkLen_le (dOf m a) (st0 (dOf m a)) (stepsOf m a)
@@ -140,13 +150,37 @@ theorem safe_gindex : Safe e m a [wr a.gindex] := by
   unfold Within
   rw [nv_toNat (by omega)]; omega
 
-theorem safe_tail (kind depth : Nat) : Safe e m a (tailAcc (sp e) kind depth) := by
-  unfold tailAcc
+theorem safe_field24 (k : Nat) (hk : k < (dOf m a).fieldsCount) : Safe e m a [rd ((dOf m a).fieldAddr k + 24)] := by
+  rw [fieldAddr_eq]
+  exact h.safe_desc _ (h.fieldOff_in k hk 24 (by omega)).1 (h.fieldOff_in k hk 24 (by omega)).2
+
+theorem safe_tail0 (kind depth : Nat) : Safe e m a (tailAcc0 (sp e) kind depth) := by
+  unfold tailAcc0
   refine Safe.append (Safe.append ?_ (h.safe_stack false 8 (by omega))) ?_ <;> split_ifs
   · exact Safe.cons (h.safe_stack false 16 (by omega)) (h.safe_stack true 16 (by omega))
   · exact Safe.nil _ _ _
   · exact Safe.nil _ _ _
   · exact Safe.cons (h.safe_stack false 16 (by omega)) (h.safe_stack true 16 (by omega))
+
+theorem safe_spine (idx : Nat) (o : Bool) (leaf : Nat) : Safe e m a (spineAcc (sp e) idx o leaf) := by
+  unfold spineAcc
+  refine Safe.append (h.safe_stack false 16 (by omega)) ?_
+  by_cases ho : o = true
+  · rw [if_pos ho]; exact Safe.nil _ _ _
+  · rw [if_neg ho]
+    by_cases hb : Nat.log2 idx + 1 + spineAdded leaf ≤ 64
+    · rw [if_pos hb]
+      exact Safe.cons (h.safe_stack true 24 (by omega)) (h.safe_stack false 24 (by omega))
+    · rw [if_neg hb]
+      exact h.safe_stack true 16 (by omega)
+
+theorem safe_tail (i : Nat) (hi : i < (dOf m a).nodesCount) (st : GState) (leaf : Nat) :
+    Safe e m a (tailAcc (sp e) ((dOf m a).nodeAddr i) (nodeRec (dOf m a) i) st leaf) := by
+  unfold tailAcc
+  refine Safe.append (h.safe_node i hi 56 (by omega)) ?_
+  by_cases hsp : (nodeRec (dOf m a) i).chunks = chunksSpine
+  · rw [if_pos hsp]; exact h.safe_spine _ _ _
+  · rw [if_neg hsp]; exact h.safe_tail0 _ _
 
 theorem safe_pos (i step : Nat) (hi : i < (dOf m a).nodesCount) (hb : ¬(nodeRec (dOf m a) i).kind ≤ kindBoolean) :
     Safe e m a (posAcc (sp e) (dOf m a) i step) := by
@@ -155,39 +189,73 @@ theorem safe_pos (i step : Nat) (hi : i < (dOf m a).nodesCount) (hb : ¬(nodeRec
   dsimp only
   refine Safe.append (Safe.cons (h.safe_node i hi 56 (by omega)) (Safe.cons (h.safe_stack true 8 (by omega))
     (h.safe_node i hi 8 (by omega)))) ?_
-  split_ifs with hc hl hl2 hpk hek
-  · exact Safe.nil _ _ _
-  · have := (hct hc).1
-    exact Safe.cons (h.safe_node i hi 16 (by omega)) (h.safe_field _ (by omega))
-  · exact Safe.nil _ _ _
-  · exact Safe.nil _ _ _
-  · have he : (nodeRec (dOf m a) i).element < (dOf m a).nodesCount := by
-      apply hvl
-      simp only [isPacked, kindBoolean, kindContainer, kindVector, kindList] at *
-      omega
-    exact Safe.append (Safe.cons (h.safe_node i hi 16 (by omega)) (h.safe_node0 _ he))
-      (h.safe_node _ he 24 (by omega))
-  · have he : (nodeRec (dOf m a) i).element < (dOf m a).nodesCount := by
-      apply hvl
-      simp only [isPacked, kindBoolean, kindContainer, kindVector, kindList] at *
-      omega
-    exact Safe.append (Safe.cons (h.safe_node i hi 16 (by omega)) (h.safe_node0 _ he)) (Safe.nil _ _ _)
+  by_cases hc : (nodeRec (dOf m a) i).kind = kindContainer
+  · rw [if_pos hc]
+    by_cases hl : (nodeRec (dOf m a) i).length ≤ step
+    · rw [if_pos hl]; exact Safe.nil _ _ _
+    · rw [if_neg hl]
+      have := (hct hc).1
+      refine Safe.append (Safe.cons (h.safe_node i hi 16 (by omega)) (Safe.cons (h.safe_field _ (by omega))
+        (h.safe_node i hi 56 (by omega)))) ?_
+      by_cases hsp : (nodeRec (dOf m a) i).chunks = chunksSpine
+      · rw [if_pos hsp]; exact h.safe_field24 _ (by omega)
+      · rw [if_neg hsp]; exact Safe.nil _ _ _
+  · rw [if_neg hc]
+    refine Safe.append (h.safe_node i hi 56 (by omega)) ?_
+    by_cases hl : (nodeRec (dOf m a) i).chunks ≠ chunksSpine ∧ (nodeRec (dOf m a) i).length ≤ step
+    · rw [if_pos hl]; exact Safe.nil _ _ _
+    · rw [if_neg hl]
+      by_cases hpk : isPacked (nodeRec (dOf m a) i).kind
+      · rw [if_pos hpk]; exact Safe.nil _ _ _
+      · rw [if_neg hpk]
+        have he : (nodeRec (dOf m a) i).element < (dOf m a).nodesCount := by
+          apply hvl
+          simp only [isPacked, kindBoolean, kindContainer, kindVector, kindList] at *
+          omega
+        refine Safe.append (Safe.cons (h.safe_node i hi 16 (by omega)) (h.safe_node0 _ he)) ?_
+        by_cases hek : (nodeRec (dOf m a) (nodeRec (dOf m a) i).element).kind ≤ kindBoolean
+        · rw [if_pos hek]; exact h.safe_node _ he 24 (by omega)
+        · rw [if_neg hek]; exact Safe.nil _ _ _
+
+theorem safe_act (i : Nat) (hi : i < (dOf m a).nodesCount) (kind step : Nat) :
+    Safe e m a (actAcc ((dOf m a).nodeAddr i) kind step) := by
+  unfold actAcc
+  by_cases hc : step = stepActiveFields ∧ kind = kindContainer
+  · rw [if_pos hc]; exact h.safe_node i hi 56 (by omega)
+  · rw [if_neg hc]; exact Safe.nil _ _ _
 
 theorem safe_turn {k : Nat} {st : GState} (hw : WalkOk (dOf m a) st) (hk : k < cnt m a) (s : Nat) (l : Bool) :
     Safe e m a (turnAcc (sp e) (stepsBase m a + 8 * k) (dOf m a) st s l) := by
   have sS := h.safe_step k hk
   have sN := h.safe_node0 st.node hw.1
   unfold turnAcc
-  split_ifs with hp hb hl hli
-  · exact sS
-  · exact Safe.cons sS sN
-  · exact Safe.append (Safe.cons sS sN)
-      (Safe.cons (h.safe_stack false 16 (by omega)) (h.safe_stack true 16 (by omega)))
-  · exact Safe.append (Safe.cons sS sN) (Safe.nil _ _ _)
-  · refine Safe.append (Safe.append (Safe.cons sS sN) (h.safe_pos st.node s hw.1 hb)) ?_
-    split
-    · exact Safe.nil _ _ _
-    · exact h.safe_tail _ _
+  by_cases hp : st.packed = true
+  · rw [if_pos hp]; exact sS
+  rw [if_neg hp]
+  by_cases hb : (nodeRec (dOf m a) st.node).kind ≤ kindBoolean
+  · rw [if_pos hb]; exact Safe.cons sS sN
+  rw [if_neg hb]
+  by_cases hs : s = stepLength
+  · rw [if_pos hs]
+    refine Safe.append (Safe.cons sS sN) ?_
+    by_cases hli : isListKind (nodeRec (dOf m a) st.node).kind ∧ l = true
+    · rw [if_pos hli]
+      exact Safe.cons (h.safe_stack false 16 (by omega)) (h.safe_stack true 16 (by omega))
+    · rw [if_neg hli]; exact Safe.nil _ _ _
+  rw [if_neg hs]
+  by_cases ha : s = stepActiveFields
+  · rw [if_pos ha]
+    refine Safe.append (Safe.append (Safe.cons sS sN) (h.safe_act st.node hw.1 _ _)) ?_
+    by_cases hli : ((nodeRec (dOf m a) st.node).kind = kindContainer ∧ (nodeRec (dOf m a) st.node).chunks = chunksSpine) ∧
+        l = true
+    · rw [if_pos hli]
+      exact Safe.cons (h.safe_stack false 16 (by omega)) (h.safe_stack true 16 (by omega))
+    · rw [if_neg hli]; exact Safe.nil _ _ _
+  rw [if_neg ha]
+  refine Safe.append (Safe.cons sS sN) (Safe.append (h.safe_pos st.node s hw.1 hb) ?_)
+  split
+  · exact Safe.nil _ _ _
+  · exact h.safe_tail st.node hw.1 _ _
 
 theorem safe_walk : ∀ (rest : List Nat) (k : Nat) (st : GState), WalkOk (dOf m a) st →
     k + rest.length ≤ cnt m a → (∀ s ∈ rest, s < 2 ^ 64) →
@@ -219,7 +287,7 @@ theorem safe_all : Safe e m a (allAcc e m a) := by
   have hh := h.header
   unfold descFixed nodeStride fieldStride at lay
   unfold PathHeader at hh
-  have hw : WalkOk (dOf m a) (st0 (dOf m a)) := ⟨h.dvalid.2.2.2.2.2.2.2.1, show (1 : Nat) < 2 ^ 64 by decide⟩
+  have hw : WalkOk (dOf m a) (st0 (dOf m a)) := ⟨h.dvalid.2.2.2.2.2.2.2.1, show (1 : Nat) < 2 ^ 64 by decide, fun _ => le_refl 1⟩
   unfold allAcc
   refine Safe.append (Safe.append (Safe.append (Safe.append (Safe.append ?_ ?_) ?_) ?_) ?_) h.safe_ret
   · unfold enterAcc
@@ -297,13 +365,13 @@ theorem equal : spec.Equal .x86_64 stepBound machine := by
     rw [acc] at hx
     rcases sf x hx j hj with s | ok
     · exact absurd s ns
-    · rw [hw] at ok; simpa [spec] using ok
+    · rw [hw] at ok; exact ok
   · intro p hp
     obtain ⟨⟨x, hx, hw, j, hj, rfl⟩, ns, -⟩ := mem_dataBytes hp
     rw [acc] at hx
     rcases sf x hx j hj with s | ok
     · exact absurd s ns
-    · rw [hw] at ok; exact Or.inl (by simpa [spec] using ok)
+    · rw [hw] at ok; exact Or.inl ok
   · intro c hc
     have hn := calls_nil e.link e.cpu nc
     have hc' : c ∈ Machine.calls e.link (observe e.cpu (trace.map Prod.snd)) := hc

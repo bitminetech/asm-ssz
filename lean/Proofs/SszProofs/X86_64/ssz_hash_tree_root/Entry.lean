@@ -2,7 +2,7 @@ import SszProofs.X86_64.ssz_hash_tree_root.Blocks
 import SszProofs.X86_64.ssz_level_root.Entry
 
 /-! The x86-64 machine of `ssz_hash_tree_root` and what an admissible entry gives: the
-argument registers, the stack region `[R + 8 - 4256, R + 8)` (R the entry RSP), the
+argument registers, the stack region `[R + 8 - 5792, R + 8)` (R the entry RSP), the
 memory ENTER leaves, and the predicates the run keeps (`Keep0`: entry memory off the
 stack; `Saved`: the saved registers and the return slot). After ENTER RSP is `SP = R - 88`:
 the top slot at `SP`. -/
@@ -21,7 +21,7 @@ def machine : Ssz.Contract.Machine Args :=
 structure Setup (e : Env) (m : Bytes) (a : Args) : Prop where
   entry : Ssz.Contract.HashTreeRoot.entry m a
   adm : Admissible htr (args a) (readable m a) (writable m a) e m
-  bound : e.bound = 4256
+  bound : e.bound = 5792
 
 /-- The bytes an access of direction `w` may touch outside the stack: writes the footprint,
 reads the readable bytes, the footprint, and the code (the zero hash table). -/
@@ -31,7 +31,7 @@ def Allowed (e : Env) (m : Bytes) (a : Args) (w : Bool) (p : Address) : Prop :=
 def CallOk (c : String) : Prop := c ∈ spec.callees
 
 /-- A piece of a run of `ssz_hash_tree_root`. -/
-abbrev HPiece (e : Env) (m : Bytes) (a : Args) := Piece e 4256 (Allowed e m a) CallOk
+abbrev HPiece (e : Env) (m : Bytes) (a : Args) := Piece e 5792 (Allowed e m a) CallOk
 
 /-- RSP after ENTER: `R - 88`. -/
 def SP (e : Env) : Val := nv ((e.cpu.regs.get .rsp).toNat - 88)
@@ -52,17 +52,17 @@ theorem rsi : e.cpu.regs.get .rsi = nv a.value := h.adm.argValues 1 (by simp [ar
 theorem rdx : e.cpu.regs.get .rdx = nv a.scratch := h.adm.argValues 2 (by simp [args])
 theorem rcx : e.cpu.regs.get .rcx = nv a.root := h.adm.argValues 3 (by simp [args])
 
-theorem room : 4256 ≤ (e.cpu.regs.get .rsp).toNat + 8 ∧ (e.cpu.regs.get .rsp).toNat + 8 ≤ 2 ^ 64 := by
+theorem room : 5792 ≤ (e.cpu.regs.get .rsp).toNat + 8 ∧ (e.cpu.regs.get .rsp).toNat + 8 ≤ 2 ^ 64 := by
   have := h.adm.stackFits; rw [h.bound] at this; exact this
 
 theorem aligned : (e.cpu.regs.get .rsp).toNat % 16 = 8 := h.adm.aligned
 
 theorem stack_iff (p : Address) :
-    stack e p ↔ (e.cpu.regs.get .rsp).toNat + 8 - 4256 ≤ p.toNat ∧ p.toNat < (e.cpu.regs.get .rsp).toNat + 8 := by
+    stack e p ↔ (e.cpu.regs.get .rsp).toNat + 8 - 5792 ≤ p.toNat ∧ p.toNat < (e.cpu.regs.get .rsp).toNat + 8 := by
   have r := h.room
   rw [stack_iff_gen e (by rw [h.bound]; exact r.1) r.2, h.bound]
 
-theorem rsp_sub (k : Nat) (hk : k ≤ 4248) :
+theorem rsp_sub (k : Nat) (hk : k ≤ 5784) :
     e.cpu.regs.get .rsp - BitVec.ofNat 64 k = nv ((e.cpu.regs.get .rsp).toNat - k) := by
   have := h.room
   have := (e.cpu.regs.get .rsp).isLt
@@ -80,16 +80,16 @@ theorem writable_not_stack {p : Val} (hp : writable m a p) : ¬stack e p :=
 theorem code_not_stack {p : Val} (hp : code e.link p) : ¬stack e p :=
   fun st => (h.adm.stackApart p st).1 hp
 
-theorem stack_frame (p : Val) (lo : (e.cpu.regs.get .rsp).toNat - 4248 ≤ p.toNat)
+theorem stack_frame (p : Val) (lo : (e.cpu.regs.get .rsp).toNat - 5784 ≤ p.toNat)
     (hi : p.toNat < (e.cpu.regs.get .rsp).toNat + 8) : stack e p := by
   have := h.room
   rw [h.stack_iff]; omega
 
-theorem stack_not_code (p : Val) (lo : (e.cpu.regs.get .rsp).toNat - 4248 ≤ p.toNat)
+theorem stack_not_code (p : Val) (lo : (e.cpu.regs.get .rsp).toNat - 5784 ≤ p.toNat)
     (hi : p.toNat < (e.cpu.regs.get .rsp).toNat + 8) : ¬code e.link p :=
   (h.adm.stackApart p (h.stack_frame p lo hi)).1
 
-theorem textApart_stack (A : Nat) (lo : (e.cpu.regs.get .rsp).toNat - 4248 ≤ A)
+theorem textApart_stack (A : Nat) (lo : (e.cpu.regs.get .rsp).toNat - 5784 ≤ A)
     (hi : A + 8 ≤ (e.cpu.regs.get .rsp).toNat + 8) : TextApart e.link (nv A) := by
   have := h.room
   apply textApart_nat _ _ (by omega)
@@ -125,7 +125,7 @@ theorem desc_valid : DescriptorValid m a.type := h.entry.1.1
 theorem scratch_fits : a.scratch + scratchSize m a.scratch < 2 ^ 64 := h.entry.2.2.2.2.2.2.1
 
 theorem depth_le (x : Val) (k : Nat) (hk : k ≤ 96) (hx : x = e.cpu.regs.get .rsp - BitVec.ofNat 64 k) :
-    (e.cpu.regs.get .rsp + 8 - x).toNat ≤ 4256 := by
+    (e.cpu.regs.get .rsp + 8 - x).toNat ≤ 5792 := by
   have := h.room
   rw [hx, h.rsp_sub k (by omega), show e.cpu.regs.get .rsp + 8 - nv ((e.cpu.regs.get .rsp).toNat - k) =
     BitVec.ofNat 64 (k + 8) by

@@ -51,7 +51,7 @@ theorem scrMod_not_ctx (hb : Big m a) (p : Val) (cb : CtxBytes a p) : ¬ScrMod e
   · exact h.writable_not_stack (h.ctx_writable hb p cb) st
 
 /-- A frame byte at or above `SP` is not in `ScrMod`. -/
-theorem scrMod_frame (k j : Nat) (hk : k + 8 ≤ 184) (hj : j < 8) :
+theorem scrMod_frame (k j : Nat) (hk : k + 8 ≤ 200) (hj : j < 8) :
     ¬ScrMod e m a (SP e + BitVec.ofNat 64 k + BitVec.ofNat 64 j) := by
   have r := h.room
   have sp := h.sp_toNat
@@ -59,7 +59,7 @@ theorem scrMod_frame (k j : Nat) (hk : k + 8 ≤ 184) (hj : j < 8) :
   rw [h.sp_add k (by omega), nv_add, toNat_ofNat_lt (by omega)] at st ⊢
   intro hm
   rcases hm with cw | ⟨_, lt⟩
-  · have w : writable m a (nv ((e.cpu.regs.get .rsp).toNat - 184 + k + j)) := by
+  · have w : writable m a (nv ((e.cpu.regs.get .rsp).toNat - 200 + k + j)) := by
       right; show Within a.scratch (scratchSize m a.scratch) _
       unfold Within at cw ⊢; omega
     exact h.writable_not_stack w st
@@ -82,7 +82,7 @@ theorem branch_same {M M' : Mem} (hs : SameOff (ScrMod e m a) M M') (x : Nat) (l
   unfold Fits at bF
   exact hs.word _ (fun j hj => by rw [← BitVec.ofNat_add]; exact h.scrMod_branch _ (by omega) (by omega))
 
-theorem frame_word {M M' : Mem} (hs : SameOff (ScrMod e m a) M M') (k : Nat) (hk : k + 8 ≤ 184) :
+theorem frame_word {M M' : Mem} (hs : SameOff (ScrMod e m a) M M') (k : Nat) (hk : k + 8 ≤ 200) :
     M'.readSize .q (SP e + BitVec.ofNat 64 k) = M.readSize .q (SP e + BitVec.ofNat 64 k) :=
   hs.word _ (fun j hj => h.scrMod_frame k j hk hj)
 

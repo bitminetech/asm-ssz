@@ -82,7 +82,7 @@ private theorem writeTrace_same (h₁ : entry m₁ a) (h₂ : entry m₂ a)
   have bl : writeBL m₁ a = writeBL m₂ a := by unfold writeBL; rw [w.root]
   have pc : s₁.pc = s₂.pc := by rw [run₁.pc, run₂.pc, pub.1, writeCallPC, writeCallPC, w.root]
   have sp : s₁.sp = s₂.sp := run₁.sp.trans (w.sp.trans run₂.sp.symm)
-  have target : BitVec.ofNat 64 (writeCallPC m₂ a) + writeBL m₂ a = BitVec.ofNat 64 5200 := by
+  have target : BitVec.ofNat 64 (writeCallPC m₂ a) + writeBL m₂ a = BitVec.ofNat 64 6448 := by
     unfold writeCallPC writeBL
     split <;> decide
   have localCall : s₂.pc + writeBL m₂ a ≠ e₂.sha := by
@@ -94,7 +94,7 @@ private theorem writeTrace_same (h₁ : entry m₁ a) (h₂ : entry m₂ a)
   have eqTail : writeReturnEvents e₁.base (S0 e₁.state) (cA e₁.state) (nodeA e₁.state) (kindW e₁.state)
       (rootNode m₁ a.type).sszSize = writeReturnEvents e₂.base (S0 e₂.state) (cA e₂.state) (nodeA e₂.state)
         (kindW e₂.state) (rootNode m₂ a.type).sszSize := by rw [pub.1, w.sp, w.context, w.node, w.kind, w.root]
-  have leaveEq : leaveTrace e₁.base 8368 (S0 e₁.state) 160 = leaveTrace e₂.base 8368 (S0 e₂.state) 160 := by
+  have leaveEq : leaveTrace e₁.base 9616 (S0 e₁.state) 160 = leaveTrace e₂.base 9616 (S0 e₂.state) 160 := by
     rw [pub.1, w.sp]
   unfold writeTrace writeZeroEvents writeEndEvents
   exact congrArg₂ List.append (congrArg₂ List.append eqZero clearEq)
@@ -146,8 +146,8 @@ private theorem acceptedTrace : AcceptedTrace := by
     obtain ⟨f₁, tail₁, _⟩ := tail_small cr₁ at₁.next lo₁
     obtain ⟨f₂, tail₂, _⟩ := tail_small cr₂ at₂.next lo₂
     have eq := gateEvents_same (size := size) h₁ pub w agree
-    have tailEq : pev e₁.base 8364 (S0 e₁.state) :: leaveTrace e₁.base 8368 (S0 e₁.state) 160 =
-        pev e₂.base 8364 (S0 e₂.state) :: leaveTrace e₂.base 8368 (S0 e₂.state) 160 := by rw [pub.1, w.sp]
+    have tailEq : pev e₁.base 9612 (S0 e₁.state) :: leaveTrace e₁.base 9616 (S0 e₁.state) 160 =
+        pev e₂.base 9612 (S0 e₂.state) :: leaveTrace e₂.base 9616 (S0 e₂.state) 160 := by rw [pub.1, w.sp]
     refine ⟨f₁, f₂, _, p₁.1.walk tail₁, ?_⟩
     rw [eq, tailEq]
     exact p₂.1.walk tail₂

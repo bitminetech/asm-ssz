@@ -22,11 +22,11 @@ open Ssz.RISCV64.SailRun (Placed imageSpan)
 
 local notation "ofN" => BitVec.ofNat 64
 
-theorem sp1_eq {e : Env} : sp1 e = e.cpu.reg 2 - ofN 192 := by unfold sp1; bv_omega
+theorem sp1_eq {e : Env} : sp1 e = e.cpu.reg 2 - ofN 208 := by unfold sp1; bv_omega
 
-/-- A byte inside the 192-byte frame. -/
-theorem frame_in {e : Env} (big : 192 ≤ (e.cpu.reg 2).toNat) {j n : Nat} (hj : j + n ≤ 192)
-    {p : Address} (hp : Within ((sp1 e).toNat + j) n p) : Frame e 192 p := by
+/-- A byte inside the 208-byte frame. -/
+theorem frame_in {e : Env} (big : 208 ≤ (e.cpu.reg 2).toNat) {j n : Nat} (hj : j + n ≤ 208)
+    {p : Address} (hp : Within ((sp1 e).toNat + j) n p) : Frame e 208 p := by
   have h1 := sp1_toNat (e := e) big
   unfold Within at hp
   unfold Frame
@@ -42,7 +42,7 @@ section
 variable {b : Nat} {e : Env} {m : Bytes} {a : Args}
 
 /-- Stores of `Safe` bytes keep `Inv`. -/
-theorem Inv.writes (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 144 ≤ scr m a) {M : Memory}
+theorem Inv.writes (ent : entry m a) (adm : Adm b e m a) (hb : 208 ≤ b) (hs : 144 ≤ scr m a) {M : Memory}
     (h : Inv b e m a M) {W : List (Addr × Addr)} (hW : ∀ w ∈ W, ∀ i < 8, Safe b e m a (w.1 + ofN i)) :
     Inv b e m a (writes M W) := by
   apply h.mono ent adm hb hs
@@ -54,8 +54,8 @@ theorem Inv.writes (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 
     exact hW w hw i hi
 
 /-- Stores of frame words below the slots keep `Inv`. -/
-theorem Inv.frame (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 144 ≤ scr m a) {M : Memory}
-    (h : Inv b e m a M) {W : List (Addr × Addr)} (hW : ∀ w ∈ W, ∃ k, k + 8 ≤ 96 ∧ w.1 = sp1 e + ofN k) :
+theorem Inv.frame (ent : entry m a) (adm : Adm b e m a) (hb : 208 ≤ b) (hs : 144 ≤ scr m a) {M : Memory}
+    (h : Inv b e m a M) {W : List (Addr × Addr)} (hW : ∀ w ∈ W, ∃ k, k + 8 ≤ 112 ∧ w.1 = sp1 e + ofN k) :
     Inv b e m a (Ssz.RISCV64.Mem.writes M W) := by
   have big : b ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
   refine h.writes ent adm hb hs fun w hw i hi => ?_
@@ -66,25 +66,25 @@ theorem Inv.frame (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 1
 theorem callB {Args' : Type} {spec : Ssz.Contract.Spec Args'} {sb : Bytes → Args' → Nat} {r : Routine}
     {argsOf : Args' → List Nat} {bc : Nat} {mc : Bytes} {ac : Args'}
     (eq : EqualAt spec .riscv64 sb (MachineL.machine r argsOf bc spec.readable spec.writable) mc ac)
-    (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 144 ≤ scr m a)
+    (ent : entry m a) (adm : Adm b e m a) (hb : 208 ≤ b) (hs : 144 ≤ scr m a)
     {s : CPU} {N : Nat} {rel : Addr}
     (auth : Auth e.cpu.mem s.mem) (pc : s.pc = e.base + ofN N)
     (listed : localAt N = some (.base (.jal 1 rel))) (hN : N + 4 ≤ imageSpan) (even : N % 2 = 0)
     (target : ofN N + rel = ofN r.offset)
     (mem : ∀ p, s.mem.read8 p = mc p) (chg : Chg b e (writable m a) m s.mem)
-    (sp : s.reg 2 = sp1 e) (hbc : bc + 192 ≤ b)
+    (sp : s.reg 2 = sp1 e) (hbc : bc + 208 ≤ b)
     (args : ∀ i (h : i < (argsOf ac).length), s.reg (BitVec.ofNat 5 (10 + i)) = ofN (argsOf ac)[i])
     (fit : ∀ x ∈ argsOf ac, x < 2 ^ 64) (hlen : (argsOf ac).length ≤ 8)
-    (rd : ∀ p, spec.readable mc ac p → readable m a p ∨ writable m a p ∨ Frame e 192 p ∨ Machine.image e p)
+    (rd : ∀ p, spec.readable mc ac p → readable m a p ∨ writable m a p ∨ Frame e 208 p ∨ Machine.image e p)
     (wr : ∀ p, spec.writable mc ac p → CallW m a p)
     (inv : Inv b e m a s.mem) :
     ∃ out A n cs, Seg e.base e.cpu.mem s 0 out 0 A n cs ∧ (∀ x ∈ A, Q b e m a x) ∧
       n ≤ 1 + sb mc ac ∧ (∀ c ∈ cs, c = calleeName e.base (routineBase e.base r) ∨ c ∈ spec.callees) ∧
-      Post spec b e (writable m a) m 192 bc mc ac s out ∧ Inv b e m a out.mem ∧
-      (∀ p, out.mem.read8 p ≠ s.mem.read8 p → spec.writable mc ac p ∨ CStack e 192 bc p) := by
+      Post spec b e (writable m a) m 208 bc mc ac s out ∧ Inv b e m a out.mem ∧
+      (∀ p, out.mem.read8 p ≠ s.mem.read8 p → spec.writable mc ac p ∨ CStack e 208 bc p) := by
   obtain ⟨out, A, n, cs, seg, ok, hn, hc, P⟩ := callStepI eq adm auth pc listed hN even target mem chg
     (by rw [sp, sp1_eq]) hbc (by decide) args fit hlen rd (fun p hp => (wr p hp).1)
-  have hch : ∀ p, out.mem.read8 p ≠ s.mem.read8 p → spec.writable mc ac p ∨ CStack e 192 bc p := by
+  have hch : ∀ p, out.mem.read8 p ≠ s.mem.read8 p → spec.writable mc ac p ∨ CStack e 208 bc p := by
     intro p hp
     by_contra hc
     push_neg at hc
@@ -96,8 +96,8 @@ theorem callB {Args' : Type} {spec : Ssz.Contract.Spec Args'} {sb : Bytes → Ar
 
 /-- After a call, a byte that is neither callee writable nor callee stack keeps its value. -/
 theorem keep_of {Args' : Type} {spec : Ssz.Contract.Spec Args'} {bc : Nat} {mc : Bytes} {ac : Args'}
-    {s out : CPU} (hch : ∀ p, out.mem.read8 p ≠ s.mem.read8 p → spec.writable mc ac p ∨ CStack e 192 bc p)
-    {p : Address} (hw : ¬spec.writable mc ac p) (hc : ¬CStack e 192 bc p) : out.mem.read8 p = s.mem.read8 p := by
+    {s out : CPU} (hch : ∀ p, out.mem.read8 p ≠ s.mem.read8 p → spec.writable mc ac p ∨ CStack e 208 bc p)
+    {p : Address} (hw : ¬spec.writable mc ac p) (hc : ¬CStack e 208 bc p) : out.mem.read8 p = s.mem.read8 p := by
   by_contra h
   rcases hch p h with h' | h'
   · exact hw h'

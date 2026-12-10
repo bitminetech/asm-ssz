@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_subtree_root.Merge2
 
 /-!
-The end of a leaf turn of `ssz_subtree_root` (1476 to 1504): frontier[j] := `h`
+The end of a leaf turn of `ssz_subtree_root` (1684 to 1712): frontier[j] := `h`
 (COPY32), `k` += 1, back to the loop head (`store_part`), and `Inv` after the copy
 (`inv_copy`).
 -/
@@ -36,8 +36,8 @@ theorem mergeRun_low (F : Frontier) (k : Nat) :
     · rw [dif_neg hb]; exact h1
 
 def storeTr (base S : BitVec 64) (src dst : BitVec 64) : List Event :=
-  [aev base 1476 S false (S + 120#64), pev base 1480 S] ++ copyTr base 1484 S src dst ++
-    [pev base 1500 S, pev base 1504 S]
+  [aev base 1684 S false (S + 120#64), pev base 1688 S] ++ copyTr base 1692 S src dst ++
+    [pev base 1708 S, pev base 1712 S]
 
 section
 variable {e : Env} {m : Bytes} {a : SubtreeRoot.Args}
@@ -128,11 +128,11 @@ theorem store_part (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < c
   obtain ⟨f1, f2, f3, f4⟩ := slot_fit he hj
   have hd := dp_le he
   have hsz : sz m a = workSize m a.work := rfl
-  obtain ⟨u1, s1', c1', r1⟩ := step_ldr_sp (ret := e.state.readReg64 (x 30)) M.ctx M.pc (by decide) i1476 (by decide)
+  obtain ⟨u1, s1', c1', r1⟩ := step_ldr_sp (ret := e.state.readReg64 (x 30)) M.ctx M.pc (by decide) i1684 (by decide)
     (by decide) (by rw [sp0]; exact al) (by rw [sp0]; exact frame_rd he A (kOf M.ctx) (c := 120) (by omega))
   rw [sp0, M.j] at r1
   rw [sp0] at s1'
-  obtain ⟨u2, s2, c2, r2⟩ := step_addl (ret := e.state.readReg64 (x 30)) c1' r1.pc (by decide) i1480 (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := step_addl (ret := e.state.readReg64 (x 30)) c1' r1.pc (by decide) i1688 (by decide)
     (by decide) (by decide)
   have x10 : u2.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (slot a j) := by
     rw [r2.val, r1.val, r1.other _ (by decide), (regs_of so M.ctx).x27, add_shl5]
@@ -140,7 +140,7 @@ theorem store_part (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < c
     unfold subtreeSlotAt; congr 1
   have wk : ∀ p, Ssz.Layout.Within a.work (sz m a) p → SubtreeRoot.writable m a p := fun p hp => Or.inr (Or.inl hp)
   obtain ⟨u3, s3, c3, p3, m3, o3⟩ := copy_seg (ret := e.state.readReg64 (x 30)) c2 r2.pc (by decide) (by decide)
-    (by decide) (by decide) i1484 i1488 i1492 i1496 (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by decide) (by decide) i1692 i1696 i1700 i1704 (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (regs_of so c2).x28 x10
     (fun i hi => perm_rd A (kOf c2) (Or.inr (wk _ (by
       have := within_offset_nat (a := hN m a) (n := 32) (by omega) hi
@@ -152,9 +152,9 @@ theorem store_part (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < c
       rw [within_nat_iff (by omega)] at hp
       unfold Ssz.Layout.Within at hp ⊢; omega)))
   rw [r2.mem, r1.mem] at m3
-  obtain ⟨u4, s4, c4, r4⟩ := step_addi (ret := e.state.readReg64 (x 30)) c3 p3 (by decide) i1500 (by decide)
+  obtain ⟨u4, s4, c4, r4⟩ := step_addi (ret := e.state.readReg64 (x 30)) c3 p3 (by decide) i1708 (by decide)
     (by decide)
-  obtain ⟨u, s5, c5, j5⟩ := step_b (ret := e.state.readReg64 (x 30)) (d := 1384) c4 r4.pc (by decide) i1504
+  obtain ⟨u, s5, c5, j5⟩ := step_b (ret := e.state.readReg64 (x 30)) (d := 1592) c4 r4.pc (by decide) i1712
     (by decide)
   have mu : u.mem = copyMem t.mem (BitVec.ofNat 64 (hN m a)) (BitVec.ofNat 64 (slot a j)) := by
     rw [j5.mem, r4.mem, m3]
@@ -174,7 +174,7 @@ theorem good_store (he : SubtreeRoot.entry m a) (A : Adm e m a) {j : Nat} (hj : 
   obtain ⟨f1, f2, f3, f4⟩ := slot_fit he hj
   have hsz : sz m a = workSize m a.work := rfl
   have g1 : Good e (SubtreeRoot.readable m a) (SubtreeRoot.writable m a) names (Bnd m a)
-      [aev e.base 1476 (S0 e.state) false (S0 e.state + 120#64), pev e.base 1480 (S0 e.state)] := by
+      [aev e.base 1684 (S0 e.state) false (S0 e.state + 120#64), pev e.base 1688 (S0 e.state)] := by
     apply good_of_own
     intro ev hev
     simp only [List.mem_cons, List.mem_nil_iff, or_false] at hev
@@ -182,13 +182,13 @@ theorem good_store (he : SubtreeRoot.entry m a) (A : Adm e m a) {j : Nat} (hj : 
     · exact ownOk_frame he A (c := 120) (by omega)
     · exact ownOk_pev d
   have g2 : Good e (SubtreeRoot.readable m a) (SubtreeRoot.writable m a) names (Bnd m a)
-      (copyTr e.base 1484 (S0 e.state) (BitVec.ofNat 64 (hN m a)) (BitVec.ofNat 64 (slot a j))) :=
+      (copyTr e.base 1692 (S0 e.state) (BitVec.ofNat 64 (hN m a)) (BitVec.ofNat 64 (slot a j))) :=
     good_copy d (fun p hp => Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by
         rw [within_nat_iff (by omega)] at hp; unfold Ssz.Layout.Within at hp ⊢; omega))))))
       (fun p hp => Or.inr (Or.inr (Or.inr (Or.inl (by
         rw [within_nat_iff (by omega)] at hp; unfold Ssz.Layout.Within at hp ⊢; omega)))))
   have g3 : Good e (SubtreeRoot.readable m a) (SubtreeRoot.writable m a) names (Bnd m a)
-      [pev e.base 1500 (S0 e.state), pev e.base 1504 (S0 e.state)] := by
+      [pev e.base 1708 (S0 e.state), pev e.base 1712 (S0 e.state)] := by
     apply good_of_own
     intro ev hev
     simp only [List.mem_cons, List.mem_nil_iff, or_false] at hev

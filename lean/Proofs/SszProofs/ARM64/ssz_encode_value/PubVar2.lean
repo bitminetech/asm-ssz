@@ -51,9 +51,9 @@ theorem var_two_step (P : EntryPair e₁ e₂ m₁ m₂ a) (ihp : IHP m₁ a) {E
   have hcb : cb₂ = cb₁ := (Except.ok.inj hcb₂).symm
   have hu : u64At m₂ (walkFrom m₁ k v) = u64At m₁ (walkFrom m₁ k v) :=
     P.u64 (x := walkFrom m₁ k v) isp₁.1 fun q hq => Or.inr (Or.inr (Or.inr (isp₁.2 q hq)))
-  have tg : u3₂.pc + bl904 = e₂.base + BitVec.ofNat 64 3632 := by rw [pc₂]; exact tgt_bl _ 4536 _ (by decide)
+  have tg : u3₂.pc + bl904 = e₂.base + BitVec.ofNat 64 4880 := by rw [pc₂]; exact tgt_bl _ 5784 _ (by decide)
   have ne : u3₂.pc + bl904 ≠ e₂.sha := by
-    rw [tg]; exact MerkleRec.local_ne_sha (by have ts : textBytes = 10480 := rfl; omega) P.A₂.placed
+    rw [tg]; exact MerkleRec.local_ne_sha (by have ts : textBytes = 11728 := rfl; omega) P.A₂.placed
   have mk : mkEvent e₂.sha (.bl bl904) u3₂ = mkEvent e₂.sha (.bl bl904) u3₁ :=
     MerkleRec.mkEvent_bl_congr (by rw [pc₂, pc₁, P.hb]) (by rw [sp₂, sp₁, P.hT]) ne
   have tr : evs ++ v808 e₂.base (T0 e₂).sp ++
@@ -90,14 +90,14 @@ theorem var_two_all (P : Run2 e₁ e₂ m₁ m₂ a) (ihp : IHP m₁ a) {E c v :
 
 /-- The head of label 70 (792 to 804) in one run. -/
 theorem var_head_x {e : Env} {m : Bytes} (he : entry m a) (A : Adm e m a) {E c v : Nat} {u : State}
-    {evs : List Event} (h : AtW e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 4452)
+    {evs : List Event} (h : AtW e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 5700)
     (x25 : u.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr E))
     (x26 : u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c) (x27 : u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 v)
     (hc64 : c < 2 ^ 64) (hm : u.mem = M1 e m a)
     (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .elems E c v)
     (hs : (nodeRec (D m a) E).sszSize = 0) :
-    ∃ u1, VInvW e m a E c v 0 u1 (evs ++ [aev e.base 4452 (T0 e).sp false (Kc a + 0#64), pev e.base 4456 (T0 e).sp,
-      aev e.base 4460 (T0 e).sp true (Kc a + 0#64), pev e.base 4464 (T0 e).sp]) ∧
+    ∃ u1, VInvW e m a E c v 0 u1 (evs ++ [aev e.base 5700 (T0 e).sp false (Kc a + 0#64), pev e.base 5704 (T0 e).sp,
+      aev e.base 5708 (T0 e).sp true (Kc a + 0#64), pev e.base 5712 (T0 e).sp]) ∧
       (nB m a E c v 0).size = 4 * c := by
   have ho := out_fits he
   have htab := table_le he hb hs
@@ -128,7 +128,7 @@ theorem var_two (P : Run2 e₁ e₂ m₁ m₂ a) (ihp : IHP m₁ a) : K792 e₁ 
   obtain ⟨y₂, s₂, d₂, k₂⟩ := var_test (ret := ret e₂) j₂.at_.ctx j₂.pc
   rw [j₁.x26, j₁.x24, if_pos (Nat.le_refl _)] at k₁
   rw [j₂.x26, j₂.x24, if_pos (Nat.le_refl _)] at k₂
-  have dd : DoneW e₂ m₂ a y₂ (evs' ++ [pev e₂.base 4468 (T0 e₂).sp, pev e₂.base 4472 (T0 e₂).sp]) :=
+  have dd : DoneW e₂ m₂ a y₂ (evs' ++ [pev e₂.base 5716 (T0 e₂).sp, pev e₂.base 5720 (T0 e₂).sp]) :=
     ⟨j₂.at_.seg.trans s₂, d₂, k₂.pc⟩
   rw [P.hb, P.hT] at dd
   exact ⟨y₁, y₂, _, ⟨j₁.at_.seg.trans s₁, d₁, k₁.pc⟩, dd⟩

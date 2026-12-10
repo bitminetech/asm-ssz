@@ -45,11 +45,11 @@ theorem small_path (he : entry m a) (A : Adm e m a)
     (sm : scratchSize m a.scratch < (rootNode m a.type).scratch)
     {u : State} (c0 : Ctx e.base e.sha (s0 e.state) F18 (W0 e) u) (ho : HeadOut e.base e.state u) :
     ∃ fn L, Rest e m a 40 u fn L := by
-  obtain ⟨u1, s1, c1, j1⟩ := qstep_bcond_taken (ret := ret e) (d := 7640) c0 ho.pc (by decide) i7320 (by decide)
+  obtain ⟨u1, s1, c1, j1⟩ := qstep_bcond_taken (ret := ret e) (d := 8888) c0 ho.pc (by decide) i8568 (by decide)
     (by rw [ho.flags, cc_iff he A]; exact decide_eq_true sm)
   obtain ⟨fn, w, out⟩ := tail_small c1 j1.pc (leave_ok A (Wc := fun _ => False) (B := 0) (fun _ h => h.elim))
   refine ⟨fn, _, ⟨s1.walk w, ?_, ?_, ⟨out.pc, out.sp, fun k h1 h2 => out.regs k h1 (by omega), out.x18⟩, ?_, ?_⟩⟩
-  · exact (good_pev A 7320).append ((good_pev A 7640).append (good_leave A))
+  · exact (good_pev A 8568).append ((good_pev A 8888).append (good_leave A))
   · simp only [List.length_append, List.length_cons, List.length_nil, leaveTrace]
     omega
   · rw [out.x0]; exact res_small he sm _
@@ -60,10 +60,10 @@ theorem small_path (he : entry m a) (A : Adm e m a)
 /-- Events from the final status check, including the size store on success. -/
 def finishTrace (base : BitVec 64) (s : State) (ok : Bool) : List Event :=
   if ok then
-    [pev base 7624 (S0 s), aev base 7628 (S0 s) true (rZ s + 0#64), pev base 7632 (S0 s),
-      pev base 7636 (S0 s)] ++ leaveTrace base 7644 (S0 s) 160
+    [pev base 8872 (S0 s), aev base 8876 (S0 s) true (rZ s + 0#64), pev base 8880 (S0 s),
+      pev base 8884 (S0 s)] ++ leaveTrace base 8892 (S0 s) 160
   else
-    pev base 7624 (S0 s) :: leaveTrace base 7644 (S0 s) 160
+    pev base 8872 (S0 s) :: leaveTrace base 8892 (S0 s) 160
 
 /-- The end of the run from label 89: X0 holds the status of the walk. -/
 theorem finish_trace (he : entry m a) (A : Adm e m a)
@@ -115,7 +115,7 @@ theorem finish_trace (he : entry m a) (A : Adm e m a)
     obtain ⟨fn, w, out⟩ := tail_err h.ctx h.pc lo z
     rw [decide_eq_false z]
     refine ⟨fn, ⟨w, ?_, ?_, ⟨out.pc, out.sp, fun k h1 h2 => out.regs k h1 (by omega), out.x18⟩, ?_, ?_⟩⟩
-    · exact (good_pev A 7624).append (good_leave A)
+    · exact (good_pev A 8872).append (good_leave A)
     · simp [finishTrace, leaveTrace] <;> omega
     · apply res_top he big (m' := fun p => fn.mem.read8 p)
       cases hd : deTopWalk (DD m a) m 0 (startN m a) (byteListCount m a.serialized) with

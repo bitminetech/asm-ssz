@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_decode_value.PathD1
 
-/-! Group D, the run before the call: 0x12a8 → 0x12c4 (12 instructions). `li t5, 9`,
+/-! Group D, the run before the call: 0x1668 → 0x1684 (12 instructions). `li t5, 9`,
 `bne s6, t5` (not taken: a container), `ld s8, next`, the child slot
 `(next, next, NESTED, scope)` at `sp`, the four arguments. -/
 
@@ -24,7 +24,7 @@ set_option maxHeartbeats 4000000
 /-- The child slot of group D. -/
 def tD (C : Call) : SlotRef := ⟨next C.m C.a, next C.m C.a, formNested⟩
 
-/-- The view at the `jal` of group D (0x12c4). -/
+/-- The view at the `jal` of group D (0x1684). -/
 def VD (C : Call) : Regs := MerkleRec.regsOf (keep C ++
   [(18, ofN C.a.node), (20, ofN (sl C).p), (21, ofN (sl C).b), (24, ofN (next C.m C.a)),
     (23, ofN (scope C.m C.a)), (10, ofN C.a.ctx), (11, ofN C.a.node), (12, sp1 C), (13, cur C)])
@@ -41,7 +41,7 @@ variable {C : Call} (g : Good C)
 include g
 
 theorem Good.dPre (d : DFacts C) (hk : (nd C).kind = kindContainer) :
-    RunC C 0x12a8 (V30 C) (fun mem => Frm C mem ∧ Cur C (st0 C) mem) 0x12c4 (VD C)
+    RunC C 0x1668 (V30 C) (fun mem => Frm C mem ∧ Cur C (st0 C) mem) 0x1684 (VD C)
       (CallM C (tD C) (scope C.m C.a) (st0 C) (fun _ => True)) 12 := by
   have hsp := span_ge
   have sw : StoresW C (st0 C) := fun _ x hx => absurd rfl hx

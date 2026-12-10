@@ -39,7 +39,7 @@ theorem rawReject (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (hx : XN P xn)
     (O : Out base e m a P xn J out tr ca) {c : Nat} (hw : rawMeasure m a = .error c)
     (hm : measureWalk m a = .error c) {imm : Addr}
     (listed : localAt (J + 4) = some (.base (.scalar ⟨.branch .ne 10 0 imm, 2⟩)))
-    (hJ : J + 4 + 2 ≤ imageSpan) (hj : (J + 4) % 2 = 0) (ht : ofN (J + 4) + imm = ofN 0x1ba0) :
+    (hJ : J + 4 + 2 ≤ imageSpan) (hj : (J + 4) % 2 = 0) (ht : ofN (J + 4) + imm = ofN 0x1f60) :
     MeasureOutcome base e m a P xn J := by
   have H := O.CF.result _ _ O.G.result
   change Verdict (rawMeasure m a) _ _ _ _ _ at H
@@ -55,7 +55,7 @@ theorem rawReject (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (hx : XN P xn)
   exact measureReject g hp hx S hn qa qcs O h10 h64 ⟨B, 2, by decide, r.weaken (by unfold viewF viewA; wk)⟩
 
 theorem fixedMeasure (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (h0 : P.nSsz ≠ 0) (hg : FixGo P) :
-    MeasureOutcome base e m a P (fixN P) 0x1b5e := by
+    MeasureOutcome base e m a P (fixN P) 0x1f1e := by
   obtain ⟨ca, out, tr, A, n, cs, hn, qa, qcs, S, O⟩ := measureCall_fixed g hp h0 hg
   have C := callFacts g hp
   have hx := xn_fix P
@@ -111,12 +111,12 @@ private theorem finishBits (g : Good base e m a P)
     (O : Out base e m a P xn J out tr ca) {st : DState} (hstat : out.reg 10 = 0)
     (h64 : st.next < 2 ^ 64) (hw : measureWalk m a = .ok (st, st.next))
     {B : List Access} {nn : Nat} {R : Regs} (hb : nn ≤ 8)
-    (pre : RF base out (Q e m a) (J + 4) [] (viewA a P 0) 0x1b9e [] R B nn)
+    (pre : RF base out (Q e m a) (J + 4) [] (viewA a P 0) 0x1f5e [] R B nn)
     (hR : ∀ x w, viewA a P 0 x = some w → R x = some w) (h23 : R 23 = some (ofN st.next)) :
     MeasureOutcome base e m a P xn J := by
   have hf : ∀ ad k, Q e m a (.fetch ad k) := fun _ _ => Footprint.ok_fetch _ _
   obtain ⟨B', post⟩ := t88 (base := base) (u := out) hf (W := []) (R := R) (hR 0 _ rfl)
-  have p : RF base out (Q e m a) 0x1b9e [] R 0x1ba2 [] (viewG a P (ofN st.next)) B' 2 := by
+  have p : RF base out (Q e m a) 0x1f5e [] R 0x1f62 [] (viewG a P (ofN st.next)) B' 2 := by
     refine post.weaken ?_
     unfold viewG
     apply Ssz.RISCV64.ssz_child_level.regsOf_weaken
@@ -149,7 +149,7 @@ private theorem finishBits (g : Good base e m a P)
   exact measureAccept g S hn qa qcs O hstat h64 (pre.trans p) (by omega)
 
 theorem variableMeasure (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (h0 : P.nSsz = 0) :
-    MeasureOutcome base e m a P (varN P) 0x1b76 := by
+    MeasureOutcome base e m a P (varN P) 0x1f36 := by
   obtain ⟨ca, out, tr, A, n, cs, hn, qa, qcs, S, O⟩ := measureCall_variable g hp h0
   have C := callFacts g hp
   have hx := xn_var P

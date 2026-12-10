@@ -1,6 +1,7 @@
 import SszProofs.X86_64.ssz_build_proof.LoopBase
 import SszProofs.X86_64.ssz_subtree_root.Steps
 import SszProofs.X86_64.MerkleSteps
+import SszProofs.X86_64.ssz_value_level.Steps2
 
 /-! Step lemmas for the instruction forms of the level loop of `ssz_build_proof` that no
 shared file covers: `dec` of a register, `xor` of an immediate, `lea` with scale 2, `sub`
@@ -36,6 +37,14 @@ theorem leaS2_step (dst base idx : GPR) (disp : Val) (len : Nat) :
   simp [X86.step, Cpu.stopped, live, Ea.offset, Cpu.setReg, Cpu.setRip, Value.writeView,
     Op.lockIllegal, Scale.toVal]
 
+theorem addRMd_step (a b : GPR) (d : Val) (len : Nat) :
+    X86.step ⟨.bin .add .q (.reg a) (.mem {base := some b, disp := d}), len⟩ s = {s with
+      regs := s.regs.set a (s.regs.get a + s.mem.readSize .q (s.regs.get b + d)), rip := s.rip + BitVec.ofNat 64 len,
+      flags := Flags.add .q (s.regs.get a) (s.mem.readSize .q (s.regs.get b + d)) s.flags} := by
+  simp [X86.step, Cpu.stopped, live, Cpu.readOperand, Cpu.getReg, Cpu.readMem, wellFormed2,
+    Operand.isMem, Ea.addr, Ea.offset, Cpu.writeOperand, Cpu.setReg, Cpu.setRip, Cpu.setFlags, Value.writeView,
+    Value.trunc, Op.lockIllegal, Flags.addResult, and_mask_q]
+
 theorem subRM_step (a b : GPR) (d : Val) (len : Nat) :
     X86.step ⟨.bin .sub .q (.reg a) (.mem {base := some b, disp := d}), len⟩ s = {s with
       regs := s.regs.set a (s.regs.get a - s.mem.readSize .q (s.regs.get b + d)), rip := s.rip + BitVec.ofNat 64 len,
@@ -52,12 +61,12 @@ include h
 
 /-- One `jcc` at `j` to `t`: taken when the condition holds, else on to `j + len`. -/
 theorem jcc_piece {j t len : Nat} {c : Cc} {d : Val} (l : listed bp j [⟨.jcc c d, len⟩] = true)
-    (tgt : pcAt e.link j + BitVec.ofNat 64 len + d = pcAt e.link t) (ht : t < 830)
+    (tgt : pcAt e.link j + BitVec.ofNat 64 len + d = pcAt e.link t) (ht : t < 1309)
     {u : Cpu} (hu : At e j u) :
     ∃ tr g, BPiece e m a u g tr 1 ∧ g.ms = none ∧
       g.rip = pcAt e.link (if c.eval u.flags = true then t else j + len) ∧
       g.regs = u.regs ∧ g.mem = u.mem ∧ g.flags = u.flags := by
-  have p := one_piece (N := 4240) (Al := Allowed e m a) (C := CallOk) bp member j _ l u hu.rip hu.live hu.text
+  have p := one_piece (N := 5792) (Al := Allowed e m a) (C := CallOk) bp member j _ l u hu.rip hu.live hu.text
     rfl rfl (by simp [accessOf_jcc, safeAcc_nil]) (by rw [hu.rsp]; exact h.dsp)
   by_cases hc : c.eval u.flags = true
   · have cn : canonical (u.rip + BitVec.ofNat 64 len + d) = true := by
@@ -75,7 +84,7 @@ theorem cmpM_piece {j len : Nat} {b : GPR} {d imm : Val}
       Allowed e m a false (u.regs.get b + d + BitVec.ofNat 64 k)) :
     ∃ tr g, BPiece e m a u g tr 1 ∧ g.ms = none ∧ g.rip = pcAt e.link (j + len) ∧
       g.regs = u.regs ∧ g.mem = u.mem ∧ g.flags = Flags.sub .q (u.mem.readSize .q (u.regs.get b + d)) imm u.flags := by
-  have p := one_piece (N := 4240) (Al := Allowed e m a) (C := CallOk) bp member j _ l u hu.rip hu.live hu.text
+  have p := one_piece (N := 5792) (Al := Allowed e m a) (C := CallOk) bp member j _ l u hu.rip hu.live hu.text
     rfl rfl (by
       rw [accessOf_cmpMem]
       intro acc hacc k hk

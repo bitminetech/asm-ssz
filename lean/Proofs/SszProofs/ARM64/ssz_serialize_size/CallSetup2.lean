@@ -21,9 +21,9 @@ variable {o0 t v sc x3 : Nat} {R W : Address → Prop} {e : Env} {m : Bytes}
 theorem hA_val (A : Adm o0 t v sc x3 R W e m) : hA e.state = BitVec.ofNat 64 (sc + 8) := by
   rw [hA, reg2 A, show ((0x008#12 : BitVec 12).zeroExtend 64) = BitVec.ofNat 64 8 from rfl, ofNat_add64]
 
-theorem zA_toNat (A : Adm o0 t v sc x3 R W e m) : (zA e.base).toNat = e.base.toNat + 8400 := by
+theorem zA_toNat (A : Adm o0 t v sc x3 R W e m) : (zA e.base).toNat = e.base.toNat + 9648 := by
   have p := A.placed.1
-  have tb : textBytes = 10480 := rfl
+  have tb : textBytes = 11728 := rfl
   rw [zA, BitVec.toNat_add, BitVec.toNat_ofNat]
   omega
 
@@ -33,7 +33,7 @@ theorem fo_lt (L : L2In m t v sc R W) : t + (descriptorAt m t).fieldsOffset < 2 
 variable (L : L2In m t v sc R W) (A : Adm o0 t v sc x3 R W e m) (big : ¬scratchSize m sc < (rootNode m t).scratch)
 include L A big
 
-theorem ctxZero_b : ctxZero (mB e) (sc + 96) = e.base.toNat + 8400 := by
+theorem ctxZero_b : ctxZero (mB e) (sc + 96) = e.base.toNat + 9648 := by
   show u64At (mB e) (sc + 96 + 40) = _
   rw [show sc + 96 + 40 = sc + 136 by omega, uB_scr L A big (k := 136) (by omega), rdS136, zA_toNat A]
 
@@ -56,7 +56,7 @@ theorem ctx_b : CtxFor (mB e) (sc + 96) t := by
   have hfo := fo_lt L
   have hD := descSame_of_agree L.tv.1 (fun p hp => mB_desc L A big hp)
   have l : Linked e.base e.sha e.state.mem := A.linked
-  have tb : textBytes = 10480 := rfl
+  have tb : textBytes = 11728 := rfl
   have pl := A.placed.1
   refine ⟨by omega, by unfold Fits; omega, ?_, ?_, ?_, ?_, ?_⟩
   · show u64At (mB e) (sc + 96) = _
@@ -76,15 +76,15 @@ theorem ctx_b : CtxFor (mB e) (sc + 96) t := by
     apply mB_image L A big
     left
     unfold Ssz.Layout.Within
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : 8400 + k < 2 ^ 64)]
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : 9648 + k < 2 ^ 64)]
     rw [Nat.mod_eq_of_lt (by rw [tb] at pl; omega)]; rw [tb]; omega
   · left; exact ctxWrite_b L A big
 
 /-- The zero table lies in the text, apart from every writable byte. -/
 theorem zero_apart {w n : Nat} (hw : w + n ≤ 2 ^ 64) (hn : 0 < n) (hW : ∀ p, Ssz.Layout.Within w n p → W p) :
-    Ssz.Layout.Apart (e.base.toNat + 8400) (65 * 32) w n := by
+    Ssz.Layout.Apart (e.base.toNat + 9648) (65 * 32) w n := by
   have pl := A.placed.1
-  have tb : textBytes = 10480 := rfl
+  have tb : textBytes = 11728 := rfl
   apply MerkleRec.apart_of_disjoint (by rw [tb] at pl; omega) hw (by omega) hn
   intro p h1 h2
   apply A.dataApart p (hW p h2)
@@ -182,7 +182,7 @@ theorem stack_setup {out outN : Nat} (hoF : out + outN ≤ 2 ^ 64) (hon : 0 < ou
       (fun p hp => Or.inr (Or.inl (L.wS p hp)))
   · rw [cN, show sc + scrCtx = sc + 96 from rfl, czero]
     have pl := A.placed.1
-    have tb : textBytes = 10480 := rfl
+    have tb : textBytes = 11728 := rfl
     exact fr (c := 128) (n := 16) (by omega) (by omega) (by rw [tb] at pl; omega) (by omega)
       (fun p hp => Or.inr (Or.inr (Or.inl (by unfold Ssz.Layout.Within at hp ⊢; rw [tb]; omega))))
   · intro p hp hw

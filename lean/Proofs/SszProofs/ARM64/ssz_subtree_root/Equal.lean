@@ -80,9 +80,9 @@ theorem sub_step (he : SubtreeRoot.entry m a) (adm : subM.admissible e m a) (ih 
   have A := adm_of adm
   obtain ⟨u, sgH, c0, ho⟩ := head he A
   have gH := good_head he A
-  have lenH : (enterTrace e.base 1216 e.state.sp 128 ++ headTr e.base e.state).length = 15 := by
+  have lenH : (enterTrace e.base 1424 e.state.sp 128 ++ headTr e.base e.state).length = 15 := by
     simp [enterTrace, headTr]
-  have hsub := steps_sub_leaf cst K (subLv m a)
+  have hsub := Ssz.Proofs.Reference.CallSite.ProgressiveBounds.steps_sub_leaf cst K (subLv m a)
   have csub : cst.sub = 256 := rfl
   by_cases hz : cnt m a ≤ lo m a
   · obtain ⟨fin, evs, w, G, len, rt, x0, res, kept⟩ := zero_path he A hz c0 ho
@@ -112,13 +112,13 @@ theorem sub_step (he : SubtreeRoot.entry m a) (adm : subM.admissible e m a) (ih 
         have : K = 2 ^ 64 := rfl
         omega
       have hd := dp_le he
-      have m1 := Nat.mul_le_mul_right (leafSteps cst K (subLv m a) + cst.loop) hmK
+      have m1 := Nat.mul_le_mul_right (Ssz.Proofs.Reference.CallSite.ProgressiveBounds.leafStepsP cst K (subLv m a) + cst.loop) hmK
       have m2 : dp m a * 6325 ≤ (K + 64) * (cst.hp + cst.hash) := by
         have : cst.hp + cst.hash = 6325 := rfl
         rw [this]
         exact Nat.mul_le_mul_right _ (by have : K = 2 ^ 64 := rfl; omega)
       simp only [List.length_append, lenH, bTr, closeStartTr, List.length_cons, List.length_nil]
-      unfold stSub subSteps
+      unfold stSub Ssz.Proofs.Reference.CallSite.ProgressiveBounds.subStepsP Ssz.Proofs.Reference.CallSite.ProgressiveBounds.subBody
       omega
     · refine (Ssz.Proofs.Reference.SubtreeContract.SubtreeRoot.result_iff_walk m a _ _
         (fun i => rootAt (fun p => s1.mem.read8 p) (slot a i)) (rootAt (fun p => s1.mem.read8 p) (hN m a))).mpr

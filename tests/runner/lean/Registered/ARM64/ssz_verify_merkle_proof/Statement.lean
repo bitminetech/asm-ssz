@@ -11,7 +11,7 @@ namespace SszRegistered.ARM64.ssz_verify_merkle_proof
 
 /-- The expected machine: the shared ARM64 contract machine of the built image. -/
 abbrev machine : Ssz.Contract.Machine Ssz.Contract.VerifyMerkleProof.Args :=
-  Ssz.ARM64.Contract.machine Ssz.Contract.VerifyMerkleProof.spec 3264 (fun (a : Ssz.Contract.VerifyMerkleProof.Args) => [a.leaf, a.branch, a.gindex, a.root, a.valid])
+  Ssz.ARM64.Contract.machine Ssz.Contract.VerifyMerkleProof.spec 4512 (fun (a : Ssz.Contract.VerifyMerkleProof.Args) => [a.leaf, a.branch, a.gindex, a.root, a.valid])
 
 /-- `equal`: the contract `Ssz.Contract.VerifyMerkleProof.spec`, with the registered instruction bound. -/
 example : Ssz.Contract.VerifyMerkleProof.spec.Equal .arm64 Ssz.ARM64.ssz_verify_merkle_proof.stepBound machine :=
@@ -26,6 +26,6 @@ example : ∃ e m a, Ssz.Contract.VerifyMerkleProof.spec.entry m a ∧ machine.a
   Ssz.ARM64.ssz_verify_merkle_proof.Example.nonvacuous
 
 /-- A fact that ties the machine to the built image. -/
-example : (Ssz.ARM64.findFunction? "ssz_verify_merkle_proof").map (·.offset) = some 3264 := by decide
+example : (Ssz.ARM64.findFunction? "ssz_verify_merkle_proof").map (·.offset) = some 4512 := by decide
 
 end SszRegistered.ARM64.ssz_verify_merkle_proof

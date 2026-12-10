@@ -1,9 +1,9 @@
 import SszProofs.ARM64.ssz_hash_tree_root.PubAgreeV
 import SszProofs.ARM64.ssz_hash_tree_root.CallRX
-import SszProofs.ARM64.ssz_hash_tree_root.PubTDef
+import SszProofs.ARM64.MerkleRecPub
 
 /-!
-The agreement of the two `ssz_level_root` call memories of `ssz_hash_tree_root` on `RdRn`
+The agreement of the two `ssz_level_root` call memories of `ssz_hash_tree_root` on `RdR`
 (`callR_agree`): the descriptor and the value keep their entry bytes, the `Ctx` and `sha` header
 are the words SETUP_CTX writes, the zero roots are the same text bytes, the `Level` holds the
 same reference `Level` (`topLevel_two`).
@@ -46,10 +46,10 @@ theorem holdsLevel_bytes {M M' : Crypto.Baseline.Memory} {A : Nat} {l : Ssz.Layo
 
 /-- Two memories holding the linked text at `base` agree on the text. -/
 theorem image_two {base sha : BitVec 64} {M₁ M₂ : Arm64.Memory} (l₁ : (program base sha).CodeLoaded M₁)
-    (l₂ : (program base sha).CodeLoaded M₂) {k : Nat} (hk : k < 10480) :
+    (l₂ : (program base sha).CodeLoaded M₂) {k : Nat} (hk : k < 11728) :
     M₁.read8 (base + BitVec.ofNat 64 k) = M₂.read8 (base + BitVec.ofNat 64 k) := by
   rw [codeLoaded_iff] at l₁ l₂
-  have tb : textBytes = 10480 := rfl
+  have tb : textBytes = 11728 := rfl
   have hlen : k < (program base sha).code.length := by rw [lib_length, tb]; omega
   exact ((l₁.2.2 k hlen).1).trans ((l₂.2.2 k hlen).1).symm
 
@@ -85,35 +85,35 @@ variable (he₁ : entry m₁ a) (he₂ : entry m₂ a) (A₁ : Adm e₁ m₁ a) 
   (R₁ : AtR e₁ m₁ a t₁ f₁ u₁ evs₁) (R₂ : AtR e₂ m₂ a t₂ f₂ u₂ evs₂)
 include he₁ he₂ A₁ A₂ big₁ big₂ V hfo₁ hfo₂ hb₀ hs hsp ag R₁ R₂
 
-/-- The two `ssz_level_root` call memories agree on `RdRn`. -/
+/-- The two `ssz_level_root` call memories agree on `RdR`. -/
 theorem callR_agree :
-    ∀ p, RdRn (fun q => u₁.mem.read8 q) (HashTreeRootCall.lrArgs m₁ a) p → u₁.mem.read8 p = u₂.mem.read8 p := by
+    ∀ p, RdR (fun q => u₁.mem.read8 q) (HashTreeRootCall.lrArgs m₁ a) p → u₁.mem.read8 p = u₂.mem.read8 p := by
   have st : ∀ p, stack e₂ p ↔ stack e₁ p := fun p => by rw [stack_iff A₂, stack_iff A₁, hsp]
   have S₁ := setup_r he₁ A₁ big₁ R₁ hfo₁
   have F₁ := HashTreeRootCall.facts he₁ S₁
-  have z₁ : ctxZero (fun p => u₁.mem.read8 p) (HashTreeRootCall.ctxOf a) = e₁.base.toNat + 8400 := by
+  have z₁ : ctxZero (fun p => u₁.mem.read8 p) (HashTreeRootCall.ctxOf a) = e₁.base.toNat + 9648 := by
     rw [zero_frame (setup_b he₁ A₁ big₁ hfo₁) (agree_r he₁ A₁ big₁ R₁), show HashTreeRootCall.ctxOf a = a.scratch + 96 from rfl,
       ctxZero_b he₁ A₁ big₁]
   have ua₁ : ∀ p, (readable m₁ a p ∨ Ssz.Contract.L0.sharedReads (mB e₁) (HashTreeRootCall.ctxOf a) a.type p) →
       u₁.mem.read8 p = mB e₁ p := fun p h => agree_r he₁ A₁ big₁ R₁ p h
   have ua₂ : ∀ p, (readable m₂ a p ∨ Ssz.Contract.L0.sharedReads (mB e₂) (HashTreeRootCall.ctxOf a) a.type p) →
       u₂.mem.read8 p = mB e₂ p := fun p h => agree_r he₂ A₂ big₂ R₂ p h
-  have uc₁ : ∀ p, Ssz.Layout.Within (a.scratch + 96) 48 p ∨ Ssz.Layout.Within (a.scratch + 8) 24 p →
+  have uc₁ : ∀ p, ctxRd (a.scratch + 96) p ∨ Ssz.Layout.Within (a.scratch + 8) 24 p →
       u₁.mem.read8 p = mB e₁ p := fun p h => by
-    have hsh : pubSh (mB e₁) (HashTreeRootCall.ctxOf a) a.type p := by
+    have hsh : pubShared (mB e₁) (HashTreeRootCall.ctxOf a) a.type p := by
       rcases h with h | h
       · exact Or.inr (Or.inl h)
       · exact Or.inr (Or.inr (Or.inl (by
           rw [show HashTreeRootCall.ctxOf a = a.scratch + 96 from rfl, ctxSha_b he₁ A₁ big₁]; exact h)))
-    exact ua₁ p (Or.inr (pubSh_shared hsh))
-  have uc₂ : ∀ p, Ssz.Layout.Within (a.scratch + 96) 48 p ∨ Ssz.Layout.Within (a.scratch + 8) 24 p →
+    exact ua₁ p (Or.inr (pubShared_shared hsh))
+  have uc₂ : ∀ p, ctxRd (a.scratch + 96) p ∨ Ssz.Layout.Within (a.scratch + 8) 24 p →
       u₂.mem.read8 p = mB e₂ p := fun p h => by
-    have hsh : pubSh (mB e₂) (HashTreeRootCall.ctxOf a) a.type p := by
+    have hsh : pubShared (mB e₂) (HashTreeRootCall.ctxOf a) a.type p := by
       rcases h with h | h
       · exact Or.inr (Or.inl h)
       · exact Or.inr (Or.inr (Or.inl (by
           rw [show HashTreeRootCall.ctxOf a = a.scratch + 96 from rfl, ctxSha_b he₂ A₂ big₂]; exact h)))
-    exact ua₂ p (Or.inr (pubSh_shared hsh))
+    exact ua₂ p (Or.inr (pubShared_shared hsh))
   have hrd : ∀ p, readable m₁ a p → u₁.mem.read8 p = u₂.mem.read8 p := fun p hp => by
     rw [ua₁ p (Or.inl hp), ua₂ p (Or.inl (readable_two he₁ he₂ ag hp))]
     exact mB_readable_same he₁ he₂ A₁ A₂ big₁ big₂ V ag hp
@@ -124,9 +124,9 @@ theorem callR_agree :
     rw [F₁.descBytes] at hd'
     exact hrd p (Or.inl hd')
   · -- the `Ctx`
-    have hc' : Ssz.Layout.Within (a.scratch + 96) 48 p := hc
+    have hc' : ctxRd (a.scratch + 96) p := hc
     rw [uc₁ p (Or.inl hc'), uc₂ p (Or.inl hc')]
-    exact mB_region_same he₁ he₂ A₁ A₂ big₁ big₂ V (Or.inl hc')
+    exact mB_region_same he₁ he₂ A₁ A₂ big₁ big₂ V (Or.inl hc'.1)
   · -- the `sha` header
     have hsh' : Ssz.Layout.Within (a.scratch + 8) 24 p := by
       have h1 : ctxSha (fun q => u₁.mem.read8 q) (HashTreeRootCall.ctxOf a) = a.scratch + scrSha := S₁.sha
@@ -138,27 +138,27 @@ theorem callR_agree :
     rw [uc₁ p (Or.inr hsh'), uc₂ p (Or.inr hsh')]
     exact mB_region_same he₁ he₂ A₁ A₂ big₁ big₂ V (Or.inr hsh')
   · -- the zero roots
-    have hz' : Ssz.Layout.Within (e₁.base.toNat + 8400) (65 * 32) p := by
+    have hz' : Ssz.Layout.Within (e₁.base.toNat + 9648) (65 * 32) p := by
       have h3 : Ssz.Layout.Within (ctxZero (fun q => u₁.mem.read8 q) (HashTreeRootCall.ctxOf a)) (65 * 32) p := hz
       rw [z₁] at h3; exact h3
     have pl := A₁.placed.1
-    have tb : textBytes = 10480 := rfl
+    have tb : textBytes = 11728 := rfl
     have him₁ : image e₁ p := Or.inl (by unfold Ssz.Layout.Within at *; rw [tb]; omega)
     have him₂ : image e₂ p := by
       have : Ssz.Layout.Within e₂.base.toNat textBytes p := by
         rw [← hb₀]; unfold Ssz.Layout.Within at *; rw [tb]; omega
       exact Or.inl this
-    have z₂ : ctxZero (fun p => u₂.mem.read8 p) (HashTreeRootCall.ctxOf a) = e₂.base.toNat + 8400 := by
+    have z₂ : ctxZero (fun p => u₂.mem.read8 p) (HashTreeRootCall.ctxOf a) = e₂.base.toNat + 9648 := by
       rw [zero_frame (setup_b he₂ A₂ big₂ hfo₂) (agree_r he₂ A₂ big₂ R₂), show HashTreeRootCall.ctxOf a = a.scratch + 96 from rfl,
         ctxZero_b he₂ A₂ big₂]
     have hzz₁ : Ssz.Layout.Within (ctxZero (mB e₁) (a.scratch + 96)) (65 * 32) p := by
       rw [ctxZero_b he₁ A₁ big₁]; exact hz'
     have hzz₂ : Ssz.Layout.Within (ctxZero (mB e₂) (a.scratch + 96)) (65 * 32) p := by
       rw [ctxZero_b he₂ A₂ big₂, ← hb₀]; exact hz'
-    rw [ua₁ p (Or.inr (pubSh_shared (m := mB e₁) (Or.inr (Or.inr (Or.inr hzz₁))))),
-      ua₂ p (Or.inr (pubSh_shared (m := mB e₂) (Or.inr (Or.inr (Or.inr hzz₂))))),
+    rw [ua₁ p (Or.inr (pubShared_shared (m := mB e₁) (Or.inr (Or.inr (Or.inr hzz₁))))),
+      ua₂ p (Or.inr (pubShared_shared (m := mB e₂) (Or.inr (Or.inr (Or.inr hzz₂))))),
       mB_image he₁ A₁ big₁ him₁, mB_image he₂ A₂ big₂ him₂]
-    obtain ⟨k, hk, rfl⟩ : ∃ k, k < 10480 ∧ p = e₁.base + BitVec.ofNat 64 k := by
+    obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11728 ∧ p = e₁.base + BitVec.ofNat 64 k := by
       refine ⟨p.toNat - e₁.base.toNat, by unfold Ssz.Layout.Within at *; omega, ?_⟩
       apply BitVec.eq_of_toNat_eq
       rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by unfold Ssz.Layout.Within at *; omega)]

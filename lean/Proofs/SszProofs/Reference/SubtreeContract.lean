@@ -140,6 +140,7 @@ theorem leafRoot_walkOf (D : Descriptor) (m : Memory) (i : Nat) (s : SlotRef) (L
     have hp : ¬(valueLevel D m i s).mode = modePacked := by rw [hm]; decide
     unfold leafRoot
     rw [if_neg hp, if_neg hp, h1, h2]
+    rfl
 
 end Ssz.Proofs.Reference.SubtreeContract
 

@@ -1,3 +1,4 @@
+import SszReference.Reference.BuildProof
 import SszProofs.Reference.CallSiteBuildProof4
 import SszProofs.Reference.CallSiteProgressive
 import SszReference.Contract.ssz_progressive_root
@@ -130,8 +131,9 @@ theorem progressiveRoot_call {lv w i r o lo dp : Nat} {s : SlotRef} (he : Ssz.Co
   have fw : (prArgs a lv w r o i s).work = w := rfl
   have fn : (prArgs a lv w r o i s).node = i := rfl
   have fs : (prArgs a lv w r o i s).slot = s := rfl
-  refine ⟨progressiveEntry_of_subtree hE hd (by rw [show rangeLo m' r = lo from ro.loH.2,
-    show rangeDepth m' r = dp from ro.dpH.2]; exact hst), ?_, ?_, ?_⟩
+  have e1 : rangeLo m' r = lo := ro.loH.2
+  have e2 : rangeDepth m' r = dp := ro.dpH.2
+  refine ⟨progressiveEntry_of_subtree hE hd (by rw [e1, e2]; exact hst), ?_, ?_, ?_⟩
   · intro st' m'' hr
     obtain ⟨r1, r2, r3, r4⟩ := hr
     rw [hD, hL, hlo, hdp, fo, valueFuel_same F.same,
@@ -180,7 +182,7 @@ theorem activeWord_frame {lv w i : Nat} {s : SlotRef} (he : Ssz.Contract.BuildPr
   obtain ⟨_, ha2, hmix⟩ := ProgressiveCall.walkOf_same m _ _ st.level.2
   have hmx : (valueLevel (descriptorAt m a.type) m i s).mixin = 2 := by rw [← hmix]; exact hm2
   unfold walkMixinWord
-  rw [if_neg (by rw [hmx]; decide), ← ha2, ha, nodeIndex_same F.same, nodeAddr_same F.same,
+  rw [if_neg (by rw [hmx]; decide), ← ha2, ha, nodeAddr_same F.same,
     MerkleLevels.nodeIndex_nodeAddr, hn', Option.getD_some, ← nodeAddr_same F.same j, hnode, positionsOf_same F.same]
 
 /-- The call of `ssz_active_fields_word`: (a) its entry at `m'`; (b) its result is the mixin word
@@ -221,8 +223,9 @@ theorem activeFieldsWord_call {lv w i o : Nat} {s : SlotRef} (he : Ssz.Contract.
       rw [hnode]; exact hc
     · show o + 32 ≤ 2 ^ 64
       omega
-    · exact apart_mono2 hoB.1 hoB.2 (by unfold ctxOf scrCtx; omega) (by unfold ctxOf scrCtx; omega) hBS
-    · rw [F.same.size]; exact apart_mono hoB.1 hoB.2 hapB.1
+    · exact apart_mono2 hoB.1 hoB.2 (by simp only [afArgs, ctxOf, scrCtx]; omega) (by simp only [afArgs, ctxOf, scrCtx]; omega) hBS
+    · have hD : Ssz.Contract.ActiveFieldsWord.D m' (afArgs a m' lv o) = descriptorAt m' a.type := rfl
+      rw [hD, F.same.size]; exact apart_mono hoB.1 hoB.2 hapB.1
   · intro st' m'' hr
     obtain ⟨r1, r2⟩ := hr
     exact ⟨r1, r2.trans (activeWord_frame he hs st hm2)⟩

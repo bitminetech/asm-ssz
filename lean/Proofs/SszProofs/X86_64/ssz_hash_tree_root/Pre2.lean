@@ -62,7 +62,7 @@ theorem stack_out (p : Val) (hp : stack e p) :
 theorem sp_toNat : (SP e).toNat = (e.cpu.regs.get .rsp).toNat - 88 := by
   have := h.room; unfold SP; rw [toNat_ofNat_lt (by omega)]
 
-theorem zero_nv : pcAt e.link 0x35 + BitVec.ofNat 64 0x48 + BitVec.ofNat 64 7 + 0x1a3c =
+theorem zero_nv : pcAt e.link 0x35 + BitVec.ofNat 64 0x48 + BitVec.ofNat 64 7 + 0x1ccc =
     nv (e.link.base.toNat + zeroHashesOffset) := by
   rw [pcOf_next, zero_addr]
   have t := h.adm.valid.text
@@ -133,14 +133,14 @@ theorem ctx_part {u : Cpu} (hu : Mid e m a 0x35 u) (hb : Big m a) :
   obtain ⟨s256, sfit, s8⟩ := h.scr_big hb
   obtain ⟨d8, fit, n48, rA, rE, nE, fE⟩ := h.desc_facts
   have r := h.room
-  have dsp : (e.cpu.regs.get .rsp + 8 - SP e).toNat ≤ 4256 := by rw [h.depth_sp]; omega
+  have dsp : (e.cpu.regs.get .rsp + 8 - SP e).toNat ≤ 5792 := by rw [h.depth_sp]; omega
   have text : TextLoaded e.link u.mem := by rw [hu.mem]; exact h.keep0_text h.keep0_M1
   have tw (k : Nat) (hk : k ∈ [8, 16, 24, 96, 104, 112, 120, 128, 136]) :
       TextApart e.link (u.regs.get .rbp + BitVec.ofNat 64 k) := by
     have k8 : 8 ≤ k ∧ k ≤ 136 := by simp at hk; omega
     rw [hu.rbp, nv_nv]
     exact h.textApart_writable _ (by omega) (fun j hj => h.scr_w _ (by omega) (by omega))
-  obtain ⟨tr, p⟩ := block_piece (N := 4256) (Al := Allowed e m a) (C := CallOk) htr member 0x35 ctxB l_ctx u hu.rip
+  obtain ⟨tr, p⟩ := block_piece (N := 5792) (Al := Allowed e m a) (C := CallOk) htr member 0x35 ctxB l_ctx u hu.rip
     (ctx_straight u hu.live e.link text tw) ctx_plain (by
       rw [ctx_access u hu.live, hu.rbp, hu.rdi]
       intro acc hacc j hj
@@ -200,7 +200,7 @@ theorem to_callV {v : Cpu} (hv : AtC e m a v) (hb : Big m a) :
   have r := h.room
   have sp := h.sp_toNat
   have spv : SP e = nv ((e.cpu.regs.get .rsp).toNat - 88) := rfl
-  have dsp : (e.cpu.regs.get .rsp + 8 - SP e).toNat ≤ 4256 := by rw [h.depth_sp]; omega
+  have dsp : (e.cpu.regs.get .rsp + 8 - SP e).toNat ≤ 5792 := by rw [h.depth_sp]; omega
   have text : TextLoaded e.link v.mem := by
     rw [hv.mem]
     exact h.adm.loaded.text.frame (fun p hp => by
@@ -213,7 +213,7 @@ theorem to_callV {v : Cpu} (hv : AtC e m a v) (hb : Big m a) :
       rw [ctx_keep _ (by omega) p nc]
       exact h.keep0_M1 p (h.code_not_stack cd))
   -- TOP_SLOT
-  obtain ⟨tr1, p1⟩ := block_piece (N := 4256) (Al := Allowed e m a) (C := CallOk) htr member 0x88 slotB l_slot v hv.rip
+  obtain ⟨tr1, p1⟩ := block_piece (N := 5792) (Al := Allowed e m a) (C := CallOk) htr member 0x88 slotB l_slot v hv.rip
     (slot_straight v hv.live e.link text (fun k hk => by
       have : k ≤ 16 := by simp at hk; omega
       rw [hv.rsp, spv, nv_nv]; exact h.textApart_stack _ (by omega) (by omega)))
@@ -238,7 +238,7 @@ theorem to_callV {v : Cpu} (hv : AtC e m a v) (hb : Big m a) :
       textLoaded_store (h.textApart_stack ((e.cpu.regs.get .rsp).toNat - 88 + 0) (by omega) (by omega))]
     exact text
   -- the arguments
-  obtain ⟨tr2, p2⟩ := block_piece (N := 4256) (Al := Allowed e m a) (C := CallOk) htr member 0xa3 argB l_arg w1
+  obtain ⟨tr2, p2⟩ := block_piece (N := 5792) (Al := Allowed e m a) (C := CallOk) htr member 0xa3 argB l_arg w1
     (by rw [rip1, hv.rip, pcOf_next]) (arg_straight w1 l1 e.link text1) arg_plain
     (by rw [arg_access]; exact safeAcc_nil _ _)
     (fun x hx => by rw [arg_rsp w1 l1 x hx, g1 .rsp (by decide), hv.rsp]; exact dsp)
@@ -253,7 +253,7 @@ theorem to_callV {v : Cpu} (hv : AtC e m a v) (hb : Big m a) :
     unfold slotM slotM0
     rw [hv.rsp, hv.r14, hv.mem, spv]
     simp only [ofNat_add_lit]
-  have stk_out (p : Val) (hp : ¬stack e p) : p.toNat < (e.cpu.regs.get .rsp).toNat + 8 - 4256 ∨
+  have stk_out (p : Val) (hp : ¬stack e p) : p.toNat < (e.cpu.regs.get .rsp).toNat + 8 - 5792 ∨
       (e.cpu.regs.get .rsp).toNat + 8 ≤ p.toNat := by
     rw [h.stack_iff] at hp; omega
   refine ⟨tr1 ++ tr2, _, p1.append p2, ⟨l2, by rw [fl2, df1, hv.df], by rw [rip2, rip1, hv.rip, pcOf_next, pcOf_next],

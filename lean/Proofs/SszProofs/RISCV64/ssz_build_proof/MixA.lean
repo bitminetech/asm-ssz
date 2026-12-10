@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_build_proof.CallS2
 
-/-! `ssz_build_proof`: the head of the mixin turn (0x95c to the `bne` at 0x972): `t0` :=
+/-! `ssz_build_proof`: the head of the mixin turn (0xbfc to the `bne` at 0xc12): `t0` :=
 `t − 1`, the index bit `t − 1`, `s9` += 1 and the address of the node of the turn. -/
 
 namespace Ssz.RISCV64.ssz_build_proof
@@ -74,14 +74,14 @@ theorem aluRv {o : Alu} {dst x y : Reg} {vx vy val : Addr}
 end
 
 /-- The registers after the head of the mixin turn. -/
-def viewM (m : Bytes) (a : Args) (e : Env) (lv w used : Nat) : Regs :=
+def viewM (m : Bytes) (a : Args) (e : Env) (lv w used : Nat) (mx : Addr) : Regs :=
   regsOf [(0, 0), (2, sp1 e), (9, ofN (a.scratch + 96)), (18, ofN lv), (19, ofN a.value), (20, ofN a.branch),
     (21, ofN a.scratch), (22, ofN (index m a)), (23, ofN (nd m a)), (24, ofN (dD m a)), (25, ofN (used + 1)),
     (26, ofN w), (5, ofN (dD m a - used - 1)), (7, ofN (idxBit (index m a) (dD m a - used - 1))),
-    (28, ofN (nodeAt m a used))]
+    (28, ofN (nodeAt m a used)), (6, mx)]
 
-theorem viewM_K {m : Bytes} {a : Args} {e : Env} {lv w used : Nat} :
-    ∀ x v, viewK m a e lv w (used + 1) x = some v → viewM m a e lv w used x = some v := by
+theorem viewM_K {m : Bytes} {a : Args} {e : Env} {lv w used : Nat} {mx : Addr} :
+    ∀ x v, viewK m a e lv w (used + 1) x = some v → viewM m a e lv w used mx x = some v := by
   unfold viewK viewM; wkr
 
 section
@@ -91,15 +91,15 @@ variable {b : Nat} {e : Env} {m : Bytes} {a : Args} {P lv w i : Nat} {s : SlotRe
 set_option maxRecDepth 100000 in
 /-- The head of the mixin turn. -/
 theorem mixHead (ent : entry m a) (adm : Adm b e m a) (h : Cr b e m a P lv w i s used acc u) (hu : used < dD m a) {mx : Addr} :
-    RQ Tr e.base u (Q b e m a) 0x95c [] (Function.update (view31 m a e lv w used) 6 (some mx)) 0x972 []
-      (viewM m a e lv w used) [.fetch (e.base + ofN 0x95c) 2, .fetch (e.base + ofN 0x95e) 4,
-        .fetch (e.base + ofN 0x962) 2, .fetch (e.base + ofN 0x964) 4, .fetch (e.base + ofN 0x968) 2,
-        .fetch (e.base + ofN 0x96a) 2, .fetch (e.base + ofN 0x96c) 2, .fetch (e.base + ofN 0x96e) 4] 8 := by
+    RQ Tr e.base u (Q b e m a) 0xbfc [] (Function.update (view31 m a e lv w used) 6 (some mx)) 0xc12 []
+      (viewM m a e lv w used mx) [.fetch (e.base + ofN 0xbfc) 2, .fetch (e.base + ofN 0xbfe) 4,
+        .fetch (e.base + ofN 0xc02) 2, .fetch (e.base + ofN 0xc04) 4, .fetch (e.base + ofN 0xc08) 2,
+        .fetch (e.base + ofN 0xc0a) 2, .fetch (e.base + ofN 0xc0c) 2, .fetch (e.base + ofN 0xc0e) 4] 8 := by
   have := dD_lt m a
   have ix : index m a < 2 ^ 64 := u64_lt _ _
   have bF := (facts ent adm).bF
   have b24 := (facts ent adm).b24
-  have C : RQ Tr e.base u (Q b e m a) 0x95c [] (Function.update (view31 m a e lv w used) 6 (some mx)) _ _ _ _ _ :=
+  have C : RQ Tr e.base u (Q b e m a) 0xbfc [] (Function.update (view31 m a e lv w used) 6 (some mx)) _ _ _ _ _ :=
     (((((((q1 hfq (addiRv (base := e.base) (c0 := u) (R := Function.update (view31 m a e lv w used) 6 (some mx)) at_ec (by imgB) (by decide) rfl (by decide) rfl
       (dec1 (x := dD m a - used) (by omega) (by omega)))).trans
     (q1 hfq (aluRv at_ee (by imgB) (by decide) rfl (by decide) rfl rfl

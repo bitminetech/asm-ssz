@@ -4,10 +4,10 @@ import SszProofs.X86_64.ssz_level_root.Code
 import SszReference.Contract.ssz_hash_tree_root
 
 /-! The instructions of `ssz_hash_tree_root` as decoded from the image (routine start
-`0x6b0` in `.text`), by straight block. The size check jumps to 0xe1 (label 80); label 90
+`0x8d0` in `.text`), by straight block. The size check jumps to 0xe1 (label 80); label 90
 (LEAVE 32) is at 0xe6. The calls go to `ssz_value_level` (`0x80`, at 0xb6) and
-`ssz_level_root` (`0x3c0`, at 0xd8). The `lea` at 0x7d is RIP-relative: it names the zero
-hash table at text offset `0x2170`. -/
+`ssz_level_root` (`0x470`, at 0xd8). The `lea` at 0x7d is RIP-relative: it names the zero
+hash table at text offset `0x2620`. -/
 namespace Ssz.X86_64.ssz_hash_tree_root
 open X86 Ssz.X86_64 Machine MerkleRec
 open Ssz.X86_64.ssz_level_root (ld stR stI movR leaI cmpMI zeroD retI)
@@ -19,12 +19,12 @@ def addRM (a b : GPR) (d : Val) (len : Nat) : Instr := ⟨.bin .add .q (.reg a) 
 def addRR (a b : GPR) : Instr := ⟨.bin .add .q (.reg a) (.reg b), 3⟩
 def cmpRM : Instr := ⟨.bin .cmp .q (.reg .rax) (.mem {base := some .r12, disp := 0x40}), 5⟩
 def jbI : Instr := ⟨.jcc .b 0xac, 6⟩
-def leaZ : Instr := ⟨.lea .q .rax {disp := 0x1a3c, ripRel := true}, 7⟩
+def leaZ : Instr := ⟨.lea .q .rax {disp := 0x1ccc, ripRel := true}, 7⟩
 def seteI : Instr := ⟨.setcc .e (.reg .rax), 3⟩
 def shlD : Instr := ⟨.shift .shl .d (.reg .rax) (.imm8 1), 2⟩
 def subI : Instr := ⟨.bin .sub .q (.reg .rax) (.imm 0x100), 6⟩
-def callV : Instr := ⟨.call (.rel 0xfffffffffffff915), 5⟩
-def callR : Instr := ⟨.call (.rel 0xfffffffffffffc33), 5⟩
+def callV : Instr := ⟨.call (.rel 0xfffffffffffff6f5), 5⟩
+def callR : Instr := ⟨.call (.rel 0xfffffffffffffac3), 5⟩
 def jmpI : Instr := ⟨.jmp (.rel 5), 2⟩
 def movE : Instr := ⟨.mov .d (.reg .rax) (.imm 1), 5⟩
 
@@ -70,16 +70,16 @@ theorem size_eq : htr.bytes.size = 0xf5 := by decide +kernel
 abbrev pcAt (link : Link) (j : Nat) : Val := pcOf htr link j
 
 theorem callV_target (link : Link) :
-    pcAt link 0xb6 + BitVec.ofNat 64 5 + 0xfffffffffffff915 = link.base + BitVec.ofNat 64 value_level.offset := by
+    pcAt link 0xb6 + BitVec.ofNat 64 5 + 0xfffffffffffff6f5 = link.base + BitVec.ofNat 64 value_level.offset := by
   unfold pcAt pcOf
-  rw [show htr.offset = 0x6b0 from rfl, show value_level.offset = 0x80 from rfl, BitVec.add_assoc,
+  rw [show htr.offset = 0x8d0 from rfl, show value_level.offset = 0x80 from rfl, BitVec.add_assoc,
     BitVec.add_assoc]
   rfl
 
 theorem callR_target (link : Link) :
-    pcAt link 0xd8 + BitVec.ofNat 64 5 + 0xfffffffffffffc33 = link.base + BitVec.ofNat 64 level_root.offset := by
+    pcAt link 0xd8 + BitVec.ofNat 64 5 + 0xfffffffffffffac3 = link.base + BitVec.ofNat 64 level_root.offset := by
   unfold pcAt pcOf
-  rw [show htr.offset = 0x6b0 from rfl, show level_root.offset = 0x3c0 from rfl, BitVec.add_assoc,
+  rw [show htr.offset = 0x8d0 from rfl, show level_root.offset = 0x470 from rfl, BitVec.add_assoc,
     BitVec.add_assoc]
   rfl
 
@@ -91,9 +91,9 @@ theorem jmp_target (link : Link) : pcAt link 0xdf + BitVec.ofNat 64 2 + 5 = pcAt
 
 /-- The RIP-relative `lea` names the zero hash table. -/
 theorem zero_addr (link : Link) :
-    pcAt link 0x7d + BitVec.ofNat 64 7 + 0x1a3c = link.base + BitVec.ofNat 64 zeroHashesOffset := by
+    pcAt link 0x7d + BitVec.ofNat 64 7 + 0x1ccc = link.base + BitVec.ofNat 64 zeroHashesOffset := by
   unfold pcAt pcOf
-  rw [show htr.offset = 0x6b0 from rfl, show zeroHashesOffset = 0x2170 from rfl, BitVec.add_assoc,
+  rw [show htr.offset = 0x8d0 from rfl, show zeroHashesOffset = 0x2620 from rfl, BitVec.add_assoc,
     BitVec.add_assoc]
   rfl
 

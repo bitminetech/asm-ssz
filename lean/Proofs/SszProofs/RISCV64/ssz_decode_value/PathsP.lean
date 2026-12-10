@@ -4,7 +4,7 @@ import SszProofs.RISCV64.ssz_decode_value.PathF1
 
 /-! The integration layer with per-state runs (`RunP`, `OutcomeP`, SelfCallDefs.lean).
 
-- `BodyP`: the body as an `OutcomeP` from 0x11c2; `BodyP.ofC` converts `Body`.
+- `BodyP`: the body as an `OutcomeP` from 0x1582; `BodyP.ofC` converts `Body`.
 - The group statements in P form: `GroupAP`, `GroupBP` (here), `GroupCP`, `GroupDP`
   (SelfCallDefs.lean), `PathE.GroupEP` (PathE6.lean), `GroupFP` (PathF1.lean); the
   conversions from the C forms `groupBP_ofC` .. `groupFP_ofC`.
@@ -34,7 +34,7 @@ set_option maxRecDepth 100000
 
 /-- The body with per-state runs. -/
 def BodyP (C : Call) (k : Nat) : Prop :=
-  OutcomeP C 0x11c2 (view0 C) (fun mem => Frm C mem ∧ Cur C (st0 C) mem) (inner C) k
+  OutcomeP C 0x1582 (view0 C) (fun mem => Frm C mem ∧ Cur C (st0 C) mem) (inner C) k
 
 theorem BodyP.ofC {C : Call} {k : Nat} (h : Body C k) : BodyP C k :=
   OutcomeP.ofC ((body_iff C k).mp h)
@@ -73,10 +73,10 @@ theorem a20P (h : Is20 C) (ho : Out20P C (kL C)) : BodyP C (bodyBudget C) := by
   obtain ⟨hp, hs, hk, hv⟩ := h
   unfold BodyP
   rw [g.view0_eq, hin]
-  have pre : RunC C 0x11c2 (V0' C) (M0 C) 0x1260 (V3 C) (M0 C) 7 :=
+  have pre : RunC C 0x1582 (V0' C) (M0 C) 0x1620 (V3 C) (M0 C) 7 :=
     ((((((placeHead g hp).trans (sizeLd g)).trans (sizeNZ g hs)).trans (li9 g)).trans (kindN9 g hk)).trans
       (li7 g)).trans (kind7 g hv)
-  have pre' : RunC C 0x11c2 (V0' C) (M0 C) 0x1260 (V20 C) (fun mem => Frm C mem ∧ Cur C (st0 C) mem) 7 :=
+  have pre' : RunC C 0x1582 (V0' C) (M0 C) 0x1620 (V20 C) (fun mem => Frm C mem ∧ Cur C (st0 C) mem) 7 :=
     pre.mono (fun _ _ h => h) (fun _ h => h) (by unfold V20 keep V3 V2 V1; wkr) (fun _ h => h)
   have hb := bodyBudget_ge C
   exact (OutcomeP.pre (RunP.ofC pre') ho).le (by unfold kL; omega)
@@ -87,9 +87,9 @@ theorem a30P (h : Is30 C) (ho : Out30P C (kL C)) : BodyP C (bodyBudget C) := by
   have hb := bodyBudget_ge C
   rcases h with ⟨hp, hs⟩ | ⟨hp, hk⟩
   · rw [inner_30p hp hs]
-    have pre : RunC C 0x11c2 (V0' C) (M0 C) 0x12a8 (V1 C) (M0 C) 3 :=
+    have pre : RunC C 0x1582 (V0' C) (M0 C) 0x1668 (V1 C) (M0 C) 3 :=
       ((placeHead g hp).trans (sizeLd g)).trans (sizeZ g hs)
-    have pre' : RunC C 0x11c2 (V0' C) (M0 C) 0x12a8 (V30 C) (fun mem => Frm C mem ∧ Cur C (stA C) mem) 3 := by
+    have pre' : RunC C 0x1582 (V0' C) (M0 C) 0x1668 (V30 C) (fun mem => Frm C mem ∧ Cur C (stA C) mem) 3 := by
       refine pre.mono (fun _ _ h => h) (fun _ h => h) ?_ ?_
       · unfold V30; rw [rA_place hp, bA_place hp]; unfold keep V1; wkr
       · intro mem h; rw [stA_place hp]; exact h
@@ -105,9 +105,9 @@ theorem a30P (h : Is30 C) (ho : Out30P C (kL C)) : BodyP C (bodyBudget C) := by
       (by decide) rfl))
     have R5 := RunC.snoc R4 (RunC.f1 (ssz_encode_value.E.addi (v := ofN (sl C).p) (val := ofN ((sl C).p + 8)) at_58
       (by omega) (by decide) (by decide) rfl (addN _ 8)))
-    have R6 := RunC.snoc R5 (RunC.f1 (ssz_encode_value.E.jump (T := 0x12a8) at_5a (by omega) (by decide)
+    have R6 := RunC.snoc R5 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1668) at_5a (by omega) (by decide)
       (pcAdd (k := 0xce) rfl)))
-    have pre' : RunC C 0x11c2 (V0' C) (M0 C) 0x12a8 (V30 C) (fun mem => Frm C mem ∧ Cur C (stA C) mem) 9 := by
+    have pre' : RunC C 0x1582 (V0' C) (M0 C) 0x1668 (V30 C) (fun mem => Frm C mem ∧ Cur C (stA C) mem) 9 := by
       refine R6.mono (fun _ _ h => h) (fun _ h => h) ?_ (fun _ h => h)
       unfold V30; rw [rA_non hp, bA_non hp]; unfold keep VN; wkr
     exact (OutcomeP.pre (RunP.ofC pre') ho).le (by unfold kL; omega)
@@ -118,9 +118,9 @@ theorem a40P (h : Is40 C) (ho : Out40P C (kL C)) : BodyP C (bodyBudget C) := by
   have hb := bodyBudget_ge C
   rcases h with ⟨hp, hs, hk⟩ | ⟨hp, hk⟩
   · rw [inner_40p hp hs hk]
-    have pre : RunC C 0x11c2 (V0' C) (M0 C) 0x1428 (V2 C) (M0 C) 5 :=
+    have pre : RunC C 0x1582 (V0' C) (M0 C) 0x17e8 (V2 C) (M0 C) 5 :=
       ((((placeHead g hp).trans (sizeLd g)).trans (sizeNZ g hs)).trans (li9 g)).trans (kind9 g hk)
-    have pre' : RunC C 0x11c2 (V0' C) (M0 C) 0x1428 (V40 C) (fun mem => Frm C mem ∧ Cur C (stA C) mem) 5 := by
+    have pre' : RunC C 0x1582 (V0' C) (M0 C) 0x17e8 (V40 C) (fun mem => Frm C mem ∧ Cur C (stA C) mem) 5 := by
       refine pre.mono (fun _ _ h => h) (fun _ h => h) ?_ ?_
       · unfold V40 keep V2 V1; wkr
       · intro mem h; rw [stA_place hp]; exact h
@@ -129,10 +129,10 @@ theorem a40P (h : Is40 C) (ho : Out40P C (kL C)) : BodyP C (bodyBudget C) := by
     have hsp := span_ge
     have R1 := nonHead g hp
     have R2 := RunC.snoc R1 (RunC.f1 (ssz_encode_value.E.li at_50 (by omega) (by decide) (by decide)))
-    have R3 := RunC.snoc R2 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1428) (vx := ofN (nd C).kind) (vy := ofN 9)
+    have R3 := RunC.snoc R2 (RunC.f1 (ssz_encode_value.E.brT (T := 0x17e8) (vx := ofN (nd C).kind) (vy := ofN 9)
       at_52 (by omega) (by decide) rfl rfl (by rw [tk_eq g.kindLt (by decide), hk]; rfl)
       (pcAdd (k := 0x256) rfl)))
-    have pre' : RunC C 0x11c2 (V0' C) (M0 C) 0x1428 (V40 C) (fun mem => Frm C mem ∧ Cur C (stA C) mem) 6 := by
+    have pre' : RunC C 0x1582 (V0' C) (M0 C) 0x17e8 (V40 C) (fun mem => Frm C mem ∧ Cur C (stA C) mem) 6 := by
       refine R3.mono (fun _ _ h => h) (fun _ h => h) ?_ (fun _ h => h)
       unfold V40 keep VN; wkr
     exact (OutcomeP.pre (RunP.ofC pre') ho).le (by unfold kL; omega)
@@ -160,7 +160,7 @@ include g
 
 /-- `done_of_run` with a per-state run: only the entry state is used. -/
 theorem done_of_runP {c k : Nat} {M : Memory → Prop}
-    (R : RunP C 0x1180 (viewIn C) (fun mem => mem = C.e.cpu.mem) 0x190a (viewEnd C c) M k)
+    (R : RunP C 0x1540 (viewIn C) (fun mem => mem = C.e.cpu.mem) 0x1cca (viewEnd C c) M k)
     (hk : k + 13 ≤ stepBound C.m C.a) (hF : ∀ mem, M mem → Frm C mem)
     (hres : ∀ mem, M mem → result C.m C.a (ofN c).toNat (fun p => mem.read8 p))
     (hrb : ∀ mem, M mem → (ofN c).toNat ≠ 0 → ∀ p, state C.m C.a p → mem.read8 p = C.m p) :

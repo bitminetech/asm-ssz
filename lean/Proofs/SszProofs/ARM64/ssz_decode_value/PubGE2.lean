@@ -44,7 +44,7 @@ theorem sameE_of_pr (pr : Pr e₁ e₂ m₁ m₂ a)
   refine ⟨rf.nd, hen, fun j => Ssz.Proofs.Reference.Frame.nodeAddr_same hS j, rf.scope, ?_⟩
   unfold cnt; rw [rf.scope, hen]
 
-/-- The loop over the fixed size entries (6616) for two runs. -/
+/-- The loop over the fixed size entries (7864) for two runs. -/
 theorem pge_e_loop (en' : ErrNZ) (cs : CallStores) (pr : Pr e₁ e₂ m₁ m₂ a) (ihp : IHypP m₁ a)
     (j288 : J288P e₁ e₂ m₁ m₂ a) {r b : Nat} {stp : DState} (F₁ : EF m₁ a r b stp) (F₂ : EF m₂ a r b stp) :
     ∀ n k u₁ evs₁ u₂ evs₂ stk, cnt m₁ a - k = n → EIP e₁ m₁ a r b stp k u₁ evs₁ stk →
@@ -80,7 +80,7 @@ theorem pge_e_loop (en' : ErrNZ) (cs : CallStores) (pr : Pr e₁ e₂ m₁ m₂ 
       DecCall.elemFixed r b stp F₂.part k1' k2' k3' F₂.hes F₂.h0 F₂.hdiv F₂.hlen k hkl₂ stk I₂.walk
     rw [hnd, hen] at h₂
     obtain ⟨g₁, g₂, L₁, L₂, T2, cg₁, cg₂, pg₁, pg₂, kp₁, kp₂, fr₁, fr₂, res₁, res₂⟩ :=
-      pge_de_call en' cs pr ihp c₁ c₂ dc6624 p₁ p₂ (by decide) (by decide) i6660 (by decide) (by decide)
+      pge_de_call en' cs pr ihp c₁ c₂ dc6624 p₁ p₂ (by decide) (by decide) i7908 (by decide) (by decide)
         (by decide) (by decide)
         (by rw [k₁ _ (by decide)]; exact I₁.x28) (by rw [k₁ _ (by decide)]; exact I₁.x23)
         (by show (0#16 : BitVec 16).zeroExtend 64 = BitVec.ofNat 64 Ssz.Layout.formPlace; decide) x24₁

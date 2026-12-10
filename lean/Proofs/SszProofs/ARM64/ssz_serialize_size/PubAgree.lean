@@ -62,13 +62,13 @@ theorem hG_two (L₁ : L2In m₁ t v sc R₁ W₁) (L₂ : L2In m₂ t v sc R₂
 /-- The narrow set as plain ranges of one run. -/
 def NSet (m : Bytes) (t v sc : Nat) (e : Env) (p : Address) : Prop :=
   descriptorBytes m t p ∨ Ssz.Layout.Within (sc + 96) 48 p ∨ Ssz.Layout.Within (sc + 8) 24 p ∨
-    Ssz.Layout.Within (e.base.toNat + 8400) (65 * 32) p ∨ Ssz.Layout.Within (slotN e.state) 24 p ∨
+    Ssz.Layout.Within (e.base.toNat + 9648) (65 * 32) p ∨ Ssz.Layout.Within (slotN e.state) 24 p ∨
     Ssz.Layout.Within (curN e.state) 8 p ∨ valueBytes m t v p
 
 /-- `EncRdN` of a call memory with the facts of the setup is the plain narrow set. -/
 theorem ns_of_enc {M : Bytes} {m : Bytes} {t v sc : Nat} {e : Env}
     (hd : descriptorBytes M t = descriptorBytes m t) (hsha : ctxSha M (sc + 96) = sc + 8)
-    (hz : ctxZero M (sc + 96) = e.base.toNat + 8400)
+    (hz : ctxZero M (sc + 96) = e.base.toNat + 9648)
     (hsp : Ssz.Contract.L0.slotSpan (EncodeValue.D M (encA m t sc e)) M (EncodeValue.nodeIndex M (encA m t sc e))
       (EncodeValue.slotRef M (encA m t sc e)) = valueBytes m t v) {p : Address}
     (h : EncRdN M (encA m t sc e) p) : NSet m t v sc e p := by
@@ -105,7 +105,7 @@ theorem ns_agree1 (L₁ : L2In m₁ t v sc R₁ W₁) (L₂ : L2In m₂ t v sc R
   have cN := cur_eq L₁ A₁ big₁
   have r := room A₁
   have S0N := S0_toNat r.1
-  have tb : textBytes = 10480 := rfl
+  have tb : textBytes = 11728 := rfl
   intro p hp
   rcases hp with h | h | h | h | h | h | h
   · exact mf p (Or.inl (hG p (Or.inl h)))

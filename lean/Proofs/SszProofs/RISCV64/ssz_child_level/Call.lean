@@ -36,19 +36,19 @@ theorem callee_name (base : Addr) : Machine.calleeName base (base + ofN 0x90) = 
   rw [if_neg (by
     unfold Ssz.RISCV64.shaBase Image.shaOffset
     rw [Ssz.RISCV64.Bytes.addr_eq_iff base (by decide) (by decide)]; decide)]
-  have o1 : Image.ssz_encode_value.offset = 0xfb0 := rfl
-  have o2 : Image.ssz_serialize_size.offset = 0x1310 := rfl
-  have o3 : Image.ssz_serialize.offset = 0x13e0 := rfl
-  have o4 : Image.ssz_decode_value.offset = 0x14e0 := rfl
-  have o5 : Image.ssz_deserialize_size.offset = 0x1c90 := rfl
-  have o6 : Image.ssz_deserialize.offset = 0x1de0 := rfl
+  have o1 : Image.ssz_encode_value.offset = 0x1010 := rfl
+  have o2 : Image.ssz_serialize_size.offset = 0x1370 := rfl
+  have o3 : Image.ssz_serialize.offset = 0x1440 := rfl
+  have o4 : Image.ssz_decode_value.offset = 0x1540 := rfl
+  have o5 : Image.ssz_deserialize_size.offset = 0x1cf0 := rfl
+  have o6 : Image.ssz_deserialize.offset = 0x1e40 := rfl
   have o7 : Image.ssz_hash_pair.offset = 0x0 := rfl
   have o8 : Image.ssz_value_level.offset = 0x90 := rfl
   have nv : Image.ssz_value_level.name = "ssz_value_level" := rfl
   simp only [Image.functions, List.find?_cons, routineBase, o1, o2, o3, o4, o5, o6, o7, o8,
-    off_eq base (o := 0xfb0) (by decide) (by decide), off_eq base (o := 0x1310) (by decide) (by decide),
-    off_eq base (o := 0x13e0) (by decide) (by decide), off_eq base (o := 0x14e0) (by decide) (by decide),
-    off_eq base (o := 0x1c90) (by decide) (by decide), off_eq base (o := 0x1de0) (by decide) (by decide),
+    off_eq base (o := 0x1010) (by decide) (by decide), off_eq base (o := 0x1370) (by decide) (by decide),
+    off_eq base (o := 0x1440) (by decide) (by decide), off_eq base (o := 0x1540) (by decide) (by decide),
+    off_eq base (o := 0x1cf0) (by decide) (by decide), off_eq base (o := 0x1e40) (by decide) (by decide),
     off_eq base (o := 0x0) (by decide) (by decide), decide_false, decide_true, Option.map_some, nv,
     Option.getD_some]
 

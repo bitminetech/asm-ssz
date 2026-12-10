@@ -1,11 +1,11 @@
 import SszProofs.ARM64.ssz_decode_value.PathF47F
 
 /-!
-Group (f), label 49: the bodies loop (6360 to 6512).
+Group (f), label 49: the bodies loop (7608 to 7760).
 
-- `bodies_loop`: from 6360 at the variable field `i` (number `k`), with the bodies before it done,
+- `bodies_loop`: from 7608 at the variable field `i` (number `k`), with the bodies before it done,
   to `Done`: `NEXT_END`, `body_prep`, `DE_CHILD` (`de_call`), the refusal (`cbnz x0`), the next
-  field (`cbnz x28`) or the end (`b 7052`, `J288`).
+  field (`cbnz x28`) or the end (`b 8300`, `J288`).
 -/
 
 namespace Ssz.ARM64.ssz_decode_value
@@ -73,7 +73,7 @@ theorem bodies_loop (en : ErrNZ) (cs : CallStores) (ih : IHyp stB m a) (he : ent
       ¬stopOf m stf.pos (scope m a) (f0 :: rest) j < u32At m (stf.pos + ((f0 :: rest)[j]).sszOffset)) :
     ∀ (n k i : Nat) (st : DState) (u : State) (evs : List Event), (f0 :: rest).length - k = n →
       Core e m a u evs → evs.length + ((nd m a).length - i) * (Cb m a + 40) + 64 ≤ stB m a →
-      u.pc = e.base + BitVec.ofNat 64 6360 → LS e m a v stf s1 st w u →
+      u.pc = e.base + BitVec.ofNat 64 7608 → LS e m a v stf s1 st w u →
       u.readReg64 (.gpr 28#5) = BitVec.ofNat 64 (fa m a i) → PosF (fsl m a) (f0 :: rest) i k →
       decBodies (kid m a) v ((varSpans m stf.pos (scope m a) (f0 :: rest)).take k) s1 = .ok st →
       Done e m a stB := by
@@ -121,23 +121,23 @@ theorem bodies_loop (en : ErrNZ) (cs : CallStores) (ih : IHyp stB m a) (he : ent
     obtain ⟨g, evs3, cg, pcg, hl3, kept, fr, res⟩ :=
       de_call_any (j := f.node) (t := ⟨v + f.memOffset, v, Ssz.Layout.formPlace⟩)
         (sc := stopOf m stf.pos (scope m a) (f0 :: rest) k - u32At m (stf.pos + f.sszOffset))
-        (st' := st) en cs he A ih c2 dc6460 pc2 (by decide) (by decide) i6496 (by decide) (by decide) (by decide)
+        (st' := st) en cs he A ih c2 dc6460 pc2 (by decide) (by decide) i7744 (by decide) (by decide) (by decide)
         (by decide) x10y p2.x22
         (by show (0#16 : BitVec 16).zeroExtend 64 = BitVec.ofNat 64 Ssz.Layout.formPlace; decide) x27y x24y
         p2.cur p2.so hdc
     have hl3 : evs3.length ≤ 10 + Cb m a := hl3
-    have pcg' : g.pc = e.base + BitVec.ofNat 64 6500 := pcg
+    have pcg' : g.pc = e.base + BitVec.ofNat 64 7748 := pcg
     revert res
     cases hR : kid m a f.node ⟨v + f.memOffset, v, Ssz.Layout.formPlace⟩
         (stopOf m stf.pos (scope m a) (f0 :: rest) k - u32At m (stf.pos + f.sszOffset)) st with
     | error c =>
       intro res
       obtain ⟨h0, hc0⟩ := res
-      obtain ⟨f1, s1', c1', j1⟩ := step_cbnz_taken (ret := ret e) (d := 7212) cg.ctx pcg' (by decide) i6500
+      obtain ⟨f1, s1', c1', j1⟩ := step_cbnz_taken (ret := ret e) (d := 8460) cg.ctx pcg' (by decide) i7748
         (by decide)
         (show g.readReg64 (.gpr 0#5) ≠ 0#64 by
           intro h; apply hc0; rw [← h0]; show (g.readReg64 (.gpr 0#5)).toNat = 0; rw [h]; try rfl)
-      have core' := cg.jump s1' c1' (good_pev1 A 6500) j1
+      have core' := cg.jump s1' c1' (good_pev1 A 7748) j1
       refine done_here core' j1.pc (by show (f1.readReg64 (.gpr 0#5)).toNat = c; rw [j1.regs]; exact h0) ?_ ?_
       · exact wv_bodies_err p.hF p.pass hfl hfirst hchk
           (bod_err (k := k + 1) (by rw [bod_step' hil pf hf hpre, hR]))
@@ -146,10 +146,10 @@ theorem bodies_loop (en : ErrNZ) (cs : CallStores) (ih : IHyp stB m a) (he : ent
     | ok st'' =>
       intro res
       obtain ⟨h0, cur'', so''⟩ := res
-      obtain ⟨f1, s1', c1', j1⟩ := step_cbnz_next (ret := ret e) cg.ctx pcg' (by decide) i6500 h0
-      have core1' := cg.jump s1' c1' (good_pev1 A 6500) j1
-      -- 6504: X28 = [sp, #160]
-      obtain ⟨f2, s2', c2', r2'⟩ := ld_loc A core1'.ctx j1.pc (by decide) i6504 rfl (by decide) (k := 160) (by omega)
+      obtain ⟨f1, s1', c1', j1⟩ := step_cbnz_next (ret := ret e) cg.ctx pcg' (by decide) i7748 h0
+      have core1' := cg.jump s1' c1' (good_pev1 A 7748) j1
+      -- 7752: X28 = [sp, #160]
+      obtain ⟨f2, s2', c2', r2'⟩ := ld_loc A core1'.ctx j1.pc (by decide) i7752 rfl (by decide) (k := 160) (by omega)
       have core2' := core1'.reg s2' c2' (good_loc A (c := 160) (by omega) _ false) r2'
       have lg : g.mem.read64 (S0 e.state + 160#64) = x.readReg64 (.gpr 9#5) := by
         rw [← l160]
@@ -169,10 +169,10 @@ theorem bodies_loop (en : ErrNZ) (cs : CallStores) (ih : IHyp stB m a) (he : ent
       · have hjl : j < (nd m a).length := pj.1.trans_eq fsl_len
         obtain ⟨hfa0, hfa64⟩ := fa_pos64 he hk fend hjl
         have x28j : f2.readReg64 (.gpr 28#5) = BitVec.ofNat 64 (fa m a j) := by rw [v28, x9j]
-        obtain ⟨f3, s3', c3', j3⟩ := step_cbnz_taken (ret := ret e) (d := 6360) core2'.ctx r2'.pc (by decide) i6508
+        obtain ⟨f3, s3', c3', j3⟩ := step_cbnz_taken (ret := ret e) (d := 7608) core2'.ctx r2'.pc (by decide) i7756
           (by decide)
           (by show f2.readReg64 (.gpr 28#5) ≠ 0#64; rw [x28j]; intro h; have := (ofNat_eq_iff hfa64 (by decide)).mp h; omega)
-        have core3' := core2'.jump s3' c3' (good_pev1 A 6508) j3
+        have core3' := core2'.jump s3' c3' (good_pev1 A 7756) j3
         have m3 : f3.mem = f2.mem := j3.mem
         have p5 : LS e m a v stf s1 st'' w f3 := p4.kp m3 (j3.regs _) (j3.regs _)
         have hn' : (f0 :: rest).length - (k + 1) = n := by rw [Nat.sub_succ, hn] <;> rfl
@@ -184,11 +184,11 @@ theorem bodies_loop (en : ErrNZ) (cs : CallStores) (ih : IHyp stB m a) (he : ent
           have hlen : (varSpans m stf.pos (scope m a) (f0 :: rest)).length ≤ k + 1 := by rw [vs_len]; omega
           rw [List.take_of_length_le hlen] at hbod
           exact hbod
-        obtain ⟨f3, s3', c3', j3⟩ := step_cbnz_next (ret := ret e) core2'.ctx r2'.pc (by decide) i6508
+        obtain ⟨f3, s3', c3', j3⟩ := step_cbnz_next (ret := ret e) core2'.ctx r2'.pc (by decide) i7756
           (by show f2.readReg64 (.gpr 28#5) = 0#64; rw [v28, x90])
-        have core3' := core2'.jump s3' c3' (good_pev1 A 6508) j3
-        obtain ⟨f4, s4', c4', j4⟩ := step_b (ret := ret e) (d := 7052) core3'.ctx j3.pc (by decide) i6512 (by decide)
-        have core4' := core3'.jump s4' c4' (good_pev1 A 6512) j4
+        have core3' := core2'.jump s3' c3' (good_pev1 A 7756) j3
+        obtain ⟨f4, s4', c4', j4⟩ := step_b (ret := ret e) (d := 8300) core3'.ctx j3.pc (by decide) i7760 (by decide)
+        have core4' := core3'.jump s4' c4' (good_pev1 A 7760) j4
         refine j288 f4 _ st'' core4' ?_ j4.pc (step_bodies_ok p.hF p.pass hfl hfirst hchk hall)
           (cur''.mem_eq (by rw [j4.mem, j3.mem, m2]))
         simp only [List.length_append, List.length_cons, List.length_nil]

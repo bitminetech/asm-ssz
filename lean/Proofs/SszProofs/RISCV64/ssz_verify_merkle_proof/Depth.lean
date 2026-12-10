@@ -18,8 +18,8 @@ open Ssz.RISCV64.Copy32 (regKeep regSet pcN)
 
 /-- One pass of the bit-length loop. -/
 def depthIter (base : Addr) : List Access :=
-  [.fetch (base + BitVec.ofNat 64 0xae4) 4, .fetch (base + BitVec.ofNat 64 0xae8) 4,
-   .fetch (base + BitVec.ofNat 64 0xaec) 2, .fetch (base + BitVec.ofNat 64 0xaee) 2]
+  [.fetch (base + BitVec.ofNat 64 0xea4) 4, .fetch (base + BitVec.ofNat 64 0xea8) 4,
+   .fetch (base + BitVec.ofNat 64 0xeac) 2, .fetch (base + BitVec.ofNat 64 0xeae) 2]
 
 def depthAcc (base : Addr) : Nat → List Access
   | 0 => []
@@ -63,15 +63,15 @@ variable {base : Addr} {m0 : Memory}
 /-- The bit-length loop from `1:` with t0 = gindex: it leaves at `2:` after
 `log2 gindex + 1` passes, with that count added to t1. -/
 theorem depthLoop (placed : Placed base m0) {c0 : CPU} (auth : Auth m0 c0.mem)
-    (pc : c0.pc = base + BitVec.ofNat 64 0xae4) {g : Nat} (r5 : c0.reg 5 = BitVec.ofNat 64 g)
+    (pc : c0.pc = base + BitVec.ofNat 64 0xea4) {g : Nat} (r5 : c0.reg 5 = BitVec.ofNat 64 g)
     (hg : g < 2 ^ 64) (hg0 : g ≠ 0) :
-    ∃ t, Seg base m0 c0 0 t 0 (depthAcc base (Nat.log2 g + 1) ++ [.fetch (base + BitVec.ofNat 64 0xae4) 4])
+    ∃ t, Seg base m0 c0 0 t 0 (depthAcc base (Nat.log2 g + 1) ++ [.fetch (base + BitVec.ofNat 64 0xea4) 4])
         (4 * (Nat.log2 g + 1) + 1) [] ∧
-      t.pc = base + BitVec.ofNat 64 0xaf0 ∧ t.reg 6 = c0.reg 6 + BitVec.ofNat 64 (Nat.log2 g + 1) ∧
+      t.pc = base + BitVec.ofNat 64 0xeb0 ∧ t.reg 6 = c0.reg 6 + BitVec.ofNat 64 (Nat.log2 g + 1) ∧
       (∀ x, x ≠ 5 → x ≠ 6 → t.reg x = c0.reg x) ∧ t.mem = c0.mem := by
   have sp := span
   have loop : ∀ j, j ≤ Nat.log2 g + 1 → ∃ t, Seg base m0 c0 0 t 0 (depthAcc base j) (4 * j) [] ∧
-      t.pc = base + BitVec.ofNat 64 0xae4 ∧ t.reg 5 = BitVec.ofNat 64 (g >>> j) ∧
+      t.pc = base + BitVec.ofNat 64 0xea4 ∧ t.reg 5 = BitVec.ofNat 64 (g >>> j) ∧
       t.reg 6 = c0.reg 6 + BitVec.ofNat 64 j ∧ (∀ x, x ≠ 5 → x ≠ 6 → t.reg x = c0.reg x) ∧ t.mem = c0.mem := by
     intro j
     induction j with
@@ -83,13 +83,13 @@ theorem depthLoop (placed : Placed base m0) {c0 : CPU} (auth : Auth m0 c0.mem)
       intro hj
       obtain ⟨t, g0, pt, t5, t6, tx, tm⟩ := ih (by omega)
       have ne := shr_ne_zero hg0 (show j ≤ Nat.log2 g by omega)
-      obtain ⟨t1, g1, p1, r1, m1⟩ := Ops2.br_f (N := 0xae4) 0 placed g0.auth pt (by omega) (by decide)
+      obtain ⟨t1, g1, p1, r1, m1⟩ := Ops2.br_f (N := 0xea4) 0 placed g0.auth pt (by omega) (by decide)
         Listed.at_24 (by simp only [Branch.taken]; rw [t5]; simp only [CPU.reg]; exact beq_ofNat_zero (shr_lt hg) ne)
-      obtain ⟨t2, g2, p2, r2, m2⟩ := Ops2.srli (N := 0xae8) (k := 4) 0 placed g1.auth p1 (by omega) (by decide)
+      obtain ⟨t2, g2, p2, r2, m2⟩ := Ops2.srli (N := 0xea8) (k := 4) 0 placed g1.auth p1 (by omega) (by decide)
         Listed.at_28
-      obtain ⟨t3, g3, p3, r3, m3⟩ := Ssz.RISCV64.Ops.addi (N := 0xaec) (k := 2) 0 placed g2.auth
+      obtain ⟨t3, g3, p3, r3, m3⟩ := Ssz.RISCV64.Ops.addi (N := 0xeac) (k := 2) 0 placed g2.auth
         (pcN p2 (by decide)) (by omega) (by decide) Listed.at_2c
-      obtain ⟨t4, g4, p4, r4, m4⟩ := Ops2.jump (N := 0xaee) (k := 2) (M := 0xae4) 0 placed g3.auth
+      obtain ⟨t4, g4, p4, r4, m4⟩ := Ops2.jump (N := 0xeae) (k := 2) (M := 0xea4) 0 placed g3.auth
         (pcN p3 (by decide)) (by omega) (by decide) Listed.at_2e (by decide)
       refine ⟨t4, (g0.trans (g1.trans g2 |>.trans g3 |>.trans g4)).cast ?_ (by omega) rfl, p4, ?_, ?_, ?_, ?_⟩
       · simp [depthAcc, depthIter]
@@ -99,7 +99,7 @@ theorem depthLoop (placed : Placed base m0) {c0 : CPU} (auth : Auth m0 c0.mem)
         rw [r4, regKeep r3 x h6, regKeep r2 x h5, r1, tx x h5 h6]
       · rw [m4, m3, m2, m1, tm]
   obtain ⟨t, g0, pt, t5, t6, tx, tm⟩ := loop (Nat.log2 g + 1) le_rfl
-  obtain ⟨t1, g1, p1, r1, m1⟩ := Ops2.br_t (N := 0xae4) (M := 0xaf0) 0 placed g0.auth pt (by omega)
+  obtain ⟨t1, g1, p1, r1, m1⟩ := Ops2.br_t (N := 0xea4) (M := 0xeb0) 0 placed g0.auth pt (by omega)
     (by decide) Listed.at_24 (by decide)
     (by simp only [Branch.taken]; rw [t5, shr_log2]; simp [CPU.reg])
   refine ⟨t1, (g0.trans g1).cast rfl (by omega) rfl, p1, by rw [r1, t6], fun x h5 h6 => by rw [r1, tx x h5 h6],

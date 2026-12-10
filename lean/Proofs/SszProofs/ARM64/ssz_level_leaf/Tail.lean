@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_level_leaf.Head
 
 /-!
-The end of `ssz_level_leaf`: `mov x0, #0` (1016), LEAVE and RET (1020), and the
+The end of `ssz_level_leaf`: `mov x0, #0` (1176), LEAVE and RET (1180), and the
 guarantees of the ENTER and LEAVE events.
 -/
 
@@ -18,12 +18,12 @@ variable {e : Env} {m : Bytes} {a : LevelLeaf.Args}
 
 theorem tail (he : LevelLeaf.entry m a) (A : Adm e m a) {W : BitVec 64 → Prop} {f : State}
     (hW : ∀ p, Within (e.state.sp + (0 - BitVec.ofNat 64 96)) 96 p → ¬W p)
-    (c : Ctx e.base e.sha (s0 e.state) F18 W f) (pc : f.pc = e.base + BitVec.ofNat 64 1016) :
+    (c : Ctx e.base e.sha (s0 e.state) F18 W f) (pc : f.pc = e.base + BitVec.ofNat 64 1176) :
     ∃ fin, Walk e.base e.sha (e.state.readReg64 (x 30)) f fin
-        (pev e.base 1016 (S0 e.state) :: leaveTrace e.base 1020 (S0 e.state) 96) ∧
+        (pev e.base 1176 (S0 e.state) :: leaveTrace e.base 1180 (S0 e.state) 96) ∧
       fin.mem = f.mem ∧ Returned e fin ∧ fin.readReg64 (x 0) = 0#64 := by
   have r := room he A
-  obtain ⟨f1, s1, c1, r1⟩ := step_movz (ret := e.state.readReg64 (x 30)) c pc (by decide) i1016 (by decide)
+  obtain ⟨f1, s1, c1, r1⟩ := step_movz (ret := e.state.readReg64 (x 30)) c pc (by decide) i1176 (by decide)
     (by decide)
   obtain ⟨w, spF, regsF, r18, r0, memF⟩ := leave_ctx leave_code c1 r1.pc (S0_aligned A.spAligned r.1)
     hW (fun k hk => (A.stackPerm _ (frame_byte he A hk)).1) rfl
@@ -46,7 +46,7 @@ theorem pr_frame (he : LevelLeaf.entry m a) (A : Adm e m a) {w : Bool} : ∀ c, 
 
 theorem good_enter (he : LevelLeaf.entry m a) (A : Adm e m a) :
     Good e (LevelLeaf.readable m a) (LevelLeaf.writable m a) names (Bnd m a)
-      (enterTrace e.base 832 e.state.sp 96) := by
+      (enterTrace e.base 976 e.state.sp 96) := by
   have d := S0_dist he A
   have fp : e.state.sp + (0 - BitVec.ofNat 64 96) = S0 e.state := (S0_eq' _).symm
   have pr0 := pr_frame he A (w := true) 0 (by omega)
@@ -65,7 +65,7 @@ theorem good_enter (he : LevelLeaf.entry m a) (A : Adm e m a) :
 
 theorem good_tail (he : LevelLeaf.entry m a) (A : Adm e m a) :
     Good e (LevelLeaf.readable m a) (LevelLeaf.writable m a) names (Bnd m a)
-      (pev e.base 1016 (S0 e.state) :: leaveTrace e.base 1020 (S0 e.state) 96) := by
+      (pev e.base 1176 (S0 e.state) :: leaveTrace e.base 1180 (S0 e.state) 96) := by
   apply good_of_own
   have d := S0_dist he A
   intro ev hev

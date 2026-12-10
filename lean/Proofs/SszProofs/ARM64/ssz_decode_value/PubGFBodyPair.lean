@@ -35,7 +35,7 @@ theorem body_loop_pair (pr : Pr e₁ e₂ m₁ m₂ a) (ihp : IHypP m₁ a) (J :
       ¬stopOf m₂ stf.pos (scope m₂ a) (f0 :: rest) j < u32At m₂ (stf.pos + ((f0 :: rest)[j]).sszOffset)) :
     ∀ n k i st u₁ evs₁ u₂ evs₂, (f0 :: rest).length - k = n →
       Core e₁ m₁ a u₁ evs₁ → Core e₂ m₂ a u₂ evs₂ →
-      u₁.pc = e₁.base + BitVec.ofNat 64 6360 → u₂.pc = e₂.base + BitVec.ofNat 64 6360 →
+      u₁.pc = e₁.base + BitVec.ofNat 64 7608 → u₂.pc = e₂.base + BitVec.ofNat 64 7608 →
       LS e₁ m₁ a v stf s1 st w u₁ → LS e₂ m₂ a v stf s1 st w u₂ →
       u₁.readReg64 (.gpr 28#5) = BitVec.ofNat 64 (fa m₁ a i) →
       u₂.readReg64 (.gpr 28#5) = BitVec.ofNat 64 (fa m₂ a i) →
@@ -92,7 +92,7 @@ theorem body_loop_pair (pr : Pr e₁ e₂ m₁ m₂ a) (ihp : IHypP m₁ a) (J :
     rw [scEq] at q27₂
     obtain ⟨g₁, g₂, _, _, mid, cg₁, cg₂, pg₁, pg₂, keep₁, keep₂, frame₁, frame₂, res₁, res₂⟩ :=
       pge_de_call errNZ callStores pr ihp b₁.core b₂.core dc6460 yp₁ yp₂ (by decide) (by decide)
-        i6496 (by decide) (by decide) (by decide) (by decide) q10₁ py₁.x22
+        i7744 (by decide) (by decide) (by decide) (by decide) q10₁ py₁.x22
         (by change (0#16).zeroExtend 64 = BitVec.ofNat 64 Ssz.Layout.formPlace; decide)
         q27₁ q24₁ q10₂ py₂.x22 q27₂ q24₂ py₁.cur py₁.so top₁ py₂.cur py₂.so top₂
     have kidEq := kid_agree_e pr top₁
@@ -105,12 +105,12 @@ theorem body_loop_pair (pr : Pr e₁ e₂ m₁ m₂ a) (ihp : IHypP m₁ a) (J :
         exact wv_bodies_err p₁.hF p₁.pass hf₁ first₁ chk₁
           (bod_err (k := k + 1) (by rw [bod_step' pf₁.1 pf₁ hf₁' pre₁]; exact hc))
       have verdict₂ : wv m₂ a = .error c := by rw [ra.verdict]; exact verdict₁
-      obtain ⟨f₁, s₁, fcx₁, j₁⟩ := step_cbnz_taken (ret := ret e₁) (d := 7212) cg₁.ctx pg₁ (by decide) i6500
+      obtain ⟨f₁, s₁, fcx₁, j₁⟩ := step_cbnz_taken (ret := ret e₁) (d := 8460) cg₁.ctx pg₁ (by decide) i7748
         (by decide) (by rw [e_rr]; intro hz; apply r₁.2; rw [← r₁.1]; show (g₁.readReg64 (.gpr 0#5)).toNat = 0; rw [hz]; rfl)
-      obtain ⟨f₂, s₂, fcx₂, j₂⟩ := step_cbnz_taken (ret := ret e₂) (d := 7212) cg₂.ctx pg₂ (by decide) i6500
+      obtain ⟨f₂, s₂, fcx₂, j₂⟩ := step_cbnz_taken (ret := ret e₂) (d := 8460) cg₂.ctx pg₂ (by decide) i7748
         (by decide) (by rw [e_rr]; intro hz; apply r₂.2; rw [← r₂.1]; show (g₂.readReg64 (.gpr 0#5)).toNat = 0; rw [hz]; rfl)
-      have cf₁ := cg₁.ext s₁ fcx₁ (good_pev1 pr.A₁ 6500) (fun j _ => j₁.regs j) (fun p _ => by rw [j₁.mem])
-      have cf₂ := cg₂.ext s₂ fcx₂ (good_pev1 pr.A₂ 6500) (fun j _ => j₂.regs j) (fun p _ => by rw [j₂.mem])
+      have cf₁ := cg₁.ext s₁ fcx₁ (good_pev1 pr.A₁ 7748) (fun j _ => j₁.regs j) (fun p _ => by rw [j₁.mem])
+      have cf₂ := cg₂.ext s₂ fcx₂ (good_pev1 pr.A₂ 7748) (fun j _ => j₂.regs j) (fun p _ => by rw [j₂.mem])
       exact ((pre.trans mid).trans (two_of_pr s₁ s₂ (by rw [pr.base, pge_T0 pr]))).rest
         (pge_here_two pr cf₁ cf₂ j₁.pc j₂.pc (by rw [x, j₁.regs]; exact r₁.1)
           (by rw [x, j₂.regs]; exact r₂.1) verdict₁ verdict₂)

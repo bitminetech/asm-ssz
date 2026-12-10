@@ -48,6 +48,7 @@ theorem walk_scr (h2 : 2 ≤ index m a) (hs : scratchSize m a.scratch < (rootNod
 theorem walk_err (he : entry m a) (h2 : 2 ≤ index m a) (hb : Big m a) {c : Nat} (hr : topR m a = .error c) :
     walkRef m a = .error c := by
   have hk := ValueLevelWalk.kind_ne_zero m a.type he.1.1
+  have hsp := ValueLevelWalk.spineOk m a.type he.1.1
   have d : decide (scratchNeed m a.type ≤ scratchSize m a.scratch) = true :=
     decide_eq_true (by unfold scratchNeed; unfold Big at hb; omega)
   have hr' : proofLevels (descriptorAt m a.type) m (valueFuel (descriptorAt m a.type))
@@ -55,7 +56,7 @@ theorem walk_err (he : entry m a) (h2 : 2 ≤ index m a) (hb : Big m a) {c : Nat
       (index m a) (Nat.log2 (index m a)) = .error c := hr
   unfold walkRef buildProofWalk
   rw [if_neg (by omega), if_neg (by omega), d, if_neg (by decide)]
-  simp only [ValueLevelWalk.valueLevelWalk_eq _ hk, hr']
+  simp only [ValueLevelWalk.valueLevelWalk_eq _ hk hsp, hr']
 
 /-- Past the refusals before pass 0, the nodes of the top level and the branch size check. -/
 theorem walk_ok (he : entry m a) (h2 : 2 ≤ index m a) (hb : Big m a) {rest : List ByteArray}
@@ -63,6 +64,7 @@ theorem walk_ok (he : entry m a) (h2 : 2 ≤ index m a) (hb : Big m a) {rest : L
     walkRef m a = if branchSize m a.branch < 24 + 32 * Nat.log2 (index m a) then .error Status.BUFFER_TOO_SMALL
       else .ok rest.reverse := by
   have hk := ValueLevelWalk.kind_ne_zero m a.type he.1.1
+  have hsp := ValueLevelWalk.spineOk m a.type he.1.1
   have d : decide (scratchNeed m a.type ≤ scratchSize m a.scratch) = true :=
     decide_eq_true (by unfold scratchNeed; unfold Big at hb; omega)
   have hr' : proofLevels (descriptorAt m a.type) m (valueFuel (descriptorAt m a.type))
@@ -70,7 +72,7 @@ theorem walk_ok (he : entry m a) (h2 : 2 ≤ index m a) (hb : Big m a) {rest : L
       (index m a) (Nat.log2 (index m a)) = .ok rest := hr
   unfold walkRef buildProofWalk
   rw [if_neg (by omega), if_neg (by omega), d, if_neg (by decide)]
-  simp only [ValueLevelWalk.valueLevelWalk_eq _ hk, hr']
+  simp only [ValueLevelWalk.valueLevelWalk_eq _ hk hsp, hr']
 
 /-- The nodes of the top level number `D`. -/
 theorem levels_len (he : entry m a) (h2 : 2 ≤ index m a) {rest : List ByteArray} (hr : topR m a = .ok rest) :
@@ -78,9 +80,10 @@ theorem levels_len (he : entry m a) (h2 : 2 ≤ index m a) {rest : List ByteArra
   obtain ⟨htv, _⟩ := he
   have hv := htv.1
   have hk := ValueLevelWalk.kind_ne_zero m a.type hv
+  have hsp := ValueLevelWalk.spineOk m a.type hv
   obtain ⟨desc, v, _, hd, hval⟩ := HashTreeRootWalk.typedValue_some m a.type a.value htv
   unfold topR at hr
-  rw [BuildProofWalk.levels_eq _ hk m _ _ _ _ (LevelWalk.valueLevel_mixin _ _ _ _).1] at hr
+  rw [BuildProofWalk.levels_eq _ hk hsp m _ _ _ _] at hr
   cases hw : walkLevel (descriptorAt m a.type) m (valueFuel (descriptorAt m a.type))
       (valueLevel (descriptorAt m a.type) m (descriptorAt m a.type).root (MerkleLinks.topSlot m a.type a.value))
       (index m a) (dOf m a) with

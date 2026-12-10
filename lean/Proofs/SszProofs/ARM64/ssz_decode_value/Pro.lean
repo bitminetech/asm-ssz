@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_decode_value.SpSteps
 
 /-!
-The prologue of `ssz_decode_value` after ENTER (5228 to 5272), to the form test at 5276:
+The prologue of `ssz_decode_value` after ENTER (6476 to 6520), to the form test at 6524:
 X19 = ctx, X20 = node, X21 = cursor, the cursor's 16 bytes copied to `sp + 128`,
 X22 = `slot.p`, X23 = `slot.b`, X9 = `slot.form`, X25 = `slot.scope`, `slot.p` stored at
 `sp + 144`, `slot.form` at `sp + 152`, X24 = `node.kind`.
@@ -33,16 +33,16 @@ theorem copy16 (M : Memory) (A B : BitVec 64) (k : Nat) (hk : k < 16) :
 
 variable {base sha ret : BitVec 64} {s : State} {F : Nat → Bool} {W : BitVec 64 → Prop}
 
-/-- The events of 5228 to 5272 from SP `S` with X1 = `N`, X2 = `L`, X3 = `K`. -/
+/-- The events of 6476 to 6520 from SP `S` with X1 = `N`, X2 = `L`, X3 = `K`. -/
 def proTr (base S N L K : BitVec 64) : List Event :=
-  [pev base 5228 S, pev base 5232 S, pev base 5236 S, pairEv base 5240 S false (K + 0#64),
-    pairEv base 5244 S true (S + 128#64), aev base 5248 S false (L + 0#64), aev base 5252 S false (L + 8#64),
-    aev base 5256 S false (L + 16#64), aev base 5260 S false (L + 24#64), aev base 5264 S true (S + 144#64),
-    aev base 5268 S true (S + 152#64), aev base 5272 S false (N + 0#64)]
+  [pev base 6476 S, pev base 6480 S, pev base 6484 S, pairEv base 6488 S false (K + 0#64),
+    pairEv base 6492 S true (S + 128#64), aev base 6496 S false (L + 0#64), aev base 6500 S false (L + 8#64),
+    aev base 6504 S false (L + 16#64), aev base 6508 S false (L + 24#64), aev base 6512 S true (S + 144#64),
+    aev base 6516 S true (S + 152#64), aev base 6520 S false (N + 0#64)]
 
 /-- The state at 5276. -/
 structure ProOut (base : BitVec 64) (s u : State) : Prop where
-  pc : u.pc = base + BitVec.ofNat 64 5276
+  pc : u.pc = base + BitVec.ofNat 64 6524
   x19 : u.readReg64 (.gpr 19#5) = s.readReg64 (.gpr 0#5)
   x20 : u.readReg64 (.gpr 20#5) = s.readReg64 (.gpr 1#5)
   x21 : u.readReg64 (.gpr 21#5) = s.readReg64 (.gpr 3#5)
@@ -57,7 +57,7 @@ structure ProOut (base : BitVec 64) (s u : State) : Prop where
   v152 : u.mem.read64 (s.sp + 152#64) = s.mem.read64 (s.readReg64 (.gpr 2#5) + 16#64)
   same : ∀ p, ¬Within (s.sp + 128#64) 32 p → u.mem.read8 p = s.mem.read8 p
 
-theorem pro (c : Ctx base sha s F W s) (pc : s.pc = base + BitVec.ofNat 64 5228)
+theorem pro (c : Ctx base sha s F W s) (pc : s.pc = base + BitVec.ofNat 64 6476)
     (f9 : F 9 = false) (f10 : F 10 = false) (f19 : F 19 = false) (f20 : F 20 = false) (f21 : F 21 = false)
     (f22 : F 22 = false) (f23 : F 23 = false) (f24 : F 24 = false) (f25 : F 25 = false)
     (al : s.sp.toNat % 16 = 0)
@@ -74,15 +74,15 @@ theorem pro (c : Ctx base sha s F W s) (pc : s.pc = base + BitVec.ofNat 64 5228)
   generalize hL : s.readReg64 (.gpr 2#5) = L at okP okB okF okS ⊢
   generalize hN : s.readReg64 (.gpr 1#5) = N at okK ⊢
   generalize hS : s.sp = S at wf region ⊢
-  obtain ⟨u1, s1, c1, r1⟩ := step_mov (ret := ret) c pc (by decide) i5228 f19 (by decide)
-  obtain ⟨u2, s2, c2, r2⟩ := step_mov (ret := ret) c1 r1.pc (by decide) i5232 f20 (by decide)
-  obtain ⟨u3, s3, c3, r3⟩ := step_mov (ret := ret) c2 r2.pc (by decide) i5236 f21 (by decide)
+  obtain ⟨u1, s1, c1, r1⟩ := step_mov (ret := ret) c pc (by decide) i6476 f19 (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := step_mov (ret := ret) c1 r1.pc (by decide) i6480 f20 (by decide)
+  obtain ⟨u3, s3, c3, r3⟩ := step_mov (ret := ret) c2 r2.pc (by decide) i6484 f21 (by decide)
   have m3 : u3.mem = s.mem := by rw [r3.mem, r2.mem, r1.mem]
   have k3 : u3.readReg64 (.gpr 3#5) = K := by
     rw [r3.other _ (by decide), r2.other _ (by decide), r1.other _ (by decide), hK]
   have e8 : K + 0#64 + 8#64 = K + 0#64 + BitVec.ofNat 64 8 := rfl
   obtain ⟨u4, s4, c4, pc4, m4, v9, v10, o4, sp4, _⟩ := step_ldp (ret := ret) (r1 := 9#5) (r2 := 10#5)
-    c3 r3.pc (by decide) i5240 rfl f9 f10 (by decide) (by decide) (by decide)
+    c3 r3.pc (by decide) i6488 rfl f9 f10 (by decide) (by decide) (by decide)
     (by rw [k3, m3]; simpa using canRead_range _ (K + 0#64) 16 0 8 (by omega) rc)
     (by rw [k3, m3, e8]; exact canRead_range _ _ 16 8 8 (by omega) rc)
   rw [k3, m3] at v9 v10
@@ -96,7 +96,7 @@ theorem pro (c : Ctx base sha s F W s) (pc : s.pc = base + BitVec.ofNat 64 5228)
   have win : ∀ c, c + 8 ≤ 32 → ∀ p, Within (S + 128#64 + BitVec.ofNat 64 c) 8 p → Within (S + 128#64) 32 p :=
     fun c hc p hp => within_shift_n hp hc (by omega)
   obtain ⟨u5, s5, c5, pc5, m5, g5, sp5⟩ := step_stp (ret := ret) (r1 := .gpr 9#5) (r2 := .gpr 10#5) (b := .sp)
-    c4 pc4 (by decide) i5244 (spAligned_of_toNat u4 (by rw [sp4', ← hS]; exact al))
+    c4 pc4 (by decide) i6492 (spAligned_of_toNat u4 (by rw [sp4', ← hS]; exact al))
     (by rw [spr4]; simpa using canWrite_range _ (S + 128#64) 32 0 8 (by omega) (wfu u4 c4))
     (by rw [spr4, e136]; exact canWrite_range _ _ 32 8 8 (by omega) (wfu u4 c4))
     (by rw [spr4]; intro p hp; rcases hp with hp | hp
@@ -106,25 +106,25 @@ theorem pro (c : Ctx base sha s F W s) (pc : s.pc = base + BitVec.ofNat 64 5228)
   have l5 : u5.readReg64 (.gpr 2#5) = L := by
     rw [g5, o4 _ (by decide) (by decide), r3.other _ (by decide), r2.other _ (by decide),
       r1.other _ (by decide), hL]
-  obtain ⟨u6, s6, c6, r6⟩ := step_ld (ret := ret) c5 pc5 (by decide) i5248 f22 (by decide) l5 okP
-  obtain ⟨u7, s7, c7, r7⟩ := step_ld (ret := ret) c6 r6.pc (by decide) i5252 f23 (by decide)
+  obtain ⟨u6, s6, c6, r6⟩ := step_ld (ret := ret) c5 pc5 (by decide) i6496 f22 (by decide) l5 okP
+  obtain ⟨u7, s7, c7, r7⟩ := step_ld (ret := ret) c6 r6.pc (by decide) i6500 f23 (by decide)
     (by rw [r6.other _ (by decide), l5]) okB
-  obtain ⟨u8, s8, c8, r8⟩ := step_ld (ret := ret) c7 r7.pc (by decide) i5256 f9 (by decide)
+  obtain ⟨u8, s8, c8, r8⟩ := step_ld (ret := ret) c7 r7.pc (by decide) i6504 f9 (by decide)
     (by rw [r7.other _ (by decide), r6.other _ (by decide), l5]) okF
-  obtain ⟨u9, s9, c9, r9⟩ := step_ld (ret := ret) c8 r8.pc (by decide) i5260 f25 (by decide)
+  obtain ⟨u9, s9, c9, r9⟩ := step_ld (ret := ret) c8 r8.pc (by decide) i6508 f25 (by decide)
     (by rw [r8.other _ (by decide), r7.other _ (by decide), r6.other _ (by decide), l5]) okS
   have sp9 : u9.sp = S := by rw [c9.sp, hS]
-  obtain ⟨u10, s10, c10, pc10, m10, g10, sp10⟩ := step_str_sp (ret := ret) c9 r9.pc (by decide) i5264
+  obtain ⟨u10, s10, c10, pc10, m10, g10, sp10⟩ := step_str_sp (ret := ret) c9 r9.pc (by decide) i6512
     (by rw [sp9, ← hS]; exact al) (by rw [sp9, e144]; exact canWrite_range _ _ 32 16 8 (by omega) (wfu u9 c9))
     (by rw [sp9, e144]; exact fun p hp => region p (win 16 (by omega) p hp))
   have sp10' : u10.sp = S := by rw [sp10, sp9]
-  obtain ⟨u11, s11, c11, pc11, m11, g11, sp11⟩ := step_str_sp (ret := ret) c10 pc10 (by decide) i5268
+  obtain ⟨u11, s11, c11, pc11, m11, g11, sp11⟩ := step_str_sp (ret := ret) c10 pc10 (by decide) i6516
     (by rw [sp10', ← hS]; exact al) (by rw [sp10', e152]; exact canWrite_range _ _ 32 24 8 (by omega) (wfu u10 c10))
     (by rw [sp10', e152]; exact fun p hp => region p (win 24 (by omega) p hp))
   have n11 : u11.readReg64 (.gpr 20#5) = N := by
     rw [g11, g10, r9.other _ (by decide), r8.other _ (by decide), r7.other _ (by decide), r6.other _ (by decide),
       g5, o4 _ (by decide) (by decide), r3.other _ (by decide), r2.val, r1.other _ (by decide), hN]
-  obtain ⟨u12, s12, c12, r12⟩ := step_ld (ret := ret) c11 pc11 (by decide) i5272 f24 (by decide) n11 okK
+  obtain ⟨u12, s12, c12, r12⟩ := step_ld (ret := ret) c11 pc11 (by decide) i6520 f24 (by decide) n11 okK
   -- memory facts
   have m9 : u9.mem = u5.mem := by rw [r9.mem, r8.mem, r7.mem, r6.mem]
   have v22 : u9.readReg64 (.gpr 22#5) = s.mem.read64 (L + 0#64) := by

@@ -26,7 +26,7 @@ theorem span_loop_pair (pr : Pr e₁ e₂ m₁ m₂ a) (ihp : IHypP m₁ a) (J :
     (pf₁0 : PosF (fsl m₁ a) (f0 :: rest) i0 0) (pf₂0 : PosF (fsl m₂ a) (f0 :: rest) i0 0) :
     ∀ n k i u₁ evs₁ u₂ evs₂, (f0 :: rest).length - k = n →
       Core e₁ m₁ a u₁ evs₁ → Core e₂ m₂ a u₂ evs₂ →
-      u₁.pc = e₁.base + BitVec.ofNat 64 6260 → u₂.pc = e₂.base + BitVec.ofNat 64 6260 →
+      u₁.pc = e₁.base + BitVec.ofNat 64 7508 → u₂.pc = e₂.base + BitVec.ofNat 64 7508 →
       LS e₁ m₁ a v stf s1 s1 w u₁ → LS e₂ m₂ a v stf s1 s1 w u₂ →
       u₁.readReg64 (.gpr 28#5) = BitVec.ofNat 64 (fa m₁ a i) →
       u₂.readReg64 (.gpr 28#5) = BitVec.ofNat 64 (fa m₂ a i) →

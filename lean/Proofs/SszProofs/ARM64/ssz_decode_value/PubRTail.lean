@@ -2,8 +2,8 @@ import SszProofs.ARM64.ssz_decode_value.PubDef
 import SszProofs.ARM64.ssz_decode_value.DoneEq
 
 /-!
-Pieces T1 and T2 of the two-run proof of `ssz_decode_value.publicTrace` on ARM64: label 289 (7088)
-and label 280 (7212) to the RET. In each run the rest is the fixed event list of `tail_ok` /
+Pieces T1 and T2 of the two-run proof of `ssz_decode_value.publicTrace` on ARM64: label 289 (8336)
+and label 280 (8460) to the RET. In each run the rest is the fixed event list of `tail_ok` /
 `tail_err` (the base, `S0` and the cursor address `a.cursor`, the same in both runs), so both runs
 end with equal events.
 
@@ -30,7 +30,7 @@ variable {e : Env} {m : Bytes} {a : Args}
 theorem tailOk_walk (A : Adm e m a) {u : State} {evs : List Event} {st : DState}
     (D : DoneOk e m a stB u evs st) :
     ∃ fin, Walk e.base e.sha (ret e) u fin
-      (Ssz.ARM64.ssz_value_level.pev e.base 7088 (S0 e.state) :: Ssz.ARM64.ssz_value_level.pev e.base 7092 (S0 e.state) :: leaveTrace e.base 7220 (S0 e.state) 192) := by
+      (Ssz.ARM64.ssz_value_level.pev e.base 8336 (S0 e.state) :: Ssz.ARM64.ssz_value_level.pev e.base 8340 (S0 e.state) :: leaveTrace e.base 8468 (S0 e.state) 192) := by
   have frameOut : ∀ p, Within (S0 e.state) 96 p → ¬Wset e (writable m a) p := by
     intro p hp hw
     have hs : Contract.stack e p := in_frame A (by unfold Within at hp; omega)
@@ -49,9 +49,9 @@ theorem tailOk_walk (A : Adm e m a) {u : State} {evs : List Event} {st : DState}
 theorem tailErr_walk (he : entry m a) (A : Adm e m a) {u : State} {evs : List Event} {c : Nat}
     (D : DoneErr e m a stB u evs c) :
     ∃ fin, Walk e.base e.sha (ret e) u fin
-      (pairEv e.base 7212 (S0 e.state) false (S0 e.state + 128#64) ::
-        pairEv e.base 7216 (S0 e.state) true (BitVec.ofNat 64 a.cursor + 0#64) ::
-        leaveTrace e.base 7220 (S0 e.state) 192) := by
+      (pairEv e.base 8460 (S0 e.state) false (S0 e.state + 128#64) ::
+        pairEv e.base 8464 (S0 e.state) true (BitVec.ofNat 64 a.cursor + 0#64) ::
+        leaveTrace e.base 8468 (S0 e.state) 192) := by
   have frameOut : ∀ p, Within (S0 e.state) 96 p → ¬Wset e (writable m a) p := by
     intro p hp hw
     have hs : Contract.stack e p := in_frame A (by unfold Within at hp; omega)

@@ -17,7 +17,7 @@ variable {e : Env} {m : Bytes} {a : Args}
 theorem at_write_leave (he : entry m a) (A : Adm e m a)
     (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch) {f : State}
     (c : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) f)
-    (pc : f.pc = e.base + BitVec.ofNat 64 (if (rootNode m a.type).sszSize = 0 then 8308 else 8268))
+    (pc : f.pc = e.base + BitVec.ofNat 64 (if (rootNode m a.type).sszSize = 0 then 9556 else 9516))
     (x0 : f.readReg64 (.gpr 0#5) = 0#64) (x19 : f.readReg64 (.gpr 19#5) = cA e.state)
     (x20 : f.readReg64 (.gpr 20#5) = nodeA e.state) (x24 : f.readReg64 (.gpr 24#5) = kindW e.state)
     (x25 : f.readReg64 (.gpr 25#5) = rZ e.state)
@@ -25,7 +25,7 @@ theorem at_write_leave (he : entry m a) (A : Adm e m a)
       f.mem.read64 (S0 e.state + 0x80#64) = f.mem.read64 (cA e.state + 0x18#64)) :
     ∃ t, Pc e.base e.sha (ret e) (OK e m a) 14 f t ∧
       Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) t ∧
-      t.pc = e.base + BitVec.ofNat 64 8368 ∧ t.mem = f.mem ∧ t.readReg64 (.gpr 0#5) = 0#64 := by
+      t.pc = e.base + BitVec.ofNat 64 9616 ∧ t.mem = f.mem ∧ t.readReg64 (.gpr 0#5) = 0#64 := by
   have cA18 : cA e.state + 0x18#64 = rS e.state + BitVec.ofNat 64 120 := by
     show rS e.state + (0x060#12 : BitVec 12).zeroExtend 64 + BitVec.ofNat 64 24 = _
     rw [cA_add]
@@ -33,9 +33,9 @@ theorem at_write_leave (he : entry m a) (A : Adm e m a)
     rw [cA18]; exact scr_read he A big c (k := 120) (by decide)
   have rdPos : f.mem.canRead (S0 e.state + 0x80#64) 8 = true :=
     frame_read A c (k := 128) (by decide)
-  have endOK : OK e m a (aev e.base 8340 (S0 e.state) false (cA e.state + 0x18#64)) :=
+  have endOK : OK e m a (aev e.base 9588 (S0 e.state) false (cA e.state + 0x18#64)) :=
     ok_cA he A big (k := 24) (by decide)
-  have posOK : OK e m a (aev e.base 8336 (S0 e.state) false (S0 e.state + 0x80#64)) :=
+  have posOK : OK e m a (aev e.base 9584 (S0 e.state) false (S0 e.state + 0x80#64)) :=
     ok_frame A (c := 128) (by decide)
   by_cases var : (rootNode m a.type).sszSize = 0
   · rw [if_pos var] at pc

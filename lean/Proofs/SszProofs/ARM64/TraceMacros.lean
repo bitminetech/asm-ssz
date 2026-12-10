@@ -59,7 +59,7 @@ theorem enter_seg {base sha ret : BitVec 64} {o size : Nat} {s : State}
   have fpAligned : fp.toNat % 16 = 0 := by
     rw [← hfp]; exact aligned_sub _ _ ready.spAligned ready.sizeAligned ready.room
   have al : s.spAligned = true := spAligned_of_toNat s ready.spAligned
-  have ts : textBytes = 11664 := rfl
+  have ts : textBytes = 11728 := rfl
   have inT := code.inText
   have al4 := code.aligned
   -- step 1: stp x29, x30, [sp, #-size]!
@@ -205,7 +205,7 @@ theorem copy32_seg {base sha ret : BitVec 64} {o : Nat} {rs rd : BitVec 5} {t : 
       (copyTrace base o t.sp (t.readReg64 (.gpr rs)) (t.readReg64 (.gpr rd))) := by
   generalize hsrc : t.readReg64 (.gpr rs) = src at readable apart
   generalize hdst : t.readReg64 (.gpr rd) = dst at writable apart
-  have ts : textBytes = 11664 := rfl
+  have ts : textBytes = 11728 := rfl
   have inT := code.inText
   have al4 := code.aligned
   have rc : ∀ c, c + 8 ≤ 32 → t.mem.canRead (src + BitVec.ofNat 64 c) 8 = true := fun c hc =>
@@ -316,7 +316,7 @@ theorem leave_walk {base sha ret : BitVec 64} {o size : Nat} {u : State}
     Walk base sha ret u (leaveState u size) (leaveTrace base o u.sp size) := by
   have r : ∀ c, c + 8 ≤ 96 → u.mem.canRead (u.sp + BitVec.ofNat 64 c) 8 = true := fun c hc =>
     canRead_range u.mem u.sp 96 c 8 hc ready.readable
-  have ts : textBytes = 11664 := rfl
+  have ts : textBytes = 11728 := rfl
   have inT := code.inText
   have al4 := code.aligned
   have al : u.spAligned = true := spAligned_of_toNat u ready.spAligned

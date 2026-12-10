@@ -64,6 +64,27 @@ theorem cf_rec : ∀ (infos : List Builder.Info) acc k (hk : k < infos.length),
     simp [cfStep, wsum, headOf]
     omega
 
+/-- The records of the fields of a container: offsets as the builder computes them, bit 0 of
+the flags too (a progressive container only adds its layout positions in bits 8 and up). -/
+theorem fields_rec (fs : List TypeField) (recs : List (Nat × Nat × Nat)) (spine : Prop) [Decidable spine]
+    (hmap : fs.map (fun f => (f.memOffset, f.sszOffset, f.flags)) =
+      if spine then Builder.placeFlags recs (fs.map TypeField.position) else recs)
+    (k : Nat) (hk : k < fs.length) (hrk : k < recs.length) :
+    fs[k].memOffset = recs[k].1 ∧ fs[k].sszOffset = recs[k].2.1 ∧ fs[k].flags % 2 = recs[k].2.2 % 2 := by
+  have h1 := congrArg (fun l => l[k]?) hmap
+  simp only [List.getElem?_map, List.getElem?_eq_getElem hk] at h1
+  by_cases hsp : spine
+  · rw [if_pos hsp, placeFlags_get recs _ k hrk (by rw [List.length_map]; exact hk)] at h1
+    simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h1
+    obtain ⟨h2, h3, h4⟩ := h1
+    refine ⟨h2, h3, ?_⟩
+    rw [h4]
+    simp only [fieldPositionShift]
+    omega
+  · rw [if_neg hsp, List.getElem?_eq_getElem hrk] at h1
+    simp only [Option.map_some, Option.some.injEq] at h1
+    exact ⟨by rw [← h1], by rw [← h1], by rw [← h1]⟩
+
 /-- The facts of a container node: its field records, each field's flag and SSZ
 offset, and its SSZ size. -/
 theorem container_facts (D : Descriptor) (hN : MerkleSeq.AllValid D) (i : Nat) (n : TypeNode)
@@ -73,7 +94,7 @@ theorem container_facts (D : Descriptor) (hN : MerkleSeq.AllValid D) (i : Nat) (
         fieldVariable fs[k] = decide (c.sszSize = 0) ∧ fs[k].sszOffset = ((fs.take k).map (fw D)).sum) ∧
       ((∀ k (hk : k < fs.length), (nodeRec D fs[k].node).sszSize ≠ 0) → n.sszSize = (fs.map (fw D)).sum) ∧
       ((∃ k, ∃ hk : k < fs.length, (nodeRec D fs[k].node).sszSize = 0) → n.sszSize = 0) := by
-  obtain ⟨n', x, hn', hx, hs, _, _, _, _, _, _, hcont⟩ := hN i (node_lt hn)
+  obtain ⟨n', x, hn', hx, hs, _, _, _, _, _, _, hcont, _, _, _⟩ := hN i (node_lt hn)
   rw [hn] at hn'; cases hn'
   obtain ⟨_, fs, hfs, hlt, hmap⟩ := hcont hk
   have hx' : Builder.info D (D.nodesCount + 1) i = some x := hx
@@ -113,7 +134,8 @@ theorem container_facts (D : Descriptor) (hN : MerkleSeq.AllValid D) (i : Nat) (
   have htot := cf_total infos ([], if infos.any (fun f => f.ssz = 0) then 8 else 0, 0, 1)
   rw [← containerFields_eq, hcf] at htot
   simp only [Nat.zero_add] at htot
-  have hrecs : fs.map (fun f => (f.memOffset, f.sszOffset, f.flags)) = recs := by
+  have hrecs : fs.map (fun f => (f.memOffset, f.sszOffset, f.flags)) =
+      if n.chunks = chunksSpine then Builder.placeFlags recs (fs.map TypeField.position) else recs := by
     split at hx' <;> (cases hx'; simpa [Builder.finish] using hmap)
   refine ⟨fs, hfs, by simpa using hne, ?_, ?_, ?_⟩
   · intro k hk
@@ -125,10 +147,10 @@ theorem container_facts (D : Descriptor) (hN : MerkleSeq.AllValid D) (i : Nat) (
     obtain ⟨a, ha⟩ := cf_rec infos ([], if infos.any (fun f => f.ssz = 0) then 8 else 0, 0, 1) k (by omega)
     rw [← containerFields_eq, hcf] at ha
     simp only [List.length_nil, Nat.zero_add] at ha
-    have h1 := congrArg (fun l => l[k]?) hrecs
-    simp only [List.getElem?_map, List.getElem?_eq_getElem hk, Option.map_some, ha,
-      Option.some.injEq, Prod.mk.injEq] at h1
-    obtain ⟨_, h2, h3⟩ := h1
+    have hrk : k < recs.length := (List.getElem?_eq_some_iff.mp ha).1
+    obtain ⟨_, h2, h3⟩ := fields_rec fs recs _ hrecs k hk hrk
+    have hrv := Option.some.inj ((List.getElem?_eq_getElem hrk).symm.trans ha)
+    rw [hrv] at h2 h3
     have hck := hsz k hk (by omega)
     rw [nodeRec_of hc] at hck
     refine ⟨?_, ?_⟩

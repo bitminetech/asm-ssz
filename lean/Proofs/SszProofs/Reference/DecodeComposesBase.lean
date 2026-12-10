@@ -1,5 +1,7 @@
 import SszProofs.Reference.DecodeWalkLink
 import SszProofs.Reference.EncodeComposesNodes
+import SszProofs.Reference.EncodeComposesSer
+import SszProofs.Reference.DecodeProgressive
 import SszProofs.Reference.MerklePacked
 
 /-!
@@ -107,6 +109,57 @@ theorem wf_container {names : List String} {ds : List Desc}
       · cases h
   exact allWellFormed_mem ds hall
 
+theorem spine_len {D : Descriptor} {i : Nat} {n : TypeNode} (hv : D.NodeValid i) (hn : D.node? i = some n) (hs : n.chunks = chunksSpine) :
+    (n.kind = kindList → n.length = 2 ^ 64 - 1) ∧ (n.kind = kindBitList → n.length = 2 ^ 64 - 8) := by
+  obtain ⟨n', info, hn', _, _, _, _, _, _, _, _, _, hprog, _, _⟩ := hv
+  rw [hn] at hn'; cases hn'
+  rcases hprog hs with ⟨hk, hl⟩ | ⟨hk, hl⟩ | hk
+  · exact ⟨fun _ => hl, fun h => absurd (hk.symm.trans h) (by decide)⟩
+  · exact ⟨fun h => absurd (hk.symm.trans h) (by decide), fun _ => hl⟩
+  · exact ⟨fun h => absurd (hk.symm.trans h) (by decide), fun h => absurd (hk.symm.trans h) (by decide)⟩
+
+theorem wf_progContainer {act : List Bool} {names : List String} {ds : List Desc}
+    (h : (Desc.progressiveContainer act names ds).wellFormed = .ok ()) : ∀ d ∈ ds, d.wellFormed = .ok () := by
+  have hall : Desc.allWellFormed ds = .ok () := by
+    cases hc : Desc.allWellFormed ds with
+    | ok u => rfl
+    | error x =>
+      exfalso
+      simp only [Desc.wellFormed, hc, bind, Except.bind] at h
+      simp only [throw, throwThe, MonadExceptOf.throw] at h
+      split_ifs at h <;> simp_all
+  exact allWellFormed_mem ds hall
+
+theorem wf_container_of_prog {act : List Bool} {names : List String} {ds : List Desc}
+    (h : (Desc.progressiveContainer act names ds).wellFormed = .ok ()) :
+    (Desc.container names ds).wellFormed = .ok () := by
+  simp only [Desc.wellFormed, bind, Except.bind, throw, throwThe, MonadExceptOf.throw] at h ⊢
+  split_ifs at h ⊢ <;> simp_all
+
+theorem wf_cIte_container {s : Prop} [Decidable s] {act : List Bool} {names : List String} {ds : List Desc}
+    (h : (if s then Desc.progressiveContainer act names ds else Desc.container names ds).wellFormed = .ok ()) :
+    (Desc.container names ds).wellFormed = .ok () := by
+  split at h
+  · exact wf_container_of_prog h
+  · exact h
+
+theorem wf_lIte_list {s : Prop} [Decidable s] {ed : Desc} {n : Nat}
+    (h : (if s then Desc.progressiveList ed none else Desc.list ed n).wellFormed = .ok ()) :
+    (Desc.list ed n).wellFormed = .ok () := by
+  split at h <;> exact h
+
+theorem wf_cIte {s : Prop} [Decidable s] {act : List Bool} {names : List String} {ds : List Desc}
+    (h : (if s then Desc.progressiveContainer act names ds else Desc.container names ds).wellFormed = .ok ()) :
+    ∀ d ∈ ds, d.wellFormed = .ok () := by
+  split at h
+  · exact wf_progContainer h
+  · exact wf_container h
+
+theorem wf_lIte {s : Prop} [Decidable s] {ed : Desc} {n : Nat} {l : Option Nat}
+    (h : (if s then Desc.progressiveList ed l else Desc.list ed n).wellFormed = .ok ()) :
+    ed.wellFormed = .ok () := by
+  split at h <;> exact h
+
 /-! ## The fixed size of a node's type -/
 
 /-- The SSZ size of a node as an EthLib fixed size. -/
@@ -172,7 +225,8 @@ theorem desc_fixed (D : Descriptor) (hN : MerkleSeq.AllValid D) :
       simp only [Desc.fixedSize, this.1]
       rw [if_neg (by omega)]
     split at h
-    · rename_i hk; cases h; have := node_bitList hv hn hk; simp [Desc.fixedSize, this.1]
+    · rename_i hk; cases h; have := node_bitList hv hn hk
+      simp only [this.1, ↓reduceIte]; split <;> rfl
     split at h
     · rename_i hk
       simp only [Option.map_eq_some_iff] at h
@@ -192,14 +246,15 @@ theorem desc_fixed (D : Descriptor) (hN : MerkleSeq.AllValid D) :
     · rename_i _ hk
       simp only [Option.map_eq_some_iff] at h
       obtain ⟨ed, _, rfl⟩ := h
-      simp [Desc.fixedSize, node_list hv hn hk]
+      have h0 := node_list hv hn hk
+      simp only [h0, ↓reduceIte]; split <;> rfl
     split at h
     · rename_i _ _ hk
       simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
       obtain ⟨fs, hfs, ds, hds, rfl⟩ := h
       obtain ⟨fs', hfs', hne, hrec, hfixed, hvar⟩ := EncodeComposes.container_facts D hN i n hn hk
       rw [hfs] at hfs'; cases hfs'
-      have hdw := wf_container hw
+      have hdw := wf_cIte hw
       obtain ⟨hl, hget⟩ := option_mapM_spec _ _ ds hds
       have hf : ∀ f : TypeField, ∀ d', f ∈ fs → D.desc g f.node = some d' →
           d'.fixedSize = szOf (nodeRec D f.node).sszSize := by
@@ -209,6 +264,7 @@ theorem desc_fixed (D : Descriptor) (hN : MerkleSeq.AllValid D) :
         have := hget k hk hk2
         rw [hd'] at this; cases this
         exact desc_fixed D hN g _ _ hd' (hdw _ (List.getElem_mem hk2))
+      rw [EncodeComposes.fixedSize_cIte]
       simp only [Desc.fixedSize]
       rw [fieldsFixed_eq D g fs ds hds (fun f hfm d' hd' => hf f d' hfm hd')]
       by_cases hall : ∀ f ∈ fs, (nodeRec D f.node).sszSize ≠ 0

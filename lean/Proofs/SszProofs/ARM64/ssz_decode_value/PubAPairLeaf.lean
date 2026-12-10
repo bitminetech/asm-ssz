@@ -1,11 +1,11 @@
 import SszProofs.ARM64.ssz_decode_value.PubAPair
 
 /-!
-Piece `PathAP`, the pair form of the checks of the fixed size leaf: from both runs at 5368 (or 5336)
+Piece `PathAP`, the pair form of the checks of the fixed size leaf: from both runs at 6616 (or 6584)
 the rest of both runs. Each lemma runs both runs through the same stretch (`Pr.two`) and ends at
-label 280 (`TailErrA`) or at 5424 (`pair5424`).
+label 280 (`TailErrA`) or at 6672 (`pair5424`).
 
-- `pairBool`, `pairOther`, `pairBits`: the three kinds at 5368; `pair5368`: the split.
+- `pairBool`, `pairOther`, `pairBits`: the three kinds at 6616; `pair5368`: the split.
 - `pair5336`: the `SCOPE` and `TRUNCATED` checks at 5336.
 -/
 
@@ -24,10 +24,10 @@ set_option maxHeartbeats 4000000
 section
 variable {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args}
 
-/-- A `Boolean` leaf at 5368 in both runs. -/
+/-- A `Boolean` leaf at 6616 in both runs. -/
 theorem pairBool (T2 : TailErrA) (j288 : J288P e₁ e₂ m₁ m₂ a) (pr : Pr e₁ e₂ m₁ m₂ a) (ra : RefAgree m₁ m₂ a)
     (lf : LF m₁ a) (ls : LS m₁ a) {u₁ u₂ : State} {evs₁ evs₂ : List Event}
-    (d₁ : AtLf e₁ m₁ a u₁ evs₁ 5368) (d₂ : AtLf e₂ m₂ a u₂ evs₂ 5368)
+    (d₁ : AtLf e₁ m₁ a u₁ evs₁ 6616) (d₂ : AtLf e₂ m₂ a u₂ evs₂ 6616)
     (hb : (nd m₁ a).kind = Ssz.Layout.kindBoolean) : RestTwo e₁ e₂ u₁ u₂ := by
   have lf₂ := lf.agree ra
   have ls₂ := ls.agree ra
@@ -48,10 +48,10 @@ theorem pairBool (T2 : TailErrA) (j288 : J288P e₁ e₂ m₁ m₂ a) (pr : Pr e
     exact two.rest (pair5424 j288 pr ra k₁ k₂ lf ls (fun h => hnb h.2)
       (fun h => by rw [hb] at h; exact absurd h.1 (by decide)))
 
-/-- A leaf of another kind (not `Boolean`, not `BitVector`) at 5368 in both runs. -/
+/-- A leaf of another kind (not `Boolean`, not `BitVector`) at 6616 in both runs. -/
 theorem pairOther (j288 : J288P e₁ e₂ m₁ m₂ a) (pr : Pr e₁ e₂ m₁ m₂ a) (ra : RefAgree m₁ m₂ a)
     (lf : LF m₁ a) (ls : LS m₁ a) {u₁ u₂ : State} {evs₁ evs₂ : List Event}
-    (d₁ : AtLf e₁ m₁ a u₁ evs₁ 5368) (d₂ : AtLf e₂ m₂ a u₂ evs₂ 5368)
+    (d₁ : AtLf e₁ m₁ a u₁ evs₁ 6616) (d₂ : AtLf e₂ m₂ a u₂ evs₂ 6616)
     (hb : (nd m₁ a).kind ≠ Ssz.Layout.kindBoolean) (hv : (nd m₁ a).kind ≠ Ssz.Layout.kindBitVector) :
     RestTwo e₁ e₂ u₁ u₂ := by
   have hb₂ : (nd m₂ a).kind ≠ Ssz.Layout.kindBoolean := by rw [ra.nd]; exact hb
@@ -61,10 +61,10 @@ theorem pairOther (j288 : J288P e₁ e₂ m₁ m₂ a) (pr : Pr e₁ e₂ m₁ m
   have two := pr.two s₁ s₂ (by rw [pr.base, T0sp pr])
   exact two.rest (pair5424 j288 pr ra k₁ k₂ lf ls (fun h => hb h.1) (fun h => hv h.1))
 
-/-- A `BitVector` leaf at 5368 in both runs. -/
+/-- A `BitVector` leaf at 6616 in both runs. -/
 theorem pairBits (T2 : TailErrA) (j288 : J288P e₁ e₂ m₁ m₂ a) (pr : Pr e₁ e₂ m₁ m₂ a) (ra : RefAgree m₁ m₂ a)
     (lf : LF m₁ a) (ls : LS m₁ a) {u₁ u₂ : State} {evs₁ evs₂ : List Event}
-    (d₁ : AtLf e₁ m₁ a u₁ evs₁ 5368) (d₂ : AtLf e₂ m₂ a u₂ evs₂ 5368)
+    (d₁ : AtLf e₁ m₁ a u₁ evs₁ 6616) (d₂ : AtLf e₂ m₂ a u₂ evs₂ 6616)
     (hb : (nd m₁ a).kind ≠ Ssz.Layout.kindBoolean) (hv : (nd m₁ a).kind = Ssz.Layout.kindBitVector) :
     RestTwo e₁ e₂ u₁ u₂ := by
   have lf₂ := lf.agree ra
@@ -108,20 +108,20 @@ theorem pairBits (T2 : TailErrA) (j288 : J288P e₁ e₂ m₁ m₂ a) (pr : Pr e
       have two₄ := pr.two s₁ s₂ (by rw [pr.base, T0sp pr, ra.pos, ra.nd])
       exact two₄.rest (pair5424 j288 pr ra k₁ k₂ lf ls (fun h => hb h.1) (fun h => hbit h.2.2))
 
-/-- From both runs at 5368, the rest of both. -/
+/-- From both runs at 6616, the rest of both. -/
 theorem pair5368 (T2 : TailErrA) (j288 : J288P e₁ e₂ m₁ m₂ a) (pr : Pr e₁ e₂ m₁ m₂ a) (ra : RefAgree m₁ m₂ a)
     (lf : LF m₁ a) (ls : LS m₁ a) {u₁ u₂ : State} {evs₁ evs₂ : List Event}
-    (d₁ : AtLf e₁ m₁ a u₁ evs₁ 5368) (d₂ : AtLf e₂ m₂ a u₂ evs₂ 5368) : RestTwo e₁ e₂ u₁ u₂ := by
+    (d₁ : AtLf e₁ m₁ a u₁ evs₁ 6616) (d₂ : AtLf e₂ m₂ a u₂ evs₂ 6616) : RestTwo e₁ e₂ u₁ u₂ := by
   by_cases hb : (nd m₁ a).kind = Ssz.Layout.kindBoolean
   · exact pairBool T2 j288 pr ra lf ls d₁ d₂ hb
   · by_cases hv : (nd m₁ a).kind = Ssz.Layout.kindBitVector
     · exact pairBits T2 j288 pr ra lf ls d₁ d₂ hb hv
     · exact pairOther j288 pr ra lf ls d₁ d₂ hb hv
 
-/-- From both runs at 5336 (the fixed size leaf), the rest of both. -/
+/-- From both runs at 6584 (the fixed size leaf), the rest of both. -/
 theorem pair5336 (T2 : TailErrA) (j288 : J288P e₁ e₂ m₁ m₂ a) (pr : Pr e₁ e₂ m₁ m₂ a) (ra : RefAgree m₁ m₂ a)
     (lf : LF m₁ a) {u₁ u₂ : State} {evs₁ evs₂ : List Event}
-    (d₁ : AtPl e₁ m₁ a u₁ evs₁ 5336) (d₂ : AtPl e₂ m₂ a u₂ evs₂ 5336) : RestTwo e₁ e₂ u₁ u₂ := by
+    (d₁ : AtPl e₁ m₁ a u₁ evs₁ 6584) (d₂ : AtPl e₂ m₂ a u₂ evs₂ 6584) : RestTwo e₁ e₂ u₁ u₂ := by
   have lf₂ := lf.agree ra
   have pe : pos m₁ a ≤ endAddr m₁ a := pr.he₁.2.2.2.2.2.2.1
   by_cases hsc : scope m₁ a = (nd m₁ a).sszSize

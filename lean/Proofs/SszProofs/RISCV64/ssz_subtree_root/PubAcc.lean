@@ -16,14 +16,16 @@ variable {b : Nat} {e : Env} {m : Bytes} {a : Args}
 theorem pathEndT (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) {F1 : Ssz.Reference.Frontier}
     {c0 : Bool × ByteArray} {u : Crypto.RISCV64.CPU} (h : AtC b e m a F1 c0 (dp m a) true u) :
     ∃ v A n, Ssz.RISCV64.Seg.Seg e.base e.cpu.mem u 0 v 0 A n [] ∧ (∀ x ∈ A, Q b e m a x) ∧ n ≤ 14 ∧
-      AtE b e m a v ∧ Ssz.Layout.rootAt (fun q => v.mem.read8 q) a.out = (if true then Hm m a u.mem else F1 (dp m a)) :=
+      AtE b e m a v ∧ Ssz.Layout.rootAt (fun q => v.mem.read8 q) a.out = (if true then Hm m a u.mem else F1 (dp m a)) ∧
+      ∀ i < 80, v.mem.read8 (Ssz.Layout.addr (a.level + i)) = u.mem.read8 (Ssz.Layout.addr (a.level + i)) :=
   pathEnd ent adm hb h
 
 /-- `pathEnd` with the pending flag clear. -/
 theorem pathEndF (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) {F1 : Ssz.Reference.Frontier}
     {c0 : Bool × ByteArray} {u : Crypto.RISCV64.CPU} (h : AtC b e m a F1 c0 (dp m a) false u) :
     ∃ v A n, Ssz.RISCV64.Seg.Seg e.base e.cpu.mem u 0 v 0 A n [] ∧ (∀ x ∈ A, Q b e m a x) ∧ n ≤ 14 ∧
-      AtE b e m a v ∧ Ssz.Layout.rootAt (fun q => v.mem.read8 q) a.out = (if false then Hm m a u.mem else F1 (dp m a)) :=
+      AtE b e m a v ∧ Ssz.Layout.rootAt (fun q => v.mem.read8 q) a.out = (if false then Hm m a u.mem else F1 (dp m a)) ∧
+      ∀ i < 80, v.mem.read8 (Ssz.Layout.addr (a.level + i)) = u.mem.read8 (Ssz.Layout.addr (a.level + i)) :=
   pathEnd ent adm hb h
 
 end

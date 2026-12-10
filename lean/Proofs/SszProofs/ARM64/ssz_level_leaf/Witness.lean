@@ -17,7 +17,7 @@ set_option maxHeartbeats 8000000
 
 def a0 : Args := ⟨ctx, level, index, work, out, desc, 0, slot0⟩
 
-def e0 : Env := envOf 832 ctx level index work out (recursiveStack .arm64)
+def e0 : Env := envOf 976 ctx level index work out (recursiveStack .arm64)
 
 theorem leaf_need : max 8 (leafWorkNeed (descriptorAt m desc) 0) ≤ 512 := by decide +kernel
 
@@ -71,9 +71,9 @@ theorem data_range (p : Address) (hp : readable m a0 p ∨ writable m a0 p) :
     · simp only [walkBytes, Ssz.Layout.Within, a0, level] at wb; omega
     · exact sha_range p sh
 
-theorem admW : (machine spec 832 MerkleRec.leafArgs).admissible e0 m a0 := by
-  show Admissible 832 (MerkleRec.leafArgs a0) (recursiveStack .arm64) (readable m a0) (writable m a0) e0 m
-  refine adm_gen 832 ctx level index work out _ _ _ _ stack_le rfl ?_ ?_ (fun p hp => data_range p hp)
+theorem admW : (machine spec 976 MerkleRec.leafArgs).admissible e0 m a0 := by
+  show Admissible 976 (MerkleRec.leafArgs a0) (recursiveStack .arm64) (readable m a0) (writable m a0) e0 m
+  refine adm_gen 976 ctx level index work out _ _ _ _ stack_le rfl ?_ ?_ (fun p hp => data_range p hp)
   · intro i hi
     simp only [MerkleRec.leafArgs, a0, List.length_cons, List.length_nil] at hi
     interval_cases i <;> rfl
@@ -82,7 +82,7 @@ theorem admW : (machine spec 832 MerkleRec.leafArgs).admissible e0 m a0 := by
     rcases hv with rfl | rfl | rfl | rfl | rfl <;> decide
 
 /-- Non-vacuity: an environment exists that meets the entry conditions and `Admissible`. -/
-theorem nonvacuous : ∃ e m a, spec.entry m a ∧ (machine spec 832 MerkleRec.leafArgs).admissible e m a :=
+theorem nonvacuous : ∃ e m a, spec.entry m a ∧ (machine spec 976 MerkleRec.leafArgs).admissible e m a :=
   ⟨e0, m, a0, entryW, admW⟩
 
 end Ssz.ARM64.ssz_level_leaf.Witness

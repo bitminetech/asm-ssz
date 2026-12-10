@@ -14,7 +14,7 @@ namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
 include h
 
-/-- The root node address word `slotB` reads back. -/
+/-- The root node address word `b184` reads back. -/
 theorem rootV_eq {P : Nat} {u : Cpu} (hu : At30 e m a P u) (hb : Big m a) : rootV u = nv (rootAddr m a) := by
   obtain ⟨s256, sfit, s8⟩ := h.scr_big hb
   have r := h.room
@@ -31,12 +31,12 @@ theorem rootV_eq {P : Nat} {u : Cpu} (hu : At30 e m a P u) (hb : Big m a) : root
   exact sr
 
 theorem slot_pt {P : Nat} {u : Cpu} (hu : At30 e m a P u) (hb : Big m a) :
-    ∃ v tr, AtV e m a P v ∧ PT e u v tr 14 (accessList (observe u slotB)) [] := by
+    ∃ v tr, AtV e m a P v ∧ PT e u v tr 14 (accessList (observe u b184)) [] := by
   obtain ⟨s256, sfit, s8⟩ := h.scr_big hb
   have r := h.room
   have text := h.inv_text hu.inv
   obtain ⟨tr, v, p, A⟩ := h.slot_part hu hb
-  obtain ⟨tr', X⟩ := pt_block e 184 slotB l_slotB u hu.rip
+  obtain ⟨tr', X⟩ := pt_block e 184 b184 l_b184 u hu.rip
     (slotB_straight u hu.live e.link text (fun k hk => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
       rw [hu.rsp, h.sp_add k (by omega)]
@@ -45,7 +45,7 @@ theorem slot_pt {P : Nat} {u : Cpu} (hu : At30 e m a P u) (hb : Big m a) :
 
 theorem work_pt (hb : Big m a) {P : Nat} {u : Cpu} (hu : AfterV e m a P u) :
     ∃ v tr, At31 e m a P (a.scratch + 160) (a.scratch + 256) (descriptorAt m a.type).root
-      (MerkleLinks.topSlot m a.type a.value) 0 [] v ∧ PT e u v tr 6 (accessList (observe u workB)) [] ∧
+      (MerkleLinks.topSlot m a.type a.value) 0 [] v ∧ PT e u v tr 6 (accessList (observe u b246)) [] ∧
       HoldsLevel (fun p => v.mem.read p) (a.scratch + scrLevel) (topLv m a) := by
   obtain ⟨s256, sfit, s8⟩ := h.scr_big hb
   have r := h.room
@@ -58,7 +58,7 @@ theorem work_pt (hb : Big m a) {P : Nat} {u : Cpu} (hu : AfterV e m a P u) :
   have w72 := work_need_ge h.entry.1.1 (CallSite.BuildProofCall.top_valid h.entry).1
   have wW : ∀ k < 8, writable m a (nv (a.scratch + 256 + k)) := fun k hk => h.scr_w _ (by omega) (by omega)
   obtain ⟨tr, v, p, A, H⟩ := h.work_part hb hu
-  obtain ⟨tr', X⟩ := pt_block e 246 workB l_workB u hu.rip
+  obtain ⟨tr', X⟩ := pt_block e 246 b246 l_b246 u hu.rip
     (workB_straight u hu.live e.link hu.text (by rw [addr]; exact h.textApart_writable _ (by omega) wW))
     workB_plain
   exact ⟨v, tr, A, p.pt (X.congr rfl (by decide) rfl rfl), H⟩

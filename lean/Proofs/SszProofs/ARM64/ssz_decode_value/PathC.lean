@@ -2,14 +2,14 @@ import SszProofs.ARM64.ssz_decode_value.SelfCall3
 import SszProofs.ARM64.ssz_decode_value.PathG
 
 /-!
-Group (c), label 20 (5472 to 5568): a fixed-size vector in place. The scope check
+Group (c), label 20 (6720 to 6816): a fixed-size vector in place. The scope check
 (`SCOPE`), the element node (X26), the count (X27) and the entry address (X28), then the
-loop at 5504: one self call per entry (`DE_CHILD` 5512 to 5548), a refusal to 280, the
+loop at 6752: one self call per entry (`DE_CHILD` 6760 to 6796), a refusal to 280, the
 next entry; at the end label 288.
 
 - `c_step`: the walk of the call (`decFixedEntries` over the entries).
-- `CInv k`: the state at 5504 after `k` entries.
-- `c_iter`: one entry (5504 to 5568). `c_loop`: the loop to `Done`. `c_head`: 5472 to
+- `CInv k`: the state at 6752 after `k` entries.
+- `c_iter`: one entry (6752 to 6816). `c_loop`: the loop to `Done`. `c_head`: 6720 to
   5500. `path_c_of`: `PathC stB` from `ErrNZ` and `CallStores`.
 -/
 
@@ -50,12 +50,12 @@ theorem fixed_err_up (c : DecChild) (en a stride b esz : Nat) (st : DState) (x :
 /-- The element of the call's node. -/
 abbrev el (m : Bytes) (a : Args) : TypeNode := nodeRec (D m a) (nd m a).element
 
-/-- The state at 5504 after `k` entries. -/
+/-- The state at 6752 after `k` entries. -/
 structure CInv (e : Env) (m : Bytes) (a : Args) (k : Nat) (u : State) (evs : List Event) (stk : DState) :
     Prop where
   core : Core e m a u evs
   len : evs.length ≤ 72 + k * (17 + 2 ^ (72 * rank m a))
-  pc : u.pc = e.base + BitVec.ofNat 64 5504
+  pc : u.pc = e.base + BitVec.ofNat 64 6752
   kle : k ≤ (nd m a).length
   x27 : u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 ((nd m a).length - k)
   x28 : u.readReg64 (.gpr 28#5) = BitVec.ofNat 64 ((slotRef m a).p + k * (el m a).memSize)
@@ -67,8 +67,8 @@ structure CInv (e : Env) (m : Bytes) (a : Args) (k : Nat) (u : State) (evs : Lis
     (el m a).sszSize (st0 m a) = .ok stk
 
 /-- The DE_CHILD words of label 20. -/
-theorem dc5512 : DeCode 5512 28#5 23#5 0#16 24#5 26#5 :=
-  ⟨i5512, i5516, i5520, i5524, i5528, i5532, i5536, i5540, i5544⟩
+theorem dc5512 : DeCode 6760 28#5 23#5 0#16 24#5 26#5 :=
+  ⟨i6760, i6764, i6768, i6772, i6776, i6780, i6784, i6788, i6792⟩
 
 theorem c_rr (t : State) (r : Reg) : t.readReg .W64 r = t.readReg64 r := rfl
 
@@ -115,36 +115,36 @@ theorem c_err (F : CFacts m a) {k : Nat} {stk : DState} {c : Nat} (hkl : k < (nd
   rw [show k + 1 + ((nd m a).length - (k + 1)) = (nd m a).length by omega] at h2
   rw [h2]; rfl
 
-/-- One entry: 5504 to 5568, back to 5504 with `CInv (k + 1)`, or a refusal. -/
+/-- One entry: 6752 to 6816, back to 6752 with `CInv (k + 1)`, or a refusal. -/
 theorem c_iter (en : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) (ih : IHyp stB m a)
     (F : CFacts m a) {k : Nat} {u : State} {evs : List Event} {stk : DState} (I : CInv e m a k u evs stk)
     (hkl : k < (nd m a).length)
     (next : ∀ u' evs' stk', CInv e m a (k + 1) u' evs' stk' → Done e m a stB) : Done e m a stB := by
   have hX : 1 ≤ 2 ^ (72 * rank m a) := Nat.one_le_two_pow
   have hst := stB_ge m a
-  -- 5504: cbz x27 falls through
-  obtain ⟨u1, q1, c1, j1⟩ := step_cbz_next (ret := ret e) I.core.ctx I.pc (by decide) i5504
+  -- 6752: cbz x27 falls through
+  obtain ⟨u1, q1, c1, j1⟩ := step_cbz_next (ret := ret e) I.core.ctx I.pc (by decide) i6752
     (by have := F.lenlt; rw [I.x27]; intro h; have := (ofNat_eq_iff (by omega) (by decide)).mp h; omega)
-  have core1 := I.core.ext q1 c1 (good_pev1 A 5504) (fun j _ => j1.regs j) (fun p _ => by rw [j1.mem])
-  -- 5508: x24 = the element's ssz_size
+  have core1 := I.core.ext q1 c1 (good_pev1 A 6752) (fun j _ => j1.regs j) (fun p _ => by rw [j1.mem])
+  -- 6756: x24 = the element's ssz_size
   obtain ⟨nf, nr⟩ := node_bytes he _ F.hel 24 (by omega)
   have ok := rdok he A nf nr
   have v := rd_val0 A nf nr
-  have g := good_rd A nf nr 5508
+  have g := good_rd A nf nr 6756
   rw [← ofNat_add] at ok v g
-  obtain ⟨u2, q2, c2, r2⟩ := step_ld (ret := ret e) c1 j1.pc (by decide) i5508 (by decide) (by decide)
+  obtain ⟨u2, q2, c2, r2⟩ := step_ld (ret := ret e) c1 j1.pc (by decide) i6756 (by decide) (by decide)
     (by rw [j1.regs]; exact I.x26) ok
   have core2 := core1.ext q2 c2 g (fun j hj => r2.other j (by rcases hj with rfl | rfl | rfl <;> decide))
     (fun p _ => by rw [r2.mem])
   have k2 : ∀ j : BitVec 5, j ≠ 24#5 → u2.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j hj => by
     rw [r2.other _ hj, j1.regs]
   have x24 : u2.readReg64 (.gpr 24#5) = BitVec.ofNat 64 (el m a).sszSize := by rw [r2.val, v]; rfl
-  -- 5512 to 5552: DE_CHILD and the call
+  -- 6760 to 6800: DE_CHILD and the call
   have hdc := DecCall.vec F.hpl F.hs F.hk9 F.hk7 F.hsc k hkl stk I.walk
   obtain ⟨g3, evs3, core3, pc3, len3, kept3, _, res3⟩ :=
     de_call_any (j := (nd m a).element)
       (t := ⟨(slotRef m a).p + k * (el m a).memSize, (slotRef m a).b, Ssz.Layout.formPlace⟩)
-      (sc := (el m a).sszSize) (st' := stk) en cs he A ih core2 dc5512 r2.pc (by decide) (by decide) i5548
+      (sc := (el m a).sszSize) (st' := stk) en cs he A ih core2 dc5512 r2.pc (by decide) (by decide) i6796
       (by decide) (by decide) (by decide) (by decide)
       (by rw [k2 _ (by decide)]; exact I.x28) (by rw [k2 _ (by decide)]; exact I.x23)
       (by show (0#16 : BitVec 16).zeroExtend 64 = BitVec.ofNat 64 Ssz.Layout.formPlace; decide) x24
@@ -158,9 +158,9 @@ theorem c_iter (en : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) (
   | error c =>
     intro res3
     obtain ⟨h0, hc⟩ := res3
-    obtain ⟨u4, q4, c4, j4⟩ := step_cbnz_taken (ret := ret e) (d := 7212) core3.ctx pc3 (by decide) i5552 (by decide)
+    obtain ⟨u4, q4, c4, j4⟩ := step_cbnz_taken (ret := ret e) (d := 8460) core3.ctx pc3 (by decide) i6800 (by decide)
       (by rw [c_rr]; intro hz; apply hc; rw [← h0]; show (g3.readReg64 (.gpr 0#5)).toNat = 0; rw [hz]; rfl)
-    have core4 := core3.ext q4 c4 (good_pev1 A 5552) (fun j _ => j4.regs j) (fun p _ => by rw [j4.mem])
+    have core4 := core3.ext q4 c4 (good_pev1 A 6800) (fun j _ => j4.regs j) (fun p _ => by rw [j4.mem])
     have hl := I.len
     have hb := c_budget F (k := k + 1) (by omega)
     rw [Nat.add_mul, Nat.one_mul] at hb
@@ -172,30 +172,30 @@ theorem c_iter (en : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) (
   | ok st'' =>
     intro res3
     obtain ⟨h0, cur3, si3⟩ := res3
-    obtain ⟨u4, q4, c4, j4⟩ := step_cbnz_next (ret := ret e) core3.ctx pc3 (by decide) i5552 (by rw [c_rr]; exact h0)
-    have core4 := core3.ext q4 c4 (good_pev1 A 5552) (fun j _ => j4.regs j) (fun p _ => by rw [j4.mem])
-    -- 5556: x10 = the element's mem_size
+    obtain ⟨u4, q4, c4, j4⟩ := step_cbnz_next (ret := ret e) core3.ctx pc3 (by decide) i6800 (by rw [c_rr]; exact h0)
+    have core4 := core3.ext q4 c4 (good_pev1 A 6800) (fun j _ => j4.regs j) (fun p _ => by rw [j4.mem])
+    -- 6804: x10 = the element's mem_size
     obtain ⟨nf5, nr5⟩ := node_bytes he _ F.hel 32 (by omega)
     have ok5 := rdok he A nf5 nr5
     have v5 := rd_val0 A nf5 nr5
-    have g5 := good_rd A nf5 nr5 5556
+    have g5 := good_rd A nf5 nr5 6804
     rw [← ofNat_add] at ok5 v5 g5
-    obtain ⟨u5, q5, c5, r5⟩ := step_ld (ret := ret e) c4 j4.pc (by decide) i5556 (by decide) (by decide)
+    obtain ⟨u5, q5, c5, r5⟩ := step_ld (ret := ret e) c4 j4.pc (by decide) i6804 (by decide) (by decide)
       (by rw [j4.regs, kk _ (by decide) (by decide) (by decide)]; exact I.x26) ok5
     have core5 := core4.ext q5 c5 g5 (fun j hj => r5.other j (by rcases hj with rfl | rfl | rfl <;> decide))
       (fun p _ => by rw [r5.mem])
     have x10 : u5.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (el m a).memSize := by rw [r5.val, v5]; rfl
-    -- 5560: x28 += mem_size
-    obtain ⟨u6, q6, c6, r6⟩ := step_addr (ret := ret e) c5 r5.pc (by decide) i5560 (by decide) (by decide)
-    have core6 := core5.ext q6 c6 (good_pev1 A 5560)
+    -- 6808: x28 += mem_size
+    obtain ⟨u6, q6, c6, r6⟩ := step_addr (ret := ret e) c5 r5.pc (by decide) i6808 (by decide) (by decide)
+    have core6 := core5.ext q6 c6 (good_pev1 A 6808)
       (fun j hj => r6.other j (by rcases hj with rfl | rfl | rfl <;> decide)) (fun p _ => by rw [r6.mem])
-    -- 5564: x27 -= 1
-    obtain ⟨u7, q7, c7, r7⟩ := step_subi (ret := ret e) c6 r6.pc (by decide) i5564 (by decide) (by decide)
-    have core7 := core6.ext q7 c7 (good_pev1 A 5564)
+    -- 6812: x27 -= 1
+    obtain ⟨u7, q7, c7, r7⟩ := step_subi (ret := ret e) c6 r6.pc (by decide) i6812 (by decide) (by decide)
+    have core7 := core6.ext q7 c7 (good_pev1 A 6812)
       (fun j hj => r7.other j (by rcases hj with rfl | rfl | rfl <;> decide)) (fun p _ => by rw [r7.mem])
-    -- 5568: b 5504
-    obtain ⟨u8, q8, c8, j8⟩ := step_b (ret := ret e) (d := 5504) c7 r7.pc (by decide) i5568 (by decide)
-    have core8 := core7.ext q8 c8 (good_pev1 A 5568) (fun j _ => j8.regs j) (fun p _ => by rw [j8.mem])
+    -- 6816: b 6752
+    obtain ⟨u8, q8, c8, j8⟩ := step_b (ret := ret e) (d := 6752) c7 r7.pc (by decide) i6816 (by decide)
+    have core8 := core7.ext q8 c8 (good_pev1 A 6816) (fun j _ => j8.regs j) (fun p _ => by rw [j8.mem])
     have m8 : u8.mem = g3.mem := by rw [j8.mem, r7.mem, r6.mem, r5.mem, j4.mem]
     have y28 : u5.readReg64 (.gpr 28#5) = BitVec.ofNat 64 ((slotRef m a).p + k * (el m a).memSize) := by
       rw [r5.other _ (by decide), j4.regs, kk _ (by decide) (by decide) (by decide), I.x28]
@@ -221,19 +221,19 @@ theorem c_iter (en : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) (
       exact I.x23
     · rw [Ssz.Proofs.Reference.DecodeWalk.fixedEntries_succ, I.walk]; exact hk
 
-/-- The end of the loop: 5504 to label 288. -/
+/-- The end of the loop: 6752 to label 288. -/
 theorem c_exit (he : entry m a) (A : Adm e m a) (j288 : J288 stB e m a) (F : CFacts m a)
     {u : State} {evs : List Event} {stk : DState} (I : CInv e m a (nd m a).length u evs stk) : Done e m a stB := by
-  obtain ⟨u1, q1, c1, j1⟩ := step_cbz_taken (ret := ret e) (d := 7052) I.core.ctx I.pc (by decide) i5504 (by decide)
+  obtain ⟨u1, q1, c1, j1⟩ := step_cbz_taken (ret := ret e) (d := 8300) I.core.ctx I.pc (by decide) i6752 (by decide)
     (by rw [I.x27, Nat.sub_self])
-  have core1 := I.core.ext q1 c1 (good_pev1 A 5504) (fun j _ => j1.regs j) (fun p _ => by rw [j1.mem])
+  have core1 := I.core.ext q1 c1 (good_pev1 A 6752) (fun j _ => j1.regs j) (fun p _ => by rw [j1.mem])
   have hb := c_budget F (Nat.le_refl _)
   have hl := I.len
   refine j288 u1 _ stk core1 (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) j1.pc ?_
     (g_cur I.cur j1.mem)
   rw [c_step _ _ _ _ _ _ _ _ F.hpl F.hs F.hk9 F.hk7, if_neg (fun h => h F.hsc), I.walk]
 
-/-- The loop from 5504 to `Done`. -/
+/-- The loop from 6752 to `Done`. -/
 theorem c_loop (en : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) (ih : IHyp stB m a)
     (j288 : J288 stB e m a) (F : CFacts m a) :
     ∀ n k u evs stk, (nd m a).length - k = n → CInv e m a k u evs stk → Done e m a stB
@@ -271,38 +271,38 @@ theorem c_facts (he : entry m a) (hpl : (slotRef m a).form = Ssz.Layout.formPlac
   exact ⟨hpl, hs, hk9, hk7, hsc, hel, Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _,
     Ssz.Proofs.Reference.DecodeEntry2.ssz_lt _ _⟩
 
-/-- 5472 to 5500: the scope check, the element node, the count, the first entry. -/
+/-- 6720 to 6748: the scope check, the element node, the count, the first entry. -/
 theorem path_c_of (en : ErrNZ) (cs : CallStores) : PathC stB := by
   intro e m a he adm ih j288 u evs core hl pc hpl hs hk7 pr x10 cur
   have A : Adm e m a := adm
   have ssl : (nd m a).sszSize < 2 ^ 64 := by rw [nd, (node_of he).2.2]; exact u64_lt m _
   have scl : scope m a < 2 ^ 64 := u64_lt m _
-  -- 5472, 5476: the scope
-  obtain ⟨u1, q1, c1, f1⟩ := step_cmp (ret := ret e) core.ctx pc (by decide) i5472
-  have core1 := core.ext q1 c1 (good_pev1 A 5472) (fun j _ => f1.regs j) (fun p _ => by rw [f1.mem])
+  -- 6720, 6724: the scope
+  obtain ⟨u1, q1, c1, f1⟩ := step_cmp (ret := ret e) core.ctx pc (by decide) i6720
+  have core1 := core.ext q1 c1 (good_pev1 A 6720) (fun j _ => f1.regs j) (fun p _ => by rw [f1.mem])
   by_cases hsc : scope m a = (nd m a).sszSize
-  · obtain ⟨u2, q2, c2, j2⟩ := step_bcond_next (ret := ret e) c1 f1.pc (by decide) i5476
+  · obtain ⟨u2, q2, c2, j2⟩ := step_bcond_next (ret := ret e) c1 f1.pc (by decide) i6724
       (by rw [f1.pstate, ne_iff', pr.x25, x10, hsc]; simp)
-    have core2 := core1.ext q2 c2 (good_pev1 A 5476) (fun j _ => j2.regs j) (fun p _ => by rw [j2.mem])
+    have core2 := core1.ext q2 c2 (good_pev1 A 6724) (fun j _ => j2.regs j) (fun p _ => by rw [j2.mem])
     have k2 : ∀ j, u2.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j => by rw [j2.regs, f1.regs]
     have F := c_facts he hpl hs hk7 hsc
-    -- 5480: x11 = element
-    obtain ⟨ok3, val3, g3⟩ := node_word he A (c := 16) (by omega) 5480
-    obtain ⟨u3, q3, c3, r3⟩ := step_ld (ret := ret e) c2 j2.pc (by decide) i5480 (by decide) (by decide)
+    -- 6728: x11 = element
+    obtain ⟨ok3, val3, g3⟩ := node_word he A (c := 16) (by omega) 6728
+    obtain ⟨u3, q3, c3, r3⟩ := step_ld (ret := ret e) c2 j2.pc (by decide) i6728 (by decide) (by decide)
       (by rw [k2]; exact core.x20) ok3
     have core3 := core2.ext q3 c3 g3 (fun j hj => r3.other j (by rcases hj with rfl | rfl | rfl <;> decide))
       (fun p _ => by rw [r3.mem])
     have v11 : u3.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (nd m a).element := by
       rw [r3.val, val3, nd, (node_of he).2.2]; rfl
-    -- 5484: x16 = the nodes table
+    -- 6732: x16 = the nodes table
     have cf : a.ctx + 64 ≤ 2 ^ 64 := he.1.2.2.1
     have rc : ∀ q, Ssz.Layout.Within (a.ctx + 0) 8 q → RdV m a q := fun q hq =>
       Or.inl (Or.inr (Or.inl (by unfold Ssz.Layout.Within at hq ⊢; omega)))
     have ok4 := rdok he A (x := a.ctx + 0) (by omega) rc
     have v4 := rd_val0 A (x := a.ctx + 0) (by omega) rc
-    have g4 := good_rd A (x := a.ctx + 0) (by omega) rc 5484
+    have g4 := good_rd A (x := a.ctx + 0) (by omega) rc 6732
     rw [← ofNat_add] at ok4 v4 g4
-    obtain ⟨u4, q4, c4, r4⟩ := step_ld (ret := ret e) c3 r3.pc (by decide) i5484 (by decide) (by decide)
+    obtain ⟨u4, q4, c4, r4⟩ := step_ld (ret := ret e) c3 r3.pc (by decide) i6732 (by decide) (by decide)
       (by rw [r3.other 19#5 (by decide), k2]; exact core.x19) ok4
     have core4 := core3.ext q4 c4 g4 (fun j hj => r4.other j (by rcases hj with rfl | rfl | rfl <;> decide))
       (fun p _ => by rw [r4.mem])
@@ -312,28 +312,28 @@ theorem path_c_of (en : ErrNZ) (cs : CallStores) : PathC stB := by
         he.1.2.2.2.1
       unfold Ssz.Layout.ctxNodes at h2
       rw [Nat.add_zero, h2]; rfl
-    -- 5488, 5492: x26 = the element node
-    obtain ⟨u5, q5, c5, r5⟩ := step_movz (ret := ret e) c4 r4.pc (by decide) i5488 (by decide) (by decide)
-    have core5 := core4.ext q5 c5 (good_pev1 A 5488)
+    -- 6736, 6740: x26 = the element node
+    obtain ⟨u5, q5, c5, r5⟩ := step_movz (ret := ret e) c4 r4.pc (by decide) i6736 (by decide) (by decide)
+    have core5 := core4.ext q5 c5 (good_pev1 A 6736)
       (fun j hj => r5.other j (by rcases hj with rfl | rfl | rfl <;> decide)) (fun p _ => by rw [r5.mem])
-    obtain ⟨u6, q6, c6, r6⟩ := step_madd (ret := ret e) c5 r5.pc (by decide) i5492 (by decide) (by decide)
-    have core6 := core5.ext q6 c6 (good_pev1 A 5492)
+    obtain ⟨u6, q6, c6, r6⟩ := step_madd (ret := ret e) c5 r5.pc (by decide) i6740 (by decide) (by decide)
+    have core6 := core5.ext q6 c6 (good_pev1 A 6740)
       (fun j hj => r6.other j (by rcases hj with rfl | rfl | rfl <;> decide)) (fun p _ => by rw [r6.mem])
     have v26 : u6.readReg64 (.gpr 26#5) = BitVec.ofNat 64 ((D m a).nodeAddr (nd m a).element) := by
       rw [r6.val, r5.other 16#5 (by decide), v16, r5.other 11#5 (by decide), r4.other 11#5 (by decide), v11, r5.val]
       exact c_naddr m a _
-    -- 5496: x27 = length
-    obtain ⟨ok7, val7, g7⟩ := node_word he A (c := 8) (by omega) 5496
-    obtain ⟨u7, q7, c7, r7⟩ := step_ld (ret := ret e) c6 r6.pc (by decide) i5496 (by decide) (by decide)
+    -- 6744: x27 = length
+    obtain ⟨ok7, val7, g7⟩ := node_word he A (c := 8) (by omega) 6744
+    obtain ⟨u7, q7, c7, r7⟩ := step_ld (ret := ret e) c6 r6.pc (by decide) i6744 (by decide) (by decide)
       (by rw [r6.other _ (by decide), r5.other _ (by decide), r4.other _ (by decide), r3.other _ (by decide), k2]
           exact core.x20) ok7
     have core7 := core6.ext q7 c7 g7 (fun j hj => r7.other j (by rcases hj with rfl | rfl | rfl <;> decide))
       (fun p _ => by rw [r7.mem])
     have v27 : u7.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (nd m a).length := by
       rw [r7.val, val7, nd, (node_of he).2.2]; rfl
-    -- 5500: x28 = p
-    obtain ⟨u8, q8, c8, r8⟩ := step_mov (ret := ret e) c7 r7.pc (by decide) i5500 (by decide) (by decide)
-    have core8 := core7.ext q8 c8 (good_pev1 A 5500)
+    -- 6748: x28 = p
+    obtain ⟨u8, q8, c8, r8⟩ := step_mov (ret := ret e) c7 r7.pc (by decide) i6748 (by decide) (by decide)
+    have core8 := core7.ext q8 c8 (good_pev1 A 6748)
       (fun j hj => r8.other j (by rcases hj with rfl | rfl | rfl <;> decide)) (fun p _ => by rw [r8.mem])
     have kk : ∀ j : BitVec 5, j.toNat < 10 ∨ (17 < j.toNat ∧ j.toNat < 26) →
         u7.readReg64 (.gpr j) = u.readReg64 (.gpr j) := by
@@ -353,15 +353,15 @@ theorem path_c_of (en : ErrNZ) (cs : CallStores) : PathC stB := by
     · rw [r8.val, kk _ (by decide), Nat.zero_mul, Nat.add_zero]; exact pr.x22
     · rw [r8.other _ (by decide), r7.other _ (by decide), v26]
     · rw [r8.other _ (by decide), kk _ (by decide)]; exact pr.x23
-  · obtain ⟨u2, q2, c2, j2⟩ := step_bcond_taken (ret := ret e) (d := 7096) c1 f1.pc (by decide) i5476 (by decide)
+  · obtain ⟨u2, q2, c2, j2⟩ := step_bcond_taken (ret := ret e) (d := 8344) c1 f1.pc (by decide) i6724 (by decide)
       (by rw [f1.pstate, ne_iff', pr.x25, x10]
           simp only [Bool.not_eq_true', decide_eq_false_iff_not]
           intro h
           exact hsc ((ofNat_eq_iff scl ssl).mp h))
-    have core2 := core1.ext q2 c2 (good_pev1 A 5476) (fun j _ => j2.regs j) (fun p _ => by rw [j2.mem])
+    have core2 := core1.ext q2 c2 (good_pev1 A 6724) (fun j _ => j2.regs j) (fun p _ => by rw [j2.mem])
     have hk9 : (nd m a).kind ≠ Ssz.Layout.kindContainer := by rw [hk7]; decide
     have hX := stB_big m a
-    refine done_err A core2 j2.pc (o := 7096) (c := 2) (by decide) ?_
+    refine done_err A core2 j2.pc (o := 8344) (c := 2) (by decide) ?_
       (by simp only [List.length_append, List.length_cons, List.length_nil]; omega)
     rw [wv_eq, c_step _ _ _ _ _ _ _ _ hpl hs hk9 hk7, if_pos hsc]
     rfl

@@ -1,12 +1,12 @@
 import SszProofs.ARM64.ssz_decode_value.PubGF7
 
 /-!
-Public trace, group F, label 46 (6240 to 6252, the `FIRST_OFFSET` check) for two runs:
+Public trace, group F, label 46 (7488 to 7500, the `FIRST_OFFSET` check) for two runs:
 `path46P : J47P → J46P`.
 
 - `u32_same`: the encoded bytes of the two memories agree.
 - `path46S`: one run, with the events written out.
-- `P47`, `J47P`: the state at 6256 for two runs.
+- `P47`, `J47P`: the state at 7504 for two runs.
 -/
 
 namespace Ssz.ARM64.ssz_decode_value.Pub.PF
@@ -40,24 +40,24 @@ theorem u32_same (p : Pr e₁ e₂ m₁ m₂ a) {x : Nat} (hl : pos m₁ a ≤ x
 
 end
 
-/-- The events of 6240 to 6248. -/
+/-- The events of 7488 to 6248. -/
 def ev46h (base sp : BitVec 64) (fai x : Nat) : List Event :=
-  [aev base 6240 sp false (BitVec.ofNat 64 fai + BitVec.ofNat 64 16), bev base 6244 sp false (BitVec.ofNat 64 x) 4,
-    pev base 6248 sp]
+  [aev base 7488 sp false (BitVec.ofNat 64 fai + BitVec.ofNat 64 16), bev base 7492 sp false (BitVec.ofNat 64 x) 4,
+    pev base 7496 sp]
 
-/-- The events of 6240 to 6252, passing. -/
-def ev46o (base sp : BitVec 64) (fai x : Nat) : List Event := ev46h base sp fai x ++ [pev base 6252 sp]
+/-- The events of 7488 to 7500, passing. -/
+def ev46o (base sp : BitVec 64) (fai x : Nat) : List Event := ev46h base sp fai x ++ [pev base 7500 sp]
 
-/-- The events of 6240 to 7180, refused. -/
+/-- The events of 7488 to 8428, refused. -/
 def ev46e (base sp : BitVec 64) (fai x : Nat) : List Event :=
-  ev46h base sp fai x ++ [pev base 6252 sp, pev base 7176 sp, pev base 7180 sp]
+  ev46h base sp fai x ++ [pev base 7500 sp, pev base 8424 sp, pev base 8428 sp]
 
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
-/-- 6240 to 6252: the first offset word is the bytes read by pass 1, or `FIRST_OFFSET`. -/
+/-- 7488 to 7500: the first offset word is the bytes read by pass 1, or `FIRST_OFFSET`. -/
 theorem path46S (he : entry m a) (A : Adm e m a) {v : Nat} {stf st : DState} {u : State} {evs : List Event}
-    (core : Core e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 6240)
+    (core : Core e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 7488)
     (p : PS e m a v stf (nd m a).length st u) {i : Nat} (hil : i < (fsl m a).length)
     (hv : fieldVariable (fsl m a)[i] = true) {f0 : TypeField} (hf0 : (fsl m a)[i] = f0)
     (hfl : (fsl m a).filter fieldVariable = f0 :: ((fsl m a).drop (i + 1)).filter fieldVariable)
@@ -68,7 +68,7 @@ theorem path46S (he : entry m a) (A : Adm e m a) {v : Nat} {stf st : DState} {u 
       ErrOut e m a u evs (ev46e e.base (T0 e).sp (fa m a i) (stf.pos + f0.sszOffset)) 7) ∨
     (u32At m (stf.pos + f0.sszOffset) = st.pos - stf.pos ∧
       ∃ w, Acc e m a u evs w (ev46o e.base (T0 e).sp (fa m a i) (stf.pos + f0.sszOffset)) ∧
-        w.pc = e.base + BitVec.ofNat 64 6256 ∧ PS e m a v stf (nd m a).length st w ∧
+        w.pc = e.base + BitVec.ofNat 64 7504 ∧ PS e m a v stf (nd m a).length st w ∧
         w.readReg64 (.gpr 11#5) = BitVec.ofNat 64 stf.pos ∧
         w.readReg64 (.gpr 12#5) = BitVec.ofNat 64 (st.pos - stf.pos) ∧
         w.readReg64 (.gpr 13#5) = BitVec.ofNat 64 (fa m a i)) := by
@@ -79,24 +79,24 @@ theorem path46S (he : entry m a) (A : Adm e m a) {v : Nat} {stf st : DState} {u 
   rw [hf0] at hlo hhi
   have hpe := p.pe
   have h63 := e63 he
-  -- 6240: x14 = the field's ssz_offset
-  obtain ⟨ok1, val1, g1⟩ := frec he A hk hil2 (c := 16) (by omega) 6240
+  -- 7488: x14 = the field's ssz_offset
+  obtain ⟨ok1, val1, g1⟩ := frec he A hk hil2 (c := 16) (by omega) 7488
   rw [← ofNat_add] at ok1 val1 g1
-  obtain ⟨u1, s1, c1, r1⟩ := step_ld (ret := ret e) core.ctx pc (by decide) i6240 rfl (by decide) x13 ok1
+  obtain ⟨u1, s1, c1, r1⟩ := step_ld (ret := ret e) core.ctx pc (by decide) i7488 rfl (by decide) x13 ok1
   have v14 : u1.readReg64 (.gpr 14#5) = BitVec.ofNat 64 f0.sszOffset := by
     rw [r1.val, val1, ← hf0, fsl_get hil]; rfl
-  -- 6244: w15 = the offset word
-  obtain ⟨cr, vr, gr⟩ := pe_word he A c1 hlo (by omega) 6244
+  -- 7492: w15 = the offset word
+  obtain ⟨cr, vr, gr⟩ := pe_word he A c1 hlo (by omega) 7492
   have ad : u1.readReg64 (.gpr 11#5) + (u1.readReg64 (.gpr 14#5) <<< 0) =
       BitVec.ofNat 64 (stf.pos + f0.sszOffset) := by
     rw [r1.other 11#5 (by decide), x11, v14, BitVec.shiftLeft_zero, ofNat_add]
-  obtain ⟨u2, s2, c2, r2⟩ := step_ldrw_reg (ret := ret e) c1 r1.pc (by decide) i6244 rfl (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := step_ldrw_reg (ret := ret e) c1 r1.pc (by decide) i7492 rfl (by decide)
     (by rw [ad]; exact cr)
   rw [ad] at s2
   have v15 : u2.readReg64 (.gpr 15#5) = BitVec.ofNat 64 (u32At m (stf.pos + f0.sszOffset)) := by
     rw [r2.val, ad]; exact vr
-  -- 6248, 6252: the compare
-  obtain ⟨u3, s3, c3, f3⟩ := step_cmp (ret := ret e) c2 r2.pc (by decide) i6248
+  -- 7496, 7500: the compare
+  obtain ⟨u3, s3, c3, f3⟩ := step_cmp (ret := ret e) c2 r2.pc (by decide) i7496
   have ult := Ssz.Proofs.Reference.DecodeEntry2.u32_lt m (stf.pos + f0.sszOffset)
   have hne : ConditionHolds .NE u3.pstate =
       !decide (u32At m (stf.pos + f0.sszOffset) = st.pos - stf.pos) := by
@@ -106,15 +106,15 @@ theorem path46S (he : entry m a) (A : Adm e m a) {v : Nat} {stf st : DState} {u 
   have k3 : ∀ j, j ≠ 14#5 → j ≠ 15#5 → u3.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j a1 a2 => by
     rw [f3.regs, r2.other _ a2, r1.other _ a1]
   have m3 : u3.mem = u.mem := by rw [f3.mem, r2.mem, r1.mem]
-  have g4 := g1.append (gr.append ((good_pev1 A 6248).append (good_pev1 A 6252)))
+  have g4 := g1.append (gr.append ((good_pev1 A 7496).append (good_pev1 A 7500)))
   have core3 := (Acc.start core).ext (s1.trans (s2.trans s3)) c3
-    (g1.append (gr.append (good_pev1 A 6248)))
+    (g1.append (gr.append (good_pev1 A 7496)))
     (fun j hj => k3 j (by rcases hj with rfl | rfl | rfl <;> decide) (by rcases hj with rfl | rfl | rfl <;> decide))
     (fun q _ => by rw [m3])
   by_cases hfo : u32At m (stf.pos + f0.sszOffset) = st.pos - stf.pos
   · refine Or.inr ⟨hfo, ?_⟩
-    obtain ⟨u4, s4, c4, j4⟩ := step_bcond_next (ret := ret e) c3 f3.pc (by decide) i6252 (by rw [hne]; simp [hfo])
-    have core4 := core3.ext s4 c4 (good_pev1 A 6252) (fun j _ => j4.regs j) (fun q _ => by rw [j4.mem])
+    obtain ⟨u4, s4, c4, j4⟩ := step_bcond_next (ret := ret e) c3 f3.pc (by decide) i7500 (by rw [hne]; simp [hfo])
+    have core4 := core3.ext s4 c4 (good_pev1 A 7500) (fun j _ => j4.regs j) (fun q _ => by rw [j4.mem])
     have k4 : ∀ j, j ≠ 14#5 → j ≠ 15#5 → u4.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j a1 a2 => by
       rw [j4.regs, k3 j a1 a2]
     have m4 : u4.mem = u.mem := by rw [j4.mem, m3]
@@ -124,9 +124,9 @@ theorem path46S (he : entry m a) (A : Adm e m a) {v : Nat} {stf st : DState} {u 
       by rw [k4 _ (by decide) (by decide)]; exact x11, by rw [k4 _ (by decide) (by decide)]; exact x12,
       by rw [k4 _ (by decide) (by decide)]; exact x13⟩
   · refine Or.inl ⟨hfo, ?_⟩
-    obtain ⟨u4, s4, c4, j4⟩ := step_bcond_taken (ret := ret e) (d := 7176) c3 f3.pc (by decide) i6252 (by decide)
+    obtain ⟨u4, s4, c4, j4⟩ := step_bcond_taken (ret := ret e) (d := 8424) c3 f3.pc (by decide) i7500 (by decide)
       (by rw [hne]; simp [hfo])
-    have core4 := core3.ext s4 c4 (good_pev1 A 6252) (fun j _ => j4.regs j) (fun q _ => by rw [j4.mem])
+    have core4 := core3.ext s4 c4 (good_pev1 A 7500) (fun j _ => j4.regs j) (fun q _ => by rw [j4.mem])
     have hfe : decFields (D m a) m (kid m a) (nd m a) v (scope m a) (endAddr m a) stf =
         .error Ssz.Status.FIRST_OFFSET := by
       rw [fields_eq, pass_all p, hfl]; exact if_pos hfo
@@ -141,15 +141,15 @@ end
 section
 variable {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args}
 
-/-- The facts of both runs at 6256 (label 47): field `i` is the first variable field. -/
+/-- The facts of both runs at 7504 (label 47): field `i` is the first variable field. -/
 structure P47 (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args) (v : Nat) (stf st : DState) (i : Nat)
     (u₁ : State) (evs₁ : List Event) (u₂ : State) (evs₂ : List Event) : Prop where
   hi₁ : i < (fsl m₁ a).length
   hi₂ : i < (fsl m₂ a).length
   c₁ : Core e₁ m₁ a u₁ evs₁
   c₂ : Core e₂ m₂ a u₂ evs₂
-  pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 6256
-  pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 6256
+  pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 7504
+  pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 7504
   p₁ : PS e₁ m₁ a v stf (nd m₁ a).length st u₁
   p₂ : PS e₂ m₂ a v stf (nd m₂ a).length st u₂
   fl₁ : (fsl m₁ a).filter fieldVariable = (fsl m₁ a)[i] :: ((fsl m₁ a).drop (i + 1)).filter fieldVariable
@@ -165,7 +165,7 @@ structure P47 (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args) (v : Nat) (stf st
   x13₁ : u₁.readReg64 (.gpr 13#5) = BitVec.ofNat 64 (fa m₁ a i)
   x13₂ : u₂.readReg64 (.gpr 13#5) = BitVec.ofNat 64 (fa m₂ a i)
 
-/-- 6256 (label 47) for two runs. -/
+/-- 7504 (label 47) for two runs. -/
 def J47P (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args) : Prop :=
   ∀ u₁ evs₁ u₂ evs₂ v stf st i, P47 e₁ e₂ m₁ m₂ a v stf st i u₁ evs₁ u₂ evs₂ → RestTwo e₁ e₂ u₁ u₂
 

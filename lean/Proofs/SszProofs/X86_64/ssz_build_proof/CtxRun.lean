@@ -48,7 +48,7 @@ theorem ctx_part {u : Cpu} (hu : Hd e m a 88 u) (hb : Big m a) (i2 : 2 ≤ index
     rw [hu.r15]; intro c
     have := congrArg BitVec.toNat c; rw [toNat_ofNat_lt il] at this; simp at this; omega
   have R0 := h.sp_toNat
-  have a38 : u.regs.get .rsp + 0x38 = nv ((e.cpu.regs.get .rsp).toNat - 184 + 56) := by
+  have a38 : u.regs.get .rsp + 0x38 = nv ((e.cpu.regs.get .rsp).toNat - 200 + 56) := by
     rw [hu.rsp]; exact h.sp_add 56 (by omega)
   have tw (k : Nat) (hk : k ∈ [8, 16, 24, 96, 104, 112, 120, 128, 136]) :
       TextApart e.link (u.regs.get .rcx + BitVec.ofNat 64 k) := by
@@ -57,7 +57,7 @@ theorem ctx_part {u : Cpu} (hu : Hd e m a 88 u) (hb : Big m a) (i2 : 2 ≤ index
     exact h.textApart_writable _ (by omega) (fun j hj => h.scr_w _ (by omega) (by omega))
   have tp : TextApart e.link (u.regs.get .rsp + 0x38) := by
     rw [a38]; exact h.textApart_stack _ (by omega) (by omega)
-  obtain ⟨tr, p⟩ := block_piece (N := 4240) (Al := Allowed e m a) (C := CallOk) bp member 88 ctxB l_ctxB u hu.rip
+  obtain ⟨tr, p⟩ := block_piece (N := 5792) (Al := Allowed e m a) (C := CallOk) bp member 88 b88 l_b88 u hu.rip
     (ctxB_straight u hu.live nz e.link text tw tp) ctxB_plain (by
       rw [ctxB_access u hu.live nz, hu.rcx, hu.rdi, a38]
       intro acc hacc j hj
@@ -79,9 +79,9 @@ theorem ctx_part {u : Cpu} (hu : Hd e m a 88 u) (hb : Big m a) (i2 : 2 ≤ index
       · left; exact h.stack_frame _ (by rw [toNat_ofNat_lt (by omega)]; omega) (by rw [toNat_ofNat_lt (by omega)]; omega))
     (fun x hx => by rw [ctxB_rsp u hu.live nz x hx, hu.rsp]; exact dsp)
   obtain ⟨l, rip, mem, df, rbx, rbp, rsp, r15, _, _, _⟩ := ctxB_facts u hu.live nz
-  have memE : (runBlock ctxB u).mem = (ctxMem e m a u.mem).writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 184 + 56)) 0 := by
+  have memE : (runBlock b88 u).mem = (ctxMem e m a u.mem).writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 200 + 56)) 0 := by
     rw [mem, h.ctxM_eq hu hb, show (0x38 : Val) = BitVec.ofNat 64 56 from rfl, h.sp_add 56 (by omega)]
-  have nsc : ∀ p, ¬stack e p → ((ctxMem e m a u.mem).writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 184 + 56)) 0).read p =
+  have nsc : ∀ p, ¬stack e p → ((ctxMem e m a u.mem).writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 200 + 56)) 0).read p =
       (ctxMem e m a u.mem).read p := by
     intro p ns
     have := (h.stack_iff p).not.mp ns
@@ -100,13 +100,13 @@ theorem ctx_part {u : Cpu} (hu : Hd e m a 88 u) (hb : Big m a) (i2 : 2 ≤ index
         exact hu.saved q lo hi
       exact saved_store' sv0 _ (by omega) (by omega) _
     · have stw (k : Nat) (hk : 96 ≤ k ∧ k ≤ 120) :
-          ((ctxMem e m a u.mem).writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 184 + 56)) 0).readSize .q
-            (nv ((e.cpu.regs.get .rsp).toNat - 184 + k)) = u.mem.readSize .q (nv ((e.cpu.regs.get .rsp).toNat - 184 + k)) := by
+          ((ctxMem e m a u.mem).writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 200 + 56)) 0).readSize .q
+            (nv ((e.cpu.regs.get .rsp).toNat - 200 + k)) = u.mem.readSize .q (nv ((e.cpu.regs.get .rsp).toNat - 200 + k)) := by
         rw [rd_over' _ _ _ _ (by omega) (by omega) (by omega)]
         apply load_congr
         intro j hj
         rw [nv_add, toNat_ofNat_lt (by omega)]
-        have hs : stack e (nv ((e.cpu.regs.get .rsp).toNat - 184 + k + j)) :=
+        have hs : stack e (nv ((e.cpu.regs.get .rsp).toNat - 200 + k + j)) :=
           h.stack_frame _ (by rw [toNat_ofNat_lt (by omega)]; omega) (by rw [toNat_ofNat_lt (by omega)]; omega)
         exact ctx_keep _ (by omega) _ (fun cb => h.writable_not_stack (h.ctx_writable hb _ cb) hs)
       obtain ⟨sv, sb, ss, sr⟩ := hu.slots

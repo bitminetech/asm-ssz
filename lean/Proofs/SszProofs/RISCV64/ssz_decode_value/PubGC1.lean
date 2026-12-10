@@ -7,10 +7,10 @@ explicit access lists (`extract_lists`).
 - `c20Scope_u`: the scope check, refusal 201 (3 instructions).
 - `c20Pre_u`: the scope check passes, `NODE s8`, `s9 := length`, `s10 := p` (8).
 - `c20Exit_u`: every entry done, `beqz s9` to 288 (1).
-- `c20Pre1_u`: the start of one entry, 0x127c to the `jal` at 0x1296: `ld`, the four slot stores,
+- `c20Pre1_u`: the start of one entry, 0x163c to the `jal` at 0x1656: `ld`, the four slot stores,
   the argument registers (11).
 - `c20Bnez_u`: `bnez a0` after the call, taken (1).
-- `c20Next_u`: `bnez a0` not taken, `s10 += mem_size`, `s9 -= 1`, `j 0x127c` (5).
+- `c20Next_u`: `bnez a0` not taken, `s10 += mem_size`, `s9 -= 1`, `j 0x163c` (5).
 
 `vCall C k` and `mCall C st k` are the view and the memory at the `jal`. -/
 
@@ -37,7 +37,7 @@ macro "RunCG " C:term:max N:term:max R:term:max M:term:max N':term:max R':term:m
   `(∃ A n cs, n ≤ $k ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q $C x) ∧
     Run ($C).e.base ($C).e.cpu.mem $N $R $M $N' $R' $M' A n cs)
 
-/-- The view at the `jal` of entry `k` (0x1296): the loop view with the child's arguments set. -/
+/-- The view at the `jal` of entry `k` (0x1656): the loop view with the child's arguments set. -/
 def vCall (C : Call) (k : Nat) : Regs :=
   Function.update (Function.update (Function.update (Function.update (Function.update (Function.update
     (Function.update (VLc C k) 0 (some 0)) 22 (some (ofN (nodeRec (D C.m C.a) (nd C).element).sszSize))) 17 (some 0))
@@ -90,10 +90,10 @@ theorem ldCtxX {N kw : Nat} {R : Regs} {M : Memory → Prop} {dst b : Reg} {imm 
   ldROx g listed hN even hd0 hb (by rw [himm]) (g.ctxRO hk) (g.ctxAl hk h8) (by rw [← BitVec.ofNat_add, g.word]) hM
 
 theorem c20Scope_u (cf : CF C) (h : scope C.m C.a ≠ (nd C).sszSize) :
-    RunCG C 0x1260 (V20 C) (MLc C (st0 C)) 0x18fe (viewErr C 2) (Frm C) 3 := g.c20Scope cf h
+    RunCG C 0x1620 (V20 C) (MLc C (st0 C)) 0x1cbe (viewErr C 2) (Frm C) 3 := g.c20Scope cf h
 
 theorem c20Pre_u (cf : CF C) (h : scope C.m C.a = (nd C).sszSize) :
-    RunCG C 0x1260 (V20 C) (MLc C (st0 C)) 0x127c (VLc C 0) (MLc C (st0 C)) 8 := by
+    RunCG C 0x1620 (V20 C) (MLc C (st0 C)) 0x163c (VLc C 0) (MLc C (st0 C)) 8 := by
   have hs := span_ge
   have hM : ∀ mem, MLc C (st0 C) mem → Frm C mem := fun _ h => h.1
   have R1 := RunC.f1 (C := C) (ssz_encode_value.E.brF (R := V20 C) (M := MLc C (st0 C)) at_e0 (by omega) (by decide)
@@ -128,17 +128,17 @@ theorem c20Pre_u (cf : CF C) (h : scope C.m C.a = (nd C).sszSize) :
   wkrF
 
 theorem c20Exit_u (st : DState) :
-    RunCG C 0x127c (VLc C (nd C).length) (MLc C st) 0x18a2 (viewOk C) (MLc C st) 1 := g.exitRun st
+    RunCG C 0x163c (VLc C (nd C).length) (MLc C st) 0x1c62 (viewOk C) (MLc C st) 1 := g.exitRun st
 
 theorem c20Bnez_u {R : Regs} {M : Memory → Prop} {x : Nat} (hx0 : x ≠ 0) (hx64 : x < 2 ^ 64)
-    (h10 : R 10 = some (ofN x)) : RunCG C 0x129a R M 0x18fe (Function.update R 0 (some 0)) M 1 :=
+    (h10 : R 10 = some (ofN x)) : RunCG C 0x165a R M 0x1cbe (Function.update R 0 (some 0)) M 1 :=
   g.bnezT hx0 hx64 h10
 
 theorem c20Next_u {R : Regs} {M : Memory → Prop} (cf : CF C) {k : Nat} (hk : k < (nd C).length)
     (h10 : R 10 = some (ofN 0)) (h24 : R 24 = some (ofN (eAddr C)))
     (h25 : R 25 = some (ofN ((nd C).length - k))) (h26 : R 26 = some (ofN ((sl C).p + k * (en C).memSize)))
     (hM : ∀ mem, M mem → Frm C mem) :
-    RunCG C 0x129a R M 0x127c (Function.update (Function.update (Function.update (Function.update R 0 (some 0)) 6
+    RunCG C 0x165a R M 0x163c (Function.update (Function.update (Function.update (Function.update R 0 (some 0)) 6
       (some (ofN (en C).memSize))) 26 (some (ofN ((sl C).p + (k + 1) * (en C).memSize)))) 25
       (some (ofN ((nd C).length - (k + 1))))) M 5 := by
   have hs := span_ge
@@ -158,11 +158,11 @@ theorem c20Next_u {R : Regs} {M : Memory → Prop} (cf : CF C) {k : Nat} (hk : k
     (val := ofN ((nd C).length - (k + 1))) at_124 (by omega) (by decide) (by decide)
     h25
     (by rw [e2, decOne])))
-  have B5 := RunC.snoc B4 (RunC.f1 (ssz_encode_value.E.jump (T := 0x127c) at_126 (by omega) (by decide) (by decide)))
+  have B5 := RunC.snoc B4 (RunC.f1 (ssz_encode_value.E.jump (T := 0x163c) at_126 (by omega) (by decide) (by decide)))
   exact B5
 
 theorem c20Pre1_u (cf : CF C) {k : Nat} (hk : k < (nd C).length) (st : DState) :
-    RunCG C 0x127c (VLc C k) (fun mem => Frm C mem ∧ CurF C st mem ∧ LocW C [] mem) 0x1296 (vCall C k)
+    RunCG C 0x163c (VLc C k) (fun mem => Frm C mem ∧ CurF C st mem ∧ LocW C [] mem) 0x1656 (vCall C k)
       (mCall C st k) 11 := by
   have hs := span_ge
   have hl64 : (nd C).length - k < 2 ^ 64 := by have := cf.len64; omega

@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_level_leaf.ChildA
 
 /-!
-The child path of `ssz_level_leaf` between its two calls (980 to 1008): X25 :=
+The child path of `ssz_level_leaf` between its two calls (1128 to 1156): X25 :=
 work + 104, the child work's size word := work.size − 104, the arguments of
 `ssz_level_root`.
 -/
@@ -44,7 +44,7 @@ theorem holdsLevel_same {m m' : Bytes} {N : Nat} {l : Level} (h : SameBytes m m'
 /-- The facts at the second BL. -/
 structure MidOut (e : Env) (m : Bytes) (a : LevelLeaf.Args) (t : State) : Prop where
   ctx : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) t
-  pc : t.pc = e.base + BitVec.ofNat 64 1012
+  pc : t.pc = e.base + BitVec.ofNat 64 1160
   x0 : t.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx
   x1 : t.readReg64 (.gpr 1#5) = BitVec.ofNat 64 (leafChildLevelAt a.work)
   x2 : t.readReg64 (.gpr 2#5) = BitVec.ofNat 64 (leafChildWorkAt a.work)
@@ -63,12 +63,32 @@ structure MidOut (e : Env) (m : Bytes) (a : LevelLeaf.Args) (t : State) : Prop w
 section
 variable {e : Env} {m : Bytes} {a : LevelLeaf.Args}
 
-/-- The work facts of the child path. -/
-theorem work_big (he : LevelLeaf.entry m a) (hmode : (LevelLeaf.L m a).mode ≠ modePacked) :
-    176 ≤ workSize m a.work ∧ a.work + workSize m a.work < 2 ^ 64 := by
-  obtain ⟨_, e2, _, _, wE, wF, wN⟩ := LeafCall.work_facts he hmode
+/-- The child slot of a leaf that is not packed and not a gap is valid. -/
+theorem child_valid (he : LevelLeaf.entry m a) (hmode : (LevelLeaf.L m a).mode ≠ modePacked)
+    (hg : childGap (LevelLeaf.D m a) (LevelLeaf.L m a) (LevelLeaf.idx m a) = false) :
+    SlotValid (descriptorAt m a.desc) m (LeafCall.childOf m a).1 (LeafCall.childOf m a).2 := by
   obtain ⟨⟨hv, _⟩, hL, _, _, _, _, hk, _⟩ := id he
-  have hcv := (Ssz.Proofs.Reference.ChildMain.child_slot m a.desc a.node a.slot _ _ hv hL hmode hk).2.1
+  by_cases hmp : (LevelLeaf.L m a).mode = modePositions
+  · obtain ⟨f, hf⟩ := Ssz.Proofs.Reference.ChildSlot.positionField_of_not_gap (descriptorAt m a.desc)
+      (LevelLeaf.L m a) (LevelLeaf.idx m a) hmp hg
+    obtain ⟨_, _, _, _, _, _, _, _, _, _, hs, _⟩ := Ssz.Proofs.Reference.ChildPositions.pos_record m a.desc a.node
+      a.slot _ _ f hv hL hmp hf
+    have h := Ssz.Proofs.Reference.ChildSlot.childSlot_pos (descriptorAt m a.desc) m (LevelLeaf.L m a)
+      (LevelLeaf.idx m a) hmp f hf
+    show SlotValid _ _ (Ssz.Proofs.Reference.ChildSlot.childSlot (descriptorAt m a.desc) m (LevelLeaf.L m a)
+      (LevelLeaf.idx m a)).1 (Ssz.Proofs.Reference.ChildSlot.childSlot (descriptorAt m a.desc) m (LevelLeaf.L m a)
+      (LevelLeaf.idx m a)).2
+    rw [h]; exact hs
+  · exact (Ssz.Proofs.Reference.ChildMain.child_slot m a.desc a.node a.slot _ _ hv hL hmode hmp hk).2.1
+
+/-- The work facts of the child path. -/
+theorem work_big (he : LevelLeaf.entry m a) (hmode : (LevelLeaf.L m a).mode ≠ modePacked)
+    (hg : childGap (LevelLeaf.D m a) (LevelLeaf.L m a) (LevelLeaf.idx m a) = false) :
+    176 ≤ workSize m a.work ∧ a.work + workSize m a.work < 2 ^ 64 := by
+  obtain ⟨_, e2, _, _, wE, wF⟩ := LeafCall.work_facts he hmode
+  have wN := LeafCall.work_need he hmode hg
+  obtain ⟨⟨hv, _⟩, hL, _, _, _, _, hk, _⟩ := id he
+  have hcv := child_valid he hmode hg
   have own := Ssz.Proofs.Reference.SubtreeContract.own_le_need m a.desc (LeafCall.childOf m a).1 hv hcv.1
   unfold Ssz.Reference.subtreeOwnBytes at own
   have hw := (leaf_shaWork he).2 hmode
@@ -76,13 +96,46 @@ theorem work_big (he : LevelLeaf.entry m a) (hmode : (LevelLeaf.L m a).mode ≠ 
   unfold leafChildWorkSize levelSize at wN'
   omega
 
-theorem child_mid (he : LevelLeaf.entry m a) (A : Adm e m a) (hmode : (LevelLeaf.L m a).mode ≠ modePacked)
+/-- The facts after the call of `ssz_child_level` and the untaken CBNZ (1124) at a leaf that is not a gap. -/
+structure ClOk (e : Env) (m : Bytes) (a : LevelLeaf.Args) (f : State) : Prop where
+  ctx : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) f
+  pc : f.pc = e.base + BitVec.ofNat 64 1128
+  x19 : f.readReg64 (.gpr 19#5) = BitVec.ofNat 64 a.ctx
+  x22 : f.readReg64 (.gpr 22#5) = BitVec.ofNat 64 a.work
+  x23 : f.readReg64 (.gpr 23#5) = BitVec.ofNat 64 a.out
+  x24 : f.readReg64 (.gpr 24#5) = BitVec.ofNat 64 (leafChildLevelAt a.work)
+  child : HoldsLevel (fun p => f.mem.read8 p) (leafChildLevelAt a.work)
+    (childLevel (LevelLeaf.D m a) m (LevelLeaf.L m a) (LevelLeaf.idx m a)).1
+  w64 : HoldsU64 (fun p => f.mem.read8 p) (a.level + 64)
+    (childLevel (LevelLeaf.D m a) m (LevelLeaf.L m a) (LevelLeaf.idx m a)).2.1
+  w72 : HoldsU64 (fun p => f.mem.read8 p) (a.level + 72)
+    (childLevel (LevelLeaf.D m a) m (LevelLeaf.L m a) (LevelLeaf.idx m a)).2.2
+  kept : ∀ p, ¬(Ssz.Layout.Within (leafChildLevelAt a.work) levelSize p ∨ walkBytes a.level p) → ¬stack e p →
+    f.mem.read8 p = m p
+
+theorem cl_ok (hg : childGap (LevelLeaf.D m a) (LevelLeaf.L m a) (LevelLeaf.idx m a) = false)
     {f : State} {evs0 : List Event} (co : ClOut e m a f evs0) :
+    ∃ f0, Seg e.base e.sha (e.state.readReg64 (x 30)) f f0 [pev e.base 1124 (S0 e.state)] ∧ ClOk e m a f0 := by
+  obtain ⟨f0, s0', c0', j0⟩ := step_cbnz_next (ret := e.state.readReg64 (x 30)) co.ctx co.pc (by decide) i1124
+    (co.okX hg)
+  refine ⟨f0, s0', ⟨c0', j0.pc, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
+  · rw [j0.regs]; exact co.x19
+  · rw [j0.regs]; exact co.x22
+  · rw [j0.regs]; exact co.x23
+  · rw [j0.regs]; exact co.x24
+  · have := co.child hg; rw [show (fun p => f0.mem.read8 p) = fun p => f.mem.read8 p by rw [j0.mem]]; exact this
+  · rw [show (fun p => f0.mem.read8 p) = fun p => f.mem.read8 p by rw [j0.mem]]; exact co.w64
+  · rw [show (fun p => f0.mem.read8 p) = fun p => f.mem.read8 p by rw [j0.mem]]; exact co.w72
+  · intro p h1 h2; rw [j0.mem]; exact co.kept p h1 h2
+
+theorem child_mid (he : LevelLeaf.entry m a) (A : Adm e m a) (hmode : (LevelLeaf.L m a).mode ≠ modePacked)
+    (hg : childGap (LevelLeaf.D m a) (LevelLeaf.L m a) (LevelLeaf.idx m a) = false)
+    {f : State} (co : ClOk e m a f) :
     ∃ t evs, Seg e.base e.sha (e.state.readReg64 (x 30)) f t evs ∧ evs.length = 8 ∧
       Good e (LevelLeaf.readable m a) (LevelLeaf.writable m a) names (Bnd m a) evs ∧ MidOut e m a t := by
   have r := room he A
   have d := S0_dist he A
-  obtain ⟨big, wend⟩ := work_big he hmode
+  obtain ⟨big, wend⟩ := work_big he hmode hg
   obtain ⟨_, _, _, hLF, _, _, _, hW, _⟩ := id he
   obtain ⟨_, _, hWL, _⟩ := hW hmode
   generalize hsz : workSize m a.work = sz at big wend hWL
@@ -94,7 +147,7 @@ theorem child_mid (he : LevelLeaf.entry m a) (A : Adm e m a) (hmode : (LevelLeaf
   have wNS : ∀ p, Ssz.Layout.Within a.work sz p → ¬stack e p := fun p hp => notStack A (Or.inr (wW p hp))
   have wbyte : ∀ k, k < sz → Ssz.Layout.Within a.work sz (BitVec.ofNat 64 a.work + BitVec.ofNat 64 k) :=
     fun k hk => within_offset_nat (by omega) hk
-  obtain ⟨f1, s1, c1, r1⟩ := step_addi (ret := e.state.readReg64 (x 30)) co.ctx co.pc (by decide) i980 (by decide)
+  obtain ⟨f1, s1, c1, r1⟩ := step_addi (ret := e.state.readReg64 (x 30)) co.ctx co.pc (by decide) i1128 (by decide)
     (by decide)
   have x25 : f1.readReg64 (.gpr 25#5) = BitVec.ofNat 64 (leafChildWorkAt a.work) := by
     rw [r1.val, co.x24]
@@ -111,7 +164,7 @@ theorem child_mid (he : LevelLeaf.entry m a) (A : Adm e m a) (hmode : (LevelLeaf
     apply (co.ctx.keep _).1
     rw [m0_eq]
     exact enter_canRead _ _ _ _ 1 (A.writePerm _ (wW _ (wbyte i (by omega)))).1
-  obtain ⟨f2, s2, c2, r2⟩ := step_ldr (ret := e.state.readReg64 (x 30)) c1 r1.pc (by decide) i984 (by decide)
+  obtain ⟨f2, s2, c2, r2⟩ := step_ldr (ret := e.state.readReg64 (x 30)) c1 r1.pc (by decide) i1132 (by decide)
     (by decide) canR
   have fword : ∀ i, i < 8 → f.mem.read8 (BitVec.ofNat 64 a.work + BitVec.ofNat 64 i) =
       e.state.mem.read8 (BitVec.ofNat 64 a.work + BitVec.ofNat 64 i) := by
@@ -128,7 +181,7 @@ theorem child_mid (he : LevelLeaf.entry m a) (A : Adm e m a) (hmode : (LevelLeaf
   have v9 : f2.readReg64 (.gpr 9#5) = BitVec.ofNat 64 sz := by
     rw [r2.val, r1.other _ (by decide), co.x22, hA0, r1.mem, read64_congr fword,
       read64_u64At m _ A.memory, wsz0]
-  obtain ⟨f3, s3, c3, r3⟩ := step_subi (ret := e.state.readReg64 (x 30)) c2 r2.pc (by decide) i988 (by decide)
+  obtain ⟨f3, s3, c3, r3⟩ := step_subi (ret := e.state.readReg64 (x 30)) c2 r2.pc (by decide) i1136 (by decide)
     (by decide)
   have v9' : f3.readReg64 (.gpr 9#5) = BitVec.ofNat 64 (leafChildWorkSize sz) := by
     rw [r3.val, v9]
@@ -150,12 +203,12 @@ theorem child_mid (he : LevelLeaf.entry m a) (A : Adm e m a) (hmode : (LevelLeaf
     intro p hp
     rw [ofs, within_nat_iff (by omega)] at hp
     unfold Ssz.Layout.Within at hp ⊢; omega
-  obtain ⟨f4, s4, c4, pc4, m4, g4, _⟩ := step_str (ret := e.state.readReg64 (x 30)) c3 r3.pc (by decide) i992 canW
+  obtain ⟨f4, s4, c4, pc4, m4, g4, _⟩ := step_str (ret := e.state.readReg64 (x 30)) c3 r3.pc (by decide) i1140 canW
     (fun p hp => by rw [x25', hW0] at hp; exact Or.inl (wW p (wIn p hp)))
-  obtain ⟨f5, s5, c5, r5⟩ := step_mov (ret := e.state.readReg64 (x 30)) c4 pc4 (by decide) i996 (by decide) (by decide)
-  obtain ⟨f6, s6, c6, r6⟩ := step_mov (ret := e.state.readReg64 (x 30)) c5 r5.pc (by decide) i1000 (by decide) (by decide)
-  obtain ⟨f7, s7, c7, r7⟩ := step_mov (ret := e.state.readReg64 (x 30)) c6 r6.pc (by decide) i1004 (by decide) (by decide)
-  obtain ⟨t, s8, c8, r8⟩ := step_mov (ret := e.state.readReg64 (x 30)) c7 r7.pc (by decide) i1008 (by decide) (by decide)
+  obtain ⟨f5, s5, c5, r5⟩ := step_mov (ret := e.state.readReg64 (x 30)) c4 pc4 (by decide) i1144 (by decide) (by decide)
+  obtain ⟨f6, s6, c6, r6⟩ := step_mov (ret := e.state.readReg64 (x 30)) c5 r5.pc (by decide) i1148 (by decide) (by decide)
+  obtain ⟨f7, s7, c7, r7⟩ := step_mov (ret := e.state.readReg64 (x 30)) c6 r6.pc (by decide) i1152 (by decide) (by decide)
+  obtain ⟨t, s8, c8, r8⟩ := step_mov (ret := e.state.readReg64 (x 30)) c7 r7.pc (by decide) i1156 (by decide) (by decide)
   have g4' : ∀ j : BitVec 5, j ≠ 9#5 → j ≠ 25#5 → f4.readReg64 (.gpr j) = f.readReg64 (.gpr j) := fun j h9 h25 => by
     rw [g4, r3.other _ h9, r2.other _ h9, r1.other _ h25]
   have tmem : t.mem = f.mem.write64 (BitVec.ofNat 64 a.work + BitVec.ofNat 64 104)

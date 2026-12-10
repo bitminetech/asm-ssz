@@ -22,7 +22,7 @@ theorem Pr.finish {st : Nat} (hst : st < 2 ^ 64) {u₁ u₂ : CPU} (h₁ : AtL b
     (h₂ : AtL bound e₂ m₂ a st u₂) :
     ∃ t₁ t₂, Done e₁.base u₁ t₁ (finAcc e₁.base (e₁.cpu.reg 2)) 13 [] ∧
       Done e₂.base u₂ t₂ (finAcc e₁.base (e₁.cpu.reg 2)) 13 [] := by
-  have hb : 192 ≤ bound := by unfold bound; omega
+  have hb : 208 ≤ bound := by unfold bound; omega
   obtain ⟨t₁, d₁, -⟩ := Ssz.RISCV64.ssz_build_proof.finish pr.adm₁ hb hst h₁
   obtain ⟨t₂, d₂, -⟩ := Ssz.RISCV64.ssz_build_proof.finish pr.adm₂ hb hst h₂
   have hA : finAcc e₂.base (e₂.cpu.reg 2) = finAcc e₁.base (e₁.cpu.reg 2) := by rw [pr.base, pr.sp]
@@ -30,7 +30,7 @@ theorem Pr.finish {st : Nat} (hst : st < 2 ^ 64) {u₁ u₂ : CPU} (h₁ : AtL b
   exact ⟨t₁, t₂, d₁, d₂⟩
 
 theorem Pr.early0 (h0 : index m₁ a = 0) : ∃ A n cs, DonP e₁ e₂ A n cs := by
-  have hb : 192 ≤ bound := by unfold bound; omega
+  have hb : 208 ≤ bound := by unfold bound; omega
   have h0' : index m₂ a = 0 := by rw [pr.index_same]; exact h0
   obtain ⟨u₁, g₁, -, l₁⟩ := pathZero_acc pr.ent₁ pr.adm₁ hb h0
   obtain ⟨u₂, g₂, -, l₂⟩ := pathZero_acc pr.ent₂ pr.adm₂ hb h0'
@@ -41,7 +41,7 @@ theorem Pr.early0 (h0 : index m₁ a = 0) : ∃ A n cs, DonP e₁ e₂ A n cs :=
   exact ⟨_, _, _, SegP.done rfl rfl ⟨g₁, g₂⟩ d₁ d₂⟩
 
 theorem Pr.early1 (h0 : index m₁ a ≠ 0) (h1 : index m₁ a = 1) : ∃ A n cs, DonP e₁ e₂ A n cs := by
-  have hb : 192 ≤ bound := by unfold bound; omega
+  have hb : 208 ≤ bound := by unfold bound; omega
   have h0' : index m₂ a ≠ 0 := by rw [pr.index_same]; exact h0
   have h1' : index m₂ a = 1 := by rw [pr.index_same]; exact h1
   obtain ⟨u₁, g₁, -, l₁⟩ := pathOne_acc pr.ent₁ pr.adm₁ hb h0 h1
@@ -54,7 +54,7 @@ theorem Pr.early1 (h0 : index m₁ a ≠ 0) (h1 : index m₁ a = 1) : ∃ A n cs
 
 theorem Pr.earlySmall (h0 : index m₁ a ≠ 0) (h1 : index m₁ a ≠ 1) (hsm : scr m₁ a < nScr m₁ a) :
     ∃ A n cs, DonP e₁ e₂ A n cs := by
-  have hb : 192 ≤ bound := by unfold bound; omega
+  have hb : 208 ≤ bound := by unfold bound; omega
   have h0' : index m₂ a ≠ 0 := by rw [pr.index_same]; exact h0
   have h1' : index m₂ a ≠ 1 := by rw [pr.index_same]; exact h1
   have hsm' : scr m₂ a < nScr m₂ a := by rw [pr.scr_same, pr.nScr_same]; exact hsm

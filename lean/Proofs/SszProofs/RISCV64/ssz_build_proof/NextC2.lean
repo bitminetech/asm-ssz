@@ -18,7 +18,7 @@ open Ssz.RISCV64.Bytes (Auth)
 open Ssz.RISCV64.Seg (Seg)
 open Ssz.RISCV64.Mem (writes)
 open Ssz.RISCV64.SailRun (Placed imageSpan)
-open Ssz.Proofs.Reference.CallSite.BuildProofCall (LevelState nextState work_child)
+open Ssz.Proofs.Reference.CallSite.BuildProofCall (LevelState nextState)
 open Ssz.Proofs.Reference.ChildSlot (childSlot)
 open Ssz.Reference (valueLevel childLevel)
 
@@ -42,10 +42,11 @@ theorem need72 (hv : DescriptorValid m a.type) {j : Nat} {sj : SlotRef}
 
 set_option maxHeartbeats 4000000 in
 /-- From the call of `ssz_child_level` to label 31 of the child level. -/
-theorem child_step (ent : entry m a) (adm : Adm b e m a) (hb : 4944 ≤ b) (hbig : ¬scr m a < nScr m a)
-    (h : AtC b e m a P lv w i s used acc q v) :
-    ∃ t A n cs, Seg e.base e.cpu.mem v 0 t 0 A n cs ∧ (∀ x ∈ A, Q b e m a x) ∧ n ≤ 8 + consts.cl ∧
-      (∀ c ∈ cs, c ∈ spec.callees) ∧ t.pc = e.base + ofN 0x94c ∧
+theorem child_step (ent : entry m a) (adm : Adm b e m a) (hb : 6688 ≤ b) (hbig : ¬scr m a < nScr m a)
+    (h : AtC b e m a P lv w i s used acc q v)
+    (hng : Reference.childGap (descriptorAt m a.type) (levelAt (fun p => v.mem.read8 p) lv) q = false) :
+    ∃ t A n cs, Seg e.base e.cpu.mem v 0 t 0 A n cs ∧ (∀ x ∈ A, Q b e m a x) ∧ n ≤ 9 + cst.cl ∧
+      (∀ c ∈ cs, c ∈ spec.callees) ∧ t.pc = e.base + ofN 0xbec ∧
       Cr b e m a P (w + 8) (w + 104) (childSlot (descriptorAt m a.type) m (levelAt (fun p => v.mem.read8 p) lv) q).1
         (childSlot (descriptorAt m a.type) m (levelAt (fun p => v.mem.read8 p) lv) q).2 used acc t := by
   have big : b ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
@@ -57,14 +58,16 @@ theorem child_step (ent : entry m a) (adm : Adm b e m a) (hb : 4944 ≤ b) (hbig
     show u64At _ lv ≠ 0; rw [d1]; exact h.hm
   have hq : q < (levelAt (fun p => v.mem.read8 p) lv).count := by
     show q < u64At _ (lv + 8); rw [d2]; exact h.hq
-  have hwc := work_child ent C.st hmode hq
+  have hwc := work_room ent C.st hmode hq
+  have hwc2 := Ssz.Proofs.Reference.CallSite.BuildProofCall.work_child ent C.st hmode hq hng
   have hwE := C.st.wEnd
-  obtain ⟨-, hcv, -⟩ := Ssz.Proofs.Reference.ChildMain.child_slot m a.type i s _ q ent.1.1 C.st.level hmode hq
+  obtain ⟨-, hcv, -⟩ := Ssz.Proofs.Reference.ChildPositions.child_slot_any m a.type i s _ q ent.1.1 C.st.level hmode hq hng
   have n72 := need72 ent.1.1 hcv
   obtain ⟨-, -, ⟨-, s8, sF⟩, ⟨-, b24, bF⟩, hBS, -⟩ := id ent
   unfold Fits at sF bF
-  obtain ⟨out, A1, n1, cs1, g1, q1', hn1, hc1, opc, osaved, osp, inv1, au1, pl1, chg1, hch1, fw1, hold⟩ :=
+  obtain ⟨out, A1, n1, cs1, g1, q1', hn1, hc1, opc, osaved, osp, inv1, au1, pl1, chg1, hch1, fw1, -, hngA⟩ :=
     callC ent adm (by omega) hbig h
+  obtain ⟨h10, hold⟩ := hngA hng
   -- bytes of the scratch outside the child level and the walk fields, and every branch byte, are kept
   have keepO : ∀ p, writable m a p → ¬Within (w + 8) 96 p → ¬Within (lv + 64) 16 p →
       out.mem.read8 p = v.mem.read8 p := fun p hw h1 h2 => by
@@ -77,9 +80,15 @@ theorem child_step (ent : entry m a) (adm : Adm b e m a) (hb : 4944 ≤ b) (hbig
       (Or.inr (by unfold scratchBytes Within addr; rw [toNat_of (by omega)]; omega))
       (by unfold Within addr; rw [toNat_of (by omega)]; omega)
       (by unfold Within addr; rw [toNat_of (by omega)]; omega)
-  have ws : 104 ≤ u64At (fun p => out.mem.read8 p) w := by rw [wsame]; exact Nat.le_trans (Nat.le_add_left _ _) hwc
+  have ws : 104 ≤ u64At (fun p => out.mem.read8 p) w := by rw [wsame]; exact hwc
   obtain ⟨A2, R, R2, hR⟩ := rNext (lv := lv) (used := used) ent adm (by omega) au1 ⟨by omega, by omega⟩ C.st.w8 ws
-  obtain ⟨t, g2, st2⟩ := R2.1 pl1 out (stN h opc osaved osp)
+  have RB := (q1 hfq (brF (base := e.base) (c0 := out) (R := Function.update (viewK m a e lv w used) 10 (some (ofN 0)))
+    at_248 (by imgB) (by decide) rfl rfl (by decide))).trans
+    (R2.strengthen (fun x v' hx => by
+      by_cases hx10 : x = 10
+      · subst hx10; exfalso; unfold viewK regsOf at hx; simp [List.lookup] at hx
+      · rw [Function.update_of_ne hx10]; exact hx))
+  obtain ⟨t, g2, st2⟩ := RB.1 pl1 out (stN h opc osaved osp (c := 0) (by rw [h10]; rfl))
   have hm : t.mem = writes out.mem (nextW w (u64At (fun p => out.mem.read8 p) w)) := st2.mem
   have K : ∀ x v', viewK m a e (w + 8) (w + 104) used x = some v' → t.reg x = v' :=
     fun x v' hx => st2.known x v' (hR x v' hx)
@@ -114,15 +123,15 @@ theorem child_step (ent : entry m a) (adm : Adm b e m a) (hb : 4944 ≤ b) (hbig
     unfold nextW
     rw [snoc_hit, toNat_of (by have := u64_lt (fun p => out.mem.read8 p) w; omega), wsame]
     rfl
-  refine ⟨t, A1 ++ A2, n1 + 7, cs1 ++ [], g1.trans (Seg.lift au1 g2), ?_, by omega, ?_, st2.pc,
+  refine ⟨t, A1 ++ _, n1 + 8, cs1 ++ [], g1.trans (Seg.lift au1 g2), ?_, by omega, ?_, st2.pc,
     ⟨K 2 _ rfl, K 9 _ rfl, K 18 _ rfl, K 19 _ rfl, K 20 _ rfl, K 21 _ rfl, K 22 _ rfl, K 23 _ rfl, K 24 _ rfl,
     K 25 _ rfl, K 26 _ rfl, by rw [st2.frame 8 rfl, osaved 8 (by decide), C.r8],
     by rw [st2.frame 27 rfl, osaved 27 (by decide), C.r27], ?_, ?_, C.p01, fun hP => ?_, authT,
-    placed_of_chg adm authT chgT, chgT, nextState ent C.st hmode hq hchild hwork, C.usedLe, C.len, fun hP => ?_⟩⟩
+    placed_of_chg adm authT chgT, chgT, nextState ent C.st hmode hq hng hchild hwork, C.usedLe, C.len, fun hP => ?_⟩⟩
   · intro x hx
     rcases List.mem_append.mp hx with hx | hx
     · exact q1' x hx
-    · exact R2.2 x hx
+    · exact RB.2 x hx
   · intro c hc
     rw [List.append_nil] at hc
     exact hc1 c hc

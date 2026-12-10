@@ -1,5 +1,5 @@
 import SszProofs.ARM64.ssz_hash_tree_root.PubAgreeR
-import SszProofs.ARM64.ssz_hash_tree_root.PubTMain
+import SszProofs.ARM64.MerkleRecPub
 import SszProofs.Reference.DescriptorEnd
 
 /-!
@@ -10,7 +10,7 @@ the same reads, writes, calls and step count.
 Both runs take the same branch at the size check. The local parts (ENTER, the head, SETUP_CTX,
 the work store, the end) have equal events (`Vals`); the call of `ssz_value_level` by its
 narrow public trace (`trOf_sameN`, agreement `callV_agree`); the call of `ssz_level_root` by
-the two-run induction at the tight bound with the narrow sets (`qpT_all`, agreement
+the two-run induction at the tight bound with the narrow sets (`MerkleRec.jointPub`, agreement
 `callR_agree`).
 -/
 
@@ -18,7 +18,7 @@ namespace Ssz.ARM64.ssz_hash_tree_root
 
 open Arm64 Ssz.ARM64 Crypto.ARM64.Imported Ssz.ARM64.MerkleRec Ssz.ARM64.Contract Ssz.ARM64.Bridge
 open Ssz.Contract Ssz.Contract.HashTreeRoot Ssz.Layout Ssz.Contract.L2 Ssz.Proofs.Reference.CallSite
-  Ssz.Proofs.Reference.CallSite.Measure Ssz.Proofs.Reference.CallSite.Bounds
+  Ssz.Proofs.Reference.CallSite.Measure Ssz.Proofs.Reference.CallSite.MeasureP Ssz.Proofs.Reference.CallSite.Bounds
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 8000000
@@ -77,7 +77,7 @@ section
 variable {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args}
 
 /-- The two whole runs have the same own events. -/
-theorem pair (he₁ : entry m₁ a) (he₂ : entry m₂ a) (A₁ : Adm e₁ m₁ a) (A₂ : Adm e₂ m₂ a)
+theorem pair (tight : RootTight) (q : ∀ n, QP n) (he₁ : entry m₁ a) (he₂ : entry m₂ a) (A₁ : Adm e₁ m₁ a) (A₂ : Adm e₂ m₂ a)
     (b8₁ : e₁.base.toNat % 8 = 0) (b8₂ : e₂.base.toNat % 8 = 0)
     (hb : e₁.base = e₂.base) (hs : e₁.sha = e₂.sha) (hsp : e₁.state.sp = e₂.state.sp)
     (ag : ∀ p, readable m₁ a p → m₁ p = m₂ p) {f₁ f₂ : State} {evs₁ evs₂ : List Event}
@@ -88,8 +88,8 @@ theorem pair (he₁ : entry m₁ a) (he₂ : entry m₂ a) (A₁ : Adm e₁ m₁
   have V := vals_two he₁ he₂ A₁ A₂ hsp hb ag
   obtain ⟨u₁, sgH₁, c0₁, ho₁⟩ := head_all (ret := ret e₁) he₁ A₁
   obtain ⟨u₂, sgH₂, c0₂, ho₂⟩ := head_all (ret := ret e₂) he₂ A₂
-  have hEq : enterTrace e₁.base 1712 e₁.state.sp 128 ++ headTr e₁.base e₁.state =
-      enterTrace e₂.base 1712 e₂.state.sp 128 ++ headTr e₂.base e₂.state := by
+  have hEq : enterTrace e₁.base 2256 e₁.state.sp 128 ++ headTr e₁.base e₁.state =
+      enterTrace e₂.base 2256 e₂.state.sp 128 ++ headTr e₂.base e₂.state := by
     rw [V.headTr_eq, V.base, ← hsp]
   by_cases sm : scratchSize m₁ a.scratch < (rootNode m₁ a.type).scratch
   · have sm₂ : scratchSize m₂ a.scratch < (rootNode m₂ a.type).scratch := by
@@ -104,20 +104,20 @@ theorem pair (he₁ : entry m₁ a) (he₂ : entry m₂ a) (A₁ : Adm e₁ m₁
     have big₂ : ¬scratchSize m₂ a.scratch < (rootNode m₂ a.type).scratch := by
       rw [big_same he₁ ag]; exact sm
     obtain ⟨t₁, f₁', u2₁, g₁, fn₁, evsV₁, evsR₁, W₁, so₁, vo₁, mo₁, ro₁, entV₁, admV₁, wV₁, entR₁, admR₁, wR₁⟩ :=
-      ok_path_x he₁ A₁ b8₁ hfo₁ big₁ c0₁ ho₁
+      ok_path_x tight he₁ A₁ b8₁ hfo₁ big₁ c0₁ ho₁
     obtain ⟨t₂, f₂', u2₂, g₂, fn₂, evsV₂, evsR₂, W₂, so₂, vo₂, mo₂, ro₂, entV₂, admV₂, wV₂, entR₂, admR₂, wR₂⟩ :=
-      ok_path_x he₂ A₂ b8₂ hfo₂ big₂ c0₂ ho₂
+      ok_path_x tight he₂ A₂ b8₂ hfo₂ big₂ c0₂ ho₂
     obtain ⟨-, rfl⟩ := w₁.unique (sgH₁.walk W₁).1
     obtain ⟨-, rfl⟩ := w₂.unique (sgH₂.walk W₂).1
     refine SameEv.append (SameEv.of_eq hEq) (SameEv.append (SameEv.of_eq (by rw [V.base, V.S0]))
       (SameEv.append (SameEv.of_eq V.setTr_eq.symm) (SameEv.append ?_ (SameEv.append (SameEv.of_eq V.midTr_eq.symm)
         (SameEv.append ?_ (SameEv.of_eq (by rw [V.base, V.S0])))))))
     · -- the call of `ssz_value_level`
-      have ne : t₁.pc + 0xfffffffffffff908#64 ≠ e₁.sha := by
-        have h : t₁.pc + 0xfffffffffffff908#64 = e₁.base + BitVec.ofNat 64 128 := by rw [so₁.pc]; bv_omega
+      have ne : t₁.pc + 0xfffffffffffff6e8#64 ≠ e₁.sha := by
+        have h : t₁.pc + 0xfffffffffffff6e8#64 = e₁.base + BitVec.ofNat 64 128 := by rw [so₁.pc]; bv_omega
         rw [h]; exact local_ne_sha (by decide) A₁.placed
-      refine SameEv.cons2 (show mkEvent e₁.sha (.bl 0xfffffffffffff908#64) t₁ =
-          mkEvent e₂.sha (.bl 0xfffffffffffff908#64) t₂ by
+      refine SameEv.cons2 (show mkEvent e₁.sha (.bl 0xfffffffffffff6e8#64) t₁ =
+          mkEvent e₂.sha (.bl 0xfffffffffffff6e8#64) t₂ by
         rw [← hs]; exact mkEvent_bl_congr (by rw [so₁.pc, so₂.pc, hb]) (by rw [so₁.sp, so₂.sp, V.S0]) ne) ?_
       have hD := descSame_two he₁ ag
       have hvl : HashTreeRootCall.vlArgs m₂ a (slotN e₂.state) = HashTreeRootCall.vlArgs m₁ a (slotN e₁.state) := by
@@ -149,11 +149,11 @@ theorem pair (he₁ : entry m₁ a) (he₂ : entry m₂ a) (A₁ : Adm e₁ m₁
         rw [← hmc₁]; exact hp
       exact (congrFun hmc₁ p).trans ((callV_agree he₁ he₂ A₁ A₂ big₁ big₂ V hfo₁ ag p hp').trans (congrFun hmc₂ p).symm)
     · -- the call of `ssz_level_root`
-      have ne : u2₁.pc + 0xfffffffffffffc84#64 ≠ e₁.sha := by
-        have h : u2₁.pc + 0xfffffffffffffc84#64 = e₁.base + BitVec.ofNat 64 1056 := by rw [mo₁.pc]; bv_omega
+      have ne : u2₁.pc + 0xfffffffffffffb04#64 ≠ e₁.sha := by
+        have h : u2₁.pc + 0xfffffffffffffb04#64 = e₁.base + BitVec.ofNat 64 1216 := by rw [mo₁.pc]; bv_omega
         rw [h]; exact local_ne_sha (by decide) A₁.placed
-      refine SameEv.cons2 (show mkEvent e₁.sha (.bl 0xfffffffffffffc84#64) u2₁ =
-          mkEvent e₂.sha (.bl 0xfffffffffffffc84#64) u2₂ by
+      refine SameEv.cons2 (show mkEvent e₁.sha (.bl 0xfffffffffffffb04#64) u2₁ =
+          mkEvent e₂.sha (.bl 0xfffffffffffffb04#64) u2₂ by
         rw [← hs]; exact mkEvent_bl_congr (by rw [mo₁.pc, mo₂.pc, hb])
           (by rw [mo₁.sp, vo₁.sp, mo₂.sp, vo₂.sp, V.S0]) ne) ?_
       have R₁ : AtR e₁ m₁ a t₁ f₁' u2₁ evsV₁ := ⟨so₁, vo₁, mo₁⟩
@@ -166,15 +166,15 @@ theorem pair (he₁ : entry m₁ a) (he₂ : entry m₂ a) (A₁ : Adm e₁ m₁
       have hlvT : lvTop m₂ a = lvTop m₁ a := by
         unfold lvTop; rw [hD.root]
         exact levelsOf_agree he₁.1.1 (fun p hp => (ag p (Or.inl hp)).symm) _
-      have hB : rootT (rootLv (fun p => u2₂.mem.read8 p) (HashTreeRootCall.lrArgs m₂ a)) =
-          rootT (rootLv (fun p => u2₁.mem.read8 p) (HashTreeRootCall.lrArgs m₁ a)) := by
+      have hB : tR (rootLv (fun p => u2₂.mem.read8 p) (HashTreeRootCall.lrArgs m₂ a)) =
+          tR (rootLv (fun p => u2₁.mem.read8 p) (HashTreeRootCall.lrArgs m₁ a)) := by
         rw [hlv₁, hlv₂, hlvT]
       rw [hB] at admR₂ wR₂
       rw [la_two he₁ ag] at entR₂ admR₂
-      have pubR := (qpT_all (measure (LevelRoot.D (fun p => u2₁.mem.read8 p) (HashTreeRootCall.lrArgs m₁ a))
+      have pubR := (q (measure4 (LevelRoot.D (fun p => u2₁.mem.read8 p) (HashTreeRootCall.lrArgs m₁ a))
         (HashTreeRootCall.lrArgs m₁ a).node .root + 1)).1 _ _ entR₁ (Nat.lt_succ_self _)
-      exact pubR (calleeEnv e₁.base e₁.sha (.bl 0xfffffffffffffc84#64) u2₁ (rootT (rootLv (fun p => u2₁.mem.read8 p) (HashTreeRootCall.lrArgs m₁ a))))
-        (calleeEnv e₂.base e₂.sha (.bl 0xfffffffffffffc84#64) u2₂ (rootT (rootLv (fun p => u2₁.mem.read8 p) (HashTreeRootCall.lrArgs m₁ a))))
+      exact pubR (calleeEnv e₁.base e₁.sha (.bl 0xfffffffffffffb04#64) u2₁ (tR (rootLv (fun p => u2₁.mem.read8 p) (HashTreeRootCall.lrArgs m₁ a))))
+        (calleeEnv e₂.base e₂.sha (.bl 0xfffffffffffffb04#64) u2₂ (tR (rootLv (fun p => u2₁.mem.read8 p) (HashTreeRootCall.lrArgs m₁ a))))
         (fun p => u2₂.mem.read8 p) g₁ g₂ evsR₁ evsR₂ entR₂ admR₁ admR₂ hb hs
         (by rw [callee_sp, callee_sp, mo₁.sp, vo₁.sp, mo₂.sp, vo₂.sp, V.S0])
         (callR_agree he₁ he₂ A₁ A₂ big₁ big₂ V hfo₁ hfo₂ hb hs hsp ag R₁ R₂) wR₁ wR₂
@@ -184,13 +184,13 @@ end
 /-- **`ssz_hash_tree_root` on ARM64: public trace.** Two runs on `machineA` from entries with
 the same public state and memories that agree on the readable bytes have the same reads,
 writes, calls and step count. -/
-theorem publicTrace : spec.PublicTrace machineA := by
+theorem publicTrace_of (tight : RootTight) (q : ∀ n, QP n) : spec.PublicTrace machineA := by
   intro e₁ e₂ m₁ m₂ a f₁ f₂ r₁ r₂ he₁ he₂ adm₁ adm₂ pub agree x₁ x₂
   obtain ⟨A₁, b8₁⟩ := adm_of adm₁
   obtain ⟨A₂, b8₂⟩ := adm_of adm₂
   obtain ⟨evs₁, w₁, rfl⟩ := x₁
   obtain ⟨evs₂, w₂, rfl⟩ := x₂
-  have h := pair he₁ he₂ A₁ A₂ b8₁ b8₂ pub.1 pub.2.1 pub.2.2.2.2.1 (fun p hp => agree p hp (fun h => h)) w₁ w₂
+  have h := pair tight q he₁ he₂ A₁ A₂ b8₁ b8₂ pub.1 pub.2.1 pub.2.2.2.2.1 (fun p hp => agree p hp (fun h => h)) w₁ w₂
   exact project_same pub h
 
 end Ssz.ARM64.ssz_hash_tree_root

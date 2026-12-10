@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_subtree_root.Merge
 
 /-!
 The exit of the merge loop of `ssz_subtree_root` (`merge_end`, bit `j` of `k` clear:
-`tbz` to 1476) and the whole merge loop against `mergeRun` (`merge_loop`).
+`tbz` to 1684) and the whole merge loop against `mergeRun` (`merge_loop`).
 -/
 
 namespace Ssz.ARM64.ssz_subtree_root
@@ -17,7 +17,7 @@ set_option maxRecDepth 100000
 set_option maxHeartbeats 2000000
 
 def mergeEndTr (base S : BitVec 64) : List Event :=
-  [aev base 1428 S false (S + 120#64), pev base 1432 S, pev base 1436 S]
+  [aev base 1636 S false (S + 120#64), pev base 1640 S, pev base 1644 S]
 
 section
 variable {e : Env} {m : Bytes} {a : SubtreeRoot.Args}
@@ -32,15 +32,15 @@ theorem merge_end (he : SubtreeRoot.entry m a) (A : Adm e m a)
   have hs1 : s1.sp = S0 e.state := c1.sp
   have al : (S0 e.state).toNat % 16 = 0 := S0_aligned A.spAligned r.1
   have sp0 : t.sp = S0 e.state := M.ctx.sp.trans hs1
-  obtain ⟨u1, s1', c1', r1⟩ := step_ldr_sp (ret := e.state.readReg64 (x 30)) M.ctx M.pc (by decide) i1428 (by decide)
+  obtain ⟨u1, s1', c1', r1⟩ := step_ldr_sp (ret := e.state.readReg64 (x 30)) M.ctx M.pc (by decide) i1636 (by decide)
     (by decide) (by rw [sp0]; exact al)
     (by rw [sp0]; exact frame_rd he A ((enter_keep _).trans (Ctx.trans c1 M.ctx fl18).keep) (c := 120) (by omega))
   rw [sp0, M.j] at r1
   rw [sp0] at s1'
-  obtain ⟨u2, s2, c2, r2⟩ := step_lsrv (ret := e.state.readReg64 (x 30)) c1' r1.pc (by decide) i1432 (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := step_lsrv (ret := e.state.readReg64 (x 30)) c1' r1.pc (by decide) i1640 (by decide)
     (by decide)
   rw [r1.val, r1.other _ (by decide), M.x26, shr_ofNat hj] at r2
-  obtain ⟨u, s3, c3, j3⟩ := step_tbz_taken (ret := e.state.readReg64 (x 30)) (d := 1476) c2 r2.pc (by decide) i1436
+  obtain ⟨u, s3, c3, j3⟩ := step_tbz_taken (ret := e.state.readReg64 (x 30)) (d := 1684) c2 r2.pc (by decide) i1644
     (by decide) (by rw [r2.val, bit_ofNat hj, hb])
   have mu : u.mem = t.mem := by rw [j3.mem, r2.mem, r1.mem]
   refine ⟨u, ?_, ⟨c3, j3.pc, ?_, by rw [mu]; exact M.j, inv_of_same he M.inv (fun p _ => by rw [mu])

@@ -209,7 +209,7 @@ theorem nodeRootAt_unfold_none (B : Nat) (d : Desc) (v : Value) (j t : Nat) (lea
     · simp only [hb, if_true]
       by_cases h0 : t - 1 = 0
       · simp [h0]
-      · simp [h0]
+      · simp [h0]; rfl
     · simp only [hb, if_false, Bool.false_eq_true]
 
 /-- One progressive level with its mixed-in word: EthLib's `nodeRootAt` and `nodeLevel` agree. -/

@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_decode_value.PathB7
 
-/-! Group B, `BitList`: the delimiter bit cleared (0x13f2..0x1414) and `cursor.next`
-(label 36, 0x1418..0x1426). -/
+/-! Group B, `BitList`: the delimiter bit cleared (0x17b2..0x17d4) and `cursor.next`
+(label 36, 0x17d8..0x17e6). -/
 
 namespace Ssz.RISCV64.ssz_decode_value
 
@@ -31,9 +31,9 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-/-- 0x13f2..0x13fa: `d ≠ 0`, `a6 := ctx.write`. -/
+/-- 0x17b2..0x17ba: `d ≠ 0`, `a6 := ctx.write`. -/
 theorem blsClrA (hd : dB C ≠ 0) :
-    RunC C 0x13f2 (VB2 C) (cpM C (bs1 C) (sB C).next (sB C).pos (dataB C)) 0x13fa
+    RunC C 0x17b2 (VB2 C) (cpM C (bs1 C) (sB C).next (sB C).pos (dataB C)) 0x17ba
       (Function.update (VB2 C) 16 (some (ofN (ctxWrite C.m C.a.ctx))))
       (cpM C (bs1 C) (sB C).next (sB C).pos (dataB C)) 2 := by
   have hsp := span_ge
@@ -50,8 +50,8 @@ theorem blsClrA (hd : dB C ≠ 0) :
     (g.roQ (g.ctxRO (k := 16) (by decide))))
 
 theorem blsClrM (hd : dB C ≠ 0) (hw : writes C.m C.a = false) :
-    RunC C 0x13fa (Function.update (VB2 C) 16 (some (ofN (ctxWrite C.m C.a.ctx))))
-      (cpM C (bs1 C) (sB C).next (sB C).pos (dataB C)) 0x1418 (VB2 C)
+    RunC C 0x17ba (Function.update (VB2 C) 16 (some (ofN (ctxWrite C.m C.a.ctx))))
+      (cpM C (bs1 C) (sB C).next (sB C).pos (dataB C)) 0x17d8 (VB2 C)
       (fun mem => Frm C mem ∧ Cur C (bsT C) mem) 1 := by
   have hsp := span_ge
   have w0 : ctxWrite C.m C.a.ctx = 0 := by
@@ -60,7 +60,7 @@ theorem blsClrM (hd : dB C ≠ 0) (hw : writes C.m C.a = false) :
     · rw [← g.writes_iff] at h; rw [hw] at h; cases h
   have K3 := RunC.zero (C := C) (RunC.f1 (C := C) (ssz_encode_value.E.brT
     (R := Function.update (Function.update (VB2 C) 16 (some (ofN (ctxWrite C.m C.a.ctx)))) 0 (some 0))
-    (M := cpM C (bs1 C) (sB C).next (sB C).pos (dataB C)) (T := 0x1418)
+    (M := cpM C (bs1 C) (sB C).next (sB C).pos (dataB C)) (T := 0x17d8)
     (vx := ofN (ctxWrite C.m C.a.ctx)) (vy := 0) at_27a (by omega) (by decide) rfl rfl
     (by rw [w0]; decide) (pcAdd (k := 0x1e) rfl)))
   refine K3.mono (fun _ _ h => h) (fun _ h => h) (by unfold VB2 keep; wkrB) ?_
@@ -73,8 +73,8 @@ theorem blsClrM (hd : dB C ≠ 0) (hw : writes C.m C.a = false) :
 
 theorem blsClrW (hd : dB C ≠ 0) (hw : writes C.m C.a = true) (hc : (sB C).next + dataB C < 2 ^ 64)
     (hX : VR C (ofN ((sB C).next + dataB C - 1))) :
-    RunC C 0x13fa (Function.update (VB2 C) 16 (some (ofN (ctxWrite C.m C.a.ctx))))
-      (cpM C (bs1 C) (sB C).next (sB C).pos (dataB C)) 0x1418 (VB2 C)
+    RunC C 0x17ba (Function.update (VB2 C) 16 (some (ofN (ctxWrite C.m C.a.ctx))))
+      (cpM C (bs1 C) (sB C).next (sB C).pos (dataB C)) 0x17d8 (VB2 C)
       (fun mem => Frm C mem ∧ Cur C (bsT C) mem) 8 := by
   have hsp := span_ge
   have hd8 := dLt C
@@ -135,7 +135,7 @@ theorem blsClrW (hd : dB C ≠ 0) (hw : writes C.m C.a = true) (hc : (sB C).next
 
 theorem blsClr (hd : dB C ≠ 0)
     (hW : writes C.m C.a = true → (sB C).next + dataB C < 2 ^ 64 ∧ VR C (ofN ((sB C).next + dataB C - 1))) :
-    RunC C 0x13f2 (VB2 C) (cpM C (bs1 C) (sB C).next (sB C).pos (dataB C)) 0x1418 (VB2 C)
+    RunC C 0x17b2 (VB2 C) (cpM C (bs1 C) (sB C).next (sB C).pos (dataB C)) 0x17d8 (VB2 C)
       (fun mem => Frm C mem ∧ Cur C (bsT C) mem) 10 := by
   cases hw : writes C.m C.a
   · exact ((blsClrA g hd).trans (blsClrM g hd hw)).le (by omega)
@@ -145,7 +145,7 @@ theorem blsClr (hd : dB C ≠ 0)
 theorem blsTail (hS : dataB C < 2 ^ 57)
     (hws : writes C.m C.a = true → ∀ x b, lastStore (bsT C).writes x = some b →
       x < 2 ^ 64 ∧ ¬Within C.a.cursor 16 (ofN x)) :
-    RunC C 0x1418 (VB2 C) (fun mem => Frm C mem ∧ Cur C (bsT C) mem) 0x18a2 (viewOk C)
+    RunC C 0x17d8 (VB2 C) (fun mem => Frm C mem ∧ Cur C (bsT C) mem) 0x1c62 (viewOk C)
       (fun mem => Frm C mem ∧ Cur C (bsF C) mem) 6 := by
   have hsp := span_ge
   have T1 := RunC.f1 (C := C) (ssz_encode_value.E.mv (R := VB2 C) (M := fun mem => Frm C mem ∧ Cur C (bsT C) mem)
@@ -161,7 +161,7 @@ theorem blsTail (hS : dataB C < 2 ^ 57)
     (vb := cur C) (vr := ofN ((sB C).next + roundUp8 (dataB C))) at_2a2 (by omega) (by decide)
     rfl rfl (g.curAl (k := 8) (by decide) (by decide)) (g.curWr (k := 8) (by decide))
     (fun mem h => g.nextStore h.1 h.2 hws _)) (by have := g.qCur (k := 8) (by decide) true; simpa using this))
-  have T6 := RunC.snoc T5 (RunC.f1 (ssz_encode_value.E.jump (T := 0x18a2) at_2a6 (by omega) (by decide)
+  have T6 := RunC.snoc T5 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1c62) at_2a6 (by omega) (by decide)
     (pcAdd (k := 0x47c) rfl)))
   exact T6.mono (fun _ _ h => h) (fun _ h => h) (by unfold viewOk keep; wkrB) (fun _ h => h)
 

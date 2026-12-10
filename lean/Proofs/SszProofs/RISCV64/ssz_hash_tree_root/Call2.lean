@@ -1,8 +1,8 @@
 import SszProofs.RISCV64.ssz_hash_tree_root.Mid
-import SszProofs.RISCV64.ssz_hash_tree_root.Tight
+import SszProofs.RISCV64.MerkleRec
 
 /-! `ssz_hash_tree_root`: the memory of the second call (`mc2`) meets the call-site lemma's
-`Setup`, holds the `Level` and the work's size field; the call of `ssz_level_root` at 0x690 as
+`Setup`, holds the `Level` and the work's size field; the call of `ssz_level_root` at 0x860 as
 one segment (`call2`), from the tight joint induction. -/
 
 namespace Ssz.RISCV64.ssz_hash_tree_root

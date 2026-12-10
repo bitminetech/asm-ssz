@@ -23,14 +23,14 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-/-- LEAVE 96 and `ret` from 0x190a, with the explicit access list (`leaveDone` without the other facts). -/
+/-- LEAVE 96 and `ret` from 0x1cca, with the explicit access list (`leaveDone` without the other facts). -/
 theorem leaveDone' {u : CPU} (auth : Ssz.RISCV64.Bytes.Auth C.e.cpu.mem u.mem)
-    (pc : u.pc = C.e.base + ofN 0x190a) (sp : u.reg 2 = sp1 C)
+    (pc : u.pc = C.e.base + ofN 0x1cca) (sp : u.reg 2 = sp1 C)
     (fr : ∀ k < 11, u.mem.read64 (slot (sp0 C) k) = C.e.cpu.reg (savedReg k)) :
-    ∃ t, Done C.e.base u t (FrameMacros.leaveAcc C.e.base 0x190a (sp0 C)) 13 [] := by
+    ∃ t, Done C.e.base u t (FrameMacros.leaveAcc C.e.base 0x1cca (sp0 C)) 13 [] := by
   have placed : Placed C.e.base C.e.cpu.mem := g.adm.placed
   have hs := g.spBig
-  obtain ⟨t, d, -⟩ := FrameMacros.leave (N := 0x190a) (F := 192) (sp0 C) placed auth pc
+  obtain ⟨t, d, -⟩ := FrameMacros.leave (N := 0x1cca) (F := 192) (sp0 C) placed auth pc
     (by have := span_ge; omega) (by decide) (by decide) (by decide) (by omega) g.spAl sp listed_leave
     at_7a0 at_7a2 (fun j h0 hj => g.canRTop h0 hj)
   exact ⟨t, d⟩

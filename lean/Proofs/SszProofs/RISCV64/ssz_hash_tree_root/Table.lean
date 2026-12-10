@@ -16,9 +16,9 @@ theorem zt_size : Image.zeroTable.image.size = 2080 := by decide +kernel
 
 theorem zt_bytes : Image.zeroTable.image.toList = Ssz.Reference.ZeroTableBytes.bytes := by decide +kernel
 
-theorem zt_off : Image.zeroTable.offset = 0x1c98 := rfl
+theorem zt_off : Image.zeroTable.offset = 0x2058 := rfl
 
-theorem span_big : 0x1c98 + 2080 ≤ imageSpan := by unfold imageSpan Image.shaOffset; omega
+theorem span_big : 0x2058 + 2080 ≤ imageSpan := by unfold imageSpan Image.shaOffset; omega
 
 /-- A read after a list of stores, at the address of entry `i`, when no later store
 touches it. -/

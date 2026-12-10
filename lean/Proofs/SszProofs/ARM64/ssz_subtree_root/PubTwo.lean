@@ -27,7 +27,7 @@ theorem pub_val_l0 {m mt : Crypto.Baseline.Memory} {c d : Nat} (h : L0Agree m mt
     {p : Crypto.Baseline.Address} (hp : pubShared m c d p) : mt p = m p := by
   rcases hp with hp | hp | hp | hp
   · exact h.desc p hp
-  · obtain ⟨i, hi, rfl⟩ := within_addr' hp; exact h.ctx i hi
+  · obtain ⟨i, hi, rfl⟩ := within_addr' hp.1; exact h.ctx i (by omega)
   · obtain ⟨i, hi, rfl⟩ := within_addr' hp; exact h.sha i hi
   · exact h.zero p hp
 
@@ -61,18 +61,22 @@ end
 section
 variable {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : SubtreeRoot.Args}
 
-theorem P2.ctx64 (P : P2 e₁ e₂ m₁ m₂ a) : SameBytes m₁ m₂ a.ctx 64 :=
-  sameBytes_of_agree (P.agS.mono fun _ hp => Or.inl (Or.inr (Or.inl hp))) P.he₁.1.2.2.1
+/-- The `sha` and `zero` pointers of the `Ctx` agree (bytes 32..48, inside the narrow `ctxRd`). -/
+theorem P2.ctxSZ (P : P2 e₁ e₂ m₁ m₂ a) :
+    ctxSha m₂ a.ctx = ctxSha m₁ a.ctx ∧ ctxZero m₂ a.ctx = ctxZero m₁ a.ctx := by
+  have hs : SameBytes m₁ m₂ (a.ctx + 32) 16 :=
+    sameBytes_of_agree (P.agS.mono fun p hp => Or.inl (Or.inr (Or.inl ⟨by
+      unfold Ssz.Layout.Within at hp ⊢; omega, by unfold Ssz.Layout.Within at hp ⊢; omega⟩)))
+      (by have h : a.ctx + 64 ≤ 2 ^ 64 := P.he₁.1.2.2.1; omega)
+  have h1 := u64_in hs 0 (by omega)
+  have h2 := u64_in hs 8 (by omega)
+  exact ⟨by unfold ctxSha; simpa using h1, by unfold ctxZero; rw [show a.ctx + 40 = a.ctx + 32 + 8 by omega]; exact h2⟩
 
-theorem P2.l0 (P : P2 e₁ e₂ m₁ m₂ a) : L0Agree m₁ m₂ a.ctx a.desc :=
-  ⟨P.desc, P.ctx64, by
-    have h := sameBytes_of_agree (m := m₁) (m' := m₂) (a := ctxSha m₁ a.ctx) (n := 24)
-      (P.agS.mono fun _ hp => Or.inl (Or.inr (Or.inr (Or.inl hp))))
-      (by have h := P.he₁.1.2.2.2.2.2.1.2.1; unfold Fits at h; omega)
-    exact h, P.agS.mono fun _ hp => Or.inl (Or.inr (Or.inr (Or.inr hp)))⟩
+theorem P2.pubEq (P : P2 e₁ e₂ m₁ m₂ a) : pubShared m₂ a.ctx a.desc = pubShared m₁ a.ctx a.desc := by
+  unfold pubShared
+  rw [descriptorBytes_frame P.he₁.1.1 P.desc, P.ctxSZ.1, P.ctxSZ.2]
 
-theorem P2.ctxSha_eq (P : P2 e₁ e₂ m₁ m₂ a) : ctxSha m₂ a.ctx = ctxSha m₁ a.ctx :=
-  (ctx_fields_frame P.ctx64).2.2.2.2.1
+theorem P2.ctxSha_eq (P : P2 e₁ e₂ m₁ m₂ a) : ctxSha m₂ a.ctx = ctxSha m₁ a.ctx := P.ctxSZ.1
 
 theorem P2.xI_eq (P : P2 e₁ e₂ m₁ m₂ a) : xI e₂.state = xI e₁.state := by
   show (Ssz.ARM64.ssz_subtree_root.S0 e₂.state + 96#64).toNat = (Ssz.ARM64.ssz_subtree_root.S0 e₁.state + 96#64).toNat

@@ -7,6 +7,8 @@ loop pass, so at most 60 per pass of the loop.
 
 namespace Ssz.ARM64.ssz_get_generalized_index
 
+open Arm64
+
 set_option maxRecDepth 100000
 
 theorem tail_len (x5 x6 x8 x16 : BitVec 64) (l : Lp) : (tail x5 x6 x8 x16 l).1.length ≤ 20 := by
@@ -52,22 +54,106 @@ theorem fieldPath_len (K : Kc) (rd : BitVec 64 → BitVec 64) (x4 x5 x6 x7 : Bit
     have := tail_len x5 x6 x4 (K.x9 + rd (K.x10 + ((rd (l.x11 + 16#64) + x4) <<< 5)) * 72#64) l
     simp only [List.length_cons, List.length_nil]; omega
 
+theorem lenTail_len (K : Kc) (l : Lp) : (lenTail K l).1.length ≤ 7 := by
+  unfold lenTail
+  split_ifs <;> simp [Ps]
+
 theorem lenPath_len (K : Kc) (x5 : BitVec 64) (l : Lp) : (lenPath K x5 l).1.length ≤ 13 := by
   have a : (lenK x5).1.length ≤ 6 := by unfold lenK; split_ifs <;> simp [Ps]
-  simp only [lenPath]
-  split_ifs <;> simp only [List.length_append, Ps, List.length_map, List.length_cons, List.length_nil] <;> omega
+  have b := lenTail_len K l
+  unfold lenPath
+  dsimp only
+  split_ifs
+  · rw [pre_len]; omega
+  · dsimp only; omega
+
+theorem actPath_len (K : Kc) (rd : BitVec 64 → BitVec 64) (x5 : BitVec 64) (l : Lp) :
+    (actPath K rd x5 l).1.length ≤ 13 := by
+  have b := lenTail_len K l
+  unfold actPath
+  split_ifs
+  · rw [pre_len]; simp only [List.length_cons, List.length_nil]; omega
+  · simp
+  · simp [Ps]
+
+theorem spLoop_len : ∀ (n : Nat) (x6 x8 : BitVec 64), (spLoop n x6 x8).1.length ≤ 9 * n
+  | 0, x6, x8 => by simp [spLoop]
+  | n + 1, x6, x8 => by
+    rw [spLoop]
+    by_cases h1 : x6.toNat < 64
+    · rw [if_pos h1]
+      by_cases h2 : (shift64 1#64 .LSL x6.toNat).toNat ≤ x8.toNat
+      · rw [if_pos h2]
+        have := spLoop_len n (x6 + 2#64) (x8 - shift64 1#64 .LSL x6.toNat)
+        simp only [List.length_append, Ps, List.length_map, List.length_cons, List.length_nil]
+        omega
+      · rw [if_neg h2]
+        simp [Ps] <;> omega
+    · rw [if_neg h1]
+      simp [Ps] <;> omega
+
+theorem spD_len (d rem x1 x15 : BitVec 64) : (spD d rem x1 x15).1.length ≤ 11 := by
+  unfold spD
+  split_ifs <;> simp [Ps]
+
+theorem sp65_len (x8 x16 : BitVec 64) (l : Lp) : (sp65 x8 x16 l).1.length ≤ 328 := by
+  have a := spLoop_len 33 0#64 x8
+  have b := spD_len (spLoop 33 0#64 x8).2.1 (spLoop 33 0#64 x8).2.2
+    (spB (spLoop 33 0#64 x8).2.1 (l.x1 ||| shift64 l.x15 .LSR 63) (l.x15 <<< 1)).1
+    (spB (spLoop 33 0#64 x8).2.1 (l.x1 ||| shift64 l.x15 .LSR 63) (l.x15 <<< 1)).2
+  simp only [sp65, List.length_append, Ps, List.length_map, List.length_cons, List.length_nil]
+  omega
+
+theorem spCont_len (K : Kc) (rd : BitVec 64 → BitVec 64) (x4 : BitVec 64) (l : Lp) :
+    (spCont K rd x4 l).1.length ≤ 340 := by
+  unfold spCont
+  dsimp only
+  split_ifs
+  · simp
+  · rw [pre_len]
+    exact le_trans (Nat.add_le_add_left (sp65_len _ _ l) _) (by simp)
+
+theorem spBits_len (x4 : BitVec 64) (l : Lp) : (spBits x4 l).1.length ≤ 332 := by
+  unfold spBits
+  rw [pre_len]
+  exact le_trans (Nat.add_le_add_left (sp65_len _ _ _) _) (by simp [Ps])
+
+theorem spList_len (K : Kc) (rd : BitVec 64 → BitVec 64) (x4 : BitVec 64) (l : Lp) :
+    (spList K rd x4 l).1.length ≤ 340 := by
+  unfold spList
+  rw [pre_len]
+  have v : (spSz rd (vecEn K rd l)).1.length ≤ 1 := by unfold spSz; split_ifs <;> simp
+  refine le_trans (Nat.add_le_add_left (sp65_len _ _ l) _) ?_
+  simp only [List.length_append, Ps, List.length_map, List.length_cons, List.length_nil]
+  omega
+
+theorem spinePath_len (K : Kc) (rd : BitVec 64 → BitVec 64) (x4 x5 : BitVec 64) (l : Lp) :
+    (spinePath K rd x4 x5 l).1.length ≤ 344 := by
+  unfold spinePath
+  rw [pre_len]
+  have c := spCont_len K rd x4 l
+  have b := spBits_len x4 l
+  have a := spList_len K rd x4 l
+  split_ifs
+  · simp only [Ps, List.length_map, List.length_cons, List.length_nil]; omega
+  · rw [pre_len]; simp only [Ps, List.length_map, List.length_cons, List.length_nil]; omega
+  · rw [pre_len]; simp only [Ps, List.length_map, List.length_cons, List.length_nil]; omega
 
 theorem posPath_len (K : Kc) (rd : BitVec 64 → BitVec 64) (x4 x5 : BitVec 64) (l : Lp) :
-    (posPath K rd x4 x5 l).1.length ≤ 51 := by
+    (posPath K rd x4 x5 l).1.length ≤ 347 := by
+  have s := spinePath_len K rd x4 x5 l
   unfold posPath
-  rw [pre_len]
-  split
-  · have := fieldPath_len K rd x4 x5 (dep (rd (l.x11 + 56#64))) (rd (l.x11 + 8#64)) l
+  dsimp only
+  split_ifs
+  · rw [pre_len]; simp only [List.length_cons, List.length_nil]; omega
+  · rw [pre_len]
+    have := fieldPath_len K rd x4 x5 (dep (rd (l.x11 + 56#64))) (rd (l.x11 + 8#64)) l
     simp only [List.length_cons, List.length_nil]; omega
-  · have := elemPath_len K rd x4 x5 (dep (rd (l.x11 + 56#64))) (rd (l.x11 + 8#64)) l
+  · rw [pre_len]
+    have := elemPath_len K rd x4 x5 (dep (rd (l.x11 + 56#64))) (rd (l.x11 + 8#64)) l
     simp only [List.length_cons, List.length_nil]; omega
 
-theorem iter_len (K : Kc) (rd : BitVec 64 → BitVec 64) (l : Lp) : (iter K rd l).1.length ≤ 60 := by
+theorem iter_len (K : Kc) (rd : BitVec 64 → BitVec 64) (l : Lp) : (iter K rd l).1.length ≤ 400 := by
   unfold iter; dsimp only
   by_cases h1 : K.x13.toNat ≤ l.x14.toNat
   · rw [if_pos h1]; simp [Ps]
@@ -79,10 +165,14 @@ theorem iter_len (K : Kc) (rd : BitVec 64 → BitVec 64) (l : Lp) : (iter K rd l
     rw [if_neg h5, pre_len]
     have hp := posPath_len K rd (rd (K.x12 + l.x14 <<< 3)) (rd l.x11) l
     have hl := lenPath_len K (rd l.x11) l
-    split <;> simp only [List.length_append, Ps, List.length_map, List.length_cons, List.length_nil] <;> omega
+    have ha := actPath_len K rd (rd l.x11) l
+    split
+    · simp only [List.length_append, Ps, List.length_map, List.length_cons, List.length_nil]; omega
+    · rw [pre_len]
+      split <;> simp only [List.length_append, Ps, List.length_map, List.length_cons, List.length_nil] <;> omega
   · rw [if_neg h3]; simp [Ps]
 
-theorem loop_len (K : Kc) (rd : BitVec 64 → BitVec 64) : ∀ fuel l, (loop K rd fuel l).1.length ≤ 60 * fuel
+theorem loop_len (K : Kc) (rd : BitVec 64 → BitVec 64) : ∀ fuel l, (loop K rd fuel l).1.length ≤ 400 * fuel
   | 0, _ => by simp [loop]
   | fuel + 1, l => by
     have hi := iter_len K rd l

@@ -38,7 +38,7 @@ theorem p2_exit (he : EntryK m a) (A : Adm e m a) {v : Nat}
   obtain ⟨u1, s1, c1, t1⟩ := p2_test (ret := ret e) inv.at_.ctx inv.pc
   rw [inv.x26, inv.x28, if_pos (Nat.le_refl _)] at t1
   have hw := wb_fields he.entry hb
-  have g : GoodE e m a [pev e.base 4196 (T0 e).sp, pev e.base 4200 (T0 e).sp] := by
+  have g : GoodE e m a [pev e.base 5444 (T0 e).sp, pev e.base 5448 (T0 e).sp] := by
     apply good_of_own
     simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
     exact ⟨ok_pev l, ok_pev l⟩
@@ -60,7 +60,7 @@ theorem p2_exit (he : EntryK m a) (A : Adm e m a) {v : Nat}
 
 theorem cont_ready (he : entry m a) (A : Adm e m a) (ih : IHyp m a)
     {v : Nat} {u : State} {evs : List Event} (h : At e m a u evs)
-    (pc : u.pc = e.base + BitVec.ofNat 64 4060)
+    (pc : u.pc = e.base + BitVec.ofNat 64 5308)
     (x22 : u.readReg64 (.gpr 22#5) = BitVec.ofNat 64 v)
     (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v)
     (hm : u.mem = M1 e m a) (hlen : evs.length ≤ 40) :
@@ -76,10 +76,10 @@ theorem cont_ready (he : entry m a) (A : Adm e m a) (ih : IHyp m a)
   have nn : nd m a = Ssz.Layout.nodeAt m a.node := (node_of he).2.2
   have el : u64At m (a.node + 16) = (nd m a).element := by rw [nn]; rfl
   have ln : u64At m (a.node + 8) = (nd m a).length := by rw [nn]; rfl
-  have g1 : GoodE e m a [aev e.base 4060 (T0 e).sp false (BitVec.ofNat 64 a.node + 16#64),
-      aev e.base 4064 (T0 e).sp false (Xc a + 8#64), pev e.base 4068 (T0 e).sp,
-      aev e.base 4072 (T0 e).sp false (BitVec.ofNat 64 a.node + 8#64), aev e.base 4076 (T0 e).sp false (Kc a + 0#64),
-      pev e.base 4080 (T0 e).sp] := by
+  have g1 : GoodE e m a [aev e.base 5308 (T0 e).sp false (BitVec.ofNat 64 a.node + 16#64),
+      aev e.base 5312 (T0 e).sp false (Xc a + 8#64), pev e.base 5316 (T0 e).sp,
+      aev e.base 5320 (T0 e).sp false (BitVec.ofNat 64 a.node + 8#64), aev e.base 5324 (T0 e).sp false (Kc a + 0#64),
+      pev e.base 5328 (T0 e).sp] := by
     apply good_of_own
     simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
     exact ⟨ok_rd l fE, ok_rd l fF, ok_pev l, ok_rd l fL, ok_rd l fun p h => Or.inr (cur_w he p h), ok_pev l⟩
@@ -89,10 +89,10 @@ theorem cont_ready (he : entry m a) (A : Adm e m a) (ih : IHyp m a)
     (by rcases hj with rfl | rfl | rfl | rfl <;> decide) (by rcases hj with rfl | rfl | rfl | rfl <;> decide)
     (by rcases hj with rfl | rfl | rfl | rfl <;> decide) (by rcases hj with rfl | rfl | rfl | rfl <;> decide)
   have e0 : fP m a v 0 = ByteArray.empty := rfl
-  have inv0 : P1 e m a v 0 u1 (evs ++ [aev e.base 4060 (T0 e).sp false (BitVec.ofNat 64 a.node + 16#64),
-      aev e.base 4064 (T0 e).sp false (Xc a + 8#64), pev e.base 4068 (T0 e).sp,
-      aev e.base 4072 (T0 e).sp false (BitVec.ofNat 64 a.node + 8#64), aev e.base 4076 (T0 e).sp false (Kc a + 0#64),
-      pev e.base 4080 (T0 e).sp]) := by
+  have inv0 : P1 e m a v 0 u1 (evs ++ [aev e.base 5308 (T0 e).sp false (BitVec.ofNat 64 a.node + 16#64),
+      aev e.base 5312 (T0 e).sp false (Xc a + 8#64), pev e.base 5316 (T0 e).sp,
+      aev e.base 5320 (T0 e).sp false (BitVec.ofNat 64 a.node + 8#64), aev e.base 5324 (T0 e).sp false (Kc a + 0#64),
+      pev e.base 5328 (T0 e).sp]) := by
     refine ⟨h.ext s1 c1 g1 (fun j hj => rr1 j (by rcases hj with h | h | h <;> simp [h])), pc1,
       by rw [rr1 _ (by simp)]; exact x22, ?_, ?_, x27, x28, ?_, fun _ i hi _ => absurd hi (Nat.not_lt_zero i), ?_,
       Nat.zero_le _, by rw [m1, hm]; exact saved_at_start⟩
@@ -110,8 +110,8 @@ theorem cont_ready (he : entry m a) (A : Adm e m a) (ih : IHyp m a)
 theorem cont_j40 (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) : J40 e m a := by
   intro v u evs h pc x22 hb hm hlen
   obtain ⟨u3, evs3, i3⟩ := cont_ready he.entry A ih h pc x22 hb hm hlen
-  obtain ⟨u4, evs4, i3636⟩ := p2_all he A ih hb i3 _ (Nat.le_refl _)
-  exact p2_exit he A hb i3636
+  obtain ⟨u4, evs4, i4884⟩ := p2_all he A ih hb i3 _ (Nat.le_refl _)
+  exact p2_exit he A hb i4884
 
 end
 

@@ -8,7 +8,7 @@ The memory and placement are those of `ssz_level_root.Witness` (descriptor of a 
 with one `Boolean` field at 0x200000, `Ctx` at 0x200200, `sha` header at 0x200300, the value
 at 0x200400, `level` at 0x200500, work area at 0x200800 with size word 512, `out` at
 0x200a00, the 65 zero roots at 0x210000); the `Range` at 0x200600 holds lo 0 and depth 0.
-RSP = 0x7fff0008 with the 4224-byte stack region. -/
+RSP = 0x7fff0008 with the 5760-byte stack region. -/
 namespace Ssz.X86_64.ssz_subtree_root
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.SubtreeRoot Ssz.Contract.L0 Ssz.Reference MerkleRec
 
@@ -23,9 +23,9 @@ def regs : Regs :=
   (((((({} : Regs).set .rdi (BitVec.ofNat 64 ctx)).set .rsi (BitVec.ofNat 64 level)).set .rdx
     (BitVec.ofNat 64 range)).set .rcx (BitVec.ofNat 64 work)).set .r8 (BitVec.ofNat 64 out)).set .rsp rsp
 
-def cpu : Cpu := { regs := regs, rip := link.base + BitVec.ofNat 64 st.offset, mem := mem }
+def cpu : Cpu := { regs := regs, rip := link.base + BitVec.ofNat 64 subtree_root.offset, mem := mem }
 
-def env : Env := ⟨link, cpu, ⟨fun _ => True, fun _ => True, fun _ => True⟩, 4224⟩
+def env : Env := ⟨link, cpu, ⟨fun _ => True, fun _ => True, fun _ => True⟩, 5760⟩
 
 def args : Args := ⟨ctx, level, range, work, out, desc, 0, ⟨0x200400, 0x200400, 0⟩⟩
 
@@ -53,7 +53,7 @@ theorem entry : spec.entry m args := by
       Apart w n (ctxSha m ctx) 88 ∧ Apart w n (ctxZero m ctx) (65 * 32)
     rw [ssz_level_root.Witness.size_eq, sha_eq, zero_eq]; unfold Apart desc ctx zero; omega
   refine ⟨⟨dvalid, ctxFor⟩, ⟨slotValid, Or.inl L_eq⟩, by decide, by unfold Fits; decide, by decide,
-    by show range + 16 ≤ 2 ^ 64; decide, by rw [depth_zero]; exact Nat.zero_le _, by rw [lo_zero]; exact Nat.zero_mod _,
+    by show range + 16 ≤ 2 ^ 64; decide, by rw [depth_zero]; exact Nat.zero_le _, Or.inl (by rw [lo_zero]; exact Nat.zero_mod _),
     ⟨by decide, by show workNeed (D m args) 0 ≤ workSize m work; rw [ws_eq]; exact need_le,
       by show Fits work (workSize m work); rw [ws_eq]; unfold Fits work; decide⟩,
     by show RootBuffer out; unfold RootBuffer Fits out; decide, ?_, ?_, by unfold Apart levelSize; decide, ?_,
@@ -100,10 +100,10 @@ theorem entry : spec.entry m args := by
 
 theorem rsp_eq : env.cpu.regs.get .rsp = rsp := rfl
 
-theorem stack_nat (p : Address) : stack env p ↔ 0x7ffeef90 ≤ p.toNat ∧ p.toNat < 0x7fff0010 := by
+theorem stack_nat (p : Address) : stack env p ↔ 0x7ffee990 ≤ p.toNat ∧ p.toNat < 0x7fff0010 := by
   unfold stack
-  rw [show stackLow env = BitVec.ofNat 64 0x7ffeef90 from rfl, ssz_hash_pair.sub_lt_iff _ _ _ (by decide)]
-  rw [show (BitVec.ofNat 64 0x7ffeef90).toNat = 0x7ffeef90 from rfl, show env.bound = 4224 from rfl]
+  rw [show stackLow env = BitVec.ofNat 64 0x7ffee990 from rfl, ssz_hash_pair.sub_lt_iff _ _ _ (by decide)]
+  rw [show (BitVec.ofNat 64 0x7ffee990).toNat = 0x7ffee990 from rfl, show env.bound = 5760 from rfl]
 
 theorem data_range (p : Address) (hp : readable m args p ∨ writable m args p) :
     0x200000 ≤ p.toNat ∧ p.toNat < 0x210820 := by
@@ -154,13 +154,13 @@ theorem admissible : (Sub.machineAt (spec.stackBound .x86_64)).admissible env m 
     intro p hp
     rw [stack_nat] at hp
     refine ⟨fun c => ?_, fun r => ?_, fun w => ?_⟩
-    · have ts : textSize = 0x2990 := rfl
+    · have ts : textSize = 0x2e40 := rfl
       rcases code_nat p c with c | c <;> omega
     · have := data_range p (Or.inl r); omega
     · have := data_range p (Or.inr w); omega
   case dataApart =>
     intro p hp c
-    have ts : textSize = 0x2990 := rfl
+    have ts : textSize = 0x2e40 := rfl
     have c := code_nat p c
     have := data_range p (Or.inr hp)
     rcases c with c | c <;> omega

@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_build_proof.Ctx
 
-/-! `ssz_build_proof`, offsets 0x908 to 0x91a: `s8` := floor(log2 index) by the shift loop
-at 0x90c, then `pass` := 0 at `sp + 0x38`. The end is label 30 of pass 0. -/
+/-! `ssz_build_proof`, offsets 0xba8 to 0xbba: `s8` := floor(log2 index) by the shift loop
+at 0xbac, then `pass` := 0 at `sp + 0x38`. The end is label 30 of pass 0. -/
 
 namespace Ssz.RISCV64.ssz_build_proof
 
@@ -83,9 +83,9 @@ theorem hfq' : ∀ ad k, Q b e m a (.fetch ad k) := fun ad k => Footprint.ok_fet
 
 set_option maxRecDepth 100000 in
 /-- The loop start: `mv t0, s6`, `li s8, -1`. -/
-theorem logStart : RQ Tr e.base e.cpu (Q b e m a) 0x908 W (viewX m a e) 0x90c W (viewL m a e 0)
-    [.fetch (e.base + ofN 0x908) 2, .fetch (e.base + ofN 0x90a) 2] 2 := by
-  have C0 : RQ Tr e.base e.cpu (Q b e m a) 0x908 W (viewX m a e) 0x908 W (viewX m a e) [] 0 :=
+theorem logStart : RQ Tr e.base e.cpu (Q b e m a) 0xba8 W (viewX m a e) 0xbac W (viewL m a e 0)
+    [.fetch (e.base + ofN 0xba8) 2, .fetch (e.base + ofN 0xbaa) 2] 2 := by
+  have C0 : RQ Tr e.base e.cpu (Q b e m a) 0xba8 W (viewX m a e) 0xba8 W (viewX m a e) [] 0 :=
     ⟨Run.refl _ _ _, fun x hx => absurd hx List.not_mem_nil⟩
   have C := (C0.trans (q1 hfq' (mvR at_98 (by imgB) (by decide) rfl (by decide) rfl))).trans
     (q1 hfq' (liR at_9a (by imgB) (by decide) rfl (by decide)))
@@ -94,24 +94,24 @@ theorem logStart : RQ Tr e.base e.cpu (Q b e m a) 0x908 W (viewX m a e) 0x90c W 
 set_option maxRecDepth 100000 in
 /-- One turn of the loop while bits remain. -/
 theorem logTurn {k : Nat} (h : index m a / 2 ^ k ≠ 0) :
-    RQ Tr e.base e.cpu (Q b e m a) 0x90c W (viewL m a e k) 0x90c W (viewL m a e (k + 1))
-      [.fetch (e.base + ofN 0x90c) 4, .fetch (e.base + ofN 0x910) 4, .fetch (e.base + ofN 0x914) 2,
-        .fetch (e.base + ofN 0x916) 2] 4 := by
+    RQ Tr e.base e.cpu (Q b e m a) 0xbac W (viewL m a e k) 0xbac W (viewL m a e (k + 1))
+      [.fetch (e.base + ofN 0xbac) 4, .fetch (e.base + ofN 0xbb0) 4, .fetch (e.base + ofN 0xbb4) 2,
+        .fetch (e.base + ofN 0xbb6) 2] 4 := by
   have hn : index m a < 2 ^ 64 := u64_lt m a.gindex
   have hq : index m a / 2 ^ k < 2 ^ 64 := by have := Nat.div_le_self (index m a) (2 ^ k); omega
-  have C0 : RQ Tr e.base e.cpu (Q b e m a) 0x90c W (viewL m a e k) 0x90c W (viewL m a e k) [] 0 :=
+  have C0 : RQ Tr e.base e.cpu (Q b e m a) 0xbac W (viewL m a e k) 0xbac W (viewL m a e k) [] 0 :=
     ⟨Run.refl _ _ _, fun x hx => absurd hx List.not_mem_nil⟩
   have C := (((C0.trans (q1 hfq' (brF at_9c (by imgB) (by decide) rfl rfl
       (by rw [ssz_value_level.tk_eq' (x := index m a / 2 ^ k) hq]; exact decide_eq_false h)))).trans
     (q1 hfq' (srliRv at_a0 (by imgB) (by decide) rfl (by decide) rfl (shr1 hn k)))).trans
     (q1 hfq' (addiRv at_a4 (by imgB) (by decide) rfl (by decide) rfl (s8_succ k)))).trans
-    (q1 hfq' (jumpR at_a6 (by imgB) (by decide) (T := 0x90c) (by decide)))
+    (q1 hfq' (jumpR at_a6 (by imgB) (by decide) (T := 0xbac) (by decide)))
   exact RQ.weaken C (by unfold viewL; wkr)
 
 /-- The loop ends when no bit remains. -/
 theorem logEnd {k : Nat} (h : index m a / 2 ^ k = 0) :
-    RQ Tr e.base e.cpu (Q b e m a) 0x90c W (viewL m a e k) 0x918 W (viewL m a e k)
-      [.fetch (e.base + ofN 0x90c) 4] 1 := by
+    RQ Tr e.base e.cpu (Q b e m a) 0xbac W (viewL m a e k) 0xbb8 W (viewL m a e k)
+      [.fetch (e.base + ofN 0xbac) 4] 1 := by
   have hn : index m a < 2 ^ 64 := u64_lt m a.gindex
   have hq : index m a / 2 ^ k < 2 ^ 64 := by have := Nat.div_le_self (index m a) (2 ^ k); omega
   exact q1 hfq' (brT at_9c (by imgB) (by decide) rfl rfl
@@ -119,7 +119,7 @@ theorem logEnd {k : Nat} (h : index m a / 2 ^ k = 0) :
 
 /-- The loop, from `k` shifts done to the end. -/
 theorem logLoop (h0 : index m a ≠ 0) : ∀ d k, k + d = dD m a + 1 →
-    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x90c W (viewL m a e k) 0x918 W (viewL m a e (dD m a + 1)) A (4 * d + 1) := by
+    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0xbac W (viewL m a e k) 0xbb8 W (viewL m a e (dD m a + 1)) A (4 * d + 1) := by
   intro d
   induction d with
   | zero =>

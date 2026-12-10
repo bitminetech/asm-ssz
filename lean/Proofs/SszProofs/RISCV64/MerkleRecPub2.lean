@@ -1,5 +1,5 @@
 import SszProofs.RISCV64.MerkleRecPub
-import SszProofs.RISCV64.ssz_subtree_root.Main
+import SszProofs.RISCV64.MerkleRec
 
 /-! The two-run joint induction of the three recursive Merkle helpers on RISC-V (section 8,
 confidentiality).
@@ -31,9 +31,9 @@ open Ssz.RISCV64 (Routine Event runCall)
 open Ssz.RISCV64.Machine (Env Bytes Address accesses)
 open Ssz.RISCV64.MachineL (Admissible EqualAt)
 open Ssz.Proofs.Reference.Frame (AgreeOn)
-open Ssz.Proofs.Reference.CallSite.Measure (levelsOf measure Fn)
-open Ssz.Proofs.Reference.CallSite.Bounds
-open Ssz.Proofs.Reference.CallSite.LevelRootCall (stArgs)
+open Ssz.Proofs.Reference.CallSite
+open Ssz.Proofs.Reference.CallSite.Measure (levelsOf)
+open Ssz.Proofs.Reference.CallSite.MeasureP
 
 /-- Two traces with the same accesses, calls and length. -/
 def SameT (base : Addr) (t₁ t₂ : List Event) : Prop :=
@@ -79,49 +79,71 @@ end
 
 /-! ## The bytes the traces depend on -/
 
+/-- The `Ctx` bytes the code reads: the first 48 bytes except the 8 bytes at `c + 24` (`end`). -/
+def ctxRd (c : Nat) (p : Address) : Prop := Within c 48 p ∧ ¬Within (c + 24) 8 p
+
+/-- The bytes every run of the four reads besides its own arguments: the descriptor, the narrow
+`Ctx` and the zero roots. -/
+def pubShared (m : Bytes) (ctx d : Nat) (p : Address) : Prop :=
+  descriptorBytes m d p ∨ ctxRd ctx p ∨ Within (ctxZero m ctx) (65 * 32) p
+
 /-- `ssz_level_root`. -/
 def RdR (m : Bytes) (a : Ssz.Contract.LevelRoot.Args) (p : Address) : Prop :=
-  descriptorBytes m a.desc p ∨ Within a.ctx 64 p ∨ Within (ctxZero m a.ctx) (65 * 32) p ∨
-    Within a.level 80 p ∨ slotSpan (descriptorAt m a.desc) m a.node a.slot p
+  pubShared m a.ctx a.desc p ∨ Within a.level 80 p ∨ slotSpan (descriptorAt m a.desc) m a.node a.slot p
+
+/-- `ssz_progressive_root`. -/
+def RdP (m : Bytes) (a : Ssz.Contract.ProgressiveRoot.Args) (p : Address) : Prop :=
+  pubShared m a.ctx a.desc p ∨ Within a.level 80 p ∨ Within a.range 16 p ∨
+    slotSpan (descriptorAt m a.desc) m a.node a.slot p
 
 /-- `ssz_subtree_root`. -/
 def RdS (m : Bytes) (a : Ssz.Contract.SubtreeRoot.Args) (p : Address) : Prop :=
-  descriptorBytes m a.desc p ∨ Within a.ctx 64 p ∨ Within (ctxZero m a.ctx) (65 * 32) p ∨
-    Within a.level 80 p ∨ Within a.range 16 p ∨ slotSpan (descriptorAt m a.desc) m a.node a.slot p
+  pubShared m a.ctx a.desc p ∨ Within a.level 80 p ∨ Within a.range 16 p ∨
+    slotSpan (descriptorAt m a.desc) m a.node a.slot p
 
 /-- `ssz_level_leaf`. -/
 def RdL (m : Bytes) (a : Ssz.Contract.LevelLeaf.Args) (p : Address) : Prop :=
-  descriptorBytes m a.desc p ∨ Within a.ctx 64 p ∨ Within (ctxZero m a.ctx) (65 * 32) p ∨
-    Within a.level 80 p ∨ Within a.index 8 p ∨ slotSpan (descriptorAt m a.desc) m a.node a.slot p
+  pubShared m a.ctx a.desc p ∨ Within a.level 80 p ∨ Within a.index 8 p ∨
+    slotSpan (descriptorAt m a.desc) m a.node a.slot p
 
 theorem within80 {x : Nat} {p : Address} (h : Within x 80 p) : Within x levelSize p := by
   unfold Within at *; unfold levelSize; omega
 
+theorem pubShared_shared {m : Bytes} {ctx d : Nat} {p : Address} (h : pubShared m ctx d p) :
+    Ssz.Contract.L0.sharedReads m ctx d p := by
+  unfold Ssz.Contract.L0.sharedReads
+  rcases h with h | h | h
+  · exact Or.inl h
+  · exact Or.inr (Or.inl (by have := h.1; unfold Within at *; omega))
+  · exact Or.inr (Or.inr (Or.inr h))
+
 theorem rdR_readable (m : Bytes) (a : Ssz.Contract.LevelRoot.Args) (p : Address) (h : RdR m a p) :
     Ssz.Contract.LevelRoot.readable m a p := by
-  rcases h with h | h | h | h | h
-  · exact Or.inl (Or.inl h)
-  · exact Or.inl (Or.inr (Or.inl h))
-  · exact Or.inl (Or.inr (Or.inr (Or.inr h)))
+  rcases h with h | h | h
+  · exact Or.inl (pubShared_shared h)
   · exact Or.inr (Or.inl (within80 h))
   · exact Or.inr (Or.inr h)
 
+theorem rdP_readable (m : Bytes) (a : Ssz.Contract.ProgressiveRoot.Args) (p : Address) (h : RdP m a p) :
+    Ssz.Contract.ProgressiveRoot.readable m a p := by
+  rcases h with h | h | h | h
+  · exact Or.inl (pubShared_shared h)
+  · exact Or.inr (Or.inl (within80 h))
+  · exact Or.inr (Or.inr (Or.inl h))
+  · exact Or.inr (Or.inr (Or.inr h))
+
 theorem rdS_readable (m : Bytes) (a : Ssz.Contract.SubtreeRoot.Args) (p : Address) (h : RdS m a p) :
     Ssz.Contract.SubtreeRoot.readable m a p := by
-  rcases h with h | h | h | h | h | h
-  · exact Or.inl (Or.inl h)
-  · exact Or.inl (Or.inr (Or.inl h))
-  · exact Or.inl (Or.inr (Or.inr (Or.inr h)))
+  rcases h with h | h | h | h
+  · exact Or.inl (pubShared_shared h)
   · exact Or.inr (Or.inl (within80 h))
   · exact Or.inr (Or.inr (Or.inl h))
   · exact Or.inr (Or.inr (Or.inr h))
 
 theorem rdL_readable (m : Bytes) (a : Ssz.Contract.LevelLeaf.Args) (p : Address) (h : RdL m a p) :
     Ssz.Contract.LevelLeaf.readable m a p := by
-  rcases h with h | h | h | h | h | h
-  · exact Or.inl (Or.inl h)
-  · exact Or.inl (Or.inr (Or.inl h))
-  · exact Or.inl (Or.inr (Or.inr (Or.inr h)))
+  rcases h with h | h | h | h
+  · exact Or.inl (pubShared_shared h)
   · exact Or.inr (Or.inl (within80 h))
   · exact Or.inr (Or.inr (Or.inl h))
   · exact Or.inr (Or.inr (Or.inr h))
@@ -130,26 +152,63 @@ theorem rdL_readable (m : Bytes) (a : Ssz.Contract.LevelLeaf.Args) (p : Address)
 
 abbrev PubR (b : Nat) (m : Bytes) (a : Ssz.Contract.LevelRoot.Args) : Prop :=
   PubAt Ssz.Contract.LevelRoot.spec Image.ssz_level_root Root.args RdR b m a
+/-- `PubAt` with the walk fields of `level` equal in the two final memories (the next spine turn of
+`ssz_progressive_root` reads them). -/
+def PubAtLv {Args : Type} (spec : Ssz.Contract.Spec Args) (r : Routine) (argsOf : Args → List Nat)
+    (Rd : Bytes → Args → Address → Prop) (lv : Args → Nat) (b : Nat) (m₁ : Bytes) (a : Args) : Prop :=
+  ∀ (m₂ : Bytes) (e₁ e₂ : Env), spec.entry m₂ a →
+    Admissible r (argsOf a) b (spec.readable m₁ a) (spec.writable m₁ a) e₁ m₁ →
+    Admissible r (argsOf a) b (spec.readable m₂ a) (spec.writable m₂ a) e₂ m₂ →
+    e₁.base = e₂.base → e₁.cpu.reg 2 = e₂.cpu.reg 2 → (∀ p, Rd m₁ a p → m₁ p = m₂ p) →
+    ∀ n₁ n₂ o₁ o₂ t₁ t₂, runCall e₁.base e₁.cpu 0 n₁ = some (o₁, t₁) →
+      runCall e₂.base e₂.cpu 0 n₂ = some (o₂, t₂) → SameT e₁.base t₁ t₂ ∧
+        ∀ p, Within (lv a) 80 p → o₁.mem.read8 p = o₂.mem.read8 p
+
+theorem PubAtLv.toPubAt {Args : Type} {spec : Ssz.Contract.Spec Args} {r : Routine} {argsOf : Args → List Nat}
+    {Rd : Bytes → Args → Address → Prop} {lv : Args → Nat} {b : Nat} {m : Bytes} {a : Args}
+    (h : PubAtLv spec r argsOf Rd lv b m a) : PubAt spec r argsOf Rd b m a :=
+  fun m₂ e₁ e₂ ent adm₁ adm₂ hb hsp ag n₁ n₂ o₁ o₂ t₁ t₂ r₁ r₂ =>
+    (h m₂ e₁ e₂ ent adm₁ adm₂ hb hsp ag n₁ n₂ o₁ o₂ t₁ t₂ r₁ r₂).1
+
+abbrev PubP (b : Nat) (m : Bytes) (a : Ssz.Contract.ProgressiveRoot.Args) : Prop :=
+  PubAtLv Ssz.Contract.ProgressiveRoot.spec Image.ssz_progressive_root Prog.args RdP (fun a => a.level) b m a
 abbrev PubS (b : Nat) (m : Bytes) (a : Ssz.Contract.SubtreeRoot.Args) : Prop :=
-  PubAt Ssz.Contract.SubtreeRoot.spec Image.ssz_subtree_root Sub.args RdS b m a
+  PubAtLv Ssz.Contract.SubtreeRoot.spec Image.ssz_subtree_root Sub.args RdS (fun a => a.level) b m a
 abbrev PubL (b : Nat) (m : Bytes) (a : Ssz.Contract.LevelLeaf.Args) : Prop :=
   PubAt Ssz.Contract.LevelLeaf.spec Image.ssz_level_leaf Leaf.args RdL b m a
 
-/-- The two-run step of `ssz_level_root`: from the callee's `EqualAt` and `PubAt` at every call
+/-- The two-run step of `ssz_level_root`: from the callees' `EqualAt` and `PubAt` at every call
 memory that keeps the descriptor. -/
 def RootPubStep : Prop :=
   ∀ (b : Nat) (m : Bytes) (a : Ssz.Contract.LevelRoot.Args), Ssz.Contract.LevelRoot.entry m a →
-    144 + 576 ≤ b → b ≤ Ssz.Contract.LevelRoot.spec.stackBound .riscv64 m a →
-    (∀ mc r, Ssz.Contract.SubtreeRoot.entry mc (stArgs a r) → AgreeOn (descriptorBytes m a.desc) m mc →
-      EqualAt Ssz.Contract.SubtreeRoot.spec .riscv64 sbSub (Sub.machine (b - 144)) mc (stArgs a r)) →
-    (∀ mc r, Ssz.Contract.SubtreeRoot.entry mc (stArgs a r) → AgreeOn (descriptorBytes m a.desc) m mc →
-      PubS (b - 144) mc (stArgs a r)) →
+    tR (lvR m a) ≤ b → b ≤ Ssz.Contract.LevelRoot.spec.stackBound .riscv64 m a →
+    (∀ mc r, Ssz.Contract.SubtreeRoot.entry mc (LevelRootCall.stArgs a r) →
+      AgreeOn (descriptorBytes m a.desc) m mc →
+      EqualAt Ssz.Contract.SubtreeRoot.spec .riscv64 sbSub (Sub.machine (b - 144)) mc (LevelRootCall.stArgs a r)) →
+    (∀ mc r, Ssz.Contract.ProgressiveRoot.entry mc (ProgressiveCall.prArgs a r) →
+      AgreeOn (descriptorBytes m a.desc) m mc →
+      EqualAt Ssz.Contract.ProgressiveRoot.spec .riscv64 sbProg (Prog.machine (b - 144)) mc (ProgressiveCall.prArgs a r)) →
+    (∀ mc r, Ssz.Contract.SubtreeRoot.entry mc (LevelRootCall.stArgs a r) →
+      AgreeOn (descriptorBytes m a.desc) m mc → PubS (b - 144) mc (LevelRootCall.stArgs a r)) →
+    (∀ mc r, Ssz.Contract.ProgressiveRoot.entry mc (ProgressiveCall.prArgs a r) →
+      AgreeOn (descriptorBytes m a.desc) m mc → PubP (b - 144) mc (ProgressiveCall.prArgs a r)) →
     PubR b m a
+
+/-- The two-run step of `ssz_progressive_root`. -/
+def ProgPubStep : Prop :=
+  ∀ (b : Nat) (m : Bytes) (a : Ssz.Contract.ProgressiveRoot.Args), Ssz.Contract.ProgressiveRoot.entry m a →
+    tP (lvP m a) ≤ b → b ≤ Ssz.Contract.ProgressiveRoot.spec.stackBound .riscv64 m a →
+    (∀ mc r t, Ssz.Contract.SubtreeRoot.entry mc (ProgressiveCall.stArgs a r t) →
+      AgreeOn (descriptorBytes m a.desc) m mc →
+      EqualAt Ssz.Contract.SubtreeRoot.spec .riscv64 sbSub (Sub.machine (b - 144)) mc (ProgressiveCall.stArgs a r t)) →
+    (∀ mc r t, Ssz.Contract.SubtreeRoot.entry mc (ProgressiveCall.stArgs a r t) →
+      AgreeOn (descriptorBytes m a.desc) m mc → PubS (b - 144) mc (ProgressiveCall.stArgs a r t)) →
+    PubP b m a
 
 /-- The two-run step of `ssz_subtree_root`. -/
 def SubPubStep : Prop :=
   ∀ (b : Nat) (m : Bytes) (a : Ssz.Contract.SubtreeRoot.Args), Ssz.Contract.SubtreeRoot.entry m a →
-    subStack .riscv64 (lvS m a) ≤ b → b ≤ Ssz.Contract.SubtreeRoot.spec.stackBound .riscv64 m a →
+    tS (lvS m a) ≤ b → b ≤ Ssz.Contract.SubtreeRoot.spec.stackBound .riscv64 m a →
     (∀ mc (ac : Ssz.Contract.LevelLeaf.Args), Ssz.Contract.LevelLeaf.entry mc ac → ac.desc = a.desc →
       ac.node = a.node → AgreeOn (descriptorBytes m a.desc) m mc →
       EqualAt Ssz.Contract.LevelLeaf.spec .riscv64 sbLeaf (Leaf.machine (b - 128)) mc ac) →
@@ -157,85 +216,141 @@ def SubPubStep : Prop :=
       ac.node = a.node → AgreeOn (descriptorBytes m a.desc) m mc → PubL (b - 128) mc ac) →
     PubS b m a
 
-/-- The two-run step of `ssz_level_leaf`. -/
+/-- The two-run step of `ssz_level_leaf` (a leaf that is neither packed nor a gap calls the child). -/
 def LeafPubStep : Prop :=
   ∀ (b : Nat) (m : Bytes) (a : Ssz.Contract.LevelLeaf.Args), Ssz.Contract.LevelLeaf.entry m a →
-    128 + 96 ≤ b → b ≤ Ssz.Contract.LevelLeaf.spec.stackBound .riscv64 m a →
-    ((Ssz.Contract.LevelLeaf.L m a).mode ≠ modePacked → ∀ mc,
-      Ssz.Contract.LevelRoot.entry mc (ssz_level_leaf.rootArgs m a) → AgreeOn (descriptorBytes m a.desc) m mc →
-      EqualAt Ssz.Contract.LevelRoot.spec .riscv64 sbRoot (Root.machine (b - 96)) mc (ssz_level_leaf.rootArgs m a)) →
-    ((Ssz.Contract.LevelLeaf.L m a).mode ≠ modePacked → ∀ mc,
-      Ssz.Contract.LevelRoot.entry mc (ssz_level_leaf.rootArgs m a) → AgreeOn (descriptorBytes m a.desc) m mc →
-      PubR (b - 96) mc (ssz_level_leaf.rootArgs m a)) →
+    tL (lvL m a) ≤ b → b ≤ Ssz.Contract.LevelLeaf.spec.stackBound .riscv64 m a →
+    ((Ssz.Contract.LevelLeaf.L m a).mode ≠ modePacked →
+      Ssz.Reference.childGap (descriptorAt m a.desc) (Ssz.Contract.LevelLeaf.L m a) (Ssz.Contract.LevelLeaf.idx m a) = false →
+      ∀ mc, Ssz.Contract.LevelRoot.entry mc (leafRootArgs m a) → AgreeOn (descriptorBytes m a.desc) m mc →
+      EqualAt Ssz.Contract.LevelRoot.spec .riscv64 sbRoot (Root.machine (b - 96)) mc (leafRootArgs m a)) →
+    ((Ssz.Contract.LevelLeaf.L m a).mode ≠ modePacked →
+      Ssz.Reference.childGap (descriptorAt m a.desc) (Ssz.Contract.LevelLeaf.L m a) (Ssz.Contract.LevelLeaf.idx m a) = false →
+      ∀ mc, Ssz.Contract.LevelRoot.entry mc (leafRootArgs m a) → AgreeOn (descriptorBytes m a.desc) m mc →
+      PubR (b - 96) mc (leafRootArgs m a)) →
     PubL b m a
 
 /-- The two-run statement below measure `n`. -/
 def QP (n : Nat) : Prop :=
-  (∀ m a b, Ssz.Contract.LevelRoot.entry m a → muR m a < n → rootStack .riscv64 (lvR m a) ≤ b →
+  (∀ m a b, Ssz.Contract.LevelRoot.entry m a → muR m a < n → tR (lvR m a) ≤ b →
       b ≤ Ssz.Contract.LevelRoot.spec.stackBound .riscv64 m a → PubR b m a) ∧
-  (∀ m a b, Ssz.Contract.SubtreeRoot.entry m a → muS m a < n → subStack .riscv64 (lvS m a) ≤ b →
+  (∀ m a b, Ssz.Contract.ProgressiveRoot.entry m a → muP m a < n → tP (lvP m a) ≤ b →
+      b ≤ Ssz.Contract.ProgressiveRoot.spec.stackBound .riscv64 m a → PubP b m a) ∧
+  (∀ m a b, Ssz.Contract.SubtreeRoot.entry m a → muS m a < n → tS (lvS m a) ≤ b →
       b ≤ Ssz.Contract.SubtreeRoot.spec.stackBound .riscv64 m a → PubS b m a) ∧
-  (∀ m a b, Ssz.Contract.LevelLeaf.entry m a → muL m a < n → leafStack .riscv64 (lvL m a) ≤ b →
+  (∀ m a b, Ssz.Contract.LevelLeaf.entry m a → muL m a < n → tL (lvL m a) ≤ b →
       b ≤ Ssz.Contract.LevelLeaf.spec.stackBound .riscv64 m a → PubL b m a)
 
 set_option maxHeartbeats 1000000 in
 /-- **The two-run induction step**, with the arithmetic of `joint_succ`. -/
-theorem qp_succ (hR : RootPubStep) (hS : SubPubStep) (hL : LeafPubStep) (n : Nat) (ih : QP n) : QP (n + 1) := by
-  obtain ⟨ihR, ihS, ihL⟩ := ih
-  obtain ⟨jR, jS, jL⟩ := joint_all subStep n
-  refine ⟨?_, ?_, ?_⟩
+theorem qp_succ (rootS : RootStep) (progS : ProgStep) (subS : SubStep) (leafS : LeafStep)
+    (hR : RootPubStep) (hP : ProgPubStep) (hS : SubPubStep) (hL : LeafPubStep) (n : Nat) (ih : QP n) :
+    QP (n + 1) := by
+  obtain ⟨ihR, ihP, ihS, ihL⟩ := ih
+  obtain ⟨jR, jP, jS, jL⟩ := joint rootS progS subS leafS n
+  refine ⟨?_, ?_, ?_, ?_⟩
   · -- ssz_level_root
     intro m a b ent hmu hb1 hb2
-    obtain ⟨hl1, -⟩ := root_stack .riscv64 ent
-    have eD : Ssz.Contract.LevelRoot.D m a = descriptorAt m a.desc := rfl
-    rw [eD] at hl1
-    have hrs := stack_root_hash .riscv64 hl1
-    have hrs2 := stack_root_sub .riscv64 hl1
+    obtain ⟨hl1, -⟩ := root_stackT ent
     have hv := ent.1.1
-    have side : ∀ mc r, Ssz.Contract.SubtreeRoot.entry mc (stArgs a r) → AgreeOn (descriptorBytes m a.desc) m mc →
-        muS mc (stArgs a r) < n ∧ subStack .riscv64 (lvS mc (stArgs a r)) ≤ b - 144 ∧
-        b - 144 ≤ Ssz.Contract.SubtreeRoot.spec.stackBound .riscv64 mc (stArgs a r) := by
+    have hl1' : 1 ≤ levelsOf (descriptorAt m a.desc) a.node := hl1
+    have hb1' : tR (levelsOf (descriptorAt m a.desc) a.node) ≤ b := hb1
+    have sideS : ∀ mc r, Ssz.Contract.SubtreeRoot.entry mc (LevelRootCall.stArgs a r) →
+        AgreeOn (descriptorBytes m a.desc) m mc →
+        muS mc (LevelRootCall.stArgs a r) < n ∧ tS (lvS mc (LevelRootCall.stArgs a r)) ≤ b - 144 ∧
+        b - 144 ≤ Ssz.Contract.SubtreeRoot.spec.stackBound .riscv64 mc (LevelRootCall.stArgs a r) := by
       intro mc r he hag
       have hw := workNeed_agree hv hag a.node
       have hlv := levelsOf_agree hv hag a.node
+      have h1 := measure4_root_sub (descriptorAt m a.desc) a.node
+      have h2 := stackT_root_sub hl1'
       refine ⟨?_, ?_, ?_⟩
-      · show measure (descriptorAt mc a.desc) a.node .subtree < n
-        unfold muR at hmu
-        simp only [Ssz.Proofs.Reference.CallSite.Measure.measure, Ssz.Proofs.Reference.CallSite.Measure.rank] at hmu ⊢
-        rw [hw]; omega
-      · show subStack .riscv64 (levelsOf (descriptorAt mc a.desc) a.node) ≤ b - 144
-        rw [hlv]; unfold lvR at hb1; simp only [frameRoot] at hrs2; omega
-      · have e1 : Ssz.Contract.SubtreeRoot.spec.stackBound .riscv64 mc (stArgs a r) =
+      · show measure4 (descriptorAt mc a.desc) a.node .subtree < n
+        rw [measure4_congr .subtree hw]
+        unfold muR at hmu; omega
+      · show tS (levelsOf (descriptorAt mc a.desc) a.node) ≤ b - 144
+        rw [hlv]; omega
+      · have e1 : Ssz.Contract.SubtreeRoot.spec.stackBound .riscv64 mc (LevelRootCall.stArgs a r) =
             Ssz.Contract.LevelRoot.spec.stackBound .riscv64 m a := rfl
         rw [e1]; omega
-    refine hR b m a ent (by simp only [frameRoot, hpStack] at hrs; unfold lvR at hb1; omega) hb2
+    have sideP : ∀ mc r, Ssz.Contract.ProgressiveRoot.entry mc (ProgressiveCall.prArgs a r) →
+        AgreeOn (descriptorBytes m a.desc) m mc →
+        muP mc (ProgressiveCall.prArgs a r) < n ∧ tP (lvP mc (ProgressiveCall.prArgs a r)) ≤ b - 144 ∧
+        b - 144 ≤ Ssz.Contract.ProgressiveRoot.spec.stackBound .riscv64 mc (ProgressiveCall.prArgs a r) := by
+      intro mc r he hag
+      have hw := workNeed_agree hv hag a.node
+      have hlv := levelsOf_agree hv hag a.node
+      have h1 := measure4_root_prog (descriptorAt m a.desc) a.node
+      have h2 := stackT_root_prog hl1'
+      refine ⟨?_, ?_, ?_⟩
+      · show measure4 (descriptorAt mc a.desc) a.node .progressive < n
+        rw [measure4_congr .progressive hw]
+        unfold muR at hmu; omega
+      · show tP (levelsOf (descriptorAt mc a.desc) a.node) ≤ b - 144
+        rw [hlv]; omega
+      · have e1 : Ssz.Contract.ProgressiveRoot.spec.stackBound .riscv64 mc (ProgressiveCall.prArgs a r) =
+            Ssz.Contract.LevelRoot.spec.stackBound .riscv64 m a := rfl
+        rw [e1]; omega
+    refine hR b m a ent hb1 hb2 (fun mc r he hag => ?_) (fun mc r he hag => ?_)
       (fun mc r he hag => ?_) (fun mc r he hag => ?_)
-    · obtain ⟨s1, s2, s3⟩ := side mc r he hag
+    · obtain ⟨s1, s2, s3⟩ := sideS mc r he hag
       exact jS mc _ _ he s1 s2 s3
-    · obtain ⟨s1, s2, s3⟩ := side mc r he hag
+    · obtain ⟨s1, s2, s3⟩ := sideP mc r he hag
+      exact jP mc _ _ he s1 s2 s3
+    · obtain ⟨s1, s2, s3⟩ := sideS mc r he hag
+      exact ihS mc _ _ he s1 s2 s3
+    · obtain ⟨s1, s2, s3⟩ := sideP mc r he hag
+      exact ihP mc _ _ he s1 s2 s3
+  · -- ssz_progressive_root
+    intro m a b ent hmu hb1 hb2
+    obtain ⟨hl1, -⟩ := prog_stackT ent
+    have hv := ent.1.1
+    have hl1' : 1 ≤ levelsOf (descriptorAt m a.desc) a.node := hl1
+    have hb1' : tP (levelsOf (descriptorAt m a.desc) a.node) ≤ b := hb1
+    have side : ∀ mc r t, Ssz.Contract.SubtreeRoot.entry mc (ProgressiveCall.stArgs a r t) →
+        AgreeOn (descriptorBytes m a.desc) m mc →
+        muS mc (ProgressiveCall.stArgs a r t) < n ∧ tS (lvS mc (ProgressiveCall.stArgs a r t)) ≤ b - 144 ∧
+        b - 144 ≤ Ssz.Contract.SubtreeRoot.spec.stackBound .riscv64 mc (ProgressiveCall.stArgs a r t) := by
+      intro mc r t he hag
+      have hw := workNeed_agree hv hag a.node
+      have hlv := levelsOf_agree hv hag a.node
+      have h1 := measure4_prog_sub (descriptorAt m a.desc) a.node
+      have h2 := stackT_prog_sub hl1'
+      refine ⟨?_, ?_, ?_⟩
+      · show measure4 (descriptorAt mc a.desc) a.node .subtree < n
+        rw [measure4_congr .subtree hw]
+        unfold muP at hmu; omega
+      · show tS (levelsOf (descriptorAt mc a.desc) a.node) ≤ b - 144
+        rw [hlv]; omega
+      · have e1 : Ssz.Contract.SubtreeRoot.spec.stackBound .riscv64 mc (ProgressiveCall.stArgs a r t) =
+            Ssz.Contract.ProgressiveRoot.spec.stackBound .riscv64 m a := rfl
+        rw [e1]; omega
+    refine hP b m a ent hb1 hb2 (fun mc r t he hag => ?_) (fun mc r t he hag => ?_)
+    · obtain ⟨s1, s2, s3⟩ := side mc r t he hag
+      exact jS mc _ _ he s1 s2 s3
+    · obtain ⟨s1, s2, s3⟩ := side mc r t he hag
       exact ihS mc _ _ he s1 s2 s3
   · -- ssz_subtree_root
     intro m a b ent hmu hb1 hb2
-    obtain ⟨hl1, -⟩ := sub_stack .riscv64 ent
-    have eD : Ssz.Contract.SubtreeRoot.D m a = descriptorAt m a.desc := rfl
-    rw [eD] at hl1
-    have hss := stack_sub_leaf .riscv64 hl1
+    obtain ⟨hl1, -⟩ := sub_stackT ent
     have hv := ent.1.1
+    have hl1' : 1 ≤ levelsOf (descriptorAt m a.desc) a.node := hl1
+    have hb1' : tS (levelsOf (descriptorAt m a.desc) a.node) ≤ b := hb1
     have side : ∀ mc (ac : Ssz.Contract.LevelLeaf.Args), Ssz.Contract.LevelLeaf.entry mc ac → ac.desc = a.desc →
         ac.node = a.node → AgreeOn (descriptorBytes m a.desc) m mc →
-        muL mc ac < n ∧ leafStack .riscv64 (lvL mc ac) ≤ b - 128 ∧
+        muL mc ac < n ∧ tL (lvL mc ac) ≤ b - 128 ∧
         b - 128 ≤ Ssz.Contract.LevelLeaf.spec.stackBound .riscv64 mc ac := by
       intro mc ac he hd hn hag
       have hw := workNeed_agree hv hag a.node
       have hlv := levelsOf_agree hv hag a.node
+      have h1 := measure4_sub_leaf (descriptorAt m a.desc) a.node
+      have h2 := stackT_sub_leaf hl1'
       refine ⟨?_, ?_, ?_⟩
-      · show measure (descriptorAt mc ac.desc) ac.node .leaf < n
-        rw [hd, hn]
-        unfold muS at hmu
-        simp only [Ssz.Proofs.Reference.CallSite.Measure.measure, Ssz.Proofs.Reference.CallSite.Measure.rank] at hmu ⊢
-        rw [hw]; omega
-      · show leafStack .riscv64 (levelsOf (descriptorAt mc ac.desc) ac.node) ≤ b - 128
-        rw [hd, hn, hlv]; unfold lvS at hb1; simp only [frameSub] at hss; omega
+      · show measure4 (descriptorAt mc ac.desc) ac.node .leaf < n
+        rw [hd, hn, measure4_congr .leaf hw]
+        unfold muS at hmu; omega
+      · show tL (levelsOf (descriptorAt mc ac.desc) ac.node) ≤ b - 128
+        rw [hd, hn, hlv]; omega
       · have e1 : Ssz.Contract.LevelLeaf.spec.stackBound .riscv64 mc ac =
             Ssz.Contract.SubtreeRoot.spec.stackBound .riscv64 m a := rfl
         rw [e1]; omega
@@ -246,68 +361,74 @@ theorem qp_succ (hR : RootPubStep) (hS : SubPubStep) (hL : LeafPubStep) (n : Nat
       exact ihL mc ac _ he s1 s2 s3
   · -- ssz_level_leaf
     intro m a b ent hmu hb1 hb2
-    obtain ⟨hl1, -⟩ := leaf_stack .riscv64 ent
-    have eD : Ssz.Contract.LevelLeaf.D m a = descriptorAt m a.desc := rfl
-    rw [eD] at hl1
-    have hlc := stack_leaf_child .riscv64 hl1
+    obtain ⟨hl1, -⟩ := leaf_stackT ent
     have hv := ent.1.1
     have hLv := ent.2.1
     have hk := ent.2.2.2.2.2.2.1
-    have side : (Ssz.Contract.LevelLeaf.L m a).mode ≠ modePacked → ∀ mc,
-        Ssz.Contract.LevelRoot.entry mc (ssz_level_leaf.rootArgs m a) → AgreeOn (descriptorBytes m a.desc) m mc →
-        muR mc (ssz_level_leaf.rootArgs m a) < n ∧ rootStack .riscv64 (lvR mc (ssz_level_leaf.rootArgs m a)) ≤ b - 96 ∧
-        b - 96 ≤ Ssz.Contract.LevelRoot.spec.stackBound .riscv64 mc (ssz_level_leaf.rootArgs m a) := by
-      intro hm mc he hag
-      have hcl := Ssz.Proofs.Reference.CallSite.Measure.child_levels_lt m a.desc a.node a.slot _ _ hv hLv hm hk
-      have hmeas := Ssz.Proofs.Reference.CallSite.Measure.measure_leaf_root m a.desc a.node a.slot _ _ hv hLv hm hk
-      have hw := workNeed_agree hv hag (Ssz.Proofs.Reference.CallSite.LeafCall.childOf m a).1
-      have hlv := levelsOf_agree hv hag (Ssz.Proofs.Reference.CallSite.LeafCall.childOf m a).1
-      have hsl := stack_leaf_root .riscv64 hcl
+    have hb1' : tL (levelsOf (descriptorAt m a.desc) a.node) ≤ b := hb1
+    have side : (Ssz.Contract.LevelLeaf.L m a).mode ≠ modePacked →
+        Ssz.Reference.childGap (descriptorAt m a.desc) (Ssz.Contract.LevelLeaf.L m a) (Ssz.Contract.LevelLeaf.idx m a) = false →
+        ∀ mc, Ssz.Contract.LevelRoot.entry mc (leafRootArgs m a) → AgreeOn (descriptorBytes m a.desc) m mc →
+        muR mc (leafRootArgs m a) < n ∧ tR (lvR mc (leafRootArgs m a)) ≤ b - 96 ∧
+        b - 96 ≤ Ssz.Contract.LevelRoot.spec.stackBound .riscv64 mc (leafRootArgs m a) := by
+      intro hm hg mc he hag
+      have hcl : levelsOf (descriptorAt m a.desc) (LeafCall.childOf m a).1 + 1 ≤
+          levelsOf (descriptorAt m a.desc) a.node :=
+        Measure.child_levels_lt m a.desc a.node a.slot _ _ hv hLv hm hk hg
+      have hmeas : measure4 (descriptorAt m a.desc) (LeafCall.childOf m a).1 .root <
+          measure4 (descriptorAt m a.desc) a.node .leaf :=
+        Measure.measure4_leaf_root m a.desc a.node a.slot _ _ hv hLv hm hk hg
+      have hw := workNeed_agree hv hag (LeafCall.childOf m a).1
+      have hlv := levelsOf_agree hv hag (LeafCall.childOf m a).1
+      have hsl := stackT_leaf_root hcl
       refine ⟨?_, ?_, ?_⟩
-      · show measure (descriptorAt mc a.desc) (Ssz.Proofs.Reference.CallSite.LeafCall.childOf m a).1 .root < n
-        unfold muL at hmu
-        simp only [Ssz.Proofs.Reference.CallSite.Measure.measure, Ssz.Proofs.Reference.CallSite.Measure.rank] at hmu hmeas ⊢
-        rw [hw]
-        have : (Ssz.Proofs.Reference.CallSite.LeafCall.childOf m a).1 =
-          (Ssz.Proofs.Reference.ChildSlot.childSlot (descriptorAt m a.desc) m (Ssz.Contract.LevelLeaf.L m a)
-            (Ssz.Contract.LevelLeaf.idx m a)).1 := rfl
-        rw [this]; omega
-      · show rootStack .riscv64 (levelsOf (descriptorAt mc a.desc) (Ssz.Proofs.Reference.CallSite.LeafCall.childOf m a).1) ≤ b - 96
-        have ec : (Ssz.Proofs.Reference.CallSite.LeafCall.childOf m a).1 =
-          (Ssz.Proofs.Reference.ChildSlot.childSlot (descriptorAt m a.desc) m (Ssz.Contract.LevelLeaf.L m a)
-            (Ssz.Contract.LevelLeaf.idx m a)).1 := rfl
-        rw [hlv, ec]; unfold lvL at hb1; simp only [frameLeaf] at hsl; omega
-      · have e1 : Ssz.Contract.LevelRoot.spec.stackBound .riscv64 mc (ssz_level_leaf.rootArgs m a) =
+      · show measure4 (descriptorAt mc a.desc) (LeafCall.childOf m a).1 .root < n
+        rw [measure4_congr .root hw]
+        unfold muL at hmu; omega
+      · show tR (levelsOf (descriptorAt mc a.desc) (LeafCall.childOf m a).1) ≤ b - 96
+        rw [hlv]; omega
+      · have e1 : Ssz.Contract.LevelRoot.spec.stackBound .riscv64 mc (leafRootArgs m a) =
             Ssz.Contract.LevelLeaf.spec.stackBound .riscv64 m a := rfl
         rw [e1]; omega
-    refine hL b m a ent (by simp only [frameLeaf, clStack] at hlc; unfold lvL at hb1; omega) hb2
-      (fun hm mc he hag => ?_) (fun hm mc he hag => ?_)
-    · obtain ⟨s1, s2, s3⟩ := side hm mc he hag
+    refine hL b m a ent hb1 hb2 (fun hm hg mc he hag => ?_) (fun hm hg mc he hag => ?_)
+    · obtain ⟨s1, s2, s3⟩ := side hm hg mc he hag
       exact jR mc _ _ he s1 s2 s3
-    · obtain ⟨s1, s2, s3⟩ := side hm mc he hag
+    · obtain ⟨s1, s2, s3⟩ := side hm hg mc he hag
       exact ihR mc _ _ he s1 s2 s3
 
-theorem qp_all (hR : RootPubStep) (hS : SubPubStep) (hL : LeafPubStep) : ∀ n, QP n
+theorem qp_all (rootS : RootStep) (progS : ProgStep) (subS : SubStep) (leafS : LeafStep)
+    (hR : RootPubStep) (hP : ProgPubStep) (hS : SubPubStep) (hL : LeafPubStep) : ∀ n, QP n
   | 0 => ⟨fun _ _ _ _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ _ h => absurd h (Nat.not_lt_zero _),
-      fun _ _ _ _ h => absurd h (Nat.not_lt_zero _)⟩
-  | n + 1 => qp_succ hR hS hL n (qp_all hR hS hL n)
+      fun _ _ _ _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ _ h => absurd h (Nat.not_lt_zero _)⟩
+  | n + 1 => qp_succ rootS progS subS leafS hR hP hS hL n (qp_all rootS progS subS leafS hR hP hS hL n)
 
-/-- `ssz_level_root` `PublicTrace` at the machine of `equal`, from the three steps. -/
-theorem publicTrace_root_of (hR : RootPubStep) (hS : SubPubStep) (hL : LeafPubStep) :
+/-- `ssz_level_root` `PublicTrace` at the machine of `equal`, from the steps. -/
+theorem publicTrace_root_of (rootS : RootStep) (progS : ProgStep) (subS : SubStep) (leafS : LeafStep)
+    (hR : RootPubStep) (hP : ProgPubStep) (hS : SubPubStep) (hL : LeafPubStep) :
     Ssz.Contract.LevelRoot.spec.PublicTrace (Root.machine (Ssz.Contract.L0.recursiveStack .riscv64)) :=
   pub_lift rdR_readable (fun _ _ _ h => h) fun m a ent =>
-    (qp_all hR hS hL (muR m a + 1)).1 m a _ ent (Nat.lt_succ_self _) (root_stack .riscv64 ent).2 (le_refl _)
+    (qp_all rootS progS subS leafS hR hP hS hL (muR m a + 1)).1 m a _ ent (Nat.lt_succ_self _)
+      (root_stackT ent).2 (le_refl _)
 
-/-- `ssz_subtree_root` `PublicTrace`, from the three steps. -/
-theorem publicTrace_sub_of (hR : RootPubStep) (hS : SubPubStep) (hL : LeafPubStep) :
+theorem publicTrace_prog_of (rootS : RootStep) (progS : ProgStep) (subS : SubStep) (leafS : LeafStep)
+    (hR : RootPubStep) (hP : ProgPubStep) (hS : SubPubStep) (hL : LeafPubStep) :
+    Ssz.Contract.ProgressiveRoot.spec.PublicTrace (Prog.machine (Ssz.Contract.L0.recursiveStack .riscv64)) :=
+  pub_lift rdP_readable (fun _ _ _ h => h) fun m a ent =>
+    PubAtLv.toPubAt ((qp_all rootS progS subS leafS hR hP hS hL (muP m a + 1)).2.1 m a _ ent
+      (Nat.lt_succ_self _) (prog_stackT ent).2 (le_refl _))
+
+theorem publicTrace_sub_of (rootS : RootStep) (progS : ProgStep) (subS : SubStep) (leafS : LeafStep)
+    (hR : RootPubStep) (hP : ProgPubStep) (hS : SubPubStep) (hL : LeafPubStep) :
     Ssz.Contract.SubtreeRoot.spec.PublicTrace (Sub.machine (Ssz.Contract.L0.recursiveStack .riscv64)) :=
   pub_lift rdS_readable (fun _ _ _ h => h) fun m a ent =>
-    (qp_all hR hS hL (muS m a + 1)).2.1 m a _ ent (Nat.lt_succ_self _) (sub_stack .riscv64 ent).2 (le_refl _)
+    PubAtLv.toPubAt ((qp_all rootS progS subS leafS hR hP hS hL (muS m a + 1)).2.2.1 m a _ ent
+      (Nat.lt_succ_self _) (sub_stackT ent).2 (le_refl _))
 
-/-- `ssz_level_leaf` `PublicTrace`, from the three steps. -/
-theorem publicTrace_leaf_of (hR : RootPubStep) (hS : SubPubStep) (hL : LeafPubStep) :
+theorem publicTrace_leaf_of (rootS : RootStep) (progS : ProgStep) (subS : SubStep) (leafS : LeafStep)
+    (hR : RootPubStep) (hP : ProgPubStep) (hS : SubPubStep) (hL : LeafPubStep) :
     Ssz.Contract.LevelLeaf.spec.PublicTrace (Leaf.machine (Ssz.Contract.L0.recursiveStack .riscv64)) :=
   pub_lift rdL_readable (fun _ _ _ h => h) fun m a ent =>
-    (qp_all hR hS hL (muL m a + 1)).2.2 m a _ ent (Nat.lt_succ_self _) (leaf_stack .riscv64 ent).2 (le_refl _)
+    (qp_all rootS progS subS leafS hR hP hS hL (muL m a + 1)).2.2.2 m a _ ent (Nat.lt_succ_self _)
+      (leaf_stackT ent).2 (le_refl _)
 
 end Ssz.RISCV64.MerkleRec

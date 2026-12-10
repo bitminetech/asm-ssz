@@ -29,7 +29,7 @@ def ctxM (s : Cpu) : Mem :=
   ((((((((ctxM1 s).writeSize .q (s.regs.get .rbp + 0x60 + 8) (ctxF s)).writeSize .q (s.regs.get .rbp + 0x60 + 0x10) 0).writeSize .q
     (s.regs.get .rbp + 0x60 + 0x18) 0).writeSize .q (s.regs.get .rbp + 0x60 + 0x20) (s.regs.get .rbp + 8)).writeSize .q
     (s.regs.get .rbp + 8 + 0) 0x58).writeSize .q (s.regs.get .rbp + 8 + 8) 0x18).writeSize .q
-    (s.regs.get .rbp + 8 + 0x10) 0x40).writeSize .q (s.regs.get .rbp + 0x60 + 0x28) (s.rip + BitVec.ofNat 64 0x48 + BitVec.ofNat 64 7 + 0x1a3c)
+    (s.regs.get .rbp + 8 + 0x10) 0x40).writeSize .q (s.regs.get .rbp + 0x60 + 0x28) (s.rip + BitVec.ofNat 64 0x48 + BitVec.ofNat 64 7 + 0x1ccc)
 
 /-- TOP_SLOT: the memory after the `p` and `b` stores, the form it then stores. -/
 def slotM0 (s : Cpu) : Mem :=

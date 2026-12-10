@@ -14,6 +14,7 @@ import SszModels.RISCV64.Decode.BuildProof.Part1
 import SszModels.RISCV64.Decode.BuildProof.Part2
 import SszModels.RISCV64.Decode.BuildProof.Part3
 import SszModels.RISCV64.Decode.BuildProof.Part4
+import SszModels.RISCV64.Decode.BuildProof.Part5
 import SszModels.RISCV64.Decode.ChildLevel
 import SszModels.RISCV64.Decode.ChildLevel.Part0
 import SszModels.RISCV64.Decode.ChildLevel.Part1

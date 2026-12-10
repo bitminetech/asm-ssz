@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_decode_value.PathB4
 
-/-! Group B, `BitList` (label 33, 0x1354..0x138a): TRUNCATED, EMPTY_ENCODING, the last byte,
+/-! Group B, `BitList` (label 33, 0x1714..0x174a): TRUNCATED, EMPTY_ENCODING, the last byte,
 and the scan of a zero last byte (NO_DELIMITER or TRAILING_ZEROS). -/
 
 namespace Ssz.RISCV64.ssz_decode_value
@@ -25,15 +25,15 @@ attribute [local irreducible] Ssz.Layout.readLE Ssz.Layout.u64At nxA
 /-- The last byte of the encoding of the part. -/
 def lastB (C : Call) : UInt8 := byteAt C.m ((sB C).pos + scope C.m C.a - 1)
 
-/-- At 0x1366: `t5 = 6`, `t2 = pos`, `t4 = ctx.end`, `t3 = end - pos`. -/
+/-- At 0x1726: `t5 = 6`, `t2 = pos`, `t4 = ctx.end`, `t3 = end - pos`. -/
 def bX0 (C : Call) : Regs :=
   Function.update (Function.update (Function.update (Function.update (U2 C) 30 (some 6)) 7
     (some (ofN (sB C).pos))) 29 (some (ofN (endAddr C.m C.a)))) 28 (some (ofN (endAddr C.m C.a - (sB C).pos)))
 
-/-- At 0x136e: `t3 = pos + scope`. -/
+/-- At 0x172e: `t3 = pos + scope`. -/
 def bX1 (C : Call) : Regs := Function.update (bX0 C) 28 (some (ofN ((sB C).pos + scope C.m C.a)))
 
-/-- At 0x1376: `t5` the last byte. -/
+/-- At 0x1736: `t5` the last byte. -/
 def bX2 (C : Call) : Regs := Function.update (bX1 C) 30 (some ((lastB C).toBitVec.zeroExtend 64))
 
 /-- The scan at byte `j`. -/
@@ -47,11 +47,11 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-theorem blsHead (hk : (nd C).kind = kindBitList) : RunC C 0x12e6 (U2 C) (MA C) 0x1366 (bX0 C) (MA C) 6 := by
+theorem blsHead (hk : (nd C).kind = kindBitList) : RunC C 0x16a6 (U2 C) (MA C) 0x1726 (bX0 C) (MA C) 6 := by
   have hsp := span_ge
   obtain ⟨hPE, hlt, hE⟩ := g.encFacts
   have hP := sB_pos C
-  have R1 := RunC.f1 (C := C) (ssz_encode_value.E.brT (R := U2 C) (M := MA C) (T := 0x1354)
+  have R1 := RunC.f1 (C := C) (ssz_encode_value.E.brT (R := U2 C) (M := MA C) (T := 0x1714)
     (vx := ofN (nd C).kind) (vy := ofN 4) at_166 (by omega) (by decide) rfl rfl
     (by rw [tk_ne g.kindLt (by decide), hk]; rfl) (pcAdd (k := 0x6e) rfl))
   have R2 := RunC.snoc R1 (RunC.f1 (ssz_encode_value.E.li at_1d4 (by omega) (by decide) (by decide)))
@@ -68,19 +68,19 @@ theorem blsHead (hk : (nd C).kind = kindBitList) : RunC C 0x12e6 (U2 C) (MA C) 0
     (sub_ofN (by omega) (by omega))))
 
 theorem blsTrunc (h2 : endAddr C.m C.a < (sB C).pos + scope C.m C.a) :
-    RunC C 0x1366 (bX0 C) (MA C) 0x18fe (viewErr C 5) (Frm C) 3 := by
+    RunC C 0x1726 (bX0 C) (MA C) 0x1cbe (viewErr C 5) (Frm C) 3 := by
   have hsp := span_ge
   obtain ⟨hPE, -, hE⟩ := g.encFacts
   have hP := sB_pos C
-  have R1 := RunC.f1 (C := C) (ssz_encode_value.E.brT (R := bX0 C) (M := MA C) (T := 0x18c8)
+  have R1 := RunC.f1 (C := C) (ssz_encode_value.E.brT (R := bX0 C) (M := MA C) (T := 0x1c88)
     (vx := ofN (endAddr C.m C.a - (sB C).pos)) (vy := ofN (scope C.m C.a)) at_1e6 (by omega) (by decide)
     rfl rfl
     (by rw [tk_ltu (by omega) g.scopeLt]; simp; omega) (pcAdd (k := 0x562) rfl))
-  exact R1.trans (refuse (N := 0x18c8) (c := 5) at_748 at_74a (pcAdd (k := 0x34) rfl) (by omega) (by decide)
+  exact R1.trans (refuse (N := 0x1c88) (c := 5) at_748 at_74a (pcAdd (k := 0x34) rfl) (by omega) (by decide)
     (by unfold viewOk keep; wkrB) (fun mem h => h.1))
 
 theorem blsNT (h2 : ¬endAddr C.m C.a < (sB C).pos + scope C.m C.a) :
-    RunC C 0x1366 (bX0 C) (MA C) 0x136e (bX1 C) (MA C) 2 := by
+    RunC C 0x1726 (bX0 C) (MA C) 0x172e (bX1 C) (MA C) 2 := by
   have hsp := span_ge
   obtain ⟨hPE, -, hE⟩ := g.encFacts
   have hP := sB_pos C
@@ -91,16 +91,16 @@ theorem blsNT (h2 : ¬endAddr C.m C.a < (sB C).pos + scope C.m C.a) :
   exact RunC.snoc R1 (RunC.f1 (ssz_encode_value.E.add (vx := ofN (sB C).pos) (vy := ofN (scope C.m C.a))
     (val := ofN ((sB C).pos + scope C.m C.a)) at_1ea (by omega) (by decide) (by decide) rfl rfl (addN _ _)))
 
-theorem blsEmpty (h0 : scope C.m C.a = 0) : RunC C 0x136e (bX1 C) (MA C) 0x18fe (viewErr C 12) (Frm C) 3 := by
+theorem blsEmpty (h0 : scope C.m C.a = 0) : RunC C 0x172e (bX1 C) (MA C) 0x1cbe (viewErr C 12) (Frm C) 3 := by
   have hsp := span_ge
   have R1 := (RunC.zero (C := C) (RunC.f1 (C := C) (ssz_encode_value.E.brT (R := Function.update (bX1 C) 0 (some 0))
-    (M := MA C) (T := 0x18d8) (vx := ofN (scope C.m C.a)) (vy := 0) at_1ee (by omega) (by decide)
+    (M := MA C) (T := 0x1c98) (vx := ofN (scope C.m C.a)) (vy := 0) at_1ee (by omega) (by decide)
     rfl (by simp) (by rw [h0]; decide) (pcAdd (k := 0x56a) rfl))))
-  exact R1.trans (refuse (N := 0x18d8) (c := 12) at_758 at_75a (pcAdd (k := 0x24) rfl) (by omega) (by decide)
+  exact R1.trans (refuse (N := 0x1c98) (c := 12) at_758 at_75a (pcAdd (k := 0x24) rfl) (by omega) (by decide)
     (fun x v h => upd_keep (R := bX1 C) rfl x v (by revert x v h; unfold viewOk keep; wkrB)) (fun mem h => h.1))
 
 theorem blsLast (h30 : Is30 C) (hPS : (sB C).pos + scope C.m C.a ≤ endAddr C.m C.a) (h0 : scope C.m C.a ≠ 0) :
-    RunC C 0x136e (bX1 C) (MA C) 0x1376 (bX2 C) (MA C) 2 := by
+    RunC C 0x172e (bX1 C) (MA C) 0x1736 (bX2 C) (MA C) 2 := by
   have hsp := span_ge
   have hP := sB_pos C
   have hPL := g.posLtB (by omega)
@@ -119,8 +119,8 @@ theorem blsLast (h30 : Is30 C) (hPS : (sB C).pos + scope C.m C.a ≤ endAddr C.m
     (by rw [ea]; exact g.encR1 hl0 hl) (fun mem h => by rw [ea, g.encRd h.1 hl0 hl]; rfl))
     (by rw [ea]; exact g.encQ hl0 hl))
 
-/-- A zero last byte: to the scan (0x137c). -/
-theorem blsZ (hl : (lastB C).toNat = 0) : RunC C 0x1376 (bX2 C) (MA C) 0x137c (bY C 0) (MA C) 2 := by
+/-- A zero last byte: to the scan (0x173c). -/
+theorem blsZ (hl : (lastB C).toNat = 0) : RunC C 0x1736 (bX2 C) (MA C) 0x173c (bY C 0) (MA C) 2 := by
   have hsp := span_ge
   have R1 := (RunC.zero (C := C) (RunC.f1 (C := C) (ssz_encode_value.E.brF (R := Function.update (bX2 C) 0 (some 0))
     (M := MA C) (vx := (lastB C).toBitVec.zeroExtend 64) (vy := 0) at_1f6 (by omega) (by decide)
@@ -134,7 +134,7 @@ theorem keepY (j : Nat) : ∀ x v, viewOk C x = some v → bY C j x = some v := 
 /-- The scan from byte `j`: the first byte not 0 is TRAILING_ZEROS, none is NO_DELIMITER. -/
 theorem scanLoop (h30 : Is30 C) (hPS : (sB C).pos + scope C.m C.a ≤ endAddr C.m C.a) :
     ∀ k j, scope C.m C.a - j = k → j ≤ scope C.m C.a → (∀ i < j, (byteAt C.m ((sB C).pos + i)).toNat = 0) →
-      RunC C 0x137c (bY C j) (MA C) 0x18fe (viewErr C (scanCode C)) (Frm C) (4 * k + 7) := by
+      RunC C 0x173c (bY C j) (MA C) 0x1cbe (viewErr C (scanCode C)) (Frm C) (4 * k + 7) := by
   have hsp := span_ge
   have hP := sB_pos C
   have hPL := g.posLtB (by omega)
@@ -148,12 +148,12 @@ theorem scanLoop (h30 : Is30 C) (hPS : (sB C).pos + scope C.m C.a ≤ endAddr C.
       unfold scanCode
       rw [if_pos (List.all_eq_true.mpr fun k hk => by
         have := hz k (List.mem_range.mp hk); simp [this])]
-    have R1 := RunC.f1 (C := C) (ssz_encode_value.E.brT (R := bY C (scope C.m C.a)) (M := MA C) (T := 0x18dc)
+    have R1 := RunC.f1 (C := C) (ssz_encode_value.E.brT (R := bY C (scope C.m C.a)) (M := MA C) (T := 0x1c9c)
       (vx := ofN ((sB C).pos + scope C.m C.a)) (vy := ofN ((sB C).pos + scope C.m C.a)) at_1fc
       (by omega) (by decide) rfl rfl
       (by rw [tk_geu hPL hPL]; simp) (pcAdd (k := 0x560) rfl))
     rw [hc]
-    exact (R1.trans (refuse (N := 0x18dc) (c := 13) at_75c at_75e (pcAdd (k := 0x20) rfl) (by omega) (by decide)
+    exact (R1.trans (refuse (N := 0x1c9c) (c := 13) at_75c at_75e (pcAdd (k := 0x20) rfl) (by omega) (by decide)
       (keepY g _) (fun mem h => h.1))).le (by omega)
   | succ k ih =>
     intro j hd hj hz
@@ -173,10 +173,10 @@ theorem scanLoop (h30 : Is30 C) (hPS : (sB C).pos + scope C.m C.a ≤ endAddr C.
       (by rw [← Nat.add_assoc]; exact addN _ 1)))
     have hb8 := (C.m (ofN ((sB C).pos + j))).isLt
     by_cases hb : (C.m (ofN ((sB C).pos + j))).toNat = 0
-    · have R4 := RunC.snoc R3 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x137c)
+    · have R4 := RunC.snoc R3 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x173c)
         (vx := (C.m (ofN ((sB C).pos + j))).zeroExtend 64) (vy := 0) at_206 (by omega) (by decide)
         (by simp) (by simp) (by rw [ze_ofN, hb]; decide) (by decide))))
-      have R4' : RunC C 0x137c (bY C j) (MA C) 0x137c (bY C (j + 1)) (MA C) 4 := R4.mono (fun _ _ h => h) (fun _ h => h) (fun x v h => by
+      have R4' : RunC C 0x173c (bY C j) (MA C) 0x173c (bY C (j + 1)) (MA C) 4 := R4.mono (fun _ _ h => h) (fun _ h => h) (fun x v h => by
         unfold bY at h ⊢
         by_cases e0 : x = 0
         · subst e0; rw [Function.update_of_ne (by decide), show bX2 C 0 = none from rfl] at h; cases h
@@ -201,10 +201,10 @@ theorem scanLoop (h30 : Is30 C) (hPS : (sB C).pos + scope C.m C.a ≤ endAddr C.
         (by simp) (by simp)
         (by rw [ze_ofN]; simp only [Branch.taken, beq_eq_false_iff_ne, ne_eq]
             exact fun e => hb (ofN_inj (by omega) (by decide) (e.trans o0))))))
-      have R5 := RunC.snoc R4 (RunC.f1 (ssz_encode_value.E.jump (T := 0x18e0) at_20a (by omega) (by decide)
+      have R5 := RunC.snoc R4 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1ca0) at_20a (by omega) (by decide)
         (pcAdd (k := 0x556) rfl)))
       rw [hc]
-      exact (R5.trans (refuse (N := 0x18e0) (c := 14) at_760 at_762 (pcAdd (k := 0x1c) rfl) (by omega) (by decide)
+      exact (R5.trans (refuse (N := 0x1ca0) (c := 14) at_760 at_762 (pcAdd (k := 0x1c) rfl) (by omega) (by decide)
         (by unfold viewOk keep; wkrB) (fun mem h => h.1))).le (by omega)
 
 end

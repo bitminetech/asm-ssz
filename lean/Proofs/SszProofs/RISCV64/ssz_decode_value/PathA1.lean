@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_decode_value.PathA0
 
-/-! The `COPY_IN` macro at any offset `N` (three copies: 0x123c leaf, 0x1322 `ByteList`,
-0x13d0 `BitList`): `ld a6, 16(s1)`, `beqz a6, end`, `mv t4, d`, `mv t5, t2`, `mv t6, l`, then
+/-! The `COPY_IN` macro at any offset `N` (three copies: 0x15fc leaf, 0x16e2 `ByteList`,
+0x1790 `BitList`): `ld a6, 16(s1)`, `beqz a6, end`, `mv t4, d`, `mv t5, t2`, `mv t6, l`, then
 the byte loop `lbu a6, 0(t5)`, `sb a6, 0(t4)`, `t4++`, `t5++`, `t6--` until `t6 = 0`. In write
 mode it adds the store `(c, bytesAt src n)` to the walk state (`copyIn`). -/
 

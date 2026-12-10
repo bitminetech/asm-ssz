@@ -3,7 +3,7 @@ import SszProofs.Reference.DecodeRequests
 
 /-! Tools of the path proofs: outcomes, the refusal blocks (`li a0, c; j 280`), the stores
 to the cursor words, the stores of an accepted walk (in the value region), and the view at
-0x11c2 with the entry words as numbers (`V0'`). -/
+0x1582 with the entry words as numbers (`V0'`). -/
 
 namespace Ssz.RISCV64.ssz_decode_value
 
@@ -27,11 +27,11 @@ section
 variable {C : Call} {N : Nat} {R : Regs} {M : Memory → Prop} {v : Except Nat DState} {k : Nat}
 
 theorem Outcome.err {c : Nat} (hv : v = .error c) (hc : c < 2 ^ 64)
-    (h : RunC C N R M 0x18fe (viewErr C c) (Frm C) k) : Outcome C N R M v k :=
+    (h : RunC C N R M 0x1cbe (viewErr C c) (Frm C) k) : Outcome C N R M v k :=
   ⟨fun st e => (by rw [hv] at e; cases e), fun c' e => (by rw [hv] at e; cases e; exact ⟨hc, h⟩)⟩
 
 theorem Outcome.ok {st : DState} (hv : v = .ok st)
-    (h : RunC C N R M 0x18a2 (viewOk C) (fun mem => Frm C mem ∧ Cur C st mem) k) : Outcome C N R M v k :=
+    (h : RunC C N R M 0x1c62 (viewOk C) (fun mem => Frm C mem ∧ Cur C st mem) k) : Outcome C N R M v k :=
   ⟨fun st' e => (by rw [hv] at e; cases e; exact h), fun c e => (by rw [hv] at e; cases e)⟩
 
 theorem Outcome.pre {N1 k1 : Nat} {R1 : Regs} {M1 : Memory → Prop} (h1 : RunC C N R M N1 R1 M1 k1)
@@ -54,11 +54,11 @@ end
 theorem refuse {C : Call} {N c : Nat} {imm : Addr} {R : Regs} {M : Memory → Prop}
     (l0 : localAt N = some (.base (.scalar ⟨.addi 10 0 (ofN c), 2⟩)))
     (l1 : localAt (N + 2) = some (.base (.scalar ⟨.jump imm, 2⟩)))
-    (ht : ofN (N + 2) + imm = ofN 0x18fe) (hN : N + 4 ≤ imageSpan) (ev : N % 2 = 0)
+    (ht : ofN (N + 2) + imm = ofN 0x1cbe) (hN : N + 4 ≤ imageSpan) (ev : N % 2 = 0)
     (hK : ∀ x v, viewOk C x = some v → R x = some v) (hM : ∀ mem, M mem → Frm C mem) :
-    RunC C N R M 0x18fe (viewErr C c) (Frm C) 2 := by
+    RunC C N R M 0x1cbe (viewErr C c) (Frm C) 2 := by
   have S1 := RunC.f1 (C := C) (ssz_encode_value.E.li (R := R) (M := M) l0 (by omega) ev (by decide))
-  have S2 := RunC.snoc S1 (RunC.f1 (ssz_encode_value.E.jump (T := 0x18fe) l1 (by omega) (by omega) ht))
+  have S2 := RunC.snoc S1 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1cbe) l1 (by omega) (by omega) ht))
   refine S2.mono (fun _ _ h => h) (fun _ h => h) ?_ hM
   unfold viewErr; apply MerkleRec.regsOf_weaken
   simp only [keep, List.cons_append, List.nil_append, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff,
@@ -186,7 +186,7 @@ theorem nows (st : DState) (h : st.writes = []) :
     writes C.m C.a = true → ∀ x b, lastStore st.writes x = some b → x < 2 ^ 64 ∧ ¬Within C.a.cursor 16 (ofN x) := by
   intro _ x b hx; rw [h] at hx; simp [lastStore] at hx
 
-/-! ## The view at 0x11c2 in numbers -/
+/-! ## The view at 0x1582 in numbers -/
 
 theorem Good.vN' : C.e.cpu.mem.read64 (cur C + ofN 8) = ofN (next C.m C.a) := by
   unfold cur; rw [← BitVec.ofNat_add, g.word]; rfl
@@ -194,19 +194,19 @@ theorem Good.vN' : C.e.cpu.mem.read64 (cur C + ofN 8) = ofN (next C.m C.a) := by
 
 end
 
-/-- The view at 0x11c2 with the entry words as numbers. -/
+/-- The view at 0x1582 with the entry words as numbers. -/
 def V0' (C : Call) : Regs := MerkleRec.regsOf (keep C ++
   [(18, ofN C.a.node), (20, ofN (sl C).p), (21, ofN (sl C).b), (5, ofN (sl C).form), (6, ofN (next C.m C.a)),
     (23, ofN (scope C.m C.a)), (22, ofN (nd C).kind)])
 
-/-- The memory at 0x11c2. -/
+/-- The memory at 0x1582. -/
 def M0 (C : Call) (mem : Memory) : Prop := Frm C mem ∧ Cur C (st0 C) mem
 
 theorem Good.view0_eq {C : Call} (g : Good C) : view0 C = V0' C := by
   unfold view0 V0'
   rw [g.vP', g.vB', g.vF', g.vN', g.vS', g.vK']
 
-theorem body_of_outcome {C : Call} (g : Good C) {k : Nat} (h : Outcome C 0x11c2 (V0' C) (M0 C) (inner C) k) :
+theorem body_of_outcome {C : Call} (g : Good C) {k : Nat} (h : Outcome C 0x1582 (V0' C) (M0 C) (inner C) k) :
     Body C k := by
   rw [body_iff, g.view0_eq]; exact h
 

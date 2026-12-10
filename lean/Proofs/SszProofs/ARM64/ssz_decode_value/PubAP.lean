@@ -1,13 +1,13 @@
 import SszProofs.ARM64.ssz_decode_value.PubAPairLeaf
 
 /-!
-**Piece `PathAP`** of the public trace of `ssz_decode_value` on ARM64: the dispatch at 5276 and the
+**Piece `PathAP`** of the public trace of `ssz_decode_value` on ARM64: the dispatch at 6524 and the
 fixed size leaf (label 10), for two runs of a `Pr` pair.
 
 `pathAP (R : RefAgreeP) (T2 : TailErrA) : PathAP`. The dispatch of both runs is decided by
 `slot.form`, `ssz_size` and `kind`, equal in both memories by `R`; both runs take the same
 stretch (`dp_*`, `dn_*`, the events named in `PubADisp`), then continue at label 20, 30 or 40
-(`J20P`, `J30P`, `J40P`), at the leaf (`pair5336`) which ends at 7052 (`J288P`) or at label 280
+(`J20P`, `J30P`, `J40P`), at the leaf (`pair5336`) which ends at 8300 (`J288P`) or at label 280
 (`T2`, the refusals of the leaf have no step count in `TailErrA`).
 -/
 
@@ -91,7 +91,7 @@ theorem pairNested (j30 : J30P e₁ e₂ m₁ m₂ a) (j40 : J40P e₁ e₂ m₁
 
 end
 
-/-- **`PathAP`**: the dispatch at 5276 and the fixed size leaf, for two runs. Takes the reference
+/-- **`PathAP`**: the dispatch at 6524 and the fixed size leaf, for two runs. Takes the reference
 agreement `R` (piece `RefAgreeP`) and the refusal end `T2` without the step count (`TailErrA`). -/
 theorem pathAP (R : RefAgreeP) (T2 : TailErrA) : PathAP := by
   intro e₁ e₂ m₁ m₂ a pr j20 j30 j40 j288 u₁ evs₁ u₂ evs₂ h₁ h₂

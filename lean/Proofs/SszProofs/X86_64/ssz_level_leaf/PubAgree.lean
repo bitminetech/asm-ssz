@@ -135,6 +135,7 @@ theorem rdC_agree {e₁ e₂ : Env} {m₁ m₂ : Bytes} {N₁ N₂ : Nat} (h₁ 
 /-- The two `ssz_level_root` call memories agree on `RdR`. -/
 theorem rdR_agree {e₁ e₂ : Env} {m₁ m₂ : Bytes} {N₁ N₂ : Nat} (h₁ : Setup e₁ m₁ a N₁) (h₂ : Setup e₂ m₂ a N₂)
     (E : SameEnv e₁ e₂) (ag : ∀ p, RdL m₁ a p → m₁ p = m₂ p) (hm : (L m₁ a).mode ≠ modePacked)
+    (hg : childGap (D m₁ a) (L m₁ a) (idx m₁ a) = false)
     {u₁ u₂ : Cpu} (c₁ : AtR e₁ m₁ a u₁) (c₂ : AtR e₂ m₂ a u₂) :
     ∀ p, RdR (mcR u₁) (la m₁ a) p → mcR u₁ p = mcR u₂ p := by
   have ent := h₁.entry
@@ -176,7 +177,7 @@ theorem rdR_agree {e₁ e₂ : Env} {m₁ m₂ : Bytes} {N₁ N₂ : Nat} (h₁ 
   have lvb := holdsLevel_bytes hold₁ hold₂
   -- the child's slot span lies in the parent's
   have hA : SlotAgree m₁ (mcR u₁) a.desc a.node a.slot := ⟨hv, ent.2.1.1, rs₁.agree.desc, rs₁.span⟩
-  obtain ⟨_, hcv, hcs⟩ := ChildMain.child_slot m₁ a.desc a.node a.slot (L m₁ a) (idx m₁ a) hv ent.2.1 hm hk
+  obtain ⟨_, hcv, hcs⟩ := ChildPositions.child_slot_any m₁ a.desc a.node a.slot (L m₁ a) (idx m₁ a) hv ent.2.1 hm hk hg
   generalize hcj : ChildSlot.childSlot (descriptorAt m₁ a.desc) m₁ (L m₁ a) (idx m₁ a) = cj at hcv hcs
   have hC := hA.sub cj.1 cj.2 hcv hcs
   have hps₁ : pubShared (mcR u₁) a.ctx a.desc = pubShared m₁ a.ctx a.desc := pubShared_frame hv cf r1
@@ -210,49 +211,50 @@ open X86 Ssz.X86_64 Machine Ssz.Contract Ssz.Contract.L0 Ssz.Layout Ssz.Referenc
   Ssz.Proofs.Reference.CallSite.Measure Ssz.Proofs.Reference.CallSite.Bounds
 
 /-- The callee facts of the `ssz_level_root` call at measure `n` (as in `leaf_case`). -/
-theorem root_ok (n : Nat) (m : Bytes) (a : LevelLeaf.Args) (ent : LevelLeaf.entry m a)
-    (hμ : Ssz.Proofs.Reference.CallSite.Measure.measure (LevelLeaf.D m a) a.node .leaf < n + 1)
-    (hm : (LevelLeaf.L m a).mode ≠ modePacked) (mc : Bytes)
+theorem root_ok (J : ∀ n, Joint n) (n : Nat) (m : Bytes) (a : LevelLeaf.Args) (ent : LevelLeaf.entry m a)
+    (hμ : Ssz.Proofs.Reference.CallSite.MeasureP.measure4 (LevelLeaf.D m a) a.node .leaf < n + 1)
+    (hm : (LevelLeaf.L m a).mode ≠ modePacked)
+    (hg : childGap (LevelLeaf.D m a) (LevelLeaf.L m a) (LevelLeaf.idx m a) = false) (mc : Bytes)
     (hs : Ssz.Proofs.Reference.CallSite.LeafCall.RootSetup m mc a) :
-    LocalCall.EqualAt (withBC LevelRoot.spec bR) .x86_64 sbR (Root.machineAt bR) mc (la m a) ∧
-    bR mc (la m a) + 64 ≤ bL m a ∧ sbR mc (la m a) ≤ rootS (lvL m a - 1) ∧
+    LocalCall.EqualAt (withBC LevelRoot.spec bRoot) .x86_64 stRoot (Root.machineAt bRoot) mc (la m a) ∧
+    bRoot mc (la m a) + 64 ≤ bLeaf m a ∧
+    stRoot mc (la m a) ≤ Ssz.Proofs.Reference.CallSite.ProgressiveBounds.rootStepsP cst K (leafLv m a - 1) ∧
     LevelRoot.entry mc (la m a) ∧
-    Ssz.Proofs.Reference.CallSite.Measure.measure (LevelRoot.D mc (la m a)) (la m a).node .root < n ∧
-    lvR mc (la m a) = levelsOf (descriptorAt m a.desc) (Ssz.Proofs.Reference.CallSite.LeafCall.childOf m a).1 := by
-  obtain ⟨hl1, _⟩ := leaf_stack .x86_64 ent
-  have hl : 1 ≤ lvL m a := hl1
+    Ssz.Proofs.Reference.CallSite.MeasureP.measure4 (LevelRoot.D mc (la m a)) (la m a).node .root < n ∧
+    rootLv mc (la m a) = levelsOf (descriptorAt m a.desc) (Ssz.Proofs.Reference.CallSite.LeafCall.childOf m a).1 := by
+  obtain ⟨hl1, _⟩ := leaf_stackT ent
+  have hl : 1 ≤ leafLv m a := hl1
   have hv : DescriptorValid m a.desc := ent.1.1
-  obtain ⟨entR, _⟩ := Ssz.Proofs.Reference.CallSite.LeafCall.levelRoot_call ent hm hs
+  obtain ⟨entR, _⟩ := Ssz.Proofs.Reference.CallSite.LeafCall.levelRoot_call ent hm hg hs
   have hD := Ssz.Proofs.Reference.Frame.descSame_of_agree hv hs.agree.desc
   obtain ⟨_, _, _, _, _, _, hk, _⟩ := id ent
-  have hlt := child_levels_lt m a.desc a.node a.slot (LevelLeaf.L m a) (LevelLeaf.idx m a) hv ent.2.1 hm hk
-  have hme := measure_leaf_root m a.desc a.node a.slot (LevelLeaf.L m a) (LevelLeaf.idx m a) hv ent.2.1 hm hk
+  have hlt := Ssz.Proofs.Reference.CallSite.Measure.child_levels_lt m a.desc a.node a.slot (LevelLeaf.L m a)
+    (LevelLeaf.idx m a) hv ent.2.1 hm hk hg
+  have hme := Ssz.Proofs.Reference.CallSite.Measure.measure4_leaf_root m a.desc a.node a.slot (LevelLeaf.L m a)
+    (LevelLeaf.idx m a) hv ent.2.1 hm hk hg
   have hd : (la m a).desc = a.desc := rfl
   have hn : (la m a).node = (Ssz.Proofs.Reference.CallSite.LeafCall.childOf m a).1 := by
     simp only [la, Ssz.Proofs.Reference.CallSite.LeafCall.lrArgs]
-  have lvc : lvR mc (la m a) = levelsOf (descriptorAt m a.desc) (Ssz.Proofs.Reference.CallSite.LeafCall.childOf m a).1 := by
-    unfold lvR LevelRoot.D; rw [hd, hn]; exact levelsOf_same hD _
-  have hlt' : lvR mc (la m a) + 1 ≤ lvL m a := by
-    rw [lvc]; unfold lvL LevelLeaf.D Ssz.Proofs.Reference.CallSite.LeafCall.childOf; exact hlt
-  have hme' : Ssz.Proofs.Reference.CallSite.Measure.measure (descriptorAt m a.desc)
+  have lvc : rootLv mc (la m a) = levelsOf (descriptorAt m a.desc) (Ssz.Proofs.Reference.CallSite.LeafCall.childOf m a).1 := by
+    unfold rootLv LevelRoot.D; rw [hd, hn]; exact levelsOf_same hD _
+  have hlt' : rootLv mc (la m a) + 1 ≤ leafLv m a := by
+    rw [lvc]; unfold leafLv LevelLeaf.D Ssz.Proofs.Reference.CallSite.LeafCall.childOf; exact hlt
+  have hme' : Ssz.Proofs.Reference.CallSite.MeasureP.measure4 (descriptorAt m a.desc)
       (Ssz.Proofs.Reference.CallSite.LeafCall.childOf m a).1 .root <
-      Ssz.Proofs.Reference.CallSite.Measure.measure (descriptorAt m a.desc) a.node .leaf := by
+      Ssz.Proofs.Reference.CallSite.MeasureP.measure4 (descriptorAt m a.desc) a.node .leaf := by
     unfold Ssz.Proofs.Reference.CallSite.LeafCall.childOf; exact hme
-  have mu : Ssz.Proofs.Reference.CallSite.Measure.measure (LevelRoot.D mc (la m a)) (la m a).node .root < n := by
-    have e1 := measure_same hD (Ssz.Proofs.Reference.CallSite.LeafCall.childOf m a).1 .root
-    have : Ssz.Proofs.Reference.CallSite.Measure.measure (descriptorAt m a.desc) a.node .leaf < n + 1 := hμ
+  have mu : Ssz.Proofs.Reference.CallSite.MeasureP.measure4 (LevelRoot.D mc (la m a)) (la m a).node .root < n := by
+    have e1 := measure4_same hD (Ssz.Proofs.Reference.CallSite.LeafCall.childOf m a).1 .root
+    have : Ssz.Proofs.Reference.CallSite.MeasureP.measure4 (descriptorAt m a.desc) a.node .leaf < n + 1 := hμ
     unfold LevelRoot.D; rw [hd, hn]
     exact e1.trans_lt (Nat.lt_of_lt_of_le hme' (by omega))
-  have stk : bR mc (la m a) + 64 ≤ bL m a := by
-    unfold bR bL
-    have := stack_leaf_root .x86_64 hlt'
-    simp only [frameLeaf] at this
+  have stk : bRoot mc (la m a) + 64 ≤ bLeaf m a := by
+    show tR (rootLv mc (la m a)) + 64 ≤ tL (leafLv m a)
+    have := stackT_leaf_root hlt'
     omega
-  have stp : sbR mc (la m a) ≤ rootS (lvL m a - 1) := by
-    have q : lvR mc (la m a) ≤ lvL m a - 1 := by
-      have := hlt'; omega
-    unfold sbR
-    exact rootS_mono q
-  exact ⟨(joint n).2.2 mc _ entR mu, stk, stp, entR, mu, lvc⟩
+  have stp : stRoot mc (la m a) ≤ Ssz.Proofs.Reference.CallSite.ProgressiveBounds.rootStepsP cst K (leafLv m a - 1) := by
+    show Ssz.Proofs.Reference.CallSite.ProgressiveBounds.rootStepsP cst K (rootLv mc (la m a)) ≤ _
+    exact rootStepsP_le (by omega)
+  exact ⟨(J n).2.2.2 mc _ entR mu, stk, stp, entR, mu, lvc⟩
 
 end Ssz.X86_64.ssz_level_leaf

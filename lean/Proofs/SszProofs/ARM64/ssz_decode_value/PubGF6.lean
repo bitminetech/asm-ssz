@@ -25,10 +25,10 @@ variable {e : Env} {m : Bytes} {a : Args}
 /-- A refused call of a fixed field: the verdict of the walk is the code. -/
 theorem fixErrS (A : Adm e m a) {v k : Nat} {stf st : DState} {u g : State} {evs : List Event} {c : Nat}
     (p : PS e m a v stf k st u) (hkl : k < (fsl m a).length) {f : TypeField} (hf : (fsl m a)[k]'hkl = f)
-    (hfv : fieldVariable f = false) (cg : Core e m a g evs) (pcg : g.pc = e.base + BitVec.ofNat 64 6196)
+    (hfv : fieldVariable f = false) (cg : Core e m a g evs) (pcg : g.pc = e.base + BitVec.ofNat 64 7444)
     (h0 : (g.readReg64 (x 0)).toNat = c) (hc0 : c ≠ 0)
     (hR : kid m a f.node ⟨v + f.memOffset, v, Ssz.Layout.formPlace⟩ (nodeRec (D m a) f.node).sszSize st = .error c) :
-    ErrOut e m a g evs [pev e.base 6196 (T0 e).sp] c := by
+    ErrOut e m a g evs [pev e.base 7444 (T0 e).sp] c := by
   have hfv' : ¬fieldVariable f = true := by rw [hfv]; decide
   have h1 : decFixedPass (D m a) (kid m a) v (endAddr m a) ((fsl m a).take (k + 1)) stf = .error c := by
     rw [pass_succ hkl p.pass, hf, if_neg hfv', hR]
@@ -42,13 +42,13 @@ theorem fixOkS (he : entry m a) (A : Adm e m a) (fend : fa m a (nd m a).length <
     (hkl : k < (fsl m a).length) {f : TypeField} (hf : (fsl m a)[k]'hkl = f) (hfv : fieldVariable f = false)
     (kw : ∀ j : BitVec 5, j ≠ 10#5 → j ≠ 11#5 → j ≠ 16#5 → j ≠ 17#5 → j ≠ 24#5 → j ≠ 27#5 →
       w.readReg64 (.gpr j) = u.readReg64 (.gpr j)) (mw : w.mem = u.mem)
-    (cg : Core e m a g evs) (pcg : g.pc = e.base + BitVec.ofNat 64 6196)
+    (cg : Core e m a g evs) (pcg : g.pc = e.base + BitVec.ofNat 64 7444)
     (kept : ∀ j : BitVec 5, 19 ≤ j.toNat → j.toNat ≤ 29 → g.readReg64 (.gpr j) = w.readReg64 (.gpr j))
     (fr2 : ∀ q, Within (S0 e.state + 128#64) 64 q → g.mem.read8 q = w.mem.read8 q)
     (hR : kid m a f.node ⟨v + f.memOffset, v, Ssz.Layout.formPlace⟩ (nodeRec (D m a) f.node).sszSize st = .ok st'')
     (h0 : g.readReg64 (x 0) = 0#64) (cur'' : CurAt m a g st'') (so'' : StoresIn m a st'') :
-    ∃ f3, Acc e m a g evs f3 [pev e.base 6196 (T0 e).sp, pev e.base 6200 (T0 e).sp, pev e.base 6204 (T0 e).sp] ∧
-      f3.pc = e.base + BitVec.ofNat 64 6068 ∧ PS e m a v stf (k + 1) st'' f3 := by
+    ∃ f3, Acc e m a g evs f3 [pev e.base 7444 (T0 e).sp, pev e.base 7448 (T0 e).sp, pev e.base 7452 (T0 e).sp] ∧
+      f3.pc = e.base + BitVec.ofNat 64 7316 ∧ PS e m a v stf (k + 1) st'' f3 := by
   have hk := p.hF.1
   have hkl2 : k < (nd m a).length := by rw [← fsl_len]; exact hkl
   have hlt := fa_lt_end he hk hkl2
@@ -76,24 +76,24 @@ theorem fixOkS (he : entry m a) (A : Adm e m a) (fend : fa m a (nd m a).length <
   · rw [x28', fa_succ]
   · rw [l 176 (by omega) (by omega), p.l176, fv_succ hkl, hf, if_neg (fun h => hfv' h.2)]
 
-/-- The events of 6068 to 6076 with the exit to 6208. -/
+/-- The events of 7316 to 7324 with the exit to 6208. -/
 def ev41x (base sp S : BitVec 64) : List Event :=
-  [aev base 6068 sp false (S + BitVec.ofNat 64 184), pev base 6072 sp, pev base 6076 sp]
+  [aev base 7316 sp false (S + BitVec.ofNat 64 184), pev base 7320 sp, pev base 7324 sp]
 
-/-- 6068 with all fields done: to 6208. -/
+/-- 7316 with all fields done: to 6208. -/
 theorem exit41S (he : entry m a) (A : Adm e m a) {v : Nat} {stf st : DState} {u : State} {evs : List Event}
-    (core : Core e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 6068) (p : PS e m a v stf (nd m a).length st u) :
-    ∃ w, Acc e m a u evs w (ev41x e.base (T0 e).sp (S0 e.state)) ∧ w.pc = e.base + BitVec.ofNat 64 6208 ∧
+    (core : Core e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 7316) (p : PS e m a v stf (nd m a).length st u) :
+    ∃ w, Acc e m a u evs w (ev41x e.base (T0 e).sp (S0 e.state)) ∧ w.pc = e.base + BitVec.ofNat 64 7456 ∧
       PS e m a v stf (nd m a).length st w := by
-  obtain ⟨u1, s1, c1, r1⟩ := ld_loc A core.ctx pc (by decide) i6068 rfl (by decide) (k := 184) (by omega)
-  obtain ⟨u2, s2, c2, f2⟩ := step_cmp (ret := ret e) c1 r1.pc (by decide) i6072
-  obtain ⟨u3, s3, c3, j3⟩ := step_bcond_taken (ret := ret e) (d := 6208) c2 f2.pc (by decide) i6076 (by decide)
+  obtain ⟨u1, s1, c1, r1⟩ := ld_loc A core.ctx pc (by decide) i7316 rfl (by decide) (k := 184) (by omega)
+  obtain ⟨u2, s2, c2, f2⟩ := step_cmp (ret := ret e) c1 r1.pc (by decide) i7320
+  obtain ⟨u3, s3, c3, j3⟩ := step_bcond_taken (ret := ret e) (d := 7456) c2 f2.pc (by decide) i7324 (by decide)
     (by rw [f2.pstate, cs_iffF, r1.val, r1.other _ (by decide), p.x28, p.l184]; simp)
   have k3 : ∀ j, j ≠ 10#5 → u3.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j hj => by
     rw [j3.regs, f2.regs, r1.other _ hj]
   have m3 : u3.mem = u.mem := by rw [j3.mem, f2.mem, r1.mem]
   have core3 := (Acc.start core).ext (s1.trans (s2.trans s3)) c3
-    ((good_loc A (c := 184) (by omega) 6068 false).append ((good_pev1 A 6072).append (good_pev1 A 6076)))
+    ((good_loc A (c := 184) (by omega) 7316 false).append ((good_pev1 A 7320).append (good_pev1 A 7324)))
     (fun j hj => k3 j (by rcases hj with rfl | rfl | rfl <;> decide)) (fun q _ => by rw [m3])
   exact ⟨u3, Acc.of_eq (by simp [ev41x]) core3, j3.pc,
     PSx.keep he A p (fun j hj => k3 j (by rcases hj with rfl | rfl | rfl <;> decide)) (fun q _ => by rw [m3])
@@ -106,17 +106,17 @@ end
 section
 variable {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args}
 
-/-- The facts of both runs at 6208 (label 44) after all fields of pass 1, the walk state `st` (shared). -/
+/-- The facts of both runs at 7456 (label 44) after all fields of pass 1, the walk state `st` (shared). -/
 structure P44 (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args) (v : Nat) (stf st : DState)
     (u₁ : State) (evs₁ : List Event) (u₂ : State) (evs₂ : List Event) : Prop where
   c₁ : Core e₁ m₁ a u₁ evs₁
   c₂ : Core e₂ m₂ a u₂ evs₂
-  pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 6208
-  pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 6208
+  pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 7456
+  pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 7456
   p₁ : PS e₁ m₁ a v stf (nd m₁ a).length st u₁
   p₂ : PS e₂ m₂ a v stf (nd m₂ a).length st u₂
 
-/-- 6208 (label 44) for two runs. -/
+/-- 7456 (label 44) for two runs. -/
 def J44P (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args) : Prop :=
   ∀ u₁ evs₁ u₂ evs₂ v stf st, P44 e₁ e₂ m₁ m₂ a v stf st u₁ evs₁ u₂ evs₂ → RestTwo e₁ e₂ u₁ u₂
 
@@ -173,8 +173,8 @@ theorem iterFixP (cp : CallPairP) (p : Pr e₁ e₂ m₁ m₂ a) (ih : IHypP m�
   refine (Two.of_eq ac₁.seg ac₂.seg).rest ?_
   have vf : (0#16 : BitVec 16).zeroExtend 64 = BitVec.ofNat 64 Ssz.Layout.formPlace := by decide
   obtain ⟨g₁, g₂, ev₁, ev₂, cg₁, cg₂, tw, pcg₁, pcg₂, kept₁, kept₂, fr₁, fr₂, res₁, res₂⟩ :=
-    cp e₁ e₂ m₁ m₂ a p ih w₁ w₂ _ _ ac₁.core ac₂.core 6156 10#5 22#5 27#5 24#5 0#16 dc6156 pcw₁ pcw₂
-      (by decide) (by decide) _ i6192 (by decide) (by decide) (by decide) (by decide)
+    cp e₁ e₂ m₁ m₂ a p ih w₁ w₂ _ _ ac₁.core ac₂.core 7404 10#5 22#5 27#5 24#5 0#16 dc6156 pcw₁ pcw₂
+      (by decide) (by decide) _ i7440 (by decide) (by decide) (by decide) (by decide)
       f.node ⟨v + f.memOffset, v, Ssz.Layout.formPlace⟩ (nodeRec (D m₁ a) f.node).sszSize st
       x10₁ (by rw [kw₁ _ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)]; exact P.p₁.x22)
       vf x27₁ x24₁
@@ -182,8 +182,8 @@ theorem iterFixP (cp : CallPairP) (p : Pr e₁ e₂ m₁ m₂ a) (ih : IHypP m�
       x27₂ x24₂ (P.p₁.cur.mem_eq mw₁) (P.p₂.cur.mem_eq mw₂) P.p₁.so P.p₂.so hdc₁ hdc₂'
   refine tw.rest ?_
   rw [kid_same p hdc₁] at res₂
-  have pcg₁' : g₁.pc = e₁.base + BitVec.ofNat 64 6196 := pcg₁
-  have pcg₂' : g₂.pc = e₂.base + BitVec.ofNat 64 6196 := pcg₂
+  have pcg₁' : g₁.pc = e₁.base + BitVec.ofNat 64 7444 := pcg₁
+  have pcg₂' : g₂.pc = e₂.base + BitVec.ofNat 64 7444 := pcg₂
   revert res₁ res₂
   cases hR : kid m₁ a f.node ⟨v + f.memOffset, v, Ssz.Layout.formPlace⟩ (nodeRec (D m₁ a) f.node).sszSize st with
   | error c =>
@@ -201,13 +201,13 @@ theorem iterFixP (cp : CallPairP) (p : Pr e₁ e₂ m₁ m₂ a) (ih : IHypP m�
     obtain ⟨f₁, a₁, pcf₁, ps₁⟩ := fixOkS p.he₁ p.A₁ fend₁ P.p₁ hkl hf₁ hfv kw₁ mw₁ cg₁ pcg₁' kept₁ fr₁ hR h0₁ cur₁ so₁
     obtain ⟨f₂, a₂, pcf₂, ps₂⟩ := fixOkS p.he₂ p.A₂ fend₂ P.p₂ hkl₂ hfe hfv kw₂ mw₂ cg₂ pcg₂' kept₂ fr₂
       (by rw [hnr, kid_same p hdc₁]; exact hR) h0₂ cur₂ so₂
-    have hL : [pev e₂.base 6196 (T0 e₂).sp, pev e₂.base 6200 (T0 e₂).sp, pev e₂.base 6204 (T0 e₂).sp] =
-        [pev e₁.base 6196 (T0 e₁).sp, pev e₁.base 6200 (T0 e₁).sp, pev e₁.base 6204 (T0 e₁).sp] := by
+    have hL : [pev e₂.base 7444 (T0 e₂).sp, pev e₂.base 7448 (T0 e₂).sp, pev e₂.base 7452 (T0 e₂).sp] =
+        [pev e₁.base 7444 (T0 e₁).sp, pev e₁.base 7448 (T0 e₁).sp, pev e₁.base 7452 (T0 e₁).sp] := by
       rw [p.base, T0sp_eq p]
     rw [hL] at a₂
     exact (Two.of_eq a₁.seg a₂.seg).rest (next f₁ _ f₂ _ st'' ⟨a₁.core, a₂.core, pcf₁, pcf₂, ps₁, ps₂⟩)
 
-/-- Pass 1: from 6068 after `k` fields to label 44, by the fields left. -/
+/-- Pass 1: from 7316 after `k` fields to label 44, by the fields left. -/
 theorem pass1P (cp : CallPairP) (p : Pr e₁ e₂ m₁ m₂ a) (ih : IHypP m₁ a) (j44 : J44P e₁ e₂ m₁ m₂ a) :
     J41P e₁ e₂ m₁ m₂ a := by
   have h₂ : (nd m₂ a).length = (nd m₁ a).length := by rw [(refAgree_of_pr p).nd]

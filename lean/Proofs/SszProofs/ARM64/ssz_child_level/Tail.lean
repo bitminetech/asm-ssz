@@ -1,5 +1,5 @@
 import SszProofs.ARM64.ssz_child_level.Head
-import SszProofs.ARM64.ssz_value_level.VfyStep
+import SszProofs.ARM64.ssz_verify_merkle_proof.Step
 
 /-!
 `ssz_child_level` from the BL (924) to its return: the BL and the whole call of

@@ -280,15 +280,21 @@ theorem name_at (d : Nat) (n : String)
     Ssz.ARM64.Contract.calleeName e (e.base + BitVec.ofNat 64 d) = n := by
   rw [calleeName_at e d hs, h]
 
-theorem name1216 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 1216)).map (·.name)).getD "?" =
+theorem name1424 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 1424)).map (·.name)).getD "?" =
     "ssz_subtree_root" := by decide +kernel
-theorem name1056 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 1056)).map (·.name)).getD "?" =
+theorem name1216 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 1216)).map (·.name)).getD "?" =
     "ssz_level_root" := by decide +kernel
-theorem name832 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 832)).map (·.name)).getD "?" =
+theorem name976 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 976)).map (·.name)).getD "?" =
     "ssz_level_leaf" := by decide +kernel
 theorem name0 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 0)).map (·.name)).getD "?" =
     "ssz_hash_pair" := by decide +kernel
-theorem name544 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 544)).map (·.name)).getD "?" =
+theorem name624 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 624)).map (·.name)).getD "?" =
     "ssz_child_level" := by decide +kernel
+theorem name1920 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 1920)).map (·.name)).getD "?" =
+    "ssz_progressive_root" := by decide +kernel
+theorem name2160 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 2160)).map (·.name)).getD "?" =
+    "ssz_active_fields_word" := by decide +kernel
+theorem name2256 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 2256)).map (·.name)).getD "?" =
+    "ssz_hash_tree_root" := by decide +kernel
 
 end Ssz.ARM64.MerkleRec

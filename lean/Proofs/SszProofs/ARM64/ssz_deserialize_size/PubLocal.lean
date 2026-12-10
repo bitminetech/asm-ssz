@@ -12,7 +12,7 @@ set_option maxRecDepth 100000
 
 /-- Events on the scratch-too-small branch after the header loads. -/
 def smallEvents (base : BitVec 64) (s : State) : List Event :=
-  pev base 7320 (S0 s) :: pev base 7640 (S0 s) :: leaveTrace base 7644 (S0 s) 160
+  pev base 8568 (S0 s) :: pev base 8888 (S0 s) :: leaveTrace base 8892 (S0 s) 160
 
 section
 variable {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args}
@@ -35,7 +35,7 @@ theorem publicWords_same (h : entry m₁ a) (agree : AgreeOn (readable m₁ a) m
 /-- ENTER, the header loads, and the two setup blocks have equal events. -/
 theorem prefixEvents_same (h : entry m₁ a) (h₂ : entry m₂ a) (A₁ : Adm e₁ m₁ a) (A₂ : Adm e₂ m₂ a)
     (pub : SamePublic e₁ e₂) (agree : AgreeOn (readable m₁ a) m₁ m₂) :
-    enterTrace e₁.base 7248 e₁.state.sp 160 = enterTrace e₂.base 7248 e₂.state.sp 160 ∧
+    enterTrace e₁.base 8496 e₁.state.sp 160 = enterTrace e₂.base 8496 e₂.state.sp 160 ∧
       headTr e₁.base e₁.state = headTr e₂.base e₂.state ∧
       setTrA e₁.base e₁.state = setTrA e₂.base e₂.state ∧
       setTrB e₁.base e₁.state = setTrB e₂.base e₂.state := by
@@ -80,11 +80,11 @@ theorem smallEvents_same (pub : SamePublic e₁ e₂) :
 theorem small_walk (h : entry m₁ a) (A : Adm e₁ m₁ a)
     (small : scratchSize m₁ a.scratch < (rootNode m₁ a.type).scratch) :
     ∃ f, Walk e₁.base e₁.sha (ret e₁) e₁.state f
-      ((enterTrace e₁.base 7248 e₁.state.sp 160 ++ headTr e₁.base e₁.state) ++
+      ((enterTrace e₁.base 8496 e₁.state.sp 160 ++ headTr e₁.base e₁.state) ++
         smallEvents e₁.base e₁.state) := by
   obtain ⟨u, start, c, head⟩ := head_all (ret := ret e₁) h A
-  obtain ⟨v, branch, cv, hv⟩ := qstep_bcond_taken (ret := ret e₁) (d := 7640)
-    c head.pc (by decide) i7320 (by decide)
+  obtain ⟨v, branch, cv, hv⟩ := qstep_bcond_taken (ret := ret e₁) (d := 8888)
+    c head.pc (by decide) i8568 (by decide)
     (by rw [head.flags, cc_iff h A]; exact decide_eq_true small)
   obtain ⟨f, tail, _⟩ := tail_small cv hv.pc
     (leave_ok A (Wc := fun _ => False) (B := 0) (fun _ hn => hn.elim))

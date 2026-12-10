@@ -20,11 +20,6 @@ open Ssz.ARM64.ssz_verify_merkle_proof (pc_next subFlags Keep)
 set_option maxRecDepth 100000
 set_option maxHeartbeats 2000000
 
-/-- The `EqualAt` of `ssz_level_leaf` at every measure (the joint induction is proved). -/
-theorem ihLeaf_all (m : Bytes) (a : SubtreeRoot.Args) : IHLeaf m a :=
-  fun e' m' a' he' _ adm' => (joint subStep Ssz.ARM64.ssz_level_leaf.leafStep _).2.2
-    e' m' a' he' (Nat.lt_succ_self _) adm'
-
 theorem mergeRun_bit {F : Frontier} {k j : Nat} {h : ByteArray} (hb : k.testBit j = true) :
     mergeRun F k j h = mergeRun F k (j + 1) (hashPair (F j) h) := by rw [mergeRun, dif_pos hb]
 
@@ -61,8 +56,8 @@ theorem merge_turn_two (Q : L2 e₁ e₂ m₁ m₂ a s1₁ s1₂) {t₁ t₂ : S
   obtain ⟨t7₂, g₂, u₂, evs₂, sg₂, N₂, -, -, cx₂, pc₂, en₂, ad₂, cw₂, lk₂⟩ :=
     merge_turn_x P.he₂ P.A₂ Q.hz₂ Q.c1₂ Q.so₂ M₂ hj (by rw [P.dp]; exact hjd) hb hk
   rw [P.hN] at en₂ ad₂
-  have ne : t7₁.pc + 0xfffffffffffffa50#64 ≠ e₁.sha := by
-    have h : t7₁.pc + 0xfffffffffffffa50#64 = e₁.base + BitVec.ofNat 64 0 := by rw [pc₁]; bv_omega
+  have ne : t7₁.pc + 0xfffffffffffff980#64 ≠ e₁.sha := by
+    have h : t7₁.pc + 0xfffffffffffff980#64 = e₁.base + BitVec.ofNat 64 0 := by rw [pc₁]; bv_omega
     rw [h]; exact local_ne_sha (by decide) P.A₁.placed
   refine ⟨u₁, u₂, _, _, sg₁, sg₂, N₁, N₂, ?_, LvEq.keep lv lk₁ lk₂⟩
   rw [← P.S0, ← P.hb]

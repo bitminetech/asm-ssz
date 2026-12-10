@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_decode_value.PathB6
 
-/-! Group B, `BitList` after the checks (0x13a8..0x1418): `cursor.pos`, the data size,
+/-! Group B, `BitList` after the checks (0x1768..0x17d8): `cursor.pos`, the data size,
 `WRITE_PARTREF (next, bits)`, `COPY_IN`, and the skip of the bit clear when `d = 0`. -/
 
 namespace Ssz.RISCV64.ssz_decode_value
@@ -23,11 +23,11 @@ set_option maxRecDepth 100000
 /- Memory reads stay folded: a failing definitional check must not evaluate them. -/
 attribute [local irreducible] Ssz.Layout.readLE Ssz.Layout.u64At nxA
 
-/-- At 0x13d0 (`COPY_IN`) and after it. -/
+/-- At 0x1790 (`COPY_IN`) and after it. -/
 def VB2 (C : Call) : Regs := MerkleRec.regsOf (keep C ++
   [(7, ofN (sB C).pos), (22, ofN (dB C)), (25, ofN (dataB C)), (26, ofN (sB C).next)])
 
-/-- At 0x13c0: `s9 = data`, `s10 = next`, `a6 = ctx.write`. -/
+/-- At 0x1780: `s9 = data`, `s10 = next`, `a6 = ctx.write`. -/
 def bV1 (C : Call) : Regs :=
   Function.update (Function.update (Function.update (Function.update (bW8 C) 25 (some (ofN (bitsB C + 7)))) 25
     (some (ofN (dataB C)))) 26 (some (ofN (sB C).next))) 16 (some (ofN (ctxWrite C.m C.a.ctx)))
@@ -58,9 +58,9 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-/-- 0x13a8..0x13c0: LIMIT passed, `cursor.pos` moves, the data size, `s10 := next`, `a6 := ctx.write`. -/
+/-- 0x1768..0x1780: LIMIT passed, `cursor.pos` moves, the data size, `s10 := next`, `a6 := ctx.write`. -/
 theorem blsMidA (hS : scope C.m C.a < 2 ^ 57) (hL : ¬(nd C).length < bitsB C) :
-    RunC C 0x13a8 (bW8 C) (MA C) 0x13c0
+    RunC C 0x1768 (bW8 C) (MA C) 0x1780
       (bV1 C)
       (fun mem => Frm C mem ∧ Cur C (bsP C) mem) 6 := by
   have hsp := span_ge
@@ -89,16 +89,16 @@ theorem blsMidA (hS : scope C.m C.a < 2 ^ 57) (hL : ¬(nd C).length < bitsB C) :
     (g.roQ (g.ctxRO (k := 16) (by decide))))
 
 theorem blsMidM (hw : writes C.m C.a = false) :
-    RunC C 0x13c0
+    RunC C 0x1780
       (bV1 C)
-      (fun mem => Frm C mem ∧ Cur C (bsP C) mem) 0x13d0 (VB2 C) (fun mem => Frm C mem ∧ Cur C (bs1 C) mem) 1 := by
+      (fun mem => Frm C mem ∧ Cur C (bsP C) mem) 0x1790 (VB2 C) (fun mem => Frm C mem ∧ Cur C (bs1 C) mem) 1 := by
   have hsp := span_ge
   have w0 : ctxWrite C.m C.a.ctx = 0 := by
     rcases g.ctxW01 with h | h
     · exact h
     · rw [← g.writes_iff] at h; rw [hw] at h; cases h
   have M7 := RunC.zero (C := C) (RunC.f1 (C := C) (ssz_encode_value.E.brT (R := Function.update (bV1 C) 0 (some 0))
-    (M := fun mem => Frm C mem ∧ Cur C (bsP C) mem) (T := 0x13d0)
+    (M := fun mem => Frm C mem ∧ Cur C (bsP C) mem) (T := 0x1790)
     (vx := ofN (ctxWrite C.m C.a.ctx)) (vy := 0) at_240 (by omega) (by decide) rfl rfl
     (by rw [w0]; decide) (pcAdd (k := 0x10) rfl)))
   refine M7.mono (fun _ _ h => h) (fun _ h => h) (by unfold VB2 keep; wkrB) ?_
@@ -110,9 +110,9 @@ theorem blsMidM (hw : writes C.m C.a = false) :
 theorem blsMidW (hS : scope C.m C.a < 2 ^ 57) (hw : writes C.m C.a = true) (hal : rA C % 8 = 0)
     (hbc : bA C ≤ (sB C).next) (hc : (sB C).next < 2 ^ 64) (hr : rA C + 16 ≤ 2 ^ 64)
     (hX : ∀ i < 16, VR C (ofN (rA C + i))) :
-    RunC C 0x13c0
+    RunC C 0x1780
       (bV1 C)
-      (fun mem => Frm C mem ∧ Cur C (bsP C) mem) 0x13d0 (VB2 C) (fun mem => Frm C mem ∧ Cur C (bs1 C) mem) 4 := by
+      (fun mem => Frm C mem ∧ Cur C (bsP C) mem) 0x1790 (VB2 C) (fun mem => Frm C mem ∧ Cur C (bs1 C) mem) 4 := by
   have hsp := span_ge
   have hb := bitsLt g hS
   have w1 : ctxWrite C.m C.a.ctx = 1 := g.writes_iff.mp hw
@@ -151,7 +151,7 @@ theorem blsMidW (hS : scope C.m C.a < 2 ^ 57) (hw : writes C.m C.a = true) (hal 
 theorem blsMid (hS : scope C.m C.a < 2 ^ 57) (hL : ¬(nd C).length < bitsB C)
     (hW : writes C.m C.a = true → rA C % 8 = 0 ∧ bA C ≤ (sB C).next ∧ (sB C).next < 2 ^ 64 ∧
       rA C + 16 ≤ 2 ^ 64 ∧ ∀ i < 16, VR C (ofN (rA C + i))) :
-    RunC C 0x13a8 (bW8 C) (MA C) 0x13d0 (VB2 C) (fun mem => Frm C mem ∧ Cur C (bs1 C) mem) 10 := by
+    RunC C 0x1768 (bW8 C) (MA C) 0x1790 (VB2 C) (fun mem => Frm C mem ∧ Cur C (bs1 C) mem) 10 := by
   cases hw : writes C.m C.a
   · exact ((blsMidA g hS hL).trans (blsMidM g hw)).le (by omega)
   · obtain ⟨hal, hbc, hc, hr, hX⟩ := hW hw
@@ -161,19 +161,19 @@ theorem blsCopy (hn : dataB C < 2 ^ 64)
     (hW : writes C.m C.a = true → (sB C).next + dataB C ≤ 2 ^ 64 ∧
       (∀ j < dataB C, VR C (ofN ((sB C).next + j))) ∧
       ∀ j < dataB C, pos C.m C.a ≤ (sB C).pos + j ∧ (sB C).pos + j < endAddr C.m C.a) :
-    RunC C 0x13d0 (VB2 C) (fun mem => Frm C mem ∧ Cur C (bs1 C) mem) 0x13f2 (VB2 C)
+    RunC C 0x1790 (VB2 C) (fun mem => Frm C mem ∧ Cur C (bs1 C) mem) 0x17b2 (VB2 C)
       (cpM C (bs1 C) (sB C).next (sB C).pos (dataB C)) (7 * dataB C + 6) := by
-  have L : CopyIn 0x13d0 26 25 := ⟨at_250, at_254, at_258, at_25a, at_25c, at_25e, at_262, at_266, at_26a, at_26c,
+  have L : CopyIn 0x1790 26 25 := ⟨at_250, at_254, at_258, at_25a, at_25c, at_25e, at_262, at_266, at_26a, at_26c,
     at_26e, at_270, by have := span_ge; omega, by decide, by decide⟩
   exact copyIn g L (R := VB2 C) (c := (sB C).next) (src := (sB C).pos) (n := dataB C) (st := bs1 C)
     rfl rfl rfl rfl rfl (by decide) (by decide) (by decide) (by decide) (by decide) rfl rfl rfl rfl hn hW
 
 theorem blsD0 (hd : dB C = 0) :
-    RunC C 0x13f2 (VB2 C) (cpM C (bs1 C) (sB C).next (sB C).pos (dataB C)) 0x1418 (VB2 C)
+    RunC C 0x17b2 (VB2 C) (cpM C (bs1 C) (sB C).next (sB C).pos (dataB C)) 0x17d8 (VB2 C)
       (fun mem => Frm C mem ∧ Cur C (bsT C) mem) 1 := by
   have hsp := span_ge
   refine (RunC.zero (C := C) (RunC.f1 (C := C) (ssz_encode_value.E.brT (R := Function.update (VB2 C) 0 (some 0))
-    (M := cpM C (bs1 C) (sB C).next (sB C).pos (dataB C)) (T := 0x1418) (vx := ofN (dB C)) (vy := 0) at_272
+    (M := cpM C (bs1 C) (sB C).next (sB C).pos (dataB C)) (T := 0x17d8) (vx := ofN (dB C)) (vy := 0) at_272
     (by omega) (by decide) rfl (by simp) (by rw [hd]; decide) (pcAdd (k := 0x26) rfl)))).mono
     (fun _ _ h => h) (fun _ h => h) (upd_keep (R := VB2 C) rfl) ?_
   intro mem h

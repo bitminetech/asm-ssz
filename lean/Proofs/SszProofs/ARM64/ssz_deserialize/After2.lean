@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_deserialize.After
 
 /-!
-`ssz_deserialize` after a BL of DE_TOP to label 89 (8056). Machine level.
+`ssz_deserialize` after a BL of DE_TOP to label 89 (9304). Machine level.
 `after_err`: the callee refused (X0 ≠ 0), the CBNZ goes to 8056. `fix_ok`: a fixed-size
 root accepted: X26 := `mem_size`, then `trail`. `var_ok`: a variable-size root accepted:
 X26 := `cursor.next − X25`; a byte or bit list sets X0 := 0, else `trail`.
@@ -17,9 +17,9 @@ set_option maxHeartbeats 8000000
 
 variable {base sha ret : BitVec 64} {s : State} {W : BitVec 64 → Prop} {P : Event → Prop}
 
-/-- The state at label 89 (8056). -/
+/-- The state at label 89 (9304). -/
 structure At89 (base : BitVec 64) (s v t : State) (x0v : BitVec 64) : Prop where
-  pc : t.pc = base + BitVec.ofNat 64 8056
+  pc : t.pc = base + BitVec.ofNat 64 9304
   mem : t.mem = v.mem
   sp : t.sp = S0 s
   keep : ∀ j : BitVec 5, 19 ≤ j.toNat → j.toNat ≤ 29 → j ≠ 26#5 → t.readReg64 (.gpr j) = v.readReg64 (.gpr j)
@@ -27,41 +27,41 @@ structure At89 (base : BitVec 64) (s v t : State) (x0v : BitVec 64) : Prop where
 
 /-- Events after a successful fixed-size decode. -/
 def fixAfterEvents (base : BitVec 64) (s : State) (sameEnd : Bool) : List Event :=
-  [pev base 7964 (S0 s), aev base 7968 (S0 s) false (nodeA s + 32#64), pev base 7972 (S0 s)] ++
+  [pev base 9212 (S0 s), aev base 9216 (S0 s) false (nodeA s + 32#64), pev base 9220 (S0 s)] ++
     trailEvents base s sameEnd
 
 /-- Events after a successful variable-size decode. -/
 def varAfterEvents (base : BitVec 64) (s : State) (sameEnd : Bool) : List Event :=
-  [pev base 8004 (S0 s), aev base 8008 (S0 s) false (S0 s + 0x88#64),
-    pev base 8012 (S0 s), pev base 8016 (S0 s), pev base 8020 (S0 s)] ++
-    (if kindW s = 4#64 then [pev base 8052 (S0 s)] else
-      [pev base 8024 (S0 s), pev base 8028 (S0 s)] ++
-        (if kindW s = 6#64 then [pev base 8052 (S0 s)] else trailEvents base s sameEnd))
+  [pev base 9252 (S0 s), aev base 9256 (S0 s) false (S0 s + 0x88#64),
+    pev base 9260 (S0 s), pev base 9264 (S0 s), pev base 9268 (S0 s)] ++
+    (if kindW s = 4#64 then [pev base 9300 (S0 s)] else
+      [pev base 9272 (S0 s), pev base 9276 (S0 s)] ++
+        (if kindW s = 6#64 then [pev base 9300 (S0 s)] else trailEvents base s sameEnd))
 
 theorem after_err_trace {v : State} {o : Nat} {off : BitVec 64} (c : Ctx base sha (s0 s) F18 W v)
     (pcv : v.pc = base + BitVec.ofNat 64 o) (ho : QPlain o) (code : instrAt o = some (.cbz .W64 true (.gpr 0#5) off))
-    (hd : BitVec.ofNat 64 o + off = BitVec.ofNat 64 8056) (spv : v.sp = S0 s)
+    (hd : BitVec.ofNat 64 o + off = BitVec.ofNat 64 9304) (spv : v.sp = S0 s)
     (hp : ∀ o, P (pev base o (S0 s))) (nz : v.readReg64 (.gpr 0#5) ≠ 0#64) :
     ∃ t, PcTrace base sha ret P 1 v t [pev base o (S0 s)] ∧ Ctx base sha (s0 s) F18 W t ∧ At89 base s v t (v.readReg64 (.gpr 0#5)) := by
   obtain ⟨u1, s1, c1, j1⟩ := qstep_cbnz_taken (ret := ret) c pcv ho code hd nz
   exact ⟨u1, PcTrace.one s1 (hp _), c1, ⟨j1.pc, j1.mem, c1.sp, fun j _ _ _ => j1.regs j, j1.regs 0#5⟩⟩
 
-theorem fix_ok_trace {v : State} (c : Ctx base sha (s0 s) F18 W v) (pcv : v.pc = base + BitVec.ofNat 64 7964)
+theorem fix_ok_trace {v : State} (c : Ctx base sha (s0 s) F18 W v) (pcv : v.pc = base + BitVec.ofNat 64 9212)
     (spv : v.sp = S0 s) (x19 : v.readReg64 (.gpr 19#5) = cA s) (x20 : v.readReg64 (.gpr 20#5) = nodeA s)
     (al : (S0 s).toNat % 16 = 0) (okM : RdOk (s0 s) W (nodeA s + 32#64))
     (rdc : v.mem.canRead (S0 s + 0x80#64) 8 = true) (rde : v.mem.canRead (cA s + 0x18#64) 8 = true)
-    (hp : ∀ o, P (pev base o (S0 s))) (h32 : P (aev base 7968 (S0 s) false (nodeA s + 32#64)))
-    (h1 : P (aev base 8032 (S0 s) false (S0 s + 0x80#64))) (h2 : P (aev base 8036 (S0 s) false (cA s + 0x18#64)))
+    (hp : ∀ o, P (pev base o (S0 s))) (h32 : P (aev base 9216 (S0 s) false (nodeA s + 32#64)))
+    (h1 : P (aev base 9280 (S0 s) false (S0 s + 0x80#64))) (h2 : P (aev base 9284 (S0 s) false (cA s + 0x18#64)))
     (z : v.readReg64 (.gpr 0#5) = 0#64) :
     ∃ t, PcTrace base sha ret P 9 v t
       (fixAfterEvents base s (decide (v.mem.read64 (S0 s + 0x80#64) = v.mem.read64 (cA s + 0x18#64)))) ∧ Ctx base sha (s0 s) F18 W t ∧
       At89 base s v t (if v.mem.read64 (S0 s + 0x80#64) = v.mem.read64 (cA s + 0x18#64) then
         (0x0000#16 : BitVec 16).zeroExtend 64 else (0x0006#16 : BitVec 16).zeroExtend 64) ∧
       t.readReg64 (.gpr 26#5) = msW s := by
-  obtain ⟨u1, s1, c1, j1⟩ := qstep_cbnz_next (ret := ret) c pcv (by decide) i7964 z
-  obtain ⟨u2, s2, c2, r2⟩ := qstep_ld (ret := ret) c1 j1.pc (by decide) i7968 (by decide) (by decide)
+  obtain ⟨u1, s1, c1, j1⟩ := qstep_cbnz_next (ret := ret) c pcv (by decide) i9212 z
+  obtain ⟨u2, s2, c2, r2⟩ := qstep_ld (ret := ret) c1 j1.pc (by decide) i9216 (by decide) (by decide)
     (by rw [j1.regs, x20]) okM
-  obtain ⟨u3, s3, c3, j3⟩ := qstep_b (ret := ret) (d := 8032) c2 r2.pc (by decide) i7972 (by decide)
+  obtain ⟨u3, s3, c3, j3⟩ := qstep_b (ret := ret) (d := 9280) c2 r2.pc (by decide) i9220 (by decide)
   have g3 : ∀ j : BitVec 5, j ≠ 26#5 → u3.readReg64 (.gpr j) = v.readReg64 (.gpr j) := fun j h => by
     rw [j3.regs, r2.other j h, j1.regs]
   have m3 : u3.mem = v.mem := by rw [j3.mem, r2.mem, j1.mem]
@@ -78,14 +78,14 @@ theorem six : ((0x006#12 : BitVec 12).zeroExtend 64) = 6#64 := rfl
 /-- The X26 value of a variable-size root. -/
 abbrev nxW (v : State) (s : State) : BitVec 64 := v.mem.read64 (S0 s + 0x88#64) - z0
 
-theorem var_ok_trace {v : State} (c : Ctx base sha (s0 s) F18 W v) (pcv : v.pc = base + BitVec.ofNat 64 8004)
+theorem var_ok_trace {v : State} (c : Ctx base sha (s0 s) F18 W v) (pcv : v.pc = base + BitVec.ofNat 64 9252)
     (spv : v.sp = S0 s) (x19 : v.readReg64 (.gpr 19#5) = cA s) (x24 : v.readReg64 (.gpr 24#5) = kindW s)
     (x25 : v.readReg64 (.gpr 25#5) = z0)
     (al : (S0 s).toNat % 16 = 0)
     (rdn : v.mem.canRead (S0 s + 0x88#64) 8 = true)
     (rdc : v.mem.canRead (S0 s + 0x80#64) 8 = true) (rde : v.mem.canRead (cA s + 0x18#64) 8 = true)
-    (hp : ∀ o, P (pev base o (S0 s))) (h0 : P (aev base 8008 (S0 s) false (S0 s + 0x88#64)))
-    (h1 : P (aev base 8032 (S0 s) false (S0 s + 0x80#64))) (h2 : P (aev base 8036 (S0 s) false (cA s + 0x18#64)))
+    (hp : ∀ o, P (pev base o (S0 s))) (h0 : P (aev base 9256 (S0 s) false (S0 s + 0x88#64)))
+    (h1 : P (aev base 9280 (S0 s) false (S0 s + 0x80#64))) (h2 : P (aev base 9284 (S0 s) false (cA s + 0x18#64)))
     (z : v.readReg64 (.gpr 0#5) = 0#64) :
     ∃ t, PcTrace base sha ret P 13 v t
       (varAfterEvents base s (decide (v.mem.read64 (S0 s + 0x80#64) = v.mem.read64 (cA s + 0x18#64)))) ∧ Ctx base sha (s0 s) F18 W t ∧
@@ -93,58 +93,58 @@ theorem var_ok_trace {v : State} (c : Ctx base sha (s0 s) F18 W v) (pcv : v.pc =
         else if v.mem.read64 (S0 s + 0x80#64) = v.mem.read64 (cA s + 0x18#64) then
         (0x0000#16 : BitVec 16).zeroExtend 64 else (0x0006#16 : BitVec 16).zeroExtend 64) ∧
       t.readReg64 (.gpr 26#5) = nxW v s := by
-  obtain ⟨u1, s1, c1, j1⟩ := qstep_cbnz_next (ret := ret) c pcv (by decide) i8004 z
-  obtain ⟨u2, s2, c2, r2⟩ := qstep_ldr_sp (ret := ret) c1 j1.pc (by decide) i8008 (by decide) (by decide)
+  obtain ⟨u1, s1, c1, j1⟩ := qstep_cbnz_next (ret := ret) c pcv (by decide) i9252 z
+  obtain ⟨u2, s2, c2, r2⟩ := qstep_ldr_sp (ret := ret) c1 j1.pc (by decide) i9256 (by decide) (by decide)
     (by rw [c1.sp]; exact al) (by rw [c1.sp, j1.mem]; exact rdn)
   rw [c1.sp, j1.mem] at r2
   rw [c1.sp] at s2
-  obtain ⟨u3, s3, c3, r3⟩ := qstep_subr (ret := ret) c2 r2.pc (by decide) i8012 (by decide) (by decide)
+  obtain ⟨u3, s3, c3, r3⟩ := qstep_subr (ret := ret) c2 r2.pc (by decide) i9260 (by decide) (by decide)
   have x26_3 : u3.readReg64 (.gpr 26#5) = nxW v s := by
     rw [r3.val, r2.val, r2.other 25#5 (by decide), j1.regs, x25]
   have g3 : ∀ j : BitVec 5, j ≠ 26#5 → u3.readReg64 (.gpr j) = v.readReg64 (.gpr j) := fun j h => by
     rw [r3.other j h, r2.other j h, j1.regs]
   have m3 : u3.mem = v.mem := by rw [r3.mem, r2.mem, j1.mem]
-  obtain ⟨u4, s4, c4, f4⟩ := qstep_cmpi (ret := ret) c3 r3.pc (by decide) i8016
+  obtain ⟨u4, s4, c4, f4⟩ := qstep_cmpi (ret := ret) c3 r3.pc (by decide) i9264
   have p4 : PcTrace base sha ret P 4 v u4
-      [pev base 8004 (S0 s), aev base 8008 (S0 s) false (S0 s + 0x88#64),
-        pev base 8012 (S0 s), pev base 8016 (S0 s)] :=
+      [pev base 9252 (S0 s), aev base 9256 (S0 s) false (S0 s + 0x88#64),
+        pev base 9260 (S0 s), pev base 9264 (S0 s)] :=
     (((PcTrace.one s1 (hp _)).trans (PcTrace.one s2 h0)).trans (PcTrace.one s3 (hp _))).trans (PcTrace.one s4 (hp _))
   have x24_3 : u3.readReg64 (.gpr 24#5) = kindW s := by rw [g3 _ (by decide), x24]
-  -- the byte or bit list: X0 := 0 at 8052
-  have list_end : ∀ {w : State}, Ctx base sha (s0 s) F18 W w → w.pc = base + BitVec.ofNat 64 8052 →
+  -- the byte or bit list: X0 := 0 at 9300
+  have list_end : ∀ {w : State}, Ctx base sha (s0 s) F18 W w → w.pc = base + BitVec.ofNat 64 9300 →
       w.mem = v.mem → (∀ j, w.readReg64 (.gpr j) = u3.readReg64 (.gpr j)) →
-      ∃ t, PcTrace base sha ret P 1 w t [pev base 8052 (S0 s)] ∧ Ctx base sha (s0 s) F18 W t ∧
+      ∃ t, PcTrace base sha ret P 1 w t [pev base 9300 (S0 s)] ∧ Ctx base sha (s0 s) F18 W t ∧
         At89 base s v t ((0x0000#16 : BitVec 16).zeroExtend 64) ∧ t.readReg64 (.gpr 26#5) = nxW v s := by
     intro w cw pw mw rw'
-    obtain ⟨u6, s6, c6, r6⟩ := qstep_movz (ret := ret) cw pw (by decide) i8052 (by decide) (by decide)
+    obtain ⟨u6, s6, c6, r6⟩ := qstep_movz (ret := ret) cw pw (by decide) i9300 (by decide) (by decide)
     exact ⟨u6, PcTrace.one s6 (hp _), c6, ⟨r6.pc, by rw [r6.mem, mw], c6.sp,
       fun j h1 h2 h3 => by
         rw [r6.other j (by intro e; rw [e] at h1; simp at h1), rw', g3 j h3], r6.val⟩,
       by rw [r6.other 26#5 (by decide), rw', x26_3]⟩
   by_cases k4 : kindW s = 4#64
-  · obtain ⟨u5, s5, c5, j5⟩ := qstep_bcond_taken (ret := ret) (d := 8052) c4 f4.pc (by decide) i8020 (by decide)
+  · obtain ⟨u5, s5, c5, j5⟩ := qstep_bcond_taken (ret := ret) (d := 9300) c4 f4.pc (by decide) i9268 (by decide)
       (by rw [f4.pstate, qeq_iff, x24_3, four, k4]; rfl)
     obtain ⟨t, pt, ct, at89, t26⟩ := list_end c5 j5.pc (by rw [j5.mem, f4.mem, m3])
       (fun j => by rw [j5.regs, f4.regs])
     simp only [varAfterEvents, if_pos k4]
     refine ⟨t, ((p4.trans (PcTrace.one s5 (hp _))).trans pt).mono (by omega), ct, ?_, t26⟩
     rw [if_pos (Or.inl k4)]; exact at89
-  obtain ⟨u5, s5, c5, j5⟩ := qstep_bcond_next (ret := ret) c4 f4.pc (by decide) i8020
+  obtain ⟨u5, s5, c5, j5⟩ := qstep_bcond_next (ret := ret) c4 f4.pc (by decide) i9268
     (by rw [f4.pstate, qeq_iff, x24_3, four]; exact decide_eq_false k4)
-  obtain ⟨u6, s6, c6, f6⟩ := qstep_cmpi (ret := ret) c5 j5.pc (by decide) i8024
+  obtain ⟨u6, s6, c6, f6⟩ := qstep_cmpi (ret := ret) c5 j5.pc (by decide) i9272
   have x24_5 : u5.readReg64 (.gpr 24#5) = kindW s := by rw [j5.regs, f4.regs, x24_3]
   have p6 : PcTrace base sha ret P 6 v u6
-      [pev base 8004 (S0 s), aev base 8008 (S0 s) false (S0 s + 0x88#64),
-        pev base 8012 (S0 s), pev base 8016 (S0 s), pev base 8020 (S0 s), pev base 8024 (S0 s)] := (p4.trans (PcTrace.one s5 (hp _))).trans (PcTrace.one s6 (hp _))
+      [pev base 9252 (S0 s), aev base 9256 (S0 s) false (S0 s + 0x88#64),
+        pev base 9260 (S0 s), pev base 9264 (S0 s), pev base 9268 (S0 s), pev base 9272 (S0 s)] := (p4.trans (PcTrace.one s5 (hp _))).trans (PcTrace.one s6 (hp _))
   by_cases k6 : kindW s = 6#64
-  · obtain ⟨u7, s7, c7, j7⟩ := qstep_bcond_taken (ret := ret) (d := 8052) c6 f6.pc (by decide) i8028 (by decide)
+  · obtain ⟨u7, s7, c7, j7⟩ := qstep_bcond_taken (ret := ret) (d := 9300) c6 f6.pc (by decide) i9276 (by decide)
       (by rw [f6.pstate, qeq_iff, x24_5, six, k6]; rfl)
     obtain ⟨t, pt, ct, at89, t26⟩ := list_end c7 j7.pc (by rw [j7.mem, f6.mem, j5.mem, f4.mem, m3])
       (fun j => by rw [j7.regs, f6.regs, j5.regs, f4.regs])
     simp only [varAfterEvents, if_neg k4, if_pos k6]
     refine ⟨t, ((p6.trans (PcTrace.one s7 (hp _))).trans pt).mono (by omega), ct, ?_, t26⟩
     rw [if_pos (Or.inr k6)]; exact at89
-  obtain ⟨u7, s7, c7, j7⟩ := qstep_bcond_next (ret := ret) c6 f6.pc (by decide) i8028
+  obtain ⟨u7, s7, c7, j7⟩ := qstep_bcond_next (ret := ret) c6 f6.pc (by decide) i9276
     (by rw [f6.pstate, qeq_iff, x24_5, six]; exact decide_eq_false k6)
   have g7 : ∀ j, u7.readReg64 (.gpr j) = u3.readReg64 (.gpr j) := fun j => by
     rw [j7.regs, f6.regs, j5.regs, f4.regs]
@@ -160,18 +160,18 @@ theorem var_ok_trace {v : State} (c : Ctx base sha (s0 s) F18 W v) (pcv : v.pc =
 
 theorem after_err {v : State} {o : Nat} {off : BitVec 64} (c : Ctx base sha (s0 s) F18 W v)
     (pcv : v.pc = base + BitVec.ofNat 64 o) (ho : QPlain o) (code : instrAt o = some (.cbz .W64 true (.gpr 0#5) off))
-    (hd : BitVec.ofNat 64 o + off = BitVec.ofNat 64 8056) (spv : v.sp = S0 s)
+    (hd : BitVec.ofNat 64 o + off = BitVec.ofNat 64 9304) (spv : v.sp = S0 s)
     (hp : ∀ o, P (pev base o (S0 s))) (nz : v.readReg64 (.gpr 0#5) ≠ 0#64) :
     ∃ t, Pc base sha ret P 1 v t ∧ Ctx base sha (s0 s) F18 W t ∧ At89 base s v t (v.readReg64 (.gpr 0#5)) := by
   obtain ⟨t, seg, ctx, at89⟩ := after_err_trace c pcv ho code hd spv hp nz
   exact ⟨t, seg.forget, ctx, at89⟩
 
-theorem fix_ok {v : State} (c : Ctx base sha (s0 s) F18 W v) (pcv : v.pc = base + BitVec.ofNat 64 7964)
+theorem fix_ok {v : State} (c : Ctx base sha (s0 s) F18 W v) (pcv : v.pc = base + BitVec.ofNat 64 9212)
     (spv : v.sp = S0 s) (x19 : v.readReg64 (.gpr 19#5) = cA s) (x20 : v.readReg64 (.gpr 20#5) = nodeA s)
     (al : (S0 s).toNat % 16 = 0) (okM : RdOk (s0 s) W (nodeA s + 32#64))
     (rdc : v.mem.canRead (S0 s + 0x80#64) 8 = true) (rde : v.mem.canRead (cA s + 0x18#64) 8 = true)
-    (hp : ∀ o, P (pev base o (S0 s))) (h32 : P (aev base 7968 (S0 s) false (nodeA s + 32#64)))
-    (h1 : P (aev base 8032 (S0 s) false (S0 s + 0x80#64))) (h2 : P (aev base 8036 (S0 s) false (cA s + 0x18#64)))
+    (hp : ∀ o, P (pev base o (S0 s))) (h32 : P (aev base 9216 (S0 s) false (nodeA s + 32#64)))
+    (h1 : P (aev base 9280 (S0 s) false (S0 s + 0x80#64))) (h2 : P (aev base 9284 (S0 s) false (cA s + 0x18#64)))
     (z : v.readReg64 (.gpr 0#5) = 0#64) :
     ∃ t, Pc base sha ret P 9 v t ∧ Ctx base sha (s0 s) F18 W t ∧
       At89 base s v t (if v.mem.read64 (S0 s + 0x80#64) = v.mem.read64 (cA s + 0x18#64) then
@@ -180,14 +180,14 @@ theorem fix_ok {v : State} (c : Ctx base sha (s0 s) F18 W v) (pcv : v.pc = base 
   obtain ⟨t, seg, ctx, at89, x26⟩ := fix_ok_trace c pcv spv x19 x20 al okM rdc rde hp h32 h1 h2 z
   exact ⟨t, seg.forget, ctx, at89, x26⟩
 
-theorem var_ok {v : State} (c : Ctx base sha (s0 s) F18 W v) (pcv : v.pc = base + BitVec.ofNat 64 8004)
+theorem var_ok {v : State} (c : Ctx base sha (s0 s) F18 W v) (pcv : v.pc = base + BitVec.ofNat 64 9252)
     (spv : v.sp = S0 s) (x19 : v.readReg64 (.gpr 19#5) = cA s) (x24 : v.readReg64 (.gpr 24#5) = kindW s)
     (x25 : v.readReg64 (.gpr 25#5) = z0)
     (al : (S0 s).toNat % 16 = 0)
     (rdn : v.mem.canRead (S0 s + 0x88#64) 8 = true)
     (rdc : v.mem.canRead (S0 s + 0x80#64) 8 = true) (rde : v.mem.canRead (cA s + 0x18#64) 8 = true)
-    (hp : ∀ o, P (pev base o (S0 s))) (h0 : P (aev base 8008 (S0 s) false (S0 s + 0x88#64)))
-    (h1 : P (aev base 8032 (S0 s) false (S0 s + 0x80#64))) (h2 : P (aev base 8036 (S0 s) false (cA s + 0x18#64)))
+    (hp : ∀ o, P (pev base o (S0 s))) (h0 : P (aev base 9256 (S0 s) false (S0 s + 0x88#64)))
+    (h1 : P (aev base 9280 (S0 s) false (S0 s + 0x80#64))) (h2 : P (aev base 9284 (S0 s) false (cA s + 0x18#64)))
     (z : v.readReg64 (.gpr 0#5) = 0#64) :
     ∃ t, Pc base sha ret P 13 v t ∧ Ctx base sha (s0 s) F18 W t ∧
       At89 base s v t (if kindW s = 4#64 ∨ kindW s = 6#64 then (0x0000#16 : BitVec 16).zeroExtend 64

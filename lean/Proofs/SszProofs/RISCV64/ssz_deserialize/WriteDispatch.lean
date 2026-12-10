@@ -28,10 +28,10 @@ abbrev writeArgView (keep : Addr × Addr) (a : Args) (P : Pub) (size : Nat) : Re
     11 (some (ofN (ndP a P)))) 12 (some (spc P))) 13 (some (spc P + 0x20))
 
 def dispatchWriteFixedTrace (base : Addr) (P : Pub) : List Access :=
-  let common := [.fetch (base + ofN 0x1c04) 4, .fetch (base + ofN 0x1c08) 2, .fetch (base + ofN 0x1c0a) 4]
+  let common := [.fetch (base + ofN 0x1fc4) 4, .fetch (base + ofN 0x1fc8) 2, .fetch (base + ofN 0x1fca) 4]
   if P.nKind = 9 then common else
-    let more := common ++ [.fetch (base + ofN 0x1c0e) 2, .fetch (base + ofN 0x1c10) 4]
-    if P.nKind = 7 then more else more ++ [.fetch (base + ofN 0x1c14) 4]
+    let more := common ++ [.fetch (base + ofN 0x1fce) 2, .fetch (base + ofN 0x1fd0) 4]
+    if P.nKind = 7 then more else more ++ [.fetch (base + ofN 0x1fd4) 4]
 
 def dispatchWriteFixedSteps (P : Pub) : Nat := if P.nKind = 9 then 3 else if P.nKind = 7 then 5 else 6
 
@@ -40,14 +40,14 @@ private def writeArgsTrace (base : Addr) (N : Nat) : List Access :=
     .fetch (base + ofN (N + 4)) 2, .fetch (base + ofN (N + 6)) 2]
 
 def writeArgsVarTrace (base : Addr) (P : Pub) : List Access :=
-  [.fetch (base + ofN 0x1c42) 2, .fetch (base + ofN 0x1c44) 2,
-    .write (spc P + 0x10) .double] ++ writeArgsTrace base 0x1c46
+  [.fetch (base + ofN 0x2002) 2, .fetch (base + ofN 0x2004) 2,
+    .write (spc P + 0x10) .double] ++ writeArgsTrace base 0x2006
 
 def writeArgsFixedTrace (base : Addr) (a : Args) (P : Pub) : List Access :=
-  [.fetch (base + ofN 0x1c24) 2, .write (spc P + 0x10) .double,
-    .fetch (base + ofN 0x1c26) 4, .read (ofN (ndP a P) + 0x20) .double,
-    .fetch (base + ofN 0x1c2a) 2, .fetch (base + ofN 0x1c2c) 2,
-    .write (spc P + 0x28) .double] ++ writeArgsTrace base 0x1c2e
+  [.fetch (base + ofN 0x1fe4) 2, .write (spc P + 0x10) .double,
+    .fetch (base + ofN 0x1fe6) 4, .read (ofN (ndP a P) + 0x20) .double,
+    .fetch (base + ofN 0x1fea) 2, .fetch (base + ofN 0x1fec) 2,
+    .write (spc P + 0x28) .double] ++ writeArgsTrace base 0x1fee
 
 section
 variable {base : Addr} {anchor initial : Memory} {Qf : Access → Prop}
@@ -74,8 +74,8 @@ theorem dispatchWriteFixedExact (hf : ∀ ad k, Qf (.fetch ad k))
     (hs : P.nSsz < 2 ^ 64) (hk : P.nKind < 2 ^ 64) (hcount : P.bCnt < 2 ^ 64)
     (h0 : P.nSsz ≠ 0) (hg : FixGo P) :
     (∀ x ∈ dispatchWriteFixedTrace base P, Qf x) ∧
-      Run base anchor 0x1c04 (writeDispatchView keep a P size) (storeView initial (callStartW a P))
-        0x1c24 (writeDispatchView keep a P size) (storeView initial (callStartW a P)) (dispatchWriteFixedTrace base P) (dispatchWriteFixedSteps P) [] := by
+      Run base anchor 0x1fc4 (writeDispatchView keep a P size) (storeView initial (callStartW a P))
+        0x1fe4 (writeDispatchView keep a P size) (storeView initial (callStartW a P)) (dispatchWriteFixedTrace base P) (dispatchWriteFixedSteps P) [] := by
   let R := writeDispatchView keep a P size
   let M := storeView initial (callStartW a P)
   have hsize : ofN P.nSsz ≠ (0#64 : Addr) := fun h => h0 (by
@@ -88,7 +88,7 @@ theorem dispatchWriteFixedExact (hf : ∀ ad k, Qf (.fetch ad k))
   let R7 := Function.update R9 30 (some 7)
   by_cases h9 : P.nKind = 9
   · have B := brT (base := base) (m0 := anchor) (M := M) (R := R9) at_18a (by imgS) (by decide)
-      (vx := ofN P.nKind) (vy := 9) rfl rfl (by simp [Branch.taken, h9]) (T := 0x1c24) (by decide)
+      (vx := ofN P.nKind) (vy := 9) rfl rfl (by simp [Branch.taken, h9]) (T := 0x1fe4) (by decide)
     simp only [dispatchWriteFixedTrace, dispatchWriteFixedSteps, ite_eq_left h9]
     refine ⟨?_, ((A0.trans A1).trans B).mono (fun _ _ h => h) (fun _ h => h)
       (fun r w h => drop30 r w 9 h) (fun _ h => h)⟩
@@ -101,7 +101,7 @@ theorem dispatchWriteFixedExact (hf : ∀ ad k, Qf (.fetch ad k))
   have A3 := li (base := base) (m0 := anchor) (M := M) (R := R9) at_18e (by imgS) (by decide) (by decide)
   by_cases h7 : P.nKind = 7
   · have B := brT (base := base) (m0 := anchor) (M := M) (R := R7) at_190 (by imgS) (by decide)
-      (vx := ofN P.nKind) (vy := 7) rfl rfl (by simp [Branch.taken, h7]) (T := 0x1c24) (by decide)
+      (vx := ofN P.nKind) (vy := 7) rfl rfl (by simp [Branch.taken, h7]) (T := 0x1fe4) (by decide)
     simp only [dispatchWriteFixedTrace, dispatchWriteFixedSteps, ite_eq_right h9, ite_eq_left h7]
     refine ⟨?_, ((((A0.trans A1).trans A2).trans A3).trans B).mono (fun _ _ h => h)
       (fun _ h => h) (fun r w h => drop30Twice r w 9 7 h) (fun _ h => h)⟩
@@ -114,7 +114,7 @@ theorem dispatchWriteFixedExact (hf : ∀ ad k, Qf (.fetch ad k))
   have hc : P.bCnt = P.nSsz := by unfold FixGo at hg; omega
   have B := brT (base := base) (m0 := anchor) (M := M) (R := R7) at_194 (by imgS) (by decide)
     (vx := ofN (cntP P)) (vy := ofN P.nSsz) rfl rfl
-    (by simp [Branch.taken, cntP, hc]) (T := 0x1c24) (by decide)
+    (by simp [Branch.taken, cntP, hc]) (T := 0x1fe4) (by decide)
   simp only [dispatchWriteFixedTrace, dispatchWriteFixedSteps, ite_eq_right h9, ite_eq_right h7]
   refine ⟨?_, (((((A0.trans A1).trans A2).trans A3).trans A4).trans B).mono (fun _ _ h => h)
     (fun _ h => h) (fun r w h => drop30Twice r w 9 7 h) (fun _ h => h)⟩
@@ -126,14 +126,14 @@ theorem dispatchWriteFixed (hf : ∀ ad k, Qf (.fetch ad k))
     (hs : P.nSsz < 2 ^ 64) (hk : P.nKind < 2 ^ 64) (hcount : P.bCnt < 2 ^ 64)
     (h0 : P.nSsz ≠ 0) (hg : FixGo P) :
     ∃ A n, n ≤ 6 ∧ (∀ x ∈ A, Qf x) ∧
-      Run base anchor 0x1c04 (writeDispatchView keep a P size) (storeView initial (callStartW a P))
-        0x1c24 (writeDispatchView keep a P size) (storeView initial (callStartW a P)) A n [] := by
+      Run base anchor 0x1fc4 (writeDispatchView keep a P size) (storeView initial (callStartW a P))
+        0x1fe4 (writeDispatchView keep a P size) (storeView initial (callStartW a P)) A n [] := by
   obtain ⟨allowed, run⟩ := dispatchWriteFixedExact (base := base) hf hs hk hcount h0 hg
   exact ⟨_, _, by unfold dispatchWriteFixedSteps; split <;> (try split) <;> omega, allowed, run⟩
 
 theorem dispatchWriteVar (h : P.nSsz = 0) :
-    Run base anchor 0x1c04 (writeDispatchView keep a P size) (storeView initial (callStartW a P))
-      0x1c42 (writeDispatchView keep a P size) (storeView initial (callStartW a P)) [.fetch (base + ofN 0x1c04) 4] 1 [] :=
+    Run base anchor 0x1fc4 (writeDispatchView keep a P size) (storeView initial (callStartW a P))
+      0x2002 (writeDispatchView keep a P size) (storeView initial (callStartW a P)) [.fetch (base + ofN 0x1fc4) 4] 1 [] :=
   brT at_184 (by imgS) (by decide) (vx := ofN P.nSsz) (vy := 0) rfl rfl
     (by simp [Branch.taken, h]) (by decide)
 
@@ -187,8 +187,8 @@ theorem writeArgs (hf : ∀ ad k, Qf (.fetch ad k)) {N : Nat} {W : List (Addr ×
 theorem writeArgsVarExact (hf : ∀ ad k, Qf (.fetch ad k))
     (ha : (spc P + 0x10).toNat % 8 = 0) (hw : anchor.canWrite (spc P + 0x10) 8 = true)
     (hq : Qf (.write (spc P + 0x10) .double)) :
-    (∀ x ∈ writeArgsVarTrace base P, Qf x) ∧ Run base anchor 0x1c42 (writeDispatchView keep a P size) (storeView initial (callStartW a P))
-      0x1c4e (writeArgView keep a P size) (storeView initial (writeVarW a P)) (writeArgsVarTrace base P) 6 [] := by
+    (∀ x ∈ writeArgsVarTrace base P, Qf x) ∧ Run base anchor 0x2002 (writeDispatchView keep a P size) (storeView initial (callStartW a P))
+      0x200e (writeArgView keep a P size) (storeView initial (writeVarW a P)) (writeArgsVarTrace base P) 6 [] := by
   let R := writeDispatchView keep a P size
   let M := storeView initial (callStartW a P)
   let M' := storeView initial (writeVarW a P)
@@ -211,8 +211,8 @@ theorem writeArgsVarExact (hf : ∀ ad k, Qf (.fetch ad k))
 theorem writeArgsVar (hf : ∀ ad k, Qf (.fetch ad k))
     (ha : (spc P + 0x10).toNat % 8 = 0) (hw : anchor.canWrite (spc P + 0x10) 8 = true)
     (hq : Qf (.write (spc P + 0x10) .double)) :
-    ∃ A, (∀ x ∈ A, Qf x) ∧ Run base anchor 0x1c42 (writeDispatchView keep a P size) (storeView initial (callStartW a P))
-      0x1c4e (writeArgView keep a P size) (storeView initial (writeVarW a P)) A 6 [] := by
+    ∃ A, (∀ x ∈ A, Qf x) ∧ Run base anchor 0x2002 (writeDispatchView keep a P size) (storeView initial (callStartW a P))
+      0x200e (writeArgView keep a P size) (storeView initial (writeVarW a P)) A 6 [] := by
   obtain ⟨allowed, run⟩ := writeArgsVarExact (base := base) hf ha hw hq
   exact ⟨_, allowed, run⟩
 
@@ -225,8 +225,8 @@ theorem writeArgsFixedExact (hf : ∀ ad k, Qf (.fetch ad k))
     (hrM : anchor.canRead (ofN (ndP a P) + 0x20) 8 = true)
     (hvM : (writes initial (callStartW a P ++ [(spc P + 0x10, 0)])).read64 (ofN (ndP a P) + 0x20) = ofN P.nMem)
     (hqM : Qf (.read (ofN (ndP a P) + 0x20) .double)) :
-    (∀ x ∈ writeArgsFixedTrace base a P, Qf x) ∧ Run base anchor 0x1c24 (writeDispatchView keep a P size) (storeView initial (callStartW a P))
-      0x1c36 (writeArgView keep a P size) (storeView initial (writeFixedW a P)) (writeArgsFixedTrace base a P) 8 [] := by
+    (∀ x ∈ writeArgsFixedTrace base a P, Qf x) ∧ Run base anchor 0x1fe4 (writeDispatchView keep a P size) (storeView initial (callStartW a P))
+      0x1ff6 (writeArgView keep a P size) (storeView initial (writeFixedW a P)) (writeArgsFixedTrace base a P) 8 [] := by
   let R := writeDispatchView keep a P size
   let W := callStartW a P ++ [(spc P + 0x10, 0)]
   let M := storeView initial W
@@ -277,8 +277,8 @@ theorem writeArgsFixed (hf : ∀ ad k, Qf (.fetch ad k))
     (hrM : anchor.canRead (ofN (ndP a P) + 0x20) 8 = true)
     (hvM : (writes initial (callStartW a P ++ [(spc P + 0x10, 0)])).read64 (ofN (ndP a P) + 0x20) = ofN P.nMem)
     (hqM : Qf (.read (ofN (ndP a P) + 0x20) .double)) :
-    ∃ A, (∀ x ∈ A, Qf x) ∧ Run base anchor 0x1c24 (writeDispatchView keep a P size) (storeView initial (callStartW a P))
-      0x1c36 (writeArgView keep a P size) (storeView initial (writeFixedW a P)) A 8 [] := by
+    ∃ A, (∀ x ∈ A, Qf x) ∧ Run base anchor 0x1fe4 (writeDispatchView keep a P size) (storeView initial (callStartW a P))
+      0x1ff6 (writeArgView keep a P size) (storeView initial (writeFixedW a P)) A 8 [] := by
   obtain ⟨allowed, run⟩ := writeArgsFixedExact (base := base) hf ha hw hq ha' hw' hq' haM hrM hvM hqM
   exact ⟨_, allowed, run⟩
 

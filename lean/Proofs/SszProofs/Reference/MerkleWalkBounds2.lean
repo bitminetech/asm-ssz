@@ -1,4 +1,5 @@
 import SszProofs.Reference.MerkleWalkBounds
+import SszProofs.Reference.ChildPositions
 import SszReference.Contract.ssz_value_level
 import SszReference.Contract.ssz_child_level
 import SszReference.Contract.ssz_level_leaf
@@ -348,7 +349,8 @@ theorem part_packed (D : Descriptor) (hN : AllValid D) (m : Memory) (depth i par
   unfold partUsed
   dsimp only at hp ⊢
   by_cases k9 : ((D.node? i).getD default).kind = kindContainer
-  · simp [k9, fieldsLevel, modeFields, modePacked] at hp
+  · rw [if_pos k9] at hp
+    exact absurd hp (ChildSlot.fieldsLevel_mode_ne_packed D depth i part)
   rw [if_neg k9] at hp ⊢
   by_cases k4 : ((D.node? i).getD default).kind = kindByteList
   · simp [k4, packedLevel]
@@ -411,7 +413,7 @@ theorem packed_cover_lt (D : Descriptor) (hN : AllValid D) (m : Memory) (i : Nat
       by_cases k9 : c.kind = kindContainer
       · have hvl : valueLevel D m i s = fieldsLevel D (depthFor c.chunks) i s.p := by
           unfold valueLevel; simp [hc, hform, hz, k9]
-        rw [hvl] at hp; simp [fieldsLevel, modeFields, modePacked] at hp
+        rw [hvl] at hp; exact absurd hp (ChildSlot.fieldsLevel_mode_ne_packed _ _ _ _)
       by_cases k7 : c.kind = kindVector
       · have hvl : valueLevel D m i s = elementsLevel D (depthFor c.chunks) c.element s.p c.length 0 0 := by
           unfold valueLevel; simp [hc, hform, hz, k9, k7, kindVector, kindContainer]
@@ -447,7 +449,7 @@ theorem packed_cover_lt (D : Descriptor) (hN : AllValid D) (m : Memory) (i : Nat
     by_cases k9 : c.kind = kindContainer
     · have hvl : valueLevel D m i s = fieldsLevel D (depthFor c.chunks) i s.p := by
         unfold valueLevel; simp [hc, hform, k9]
-      rw [hvl] at hp; simp [fieldsLevel, modeFields, modePacked] at hp
+      rw [hvl] at hp; exact absurd hp (ChildSlot.fieldsLevel_mode_ne_packed _ _ _ _)
     have hvl : valueLevel D m i s =
         partLevel D (depthFor c.chunks) i (s.p + partOffset m (s.p + 8)) (partCount m (s.p + 8)) := by
       unfold valueLevel; simp [hc, hform, k9]
@@ -474,13 +476,24 @@ theorem packed_cover (D : Descriptor) (hN : AllValid D) (m : Memory) (i : Nat) (
   obtain ⟨hc, x, n, hx, h1, h2, h3⟩ := packed_cover_lt D hN m i s hs hp
   exact ⟨hc, x, n, Nat.le_of_lt hx, h1, h2, h3⟩
 
-/-- Every slot `ssz_child_level` gives a child of a valid level has its address below 2^64. -/
+/-- Every slot `ssz_child_level` gives a child of a valid level that is not in POSITIONS mode has its
+address below 2^64. -/
 theorem child_p_lt (m : Memory) (d i : Nat) (s : SlotRef) (L : Level) (k : Nat) (hv : DescriptorValid m d)
-    (hL : LevelOf (descriptorAt m d) m i s L) (hmode : L.mode ≠ modePacked) (hk : k < L.count) :
+    (hL : LevelOf (descriptorAt m d) m i s L) (hmode : L.mode ≠ modePacked) (hmp : L.mode ≠ modePositions)
+    (hk : k < L.count) :
     (ChildSlot.childSlot (descriptorAt m d) m L k).2.p < 2 ^ 64 := by
   have hN : AllValid (descriptorAt m d) := by
     obtain ⟨_, _, _, _, _, _, _, _, hN, _⟩ := hv; exact hN
-  exact slot_p_lt _ hN m _ _ (ChildMain.child_slot m d i s L k hv hL hmode hk).2.1
+  exact slot_p_lt _ hN m _ _ (ChildMain.child_slot m d i s L k hv hL hmode hmp hk).2.1
+
+/-- The same for every level that is not packed and every leaf that is not a gap. -/
+theorem child_p_lt_any (m : Memory) (d i : Nat) (s : SlotRef) (L : Level) (k : Nat) (hv : DescriptorValid m d)
+    (hL : LevelOf (descriptorAt m d) m i s L) (hmode : L.mode ≠ modePacked) (hk : k < L.count)
+    (hgap : childGap (descriptorAt m d) L k = false) :
+    (ChildSlot.childSlot (descriptorAt m d) m L k).2.p < 2 ^ 64 := by
+  have hN : AllValid (descriptorAt m d) := by
+    obtain ⟨_, _, _, _, _, _, _, _, hN, _⟩ := hv; exact hN
+  exact slot_p_lt _ hN m _ _ (ChildPositions.child_slot_any m d i s L k hv hL hmode hk hgap).2.1
 
 end Ssz.Proofs.Reference.MerkleWalkBounds
 
@@ -554,17 +567,28 @@ theorem child_nowrap (m : Memory) (a : Args) (he : spec.entry m a) :
   rw [hD] at hL ⊢
   generalize L m a = LL at hL hmode hk ⊢
   generalize idx m a = kk at hk ⊢
-  have hp : ∀ j, j < LL.count → (ChildSlot.childSlot (descriptorAt m a.desc) m LL j).2.p < 2 ^ 64 :=
-    fun j hj => child_p_lt m a.desc a.node a.slot LL j hv hL hmode hj
-  refine ⟨fun hm => ?_, fun _ => hp _ hk, fun hm j hj => ⟨?_, fun hj1 => ?_⟩⟩
-  · have := hp _ hk
+  have hp : ∀ j, j < LL.count → LL.mode ≠ modePositions →
+      (ChildSlot.childSlot (descriptorAt m a.desc) m LL j).2.p < 2 ^ 64 :=
+    fun j hj hmp => child_p_lt m a.desc a.node a.slot LL j hv hL hmode hmp hj
+  refine ⟨fun hm => ?_, fun hm => hp _ hk (by rw [hm]; decide), fun hm j hj => ⟨?_, fun hj1 => ?_⟩⟩
+  · have := hp _ hk (by rw [hm]; decide)
     rw [ChildSlot.childSlot_fixed _ m _ _ hm] at this
     exact this
-  · have := hp _ hj
+  · have := hp _ hj (by rw [hm]; decide)
     rw [ChildSlot.childSlot_var _ m _ _ hm] at this
     exact this
-  · have := hp _ hj1
+  · have := hp _ hj1 (by rw [hm]; decide)
     rw [ChildSlot.childSlot_var _ m _ _ hm, MerkleLevels.walkFrom_add m j 1] at this
     exact this
+
+/-- `ssz_child_level` in `SSZ_MODE_POSITIONS`, at a leaf that is not a gap: the child slot's `p`
+(`b + mem_offset` of the field found) is below 2^64. -/
+theorem child_nowrap_pos (m : Memory) (a : Args) (he : spec.entry m a) (hm : (L m a).mode = modePositions)
+    (hgap : childGap (D m a) (L m a) (idx m a) = false) :
+    (ChildSlot.childSlot (D m a) m (L m a) (idx m a)).2.p < 2 ^ 64 := by
+  obtain ⟨⟨hv, _⟩, hL, _, _, _, _, hmode, hk, _⟩ := he
+  have hD : D m a = descriptorAt m a.desc := rfl
+  rw [hD] at hgap hL ⊢
+  exact child_p_lt_any m a.desc a.node a.slot (L m a) (idx m a) hv hL hmode hk hgap
 
 end Ssz.Proofs.Reference.MerkleWalkBounds.ChildLevel

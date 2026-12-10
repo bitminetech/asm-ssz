@@ -79,6 +79,8 @@ theorem child_level : Closed Image.ssz_child_level Program.ssz_child_level := by
 theorem level_leaf : Closed Image.ssz_level_leaf Program.ssz_level_leaf := by decide +kernel
 theorem level_root : Closed Image.ssz_level_root Program.ssz_level_root := by decide +kernel
 theorem subtree_root : Closed Image.ssz_subtree_root Program.ssz_subtree_root := by decide +kernel
+theorem progressive_root : Closed Image.ssz_progressive_root Program.ssz_progressive_root := by decide +kernel
+theorem active_fields_word : Closed Image.ssz_active_fields_word Program.ssz_active_fields_word := by decide +kernel
 theorem hash_tree_root : Closed Image.ssz_hash_tree_root Program.ssz_hash_tree_root := by decide +kernel
 theorem get_generalized_index :
     Closed Image.ssz_get_generalized_index Program.ssz_get_generalized_index := by decide +kernel

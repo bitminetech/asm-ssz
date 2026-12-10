@@ -328,7 +328,7 @@ theorem fixed_step (D : Descriptor) (m : Memory) (hN : AllValid D) (hne : D.NoEm
           rw [List.getElem_replicate]; exact (hpk k h₂ (by omega) h₁ h₀).1)
       rw [hsl, all_replicate_true, Bool.and_true, offsetsOk_inline _ _ hinl] at this
       exact this
-    refine ⟨isFixed_container_true _ _ (fun x hx => ?_), _, hser, ?_, ?_⟩
+    refine ⟨(isFixed_cIte _ _ _ _).trans (isFixed_container_true _ _ (fun x hx => ?_)), _, enc_cIte _ _ _ _ _ _ _ hser, ?_, ?_⟩
     · obtain ⟨k, hk1, rfl⟩ := List.mem_iff_getElem.mp hx
       exact (hie k (by omega) (by omega) hk1).1
     · rw [ByteArray.size_append, headZ_size, bodies_size, bw_inline sl hinl, hrec,

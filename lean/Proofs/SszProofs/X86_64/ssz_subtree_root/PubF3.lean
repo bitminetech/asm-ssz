@@ -13,7 +13,7 @@ include h
 
 theorem zero_x {u : Cpu} (hu : AtB e m a u) (rip : u.rip = pcAt e.link 0x3a) :
     ∃ g, XP e m a N u g 13 ([⟨false, fs e 8, 8⟩, ⟨false, nv a.ctx + 0x28, 8⟩, ⟨false, fs e 16, 8⟩] ++
-      cpAcc a.out (ctxZero m a.ctx + 32 * dp m a)) ∧ Exit e g := by
+      cpAcc a.out (ctxZero m a.ctx + 32 * dp m a)) ∧ Exit e g ∧ LvKeep a u g := by
   have r := h.room; have := h.big
   have zf := h.zeroFits
   have of := h.outFits
@@ -92,9 +92,12 @@ theorem zero_x {u : Cpu} (hu : AtB e m a u) (rip : u.rip = pcAt e.link 0x3a) :
   have sp2 : s2.regs.get .rsp = SP e := by rw [oth2 .rsp (by decide) (by decide) (by decide) (by decide), sp1]
   have p3 := xp_one (jmp_piece (N := N) (Al := Allowed m a) (C := CallOk) 0x6a 5 0x233 0x1c4 l_jmpZ (t_jmpZ e.link)
     (by decide) h.adm.valid s2 (by rw [rip2, pc1, pcOf_next]) l2 t2 (by rw [sp2]; exact h.dsp)) rfl
+  have lk : LvKeep a u {s2 with rip := pcAt e.link 0x233} := h.lvKeep_out (fun p hp => by
+    show s2.mem.read p = u.mem.read p
+    rw [mem2, copy4_outside _ _ _ _ of p (by unfold Within at hp; omega), mem1])
   refine ⟨_, ((p1.append p2).append p3).congr rfl (by simp [zeroH, copy32])
     (by simp [jmp, accessOf_jmp, cpAcc]),
-    ⟨l2, t2, by show s2.flags.df = false; rw [fl2, df1, hu.df], rfl, sp2, ?_⟩⟩
+    ⟨l2, t2, by show s2.flags.df = false; rw [fl2, df1, hu.df], rfl, sp2, ?_⟩, lk⟩
   intro p lo hi
   show s2.mem.read p = _
   rw [mem2, copy4_outside _ _ _ _ of p ?_, mem1]

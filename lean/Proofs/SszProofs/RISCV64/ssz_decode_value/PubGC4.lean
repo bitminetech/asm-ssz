@@ -72,8 +72,8 @@ theorem loopCPair (gp : GoodPair C₁ C₂)
         (g₁.walkCall hcall₁ ws₁ hres) (g₂.walkCall hcall₂ ws₂ hres₂)
       have run := call.trans (pair_c20Next g₁ g₂ ag cf₁ cf₂ hk₁ hk₂ rfl rfl rfl rfl (fun _ h => h.1)
         rfl rfl rfl rfl (fun _ h => h.1))
-      have run' : RunPair C₁ C₂ 0x127c (VLc C₁ k) (VLc C₂ k) (MLc C₁ st) (MLc C₂ st)
-          0x127c (VLc C₁ (k + 1)) (VLc C₂ (k + 1)) (MLc C₁ st') (MLc C₂ st') :=
+      have run' : RunPair C₁ C₂ 0x163c (VLc C₁ k) (VLc C₂ k) (MLc C₁ st) (MLc C₂ st)
+          0x163c (VLc C₁ (k + 1)) (VLc C₂ (k + 1)) (MLc C₁ st') (MLc C₂ st') :=
         run.mono (fun _ _ h => h) (fun _ _ h => h) (fun _ h => h) (fun _ h => h)
           (by unfold VLc keep; wkrF) (by unfold VLc keep; wkrF)
           (fun _ h => ⟨h.1, h.2.1 st' rfl⟩) (fun _ h => ⟨h.1, h.2.1 st' rfl⟩)

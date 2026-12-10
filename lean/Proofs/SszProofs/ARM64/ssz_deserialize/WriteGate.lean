@@ -24,7 +24,7 @@ structure GateAt (base : BitVec 64) (u t : State) (pc : Nat) : Prop where
 
 /-- Advance a successful measure to the start of the zero fill, or to BUFFER_TOO_SMALL. -/
 theorem capacity_gate {u : State} (c : Ctx base sha (s0 s) F18 W u)
-    (pc : u.pc = base + BitVec.ofNat 64 8056)
+    (pc : u.pc = base + BitVec.ofNat 64 9304)
     (hzero : u.readReg64 (.gpr 0#5) = 0#64)
     (node : u.readReg64 (.gpr 20#5) = nodeA s)
     (value : u.readReg64 (.gpr 22#5) = rZ s)
@@ -36,19 +36,19 @@ theorem capacity_gate {u : State} (c : Ctx base sha (s0 s) F18 W u)
     (vRead : sszSize = 0 → u.mem.canRead (rZ s + 0#64) 8 = true)
     (vWord : sszSize = 0 → u.mem.read64 (rZ s + 0#64) = BitVec.ofNat 64 room)
     (hp : ∀ o, P (pev base o (S0 s)))
-    (pnode : P (aev base 8060 (S0 s) false (nodeA s + 24#64)))
-    (pvalue : sszSize = 0 → P (aev base 8072 (S0 s) false (rZ s + 0#64))) :
+    (pnode : P (aev base 9308 (S0 s) false (nodeA s + 24#64)))
+    (pvalue : sszSize = 0 → P (aev base 9320 (S0 s) false (rZ s + 0#64))) :
     if sszSize = 0 ∧ room < size then
-      ∃ t, Pc base sha ret P 7 u t ∧ Ctx base sha (s0 s) F18 W t ∧ GateAt base u t 8364
+      ∃ t, Pc base sha ret P 7 u t ∧ Ctx base sha (s0 s) F18 W t ∧ GateAt base u t 9612
     else
-      ∃ t, Pc base sha ret P 8 u t ∧ Ctx base sha (s0 s) F18 W t ∧ GateAt base u t 8088 ∧
+      ∃ t, Pc base sha ret P 8 u t ∧ Ctx base sha (s0 s) F18 W t ∧ GateAt base u t 9336 ∧
         t.readReg64 (.gpr 11#5) = rZ s + (if sszSize = 0 then 8#64 else 0#64) := by
-  obtain ⟨u1, s1, c1, j1⟩ := qstep_cbnz_next (ret := ret) c pc (by decide) i8056 hzero
+  obtain ⟨u1, s1, c1, j1⟩ := qstep_cbnz_next (ret := ret) c pc (by decide) i9304 hzero
   have nAddr : u1.readReg64 (.gpr 20#5) + 24#64 = nodeA s + 24#64 := by rw [j1.regs, node]
-  obtain ⟨u2, s2, c2, r2⟩ := qstep_ldr (ret := ret) c1 j1.pc (by decide) i8060 (by decide) (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := qstep_ldr (ret := ret) c1 j1.pc (by decide) i9308 (by decide) (by decide)
     (by rw [j1.mem, nAddr]; exact nRead)
   rw [nAddr] at s2 r2
-  obtain ⟨u3, s3, c3, r3⟩ := qstep_mov (ret := ret) c2 r2.pc (by decide) i8064 (by decide) (by decide)
+  obtain ⟨u3, s3, c3, r3⟩ := qstep_mov (ret := ret) c2 r2.pc (by decide) i9312 (by decide) (by decide)
   have gateHead : Pc base sha ret P 3 u u3 :=
     ((Pc.one s1 (hp _)).trans (Pc.one s2 pnode)).trans (Pc.one s3 (hp _))
   have mem3 : u3.mem = u.mem := by rw [r3.mem, r2.mem, j1.mem]
@@ -61,13 +61,13 @@ theorem capacity_gate {u : State} (c : Ctx base sha (s0 s) F18 W u)
     rw [r3.val, r2.other 22#5 (by decide), j1.regs, value]
   by_cases hv : sszSize = 0
   · have h9zero : u3.readReg64 (.gpr 9#5) = 0#64 := by rw [x9, hv]
-    obtain ⟨u4, s4, c4, j4⟩ := qstep_cbnz_next (ret := ret) c3 r3.pc (by decide) i8068 h9zero
+    obtain ⟨u4, s4, c4, j4⟩ := qstep_cbnz_next (ret := ret) c3 r3.pc (by decide) i9316 h9zero
     have vAddr : u4.readReg64 (.gpr 22#5) + 0#64 = rZ s + 0#64 := by
       rw [j4.regs, keep3 _ (by decide) (by decide), value]
-    obtain ⟨u5, s5, c5, r5⟩ := qstep_ldr (ret := ret) c4 j4.pc (by decide) i8072 (by decide) (by decide)
+    obtain ⟨u5, s5, c5, r5⟩ := qstep_ldr (ret := ret) c4 j4.pc (by decide) i9320 (by decide) (by decide)
       (by rw [j4.mem, mem3, vAddr]; exact vRead hv)
     rw [vAddr] at s5 r5
-    obtain ⟨u6, s6, c6, f6⟩ := qstep_cmp (ret := ret) c5 r5.pc (by decide) i8076
+    obtain ⟨u6, s6, c6, f6⟩ := qstep_cmp (ret := ret) c5 r5.pc (by decide) i9324
     have x9a : u5.readReg64 (.gpr 9#5) = BitVec.ofNat 64 room := by
       rw [r5.val, j4.mem, mem3, vWord hv]
     have x26a : u5.readReg64 (.gpr 26#5) = BitVec.ofNat 64 size := by
@@ -82,7 +82,7 @@ theorem capacity_gate {u : State} (c : Ctx base sha (s0 s) F18 W u)
       rw [f6.regs, r5.other j j9, j4.regs, keep3 j j9 j11]
     by_cases small : room < size
     · rw [if_pos ⟨hv, small⟩]
-      obtain ⟨t, st, ct, jt⟩ := qstep_bcond_taken (ret := ret) (d := 8364) c6 f6.pc (by decide) i8080 (by decide)
+      obtain ⟨t, st, ct, jt⟩ := qstep_bcond_taken (ret := ret) (d := 9612) c6 f6.pc (by decide) i9328 (by decide)
         (by rw [cc]; exact decide_eq_true small)
       exact ⟨t, beforeCmp.trans (Pc.one st (hp _)), ct,
         ⟨jt.pc, jt.mem.trans mem6, (jt.regs _).trans (keep6 _ (by decide) (by decide)),
@@ -91,9 +91,9 @@ theorem capacity_gate {u : State} (c : Ctx base sha (s0 s) F18 W u)
           (jt.regs _).trans (keep6 _ (by decide) (by decide)),
           (jt.regs _).trans (keep6 _ (by decide) (by decide))⟩⟩
     · rw [if_neg (fun h => small h.2)]
-      obtain ⟨u7, s7, c7, j7⟩ := qstep_bcond_next (ret := ret) c6 f6.pc (by decide) i8080
+      obtain ⟨u7, s7, c7, j7⟩ := qstep_bcond_next (ret := ret) c6 f6.pc (by decide) i9328
         (by rw [cc]; exact decide_eq_false small)
-      obtain ⟨t, st, ct, rt⟩ := qstep_addi (ret := ret) c7 j7.pc (by decide) i8084 (by decide) (by decide)
+      obtain ⟨t, st, ct, rt⟩ := qstep_addi (ret := ret) c7 j7.pc (by decide) i9332 (by decide) (by decide)
       have kept : ∀ j : BitVec 5, j ≠ 9#5 → j ≠ 11#5 → t.readReg64 (.gpr j) = u.readReg64 (.gpr j) := by
         intro j j9 j11
         rw [rt.other j j11, j7.regs, keep6 j j9 j11]
@@ -105,7 +105,7 @@ theorem capacity_gate {u : State} (c : Ctx base sha (s0 s) F18 W u)
     have nz : u3.readReg64 (.gpr 9#5) ≠ 0#64 := by
       rw [x9]
       exact ofNat_ne_zero hv sszFit
-    obtain ⟨t, st, ct, jt⟩ := qstep_cbnz_taken (ret := ret) (d := 8088) c3 r3.pc (by decide) i8068 (by decide) nz
+    obtain ⟨t, st, ct, jt⟩ := qstep_cbnz_taken (ret := ret) (d := 9336) c3 r3.pc (by decide) i9316 (by decide) nz
     refine ⟨t, (gateHead.trans (Pc.one st (hp _))).mono (by decide), ct,
       ⟨jt.pc, jt.mem.trans mem3, (jt.regs _).trans (keep3 _ (by decide) (by decide)),
         (jt.regs _).trans (keep3 _ (by decide) (by decide)),

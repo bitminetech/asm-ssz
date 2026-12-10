@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_hash_tree_root.Call1
 import SszProofs.Reference.SubtreeContract
 
-/-! `ssz_hash_tree_root` between its calls (0x678 to the `jal` of `ssz_level_root` at 0x690):
+/-! `ssz_hash_tree_root` between its calls (0x848 to the `jal` of `ssz_level_root` at 0x860):
 the work's size field `scratch.size − 256` at `scratch + 256`, and the arguments. -/
 
 namespace Ssz.RISCV64.ssz_hash_tree_root
@@ -36,7 +36,7 @@ theorem big_scr2 {m : Bytes} {a : Args} (hv : DescriptorValid m a.type) (h : ¬s
 
 /-- The state right after the first call. -/
 structure After1 (b : Nat) (e : Env) (m : Bytes) (a : Args) (s out : CPU) : Prop where
-  st : St Tr e.base e.cpu 0x674 (W1 e m a) (viewJ m a e) s
+  st : St Tr e.base e.cpu 0x844 (W1 e m a) (viewJ m a e) s
   post : Post Ssz.Contract.ValueLevel.spec b e (writable m a) m 128 0 (mc1 e m a) (vlArgs m a (sp1 e).toNat) s out
   lev : HoldsLevel (fun p => out.mem.read8 p) (Ssz.Reference.scrLevelAt a.scratch)
     (Ssz.Proofs.Reference.CallSite.HashTreeRootCall.topLevel m a)
@@ -49,7 +49,7 @@ def view1 (m : Bytes) (a : Args) (e : Env) : Regs :=
 section
 variable {b : Nat} {e : Env} {m : Bytes} {a : Args} {s out : CPU}
 
-theorem st1 (h : After1 b e m a s out) : St Tr e.base out 0x678 [] (view1 m a e) out := by
+theorem st1 (h : After1 b e m a s out) : St Tr e.base out 0x848 [] (view1 m a e) out := by
   have P := h.post
   have K := viewJ_known h.st.known
   refine ⟨?_, rfl, Ssz.RISCV64.Bytes.Auth.refl _, fun _ _ => rfl, ?_⟩
@@ -118,7 +118,7 @@ set_option maxRecDepth 100000 in
 /-- From the return of `ssz_value_level` to the `jal` of `ssz_level_root`. -/
 theorem mid (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hbig : ¬scr m a < nScr m a)
     (h : After1 b e m a s out) :
-    ∃ A, RQ Tr e.base out (Q b e m a) 0x678 [] (view1 m a e) 0x690 (W2 m a) (viewK m a e) A 8 := by
+    ∃ A, RQ Tr e.base out (Q b e m a) 0x848 [] (view1 m a e) 0x860 (W2 m a) (viewK m a e) A 8 := by
   have F := facts ent adm
   have sF := F.sF
   have sA := F.sA
@@ -151,7 +151,7 @@ theorem mid (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hbig : ¬scr
     apply Footprint.ok_write
     intro i hi _ _
     exact wr i hi
-  have C0 : RQ Tr e.base out (Q b e m a) 0x678 [] (view1 m a e) 0x678 [] (view1 m a e) [] 0 :=
+  have C0 : RQ Tr e.base out (Q b e m a) 0x848 [] (view1 m a e) 0x848 [] (view1 m a e) [] 0 :=
     ⟨Run.refl _ _ _, fun x hx => absurd hx List.not_mem_nil⟩
   have C := ((((((((C0.trans
     (q1 hf (addiRv at_a8 (by imgH) (by decide) rfl (by decide) rfl (val := ofN (a.scratch + 256)) (by addrEqH)))).trans

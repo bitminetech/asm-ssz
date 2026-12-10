@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_encode_value.Leave
 
-/-! The `BitList` delimiter (0xd68 to 0xda2): a new byte 1 when `count mod 8 = 0`, else bit
+/-! The `BitList` delimiter (0x1128 to 0x1162): a new byte 1 when `count mod 8 = 0`, else bit
 `count mod 8` set in the last data byte (`markDelimiter`). -/
 
 namespace Ssz.RISCV64.ssz_encode_value
@@ -125,7 +125,7 @@ include href
 
 theorem delimG (hc : cnt + 7 < 2 ^ 64) (hW : W.size = (cnt + 7) / 8)
     (hle : (markDelimiter W cnt).size ≤ encodedLength C.m C.a) :
-    RunG C 0xd68 (viewD C cnt) (fun e m' => Inv C e m' W (fun _ => False)) 0xf80 (viewEnd C)
+    RunG C 0x1128 (viewD C cnt) (fun e m' => Inv C e m' W (fun _ => False)) 0x1340 (viewEnd C)
       (fun e m' => Inv C e m' (markDelimiter W cnt) (fun _ => False)) (delimSteps (writes C.m C.a) cnt) := by
   have sp := span_ge
   have hfit : out C.m C.a + encodedLength C.m C.a < 2 ^ 64 := by
@@ -142,7 +142,7 @@ theorem delimG (hc : cnt + 7 < 2 ^ 64) (hW : W.size = (cnt + 7) / 8)
       (fun _ _ _ => cur_al href) (fun e m' g => by rw [add0]; exact g.canRCur)
       (fun e m' g mem I => by rw [add0]; exact I.cur64 g) (fun e m' g => by rw [add0]; exact g.qCurR))).trans
     (G.andi at_120 (by omega) (by decide) (by decide) (vx := fun _ _ => ofN cnt) (val := fun _ _ => ofN (cnt % 8))
-      (N' := 0xd74) (fun _ _ _ => by simp (config := {decide := true}) [upd, Function.update_apply]; rfl)
+      (N' := 0x1134) (fun _ _ _ => by simp (config := {decide := true}) [upd, Function.update_apply]; rfl)
       (fun _ _ _ => andi7 cnt (by omega)))
   by_cases hz : cnt % 8 = 0
   · have hm : markDelimiter W cnt = W.push 1 := by unfold markDelimiter; rw [if_pos hz]
@@ -153,7 +153,7 @@ theorem delimG (hc : cnt + 7 < 2 ^ 64) (hW : W.size = (cnt + 7) / 8)
       (G.addi at_128 (by omega) (by decide) (by decide) (v := fun _ _ => ofN (out C.m C.a + W.size))
         (val := fun _ _ => ofN (out C.m C.a + (W.push 1).size)) (fun _ _ _ => by lk)
         (fun _ _ _ => by rw [hps]; addrEq))).trans
-      (G.sd at_12c (by omega) (by decide) (vb := ofN C.a.cursor) (N' := 0xd80)
+      (G.sd at_12c (by omega) (by decide) (vb := ofN C.a.cursor) (N' := 0x1140)
         (vr := fun _ _ => ofN (out C.m C.a + (W.push 1).size))
         (M' := fun e m' => Inv C e m' (W.push 1) (fun i => i = W.size))
         (fun _ _ _ => by lk) (fun _ _ _ => by lk)
@@ -166,7 +166,7 @@ theorem delimG (hc : cnt + 7 < 2 ^ 64) (hW : W.size = (cnt + 7) / 8)
         (fun e m' g => by rw [add0]; exact g.qCurW))
     cases hw : writes C.m C.a
     · rw [hw] at hwv
-      have S := L2.trans (G.brT at_130 (by omega) (by decide) (T := 0xf80)
+      have S := L2.trans (G.brT at_130 (by omega) (by decide) (T := 0x1340)
         (vx := fun _ _ => ofN (ctxWrite C.m C.a.ctx)) (vy := fun _ _ => 0) (fun _ _ _ => by lk) (fun _ _ _ => by lk)
         (fun _ _ _ => by simp [hwv, Branch.taken]) (by decide))
       refine (RunG.mono S (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) ?_ ?_).le ?_
@@ -178,7 +178,7 @@ theorem delimG (hc : cnt + 7 < 2 ^ 64) (hW : W.size = (cnt + 7) / 8)
           (vx := fun _ _ => ofN (ctxWrite C.m C.a.ctx)) (vy := fun _ _ => 0) (fun _ _ _ => by lk) (fun _ _ _ => by lk)
           (fun _ _ _ => by simp [hwv, Branch.taken]))).trans
         (G.li at_134 (by omega) (by decide) (by decide))).trans
-        (G.sb at_136 (by omega) (by decide) (vb := ofN (out C.m C.a + W.size)) (N' := 0xd8a)
+        (G.sb at_136 (by omega) (by decide) (vb := ofN (out C.m C.a + W.size)) (N' := 0x114a)
           (vr := fun _ _ => 0x1)
           (M' := fun e m' => Inv C e m' (W.push 1) (fun i => i = W.size ∧ i ≠ W.size))
           (fun _ _ _ => by lk) (fun _ _ _ => by lk)
@@ -190,7 +190,7 @@ theorem delimG (hc : cnt + 7 < 2 ^ 64) (hW : W.size = (cnt + 7) / 8)
             rw [push_last W 1 h1] at this
             exact this)
           (fun e m' g => by rw [add0]; exact g.qOut hw (by omega)))).trans
-        (G.jump at_13a (by omega) (by decide) (T := 0xf80) (by decide))
+        (G.jump at_13a (by omega) (by decide) (T := 0x1340) (by decide))
       refine (RunG.mono S (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) ?_ ?_).le ?_
       · intro e m' _; unfold viewEnd viewD coreL; wk
       · intro e m' g mem I; exact I.holes fun i h => h.2 h.1
@@ -202,14 +202,14 @@ theorem delimG (hc : cnt + 7 < 2 ^ 64) (hW : W.size = (cnt + 7) / 8)
       unfold markDelimiter; rw [if_neg hz, getElem!_pos W (W.size - 1) hlt]
     have hss := setb_size W (W.size - 1) (W[W.size - 1] ||| ((1 : UInt8) <<< UInt8.ofNat (cnt % 8)))
     rw [hm] at hle ⊢
-    have L2 := L1.trans (G.brT at_124 (by omega) (by decide) (T := 0xd8c)
+    have L2 := L1.trans (G.brT at_124 (by omega) (by decide) (T := 0x114c)
         (vx := fun _ _ => ofN (cnt % 8)) (vy := fun _ _ => 0)
         (fun _ _ _ => by lk) (fun _ _ _ => by lk)
         (fun _ _ _ => by simp only [Branch.taken, bne_iff_ne, ne_eq]; exact ofN_ne0 (by omega) (by omega))
         (by decide))
     cases hw : writes C.m C.a
     · rw [hw] at hwv
-      have S := L2.trans (G.brT at_13c (by omega) (by decide) (T := 0xf80)
+      have S := L2.trans (G.brT at_13c (by omega) (by decide) (T := 0x1340)
         (vx := fun _ _ => ofN (ctxWrite C.m C.a.ctx)) (vy := fun _ _ => 0) (fun _ _ _ => by lk) (fun _ _ _ => by lk)
         (fun _ _ _ => by simp [hwv, Branch.taken]) (by decide))
       refine (RunG.mono S (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) ?_ ?_).le ?_
@@ -231,7 +231,7 @@ theorem delimG (hc : cnt + 7 < 2 ^ 64) (hW : W.size = (cnt + 7) / 8)
             have := congrArg UInt8.toBitVec (I.ob hw (W.size - 1) hlt id)
             exact congrArg (BitVec.zeroExtend 64) this)
           (fun e m' g => by rw [ha]; exact g.qOutR hw (by omega)))).trans
-        (G.li at_144 (by omega) (by decide) (by decide) (N' := 0xd96))
+        (G.li at_144 (by omega) (by decide) (by decide) (N' := 0x1156))
       have S2 := (((G.sll at_146 (by omega) (by decide) (by decide) (C := C)
           (R := upd (upd (upd (upd (upd (viewD C cnt) 7 fun _ _ => ofN (ctxWrite C.m C.a.ctx)) 5
             fun _ _ => ofN (out C.m C.a + W.size)) 6 fun _ _ => ofN (cnt % 8)) 28
@@ -246,7 +246,7 @@ theorem delimG (hc : cnt + 7 < 2 ^ 64) (hW : W.size = (cnt + 7) / 8)
           (vx := fun _ _ => (W[W.size - 1]).toBitVec.zeroExtend 64) (vy := fun _ _ => 1#64 <<< (cnt % 8))
           (val := fun _ _ => (W[W.size - 1]).toBitVec.setWidth 64 ||| 1#64 <<< (cnt % 8))
           (fun _ _ _ => by lk) (fun _ _ _ => by lk) (fun _ _ _ => rfl))).trans
-        (G.sb at_14e (by omega) (by decide) (vb := ofN (out C.m C.a + W.size)) (N' := 0xda2)
+        (G.sb at_14e (by omega) (by decide) (vb := ofN (out C.m C.a + W.size)) (N' := 0x1162)
           (vr := fun _ _ => (W[W.size - 1]).toBitVec.setWidth 64 ||| 1#64 <<< (cnt % 8))
           (M' := fun e m' => Inv C e m'
             (W.set! (W.size - 1) (W[W.size - 1] ||| ((1 : UInt8) <<< UInt8.ofNat (cnt % 8))))
@@ -257,7 +257,7 @@ theorem delimG (hc : cnt + 7 < 2 ^ 64) (hW : W.size = (cnt + 7) / 8)
             rw [ha, delim_byte _ _ (by omega)]
             exact I.stSet g hw hlt _)
           (fun e m' g => by rw [ha]; exact g.qOut hw (by omega)))).trans
-        (G.jump at_152 (by omega) (by decide) (T := 0xf80) (by decide))
+        (G.jump at_152 (by omega) (by decide) (T := 0x1340) (by decide))
       have S := S1.trans S2
       refine (RunG.mono S (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) ?_ ?_).le ?_
       · intro e m' _; unfold viewEnd viewD coreL; wk

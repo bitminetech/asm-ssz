@@ -96,7 +96,7 @@ theorem log2_lt8 {x : Nat} (hx : x < 256) : Nat.log2 x < 8 := by
     have : 2 ^ 8 ≤ 2 ^ Nat.log2 x := Nat.pow_le_pow_right (by omega) (by omega)
     omega
 
-/-- The cleared byte of `BitList` (labels 0x1402..0x1414). -/
+/-- The cleared byte of `BitList` (labels 0x17c2..0x17d4). -/
 theorem clr_byte (u : UInt8) {d : Nat} (hd : d < 8) :
     ((u.toBitVec.zeroExtend 64 &&& ((1 : Addr) <<< ((ofN d).setWidth 6).toNat ^^^ 0xffffffffffffffff)).setWidth 8) =
       (u &&& ~~~((1 : UInt8) <<< UInt8.ofNat d)).toBitVec := by

@@ -18,7 +18,7 @@ variable {stB : Bytes → Args → Nat} {e : Env} {m : Bytes} {a : Args}
 
 theorem bits_fin_keeping (he : entry m a) (A : Adm e m a) (j288 : J288K stB e m a)
     {u : State} {evs : List Event} {stf : DState} (core : Core e m a u evs) (hl : evs.length + 38 ≤ stB m a)
-    (pc : u.pc = e.base + BitVec.ofNat 64 6004)
+    (pc : u.pc = e.base + BitVec.ofNat 64 7252)
     (hst : decStep (D m a) m (kid m a) (endAddr m a) (nodeIndex m a) (slotRef m a) (scope m a) (st0 m a) =
       decFinish (slotRef m a) (.ok stf)) {data c : Nat}
     (x27 : u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 data) (x28 : u.readReg64 (.gpr 28#5) = BitVec.ofNat 64 c)
@@ -29,11 +29,11 @@ theorem bits_fin_keeping (he : entry m a) (A : Adm e m a) (j288 : J288K stB e m 
   have hc : a.cursor + 16 ≤ 2 ^ 64 := he.2.2.2.2.2.1
   have nxt : stf.next < 2 ^ 64 := (walk_ok_facts he hst).1
   have hc8 : c + roundUp8 data < 2 ^ 64 := by rw [← hnext]; exact nxt
-  -- 6004 .. 6016: next + round8 data
-  obtain ⟨u3, s3, c3, r3⟩ := step_mov (ret := ret e) core.ctx pc (by decide) i6004 (by decide) (by decide)
-  obtain ⟨u4, s4, c4, r4⟩ := step_addi (ret := ret e) c3 r3.pc (by decide) i6008 (by decide) (by decide)
-  obtain ⟨u5, s5, c5, r5⟩ := step_andi (ret := ret e) c4 r4.pc (by decide) i6012 (by decide) (by decide)
-  obtain ⟨u6, s6, c6, r6⟩ := step_addr (ret := ret e) c5 r5.pc (by decide) i6016 (by decide) (by decide)
+  -- 7252 .. 7264: next + round8 data
+  obtain ⟨u3, s3, c3, r3⟩ := step_mov (ret := ret e) core.ctx pc (by decide) i7252 (by decide) (by decide)
+  obtain ⟨u4, s4, c4, r4⟩ := step_addi (ret := ret e) c3 r3.pc (by decide) i7256 (by decide) (by decide)
+  obtain ⟨u5, s5, c5, r5⟩ := step_andi (ret := ret e) c4 r4.pc (by decide) i7260 (by decide) (by decide)
+  obtain ⟨u6, s6, c6, r6⟩ := step_addr (ret := ret e) c5 r5.pc (by decide) i7264 (by decide) (by decide)
   have v4 : u4.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (data + 7) := by
     rw [r4.val, r3.val, x27]
     rw [show ((7#12 : BitVec 12).zeroExtend 64) = BitVec.ofNat 64 7 by decide, ofNat_add]
@@ -50,21 +50,21 @@ theorem bits_fin_keeping (he : entry m a) (A : Adm e m a) (j288 : J288K stB e m 
     rw [r6.other _ (by decide), r5.other _ (by decide), r4.other _ (by decide), r3.other _ (by decide)]
     exact core.x21
   have core6 := core.ext (s3.trans (s4.trans (s5.trans s6))) c6
-    ((good_pev1 A 6004).append ((good_pev1 A 6008).append ((good_pev1 A 6012).append (good_pev1 A 6016))))
+    ((good_pev1 A 7252).append ((good_pev1 A 7256).append ((good_pev1 A 7260).append (good_pev1 A 7264))))
     (fun j hj => by
       rw [r6.other _ (by rcases hj with rfl | rfl | rfl <;> decide), r5.other _ (by rcases hj with rfl | rfl | rfl <;> decide),
         r4.other _ (by rcases hj with rfl | rfl | rfl <;> decide), r3.other _ (by rcases hj with rfl | rfl | rfl <;> decide)])
     (fun p _ => by rw [m6])
-  -- 6020: cursor.next
-  obtain ⟨u7, s7, c7, pc7, m7, g7, _⟩ := step_str (ret := ret e) c6 r6.pc (by decide) i6020
+  -- 7268: cursor.next
+  obtain ⟨u7, s7, c7, pc7, m7, g7, _⟩ := step_str (ret := ret e) c6 r6.pc (by decide) i7268
     (by rw [x21]; exact cur_wr8 he A c6 8 (by omega)) (by rw [x21]; exact cur_ws he 8 (by omega))
   rw [x21, v6, m6] at m7
   rw [x21] at s7
-  have core7 := core6.ext s7 c7 (good_cur he A (c := 8) (by omega) 6020 true) (fun j _ => g7 j)
+  have core7 := core6.ext s7 c7 (good_cur he A (c := 8) (by omega) 7268 true) (fun j _ => g7 j)
     (fun p hp => by rw [m7, m6.symm]; exact read8_write64_out _ _ _ _ (cur_fr he A 8 (by omega) p hp))
-  -- 6024: b 288
-  obtain ⟨u8, s8, c8, j8⟩ := step_b (ret := ret e) (d := 7052) c7 pc7 (by decide) i6024 (by decide)
-  have core8 := core7.ext s8 c8 (good_pev1 A 6024) (fun j _ => j8.regs j) (fun p _ => by rw [j8.mem])
+  -- 7272: b 288
+  obtain ⟨u8, s8, c8, j8⟩ := step_b (ret := ret e) (d := 8300) c7 pc7 (by decide) i7272 (by decide)
+  have core8 := core7.ext s8 c8 (good_pev1 A 7272) (fun j _ => j8.regs j) (fun p _ => by rw [j8.mem])
   have m8 : u8.mem = u.mem.write64 (BitVec.ofNat 64 a.cursor + 8#64) (BitVec.ofNat 64 (c + roundUp8 data)) := by
     rw [j8.mem, m7]
   have out : ∀ p, ¬Within (BitVec.ofNat 64 a.cursor + 8#64) 8 p → u8.mem.read8 p = u.mem.read8 p := fun p hp => by

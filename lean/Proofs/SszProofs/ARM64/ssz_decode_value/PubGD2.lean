@@ -31,7 +31,7 @@ variable {e : Env} {m : Bytes} {a : Args}
 theorem self_call_d (en : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) (ih : IHyp stB m a)
     {u : State} {evs : List Event} {o : Nat} {off : BitVec 64} {j : Nat} {t : SlotRef} {sc : Nat} {st' : DState}
     (core : Core e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 o) (ho : Plain o)
-    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 5200)
+    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 6448)
     (x0 : u.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
     (x1 : u.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m a).nodeAddr j))
     (x2 : u.readReg64 (.gpr 2#5) = S0 e.state + 96#64)
@@ -70,7 +70,7 @@ theorem call_pair (EQ : bspec.Equal .arm64 stB bmachine) (pr : Pr e₁ e₂ m₁
     (core₁ : Core e₁ m₁ a u₁ evs₁) (core₂ : Core e₂ m₂ a u₂ evs₂)
     (pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 o) (pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 o) (ho : Plain o)
     (code : instrAt o = some (.bl off))
-    (tgt₁ : u₁.pc + off = e₁.base + BitVec.ofNat 64 5200) (tgt₂ : u₂.pc + off = e₂.base + BitVec.ofNat 64 5200)
+    (tgt₁ : u₁.pc + off = e₁.base + BitVec.ofNat 64 6448) (tgt₂ : u₂.pc + off = e₂.base + BitVec.ofNat 64 6448)
     (x0₁ : u₁.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
     (x1₁ : u₁.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m₁ a).nodeAddr j))
     (x2₁ : u₁.readReg64 (.gpr 2#5) = S0 e₁.state + 96#64)
@@ -125,7 +125,7 @@ theorem call_pair (EQ : bspec.Equal .arm64 stB bmachine) (pr : Pr e₁ e₂ m₁
   have usp₁ : u₁.sp = S0 e₁.state := by rw [core₁.ctx.sp, sp_T0]
   have usp₂ : u₂.sp = S0 e₂.state := by rw [core₂.ctx.sp, sp_T0]
   have ne₁ : u₁.pc + off ≠ e₁.sha := by
-    rw [tgt₁]; exact Ssz.ARM64.MerkleRec.local_ne_sha (by have ts : textBytes = 10480 := rfl; omega) pr.A₁.placed
+    rw [tgt₁]; exact Ssz.ARM64.MerkleRec.local_ne_sha (by have ts : textBytes = 11728 := rfl; omega) pr.A₁.placed
   have hbl : mkEvent e₁.sha (.bl off) u₁ = mkEvent e₂.sha (.bl off) u₂ := by
     rw [← pr.sha]
     exact Ssz.ARM64.MerkleRec.mkEvent_bl_congr (by rw [pc₁, pc₂, pr.base]) (by rw [usp₁, usp₂, hS]) ne₁

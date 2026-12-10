@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_build_proof.Pass0
 
-/-! `ssz_build_proof` at label 30 (offsets 0x91a to the `jal ssz_value_level` at 0x936):
+/-! `ssz_build_proof` at label 30 (offsets 0xbba to the `jal ssz_value_level` at 0xbd6):
 TOP_SLOT writes the slot at `sp`, `s2` := `scratch + 160`, and the arguments. The run starts
 from any `At30` state (either pass). -/
 
@@ -51,7 +51,7 @@ section
 variable {b : Nat} {e : Env} {m : Bytes} {a : Args} {P : Nat} {u : CPU}
 
 /-- An `At30` state is the start of a run from itself. -/
-theorem At30.st (h : At30 b e m a P u) : St Tr e.base u 0x91a [] (viewS m a e) u := by
+theorem At30.st (h : At30 b e m a P u) : St Tr e.base u 0xbba [] (viewS m a e) u := by
   refine ⟨h.pc, rfl, Ssz.RISCV64.Bytes.Auth.refl _, fun _ _ => rfl, ?_⟩
   intro x v hx
   have := regsOf_weaken (R := fun x => some (u.reg x)) (l := [(0, 0), (2, sp1 e), (9, ofN (a.scratch + 96)),
@@ -79,7 +79,7 @@ theorem ldInv (adm : Adm b e m a) {M : Memory} (inv : Inv b e m a M) (au : Auth 
 
 theorem rd_nssz (ent : entry m a) : ReadOk m a (nd m a + 24) := rd_node ent.1.1 (by omega) rfl
 
-theorem slotWB_stack (adm : Adm b e m a) (hb : 192 ≤ b) :
+theorem slotWB_stack (adm : Adm b e m a) (hb : 208 ≤ b) :
     ∀ w ∈ slotWB e m a, ∀ i < 8, Machine.stack b e (w.1 + ofN i) := by
   have big : b ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
   intro w hw i hi
@@ -91,8 +91,8 @@ theorem slotWB_stack (adm : Adm b e m a) (hb : 192 ≤ b) :
 
 set_option maxRecDepth 100000 in
 /-- Label 30 to the `jal ssz_value_level`. -/
-theorem slotRun (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (h : At30 b e m a P u) :
-    ∃ A, RQ Tr e.base u (Q b e m a) 0x91a [] (viewS m a e) 0x936 (slotWB e m a) (viewV m a e) A 11 := by
+theorem slotRun (ent : entry m a) (adm : Adm b e m a) (hb : 208 ≤ b) (h : At30 b e m a P u) :
+    ∃ A, RQ Tr e.base u (Q b e m a) 0xbba [] (viewS m a e) 0xbd6 (slotWB e m a) (viewV m a e) A 11 := by
   have hf : ∀ ad k, Q b e m a (.fetch ad k) := fun ad k => Footprint.ok_fetch ad k
   obtain ⟨s1a, s1c, s1q⟩ := st_fr adm hb h.auth (k := 0) (by omega) (by omega) (ad := sp1 e + 0x0) rfl
   obtain ⟨s2a, s2c, s2q⟩ := st_fr adm hb h.auth (k := 8) (by omega) (by omega) (ad := sp1 e + 0x8) rfl
@@ -104,7 +104,7 @@ theorem slotRun (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (h : At30
       · exact Or.inl rfl
       · exact Or.inr (Or.inl rfl)) i hi)
   obtain ⟨l1, c1, v1, q1'⟩ := ldInv adm h.inv h.auth (rd_nssz ent) hW2 (ad := ofN (nd m a) + 0x18) (by addrEqH)
-  have C0 : RQ Tr e.base u (Q b e m a) 0x91a [] (viewS m a e) 0x91a [] (viewS m a e) [] 0 :=
+  have C0 : RQ Tr e.base u (Q b e m a) 0xbba [] (viewS m a e) 0xbba [] (viewS m a e) [] 0 :=
     ⟨Run.refl _ _ _, fun x hx => absurd hx List.not_mem_nil⟩
   have C := (((((((((((C0.trans
     (q2 hf (store at_aa (by imgB) (by decide) rfl rfl s1a s1c) s1q)).trans

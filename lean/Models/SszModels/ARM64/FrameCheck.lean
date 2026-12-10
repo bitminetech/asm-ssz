@@ -12,33 +12,33 @@ namespace Ssz.ARM64
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-theorem disciplined_encode_value : disciplineChecked ⟨"ssz_encode_value", 4816, 976, false⟩ = true ∧
-    ownStack ⟨"ssz_encode_value", 4816, 976, false⟩ = 144 := by decide +kernel
+theorem disciplined_encode_value : disciplineChecked ⟨"ssz_encode_value", 4880, 976, false⟩ = true ∧
+    ownStack ⟨"ssz_encode_value", 4880, 976, false⟩ = 144 := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-theorem disciplined_serialize_size : disciplineChecked ⟨"ssz_serialize_size", 5792, 260, true⟩ = true ∧
-    ownStack ⟨"ssz_serialize_size", 5792, 260, true⟩ = 144 := by decide +kernel
+theorem disciplined_serialize_size : disciplineChecked ⟨"ssz_serialize_size", 5856, 260, true⟩ = true ∧
+    ownStack ⟨"ssz_serialize_size", 5856, 260, true⟩ = 144 := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-theorem disciplined_serialize : disciplineChecked ⟨"ssz_serialize", 6064, 316, true⟩ = true ∧
-    ownStack ⟨"ssz_serialize", 6064, 316, true⟩ = 144 := by decide +kernel
+theorem disciplined_serialize : disciplineChecked ⟨"ssz_serialize", 6128, 316, true⟩ = true ∧
+    ownStack ⟨"ssz_serialize", 6128, 316, true⟩ = 144 := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-theorem disciplined_decode_value : disciplineChecked ⟨"ssz_decode_value", 6384, 2048, false⟩ = true ∧
-    ownStack ⟨"ssz_decode_value", 6384, 2048, false⟩ = 192 := by decide +kernel
+theorem disciplined_decode_value : disciplineChecked ⟨"ssz_decode_value", 6448, 2048, false⟩ = true ∧
+    ownStack ⟨"ssz_decode_value", 6448, 2048, false⟩ = 192 := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-theorem disciplined_deserialize_size : disciplineChecked ⟨"ssz_deserialize_size", 8432, 424, true⟩ = true ∧
-    ownStack ⟨"ssz_deserialize_size", 8432, 424, true⟩ = 160 := by decide +kernel
+theorem disciplined_deserialize_size : disciplineChecked ⟨"ssz_deserialize_size", 8496, 424, true⟩ = true ∧
+    ownStack ⟨"ssz_deserialize_size", 8496, 424, true⟩ = 160 := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-theorem disciplined_deserialize : disciplineChecked ⟨"ssz_deserialize", 8864, 716, true⟩ = true ∧
-    ownStack ⟨"ssz_deserialize", 8864, 716, true⟩ = 160 := by decide +kernel
+theorem disciplined_deserialize : disciplineChecked ⟨"ssz_deserialize", 8928, 716, true⟩ = true ∧
+    ownStack ⟨"ssz_deserialize", 8928, 716, true⟩ = 160 := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
@@ -92,13 +92,13 @@ theorem disciplined_get_generalized_index : disciplineChecked ⟨"ssz_get_genera
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-theorem disciplined_build_proof : disciplineChecked ⟨"ssz_build_proof", 3376, 1064, true⟩ = true ∧
-    ownStack ⟨"ssz_build_proof", 3376, 1064, true⟩ = 208 := by decide +kernel
+theorem disciplined_build_proof : disciplineChecked ⟨"ssz_build_proof", 3376, 1128, true⟩ = true ∧
+    ownStack ⟨"ssz_build_proof", 3376, 1128, true⟩ = 208 := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
-theorem disciplined_verify_merkle_proof : disciplineChecked ⟨"ssz_verify_merkle_proof", 4448, 364, true⟩ = true ∧
-    ownStack ⟨"ssz_verify_merkle_proof", 4448, 364, true⟩ = 224 := by decide +kernel
+theorem disciplined_verify_merkle_proof : disciplineChecked ⟨"ssz_verify_merkle_proof", 4512, 364, true⟩ = true ∧
+    ownStack ⟨"ssz_verify_merkle_proof", 4512, 364, true⟩ = 224 := by decide +kernel
 
 theorem all_disciplined : functions.all disciplineChecked = true := by
   simp only [functions, List.all_cons, List.all_nil, Bool.and_true, Bool.and_eq_true]
@@ -114,7 +114,7 @@ theorem hash_pair_stack : ownStack ⟨"ssz_hash_pair", 0, 116, false⟩ + shaSta
   rw [disciplined_hash_pair.2]; rfl
 
 theorem verify_merkle_proof_stack :
-    ownStack ⟨"ssz_verify_merkle_proof", 4448, 364, true⟩ + shaStack = 640 := by
+    ownStack ⟨"ssz_verify_merkle_proof", 4512, 364, true⟩ + shaStack = 640 := by
   rw [disciplined_verify_merkle_proof.2]; rfl
 
 theorem child_level_stack :

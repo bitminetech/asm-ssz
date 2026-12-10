@@ -187,8 +187,8 @@ theorem entry_frame {m m' : Memory} {a : Args} (he : entry m a) (ha : AgreeOn (r
     rw [hl]; exact levelOf_frame hA hL
   · show depth m' a ≤ (L m' a).depth
     rw [hl, hd]; exact h5
-  · show lo m' a % 2 ^ depth m' a = 0
-    rw [hlo, hd]; exact h6
+  · show RangeStart (L m' a).depth (lo m' a) (depth m' a)
+    rw [hl, hlo, hd]; exact h6
   · show WorkFor m' a.work (workNeed (D m' a) a.node)
     rw [workNeed_same hS, workFor_frame hw]; exact h7
   · show Apart a.work (workSize m' a.work) a.out 32

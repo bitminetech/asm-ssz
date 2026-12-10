@@ -45,7 +45,8 @@ end
 /-- Two finished runs of `ssz_hash_tree_root` at the contract's stack bound, from admissible entries
 with the same load base and `sp`, at memories that agree on the readable bytes, have the same
 accesses, calls and length. -/
-theorem pairT {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} (ent₁ : entry m₁ a) (ent₂ : entry m₂ a)
+theorem pairT (rootS : RootStep) (progS : ProgStep) (subS : SubStep) (leafS : LeafStep)
+    (q : ∀ n, QP n) {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} (ent₁ : entry m₁ a) (ent₂ : entry m₂ a)
     (adm₁ : Adm bound e₁ m₁ a) (adm₂ : Adm bound e₂ m₂ a) (hbase : e₁.base = e₂.base)
     (hsp : e₁.cpu.reg 2 = e₂.cpu.reg 2) (ag : ∀ p, readable m₁ a p → m₁ p = m₂ p)
     {n₁ n₂ : Nat} {o₁ o₂ : CPU} {t₁ t₂ : List Event}
@@ -73,10 +74,10 @@ theorem pairT {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} (ent₁ : entry m
   · have hsm₂ : ¬scr m₂ a < nScr m₂ a := by rw [scr_same ent₁ ag, nScr_same hv ag]; exact hsm
     obtain ⟨s₁, out₁, t₁', out2₁, tf₁, ec1₁, ec2₁, tra₁, trb₁, h₁, heb1₁, hsp1₁, admc1₁, hE1₁, hrun1₁, heb2₁, hsp2₁,
       admc2₁, hE2₁, hrun2₁, evs₁, dr₁, da₁, dl₁, dc₁⟩ :=
-      runOkT ent₁ adm₁ hb (by unfold bound; omega) (by unfold bound; omega) hsm
+      runOkT rootS progS subS leafS ent₁ adm₁ hb (by unfold bound; omega) (by unfold bound; omega) hsm
     obtain ⟨s₂, out₂, t₂', out2₂, tf₂, ec1₂, ec2₂, tra₂, trb₂, h₂, heb1₂, hsp1₂, admc1₂, hE1₂, hrun1₂, heb2₂, hsp2₂,
       admc2₂, hE2₂, hrun2₂, evs₂, dr₂, da₂, dl₂, dc₂⟩ :=
-      runOkT ent₂ adm₂ hb (by unfold bound; omega) (by unfold bound; omega) hsm₂
+      runOkT rootS progS subS leafS ent₂ adm₂ hb (by unfold bound; omega) (by unfold bound; omega) hsm₂
     have u₁ := Ssz.RISCV64.runWith_unique r₁ dr₁
     have u₂ := Ssz.RISCV64.runWith_unique r₂ dr₂
     simp only [Prod.mk.injEq] at u₁ u₂
@@ -95,9 +96,11 @@ theorem pairT {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} (ent₁ : entry m
     have hlv : lvR (mc2 m₁ a out₁) (lrArgs m₁ a) ≤ 12 := by
       show levelsOf (descriptorAt (mc2 m₁ a out₁) a.type) (descriptorAt m₁ a.type).root ≤ 12
       rw [levelsOf_agree hv dAg2]; exact levels_le hv
-    have PR := PubT.rootPubT (b := bound - 128) hE2₁ (by unfold Tight.rootT; unfold bound; omega) (by
+    have PR := (q (muR (mc2 m₁ a out₁) (lrArgs m₁ a) + 1)).1 _ _ (bound - 128)
+      hE2₁ (Nat.lt_succ_self _) (by have h12 : lvR (mc2 m₁ a out₁) (lrArgs m₁ a) ≤ 12 := hlv
+                                    unfold tR; unfold bound; omega) (by
       show bound - 128 ≤ Ssz.Contract.L0.recursiveStack .riscv64
-      have : Ssz.Contract.L0.recursiveStack .riscv64 = 4992 := rfl
+      have : Ssz.Contract.L0.recursiveStack .riscv64 = 6720 := rfl
       unfold bound; omega)
     rw [lrArgs_same hv ag] at hE2₂ admc2₂
     have S2 : SameT ec2₁.base trb₁ trb₂ :=
@@ -119,7 +122,9 @@ theorem pairT {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} (ent₁ : entry m
 /-- **`ssz_hash_tree_root` on RISC-V: public trace.** Two runs on `machine` from entries with the same
 public state and memories that agree on the readable bytes have the same reads, writes, calls and step
 count. -/
-theorem publicTrace : spec.PublicTrace machine := by
+theorem publicTrace_of (rootS : RootStep) (progS : ProgStep) (subS : SubStep) (leafS : LeafStep)
+    (q : ∀ n, QP n) :
+    spec.PublicTrace machine := by
   intro e₁ e₂ m₁ m₂ a f₁ f₂ r₁ r₂ ent₁ ent₂ adm₁ adm₂ same agree ex₁ ex₂
   have adm₁' : Adm bound e₁ m₁ a := adm₁
   have adm₂' : Adm bound e₂ m₂ a := adm₂
@@ -127,12 +132,18 @@ theorem publicTrace : spec.PublicTrace machine := by
   have hsp : e₁.cpu.reg 2 = e₂.cpu.reg 2 := hregs 2 (by decide)
   obtain ⟨n₁, t₁, run₁, -, -, rfl⟩ := ex₁
   obtain ⟨n₂, t₂, run₂, -, -, rfl⟩ := ex₂
-  obtain ⟨hacc, hcalls, hlen⟩ := pairT ent₁ ent₂ adm₁' adm₂' hb hsp (fun p hp => agree p hp (fun h => h)) run₁ run₂
+  obtain ⟨hacc, hcalls, hlen⟩ := pairT rootS progS subS leafS q ent₁ ent₂ adm₁' adm₂' hb hsp (fun p hp => agree p hp (fun h => h)) run₁ run₂
   refine ⟨?_, ?_, ?_, ?_⟩
   · exact Footprint.dataBytes_congr hacc hsp hb
   · exact Footprint.dataBytes_congr hacc hsp hb
   · show Machine.calls e₁.base t₁ = Machine.calls e₂.base t₂
     rw [hcalls, hb]
   · exact hlen
+
+/-- The same from the four public steps. -/
+theorem publicTraceWith (rootS : RootStep) (progS : ProgStep) (subS : SubStep) (leafS : LeafStep)
+    (pR : RootPubStep) (pP : ProgPubStep) (pS : SubPubStep) (pL : LeafPubStep) :
+    spec.PublicTrace machine :=
+  publicTrace_of rootS progS subS leafS (qp_all rootS progS subS leafS pR pP pS pL)
 
 end Ssz.RISCV64.ssz_hash_tree_root

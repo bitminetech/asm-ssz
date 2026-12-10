@@ -32,7 +32,7 @@ def MeasureOutcome (base : Addr) (e : Env) (m : Bytes) (a : Args) (P : Pub)
       (∀ x ∈ A, Q e m a x) ∧ (∀ c ∈ cs, c = "ssz_decode_value") ∧
       Seg base e.cpu.mem e.cpu 0 s 0 A n cs ∧
       Out base e m a P xn J out tr ca ∧
-      St Tr2 base out 0x1ba2 [] (viewG a P (ofN size)) s ∧
+      St Tr2 base out 0x1f62 [] (viewG a P (ofN size)) s ∧
       s.reg 19 = ofN a.serialized ∧ size < 2 ^ 64
 
 section
@@ -45,11 +45,11 @@ theorem measureAccept (g : Good base e m a P) {A n cs} {A' : List Access} {n' si
     (O : Out base e m a P xn J out tr ca)
     (stat : out.reg 10 = 0) (hsz : size < 2 ^ 64)
     (post : RF base out (Q e m a) (J + 4) [] (viewA a P 0)
-      0x1ba2 [] (viewG a P (ofN size)) A' n') (hpost : n' ≤ 20) :
+      0x1f62 [] (viewG a P (ofN size)) A' n') (hpost : n' ≤ 20) :
     ∃ ca out tr s A n cs, n ≤ 110 + ssz_decode_value.stepsFor 22 ∧
       (∀ x ∈ A, Q e m a x) ∧ (∀ c ∈ cs, c = "ssz_decode_value") ∧
       Seg base e.cpu.mem e.cpu 0 s 0 A n cs ∧ Out base e m a P xn J out tr ca ∧
-      St Tr2 base out 0x1ba2 [] (viewG a P (ofN size)) s ∧ s.reg 19 = ofN a.serialized ∧ size < 2 ^ 64 := by
+      St Tr2 base out 0x1f62 [] (viewG a P (ofN size)) s ∧ s.reg 19 = ofN a.serialized ∧ size < 2 ^ 64 := by
   have st : St Tr2 base out (J + 4) [] (viewA a P 0) out :=
     ⟨O.pc, rfl, Auth.refl _, fun _ _ => rfl, known_after O 0 stat⟩
   obtain ⟨s, seg, sts⟩ := post.1 O.placed out st
@@ -62,7 +62,7 @@ theorem measureReject (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (hx : XN P
     {A n cs} (S : Seg base e.cpu.mem e.cpu 0 out 0 A n cs) (hn : n ≤ 90 + ssz_decode_value.stepsFor 22)
     (qa : ∀ x ∈ A, Q e m a x) (qcs : ∀ c ∈ cs, c = "ssz_decode_value")
     (O : Out base e m a P xn J out tr ca) {status c : Nat} (hout : out.reg 10 = ofN status) (hc : c < 2 ^ 64)
-    (post : ∃ B k, k ≤ 15 ∧ RF base out (Q e m a) (J + 4) [] (viewA a P status) 0x1c7c [] (viewF P c) B k) :
+    (post : ∃ B k, k ≤ 15 ∧ RF base out (Q e m a) (J + 4) [] (viewA a P status) 0x203c [] (viewF P c) B k) :
     RunOut base e m a (120 + ssz_decode_value.stepsFor 22) c none := by
   obtain ⟨t, B, k, hk, D, qb, E, h10, hmem⟩ := finishOut g hp hx O hout (W' := []) (fun x h => by cases h) post
   have dep := S.done D
@@ -85,7 +85,7 @@ theorem measureTrailing (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (hx : XN
     {size : Nat} (hsz : size < 2 ^ 64)
     (hw : measureWalk m a = if st.pos ≠ startOf m a + countOf m a then .error Status.TRAILING_BYTES else .ok (st, size))
     {B : List Access} {nn : Nat} {R : Regs} (hb : nn ≤ 8)
-    (pre : RF base out (Q e m a) (J + 4) [] (viewA a P 0) 0x1b92 [] R B nn)
+    (pre : RF base out (Q e m a) (J + 4) [] (viewA a P 0) 0x1f52 [] R B nn)
     (hR : ∀ x w, viewA a P 0 x = some w → R x = some w) (h23 : R 23 = some (ofN size)) :
     MeasureOutcome base e m a P xn J := by
   have C := callFacts g hp

@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_encode_value.Fields1c
 
-/-! Label 40 of `ssz_encode_value`, pass 2 (offsets 0xe2a to 0xeac): each variable field
+/-! Label 40 of `ssz_encode_value`, pass 2 (offsets 0x11ea to 0x126c): each variable field
 writes its offset (write mode) at the container's start plus its `ssz_offset`, then is
 encoded by a recursive call; fixed fields are skipped. The loop state before field `k` is
 the reference's `varBefore … k`. -/
@@ -85,7 +85,7 @@ theorem accP2_succ (C : Call) (v : Nat) {k : Nat} (hk : k < (fsOf C).length) :
   rw [this]
 
 /-- The `SER_CHILD` of pass 2. -/
-theorem call232 : CallAt 0xe94 6 20 28 (ofN formPlace) 0xfffffffffffffdac where
+theorem call232 : CallAt 0x1254 6 20 28 (ofN formPlace) 0xfffffffffffffdac where
   l0 := at_244
   l1 := at_246
   l2 := at_248
@@ -101,7 +101,7 @@ theorem call232 : CallAt 0xe94 6 20 28 (ofN formPlace) 0xfffffffffffffdac where
   small := by decide
 
 /-- The `STORE32` of pass 2. -/
-theorem st1fe : St32At 0xe60 where
+theorem st1fe : St32At 0x1220 where
   l0 := at_210
   l1 := at_214
   l2 := at_218
@@ -148,7 +148,7 @@ theorem P2_ge (k : Nat) : (encFixedPass (FW C) v (fsOf C) .empty).size ≤ (P2 C
 
 theorem p2pre {k : Nat} (hk : k < (fsOf C).length) {M : Mp}
     (hM : ∀ e m' mem, M e m' mem → ∃ W H, Inv C e m' W H mem) :
-    RunG C 0xe2a (viewP1 C v (fsOf C).length k) M 0xe3e (viewP1a C v (fsOf C).length k) M 5 := by
+    RunG C 0x11ea (viewP1 C v (fsOf C).length k) M 0x11fe (viewP1a C v (fsOf C).length k) M 5 := by
   obtain ⟨hlen, hcount, h59⟩ := fields_facts IH hBl hBb href hb
   have sp := span_ge
   have hj : (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).element + k < (D C.m C.a).fieldsCount := by omega
@@ -176,7 +176,7 @@ theorem p2pre {k : Nat} (hk : k < (fsOf C).length) {M : Mp}
     (G.ldp at_1e6 (by omega) (by decide) (by decide) (vb := ofN (fa0 C + 32 * k)) (x := fa0 C + 32 * k + 24)
       (fun _ _ _ => by simp [upd]) (by addrEq) (by omega) (by omega) hpub hM)).trans
     (G.andi at_1ea (by omega) (by decide) (by decide) (vx := fun _ _ => ofN (u64At C.m (fa0 C + 32 * k + 24)))
-      (val := fun _ _ => ofN ((fld C k).flags % 2)) (N' := 0xe3e) (fun _ _ _ => by simp [upd])
+      (val := fun _ _ => ofN ((fld C k).flags % 2)) (N' := 0x11fe) (fun _ _ _ => by simp [upd])
       (fun _ _ _ => by rw [andi1 _ (ssz_child_level.u64_lt _ _), hflag]))
   refine RunG.mono S (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) ?_ (fun _ _ _ _ h => h)
   intro e m' _ x w hx

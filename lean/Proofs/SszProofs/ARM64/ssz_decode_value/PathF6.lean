@@ -2,15 +2,15 @@ import SszProofs.ARM64.ssz_decode_value.PathF5
 import SszProofs.Reference.DecodeBounds2Grow
 
 /-!
-Group (f), pass 1, a fixed field (6128 to 6196, then 6200, 6204): `DE_CHILD` of the field's
-node in place at `v + mem_offset`, offsets from `v`, scope its `ssz_size` (BL at 6192, the
+Group (f), pass 1, a fixed field (7376 to 7444, then 7448, 7452): `DE_CHILD` of the field's
+node in place at `v + mem_offset`, offsets from `v`, scope its `ssz_size` (BL at 7440, the
 oracle `CallF`), a refusal to 280.
 
 - `fix_child`: the walk side: the child consumes exactly `ssz_size` bytes and leaves
   `cursor.pos ≤ ctx.end`.
 - `nodes_T0`, `node_rec`: the `nodes` word of the `Ctx` and a node record word.
-- `fix_setup`: 6128 to 6188 (the slot at `S0 + 96`, X0 to X3).
-- `iter_fix`: 6068 to 6204.
+- `fix_setup`: 7376 to 7436 (the slot at `S0 + 96`, X0 to X3).
+- `iter_fix`: 7316 to 6204.
 -/
 
 namespace Ssz.ARM64.ssz_decode_value

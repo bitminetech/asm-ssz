@@ -19,15 +19,15 @@ set_option maxHeartbeats 2000000
 
 /-- The events of the copy loop from turn `k` with `r` turns left. -/
 def loopTr (base Sp S O : BitVec 64) : Nat → Nat → List Event
-  | _, 0 => [pev base 936 Sp]
-  | k, r + 1 => pev base 936 Sp :: bev base 940 Sp false (S + BitVec.ofNat 64 k) 1 ::
-      bev base 944 Sp true (O + BitVec.ofNat 64 k) 1 :: pev base 948 Sp :: pev base 952 Sp ::
+  | _, 0 => [pev base 1080 Sp]
+  | k, r + 1 => pev base 1080 Sp :: bev base 1084 Sp false (S + BitVec.ofNat 64 k) 1 ::
+      bev base 1088 Sp true (O + BitVec.ofNat 64 k) 1 :: pev base 1092 Sp :: pev base 1096 Sp ::
       loopTr base Sp S O (k + 1) r
 
 /-- The events of the packed path from the CBNZ to the return. -/
 def pkTr (base S L I O Src : BitVec 64) (N : Nat) : List Event :=
-  pev base 884 S :: (packTr base S L I O ++ (loopTr base S Src O 0 N ++
-    (pev base 1016 S :: leaveTrace base 1020 S 96)))
+  pev base 1028 S :: (packTr base S L I O ++ (loopTr base S Src O 0 N ++
+    (pev base 1176 S :: leaveTrace base 1180 S 96)))
 
 variable {base sha ret : BitVec 64} {s : State} {W : BitVec 64 → Prop}
 
@@ -35,16 +35,16 @@ theorem copy_loop_x (M : Arm64.Memory) (S O : BitVec 64) (N : Nat) (hN : N < 2 ^
     (rd : ∀ i, i < N → s.mem.canRead (S + BitVec.ofNat 64 i) 1 = true)
     (wr : ∀ i, i < N → s.mem.canWrite (O + BitVec.ofNat 64 i) 1 = true)
     (inW : ∀ i, i < N → W (O + BitVec.ofNat 64 i)) :
-    ∀ r k (t : State), k + r = N → Ctx base sha s F18 W t → t.pc = base + BitVec.ofNat 64 936 →
+    ∀ r k (t : State), k + r = N → Ctx base sha s F18 W t → t.pc = base + BitVec.ofNat 64 1080 →
       t.readReg64 (.gpr 10#5) = S + BitVec.ofNat 64 k → t.readReg64 (.gpr 15#5) = O + BitVec.ofNat 64 k →
       t.readReg64 (.gpr 13#5) = BitVec.ofNat 64 r → t.mem = copyB M S O k →
       ∃ fin, Seg base sha ret t fin (loopTr base s.sp S O k r) ∧ Ctx base sha s F18 W fin ∧
-        fin.pc = base + BitVec.ofNat 64 1016 := by
+        fin.pc = base + BitVec.ofNat 64 1176 := by
   intro r
   induction r with
   | zero =>
     intro k t hk c pc _ _ x13 mem
-    obtain ⟨u, sg, cu, j⟩ := step_cbz_taken (ret := ret) (d := 1016) c pc (by decide) i936 (by decide)
+    obtain ⟨u, sg, cu, j⟩ := step_cbz_taken (ret := ret) (d := 1176) c pc (by decide) i1080 (by decide)
       (by rw [x13])
     exact ⟨u, sg, cu, j.pc⟩
   | succ r ih =>
@@ -54,22 +54,22 @@ theorem copy_loop_x (M : Arm64.Memory) (S O : BitVec 64) (N : Nat) (hN : N < 2 ^
       have := congrArg BitVec.toNat h
       simp only [BitVec.toNat_ofNat] at this
       rw [Nat.mod_eq_of_lt (by omega)] at this; omega
-    obtain ⟨u1, s1, c1, j1⟩ := step_cbz_next (ret := ret) c pc (by decide) i936 nz
+    obtain ⟨u1, s1, c1, j1⟩ := step_cbz_next (ret := ret) c pc (by decide) i1080 nz
     have r1 : u1.readReg64 (.gpr 10#5) = S + BitVec.ofNat 64 k := by rw [j1.regs, x10]
     have rk : u1.mem.canRead (u1.readReg64 (.gpr 10#5)) 1 = true := by
       rw [r1]; exact (c1.keep _).1 (rd k (by omega))
-    obtain ⟨u2, s2, c2, m2, o2⟩ := step_ldrb_post (ret := ret) c1 j1.pc (by decide) i940 (by decide) (by decide)
+    obtain ⟨u2, s2, c2, m2, o2⟩ := step_ldrb_post (ret := ret) c1 j1.pc (by decide) i1084 (by decide) (by decide)
       (by decide) (by decide) (by decide) rk
     have r15 : u2.readReg64 (.gpr 15#5) = O + BitVec.ofNat 64 k := by
       rw [o2.other _ (by decide) (by decide), j1.regs, x15]
     have wk : u2.mem.canWrite (u2.readReg64 (.gpr 15#5)) 1 = true := by
       rw [r15, (c2.keep _).2]; exact wr k (by omega)
-    obtain ⟨u3, s3, c3, m3, pc3, v3, o3, _⟩ := step_strb_post (ret := ret) c2 o2.pc (by decide) i944 (by decide)
+    obtain ⟨u3, s3, c3, m3, pc3, v3, o3, _⟩ := step_strb_post (ret := ret) c2 o2.pc (by decide) i1088 (by decide)
       (by decide) wk (by rw [r15]; exact inW k (by omega))
     have x13' : u3.readReg64 (.gpr 13#5) = BitVec.ofNat 64 (r + 1) := by
       rw [o3 _ (by decide), o2.other _ (by decide) (by decide), j1.regs, x13]
-    obtain ⟨u4, s4, c4, r4⟩ := step_subi (ret := ret) c3 pc3 (by decide) i948 (by decide) (by decide)
-    obtain ⟨u5, s5, c5, j5⟩ := step_b (ret := ret) (d := 936) c4 r4.pc (by decide) i952 (by decide)
+    obtain ⟨u4, s4, c4, r4⟩ := step_subi (ret := ret) c3 pc3 (by decide) i1092 (by decide) (by decide)
+    obtain ⟨u5, s5, c5, j5⟩ := step_b (ret := ret) (d := 1080) c4 r4.pc (by decide) i1096 (by decide)
     have e1 : S + BitVec.ofNat 64 k + 1#64 = S + BitVec.ofNat 64 (k + 1) := by
       rw [BitVec.add_assoc, BitVec.ofNat_add]
     have e2 : O + BitVec.ofNat 64 k + 1#64 = O + BitVec.ofNat 64 (k + 1) := by
@@ -110,7 +110,7 @@ theorem packed_x (he : LevelLeaf.entry m a) (A : Adm e m a) (hp : (LevelLeaf.L m
     rw [show rL e.state + 0#64 = rL e.state + BitVec.ofNat 64 0 from rfl, rL_add A 0]
     exact level_val he A (by omega)
   have x9 : u.readReg64 (.gpr 9#5) = 0#64 := by rw [ho.x9, hv, Nat.add_zero, hm]
-  obtain ⟨u1, s1, c1, j1⟩ := step_cbnz_next (ret := e.state.readReg64 (x 30)) cP ho.pc (by decide) i884 x9
+  obtain ⟨u1, s1, c1, j1⟩ := step_cbnz_next (ret := e.state.readReg64 (x 30)) cP ho.pc (by decide) i1028 x9
   have lvRd : ∀ k, k + 8 ≤ 64 → RdOk (s0 e.state) (Wp e a) (BitVec.ofNat 64 a.level + BitVec.ofNat 64 k) := by
     intro k hk
     rw [ofs]

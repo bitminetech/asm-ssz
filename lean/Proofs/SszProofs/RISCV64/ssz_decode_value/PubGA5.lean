@@ -42,7 +42,7 @@ section
 variable {C₁ C₂ : Call}
 
 theorem pair_copySd (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) :
-    RunPair C₁ C₂ 0x1238 (VC C₁) (VC C₂) (M0 C₁) (M0 C₂) 0x123c (VC C₁) (VC C₂)
+    RunPair C₁ C₂ 0x15f8 (VC C₁) (VC C₂) (M0 C₁) (M0 C₂) 0x15fc (VC C₁) (VC C₂)
       (fun mem => Frm C₁ mem ∧ Cur C₁ { st0 C₁ with pos := (st0 C₁).pos + (nd C₁).sszSize } mem)
       (fun mem => Frm C₂ mem ∧ Cur C₂ { st0 C₂ with pos := (st0 C₂).pos + (nd C₂).sszSize } mem) := by
   have r₁ := copySd_acc g₁
@@ -52,7 +52,7 @@ theorem pair_copySd (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂)
   endP
 
 theorem pair_copyJump (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) {R₁ R₂ : Regs} {M₁ M₂ : Memory → Prop} :
-    RunPair C₁ C₂ 0x125e R₁ R₂ M₁ M₂ 0x18a2 R₁ R₂ M₁ M₂ := by
+    RunPair C₁ C₂ 0x161e R₁ R₂ M₁ M₂ 0x1c62 R₁ R₂ M₁ M₂ := by
   have r₁ := copyJump_acc g₁ (R := R₁) (M := M₁)
   have r₂ := copyJump_acc g₂ (R := R₂) (M := M₂)
   have hA : copyJump_acc_A (C := C₂) = copyJump_acc_A (C := C₁) := by
@@ -68,8 +68,8 @@ theorem copyLoopPair (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂
     (hsrc₁ : ∀ j < n, pos C₁.m C₁.a ≤ src + j ∧ src + j < endAddr C₁.m C₁.a)
     (hsrc₂ : ∀ j < n, pos C₂.m C₂.a ≤ src + j ∧ src + j < endAddr C₂.m C₂.a) :
     ∀ k j, n - j = k → j ≤ n →
-      RunPair C₁ C₂ (0x123c + 14) (cpV R₁ c src n j) (cpV R₂ c src n j) (cpM C₁ st₁ c src j) (cpM C₂ st₂ c src j)
-        (0x123c + 0x22) (cpV R₁ c src n n) (cpV R₂ c src n n) (cpM C₁ st₁ c src n) (cpM C₂ st₂ c src n) := by
+      RunPair C₁ C₂ (0x15fc + 14) (cpV R₁ c src n j) (cpV R₂ c src n j) (cpM C₁ st₁ c src j) (cpM C₂ st₂ c src j)
+        (0x15fc + 0x22) (cpV R₁ c src n n) (cpV R₂ c src n n) (cpM C₁ st₁ c src n) (cpM C₂ st₂ c src n) := by
   intro k
   induction k with
   | zero =>
@@ -78,7 +78,7 @@ theorem copyLoopPair (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂
     rw [hj']
     have r₁ := copyExit_acc g₁ copyL h0₁ (st := st₁) (c := c) (src := src) (n := n)
     have r₂ := copyExit_acc g₂ copyL h0₂ (st := st₂) (c := c) (src := src) (n := n)
-    have hA : copyExit_acc_A (C := C₂) (N := 0x123c) = copyExit_acc_A (C := C₁) (N := 0x123c) := by
+    have hA : copyExit_acc_A (C := C₂) (N := 0x15fc) = copyExit_acc_A (C := C₁) (N := 0x15fc) := by
       unfold copyExit_acc_A; simp only [h.base]
     endP
   | succ k ih =>
@@ -88,16 +88,16 @@ theorem copyLoopPair (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂
       (hdst₁ j hjn) (hsrc₁ j hjn)
     have r₂ := copyIter_acc g₂ copyL h0₂ h16₂ hw₂ (st := st₂) (c := c) (src := src) (n := n) (j := j) hn hfit hjn
       (hdst₂ j hjn) (hsrc₂ j hjn)
-    have hA : copyIter_acc_A (C := C₂) (N := 0x123c) (c := c) (src := src) (j := j) =
-        copyIter_acc_A (C := C₁) (N := 0x123c) (c := c) (src := src) (j := j) := by
+    have hA : copyIter_acc_A (C := C₂) (N := 0x15fc) (c := c) (src := src) (j := j) =
+        copyIter_acc_A (C := C₁) (N := 0x15fc) (c := c) (src := src) (j := j) := by
       unfold copyIter_acc_A; simp only [h.base]
     rw [hA] at r₂
     exact (RunPair.ofRun r₁.2.1 r₂.2.1 r₁.2.2.2 r₂.2.2.2).trans (ih (j + 1) (by omega) (by omega))
 
-/-- The copy of the leaf, 0x1238 to label 288, for two calls. -/
+/-- The copy of the leaf, 0x15f8 to label 288, for two calls. -/
 theorem pair_copy0 (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (hp : (sl C₁).form = formPlace) (hs : (nd C₁).sszSize ≠ 0)
     (hin : inner C₁ = .ok (stL C₁)) (hE : (st0 C₁).pos + (nd C₁).sszSize ≤ endAddr C₁.m C₁.a) :
-    RunPair C₁ C₂ 0x1238 (VC C₁) (VC C₂) (M0 C₁) (M0 C₂) 0x18a2 (viewOk C₁) (viewOk C₂)
+    RunPair C₁ C₂ 0x15f8 (VC C₁) (VC C₂) (M0 C₁) (M0 C₂) 0x1c62 (viewOk C₁) (viewOk C₂)
       (fun mem => Frm C₁ mem ∧ Cur C₁ (stL C₁) mem) (fun mem => Frm C₂ mem ∧ Cur C₂ (stL C₂) mem) := by
   have hs₂ : (nd C₂).sszSize ≠ 0 := by rw [Agree2.nd g₁ h]; exact hs
   have hE₂ : (st0 C₂).pos + (nd C₂).sszSize ≤ endAddr C₂.m C₂.a := by
@@ -107,10 +107,10 @@ theorem pair_copy0 (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) 
   have hpn : (nd C₂).sszSize = (nd C₁).sszSize := by rw [Agree2.nd g₁ h]
   have hpp : (sl C₂).p = (sl C₁).p := by rw [Agree2.sl g₁ h]
   have hps : (st0 C₂).pos = (st0 C₁).pos := by rw [Agree2.st0 g₁ h hp]
-  have mid : RunPair C₁ C₂ 0x123c (VC C₁) (VC C₂)
+  have mid : RunPair C₁ C₂ 0x15fc (VC C₁) (VC C₂)
       (fun mem => Frm C₁ mem ∧ Cur C₁ { st0 C₁ with pos := (st0 C₁).pos + (nd C₁).sszSize } mem)
       (fun mem => Frm C₂ mem ∧ Cur C₂ { st0 C₂ with pos := (st0 C₂).pos + (nd C₂).sszSize } mem)
-      (0x123c + 0x22) (VC C₁) (VC C₂)
+      (0x15fc + 0x22) (VC C₁) (VC C₂)
       (cpM C₁ { st0 C₁ with pos := (st0 C₁).pos + (nd C₁).sszSize } (sl C₁).p (st0 C₁).pos (nd C₁).sszSize)
       (cpM C₂ { st0 C₂ with pos := (st0 C₂).pos + (nd C₂).sszSize } (sl C₁).p (st0 C₁).pos (nd C₁).sszSize) := by
     rcases g₁.ctxW01 with w0 | w1
@@ -121,7 +121,7 @@ theorem pair_copy0 (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) 
       have r₂ := copyInM_acc g₂ copyL (R := VC C₂) rfl rfl rfl
         (st := { st0 C₂ with pos := (st0 C₂).pos + (nd C₂).sszSize }) (c := (sl C₁).p) (src := (st0 C₁).pos)
         (n := (nd C₁).sszSize) w0₂
-      have hA : copyInM_acc_A (C := C₂) (N := 0x123c) = copyInM_acc_A (C := C₁) (N := 0x123c) := by
+      have hA : copyInM_acc_A (C := C₂) (N := 0x15fc) = copyInM_acc_A (C := C₁) (N := 0x15fc) := by
         unfold copyInM_acc_A; simp only [h.base, agr_ctx h]
       rw [hA] at r₂
       exact RunPair.ofRun r₁.2.1 r₂.2.1 r₁.2.2.2 r₂.2.2.2
@@ -142,7 +142,7 @@ theorem pair_copy0 (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) 
       have p₂ := copyPre_acc g₂ copyL (R := VC C₂) rfl rfl rfl rfl rfl (by decide) (by decide)
         (c := (sl C₁).p) (src := (st0 C₁).pos) (n := (nd C₁).sszSize) rfl e7 e20 e6
         (st := { st0 C₂ with pos := (st0 C₂).pos + (nd C₂).sszSize }) w1₂ (by decide) (by decide)
-      have hA : copyPre_acc_A (C := C₂) (N := 0x123c) = copyPre_acc_A (C := C₁) (N := 0x123c) := by
+      have hA : copyPre_acc_A (C := C₂) (N := 0x15fc) = copyPre_acc_A (C := C₁) (N := 0x15fc) := by
         unfold copyPre_acc_A; simp only [h.base, agr_ctx h]
       rw [hA] at p₂
       have pre := RunPair.ofRun (C₁ := C₁) (C₂ := C₂) p₁.2.1 p₂.2.1 p₁.2.2.2 p₂.2.2.2

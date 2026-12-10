@@ -3,7 +3,7 @@ import SszProofs.ARM64.ssz_decode_value.ProDone
 
 /-!
 Piece `PathProP` (P0) of the public trace of `ssz_decode_value` on ARM64: ENTER and the prologue
-(5200 to 5272) of one call reach 5276 with the facts `At5276` (`pro_state`); both runs of a `Pr`
+(6448 to 6520) of one call reach 6524 with the facts `At5276` (`pro_state`); both runs of a `Pr`
 pair do so with the same events (the events depend on the base, the stack pointer and the
 arguments only), so `Two` holds, and `J5276P` gives the rest.
 -/
@@ -21,9 +21,9 @@ open Ssz.ARM64.ssz_decode_value
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
-/-- The events from the entry to 5276: ENTER and the prologue. -/
+/-- The events from the entry to 6524: ENTER and the prologue. -/
 def proEv (base sp S N L K : BitVec 64) : List Event :=
-  enterTrace base 5200 sp 192 ++ proTr base S N L K
+  enterTrace base 6448 sp 192 ++ proTr base S N L K
 
 /-- **One call reaches 5276.** The state after ENTER and the prologue: the segment from the entry,
 the facts `At5276`. The events depend on the base, the stack pointer and the arguments only. -/

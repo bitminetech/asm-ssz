@@ -28,9 +28,9 @@ def argList (a : Args) : List Nat := [a.type, a.path, a.gindex]
 /-- The ARM64 machine of `ssz_get_generalized_index`: text offset 2000. -/
 def machine : Ssz.Contract.Machine Args := Ssz.ARM64.Contract.machine spec 2544 argList
 
-/-- The ARM64 instruction bound: 14 prologue steps, at most 60 per path step and
-60 for the pass that ends the loop, and at most 4 after it. -/
-def stepBound (m : Crypto.Baseline.Memory) (a : Args) : Nat := 64 * pathCount m a.path + 80
+/-- The ARM64 instruction bound: 14 prologue steps, at most 400 per path step (the spine
+placement takes at most 358) and 400 for the pass that ends the loop, and at most 4 after it. -/
+def stepBound (m : Crypto.Baseline.Memory) (a : Args) : Nat := 400 * pathCount m a.path + 420
 
 abbrev Adm (e : Env) (m : Crypto.Baseline.Memory) (a : Args) : Prop :=
   Admissible 2544 (argList a) 0 (readable m a) (writable m a) e m
@@ -154,7 +154,7 @@ theorem start_rel (he : entry m a) :
       LRel (descriptorAt m a.type) (proL (rdR m a) (BitVec.ofNat 64 a.type))
         ⟨(descriptorAt m a.type).root, 1, false, false⟩ 0 := by
   obtain ⟨desc, hdesc, _⟩ := he.1.2.2.2.2.2.2.2.2.2.2.1
-  refine ⟨desc, ⟨Nat.le_refl _, ⟨by simp, by simp⟩, Or.inr ⟨rfl, _, hdesc⟩⟩, ?_⟩
+  refine ⟨desc, ⟨Nat.le_refl _, Or.inl ⟨by simp, by simp⟩, Or.inr ⟨rfl, _, hdesc⟩⟩, ?_⟩
   refine ⟨rfl, rfl, fun _ => ?_, ⟨by simp [proL], fun _ => rfl⟩, by show (1 : Nat) < 2 ^ 64; decide⟩
   simp only [proL]
   rw [bv_add, rdR_eq he (hdr_rd he 8 (by decide)), bv_add, bv_add, rdR_eq he (hdr_rd he 40 (by decide)), bv_lin]

@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_subtree_root.Copy
 
 /-! `ssz_subtree_root` with no data in the range (`count ≤ lo`): the zero root of `depth` from
-the zero table into `out`, then the end (offsets 0x430 to 0x45a, `pathZero`). -/
+the zero table into `out`, then the end (offsets 0x4e0 to 0x50a, `pathZero`). -/
 
 namespace Ssz.RISCV64.ssz_subtree_root
 
@@ -48,7 +48,7 @@ theorem ctx_rd (ent : entry m a) {o : Nat} (ho : o + 8 ≤ 64) : ∀ i < 8, read
 
 /-- The zero path to the copy. -/
 theorem zeroPre (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hle : cnt m a ≤ lo m a) :
-    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x42c (enterWrites e.cpu) (viewB e m a) 0x43a (enterWrites e.cpu)
+    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x4dc (enterWrites e.cpu) (viewB e m a) 0x4ea (enterWrites e.cpu)
       (viewZ e m a) A 4 := by
   have F := facts ent adm
   have hf : ∀ ad k, Q b e m a (.fetch ad k) := fun ad k => Footprint.ok_fetch ad k
@@ -59,8 +59,8 @@ theorem zeroPre (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hle : cn
   have e40 : (ofN a.ctx + 0x28 : Addr) = ofN (a.ctx + 40) := by rw [BitVec.ofNat_add]; rfl
   have rv : (writes e.cpu.mem (enterWrites e.cpu)).read64 (ofN a.ctx + 0x28) = ofN (ctxZero m a.ctx) := by
     rw [e40, rd_enter adm hb c40]; rfl
-  have B : RQ Tr e.base e.cpu (Q b e m a) 0x42c (enterWrites e.cpu) (viewB e m a) 0x430 (enterWrites e.cpu)
-      (viewB e m a) [.fetch (e.base + ofN 0x42c) 4] 1 := q1 hf (brF (c := .ltu) (vx := ofN (lo m a)) (vy := ofN (cnt m a)) at_2c (by imgS) (by decide) rfl rfl
+  have B : RQ Tr e.base e.cpu (Q b e m a) 0x4dc (enterWrites e.cpu) (viewB e m a) 0x4e0 (enterWrites e.cpu)
+      (viewB e m a) [.fetch (e.base + ofN 0x4dc) 4] 1 := q1 hf (brF (c := .ltu) (vx := ofN (lo m a)) (vy := ofN (cnt m a)) at_2c (by imgS) (by decide) rfl rfl
     (by rw [tk_ltu F.loLt F.cntLt]; simp; omega))
   have C := ((B.trans
     (q2 hf (load at_30 (by imgS) (by decide) rfl (by decide) rfl
@@ -73,8 +73,9 @@ theorem zeroPre (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hle : cn
 
 /-- **The zero path**: from the test to the end state. -/
 theorem pathZero (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hle : cnt m a ≤ lo m a) {s : CPU}
-    (st : St Tr e.base e.cpu 0x42c (enterWrites e.cpu) (viewB e m a) s) :
-    ∃ u A, Seg e.base e.cpu.mem s 0 u 0 A 13 [] ∧ (∀ x ∈ A, Q b e m a x) ∧ AtFin b e m a u := by
+    (st : St Tr e.base e.cpu 0x4dc (enterWrites e.cpu) (viewB e m a) s) :
+    ∃ u A, Seg e.base e.cpu.mem s 0 u 0 A 13 [] ∧ (∀ x ∈ A, Q b e m a x) ∧ AtFin b e m a u ∧
+      ∀ i < 80, u.mem.read8 (addr (a.level + i)) = m (addr (a.level + i)) := by
   have F := facts ent adm
   have big : 128 ≤ (e.cpu.reg 2).toNat := by have := F.sp; omega
   have hx := ent.1
@@ -96,10 +97,10 @@ theorem pathZero (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hle : c
     (by omega) F.oA (by unfold Apart at oZ; omega)
     (fun p hp => Or.inl (Or.inl (Or.inr (Or.inr (Or.inr (by unfold Within at hp ⊢; omega))))))
     (fun p hp => Or.inl hp) (st1.auth) chg1
-  have stJ : St Tr e.base t (0x43a + 32) [] (regsOf [(2, sp1 e)]) t := stOf tpc (by
+  have stJ : St Tr e.base t (0x4ea + 32) [] (regsOf [(2, sp1 e)]) t := stOf tpc (by
     simp only [List.mem_singleton, forall_eq]
     exact ⟨by decide, (treg 2 (by decide) (by decide)).trans (st1.known 2 _ rfl)⟩)
-  obtain ⟨u, g3, st3⟩ := (jumpR (c0 := t) (W := []) (R := regsOf [(2, sp1 e)]) (T := 0x5ae) at_5a (by imgS) (by decide)
+  obtain ⟨u, g3, st3⟩ := (jumpR (c0 := t) (W := []) (R := regsOf [(2, sp1 e)]) (T := 0x65e) at_5a (by imgS) (by decide)
     (by decide)) (placed_of_chg adm tau tchg) t stJ
   -- every byte off `out` and the stack keeps its entry value
   have keep : ∀ p, ¬Within a.out 32 p → ¬Machine.stack b e p → u.mem.read8 p = m p := by
@@ -108,7 +109,7 @@ theorem pathZero (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hle : c
     show t.mem.read8 p = m p
     rw [tkeep p h1, st1.mem, writes_keep_stack (enter_stack adm hb) h2, adm.memory]
   refine ⟨u, A1 ++ (A2 ++ [_]), ((Seg.lift (Ssz.RISCV64.Bytes.Auth.refl _) g1).trans
-    (g2.trans (Seg.lift tau g3))).cast rfl (by omega) rfl, ?_, ⟨st3.pc, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
+    (g2.trans (Seg.lift tau g3))).cast rfl (by omega) rfl, ?_, ⟨st3.pc, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
   · intro x hx
     simp only [List.mem_append, List.mem_singleton] at hx
     rcases hx with hx | hx | hx
@@ -156,6 +157,11 @@ theorem pathZero (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hle : c
       refine keep _ (fun ho => ?_) (wr_notStack adm (Or.inr (Or.inl hw)))
       obtain ⟨-, -, -, -, -, -, -, -, -, -, h11, -⟩ := id ent
       unfold Apart at h11; unfold Within at ho hw; omega
+  · intro i hi
+    have lF := F.lF
+    have hw : Within a.level 96 (addr (a.level + i)) := within_addr _ _ _ (by omega) (by omega)
+    refine keep _ (fun ho => ?_) (rd_notStack adm (Or.inr (Or.inl hw)))
+    unfold Apart levelSize at h13; unfold Within at ho hw; omega
 
 end
 

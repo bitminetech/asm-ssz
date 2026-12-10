@@ -20,7 +20,7 @@ include pr
 theorem Pr.start (h0 : index m₁ a ≠ 0) (h1 : index m₁ a ≠ 1) (hbig : ¬scr m₁ a < nScr m₁ a) :
     ∃ u₁ u₂ A, SegP e₁ e₂ e₁.cpu u₁ e₂.cpu u₂ A (4 * dD m₁ a + 57) [] ∧ At30 bound e₁ m₁ a 0 u₁ ∧
       At30 bound e₂ m₂ a 0 u₂ := by
-  have hb : 192 ≤ bound := by unfold bound; omega
+  have hb : 208 ≤ bound := by unfold bound; omega
   have h0' : index m₂ a ≠ 0 := by rw [pr.index_same]; exact h0
   have h1' : index m₂ a ≠ 1 := by rw [pr.index_same]; exact h1
   have hbig' : ¬scr m₂ a < nScr m₂ a := by rw [pr.scr_same, pr.nScr_same]; exact hbig

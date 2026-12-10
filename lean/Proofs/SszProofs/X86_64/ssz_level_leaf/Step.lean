@@ -1,4 +1,5 @@
 import SszProofs.X86_64.ssz_level_leaf.CallRRun
+import SszProofs.X86_64.ssz_level_leaf.Gap
 
 /-! `ssz_level_leaf` as one step of the joint induction: from the `EqualAt` of the
 `ssz_level_root` callee at every call memory that `RootSetup` allows (a leaf that is a
@@ -7,7 +8,7 @@ value), with its stack bound at most `bR - 64` and its step bound at most `T`,
 The `ssz_child_level` call goes through `ssz_child_level.equal`. -/
 namespace Ssz.X86_64.ssz_level_leaf
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.LevelLeaf Ssz.Contract.L0 MerkleRec
-  Ssz.Proofs.Reference Ssz.Proofs.Reference.CallSite.LeafCall
+  Ssz.Proofs.Reference Ssz.Proofs.Reference.CallSite.LeafCall Ssz.Reference
 open Ssz.X86_64.ssz_level_root (nv nv_add M1 Keep0 Saved zeroD retI)
 open Crypto.ARM64.Imported (DataAccess)
 
@@ -15,11 +16,12 @@ namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} {N : Nat} (h : Setup e m a N)
 include h
 
+set_option maxHeartbeats 1600000 in
 /-- The whole run up to the `ret`. -/
 theorem to_ret (T : Nat) (bS sbS : Bytes → Ssz.Contract.LevelRoot.Args → Nat)
     (hS : (L m a).mode ≠ modePacked → RootOk m a N T bS sbS) :
-    ∃ tr W n, LPiece e m a N e.cpu W tr n ∧ n ≤ 146 + 5 * idx m a + T ∧
-      W.ms = none ∧ W.rip = pcAt e.link 0xaf ∧ W.flags.df = false ∧ W.regs.get .rsp = e.cpu.regs.get .rsp ∧
+    ∃ tr W n, LPiece e m a N e.cpu W tr n ∧ n ≤ 160 + 14 * 2 ^ 64 + T ∧
+      W.ms = none ∧ W.rip = pcAt e.link 0xd5 ∧ W.flags.df = false ∧ W.regs.get .rsp = e.cpu.regs.get .rsp ∧
       (∀ g ∈ calleeSaved, W.regs.get g = e.cpu.regs.get g) ∧ W.regs.get .rax = 0 ∧ Saved e W.mem ∧
       (∀ p, ¬stack e p → ¬writable m a p → W.mem.read p = m p) ∧ result m a Status.OK W.mem.read ∧
       ((L m a).mode ≠ modePacked → ∀ i < 8, W.mem.read (addr (a.work + i)) = m (addr (a.work + i))) := by
@@ -29,7 +31,7 @@ theorem to_ret (T : Nat) (bS sbS : Bytes → Ssz.Contract.LevelRoot.Args → Nat
       (∀ p, ¬stack e p → ¬writable m a p → g.mem.read p = m p) → result m a Status.OK g.mem.read →
       ((L m a).mode ≠ modePacked → ∀ i < 8, g.mem.read (addr (a.work + i)) = m (addr (a.work + i))) →
       ∃ tr W, LPiece e m a N e.cpu W (tr) (n + 8) ∧
-      W.ms = none ∧ W.rip = pcAt e.link 0xaf ∧ W.flags.df = false ∧ W.regs.get .rsp = e.cpu.regs.get .rsp ∧
+      W.ms = none ∧ W.rip = pcAt e.link 0xd5 ∧ W.flags.df = false ∧ W.regs.get .rsp = e.cpu.regs.get .rsp ∧
       (∀ g ∈ calleeSaved, W.regs.get g = e.cpu.regs.get g) ∧ W.regs.get .rax = 0 ∧ Saved e W.mem ∧
       (∀ p, ¬stack e p → ¬writable m a p → W.mem.read p = m p) ∧ result m a Status.OK W.mem.read ∧
       ((L m a).mode ≠ modePacked → ∀ i < 8, W.mem.read (addr (a.work + i)) = m (addr (a.work + i))) := by
@@ -46,11 +48,20 @@ theorem to_ret (T : Nat) (bS sbS : Bytes → Ssz.Contract.LevelRoot.Args → Nat
   · rw [if_neg hm] at cv
     obtain ⟨tr2, w, p2, cw⟩ := h.child_block cv
     obtain ⟨tr3, f, k1, hk1, p3, cf⟩ := h.call_child w cw hm
-    obtain ⟨tr4, x, p4, cx⟩ := h.root_block cf hm
-    obtain ⟨tr5, g, k2, hk2, p5, ex, kp, res, kw⟩ := h.call_root x cx hm T bS sbS (hS hm)
-    obtain ⟨tr, W, pW, rest⟩ := fin ((((p0.append p1).append p2).append p3).append p4 |>.append p5) ex kp res
-      (fun _ => kw)
-    exact ⟨tr, W, _, pW, by omega, rest⟩
+    obtain ⟨hbn, hbg⟩ := h.branch cf
+    by_cases hg : childGap (D m a) (L m a) (idx m a) = true
+    · obtain ⟨tr4, x, p4, cx⟩ := hbg hg
+      obtain ⟨tr5, g, p5, ex, kp, res, kw⟩ := h.gap_path cx hm
+      obtain ⟨tr, W, pW, rest⟩ := fin (((((p0.append p1).append p2).append p3).append p4).append p5) ex kp res
+        (fun _ => kw)
+      exact ⟨tr, W, _, pW, by omega, rest⟩
+    · have hg' : childGap (D m a) (L m a) (idx m a) = false := by simpa using hg
+      obtain ⟨tr4, x0, p4, cx0⟩ := hbn hg'
+      obtain ⟨tr4', x, p4', cx⟩ := h.root_block cx0 hm
+      obtain ⟨tr5, g, k2, hk2, p5, ex, kp, res, kw⟩ := h.call_root x cx hm hg' T bS sbS (hS hm)
+      obtain ⟨tr, W, pW, rest⟩ := fin (((((((p0.append p1).append p2).append p3).append p4).append p4').append p5)) ex kp res
+        (fun _ => kw)
+      exact ⟨tr, W, _, pW, by omega, rest⟩
 
 end Setup
 
@@ -61,7 +72,7 @@ def LeafKeep (b : Bytes → Args → Nat) (m : Bytes) (a : Args) : Prop :=
     Ssz.Layout.SameBytes m run.after a.work 8
 
 /-- The step bound of `ssz_level_leaf` over its index `k` and a bound `T` on its `ssz_level_root` call. -/
-def stepsWith (k T : Nat) : Nat := 147 + 5 * k + T
+def stepsWith (k T : Nat) : Nat := 161 + 14 * 2 ^ 64 + 5 * k + T
 
 /-- **The induction step of `ssz_level_root`.** -/
 theorem step (bR sbR : Bytes → Args → Nat) (m : Bytes) (a : Args) (ent : entry m a) (big : 168 ≤ bR m a)
@@ -86,7 +97,7 @@ theorem step (bR sbR : Bytes → Args → Nat) (m : Bytes) (a : Args) (ent : ent
       have ns : ¬stack e p := fun st => (h.adm.stackApart p st).1 c
       exact (kW p ns (fun w => h.adm.dataApart p w c)).trans (h.adm.memory p).symm)
     have run : Ssz.X86_64.Run e.link e.cpu (tr ++ [(W.rip, retI)]) (X86.step retI W) :=
-      P.run.append (one_run ll member e.link 0xaf retI l_ret W pW lW tW)
+      P.run.append (one_run ll member e.link 0xd5 retI l_ret W pW lW tW)
     have cl : closes 0 (tr ++ [(W.rip, retI)]) = true := by rw [P.closes 0 _]; rfl
     have finmem : (X86.step retI W).mem = W.mem := by rw [stR]
     have finrax : (X86.step retI W).regs.get .rax = 0 := by

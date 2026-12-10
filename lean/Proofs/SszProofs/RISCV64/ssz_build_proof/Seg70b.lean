@@ -92,9 +92,9 @@ theorem hdW_w2 (M : Memory) (e : Env) (m : Bytes) (a : Args)
   exact h2 j hj
 
 set_option maxRecDepth 100000 in
-theorem r70next (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 144 ≤ scr m a) (h : Cr b e m a 0 lv w i s used acc u)
+theorem r70next (ent : entry m a) (adm : Adm b e m a) (hb : 208 ≤ b) (hs : 144 ≤ scr m a) (h : Cr b e m a 0 lv w i s used acc u)
     (hbig : ¬branchSize m a.branch < 24 + 32 * dD m a) :
-    ∃ A R, RQ Tr e.base u (Q b e m a) 0xa5e [] (viewK m a e lv w used) 0x91a (hdW e m a) R A 12 ∧
+    ∃ A R, RQ Tr e.base u (Q b e m a) 0xe1c [] (viewK m a e lv w used) 0xbba (hdW e m a) R A 12 ∧
       ∀ x v, viewK m a e lv w used x = some v → R x = some v := by
   obtain ⟨A0, R0⟩ := r70 ent adm hb h
   have := dD_lt m a
@@ -104,20 +104,20 @@ theorem r70next (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 144
   obtain ⟨s2a, s2c, s2q, -⟩ := stW ent adm hs h.auth (x := a.branch + 16) (Or.inr ⟨by omega, by omega⟩) (by omega)
     (ad := ofN a.branch + 0x10) (BitVec.ofNat_add _ _).symm
   obtain ⟨s3a, s3c, s3q⟩ := st_fr adm hb h.auth (k := 56) (by omega) (by omega) (ad := sp1 e + 0x38) rfl
-  have R := (((((((R0.trans (q1 hfq (brF at_1fe (by imgB) (by decide) rfl rfl
+  have R := (((((((R0.trans (q1 hfq (brF at_31c (by imgB) (by decide) rfl rfl
     (by rw [ssz_value_level.tk_ltu (x := branchSize m a.branch) (y := 32 * dD m a + 24) (u64_lt _ _) (by omega)]; exact decide_eq_false (by omega))))).trans
-    (q1 hfq (liR at_202 (by imgB) (by decide) rfl (by decide)))).trans
-    (q2 hfq (store at_204 (by imgB) (by decide) rfl rfl s1a s1c) s1q)).trans
-    (q2 hfq (store at_208 (by imgB) (by decide) rfl rfl s2a s2c) s2q)).trans
-    (q1 hfq (liR at_20c (by imgB) (by decide) rfl (by decide)))).trans
-    (q2 hfq (store at_20e (by imgB) (by decide) rfl rfl s3a s3c) s3q)).trans
-    (q1 hfq (jumpR at_210 (by imgB) (by decide) (T := 0x91a) (by decide))))
+    (q1 hfq (liR at_320 (by imgB) (by decide) rfl (by decide)))).trans
+    (q2 hfq (store at_322 (by imgB) (by decide) rfl rfl s1a s1c) s1q)).trans
+    (q2 hfq (store at_326 (by imgB) (by decide) rfl rfl s2a s2c) s2q)).trans
+    (q1 hfq (liR at_32a (by imgB) (by decide) rfl (by decide)))).trans
+    (q2 hfq (store at_32c (by imgB) (by decide) rfl rfl s3a s3c) s3q)).trans
+    (q1 hfq (jumpR at_32e (by imgB) (by decide) (T := 0xbba) (by decide))))
   exact ⟨_, _, R, by unfold viewK; wkr⟩
 
 set_option maxHeartbeats 2000000 in
 /-- Pass 0 at label 70, the branch is large enough: the header words, `pass` := 1, label 30. -/
-theorem seg70_next (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 144 ≤ scr m a)
-    (h : Cr b e m a 0 lv w i s used acc u) (pc : u.pc = e.base + ofN 0xa5e)
+theorem seg70_next (ent : entry m a) (adm : Adm b e m a) (hb : 208 ≤ b) (hs : 144 ≤ scr m a)
+    (h : Cr b e m a 0 lv w i s used acc u) (pc : u.pc = e.base + ofN 0xe1c)
     (hbig : ¬branchSize m a.branch < 24 + 32 * dD m a) :
     ∃ t A, Seg e.base e.cpu.mem u 0 t 0 A 12 [] ∧ (∀ x ∈ A, Q b e m a x) ∧ At30 b e m a 1 t := by
   obtain ⟨A, R, RQ0, hR⟩ := r70next ent adm hb hs h hbig

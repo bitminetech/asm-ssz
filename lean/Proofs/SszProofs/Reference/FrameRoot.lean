@@ -54,9 +54,9 @@ theorem corr_at (m : Memory) (d i : Nat) (s : SlotRef) (L : Level) (hv : Descrip
 /-- The two forms of a corresponding level: packed leaves, or leaves that are the roots of
 nested values with gaps (`none`; only a POSITIONS level has them). -/
 theorem corr_cases {D : Descriptor} {m : Memory} {L : Level} {dd : Desc} {v : Value} (h : Corr D m L dd v) :
-    (∃ depth a len mixin length (lim : Option Nat) mix, L = packedLevel depth a len mixin length ∧
+    (∃ (depth a len mixin length : Nat) (lim : Option Nat) (mix : Option ByteArray), L = packedLevel depth a len mixin length ∧
         merkleLayout dd v = .ok ⟨.packed (packBytes (bytesAt m a len)), lim, mix⟩) ∨
-    (L.mode ≠ modePacked ∧ ∃ (slots : List (Option (Desc × Value))) (lim : Option Nat) mix,
+    (L.mode ≠ modePacked ∧ ∃ (slots : List (Option (Desc × Value))) (lim : Option Nat) (mix : Option ByteArray),
         merkleLayout dd v = .ok ⟨.nested slots, lim, mix⟩ ∧ L.count = slots.length ∧
         (∀ k (hk : k < slots.length) p, slots[k] = some p →
           p.1.nesting + 1 ≤ dd.nesting ∧ childGap D L k = false ∧

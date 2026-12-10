@@ -14,7 +14,7 @@ open Arm64 Ssz.ARM64 Ssz.ARM64.Contract Ssz.ARM64.Bridge Crypto.ARM64.Imported S
 open Ssz.Contract.ChildLevel Ssz.Contract.L0
 open Ssz.Layout (u64At Fits Level levelAt formPlace formNested modeFixed modeVariable modeFields Descriptor
   descriptorAt SlotRef slotAt)
-open Ssz.Reference (walkFrom)
+open Ssz.Reference (walkFrom childGap)
 open Ssz.Proofs.Reference
 
 set_option maxRecDepth 100000
@@ -79,11 +79,13 @@ theorem slot_read (s : State) :
       read64_write64_same]
   · rw [read64_write64_same]
 
-theorem cs_lt (he : entry m a) :
+theorem cs_lt (he : entry m a) (hg : childGap (D m a) (L m a) (idx m a) = false) :
     (Ref.cs m a).2.p < 2 ^ 64 ∧ (Ref.cs m a).2.b < 2 ^ 64 ∧ (Ref.cs m a).2.form < 2 ^ 64 := by
-  have hp : (Ref.cs m a).2.p < 2 ^ 64 :=
-    MerkleWalkBounds.child_p_lt m a.desc a.node a.slot (L m a) (idx m a) he.1.1 he.2.1 he.2.2.2.2.2.2.1
-      he.2.2.2.2.2.2.2.1
+  have hp : (Ref.cs m a).2.p < 2 ^ 64 := by
+    by_cases hmp : (L m a).mode = Ssz.Layout.modePositions
+    · exact MerkleWalkBounds.ChildLevel.child_nowrap_pos m a he hmp hg
+    · exact MerkleWalkBounds.child_p_lt m a.desc a.node a.slot (L m a) (idx m a) he.1.1 he.2.1
+        he.2.2.2.2.2.2.1 hmp he.2.2.2.2.2.2.2.1
   by_cases h1 : (L m a).mode = modeFixed
   · have := Ref.fixed_cs (m := m) (a := a) h1
     refine ⟨hp, ?_, ?_⟩ <;> rw [this] at hp ⊢ <;> simp only at hp ⊢
@@ -94,7 +96,13 @@ theorem cs_lt (he : entry m a) :
     refine ⟨hp, ?_, ?_⟩ <;> rw [this] at hp ⊢ <;> simp only at hp ⊢
     · exact hp
     · decide
-  · obtain ⟨n, f, -, -, -, -, hcs, -⟩ := Ref.fields_facts he h1 h2
+  by_cases h3 : (L m a).mode = Ssz.Layout.modePositions
+  · obtain ⟨f, hf⟩ := ChildSlot.positionField_of_not_gap _ _ _ h3 hg
+    have := ChildSlot.childSlot_pos (D m a) m (L m a) (idx m a) h3 f hf
+    refine ⟨hp, ?_, ?_⟩ <;> rw [show Ref.cs m a = _ from this] <;> simp only
+    · exact lt64 (m := m) (a.level + 24)
+    · decide
+  · obtain ⟨n, f, -, -, -, -, hcs, -⟩ := Ref.fields_facts he h1 h2 h3
     refine ⟨hp, ?_, ?_⟩ <;> rw [hcs] <;> simp only
     · exact lt64 _
     · decide

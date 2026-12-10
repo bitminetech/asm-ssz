@@ -1,7 +1,7 @@
 import SszProofs.X86_64.ssz_build_proof.CallS
 
 /-! `call_sub`: a `call` of `ssz_subtree_root` at `j` in pass 1 as a piece, with the callee at
-its tight bound `MerkleTight.bS` (`MerkleTight.sub`); after it the in-level state holds with
+its tight bound `bSub` (`MerkleRec.sub`); after it the in-level state holds with
 node `k` written: the subtree root of the range. -/
 namespace Ssz.X86_64.ssz_build_proof
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.BuildProof Ssz.Contract.L2 MerkleRec Ssz.Reference
@@ -15,23 +15,22 @@ variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
 include h
 
 theorem call_sub (hb : Big m a) {lv w i : Nat} {s : SlotRef} {k : Nat} {acc : List ByteArray} {lo dp j : Nat}
-    {d d' : Val} (l : listed bp j [⟨.call (.rel d), 5⟩] = true)
+    {d : Val} (l : listed bp j [⟨.call (.rel d), 5⟩] = true)
     (tgt : pcAt e.link j + BitVec.ofNat 64 5 + d = e.link.base + BitVec.ofNat 64 subtree_root.offset)
-    (ln : listed bp (j + 5) [⟨.jmp (.rel d'), 5⟩] = true) (hj : j + 5 < 830)
+    (ln : ∃ i' : Instr, listed bp (j + 5) [i'] = true ∧ Crypto.X86_64.isReturn i' = false) (hj : j + 5 < 1309)
     (u : Cpu) (c : AtS e m a lv w i s k acc lo dp j u) :
     ∃ tr f n, n ≤ subS (levelsOf (descriptorAt m a.type) i) ∧ BPiece e m a u f tr (1 + n) ∧
       Cr e m a 1 lv w i s (k + 1) (acc ++ [sibRoot m a i s lo dp]) f ∧ f.rip = pcAt e.link (j + 5) ∧
       TextLoaded e.link f.mem ∧ SameOff (SubMod e m a (nodeAt m a k)) u.mem f.mem ∧
       ∃ trace, tr = (u.rip, (⟨.call (.rel d), 5⟩ : Instr)) :: trace ∧ trace.length = n ∧
-        Exec (cenvS e ⟨.call (.rel d), 5⟩ u (MerkleTight.bS (mcS ⟨.call (.rel d), 5⟩ u) (stArgs a lv w (rgN e) (nodeAt m a k) i s)))
-          f (project (cenvS e ⟨.call (.rel d), 5⟩ u (MerkleTight.bS (mcS ⟨.call (.rel d), 5⟩ u) (stArgs a lv w (rgN e) (nodeAt m a k) i s)))
+        Exec (cenvS e ⟨.call (.rel d), 5⟩ u (bSub (mcS ⟨.call (.rel d), 5⟩ u) (stArgs a lv w (rgN e) (nodeAt m a k) i s)))
+          f (project (cenvS e ⟨.call (.rel d), 5⟩ u (bSub (mcS ⟨.call (.rel d), 5⟩ u) (stArgs a lv w (rgN e) (nodeAt m a k) i s)))
             f trace) ∧
-        (Machine.machine subtree_root Sub.args MerkleTight.bS Ssz.Contract.SubtreeRoot.readable
-          Ssz.Contract.SubtreeRoot.writable).admissible
-          (cenvS e ⟨.call (.rel d), 5⟩ u (MerkleTight.bS (mcS ⟨.call (.rel d), 5⟩ u) (stArgs a lv w (rgN e) (nodeAt m a k) i s)))
+        (subM).admissible
+          (cenvS e ⟨.call (.rel d), 5⟩ u (bSub (mcS ⟨.call (.rel d), 5⟩ u) (stArgs a lv w (rgN e) (nodeAt m a k) i s)))
           (mcS ⟨.call (.rel d), 5⟩ u) (stArgs a lv w (rgN e) (nodeAt m a k) i s) ∧
         Ssz.Contract.SubtreeRoot.entry (mcS ⟨.call (.rel d), 5⟩ u) (stArgs a lv w (rgN e) (nodeAt m a k) i s) ∧
-        MerkleTight.bS (mcS ⟨.call (.rel d), 5⟩ u) (stArgs a lv w (rgN e) (nodeAt m a k) i s) ≤ 4048 ∧
+        bSub (mcS ⟨.call (.rel d), 5⟩ u) (stArgs a lv w (rgN e) (nodeAt m a k) i s) ≤ 5584 ∧
         Inv e m a (X86.step ⟨.call (.rel d), 5⟩ u).mem ∧
         Frame.SlotAgree m (mcS ⟨.call (.rel d), 5⟩ u) a.type i s ∧
         (X86.step ⟨.call (.rel d), 5⟩ u).mem.readSize .q (nv (rgN e)) = nv lo ∧
@@ -54,7 +53,7 @@ theorem call_sub (hb : Big m a) {lv w i : Nat} {s : SlotRef} {k : Nat} {acc : Li
       rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left _ (by omega)
     omega
   have mod_w : SameOff (ScrMod e m a) u.mem (X86.step ⟨.call (.rel d), 5⟩ u).mem := fun p hp => by
-    by_cases q' : (e.cpu.regs.get .rsp).toNat - 192 ≤ p.toNat ∧ p.toNat < (e.cpu.regs.get .rsp).toNat - 184
+    by_cases q' : (e.cpu.regs.get .rsp).toNat - 208 ≤ p.toNat ∧ p.toNat < (e.cpu.regs.get .rsp).toNat - 200
     · exact absurd (Or.inr ⟨h.stack_frame p (by omega) (by omega), by omega⟩) hp
     · exact h.mcS_eq u c tgt p (by omega)
   have inv1 : Inv e m a (X86.step ⟨.call (.rel d), 5⟩ u).mem := h.inv_frame hb c.inv mod_w
@@ -74,16 +73,16 @@ theorem call_sub (hb : Big m a) {lv w i : Nat} {s : SlotRef} {k : Nat} {acc : Li
     calc dp ≤ (refL m a i s).depth := c.dpLe
       _ = (levelAt (mcS ⟨.call (.rel d), 5⟩ u) lv).depth := fd.symm
       _ < 2 ^ 64 := this
-  have rg : rgN e = (e.cpu.regs.get .rsp).toNat - 184 + 32 := rfl
-  have wordAt (t : Nat) (ht : t + 8 ≤ 184) :
-      (X86.step ⟨.call (.rel d), 5⟩ u).mem.readSize .q (nv ((e.cpu.regs.get .rsp).toNat - 184 + t)) =
-        u.mem.readSize .q (nv ((e.cpu.regs.get .rsp).toNat - 184 + t)) := by
+  have rg : rgN e = (e.cpu.regs.get .rsp).toNat - 200 + 32 := rfl
+  have wordAt (t : Nat) (ht : t + 8 ≤ 200) :
+      (X86.step ⟨.call (.rel d), 5⟩ u).mem.readSize .q (nv ((e.cpu.regs.get .rsp).toNat - 200 + t)) =
+        u.mem.readSize .q (nv ((e.cpu.regs.get .rsp).toNat - 200 + t)) := by
     rw [← h.sp_add t (by omega)]; exact h.frame_word mod_w t ht
   have loR : (X86.step ⟨.call (.rel d), 5⟩ u).mem.readSize .q (nv (rgN e)) = nv lo := by
     rw [rg, wordAt 32 (by omega)]; exact c.loW
   have dpR : (X86.step ⟨.call (.rel d), 5⟩ u).mem.readSize .q (nv (rgN e + 8)) = nv dp := by
-    rw [rg, show (e.cpu.regs.get .rsp).toNat - 184 + 32 + 8 = (e.cpu.regs.get .rsp).toNat - 184 + 40 by omega,
-      wordAt 40 (by omega), show (e.cpu.regs.get .rsp).toNat - 184 + 40 = rgN e + 8 by omega]
+    rw [rg, show (e.cpu.regs.get .rsp).toNat - 200 + 32 + 8 = (e.cpu.regs.get .rsp).toNat - 200 + 40 by omega,
+      wordAt 40 (by omega), show (e.cpu.regs.get .rsp).toNat - 200 + 40 = rgN e + 8 by omega]
     exact c.dpW
   have rStack : ∀ t < 16, stack e (nv (rgN e + t)) := fun t ht =>
     h.stack_frame _ (by rw [toNat_ofNat_lt (by omega)]; omega) (by rw [toNat_ofNat_lt (by omega)]; omega)
@@ -98,21 +97,21 @@ theorem call_sub (hb : Big m a) {lv w i : Nat} {s : SlotRef} {k : Nat} {acc : Li
     loH := ⟨c.lof, ssz_hash_tree_root.u64_of_read _ _ _ (by omega) c.lof loR⟩
     dpH := ⟨dpl, ssz_hash_tree_root.u64_of_read _ _ _ (by omega) dpl dpR⟩
     dpLe := by rw [fd]; exact c.dpLe
-    loAligned := c.loAl
+    rangeStart := by rw [fd]; exact c.loAl
     o8 := by omega
     oLo := oLo
     oHi := oHi }
   have zal := h.zero_aligned hb inv1
   obtain ⟨ent, res, incl, inclW⟩ := CallSite.BuildProofCall.subtreeRoot_call h.entry hs hb st1 ro zal
   have F := CallSite.BuildProofCall.facts h.entry hs
-  generalize hB : MerkleTight.bS (mcS ⟨.call (.rel d), 5⟩ u) (stArgs a lv w (rgN e) (nodeAt m a k) i s) = b
-  have bl : b ≤ 4048 := by
+  generalize hB : bSub (mcS ⟨.call (.rel d), 5⟩ u) (stArgs a lv w (rgN e) (nodeAt m a k) i s) = b
+  have bl : b ≤ 5584 := by
     have q := (Ssz.Proofs.Reference.CallSite.Bounds.sub_extra ent).2.2.2
     have h12 : Builder.maxLevels = 12 := rfl
-    have q' : lvS (mcS ⟨.call (.rel d), 5⟩ u) (stArgs a lv w (rgN e) (nodeAt m a k) i s) ≤ 12 := by
-      unfold lvS; rw [← h12]; exact q
-    rw [← hB]; unfold MerkleTight.bS; omega
-  have eq := MerkleTight.sub _ _ ent
+    have q' : subLv (mcS ⟨.call (.rel d), 5⟩ u) (stArgs a lv w (rgN e) (nodeAt m a k) i s) ≤ 12 := by
+      unfold subLv; rw [← h12]; exact q
+    rw [← hB]; unfold bSub tS; omega
+  have eq := sub_tight _ _ ent
   have hzero := h.zero_word hb inv1
   have ze := ssz_hash_tree_root.zero_end
   have zcode : ∀ p, Within (ctxZero (mcS ⟨.call (.rel d), 5⟩ u) (ctxOf a)) (65 * 32) p → code e.link p := by
@@ -201,28 +200,28 @@ theorem call_sub (hb : Big m a) {lv w i : Nat} {s : SlotRef} {k : Nat} {acc : Li
       ((cenvS e ⟨.call (.rel d), 5⟩ u b).cpu.regs.get .rsp) →
       TextLoaded e.link t.mem → ∀ j', fetchLinked e.link t = some j' → Crypto.X86_64.isReturn j' = false := by
     intro t tr tt j' fj
-    have f2 := fetch_listed bp member e.link (j + 5) _ ln {t with ms := none} (tr.trans ra) rfl tt
+    have f2 := fetch_listed bp member e.link (j + 5) _ ln.choose_spec.1 {t with ms := none} (tr.trans ra) rfl tt
     have e2 : fetchLinked e.link t = fetchLinked e.link {t with ms := none} := rfl
     rw [e2, f2] at fj
-    cases fj; rfl
-  have sp192 : SP e - 8 = nv ((e.cpu.regs.get .rsp).toNat - 192) := by
-    unfold SP; rw [← h.rsp_sub 184 (by omega), ← h.rsp_sub 192 (by omega)]; bv_omega
-  have hR : ((cenvS e ⟨.call (.rel d), 5⟩ u b).cpu.regs.get .rsp).toNat + 8 + 192 = (e.cpu.regs.get .rsp).toNat + 8 := by
+    cases fj; exact ln.choose_spec.2
+  have sp192 : SP e - 8 = nv ((e.cpu.regs.get .rsp).toNat - 208) := by
+    unfold SP; rw [← h.rsp_sub 200 (by omega), ← h.rsp_sub 208 (by omega)]; bv_omega
+  have hR : ((cenvS e ⟨.call (.rel d), 5⟩ u b).cpu.regs.get .rsp).toNat + 8 + 208 = (e.cpu.regs.get .rsp).toNat + 8 := by
     rw [h.cenvS_rsp u c tgt, toNat_ofNat_lt (by omega)]; omega
   have hcn : callName e.link u ⟨.call (.rel d), 5⟩ = some "ssz_subtree_root" := by
     simp only [callName]
     rw [c.rip, tgt, ssz_level_root.calleeName_st e.link h.adm.valid]
-  obtain ⟨trace, f, run, Pc, hr, ex, G, R, fl', ft⟩ := call_piece (N := 4240) (Al := Allowed e m a) (C := CallOk)
-    (spec := withBound Ssz.Contract.SubtreeRoot.spec MerkleTight.bS) eq c.live fetched rfl
+  obtain ⟨trace, f, run, Pc, hr, ex, G, R, fl', ft⟩ := call_piece (N := 5792) (Al := Allowed e m a) (C := CallOk)
+    (spec := subSpec) eq c.live fetched rfl
     (cenvS e ⟨.call (.rel d), 5⟩ u b) rfl rfl ⟨adm, hB.symm⟩ notRet
     (by rw [accessOf_call])
     (fun t ht => by
       rw [c.rsp, sp192, nv_add, toNat_ofNat_lt (by omega)]
       exact h.stack_frame _ (by rw [toNat_ofNat_lt (by omega)]; omega) (by rw [toNat_ofNat_lt (by omega)]; omega))
     (by rw [c.rsp, h.depth_sp]; omega)
-    (h.cstackS_sub u c tgt b bl) (by show MerkleTight.bS _ _ ≤ b; rw [hB])
+    (h.cstackS_sub u c tgt b bl) (by show bSub _ _ ≤ b; rw [hB])
     (depC_of hR (by rw [h.cenvS_rsp u c tgt, toNat_ofNat_lt (by omega)]; show b ≤ _; omega)
-      (by show 192 + b ≤ 4240; omega) r.2)
+      (by show 208 + b ≤ 5792; omega) r.2)
     (fun p hp ns => by
       show readable m a p ∨ writable m a p ∨ code e.link p
       rcases rdOk p hp with q' | q' | q' | q'
@@ -232,15 +231,16 @@ theorem call_sub (hb : Big m a) {lv w i : Nat} {s : SlotRef} {k : Nat} {acc : Li
       · exact Or.inr (Or.inr q'))
     (fun p hp _ => ⟨inclW p hp, Or.inr (Or.inl (inclW p hp))⟩)
     (fun c' hc => by rw [hcn] at hc; cases hc; show _ ∈ spec.callees; simp [spec])
-    (fun c' hc => (show (withBound Ssz.Contract.SubtreeRoot.spec MerkleTight.bS).callees ⊆ spec.callees by decide) hc)
+    (fun c' hc => (show (subSpec).callees ⊆ spec.callees by decide) hc)
   have stepsle : trace.length ≤ subS (levelsOf (descriptorAt m a.type) i) := by
     have := G.steps; rw [hr] at this
-    have e1 : sbS (mcS ⟨.call (.rel d), 5⟩ u) (stArgs a lv w (rgN e) (nodeAt m a k) i s) =
+    have e1 : stSub (mcS ⟨.call (.rel d), 5⟩ u) (stArgs a lv w (rgN e) (nodeAt m a k) i s) =
         subS (levelsOf (descriptorAt m a.type) i) := by
-      unfold sbS lvS
+      unfold stSub subLv
       rw [show Ssz.Contract.SubtreeRoot.D (mcS ⟨.call (.rel d), 5⟩ u) (stArgs a lv w (rgN e) (nodeAt m a k) i s) =
         descriptorAt (mcS ⟨.call (.rel d), 5⟩ u) a.type from rfl,
         show (stArgs a lv w (rgN e) (nodeAt m a k) i s).node = i from rfl, levelsOf_same F.same]
+      rfl
     rw [← e1]; exact this
   have unch : ∀ p, ¬Ssz.Contract.SubtreeRoot.writable (mcS ⟨.call (.rel d), 5⟩ u)
       (stArgs a lv w (rgN e) (nodeAt m a k) i s) p → ¬(stack e p ∧ p.toNat < (SP e).toNat) →
@@ -296,7 +296,7 @@ theorem call_sub (hb : Big m a) {lv w i : Nat} {s : SlotRef} {k : Nat} {acc : Li
     fun _ => h.sub_written hb c.kLt c.big mod c.len c.nodes _ hroot'⟩, by rw [R.1, ra], ft, mod,
     trace, rfl, rfl, by rw [hr] at ex; exact ex, ⟨adm, hB.symm⟩, ent, bl, inv1, hA, loR, dpR⟩
   rw [R.2.1, h.cenvS_rsp u c tgt]; unfold SP; rw [nv_add]
-  exact congrArg nv (by show (e.cpu.regs.get .rsp).toNat - 192 + 8 = _; omega)
+  exact congrArg nv (by show (e.cpu.regs.get .rsp).toNat - 208 + 8 = _; omega)
 
 end Setup
 

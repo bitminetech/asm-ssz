@@ -2,12 +2,12 @@ import SszProofs.RISCV64.ssz_decode_value.PathF6
 import SszProofs.RISCV64.ssz_decode_value.PathF13
 
 /-! Group F, label 49 (the bodies of the variable fields), the part before the call:
-`NEXT_END` at 0x1586, then 0x15d2 → the `jal` at 0x162c (`sd t0, 64(sp)`, the span's start by
+`NEXT_END` at 0x1946, then 0x1992 → the `jal` at 0x19ec (`sd t0, 64(sp)`, the span's start by
 `LOAD32`, `s9 = end − start`, the child slot at `sp`).
 
 - `fv_first`: the word at sp + 80 after pass 1 is the record of the first variable field.
 - `kidVar`: the body of span `k` is a child call of the walk (`DecCall.varField`).
-- `Good.pre49`: 0x15d2 → 0x162c, 31 instructions, into the call state.
+- `Good.pre49`: 0x1992 → 0x19ec, 31 instructions, into the call state.
 -/
 
 namespace Ssz.RISCV64.ssz_decode_value
@@ -72,14 +72,14 @@ theorem Good.kidVar (h40 : Is40 C) {st1 : DState}
   rw [List.getElem_of_eq e hk]
   exact DecCall.varField (sl C).p (stA C) st1 (fieldsAt40 h40) hpass f0 rest hfl hfirst' hchk' k hk' st hpre'
 
-/-- Label 49, 0x15d2 → the `jal` at 0x162c: the next record noted at sp + 64, the span `stop −
+/-- Label 49, 0x1992 → the `jal` at 0x19ec: the next record noted at sp + 64, the span `stop −
 start` in s9, the child slot at `sp`. -/
 theorem Good.pre49 (h40 : Is40 C) {st1 st : DState}
     (hpass : decFixedPass (D C.m C.a) (childOf C) (sl C).p (endAddr C.m C.a) (fRecs C) (stA C) = .ok st1)
     {i : Nat} (hi : i < (fRecs C).length) (hv : fieldVariable (fR C i hi) = true)
     {a : Addr} {stop : Nat} (hstop64 : stop < 2 ^ 64)
     (hle : u32At C.m (pos C.m C.a + (fR C i hi).sszOffset) ≤ stop) :
-    RunC C 0x15d2 (neOut (V41 C i) a (ofN stop)) (M41 C (nd C).length st) 0x162c
+    RunC C 0x1992 (neOut (V41 C i) a (ofN stop)) (M41 C (nd C).length st) 0x19ec
       (WJ C (ofN (fAddr C i)) (fR C i hi).node)
       (CallM C ⟨(sl C).p + (fR C i hi).memOffset, (sl C).p, formPlace⟩
         (stop - u32At C.m (pos C.m C.a + (fR C i hi).sszOffset)) st

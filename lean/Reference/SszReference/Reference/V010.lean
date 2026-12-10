@@ -82,7 +82,12 @@ def boolBytes (data : ByteArray) : Except Fault Value :=
 
 mutual
 
-/-- `deserialize(stream, scope)` at position `pos`: the value and the position after it. -/
+/-- `deserialize(stream, scope)` at position `pos`: the value and the position after it.
+
+Local extension of ssz-specs v0.1.0 (it has no progressive types): `ProgressiveList` follows the
+`List` rule with limit 2^64 - 1, `ProgressiveBitList` the `BitList` rule with limit 2^64 - 8, and
+`ProgressiveContainer` the `Container` rule, as EIP-7916 and EIP-7495 serialize them and as the
+unchanged assembly decodes them (a node's `length` is that limit). -/
 def deser : Desc → ByteArray → Nat → Nat → Except Fault (Value × Nat)
   | .bool, data, pos, scope =>
     if scope ≠ 1 then .error Status.SCOPE
@@ -152,6 +157,48 @@ def deser : Desc → ByteArray → Nat → Nat → Except Fault (Value × Nat)
               | .error f => .error f
               | .ok ss => (readElems element data (pos + first) ss).map fun (vs, p) => (.seq vs, p)
   | .container _ fields, data, pos, scope =>
+    match readFields fields data pos with
+    | .error f => .error f
+    | .ok (slots, offsets, bytesRead, p) =>
+      if offsets.isEmpty then
+        if scope ≠ bytesRead then .error Status.SCOPE
+        else .ok (.seq (slots.map fun s => s.getD default), p)
+      else if offsets.headD 0 ≠ bytesRead then .error Status.FIRST_OFFSET
+      else match spans offsets scope with
+        | .error f => .error f
+        | .ok ss =>
+          match readBodies fields slots data p ss with
+          | .error f => .error f
+          | .ok (bodies, p') => .ok (.seq (fillVariable slots bodies), p')
+  | .progressiveBitList _, data, pos, scope =>
+    match read data pos scope with
+    | none => .error Status.TRUNCATED
+    | some b => (bitListBytes (2 ^ 64 - 8) b).map fun v => (v, pos + scope)
+  | .progressiveList element _, data, pos, scope =>
+    if scope = 0 then .ok (.seq [], pos)
+    else match element.fixedSize with
+    | some width =>
+      if width = 0 then .error noCode
+      else if scope % width ≠ 0 then .error Status.SCOPE_UNDIVIDED
+      else if (2 ^ 64 - 1) < scope / width then .error Status.LIMIT
+      else (readElems element data pos (List.replicate (scope / width) width)).map fun (vs, p) => (.seq vs, p)
+    | none =>
+      if scope < 4 then .error Status.SCOPE_TOO_SMALL
+      else match readOffsets data pos 1 with
+        | .error f => .error f
+        | .ok firsts =>
+          let first := firsts.headD 0
+          if first < 4 then .error Status.OFFSET_BELOW_TABLE
+          else if first % 4 ≠ 0 then .error Status.OFFSET_UNALIGNED
+          else if scope < first then .error Status.OFFSET_PAST_SCOPE
+          else if (2 ^ 64 - 1) < first / 4 then .error Status.LIMIT
+          else match readOffsets data (pos + 4) (first / 4 - 1) with
+            | .error f => .error f
+            | .ok rest =>
+              match spans (first :: rest) scope with
+              | .error f => .error f
+              | .ok ss => (readElems element data (pos + first) ss).map fun (vs, p) => (.seq vs, p)
+  | .progressiveContainer _ _ fields, data, pos, scope =>
     match readFields fields data pos with
     | .error f => .error f
     | .ok (slots, offsets, bytesRead, p) =>
@@ -389,9 +436,55 @@ theorem deser_noTooSmall : ∀ (d : Desc) (data : ByteArray) (pos scope : Nat), 
           · split
             · rename_i f hf; exact noTooSmall_code _ (readBodies_noTooSmall _ _ _ _ _ f hf)
             · exact noTooSmall_ok _
-  | .progressiveBitList _, data, pos, scope => by unfold deser; close_code
-  | .progressiveList _ _, data, pos, scope => by unfold deser; close_code
-  | .progressiveContainer _ _ _, data, pos, scope => by unfold deser; close_code
+  | .progressiveBitList _, data, pos, scope => by
+    rw [deser]; split
+    · close_code
+    · exact noTooSmall_map _ _ (bitListBytes_noTooSmall _ _)
+  | .progressiveList element _, data, pos, scope => by
+    rw [deser]
+    split
+    · exact noTooSmall_ok _
+    · split
+      · split
+        · close_code
+        · split
+          · close_code
+          · split
+            · close_code
+            · exact noTooSmall_map _ _ (readElems_noTooSmall _ _ _ _)
+      · split
+        · close_code
+        · split
+          · rename_i f hf; exact noTooSmall_code _ (readOffsets_noTooSmall _ _ _ f hf)
+          · dsimp only
+            split
+            · close_code
+            split
+            · close_code
+            split
+            · close_code
+            split
+            · close_code
+            split
+            · rename_i f hf; exact noTooSmall_code _ (readOffsets_noTooSmall _ _ _ f hf)
+            · split
+              · rename_i f hf; exact noTooSmall_code _ (spans_noTooSmall _ _ f hf)
+              · exact noTooSmall_map _ _ (readElems_noTooSmall _ _ _ _)
+  | .progressiveContainer _ _ fields, data, pos, scope => by
+    rw [deser]
+    split
+    · rename_i f hf; exact noTooSmall_code _ (readFields_noTooSmall _ _ _ f hf)
+    · split
+      · split
+        · close_code
+        · exact noTooSmall_ok _
+      · split
+        · close_code
+        · split
+          · rename_i f hf; exact noTooSmall_code _ (spans_noTooSmall _ _ f hf)
+          · split
+            · rename_i f hf; exact noTooSmall_code _ (readBodies_noTooSmall _ _ _ _ _ f hf)
+            · exact noTooSmall_ok _
   | .compatibleUnion _ _, data, pos, scope => by unfold deser; close_code
 termination_by d => (sizeOf d, 0)
 

@@ -45,10 +45,16 @@ theorem trOf_sameN (he₁ : entry m₁ a) (adm₁ : Adm e₁ m₁ a) (adm₂ : A
     refine ⟨?_, fun hz => ?_⟩
     · unfold vEsz; rw [rs R.sz, ea]
     · unfold vEkd; rw [rs (R.kd hz), ea]
+  have vch : vCh e₁.state = vCh e₂.state := by unfold vCh; rw [rs ok.n56, r1]
+  have vfa : vKind e₁.state = 9#64 → vCh e₁.state = spineCh → vFA e₁.state = vFA e₂.state := by
+    intro k9 hs
+    obtain ⟨h16, h8, -⟩ := (ok.c40 k9).spine hs
+    unfold vFA
+    rw [rs h8, rs h16, rs ok.n8, r0, r1]
   unfold trOf
   rw [trV_congr (fun hf k9 k4 k6 => q (ok.elem.2 (fun h => absurd h hf) k9 k4 k6))
-    (fun hf hz k9 k4 k6 => q (ok.elem.2 (fun _ => hz) k9 k4 k6)) (fun hf hz k7 => q (ok.elem.1 hf hz k7))]
-  rw [hb, hsp, r3, r1, r0, r2, vp, vf, vk, vs, ea]
+    (fun hf hz k9 k4 k6 => q (ok.elem.2 (fun _ => hz) k9 k4 k6)) (fun hf hz k7 => q (ok.elem.1 hf hz k7)) vfa]
+  rw [hb, hsp, r3, r1, r0, r2, vp, vf, vk, vs, ea, vch]
 
 end
 

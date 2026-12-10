@@ -199,8 +199,8 @@ theorem bits_done (he : EntryK m a) (A : Adm e m a) : JBits e m a := by
       exact ⟨w5, w4, Or.inl w1, not_k he w2⟩)
   simp only [x26, x27, nbv, rv, nbT] at s1 k1 b1 d0o d1o o1
   have l := low0' he A
-  have g1 : GoodE e m a ([pev e.base 3920 (T0 e).sp, pev e.base 3924 (T0 e).sp, pev e.base 3928 (T0 e).sp] ++
-      copyTr e.base 3932 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 src) (Oc m a) nb (wrc m a) ++
+  have g1 : GoodE e m a ([pev e.base 5168 (T0 e).sp, pev e.base 5172 (T0 e).sp, pev e.base 5176 (T0 e).sp] ++
+      copyTr e.base 5180 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 src) (Oc m a) nb (wrc m a) ++
       bitsTr e.base (T0 e).sp (Kc a) (Xc a) (Oc m a + BitVec.ofNat 64 nb) (wrc m a) (BitVec.ofNat 64 (cnt % 8))) := by
     apply good_of_own
     intro ev hev
@@ -267,12 +267,12 @@ theorem bits_done (he : EntryK m a) (A : Adm e m a) : JBits e m a := by
           ⟨u.mem.read8 (BitVec.ofNat 64 (src + (nb - 1)))⟩ ||| ⟨1#8 <<< (cnt % 8)⟩
         rw [this]; rfl
   · have h2 := steps_ge he.entry
-    have h3 := copyTr_length e.base 3932 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 src) (Oc m a) nb (wrc m a)
+    have h3 := copyTr_length e.base 5180 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 src) (Oc m a) nb (wrc m a)
     have h4 := bitsTr_length e.base (T0 e).sp (Kc a) (Xc a) (Oc m a + BitVec.ofNat 64 nb) (wrc m a)
       (BitVec.ofNat 64 (cnt % 8))
     have h4' := bitsTr_length e.base (T0 e).sp (BitVec.ofNat 64 a.cursor) (BitVec.ofNat 64 a.ctx)
       (Oc m a + BitVec.ofNat 64 nb) (wrc m a) (BitVec.ofNat 64 (cnt % 8))
-    have h3' := copyTr_length e.base 3932 (T0 e).sp (BitVec.ofNat 64 a.cursor) (BitVec.ofNat 64 a.ctx)
+    have h3' := copyTr_length e.base 5180 (T0 e).sp (BitVec.ofNat 64 a.cursor) (BitVec.ofNat 64 a.ctx)
       (BitVec.ofNat 64 src) (Oc m a) nb (wrc m a)
     have h5 : nb ≤ encodedLength m a := nbLe
     simp only [List.length_append, List.length_cons, List.length_nil] at h3 h4 h3' h4' ⊢

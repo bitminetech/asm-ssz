@@ -2,7 +2,7 @@ import SszProofs.RISCV64.ssz_serialize.Mid
 import SszProofs.RISCV64.ssz_serialize.ToCall
 
 /-! The two ways on from the size check between the calls: `serialized` holds 24 plus the
-length (to the second `jal` at linked 0x1154), or not (to `li a0, 1` at 0x115c). -/
+length (to the second `jal` at linked 0x1514), or not (to `li a0, 1` at 0x151c). -/
 
 namespace Ssz.RISCV64.ssz_serialize
 
@@ -35,7 +35,7 @@ def viewB (a : Args) (P : Pub) (len osz : Nat) : Regs :=
 /-- `serialized` is too small: to `li a0, 1`. -/
 theorem midSmall (base : Addr) (a : Args) (P : Pub) (len osz : Nat) (hl : len ≤ 2 ^ 56) (ho : osz < 2 ^ 64)
     (hs : osz < len + 24) :
-    RunM base a P len osz 0x1132 [] (viewB a P len osz) 0x115c [] (viewB a P len osz) 1 :=
+    RunM base a P len osz 0x14f2 [] (viewB a P len osz) 0x151c [] (viewB a P len osz) 1 :=
   RunM.ofQ (fun e m c0 g hp M => p1 (brT at_b2 (by imgT) (by decide) rfl rfl
     (by rw [tk_ltu ho (by omega)]; simp; omega) (by decide))) (le_refl _)
 
@@ -43,7 +43,7 @@ theorem midSmall (base : Addr) (a : Args) (P : Pub) (len osz : Nat) (hl : len �
 arguments, to the second `jal`. -/
 theorem midOk (base : Addr) (a : Args) (P : Pub) (len osz : Nat) (hl : len ≤ 2 ^ 56) (ho : osz < 2 ^ 64)
     (hs : len + 24 ≤ osz) :
-    RunM base a P len osz 0x1132 [] (viewB a P len osz) 0x1154 (W2 a P len) (viewJ2 a P len) 12 := by
+    RunM base a P len osz 0x14f2 [] (viewB a P len osz) 0x1514 (W2 a P len) (viewJ2 a P len) 12 := by
   exact RunM.ofQ (fun e m c0 g hp M => by
     obtain ⟨h1a, h1c, h1q⟩ := mid_hdr g hp M (k := 8) (by omega) (by omega) hs (ad := ofN a.serialized + 0x8) rfl
     obtain ⟨h2a, h2c, h2q⟩ := mid_hdr g hp M (k := 16) (by omega) (by omega) hs (ad := ofN a.serialized + 0x10) rfl

@@ -1,6 +1,6 @@
 import SszProofs.X86_64.ssz_level_root.CallHRun2
 
-/-! Label 90: `xor %eax, %eax`, LEAVE 48 (offsets 0x80 to 0x8f), up to the `ret` at 0x90.
+/-! Label 90: `xor %eax, %eax`, LEAVE 48 (offsets 0xb4 to 0xc3), up to the `ret` at 0xc4.
 Both paths reach label 90 in a state `Exit`. -/
 namespace Ssz.X86_64.ssz_level_root
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.LevelRoot Ssz.Contract.L0 MerkleRec
@@ -11,7 +11,7 @@ structure Exit (e : Env) (g : Cpu) : Prop where
   live : g.ms = none
   text : TextLoaded e.link g.mem
   df : g.flags.df = false
-  rip : g.rip = pcAt e.link 0x80
+  rip : g.rip = pcAt e.link 0xb4
   rsp : g.regs.get .rsp = SP e
   saved : Saved e g.mem
 
@@ -36,17 +36,17 @@ theorem rsp_ge : 48 ≤ (e.cpu.regs.get .rsp).toNat := by have := h.room; have :
 
 /-- From label 90 to the `ret`: 8 instructions. -/
 theorem post {f : Cpu} (hf : Exit e f) :
-    ∃ tr W, RPiece e m a N f W tr 8 ∧ W.ms = none ∧ W.rip = pcAt e.link 0x90 ∧ W.flags.df = false ∧
+    ∃ tr W, RPiece e m a N f W tr 8 ∧ W.ms = none ∧ W.rip = pcAt e.link 0xc4 ∧ W.flags.df = false ∧
       W.regs.get .rsp = e.cpu.regs.get .rsp ∧ (∀ g ∈ calleeSaved, W.regs.get g = e.cpu.regs.get g) ∧
       W.regs.get .rax = 0 ∧ W.mem = f.mem := by
   have room := h.room; have := h.big
   have dsp : (e.cpu.regs.get .rsp + 8 - SP e).toNat ≤ N := by rw [h.depth_sp]; omega
-  have p1 := one_piece (N := N) (Al := Allowed m a) (C := CallOk) lr member 0x80 zeroD l_zero f hf.rip hf.live hf.text
+  have p1 := one_piece (N := N) (Al := Allowed m a) (C := CallOk) lr member 0xb4 zeroD l_zero f hf.rip hf.live hf.text
     rfl rfl (by simp [zeroD, accessOf_binRegReg, safeAcc_nil]) (by rw [hf.rsp]; exact dsp)
   have st := zeroEax_step f hf.live 2
   set Z := X86.step zeroD f with hZ
   have lZ : Z.ms = none := by rw [hZ, zeroD, st]; exact hf.live
-  have pZ : Z.rip = pcAt e.link 0x82 := by rw [hZ, zeroD, st]; show f.rip + _ = _; rw [hf.rip, pcOf_next]
+  have pZ : Z.rip = pcAt e.link 0xb6 := by rw [hZ, zeroD, st]; show f.rip + _ = _; rw [hf.rip, pcOf_next]
   have rZ : Z.regs.get .rsp = SP e := by rw [hZ, zeroD, st]; show (f.regs.set .rax 0).get .rsp = _; simp [hf.rsp]
   have aZ : Z.regs.get .rax = 0 := by rw [hZ, zeroD, st]; show (f.regs.set .rax 0).get .rax = _; simp
   have mZ : Z.mem = f.mem := by rw [hZ, zeroD, st]
@@ -94,7 +94,7 @@ theorem post {f : Cpu} (hf : Exit e f) :
     · exact d 24 (by omega)
     · exact d 32 (by omega)
     · exact d 40 (by omega)
-  obtain ⟨tr2, p2⟩ := block_piece (N := N) (Al := Allowed m a) (C := CallOk) lr member 0x82 (leaveCode 0x38 4) l_leave
+  obtain ⟨tr2, p2⟩ := block_piece (N := N) (Al := Allowed m a) (C := CallOk) lr member 0xb6 (leaveCode 0x38 4) l_leave
     Z pZ (leave_straight Z lZ _ _ _ (by rw [mZ]; exact hf.text)) (leave_plain _ _) safe dep
   refine ⟨_, _, p1.append p2, lw, by rw [pw, pZ, pcOf_next], by rw [leave_df Z lZ, dZ], ?_, ?_,
     by rw [gw .rax (by simp), aZ], by rw [mw, mZ]⟩

@@ -2,7 +2,7 @@ import SszProofs.X86_64.ssz_build_proof.Head
 import SszProofs.X86_64.ssz_level_leaf.Final
 import SszProofs.X86_64.ssz_hash_pair.Post
 
-/-! The status labels of `ssz_build_proof` and label 99 (LEAVE 128 at 812, `ret` at 829).
+/-! The status labels of `ssz_build_proof` and label 99 (LEAVE 144 at 1291, `ret` at 1308).
 
 `At e j u`: a state at offset `j` with RSP at `SP`, the text loaded and the saved registers
 in place. `movE_piece` runs one `mov $c, %eax`, `jmp_piece` one `jmp`, `post` LEAVE. -/
@@ -25,10 +25,10 @@ variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
 include h
 
 theorem slot_addr (c : Nat) (hc : c ≤ 48) :
-    SP e + 0x88 + BitVec.ofNat 64 c = nv ((e.cpu.regs.get .rsp).toNat - 48 + c) := by
+    SP e + 0x98 + BitVec.ofNat 64 c = nv ((e.cpu.regs.get .rsp).toNat - 48 + c) := by
   have room := h.room
   unfold SP
-  rw [show (0x88 : Val) = BitVec.ofNat 64 136 from rfl, ← BitVec.ofNat_add, ← BitVec.ofNat_add]
+  rw [show (0x98 : Val) = BitVec.ofNat 64 152 from rfl, ← BitVec.ofNat_add, ← BitVec.ofNat_add]
   exact congrArg (BitVec.ofNat 64) (by omega)
 
 theorem rsp_ge : 48 ≤ (e.cpu.regs.get .rsp).toNat := by have := h.room; omega
@@ -39,7 +39,7 @@ theorem movE_piece {j : Nat} {c : Val} (l : listed bp j [⟨.mov .d (.reg .rax) 
     {u : Cpu} (hu : At e j u) :
     ∃ tr g, BPiece e m a u g tr 1 ∧ At e (j + 5) g ∧ g.regs.get .rax = (c &&& Size.d.mask &&& Size.d.mask) ∧
       g.mem = u.mem := by
-  have p := one_piece (N := 4240) (Al := Allowed e m a) (C := CallOk) bp member j _ l u hu.rip hu.live hu.text
+  have p := one_piece (N := 5792) (Al := Allowed e m a) (C := CallOk) bp member j _ l u hu.rip hu.live hu.text
     rfl rfl (by simp [accessOf_movImmD, safeAcc_nil]) (by rw [hu.rsp]; exact h.dsp)
   rw [movImmD_step u hu.live c 5] at p
   refine ⟨_, _, p, ⟨hu.live, hu.text, hu.df, by show u.rip + _ = _; rw [hu.rip, pcOf_next], ?_, hu.saved⟩, ?_, rfl⟩
@@ -48,10 +48,10 @@ theorem movE_piece {j : Nat} {c : Val} (l : listed bp j [⟨.mov .d (.reg .rax) 
 
 /-- One `jmp` at `j` to `t`. -/
 theorem jmp_piece {j t len : Nat} {d : Val} (l : listed bp j [⟨.jmp (.rel d), len⟩] = true)
-    (tgt : pcAt e.link j + BitVec.ofNat 64 len + d = pcAt e.link t) (ht : t < 830)
+    (tgt : pcAt e.link j + BitVec.ofNat 64 len + d = pcAt e.link t) (ht : t < 1309)
     {u : Cpu} (hu : At e j u) :
     ∃ tr g, BPiece e m a u g tr 1 ∧ At e t g ∧ g.regs = u.regs ∧ g.mem = u.mem ∧ g.flags = u.flags := by
-  have p := one_piece (N := 4240) (Al := Allowed e m a) (C := CallOk) bp member j _ l u hu.rip hu.live hu.text
+  have p := one_piece (N := 5792) (Al := Allowed e m a) (C := CallOk) bp member j _ l u hu.rip hu.live hu.text
     rfl rfl (by simp [accessOf_jmp, safeAcc_nil]) (by rw [hu.rsp]; exact h.dsp)
   have cn : canonical (u.rip + BitVec.ofNat 64 len + d) = true := by
     rw [hu.rip, tgt]; exact pcOf_canonical bp member e.link h.adm.valid t (by rw [size_eq]; exact ht)
@@ -60,14 +60,14 @@ theorem jmp_piece {j t len : Nat} {d : Val} (l : listed bp j [⟨.jmp (.rel d), 
     rfl, rfl, rfl⟩
 
 /-- From label 99 to the `ret`: 7 instructions; RAX kept. -/
-theorem post {f : Cpu} (hf : At e 812 f) :
-    ∃ tr W, BPiece e m a f W tr 7 ∧ W.ms = none ∧ W.rip = pcAt e.link 829 ∧ W.flags.df = false ∧
+theorem post {f : Cpu} (hf : At e 1291 f) :
+    ∃ tr W, BPiece e m a f W tr 7 ∧ W.ms = none ∧ W.rip = pcAt e.link 1308 ∧ W.flags.df = false ∧
       W.regs.get .rsp = e.cpu.regs.get .rsp ∧ (∀ g ∈ calleeSaved, W.regs.get g = e.cpu.regs.get g) ∧
       W.regs.get .rax = f.regs.get .rax ∧ W.mem = f.mem := by
   have room := h.room
   have dsp := h.dsp
-  obtain ⟨lw, pw, rw', w15, w14, w13, w12, wbp, wbx, gw, mw⟩ := leave_final f hf.live 0x88 7
-  have sl (k : Nat) (hk : k ≤ 5) : slot f 0x88 k = (M1 e).readSize .q (nv ((e.cpu.regs.get .rsp).toNat - 48 + 8 * k)) := by
+  obtain ⟨lw, pw, rw', w15, w14, w13, w12, wbp, wbx, gw, mw⟩ := leave_final f hf.live 0x98 7
+  have sl (k : Nat) (hk : k ≤ 5) : slot f 0x98 k = (M1 e).readSize .q (nv ((e.cpu.regs.get .rsp).toNat - 48 + 8 * k)) := by
     unfold slot
     rw [hf.rsp, h.slot_addr (8 * k) (by omega)]
     apply load_congr
@@ -75,13 +75,13 @@ theorem post {f : Cpu} (hf : At e 812 f) :
     rw [← BitVec.ofNat_add]
     exact hf.saved _ (by rw [toNat_ofNat_lt (by omega)]; omega) (by rw [toNat_ofNat_lt (by omega)]; omega)
   obtain ⟨s15, s14, s13, s12, sbp, sbx⟩ := ssz_hash_pair.pushMem_slot e.cpu.mem (e.cpu.regs.get .rsp) e.cpu h.rsp_ge
-  have rsps := leave_rsp f hf.live 0x88 7
+  have rsps := leave_rsp f hf.live 0x98 7
   rw [hf.rsp] at rsps
-  have safe : SafeAcc e (Allowed e m a) (accessList (observe f (leaveCode 0x88 7))) := by
+  have safe : SafeAcc e (Allowed e m a) (accessList (observe f (leaveCode 0x98 7))) := by
     rw [leave_access f hf.live, hf.rsp]
     intro acc hacc j hj
     left
-    have st' (c : Nat) (hc : c ≤ 40) (hj : j < 8) : stack e (SP e + 0x88 + BitVec.ofNat 64 c + BitVec.ofNat 64 j) := by
+    have st' (c : Nat) (hc : c ≤ 40) (hj : j < 8) : stack e (SP e + 0x98 + BitVec.ofNat 64 c + BitVec.ofNat 64 j) := by
       rw [h.slot_addr c (by omega), ← BitVec.ofNat_add]
       apply h.stack_frame <;> rw [toNat_ofNat_lt (by omega)] <;> omega
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hacc
@@ -92,12 +92,12 @@ theorem post {f : Cpu} (hf : At e 812 f) :
     · exact st' 24 (by omega) hj
     · exact st' 32 (by omega) hj
     · exact st' 40 (by omega) hj
-  have dep : ∀ x ∈ observe f (leaveCode 0x88 7), (e.cpu.regs.get .rsp + 8 - x.1.regs.get .rsp).toNat ≤ 4240 := by
+  have dep : ∀ x ∈ observe f (leaveCode 0x98 7), (e.cpu.regs.get .rsp + 8 - x.1.regs.get .rsp).toNat ≤ 5792 := by
     intro x hx
     have := List.mem_map_of_mem (f := fun x : Cpu × Instr => x.1.regs.get .rsp) hx
     rw [rsps] at this
     simp only [List.mem_cons, List.not_mem_nil, or_false] at this
-    have d (c : Nat) (hc : c ≤ 48) : (e.cpu.regs.get .rsp + 8 - (SP e + 0x88 + BitVec.ofNat 64 c)).toNat ≤ 4240 := by
+    have d (c : Nat) (hc : c ≤ 48) : (e.cpu.regs.get .rsp + 8 - (SP e + 0x98 + BitVec.ofNat 64 c)).toNat ≤ 5792 := by
       rw [h.slot_addr c hc]
       exact h.depth_le _ (48 - c) (by omega) (by rw [h.rsp_sub (48 - c) (by omega)]; exact congrArg nv (by omega))
     rcases this with c | c | c | c | c | c | c <;> rw [c]
@@ -108,12 +108,12 @@ theorem post {f : Cpu} (hf : At e 812 f) :
     · exact d 24 (by omega)
     · exact d 32 (by omega)
     · exact d 40 (by omega)
-  obtain ⟨tr2, p2⟩ := block_piece (N := 4240) (Al := Allowed e m a) (C := CallOk) bp member 812 (leaveCode 0x88 7)
+  obtain ⟨tr2, p2⟩ := block_piece (N := 5792) (Al := Allowed e m a) (C := CallOk) bp member 1291 (leaveCode 0x98 7)
     l_leave f hf.rip (leave_straight f hf.live _ _ _ hf.text) (leave_plain _ _) safe dep
   refine ⟨_, _, p2, lw, by rw [pw, hf.rip, pcOf_next], by rw [ssz_level_leaf.leave_df f hf.live, hf.df], ?_, ?_,
     gw .rax (by simp), mw⟩
   · rw [rw', hf.rsp]; unfold SP
-    rw [show (0x88 : Val) = BitVec.ofNat 64 136 from rfl, ← BitVec.ofNat_add,
+    rw [show (0x98 : Val) = BitVec.ofNat 64 152 from rfl, ← BitVec.ofNat_add,
       show (48 : Val) = BitVec.ofNat 64 48 from rfl, ← BitVec.ofNat_add]
     apply BitVec.eq_of_toNat_eq; rw [toNat_ofNat_lt (by omega)]; omega
   · intro g hg
@@ -141,9 +141,9 @@ theorem return_read {M : Mem} (sv : Saved e M) :
 /-- A refusal label `mov $c, %eax; jmp 99f` at `j`, `t = j + 5` the `jmp`. -/
 theorem refuse {j : Nat} {c d : Val} (l1 : listed bp j [⟨.mov .d (.reg .rax) (.imm c), 5⟩] = true)
     (l2 : listed bp (j + 5) [⟨.jmp (.rel d), 2⟩] = true)
-    (tgt : pcAt e.link (j + 5) + BitVec.ofNat 64 2 + d = pcAt e.link 812)
+    (tgt : pcAt e.link (j + 5) + BitVec.ofNat 64 2 + d = pcAt e.link 1291)
     {u : Cpu} (hu : At e j u) :
-    ∃ tr g, BPiece e m a u g tr 2 ∧ At e 812 g ∧ g.regs.get .rax = (c &&& Size.d.mask &&& Size.d.mask) ∧
+    ∃ tr g, BPiece e m a u g tr 2 ∧ At e 1291 g ∧ g.regs.get .rax = (c &&& Size.d.mask &&& Size.d.mask) ∧
       g.mem = u.mem := by
   obtain ⟨t1, g1, p1, a1, r1, m1⟩ := h.movE_piece l1 hu
   obtain ⟨t2, g2, p2, a2, r2, m2, _⟩ := h.jmp_piece l2 tgt (by omega) a1

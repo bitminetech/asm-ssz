@@ -47,7 +47,7 @@ theorem elem_levels_lt (D : Descriptor) (hN : AllValid D) (i : Nat) (n : TypeNod
 /-- The node of each field of a container node has fewer levels. -/
 theorem field_levels_lt (D : Descriptor) (hN : AllValid D) (i : Nat) (n : TypeNode) (hn : D.node? i = some n)
     (hk : n.kind = kindContainer) (f : TypeField) (hf : f ∈ fieldRecs D n) : levelsOf D f.node + 1 ≤ levelsOf D i := by
-  obtain ⟨n', x, hn', hx, _, _, _, _, _, _, _, hcont⟩ := hN i (MerkleReaders.node_lt hn)
+  obtain ⟨n', x, hn', hx, _, _, _, _, _, _, _, hcont, _, _, _⟩ := hN i (MerkleReaders.node_lt hn)
   rw [hn] at hn'; cases hn'
   obtain ⟨_, fs, hfs, _, _⟩ := hcont hk
   rw [EncodeComposes.fieldRecs_eq D n fs hfs] at hf

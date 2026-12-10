@@ -15,10 +15,10 @@ set_option maxRecDepth 10000
 set_option maxHeartbeats 1200000
 
 theorem exit52_u {C : Call} (g : Good C) (st : DState) :
-    RunCU C 0x169a (W52 C (cnt C)) (M52 C st) 0x18a2 (viewOk C) (fun mem => Frm C mem ∧ Cur C st mem) 1 := by
+    RunCU C 0x1a5a (W52 C (cnt C)) (M52 C st) 0x1c62 (viewOk C) (fun mem => Frm C mem ∧ Cur C st mem) 1 := by
   have sp := span_ge
   have B := RunC.zero (RunC.f1 (C := C) (ssz_encode_value.E.brT (R := Function.update (W52 C (cnt C)) 0 (some 0))
-      (M := M52 C st) (T := 0x18a2) (vx := ofN (cnt C - cnt C)) (vy := ofN 0) at_51a (by omega) (by decide)
+      (M := M52 C st) (T := 0x1c62) (vx := ofN (cnt C - cnt C)) (vy := ofN 0) at_51a (by omega) (by decide)
       rfl rfl (by rw [Nat.sub_self]; decide) (by decide)))
   exact (B.mono (fun _ _ h => h) (fun _ h => h) (by unfold viewOk keep; wkrF) (fun _ h => ⟨h.1, h.2.1⟩))
 
@@ -44,8 +44,8 @@ variable {C₁ C₂ : Call}
 
 theorem pair_exit52 (gp : GoodPair C₁ C₂)
     (hs : (nd C₁).kind = kindVector ∨ (nd C₁).kind = kindList) (st : DState) :
-    RunPair C₁ C₂ 0x169a (W52 C₁ (cnt C₁)) (W52 C₂ (cnt C₁)) (M52 C₁ st) (M52 C₂ st)
-      0x18a2 (viewOk C₁) (viewOk C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ st mem)
+    RunPair C₁ C₂ 0x1a5a (W52 C₁ (cnt C₁)) (W52 C₂ (cnt C₁)) (M52 C₁ st) (M52 C₂ st)
+      0x1c62 (viewOk C₁) (viewOk C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ st mem)
       (fun mem => Frm C₂ mem ∧ Cur C₂ st mem) := by
   have r₁ := exit52_acc gp.g₁ st
   have r₂ := exit52_acc gp.g₂ st
@@ -62,7 +62,7 @@ theorem loop52Pair (gp : GoodPair C₁ C₂) (h30 : Is30 C₁)
     (hm : scope C₁.m C₁.a % (en C₁).sszSize = 0) (hl : cnt C₁ ≤ (nd C₁).length) :
     ∀ j k st, k + j = cnt C₁ → (List.range k).foldlM (f52 C₁) (st52 C₁) = .ok st →
       (List.range k).foldlM (f52 C₂) (st52 C₂) = .ok st → WalkStoresIn C₁.m C₁.a st → WalkStoresIn C₂.m C₂.a st →
-      OutcomePair C₁ C₂ 0x169a (W52 C₁ k) (W52 C₂ k) (M52 C₁ st) (M52 C₂ st) (fixV C₁) (fixV C₂) := by
+      OutcomePair C₁ C₂ 0x1a5a (W52 C₁ k) (W52 C₂ k) (M52 C₁ st) (M52 C₂ st) (fixV C₁) (fixV C₂) := by
   have g₁ := gp.g₁
   have g₂ := gp.g₂
   have h := gp.agree

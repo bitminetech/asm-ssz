@@ -2,7 +2,7 @@ import SszProofs.RISCV64.ssz_subtree_root.Setup3
 
 /-! `ssz_subtree_root`: one leaf turn up to the merge loop (`turnLeaf`): from the loop head
 with `k < m`, the index word, the call of `ssz_level_leaf`, `j := 0`, to the merge state `AtM`
-at offset 0x4ba. Also the memory state after a store into a local word (`memOk_loc`). -/
+at offset 0x56a. Also the memory state after a store into a local word (`memOk_loc`). -/
 
 namespace Ssz.RISCV64.ssz_subtree_root
 
@@ -21,7 +21,6 @@ open Ssz.RISCV64.Seg (Seg)
 open Ssz.RISCV64.SailRun (Placed imageSpan)
 open Ssz.RISCV64.Mem (writes)
 open Ssz.RISCV64.FrameMacros (slot savedReg)
-open Ssz.Proofs.Reference.CallSite.Bounds (leafSteps)
 
 local notation "ofN" => BitVec.ofNat 64
 
@@ -31,7 +30,7 @@ variable {b : Nat} {e : Env} {m : Bytes} {a : Args}
 /-- The merge state (label 21): leaf `lo + k` merged up to bit `j`. -/
 structure AtM (b : Nat) (e : Env) (m : Bytes) (a : Args) (r0 : Frontier × ByteArray) (k j : Nat) (Fk : Frontier)
     (u : CPU) : Prop where
-  pc : u.pc = e.base + ofN 0x4ba
+  pc : u.pc = e.base + ofN 0x56a
   regs : Regs9 e m a u
   k24 : u.reg 24 = ofN k
   mem : MemOk b e m a u.mem

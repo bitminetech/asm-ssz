@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_decode_value.PathE15
 
-/-! Group E, **loop 68, head** (0x1824 → 0x187e) for entry `k < count`: `ld t2, 72(sp)`, the
+/-! Group E, **loop 68, head** (0x1be4 → 0x1c3e) for entry `k < count`: `ld t2, 72(sp)`, the
 start offset (`LOAD32 t4, 0, t3`), the stop (the next offset, `LOAD32 t6, 4, t3`, or the
 scope), as the view `X68`. -/
 
@@ -28,7 +28,7 @@ def start68 (C : Call) (k : Nat) : Nat := u32At C.m (pos C.m C.a + 4 * k)
 /-- Where entry `k` of `count` stops. -/
 def stop68 (C : Call) (count k : Nat) : Nat := nestedStop C.m (pos C.m C.a) (scope C.m C.a) count k
 
-/-- The view at 0x187e: t4 the start, t6 the stop. -/
+/-- The view at 0x1c3e: t4 the start, t6 the stop. -/
 def X68 (C : Call) (count k : Nat) : Regs := MerkleRec.regsOf (keep C ++
   [(18, ofN C.a.node), (20, ofN (rA C)), (21, ofN (bA C)), (22, ofN k), (23, ofN (scope C.m C.a)),
     (24, ofN (eAddr C)), (25, ofN count), (29, ofN (start68 C k)), (31, ofN (stop68 C count k))])
@@ -40,10 +40,10 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-/-- 0x1824 → 0x187e for entry `k`. -/
+/-- 0x1be4 → 0x1c3e for entry `k`. -/
 theorem head68 {count k : Nat} (cl : count < 2 ^ 62) (hk : k < count)
     (tf : pos C.m C.a + 4 * count ≤ endAddr C.m C.a) {st : DState} :
-    RunC C 0x1824 (W68 C count k) (M68 C st) 0x187e (X68 C count k) (M68 C st) 30 := by
+    RunC C 0x1be4 (W68 C count k) (M68 C st) 0x1c3e (X68 C count k) (M68 C st) 30 := by
   have sp := span_ge
   have hM : ∀ mem, M68 C st mem → Frm C mem := fun _ h => h.1
   obtain ⟨hpe, he63, hlt⟩ := Good.encFitE g
@@ -78,7 +78,7 @@ theorem head68 {count k : Nat} (cl : count < 2 ^ 62) (hk : k < count)
     unfold X68 keep start68
     rw [e]
     wkrF
-  · have S8 := RunC.snoc S7 (RunC.f1 (ssz_encode_value.E.brT (T := 0x187e) at_6d8 (by omega) (by decide) rfl rfl
+  · have S8 := RunC.snoc S7 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1c3e) at_6d8 (by omega) (by decide) rfl rfl
       (by rw [tk_geu (by omega) (by omega)]; simp only [decide_eq_true_eq]; omega) (by decide)))
     have e : stop68 C count k = scope C.m C.a := by
       unfold stop68 nestedStop; rw [if_neg hl]

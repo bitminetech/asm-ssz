@@ -45,17 +45,17 @@ theorem image_of {e : Env} {p : Addr} (lo : e.base.toNat ≤ p.toNat) (hi : p.to
   unfold Machine.image; bv_omega
 
 theorem sha_toNat {e : Env} (w : e.base.toNat + imageSpan ≤ 0x100000000) :
-    (shaBase e.base).toNat = e.base.toNat + 0x24c0 := by
+    (shaBase e.base).toNat = e.base.toNat + 0x2880 := by
   have := span
   unfold shaBase Image.shaOffset; bv_omega
 
 theorem addN' {D : Addr} {i : Nat} (fit : D.toNat + i < 2 ^ 64) : (D + BitVec.ofNat 64 i).toNat = D.toNat + i := by
   bv_omega
 
-set_option maxRecDepth 10000 in
+set_option maxRecDepth 100000 in
 set_option maxHeartbeats 4000000 in
 theorem call_entry {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m a) {c : CPU}
-    (auth : Auth e.cpu.mem c.mem) (pc : c.pc = shaBase e.base) (r1 : c.reg 1 = e.base + BitVec.ofNat 64 0xbe4)
+    (auth : Auth e.cpu.mem c.mem) (pc : c.pc = shaBase e.base) (r1 : c.reg 1 = e.base + BitVec.ofNat 64 0xfa4)
     (r2 : c.reg 2 = fr (e.cpu.reg 2).toNat 0) (r10 : c.reg 10 = fr (e.cpu.reg 2).toNat 0)
     (r11 : c.reg 11 = fr (e.cpu.reg 2).toNat 88)
     (h0 : c.mem.read64 (fr (e.cpu.reg 2).toNat 0) = BitVec.ofNat 64 88)
@@ -81,7 +81,7 @@ theorem call_entry {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm
   have c2N : (c.reg 2).toNat = (e.cpu.reg 2).toNat - 224 := by rw [r2, f0]
   have estN : (entryStack c).toNat = (e.cpu.reg 2).toNat - 704 := by
     unfold entryStack; rw [r2]; unfold fr; bv_omega
-  have imgSize : Crypto.RISCV64.image.size + 0x24c0 = imageSpan := by unfold imageSpan Image.shaOffset; omega
+  have imgSize : Crypto.RISCV64.image.size + 0x2880 = imageSpan := by unfold imageSpan Image.shaOffset; omega
   have inStack : ∀ p, (e.cpu.reg 2).toNat - 704 ≤ p.toNat → p.toNat < (e.cpu.reg 2).toNat →
       Machine.stack bound e p := fun p h1 h2 => stack_of_nat e p big ⟨h1, h2⟩
   have inImage : ∀ p, (callerImage (shaBase e.base)).Contains p → Machine.image e p := by
@@ -196,7 +196,7 @@ theorem call_entry {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm
       apply (Crypto.ARM64.Imported.allPerm_true_iff _ _ _ _).mpr
       intro i hi
       have ce := codeEnd_le
-      have := (Crypto.ARM64.Imported.allPerm_true_iff _ (·.x) _ _).mp placed.exec (0x24c0 + i) (by omega)
+      have := (Crypto.ARM64.Imported.allPerm_true_iff _ (·.x) _ _).mp placed.exec (0x2880 + i) (by omega)
       rw [Ssz.RISCV64.SailRun.sha_address]
       exact this
     imageReadOnly := by

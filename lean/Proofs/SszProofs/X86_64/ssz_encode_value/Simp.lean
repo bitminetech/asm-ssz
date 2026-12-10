@@ -88,7 +88,7 @@ def chk : Nat → Nat
   | 913 => 10
   | _ => 14
 
-theorem ev_offset : ev.offset = 3744 := by decide +kernel
+theorem ev_offset : ev.offset = 4944 := by decide +kernel
 
 theorem toNat_zero' : BitVec.toNat (0 : Val) = 0 := rfl
 

@@ -563,6 +563,12 @@ ssz_progressive_root(ctx, level, range, work, out) -> status
 
 - EthLib: [`EthLib.Serialization.Ssz.progressiveRoot`](https://github.com/ethereum/EthLib/blob/784bccaf1632af158cbe8fd7c056137cfd6c47b8/EthLib/Serialization/Ssz/Merkle/Merkleize.lean#L154).
 
+### Proofs
+
+- `equal` on x86-64: the x86-64 code meets [`Ssz.Contract.ProgressiveRoot.spec`](../../lean/Reference/SszReference/Contract/ssz_progressive_root.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/X86_64/ssz_progressive_root/Statement.lean](../../tests/runner/lean/Registered/X86_64/ssz_progressive_root/Statement.lean).
+- `equal` on ARM64: the ARM64 code meets [`Ssz.Contract.ProgressiveRoot.spec`](../../lean/Reference/SszReference/Contract/ssz_progressive_root.lean) and keeps its trace public, on Linux, Windows and macOS. Statement: [Registered/ARM64/ssz_progressive_root/Statement.lean](../../tests/runner/lean/Registered/ARM64/ssz_progressive_root/Statement.lean).
+- `equal` on RISC-V: the RISC-V code meets [`Ssz.Contract.ProgressiveRoot.spec`](../../lean/Reference/SszReference/Contract/ssz_progressive_root.lean) and keeps its trace public, on Linux. Statement: [Registered/RISCV64/ssz_progressive_root/Statement.lean](../../tests/runner/lean/Registered/RISCV64/ssz_progressive_root/Statement.lean).
+
 ## Function `ssz_active_fields_word`
 
 Gives the active fields word that a progressive container mixes into its root.

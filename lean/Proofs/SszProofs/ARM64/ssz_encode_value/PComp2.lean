@@ -46,12 +46,12 @@ theorem comp_step (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) {E c v k : N
       HoldsU64 (fun p => f.mem.read8 p) a.cursor (out m a + (ePre m a E v k).size + cb.size) ∧
       (writes m a = true → HoldsBytes (fun p => f.mem.read8 p) (out m a) (ePre m a E v k ++ cb)))
     (fun u1 c1 at1 => by
-      have pc1 : u1.pc = e.base + BitVec.ofNat 64 4428 := at1.pc
+      have pc1 : u1.pc = e.base + BitVec.ofNat 64 5676 := at1.pc
       have hsl := slot_ser he.entry A at1.mem
       rw [inv.x27] at hsl
       obtain ⟨f, evs1, cb, sg, cf, cr, g, st, hcb, hw, hroom, cur', bytes', unch⟩ :=
-        call_at (o := 4428) (j := E) (t := elemSlot (descriptorAt m a.desc) E v k) (pre := ePre m a E v k)
-          he A ih c1 pc1 (by decide) i4428 (by rw [pc1]; exact tgt_bl _ 4428 _ (by decide))
+        call_at (o := 5676) (j := E) (t := elemSlot (descriptorAt m a.desc) E v k) (pre := ePre m a E v k)
+          he A ih c1 pc1 (by decide) i5676 (by rw [pc1]; exact tgt_bl _ 5676 _ (by decide))
           (by rw [at1.x0, inv.at_.x19]) at1.x1 at1.x2 (by rw [at1.x3, inv.at_.x21])
           (by rw [hsl, toNat_ofNat_lt (by omega)]; rfl) (cur_ser he.entry A at1.mem inv.cur) hpre
             (child_accept he hpre (Or.inr he.ok))
@@ -65,14 +65,14 @@ theorem comp_step (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) {E c v k : N
       · exact old_bytes he.entry A at1.mem hroom hwr unch (inv.out hwr)
       · exact bytes' hwr)
   obtain ⟨cb, g1, st1, cb1, hpre1, hroom1, cur1, out1⟩ := Q
-  have gm : GoodE e m a ([pev e.base 4392 (T0 e).sp] ++ serTr e.base 4396 (T0 e).sp ++
+  have gm : GoodE e m a ([pev e.base 5640 (T0 e).sp] ++ serTr e.base 5644 (T0 e).sp ++
       (mkEvent e.sha (.bl bl796) u' :: evs') ++
-      [pev e.base 4432 (T0 e).sp, aev e.base 4436 (T0 e).sp false (BitVec.ofNat 64 ((D m a).nodeAddr E) + 32#64),
-        pev e.base 4440 (T0 e).sp, pev e.base 4444 (T0 e).sp, pev e.base 4448 (T0 e).sp]) := by
+      [pev e.base 5680 (T0 e).sp, aev e.base 5684 (T0 e).sp false (BitVec.ofNat 64 ((D m a).nodeAddr E) + 32#64),
+        pev e.base 5688 (T0 e).sp, pev e.base 5692 (T0 e).sp, pev e.base 5696 (T0 e).sp]) := by
     refine ((Good.append ?_ ?_).append g1).append ?_
     · apply good_of_own; simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true,
         and_true]; exact ok_pev l
-    · exact good_of_own (serTr_ok he.entry A 4396)
+    · exact good_of_own (serTr_ok he.entry A 5644)
     · apply good_of_own
       simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
       exact ⟨ok_pev l, ok_rd l fM, ok_pev l, ok_pev l, ok_pev l⟩

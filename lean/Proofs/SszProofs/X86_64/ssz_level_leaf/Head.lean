@@ -1,4 +1,5 @@
 import SszProofs.X86_64.ssz_level_leaf.Blocks
+import SszProofs.Reference.MerkleWalkBounds
 
 /-! ENTER, the pre block, `cmpq $0, (%r12)` and `jne` of `ssz_level_leaf`: from the entry
 to offset 0x24 (packed level, mode 0) or 0x6e (a level of values). -/

@@ -23,7 +23,7 @@ open Ssz.RISCV64.Mem (writes)
 SHA-256 input header, the running node at `sp + 88` and the memory outside the
 stack region. -/
 structure Head (e : Env) (m : Bytes) (a : Args) (i : Nat) (c : CPU) : Prop where
-  pc : c.pc = e.base + BitVec.ofNat 64 0xb3e
+  pc : c.pc = e.base + BitVec.ofNat 64 0xefe
   sp : c.reg 2 = fr (e.cpu.reg 2).toNat 0
   s1 : c.reg 9 = BitVec.ofNat 64 (nodeAt m a i)
   s2 : c.reg 18 = BitVec.ofNat 64 (branchCount m a.branch)
@@ -152,7 +152,7 @@ theorem fr_lit112 {S : Nat} (h : 224 ≤ S) (hS : S < 2 ^ 64) : fr S 0 + 0x70 = 
 /-! ## The refusal at label 83 -/
 
 def acc83 (base sp : Addr) (gindex g branch : Nat) : List Access :=
-  acc2 base sp gindex g branch ++ [.fetch (base + BitVec.ofNat 64 0xaf8) 4] ++ exitAcc base sp 0xc34 false
+  acc2 base sp gindex g branch ++ [.fetch (base + BitVec.ofNat 64 0xeb8) 4] ++ exitAcc base sp 0xff4 false
 
 theorem run83 {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m a)
     (hg2 : 2 ≤ gindexAt m a.gindex) (hn : branchCount m a.branch ≠ Nat.log2 (gindexAt m a.gindex)) :
@@ -164,7 +164,7 @@ theorem run83 {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m 
   have hg : gindexAt m a.gindex < 2 ^ 64 := u64At_lt m a.gindex
   have hc : branchCount m a.branch < 2 ^ 64 := u64At_lt m _
   obtain ⟨c, g0, p0, r2, r19, r6, r18, rx, sl, out⟩ := stage2 ent adm hg2
-  obtain ⟨t1, g1, p1, r1, m1⟩ := Ops2.br_t (N := 0xaf8) (M := 0xc34) 0 placed g0.auth p0 (by omega)
+  obtain ⟨t1, g1, p1, r1, m1⟩ := Ops2.br_t (N := 0xeb8) (M := 0xff4) 0 placed g0.auth p0 (by omega)
     (by decide) Listed.at_38 (by decide)
     (by
       simp only [Branch.taken]; rw [r18, r6]
@@ -173,7 +173,7 @@ theorem run83 {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m 
       have := congrArg BitVec.toNat h
       rw [toNat_ofNat_of hc, toNat_ofNat_of (x := Nat.log2 (gindexAt m a.gindex)) (by have := log2_lt64 hg; omega)] at this
       exact hn this)
-  obtain ⟨f, gf, fin, f10⟩ := exitAt (N := 0xc34) (code := 30) (jump := false) (rel := 0) ent adm
+  obtain ⟨f, gf, fin, f10⟩ := exitAt (N := 0xff4) (code := 30) (jump := false) (rel := 0) ent adm
     ⟨g1.auth, by rw [r1, r2], fun k hk => by rw [m1]; exact sl k hk,
       by rw [r1, rx 8 (by decide) (by decide) (by decide) (by decide) (by decide)],
       by rw [r1, rx 27 (by decide) (by decide) (by decide) (by decide) (by decide)]⟩
@@ -199,18 +199,18 @@ theorem frA {S k : Nat} (big : 704 ≤ S) (hS : S < 2 ^ 64) (a16 : S % 16 = 0) (
 /-! ## From the count check to the loop head -/
 
 def setupAcc (base sp : Addr) (leaf branch : Nat) : List Access :=
-  [.fetch (base + BitVec.ofNat 64 0xaf8) 4] ++
-  [.fetch (base + BitVec.ofNat 64 0xafc) 4, .read (BitVec.ofNat 64 branch + 0x8) .double] ++
-  [.fetch (base + BitVec.ofNat 64 0xb00) 4] ++ [.fetch (base + BitVec.ofNat 64 0xb04) 2] ++
-  [.fetch (base + BitVec.ofNat 64 0xb06) 2] ++ [.fetch (base + BitVec.ofNat 64 0xb08) 4] ++
-  copyAcc base 0xb0c (BitVec.ofNat 64 leaf) (fr sp.toNat 88) ++
-  [.fetch (base + BitVec.ofNat 64 0xb2c) 4] ++
-  [.fetch (base + BitVec.ofNat 64 0xb30) 2, .write (fr sp.toNat 0) .double] ++
-  [.fetch (base + BitVec.ofNat 64 0xb32) 2] ++
-  [.fetch (base + BitVec.ofNat 64 0xb34) 2, .write (fr sp.toNat 8) .double] ++
-  [.fetch (base + BitVec.ofNat 64 0xb36) 4] ++
-  [.fetch (base + BitVec.ofNat 64 0xb3a) 2, .write (fr sp.toNat 16) .double] ++
-  [.fetch (base + BitVec.ofNat 64 0xb3c) 2]
+  [.fetch (base + BitVec.ofNat 64 0xeb8) 4] ++
+  [.fetch (base + BitVec.ofNat 64 0xebc) 4, .read (BitVec.ofNat 64 branch + 0x8) .double] ++
+  [.fetch (base + BitVec.ofNat 64 0xec0) 4] ++ [.fetch (base + BitVec.ofNat 64 0xec4) 2] ++
+  [.fetch (base + BitVec.ofNat 64 0xec6) 2] ++ [.fetch (base + BitVec.ofNat 64 0xec8) 4] ++
+  copyAcc base 0xecc (BitVec.ofNat 64 leaf) (fr sp.toNat 88) ++
+  [.fetch (base + BitVec.ofNat 64 0xeec) 4] ++
+  [.fetch (base + BitVec.ofNat 64 0xef0) 2, .write (fr sp.toNat 0) .double] ++
+  [.fetch (base + BitVec.ofNat 64 0xef2) 2] ++
+  [.fetch (base + BitVec.ofNat 64 0xef4) 2, .write (fr sp.toNat 8) .double] ++
+  [.fetch (base + BitVec.ofNat 64 0xef6) 4] ++
+  [.fetch (base + BitVec.ofNat 64 0xefa) 2, .write (fr sp.toNat 16) .double] ++
+  [.fetch (base + BitVec.ofNat 64 0xefc) 2]
 
 def acc3 (base sp : Addr) (a : Args) (g : Nat) : List Access :=
   acc2 base sp a.gindex g a.branch ++ setupAcc base sp a.leaf a.branch
@@ -235,13 +235,13 @@ theorem toHead {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m
   have sizeHi := F.sizeHi
   have lF := F.lF
   obtain ⟨c, g0, p0, r2, r19, r6, r18, rx, sl, out⟩ := stage2 ent adm hg2
-  obtain ⟨t1, g1, p1, r1, m1⟩ := Ops2.br_f (N := 0xaf8) 0 placed g0.auth p0 (by omega)
+  obtain ⟨t1, g1, p1, r1, m1⟩ := Ops2.br_f (N := 0xeb8) 0 placed g0.auth p0 (by omega)
     (by decide) Listed.at_38 (by simp only [Branch.taken]; rw [r18, r6, hn]; simp)
   have c11 : t1.reg 11 = BitVec.ofNat 64 a.branch := by
     rw [r1, rx 11 (by decide) (by decide) (by decide) (by decide) (by decide), F.a1]
   have b8 : (BitVec.ofNat 64 a.branch + 0x8).toNat = a.branch + 8 := by
     rw [show (0x8 : Addr) = BitVec.ofNat 64 8 from rfl, ← BitVec.ofNat_add, toNat_ofNat_of (by omega)]
-  obtain ⟨t2, g2, p2, r_2, m2⟩ := Ssz.RISCV64.Ops.ld (N := 0xafc) (k := 4) 0 placed g1.auth p1 (by omega)
+  obtain ⟨t2, g2, p2, r_2, m2⟩ := Ssz.RISCV64.Ops.ld (N := 0xebc) (k := 4) 0 placed g1.auth p1 (by omega)
     (by decide) Listed.at_3c (by rw [c11, b8]; have := F.bA; omega)
     (by
       rw [c11]
@@ -258,13 +258,13 @@ theorem toHead {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m
     rw [read64_out out adm.memory (fun i hi => by
       rw [Nat.add_assoc]; exact notStack_of_out e F.stB (by omega) (by omega) big)]
     rfl
-  obtain ⟨t3, g3, p3, r_3, m3⟩ := Ssz.RISCV64.Ops.add (N := 0xb00) (k := 4) 0 placed g2.auth p2 (by omega)
+  obtain ⟨t3, g3, p3, r_3, m3⟩ := Ssz.RISCV64.Ops.add (N := 0xec0) (k := 4) 0 placed g2.auth p2 (by omega)
     (by decide) Listed.at_40
-  obtain ⟨t4, g4, p4, r_4, m4⟩ := Ssz.RISCV64.Ops.add (N := 0xb04) (k := 2) 0 placed g3.auth p3 (by omega)
+  obtain ⟨t4, g4, p4, r_4, m4⟩ := Ssz.RISCV64.Ops.add (N := 0xec4) (k := 2) 0 placed g3.auth p3 (by omega)
     (by decide) Listed.at_44
-  obtain ⟨t5, g5, p5, r_5, m5⟩ := Ssz.RISCV64.Ops.add (N := 0xb06) (k := 2) 0 placed g4.auth p4 (by omega)
+  obtain ⟨t5, g5, p5, r_5, m5⟩ := Ssz.RISCV64.Ops.add (N := 0xec6) (k := 2) 0 placed g4.auth p4 (by omega)
     (by decide) Listed.at_46
-  obtain ⟨t6, g6, p6, r_6, m6⟩ := Ssz.RISCV64.Ops.addi (N := 0xb08) (k := 4) 0 placed g5.auth p5 (by omega)
+  obtain ⟨t6, g6, p6, r_6, m6⟩ := Ssz.RISCV64.Ops.addi (N := 0xec8) (k := 4) 0 placed g5.auth p5 (by omega)
     (by decide) Listed.at_48
   have k6 : ∀ x, x ≠ 5 → x ≠ 9 → x ≠ 20 → x ≠ 21 → t6.reg x = t1.reg x := by
     intro x h5 h9 h20 h21
@@ -281,7 +281,7 @@ theorem toHead {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m
   have stL := F.stL
   unfold StackOut at stL
   have f88 : (fr (e.cpu.reg 2).toNat 88).toNat = (e.cpu.reg 2).toNat - 224 + 88 := fr_toNat spN (by omega) b224
-  obtain ⟨t7, g7, p7, rx7, m7⟩ := Ssz.RISCV64.Copy32.copy32 (N := 0xb0c) (src := 10) (dst := 5) 0 placed
+  obtain ⟨t7, g7, p7, rx7, m7⟩ := Ssz.RISCV64.Copy32.copy32 (N := 0xecc) (src := 10) (dst := 5) 0 placed
     g6.auth (pcN p6 (by decide)) (by omega) (by decide) ⟨by decide, by decide⟩ ⟨by decide, by decide⟩
     Listed.at_4c Listed.at_50 Listed.at_54 Listed.at_58 Listed.at_5c Listed.at_60 Listed.at_64 Listed.at_68
     (by rw [l10, v6]; unfold Ssz.RISCV64.Copy32.Apart32; rw [lN, f88]; omega)
@@ -294,32 +294,32 @@ theorem toHead {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m
       exact (adm.stackPerm _ (stack_fr_add e big (by omega))).2)
   rw [l10, v6] at g7 m7
   have r27 : t7.reg 2 = fr (e.cpu.reg 2).toNat 0 := by rw [rx7 2 (by decide) (by decide), t2r2]
-  obtain ⟨t8, g8, p8, r_8, m8⟩ := Ssz.RISCV64.Ops.addi (N := 0xb2c) (k := 4) 0 placed g7.auth p7 (by omega)
+  obtain ⟨t8, g8, p8, r_8, m8⟩ := Ssz.RISCV64.Ops.addi (N := 0xeec) (k := 4) 0 placed g7.auth p7 (by omega)
     (by decide) Listed.at_6c
   have a8 : t8.reg 2 + 0x0 = fr (e.cpu.reg 2).toNat 0 := by
     rw [regKeep r_8 2 (by decide), r27, fr_lit0 b224 spN]
-  obtain ⟨t9, g9, p9, r_9, m9⟩ := Ssz.RISCV64.Ops.sd (N := 0xb30) (k := 2) 0 placed g8.auth (pcN p8 (by decide))
+  obtain ⟨t9, g9, p9, r_9, m9⟩ := Ssz.RISCV64.Ops.sd (N := 0xef0) (k := 2) 0 placed g8.auth (pcN p8 (by decide))
     (by omega) (by decide) Listed.at_70 (by rw [a8]; exact frA big spN F.spA (by omega) (by decide))
     (by rw [a8]; exact frW adm big (by omega))
   rw [a8] at g9 m9
-  obtain ⟨t10, g10, p10, r_10, m10⟩ := Ssz.RISCV64.Ops.addi (N := 0xb32) (k := 2) 0 placed g9.auth
+  obtain ⟨t10, g10, p10, r_10, m10⟩ := Ssz.RISCV64.Ops.addi (N := 0xef2) (k := 2) 0 placed g9.auth
     (pcN p9 (by decide)) (by omega) (by decide) Listed.at_72
   have a10 : t10.reg 2 + 0x8 = fr (e.cpu.reg 2).toNat 8 := by
     rw [regKeep r_10 2 (by decide), r_9, regKeep r_8 2 (by decide), r27, fr_lit8 b224 spN]
-  obtain ⟨t11, g11, p11, r_11, m11⟩ := Ssz.RISCV64.Ops.sd (N := 0xb34) (k := 2) 0 placed g10.auth
+  obtain ⟨t11, g11, p11, r_11, m11⟩ := Ssz.RISCV64.Ops.sd (N := 0xef4) (k := 2) 0 placed g10.auth
     (pcN p10 (by decide)) (by omega) (by decide) Listed.at_74
     (by rw [a10]; exact frA big spN F.spA (by omega) (by decide)) (by rw [a10]; exact frW adm big (by omega))
   rw [a10] at g11 m11
-  obtain ⟨t12, g12, p12, r_12, m12⟩ := Ssz.RISCV64.Ops.addi (N := 0xb36) (k := 4) 0 placed g11.auth
+  obtain ⟨t12, g12, p12, r_12, m12⟩ := Ssz.RISCV64.Ops.addi (N := 0xef6) (k := 4) 0 placed g11.auth
     (pcN p11 (by decide)) (by omega) (by decide) Listed.at_76
   have a12 : t12.reg 2 + 0x10 = fr (e.cpu.reg 2).toNat 16 := by
     rw [regKeep r_12 2 (by decide), r_11, regKeep r_10 2 (by decide), r_9, regKeep r_8 2 (by decide), r27,
       fr_lit16 b224 spN]
-  obtain ⟨t13, g13, p13, r_13, m13⟩ := Ssz.RISCV64.Ops.sd (N := 0xb3a) (k := 2) 0 placed g12.auth
+  obtain ⟨t13, g13, p13, r_13, m13⟩ := Ssz.RISCV64.Ops.sd (N := 0xefa) (k := 2) 0 placed g12.auth
     (pcN p12 (by decide)) (by omega) (by decide) Listed.at_7a
     (by rw [a12]; exact frA big spN F.spA (by omega) (by decide)) (by rw [a12]; exact frW adm big (by omega))
   rw [a12] at g13 m13
-  obtain ⟨t14, g14, p14, r_14, m14⟩ := Ssz.RISCV64.Ops.addi (N := 0xb3c) (k := 2) 0 placed g13.auth
+  obtain ⟨t14, g14, p14, r_14, m14⟩ := Ssz.RISCV64.Ops.addi (N := 0xefc) (k := 2) 0 placed g13.auth
     (pcN p13 (by decide)) (by omega) (by decide) Listed.at_7c
   -- registers
   have k14 : ∀ x, x ≠ 5 → x ≠ 16 → x ≠ 17 → x ≠ 22 → t14.reg x = t7.reg x := by

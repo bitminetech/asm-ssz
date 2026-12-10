@@ -46,10 +46,10 @@ private theorem fixMeasureEvents_same {u₁ u₂ t₁ t₂ f₁ f₂ : State} {L
     (A₁ : Adm e₁ m₁ a) (A₂ : Adm e₂ m₂ a) (pub : SamePublic e₁ e₂)
     (agree : AgreeOn (readable m₁ a) m₁ m₂) (big : ¬scratchSize m₁ a.scratch < (rootNode m₁ a.type).scratch)
     (fixed : (rootNode m₁ a.type).sszSize ≠ 0)
-    (at₁ : AtCall e₁.base e₁.state u₁ t₁ 7960 (memP e₁.base e₁.state))
-    (at₂ : AtCall e₂.base e₂.state u₂ t₂ 7960 (memP e₂.base e₂.state))
-    (call₁ : DOut e₁ m₁ a t₁ f₁ 7960 (mkEvent e₁.sha (.bl 0xfffffffffffff538#64) t₁) L₁)
-    (call₂ : DOut e₂ m₂ a t₂ f₂ 7960 (mkEvent e₂.sha (.bl 0xfffffffffffff538#64) t₂) L₂) :
+    (at₁ : AtCall e₁.base e₁.state u₁ t₁ 9208 (memP e₁.base e₁.state))
+    (at₂ : AtCall e₂.base e₂.state u₂ t₂ 9208 (memP e₂.base e₂.state))
+    (call₁ : DOut e₁ m₁ a t₁ f₁ 9208 (mkEvent e₁.sha (.bl 0xfffffffffffff538#64) t₁) L₁)
+    (call₂ : DOut e₂ m₂ a t₂ f₂ 9208 (mkEvent e₂.sha (.bl 0xfffffffffffff538#64) t₂) L₂) :
     fixMeasureEvents e₁ m₁ a t₁ L₁ = fixMeasureEvents e₂ m₂ a t₂ L₂ := by
   obtain ⟨root, _, _, count⟩ := publicWords_same h₁ agree
   obtain ⟨_, pre, _, suffix, _, plain⟩ := topEvents_same h₁ h₂ A₁ A₂ pub agree
@@ -71,7 +71,7 @@ private theorem fixMeasureEvents_same {u₁ u₂ t₁ t₂ f₁ f₂ : State} {L
       (WF m₂ a ⟨0, 0, formPlace⟩ ⟨startN m₂ a, 0 + (rootNode m₂ a.type).memSize, []⟩) := by
     rw [root]
     exact outcome
-  have post := afterEvents_same same (congrArg (fun ev => [ev]) (plain 7964))
+  have post := afterEvents_same same (congrArg (fun ev => [ev]) (plain 9212))
     (ok₁ := fun state => fixAfterEvents e₁.base e₁.state
       (decide (state.pos = startN m₁ a + byteListCount m₁ a.serialized)))
     (ok₂ := fun state => fixAfterEvents e₂.base e₂.state
@@ -87,10 +87,10 @@ private theorem varMeasureEvents_same {u₁ u₂ t₁ t₂ f₁ f₂ : State} {L
     (A₁ : Adm e₁ m₁ a) (A₂ : Adm e₂ m₂ a) (pub : SamePublic e₁ e₂)
     (agree : AgreeOn (readable m₁ a) m₁ m₂) (big : ¬scratchSize m₁ a.scratch < (rootNode m₁ a.type).scratch)
     (var : (rootNode m₁ a.type).sszSize = 0)
-    (at₁ : AtCall e₁.base e₁.state u₁ t₁ 8000 (memV e₁.base e₁.state))
-    (at₂ : AtCall e₂.base e₂.state u₂ t₂ 8000 (memV e₂.base e₂.state))
-    (call₁ : DOut e₁ m₁ a t₁ f₁ 8000 (mkEvent e₁.sha (.bl 0xfffffffffffff510#64) t₁) L₁)
-    (call₂ : DOut e₂ m₂ a t₂ f₂ 8000 (mkEvent e₂.sha (.bl 0xfffffffffffff510#64) t₂) L₂) :
+    (at₁ : AtCall e₁.base e₁.state u₁ t₁ 9248 (memV e₁.base e₁.state))
+    (at₂ : AtCall e₂.base e₂.state u₂ t₂ 9248 (memV e₂.base e₂.state))
+    (call₁ : DOut e₁ m₁ a t₁ f₁ 9248 (mkEvent e₁.sha (.bl 0xfffffffffffff510#64) t₁) L₁)
+    (call₂ : DOut e₂ m₂ a t₂ f₂ 9248 (mkEvent e₂.sha (.bl 0xfffffffffffff510#64) t₂) L₂) :
     varMeasureEvents e₁ m₁ a t₁ L₁ = varMeasureEvents e₂ m₂ a t₂ L₂ := by
   obtain ⟨_, _, _, count⟩ := publicWords_same h₁ agree
   obtain ⟨_, _, pre, _, suffix, plain⟩ := topEvents_same h₁ h₂ A₁ A₂ pub agree
@@ -108,7 +108,7 @@ private theorem varMeasureEvents_same {u₁ u₂ t₁ t₂ f₁ f₂ : State} {L
   have bl := topCallEvent_same A₂ pub at₁ at₂ (off := 0xfffffffffffff510#64) (by decide)
   have same := measureWalk_same h₁ agree ⟨0, 0, formTop⟩ 0
     (Or.inr ⟨var, Or.inr rfl⟩) (fun h => ((by decide : formTop ≠ formPlace) h).elim)
-  have post := afterEvents_same same (congrArg (fun ev => [ev]) (plain 8004))
+  have post := afterEvents_same same (congrArg (fun ev => [ev]) (plain 9252))
     (ok₁ := fun state => varAfterEvents e₁.base e₁.state
       (decide (state.pos = startN m₁ a + byteListCount m₁ a.serialized)))
     (ok₂ := fun state => varAfterEvents e₂.base e₂.state

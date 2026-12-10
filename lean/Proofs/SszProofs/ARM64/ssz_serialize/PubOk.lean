@@ -25,39 +25,39 @@ variable {e : Env} {m : Bytes} {a : Args}
 
 theorem ok_x (hEnc : EncEqual) (he : entry m a) (A : SAdm e m a)
     (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
-    {u : State} (c0 : Ctx e.base e.sha (s0 e.state) F18 (W0 e) u) (ho : HeadOut 4880 e.base e.state u) :
+    {u : State} (c0 : Ctx e.base e.sha (s0 e.state) F18 (W0 e) u) (ho : HeadOut 6128 e.base e.state u) :
     ∃ (ok : Bool) (bytes : ByteArray) (u2 f : State) (evs : List Event),
-      SetOut 4880 e.base e.state u2 ∧
+      SetOut 6128 e.base e.state u2 ∧
       Ssz.Reference.encodeWalkC (descriptorAt m a.type) m (descriptorAt m a.type).root
         (Ssz.Reference.topSlot (descriptorAt m a.type) a.value) = Ssz.Proofs.Reference.EncodeComposes.verdict ok bytes ∧
       Ssz.Reference.encodeWalk (descriptorAt m a.type) m (descriptorAt m a.type).root
         (Ssz.Reference.topSlot (descriptorAt m a.type) a.value) = bytes ∧
-      COut e (readable m a) (writable m a) (4880 + 200) (blO 4880) (mB e) (encA m a.type a.scratch e) u2 f evs ∧
+      COut e (readable m a) (writable m a) (6128 + 200) (blO 6128) (mB e) (encA m a.type a.scratch e) u2 f evs ∧
       (∀ p, ¬Ssz.Layout.Within (curN e.state) 8 p → ¬(stack e p ∧ p.toNat < (S0 e.state).toNat) →
         f.mem.read8 p = (memF e.base e.state).read8 p) ∧
       (ok = false → ∃ fn, Walk e.base e.sha (ret e) u fn
-        ((pev e.base (4880 + 72) (S0 e.state) :: setTr 4880 e.base e.state) ++
-          ((mkEvent e.sha (.bl (blO 4880)) u2 :: evs) ++
-            (pev e.base 5084 (S0 e.state) :: leaveTrace e.base (4880 + lvO 4880) (S0 e.state) 144)))) ∧
+        ((pev e.base (6128 + 72) (S0 e.state) :: setTr 6128 e.base e.state) ++
+          ((mkEvent e.sha (.bl (blO 6128)) u2 :: evs) ++
+            (pev e.base 6332 (S0 e.state) :: leaveTrace e.base (6128 + lvO 6128) (S0 e.state) 144)))) ∧
       (ok = true → (outSize m a < 24 + bytes.size → ∃ fn, Walk e.base e.sha (ret e) u fn
-        ((pev e.base (4880 + 72) (S0 e.state) :: setTr 4880 e.base e.state) ++
-          ((mkEvent e.sha (.bl (blO 4880)) u2 :: evs) ++
-            (pev e.base 5084 (S0 e.state) :: (cmpTr e.base e.state ++
-              (pev e.base 5104 (S0 e.state) :: pev e.base (4880 + smO 4880) (S0 e.state) ::
-                leaveTrace e.base (4880 + lvO 4880) (S0 e.state) 144)))))) ∧
+        ((pev e.base (6128 + 72) (S0 e.state) :: setTr 6128 e.base e.state) ++
+          ((mkEvent e.sha (.bl (blO 6128)) u2 :: evs) ++
+            (pev e.base 6332 (S0 e.state) :: (cmpTr e.base e.state ++
+              (pev e.base 6352 (S0 e.state) :: pev e.base (6128 + smO 6128) (S0 e.state) ::
+                leaveTrace e.base (6128 + lvO 6128) (S0 e.state) 144)))))) ∧
         (¬outSize m a < 24 + bytes.size → ∃ (t f2 : State) (evs2 : List Event),
           SetOut2 e.base e.state t f.mem bytes.size ∧
-          COut e (readable m a) (writable m a) 5152 0xfffffffffffffa10#64 (mW2 e f.mem bytes.size)
+          COut e (readable m a) (writable m a) 6400 0xfffffffffffffa10#64 (mW2 e f.mem bytes.size)
             (encA m a.type a.scratch e) t f2 evs2 ∧
           ∃ fn, Walk e.base e.sha (ret e) u fn
-            ((pev e.base (4880 + 72) (S0 e.state) :: setTr 4880 e.base e.state) ++
-              ((mkEvent e.sha (.bl (blO 4880)) u2 :: evs) ++
-                (pev e.base 5084 (S0 e.state) :: (cmpTr e.base e.state ++
-                  (pev e.base 5104 (S0 e.state) :: (setTr2 e.base e.state ++
+            ((pev e.base (6128 + 72) (S0 e.state) :: setTr 6128 e.base e.state) ++
+              ((mkEvent e.sha (.bl (blO 6128)) u2 :: evs) ++
+                (pev e.base 6332 (S0 e.state) :: (cmpTr e.base e.state ++
+                  (pev e.base 6352 (S0 e.state) :: (setTr2 e.base e.state ++
                     ((mkEvent e.sha (.bl 0xfffffffffffffa10#64) t :: evs2) ++
-                      (pev e.base 5156 (S0 e.state) :: pev e.base 5160 (S0 e.state) ::
-                        leaveTrace e.base (4880 + lvO 4880) (S0 e.state) 144)))))))))) := by
-  have h : Off 4880 := Or.inr rfl
+                      (pev e.base 6404 (S0 e.state) :: pev e.base 6408 (S0 e.state) ::
+                        leaveTrace e.base (6128 + lvO 6128) (S0 e.state) 144)))))))))) := by
+  have h : Off 6128 := Or.inr rfl
   have L := sIn he
   have ho64 := out_fit he
   have hge := out_ge he
@@ -70,7 +70,7 @@ theorem ok_x (hEnc : EncEqual) (he : entry m a) (A : SAdm e m a)
   obtain ⟨u2, s2, c2, so⟩ := to_call h L A big c0 ho
   obtain ⟨bytes, ok, f, evs, hb0, hwalk, hwc0, hlt, sg, co, steps, hok, hbad, kept⟩ :=
     call1 hEnc h L A big c2 so (out := a.serialized) (outN := outSize m a) (by omega) (by omega) (fun p hp => Or.inl hp)
-  have pcf : f.pc = e.base + BitVec.ofNat 64 5084 := co.pc
+  have pcf : f.pc = e.base + BitVec.ofNat 64 6332 := co.pc
   have fo : ∀ p, Within (e.state.sp + (0 - BitVec.ofNat 64 144)) 96 p → ¬Wall e (writable m a) p :=
     frame_out A (fun p hp => notStack A (Or.inr hp))
   refine ⟨ok, bytes, u2, f, evs, so, hwc0, hwalk, co, kept, ?_, ?_⟩
@@ -79,7 +79,7 @@ theorem ok_x (hEnc : EncEqual) (he : entry m a) (A : SAdm e m a)
     have x0 := hbad rfl
     have nz : f.readReg64 (.gpr 0#5) ≠ 0#64 := by
       intro h0; rw [h0] at x0; revert x0; decide
-    obtain ⟨u3, s3, c3, j3⟩ := zstep_cbnz_taken (ret := ret e) (d := 5168) co.ctx pcf (by decide) i5084 (by decide) nz
+    obtain ⟨u3, s3, c3, j3⟩ := zstep_cbnz_taken (ret := ret e) (d := 6416) co.ctx pcf (by decide) i6332 (by decide) nz
     obtain ⟨fn, w, out⟩ := tail_end h c3 (by rw [j3.pc]; rfl) al fo (frame_perm A)
     exact ⟨fn, by
       simpa only [List.cons_append, List.nil_append, List.singleton_append, List.append_assoc]
@@ -91,7 +91,7 @@ theorem ok_x (hEnc : EncEqual) (he : entry m a) (A : SAdm e m a)
     obtain ⟨x0, hcur⟩ := hok rfl
     have z : f.readReg64 (.gpr 0#5) = 0#64 := by
       apply BitVec.eq_of_toNat_eq; rw [x0]; rfl
-    obtain ⟨ua, sa, ca, ja⟩ := zstep_cbnz_next (ret := ret e) co.ctx pcf (by decide) i5084 z
+    obtain ⟨ua, sa, ca, ja⟩ := zstep_cbnz_next (ret := ret e) co.ctx pcf (by decide) i6332 z
     have k2 : Keep2 e.state ua :=
       ⟨by rw [ja.regs, co.regs _ (Or.inr ⟨by decide, by decide⟩), so.x19],
         by rw [ja.regs, co.regs _ (Or.inr ⟨by decide, by decide⟩), so.x20],
@@ -113,13 +113,13 @@ theorem ok_x (hEnc : EncEqual) (he : entry m a) (A : SAdm e m a)
       rw [ps4, hsz, hn, show ((0x018#12 : BitVec 12).zeroExtend 64) = BitVec.ofNat 64 24 from rfl, ofNat_add64]
       exact Ssz.ARM64.ssz_subtree_root.cc_ofNat (by omega) (by omega)
     refine ⟨fun sm2 => ?_, fun sm2 => ?_⟩
-    · obtain ⟨u5, s5, c5, j5⟩ := zstep_bcond_taken (ret := ret e) (d := 5164) c4 pc4 (by decide) i5104 rfl
+    · obtain ⟨u5, s5, c5, j5⟩ := zstep_bcond_taken (ret := ret e) (d := 6412) c4 pc4 (by decide) i6352 rfl
         (by rw [cc]; exact decide_eq_true (by omega))
       obtain ⟨fn, w, out⟩ := tail_small h c5 (by rw [j5.pc]; rfl) al fo (frame_perm A)
       exact ⟨fn, by
         simpa only [List.cons_append, List.nil_append, List.singleton_append, List.append_assoc]
           using s2.walk (sg.walk (sa.walk (s4.walk (s5.walk w))))⟩
-    · obtain ⟨u5, s5, c5, j5⟩ := zstep_bcond_next (ret := ret e) c4 pc4 (by decide) i5104
+    · obtain ⟨u5, s5, c5, j5⟩ := zstep_bcond_next (ret := ret e) c4 pc4 (by decide) i6352
         (by rw [cc]; exact decide_eq_false (by omega))
       have k5 : Keep2 e.state u5 := ⟨by rw [j5.regs, k4.x19], by rw [j5.regs, k4.x20], by rw [j5.regs, k4.x22],
         by rw [c5.sp]⟩
@@ -154,8 +154,8 @@ theorem ok_x (hEnc : EncEqual) (he : entry m a) (A : SAdm e m a)
           omega)
       have so2' : SetOut2 e.base e.state t f.mem bytes.size := by rw [j5.mem, mem4] at so2; exact so2
       obtain ⟨f2, evs2, sg2, co2, steps2, hby, kept2⟩ := call2 hEnc he A big hb hwalk hlt (by omega) kept c6 so2'
-      obtain ⟨u7, s7, c7, r7⟩ := zstep_movz (ret := ret e) co2.ctx co2.pc (by decide) i5156 (by decide) (by decide)
-      obtain ⟨u8, s8, c8, j8⟩ := zstep_b (ret := ret e) (d := 5168) c7 r7.pc (by decide) i5160 rfl
+      obtain ⟨u7, s7, c7, r7⟩ := zstep_movz (ret := ret e) co2.ctx co2.pc (by decide) i6404 (by decide) (by decide)
+      obtain ⟨u8, s8, c8, j8⟩ := zstep_b (ret := ret e) (d := 6416) c7 r7.pc (by decide) i6408 rfl
       obtain ⟨fn, w, out⟩ := tail_end h c8 (by rw [j8.pc]; rfl) al fo (frame_perm A)
       exact ⟨t, f2, evs2, so2', co2, fn, by
         simpa only [List.cons_append, List.nil_append, List.singleton_append, List.append_assoc]

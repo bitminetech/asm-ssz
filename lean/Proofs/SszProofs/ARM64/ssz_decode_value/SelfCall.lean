@@ -79,7 +79,7 @@ structure CallOut (e : Env) (m : Bytes) (a : Args) (o : Nat) (u f : State) (evs 
     | .ok st'' => f.readReg64 (x 0) = 0#64 ∧ CurAt m a f st''
 
 theorem name5200 :
-    ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 5200)).map (·.name)).getD "?" =
+    ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 6448)).map (·.name)).getD "?" =
       "ssz_decode_value" := by decide +kernel
 
 theorem apart_sep {x n y k : Nat} (hn : 0 < n) (hk : 0 < k) (hx : x + n ≤ 2 ^ 64) (hy : y + k ≤ 2 ^ 64)

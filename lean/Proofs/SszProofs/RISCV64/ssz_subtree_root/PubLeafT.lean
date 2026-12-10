@@ -32,10 +32,10 @@ theorem rdL_two (P : PC b e₁ e₂ m₁ m₂ a) {u₁ u₂ s₁ s₂ : CPU} {k 
     ∀ p, RdL (fun q => s₁.mem.read8 q) (leafArgs m₁ a (sp1 e₁).toNat) p → s₁.mem.read8 p = s₂.mem.read8 p := by
   obtain ⟨d1, z1, sp1'⟩ := sharedM P.ent₁ P.adm₁ M₁.chg
   obtain ⟨d, z, sp⟩ := P.shared
-  have mv : ∀ p, (descriptorBytes m₁ a.desc p ∨ Within a.ctx 64 p ∨ Within (ctxZero m₁ a.ctx) (65 * 32) p ∨
+  have mv : ∀ p, (descriptorBytes m₁ a.desc p ∨ ctxRd a.ctx p ∨ Within (ctxZero m₁ a.ctx) (65 * 32) p ∨
       slotSpan (D m₁ a) m₁ a.node a.slot p) → s₁.mem.read8 p = s₂.mem.read8 p := by
     intro p hq
-    have h2 : descriptorBytes m₂ a.desc p ∨ Within a.ctx 64 p ∨ Within (ctxZero m₂ a.ctx) (65 * 32) p ∨
+    have h2 : descriptorBytes m₂ a.desc p ∨ ctxRd a.ctx p ∨ Within (ctxZero m₂ a.ctx) (65 * 32) p ∨
         slotSpan (D m₂ a) m₂ a.node a.slot p := by
       rcases hq with hq | hq | hq | hq
       · exact Or.inl (by rw [d]; exact hq)
@@ -44,14 +44,14 @@ theorem rdL_two (P : PC b e₁ e₂ m₁ m₂ a) {u₁ u₂ s₁ s₂ : CPU} {k 
       · exact Or.inr (Or.inr (Or.inr (by show slotSpan (descriptorAt m₂ a.desc) m₂ a.node a.slot p; rw [sp]; exact hq)))
     have hr : RdS m₁ a p := by
       rcases hq with hq | hq | hq | hq
-      · exact Or.inl hq
-      · exact Or.inr (Or.inl hq)
-      · exact Or.inr (Or.inr (Or.inl hq))
-      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hq))))
+      · exact Or.inl (Or.inl hq)
+      · exact Or.inl (Or.inr (Or.inl hq))
+      · exact Or.inl (Or.inr (Or.inr hq))
+      · exact Or.inr (Or.inr (Or.inr hq))
     rw [keptS P.ent₁ P.adm₁ M₁.chg hq, keptS P.ent₂ P.adm₂ M₂.chg h2]
     exact P.ag p hr
   intro p hp
-  rcases hp with hp | hp | hp | hp | hp | hp
+  rcases hp with (hp | hp | hp) | hp | hp | hp
   · have hp' : descriptorBytes (fun q => s₁.mem.read8 q) a.desc p := hp
     exact mv p (Or.inl (by rw [← d1]; exact hp'))
   · exact mv p (Or.inr (Or.inl hp))

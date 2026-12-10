@@ -228,9 +228,10 @@ theorem activeFieldsEntry {m : Memory} {a : RArgs} {x : Nat} (he : Ssz.Contract.
   obtain ⟨j, n, hn, ha, _, hk, hc⟩ := levelOf_mixin_two hL hm2
   have hj : j < (descriptorAt m a.desc).nodesCount := nodeIdx_lt hn
   have hnode : nodeAt m ((descriptorAt m a.desc).nodeAddr j) = n := by
-    have := hn
-    simp only [Ssz.Contract.LevelRoot.D, Descriptor.node?, if_pos hj] at this
-    exact Option.some.inj this
+    have h2 : Descriptor.node? (descriptorAt m a.desc) j = some n := hn
+    unfold Descriptor.node? at h2
+    simp only [hj, ↓reduceIte] at h2
+    exact Option.some.inj h2
   refine ⟨hctx, ⟨j, hj, ha⟩, ?_, ?_, hx, hxc, hxd⟩
   · show (nodeAt m (Ssz.Contract.LevelRoot.L m a).a).kind = kindContainer
     rw [ha]

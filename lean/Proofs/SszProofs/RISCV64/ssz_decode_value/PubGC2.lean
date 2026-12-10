@@ -112,7 +112,7 @@ theorem preC_agree (g : Good C₁) (h : Agree2 C₁ C₂) (cf : CF C₁) (hsc : 
 
 theorem pair_c20Scope (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (cf₁ : CF C₁) (cf₂ : CF C₂)
     (h₁ : scope C₁.m C₁.a ≠ (nd C₁).sszSize) (h₂ : scope C₂.m C₂.a ≠ (nd C₂).sszSize) :
-    RunPair C₁ C₂ 0x1260 (V20 C₁) (V20 C₂) (MLc C₁ (st0 C₁)) (MLc C₂ (st0 C₂)) 0x18fe (viewErr C₁ 2)
+    RunPair C₁ C₂ 0x1620 (V20 C₁) (V20 C₂) (MLc C₁ (st0 C₁)) (MLc C₂ (st0 C₂)) 0x1cbe (viewErr C₁ 2)
       (viewErr C₂ 2) (Frm C₁) (Frm C₂) := by
   have r₁ := c20Scope_acc g₁ cf₁ h₁
   have r₂ := c20Scope_acc g₂ cf₂ h₂
@@ -123,7 +123,7 @@ theorem pair_c20Scope (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C�
 
 theorem pair_c20Pre (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (cf₁ : CF C₁) (cf₂ : CF C₂)
     (h₁ : scope C₁.m C₁.a = (nd C₁).sszSize) (h₂ : scope C₂.m C₂.a = (nd C₂).sszSize) :
-    RunPair C₁ C₂ 0x1260 (V20 C₁) (V20 C₂) (MLc C₁ (st0 C₁)) (MLc C₂ (st0 C₂)) 0x127c (VLc C₁ 0) (VLc C₂ 0)
+    RunPair C₁ C₂ 0x1620 (V20 C₁) (V20 C₂) (MLc C₁ (st0 C₁)) (MLc C₂ (st0 C₂)) 0x163c (VLc C₁ 0) (VLc C₂ 0)
       (MLc C₁ (st0 C₁)) (MLc C₂ (st0 C₂)) := by
   have r₁ := c20Pre_acc g₁ cf₁ h₁
   have r₂ := c20Pre_acc g₂ cf₂ h₂
@@ -133,7 +133,7 @@ theorem pair_c20Pre (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂)
   exact RunPair.ofRun r₁.2.1 r₂.2.1 r₁.2.2.2 r₂.2.2.2
 
 theorem pair_c20Exit (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (st : DState) :
-    RunPair C₁ C₂ 0x127c (VLc C₁ (nd C₁).length) (VLc C₂ (nd C₁).length) (MLc C₁ st) (MLc C₂ st) 0x18a2
+    RunPair C₁ C₂ 0x163c (VLc C₁ (nd C₁).length) (VLc C₂ (nd C₁).length) (MLc C₁ st) (MLc C₂ st) 0x1c62
       (viewOk C₁) (viewOk C₂) (MLc C₁ st) (MLc C₂ st) := by
   have r₁ := c20Exit_acc g₁ st
   have r₂ := c20Exit_acc g₂ st
@@ -146,8 +146,8 @@ theorem pair_c20Exit (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂
 
 theorem pair_c20Pre1 (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (cf₁ : CF C₁) (cf₂ : CF C₂) {k : Nat}
     (hk₁ : k < (nd C₁).length) (hk₂ : k < (nd C₂).length) (st : DState) :
-    RunPair C₁ C₂ 0x127c (VLc C₁ k) (VLc C₂ k) (fun mem => Frm C₁ mem ∧ CurF C₁ st mem ∧ LocW C₁ [] mem)
-      (fun mem => Frm C₂ mem ∧ CurF C₂ st mem ∧ LocW C₂ [] mem) 0x1296 (vCall C₁ k) (vCall C₂ k)
+    RunPair C₁ C₂ 0x163c (VLc C₁ k) (VLc C₂ k) (fun mem => Frm C₁ mem ∧ CurF C₁ st mem ∧ LocW C₁ [] mem)
+      (fun mem => Frm C₂ mem ∧ CurF C₂ st mem ∧ LocW C₂ [] mem) 0x1656 (vCall C₁ k) (vCall C₂ k)
       (mCall C₁ st k) (mCall C₂ st k) := by
   have r₁ := c20Pre1_acc g₁ cf₁ hk₁ st
   have r₂ := c20Pre1_acc g₂ cf₂ hk₂ st
@@ -158,7 +158,7 @@ theorem pair_c20Pre1 (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂
 
 theorem pair_c20Bnez (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) {R₁ R₂ : Regs} {M₁ M₂ : Memory → Prop}
     {x : Nat} (hx0 : x ≠ 0) (hx64 : x < 2 ^ 64) (h10₁ : R₁ 10 = some (ofN x)) (h10₂ : R₂ 10 = some (ofN x)) :
-    RunPair C₁ C₂ 0x129a R₁ R₂ M₁ M₂ 0x18fe (Function.update R₁ 0 (some 0)) (Function.update R₂ 0 (some 0)) M₁ M₂ := by
+    RunPair C₁ C₂ 0x165a R₁ R₂ M₁ M₂ 0x1cbe (Function.update R₁ 0 (some 0)) (Function.update R₂ 0 (some 0)) M₁ M₂ := by
   have r₁ := c20Bnez_acc g₁ hx0 hx64 h10₁ (M := M₁)
   have r₂ := c20Bnez_acc g₂ hx0 hx64 h10₂ (M := M₂)
   have hA : c20Bnez_acc_A (C := C₂) = c20Bnez_acc_A (C := C₁) := by
@@ -174,7 +174,7 @@ theorem pair_c20Next (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂
     (h10₂ : R₂ 10 = some (ofN 0)) (h24₂ : R₂ 24 = some (ofN (eAddr C₂)))
     (h25₂ : R₂ 25 = some (ofN ((nd C₂).length - k)))
     (h26₂ : R₂ 26 = some (ofN ((sl C₂).p + k * (en C₂).memSize))) (hM₂ : ∀ mem, M₂ mem → Frm C₂ mem) :
-    RunPair C₁ C₂ 0x129a R₁ R₂ M₁ M₂ 0x127c
+    RunPair C₁ C₂ 0x165a R₁ R₂ M₁ M₂ 0x163c
       (Function.update (Function.update (Function.update (Function.update R₁ 0 (some 0)) 6
         (some (ofN (en C₁).memSize))) 26 (some (ofN ((sl C₁).p + (k + 1) * (en C₁).memSize))))
         25 (some (ofN ((nd C₁).length - (k + 1)))))

@@ -24,7 +24,7 @@ local notation "ofN" => BitVec.ofNat 64
 
 section
 variable {b : Nat} {e : Env} {m : Bytes} {a : Args} {P lv w i : Nat} {s : SlotRef} {used0 : Nat}
-  {acc : List ByteArray} {T step q : Nat} {nodes : List ByteArray} {u : CPU}
+  {acc : List ByteArray} {base TD T step q : Nat} {nodes : List ByteArray} {u : CPU}
 
 /-- In pass 0 the node list of `Cr` is free. -/
 theorem Cr.any0 {used : Nat} {acc acc' : List ByteArray} (h : Cr b e m a 0 lv w i s used acc u) :
@@ -34,10 +34,10 @@ theorem Cr.any0 {used : Nat} {acc acc' : List ByteArray} (h : Cr b e m a 0 lv w 
     fun h1 => absurd h1 (by decide)⟩
 
 /-- One step of `treeLoop`. -/
-theorem tl_step (hsT : step < T) (hsD : step < (refL m a i s).depth) :
-    treeLoop (sibR m a i s) (index m a) T (refL m a i s).depth (step + 1) (qNext m a T step q)
-        (nodes ++ [sibR m a i s (sibLo m a i s T step q) ((refL m a i s).depth - (step + 1))]) =
-      treeLoop (sibR m a i s) (index m a) T (refL m a i s).depth step q nodes := by
+theorem tl_step (hsT : step < T) (hsD : step < TD) :
+    treeLoop (sibR m a i s) base (index m a) T TD (step + 1) (qNext m a T step q)
+        (nodes ++ [sibR m a i s (sibLo m a base TD T step q) (TD - (step + 1))]) =
+      treeLoop (sibR m a i s) base (index m a) T TD step q nodes := by
   conv_rhs => rw [treeLoop]
   rw [if_pos ⟨hsT, hsD⟩]
 
@@ -46,27 +46,30 @@ theorem q_next_lt (hq : q < 2 ^ step) : qNext m a T step q < 2 ^ (step + 1) := b
   rw [Nat.pow_succ]; unfold qNext; omega
 
 /-- The frame words after the stores of a turn. -/
-theorem turn_words (big : 192 ≤ (e.cpu.reg 2).toNat) (M : Memory) (q' : Nat) :
+theorem turn_words (big : 208 ≤ (e.cpu.reg 2).toNat) (M : Memory) (q' : Nat) :
     (writes M (turnW e step q')).read64 (sp1 e + 0x50) = M.read64 (sp1 e + 0x50) ∧
     (writes M (turnW e step q')).read64 (sp1 e + 0x58) = M.read64 (sp1 e + 0x58) ∧
+    (writes M (turnW e step q')).read64 (sp1 e + 0x60) = M.read64 (sp1 e + 0x60) ∧
     (writes M (turnW e step q')).read64 (sp1 e + 0x40) = ofN q' ∧
     (writes M (turnW e step q')).read64 (sp1 e + 0x48) = ofN (step + 1) ∧
     (writes M (turnW e step q')).read64 (sp1 e + 0x38) = M.read64 (sp1 e + 0x38) := by
   have S := fun (y x : Addr) (j k : Nat) (hy : y = sp1 e + ofN k) (hx : x = sp1 e + ofN j) (hj : j % 8 = 0)
-    (hk : k % 8 = 0) (hjk : j ≠ k) (hj' : j + 8 ≤ 192) (hk' : k + 8 ≤ 192) =>
+    (hk : k % 8 = 0) (hjk : j ≠ k) (hj' : j + 8 ≤ 208) (hk' : k + 8 ≤ 208) =>
     fr_sepL (e := e) big hy hx hj hk hjk hj' hk'
   unfold turnW
-  refine ⟨?_, ?_, snoc_hit _ _ _ _, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, snoc_hit _ _ _ _, ?_, ?_⟩
   · rw [snoc_miss _ _ (S (sp1 e + 80) (sp1 e + 64) 64 80 rfl rfl (by decide) (by decide) (by decide) (by decide) (by decide)),
       snoc_miss _ _ (S (sp1 e + 80) (sp1 e + 72) 72 80 rfl rfl (by decide) (by decide) (by decide) (by decide) (by decide))]; rfl
   · rw [snoc_miss _ _ (S (sp1 e + 88) (sp1 e + 64) 64 88 rfl rfl (by decide) (by decide) (by decide) (by decide) (by decide)),
       snoc_miss _ _ (S (sp1 e + 88) (sp1 e + 72) 72 88 rfl rfl (by decide) (by decide) (by decide) (by decide) (by decide))]; rfl
+  · rw [snoc_miss _ _ (S (sp1 e + 96) (sp1 e + 64) 64 96 rfl rfl (by decide) (by decide) (by decide) (by decide) (by decide)),
+      snoc_miss _ _ (S (sp1 e + 96) (sp1 e + 72) 72 96 rfl rfl (by decide) (by decide) (by decide) (by decide) (by decide))]; rfl
   · rw [snoc_miss _ _ (S (sp1 e + 72) (sp1 e + 64) 64 72 rfl rfl (by decide) (by decide) (by decide) (by decide) (by decide)), snoc_hit]
   · rw [snoc_miss _ _ (S (sp1 e + 56) (sp1 e + 64) 64 56 rfl rfl (by decide) (by decide) (by decide) (by decide) (by decide)),
       snoc_miss _ _ (S (sp1 e + 56) (sp1 e + 72) 72 56 rfl rfl (by decide) (by decide) (by decide) (by decide) (by decide))]; rfl
 
 theorem turnW_frame (q' : Nat) :
-    ∀ y ∈ turnW e step q', ∃ k, k + 8 ≤ 96 ∧ k % 8 = 0 ∧ k ≠ 56 ∧ y.1 = sp1 e + ofN k := by
+    ∀ y ∈ turnW e step q', ∃ k, k + 8 ≤ 112 ∧ k % 8 = 0 ∧ k ≠ 56 ∧ y.1 = sp1 e + ofN k := by
   intro y hy
   simp only [turnW, List.nil_append, List.cons_append, List.mem_cons, List.not_mem_nil, or_false] at hy
   rcases hy with rfl | rfl
@@ -76,23 +79,24 @@ theorem turnW_frame (q' : Nat) :
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 2000000 in
 /-- A turn of the tree loop in pass 0. -/
-theorem turn0 (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 144 ≤ scr m a)
-    (h : At36 b e m a 0 lv w i s used0 acc T step q nodes u) (hsT : step < T) (hsD : step < (refL m a i s).depth) :
+theorem turn0 (ent : entry m a) (adm : Adm b e m a) (hb : 208 ≤ b) (hs : 144 ≤ scr m a)
+    (h : At36 b e m a 0 lv w i s used0 acc base TD T step q nodes u) (hsT : step < T) (hsD : step < TD) :
     ∃ t A, Seg e.base e.cpu.mem u 0 t 0 A 17 [] ∧ (∀ x ∈ A, Q b e m a x) ∧
-      At36 b e m a 0 lv w i s used0 acc T (step + 1) (qNext m a T step q)
-        (nodes ++ [sibR m a i s (sibLo m a i s T step q) ((refL m a i s).depth - (step + 1))]) t := by
-  have big : 192 ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
+      At36 b e m a 0 lv w i s used0 acc base TD T (step + 1) (qNext m a T step q)
+        (nodes ++ [sibR m a i s (sibLo m a base TD T step q) (TD - (step + 1))]) t := by
+  have big : 208 ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
   obtain ⟨A0, R0⟩ := rTurn ent adm hb h hsT hsD
-  have R1 := R0.trans (q1 hfq (brT (T := 0x9c4) at_180 (by imgB) (by decide) rfl rfl (by decide) (by decide)))
+  have R1 := R0.trans (q1 hfq (brT (T := 0xc94) at_1b0 (by imgB) (by decide) rfl rfl (by decide) (by decide)))
   obtain ⟨t, g, st⟩ := R1.1 h.cr.placed u (h.cr.start h.pc)
   have cr := h.cr.frame ent adm hb hs st (used' := used0 + step + 1) (by unfold viewK viewT; wkr) (turnW_frame _)
     (by have := h.hT; have := dD_lt m a; omega) (fun h1 => absurd h1 (by decide))
   have hm : t.mem = writes u.mem (turnW e step (qNext m a T step q)) := st.mem
-  obtain ⟨w1, w2, w3, w4, -⟩ := turn_words (step := step) big u.mem (qNext m a T step q)
-  refine ⟨t, A0 ++ _, Seg.lift h.cr.auth g, R1.2, ⟨cr.any0, st.pc, ?_, ?_, ?_, ?_, h.hT, by omega, by omega,
+  obtain ⟨w1, w2, wb, w3, w4, -⟩ := turn_words (step := step) big u.mem (qNext m a T step q)
+  refine ⟨t, A0 ++ _, Seg.lift h.cr.auth g, R1.2, ⟨cr.any0, st.pc, ?_, ?_, ?_, ?_, ?_, h.hT, by omega, by omega, h.TDle, h.TDd, h.rs, h.b64,
     q_next_lt h.qlt, (tl_step hsT hsD).trans h.tl, fun h1 => absurd h1 (by decide)⟩⟩
   · rw [hm, w1]; exact h.tW
   · rw [hm, w2]; exact h.dW
+  · rw [hm, wb]; exact h.bW
   · rw [hm, w3]
   · rw [hm, w4]
 

@@ -29,7 +29,7 @@ structure AtV (e : Env) (m : Bytes) (a : Args) (P : Nat) (u : Cpu) : Prop where
   head : P = 1 → u.mem.readSize .q (nv (a.branch + 8)) = nv 24 ∧
     u.mem.readSize .q (nv (a.branch + 16)) = nv (dOf m a)
   slotP : u.mem.readSize .q (SP e + BitVec.ofNat 64 0) = nv a.value
-  slotB : u.mem.readSize .q (SP e + BitVec.ofNat 64 8) = nv a.value
+  b184 : u.mem.readSize .q (SP e + BitVec.ofNat 64 8) = nv a.value
   slotF : u.mem.readSize .q (SP e + BitVec.ofNat 64 16) = nv (topFormV m a)
 
 namespace Setup
@@ -40,18 +40,18 @@ theorem rootNode_ssz : u64At m (rootAddr m a + 24) = (rootNode m a.type).sszSize
   rw [h.rootNode_eq]; rfl
 
 /-- A word store into the frame below the argument slots keeps `Inv`. -/
-theorem inv_store {M : Mem} (inv : Inv e m a M) (hb : Big m a) (k : Nat) (hk : k + 8 ≤ 96) (v : Val) :
+theorem inv_store {M : Mem} (inv : Inv e m a M) (hb : Big m a) (k : Nat) (hk : k + 8 ≤ 96 ∨ (128 ≤ k ∧ k + 8 ≤ 152)) (v : Val) :
     Inv e m a (M.writeSize .q (SP e + BitVec.ofNat 64 k) v) := by
   have r := h.room
   have R0 := h.sp_toNat
   rw [h.sp_add k (by omega)]
-  have out : ∀ p, ¬stack e p → (M.writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 184 + k)) v).read p = M.read p := by
+  have out : ∀ p, ¬stack e p → (M.writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 200 + k)) v).read p = M.read p := by
     intro p ns
     have := (h.stack_iff p).not.mp ns
     exact store_nat_outside _ _ (by omega) _ _ (by omega)
   obtain ⟨sv, sb, ss, sr⟩ := inv.slots
   have rs (x : Nat) (hx : 96 ≤ x ∧ x ≤ 120) :
-      (M.writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 184 + k)) v).readSize .q (SP e + BitVec.ofNat 64 x) =
+      (M.writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 200 + k)) v).readSize .q (SP e + BitVec.ofNat 64 x) =
         M.readSize .q (SP e + BitVec.ofNat 64 x) := by
     rw [h.sp_add x (by omega)]; exact rd_over' _ _ _ _ (by omega) (by omega) (by omega)
   obtain ⟨s256, sfit, _⟩ := h.scr_big hb
@@ -64,7 +64,7 @@ theorem inv_store {M : Mem} (inv : Inv e m a M) (hb : Big m a) (k : Nat) (hk : k
   · rw [show (0x78 : Val) = BitVec.ofNat 64 120 from rfl, rs 120 (by omega)]; exact sr
 
 /-- A word store into the frame keeps a word off the stack. -/
-theorem off_store {M : Mem} (k : Nat) (hk : k + 8 ≤ 184) (v : Val) (x : Nat) (hx : x + 8 ≤ 2 ^ 64)
+theorem off_store {M : Mem} (k : Nat) (hk : k + 8 ≤ 200) (v : Val) (x : Nat) (hx : x + 8 ≤ 2 ^ 64)
     (ns : ∀ j < 8, ¬stack e (nv (x + j))) :
     (M.writeSize .q (SP e + BitVec.ofNat 64 k) v).readSize .q (nv x) = M.readSize .q (nv x) := by
   have r := h.room
@@ -77,7 +77,7 @@ theorem off_store {M : Mem} (k : Nat) (hk : k + 8 ≤ 184) (v : Val) (x : Nat) (
   exact store_nat_outside _ _ (by omega) _ _ (by rw [toNat_ofNat_lt (by omega)]; omega)
 
 /-- A word store into the frame keeps another frame word. -/
-theorem frame_store {M : Mem} (k x : Nat) (hk : k + 8 ≤ 184) (hx : x + 8 ≤ 184) (hkx : k + 8 ≤ x ∨ x + 8 ≤ k)
+theorem frame_store {M : Mem} (k x : Nat) (hk : k + 8 ≤ 200) (hx : x + 8 ≤ 200) (hkx : k + 8 ≤ x ∨ x + 8 ≤ k)
     (v : Val) :
     (M.writeSize .q (SP e + BitVec.ofNat 64 k) v).readSize .q (SP e + BitVec.ofNat 64 x) =
       M.readSize .q (SP e + BitVec.ofNat 64 x) := by
@@ -85,7 +85,7 @@ theorem frame_store {M : Mem} (k x : Nat) (hk : k + 8 ≤ 184) (hx : x + 8 ≤ 1
   rw [h.sp_add k (by omega), h.sp_add x (by omega)]
   exact rd_over' _ _ _ _ (by omega) (by omega) (by omega)
 
-theorem stk (k j : Nat) (hk : k + 8 ≤ 184) (hj : j < 8) : stack e (SP e + BitVec.ofNat 64 k + BitVec.ofNat 64 j) := by
+theorem stk (k j : Nat) (hk : k + 8 ≤ 200) (hj : j < 8) : stack e (SP e + BitVec.ofNat 64 k + BitVec.ofNat 64 j) := by
   have r := h.room
   rw [h.sp_add k (by omega), nv_add, toNat_ofNat_lt (by omega)]
   apply h.stack_frame <;> rw [toNat_ofNat_lt (by omega)] <;> omega
@@ -136,7 +136,7 @@ theorem slot_part {P : Nat} {u : Cpu} (hu : At30 e m a P u) (hb : Big m a) :
     rw [meq, e112, h.frame_store 16 112 (by omega) (by omega) (by omega), m0eq,
       h.frame_store 8 112 (by omega) (by omega) (by omega), h.frame_store 0 112 (by omega) (by omega) (by omega)]
     exact ss
-  obtain ⟨tr, p⟩ := block_piece (N := 4240) (Al := Allowed e m a) (C := CallOk) bp member 184 slotB l_slotB u hu.rip
+  obtain ⟨tr, p⟩ := block_piece (N := 5792) (Al := Allowed e m a) (C := CallOk) bp member 184 b184 l_b184 u hu.rip
     (slotB_straight u hu.live e.link text (fun k hk => by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hk
       rw [hu.rsp, h.sp_add k (by omega)]

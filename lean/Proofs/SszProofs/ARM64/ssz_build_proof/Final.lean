@@ -30,18 +30,28 @@ theorem Rest.mono {n k : Nat} {t fn : State} {L : List Event} (R : Rest e m a n 
 /-- A refusal label of the loop to the RET. -/
 theorem refuse_at (A : Adm e m a) {g : State} {c : Nat} (cg : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) g)
     (ra : RefAt e c g) (hres : ∀ m', result m a c m') : ∃ fn L, Rest e m a 9 g fn L := by
-  rcases ra with ⟨rfl, pc⟩ | ⟨rfl, pc⟩ | ⟨rfl, pc⟩
-  · exact refuse_wall A cg pc (by decide) (by decide) i3212 i3216 (by decide) (hres _)
-  · exact refuse_wall A cg pc (by decide) (by decide) i3220 i3224 (by decide) (hres _)
-  · obtain ⟨u1, s1, c1, r1⟩ := hstep_movz (ret := ret e) cg pc (by decide) i3228 (by decide) (by decide)
+  rcases ra with ⟨rfl, pc⟩ | ⟨rfl, pc⟩ | ⟨rfl, pc⟩ | ⟨rfl, pc⟩ | ⟨rfl, pc, x0⟩
+  · exact refuse_wall A cg pc (by decide) (by decide) i4448 i4452 (by decide) (hres _)
+  · exact refuse_wall A cg pc (by decide) (by decide) i4456 i4460 (by decide) (hres _)
+  · exact refuse_wall A cg pc (by decide) (by decide) i4464 i4468 (by decide) (hres _)
+  · obtain ⟨u1, s1, c1, r1⟩ := hstep_movz (ret := ret e) cg pc (by decide) i4472 (by decide) (by decide)
     obtain ⟨fn, w, out⟩ := tail_end c1 r1.pc (al0 A) (frame_out A (fun p h => notStack A (Or.inr h))) (frame_perm A)
-    refine ⟨fn, _, ⟨s1.walk w, (show GoodB e m a [pev e.base 3228 (S0 e.state)] from good_of_own (fun ev h => by
+    refine ⟨fn, _, ⟨s1.walk w, (show GoodB e m a [pev e.base 4472 (S0 e.state)] from good_of_own (fun ev h => by
       simp only [List.mem_cons, List.mem_nil_iff, or_false] at h; rw [h]; exact ok_pev A)).append (good_leave A), ?_,
       ⟨out.pc, out.sp, fun k h1 h2 => out.regs k h1 (by omega), out.x18⟩, ?_, ?_⟩⟩
     · simp only [List.length_append, List.length_cons, List.length_nil, leaveTrace]; omega
     · rw [out.x0, show u1.readReg64 (x 0) = _ from r1.val]; exact hres _
     · intro p hw hs
       rw [out.mem, r1.mem, cg.same p (notWr A (le_refl _) hw hs)]
+      exact m0_byte A hs
+  · obtain ⟨fn, w, out⟩ := tail_end cg pc (al0 A) (frame_out A (fun p h => notStack A (Or.inr h))) (frame_perm A)
+    refine ⟨fn, _, ⟨w, good_leave A, ?_,
+      ⟨out.pc, out.sp, fun k h1 h2 => out.regs k h1 (by omega), out.x18⟩, ?_, ?_⟩⟩
+    · simp only [leaveTrace, List.length_cons, List.length_nil]; omega
+    · rw [out.x0, show g.readReg64 (x 0) = BitVec.ofNat 64 Status.PATH_INTO_GAP from x0, toNat_ofNat_lt (by decide)]
+      exact hres _
+    · intro p hw hs
+      rw [out.mem, cg.same p (notWr A (le_refl _) hw hs)]
       exact m0_byte A hs
 
 /-- The branch nodes of the header and the nodes written: the nodes reversed. -/

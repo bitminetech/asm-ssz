@@ -45,8 +45,8 @@ theorem Agree2.ctxWrite (g : Good C₁) (h : Agree2 C₁ C₂) :
 
 /-- ENTER and the setup, for two calls. -/
 theorem headPair' (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) :
-    RunPair C₁ C₂ 0x1180 (viewIn C₁) (viewIn C₂) (fun mem => mem = C₁.e.cpu.mem) (fun mem => mem = C₂.e.cpu.mem)
-      0x11c2 (view0 C₁) (view0 C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ (st0 C₁) mem)
+    RunPair C₁ C₂ 0x1540 (viewIn C₁) (viewIn C₂) (fun mem => mem = C₁.e.cpu.mem) (fun mem => mem = C₂.e.cpu.mem)
+      0x1582 (view0 C₁) (view0 C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ (st0 C₁) mem)
       (fun mem => Frm C₂ mem ∧ Cur C₂ (st0 C₂) mem) := by
   have r₁ := (headC_acc g₁)
   have r₂ := (headC_acc g₂)
@@ -57,7 +57,7 @@ theorem headPair' (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) :
   exact RunPair.ofRun r₁.2.1 r₂.2.1 r₁.2.2.2 r₂.2.2.2
 
 theorem tail280Pair' (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (c : Nat) :
-    RunPair C₁ C₂ 0x18fe (viewErr C₁ c) (viewErr C₂ c) (Frm C₁) (Frm C₂) 0x190a (viewEnd C₁ c) (viewEnd C₂ c)
+    RunPair C₁ C₂ 0x1cbe (viewErr C₁ c) (viewErr C₂ c) (Frm C₁) (Frm C₂) 0x1cca (viewEnd C₁ c) (viewEnd C₂ c)
       (Rst C₁) (Rst C₂) := by
   have r₁ := (tail280_acc g₁ c)
   have r₂ := (tail280_acc g₂ c)
@@ -69,8 +69,8 @@ theorem tail280Pair' (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂
 
 theorem tail288Pair' (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (st : DState) (hs : SizeOk C₁ st)
     (hs₂ : SizeOk C₂ st) :
-    RunPair C₁ C₂ 0x18a2 (viewOk C₁) (viewOk C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ st mem)
-      (fun mem => Frm C₂ mem ∧ Cur C₂ st mem) 0x190a (viewEnd C₁ 0) (viewEnd C₂ 0)
+    RunPair C₁ C₂ 0x1c62 (viewOk C₁) (viewOk C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ st mem)
+      (fun mem => Frm C₂ mem ∧ Cur C₂ st mem) 0x1cca (viewEnd C₁ 0) (viewEnd C₂ 0)
       (fun mem => Frm C₁ mem ∧ Cur C₁ (finOf C₁ st) mem) (fun mem => Frm C₂ mem ∧ Cur C₂ (finOf C₂ st) mem) := by
   have hsl : (slotRef C₂.m C₂.a).form = (slotRef C₁.m C₁.a).form := by
     have := Agree2.sl g₁ h; unfold Ssz.RISCV64.ssz_decode_value.sl at this; rw [this]

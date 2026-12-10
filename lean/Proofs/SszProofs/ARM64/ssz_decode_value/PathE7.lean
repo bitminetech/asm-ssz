@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_decode_value.PathE6
 
 /-!
-Group (e), label 55 (6684 to 6708): an empty part stores its `PartRef` with count 0 and is
+Group (e), label 55 (7932 to 7956): an empty part stores its `PartRef` with count 0 and is
 accepted.
 
 - `PartBase`: Reference request (see the handoff note): in write mode a place slot of a
@@ -155,16 +155,16 @@ theorem pe55 (pb : PartBase) (hB : ∀ m a, 2 ^ 72 ≤ stB m a) (he : entry m a)
     obtain ⟨w, hw', h1, h2⟩ := Ssz.Proofs.Reference.DecodeRequests.lastStore_mem stp.writes q y hl
     exact (pe_stores he hw hwv (hsub w (List.mem_append_left _ hw'))).1 q h1 h2
   have nlt : stp.next < 2 ^ 64 := part_next_lt he pe.part
-  -- 6684: X28 = next
-  obtain ⟨u1, s1, c1, r1, g1⟩ := pe_curN he A core pe.cur pc (by decide) i6684 rfl (by decide)
+  -- 7932: X28 = next
+  obtain ⟨u1, s1, c1, r1, g1⟩ := pe_curN he A core pe.cur pc (by decide) i7932 rfl (by decide)
   have core1 := core.reg s1 c1 g1 r1
   have pe1 := pe.keep (fun j hj => r1.other _ (pe_free hj (by decide))) r1.mem
   -- 6688..6704: the `PartRef`
   obtain ⟨v, evs', core', hl', pcv, regs, bytes, keep⟩ := pe_partref he A peCode6688 (by decide) core1 r1.pc
     pe1.regs.x22 pe1.regs.x23 r1.val (fun t _ => rfl) (fun hw => pe_base pb he hw pe.part) nlt (by decide) hr
-  -- 6708: to 7052
-  obtain ⟨u2, s2, c2, j2⟩ := step_b (ret := ret e) (d := 7052) core'.ctx pcv (by decide) i6708 (by decide)
-  have core2 := core'.jump s2 c2 (good_pev1 A 6708) j2
+  -- 7956: to 8300
+  obtain ⟨u2, s2, c2, j2⟩ := step_b (ret := ret e) (d := 8300) core'.ctx pcv (by decide) i7956 (by decide)
+  have core2 := core'.jump s2 c2 (good_pev1 A 7956) j2
   refine j288 u2 _ _ core2 (by simp only [List.length_append, List.length_cons, List.length_nil]; omega) j2.pc
     hstep ?_
   refine (pe_cur_store he A hsz pe1.cur hr hlt bytes keep).mem_eq j2.mem

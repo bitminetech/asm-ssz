@@ -32,44 +32,44 @@ theorem equal : spec.Equal .arm64 stepBound machine := by
   obtain ⟨rfl, rfl⟩ := exec_unique hexec walk
   have x0' : f'.readReg64 (x 0) = 0#64 := x0
   refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
-  · rw [project_status, project_after]
+  · erw [project_status, project_after]
     show _ ∧ _
     refine ⟨?_, result_of he adm hmem⟩
     rw [x0']
     rfl
   · intro p hp
-    rw [project_writes] at hp
+    erw [project_writes] at hp
     obtain ⟨ev, hev, -, acc, hacc, hw, hpa, -, -⟩ := data_of hp
     exact (within_nat_iff cr.out_fit p).mp (((good ev hev).acc acc hacc).1 hw p (mem_addr_within hpa))
   · intro p hp
-    rw [project_reads] at hp
+    erw [project_reads] at hp
     obtain ⟨ev, hev, -, acc, hacc, hw, hpa, -, -⟩ := data_of hp
     rcases ((good ev hev).acc acc hacc).2 hw p (mem_addr_within hpa) with h | h
     · exact Or.inl h
     · exact Or.inr ((within_nat_iff cr.out_fit p).mp h)
   · intro p h1 _
-    rw [project_after]
+    erw [project_after]
     beta_reduce
     rw [ctx.same p (fun h => h1 ((within_nat_iff cr.out_fit p).mp h)), adm.memory]
   · intro hne
     exfalso
     apply hne
-    rw [project_status, x0']
+    erw [project_status, x0']
     rfl
   · intro c hc
-    rw [project_calls] at hc
+    erw [project_calls] at hc
     simp only [calls, List.mem_filterMap, List.mem_filter] at hc
     obtain ⟨ev, ⟨hev, _⟩, hname⟩ := hc
     rw [(good ev hev).target] at hname
     cases hname
-  · rw [project_stack]
+  · erw [project_stack]
     apply foldl_max_le _ _ _ (Nat.zero_le _)
     intro v hv
     simp only [List.mem_map, List.mem_filter] at hv
     obtain ⟨ev, ⟨hev, _⟩, rfl⟩ := hv
     rw [(good ev hev).low, BitVec.sub_self]
     exact Nat.zero_le _
-  · rw [project_steps, trAF_length, hlen adm]
+  · erw [project_steps, trAF_length, hlen adm]
     show 13 * len m a + 9 ≤ 13 * u64At m (a.node + 8) + 9
     exact Nat.le_refl _
   · refine ⟨pc, ctx.sp, fun k h1 h2 => ?_, ctx.regs 18#5 (by decide)⟩

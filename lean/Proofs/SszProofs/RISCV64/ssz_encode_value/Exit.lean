@@ -25,7 +25,7 @@ local notation "ofN" => BitVec.ofNat 64
 set_option maxRecDepth 100000
 
 /-- Label 299, `LEAVE`: where every refusal ends. -/
-abbrev exitN : Nat := 0xc50 + 0x33c
+abbrev exitN : Nat := 0x1010 + 0x33c
 
 /-- The registers at `LEAVE`: zero, `sp`, `s0`, `s11` and `a0 = v`. -/
 def viewF (C : Call) (v : Nat) : V := fun e _ =>
@@ -127,12 +127,12 @@ def AnyInv (C : Call) : Mp := fun e m' mem => ∃ W H, Inv C e m' W H mem
 /-- Label 280: restore `cursor.out` from the frame and fall into `LEAVE`. -/
 theorem exit280 {R : V} (T : Tail C R)
     (h10 : ∀ e m', Good C e m' → R e m' 10 = some (ofN Status.RANGE)) :
-    RunG C (0xc50 + 0x336) R (AnyInv C) exitN (viewX C) (memX C) 2 := by
+    RunG C (0x1010 + 0x336) R (AnyInv C) exitN (viewX C) (memX C) 2 := by
   have sp := span_ge
   have e40 : C.spc + 0x28 = C.spc + ofN 40 := rfl
   have S1 := G.ld at_336 (by omega) (by decide) (by decide) (C := C) (R := R)
     (M := AnyInv C) (dst := 5) (b := 2) (vb := C.spc) (imm := 0x28)
-    (val := fun _ _ => ofN (out C.m C.a)) (N' := 0xc50 + 0x338)
+    (val := fun _ _ => ofN (out C.m C.a)) (N' := 0x1010 + 0x338)
     (fun e m' g => (T e m' g).2.1)
     (fun e m' g => by rw [e40]; exact g.spcAl (o := 40) (by omega))
     (fun e m' g => by rw [e40]; exact g.canRStack fun i hi => g.stackLoc hi)
@@ -164,17 +164,17 @@ theorem exit280 {R : V} (T : Tail C R)
 
 /-- Label 281: `li a0, RANGE`, then label 280. -/
 theorem exit281 {R : V} (T : Tail C R) :
-    RunG C (0xc50 + 0x334) R (AnyInv C) exitN (viewX C) (memX C) 3 := by
+    RunG C (0x1010 + 0x334) R (AnyInv C) exitN (viewX C) (memX C) 3 := by
   have sp := span_ge
   have S1 := G.li at_334 (by omega) (by decide) (by decide) (C := C) (R := R) (M := AnyInv C)
-    (dst := 10) (imm := 0x1f) (N' := 0xc50 + 0x336)
+    (dst := 10) (imm := 0x1f) (N' := 0x1010 + 0x336)
   have T' : Tail C (upd R 10 fun _ _ => 0x1f) := T.upd (by decide) (by decide) (by decide) (by decide) (by decide) _
   exact (S1.trans (exit280 T' (fun e m' g => by simp [upd]; rfl))).le (by omega)
 
 /-- A branch on a register that is not zero, to label 281 (the offset check). -/
 theorem brNe281 {N k : Nat} {r : Reg} {imm : Addr}
     (L : localAt N = some (.base (.scalar ⟨.branch .ne r 0 imm, k⟩))) (hN : N + k ≤ imageSpan) (ev : N % 2 = 0)
-    (ht : ofN N + imm = ofN (0xc50 + 0x334)) {R : V} {M : Mp} (T : Tail C R)
+    (ht : ofN N + imm = ofN (0x1010 + 0x334)) {R : V} {M : Mp} (T : Tail C R)
     (hM : ∀ e m', Good C e m' → ∀ mem, M e m' mem → AnyInv C e m' mem)
     {v : Nat} (hv : ∀ e m', Good C e m' → R e m' r = some (ofN v)) (hv64 : v < 2 ^ 64) {ok : Prop}
     (hok : ok ↔ v = 0) {N' : Nat} (hN' : N + k = N') : RunO C ok N R M N' R M 4 := by
@@ -183,7 +183,7 @@ theorem brNe281 {N k : Nat} {r : Reg} {imm : Addr}
     exact (G.brF L hN ev (M := M) (vx := fun _ _ => ofN v) (vy := fun _ _ => 0) hv (fun e m' g => (T e m' g).1)
       (fun _ _ _ => by subst hv0; simp [Branch.taken]) hN').le (by omega)
   · have hv0 : v ≠ 0 := fun h' => h (hok.mpr h')
-    have S := G.brT L hN ev (M := M) (vx := fun _ _ => ofN v) (vy := fun _ _ => 0) (T := 0xc50 + 0x334) hv
+    have S := G.brT L hN ev (M := M) (vx := fun _ _ => ofN v) (vy := fun _ _ => 0) (T := 0x1010 + 0x334) hv
       (fun e m' g => (T e m' g).1)
       (fun _ _ _ => by simp [Branch.taken]; exact ofN_ne0 (by omega) hv64) ht
     exact (S.trans (RunG.mono (exit281 T) (fun _ _ _ _ _ h => h) hM (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h))).le
@@ -192,7 +192,7 @@ theorem brNe281 {N k : Nat} {r : Reg} {imm : Addr}
 /-- A branch on `a0` not zero, to label 280 (after a call). -/
 theorem brNe280 {N k : Nat} {imm : Addr}
     (L : localAt N = some (.base (.scalar ⟨.branch .ne 10 0 imm, k⟩))) (hN : N + k ≤ imageSpan) (ev : N % 2 = 0)
-    (ht : ofN N + imm = ofN (0xc50 + 0x336)) {R : V} {M : Mp} (T : Tail C R)
+    (ht : ofN N + imm = ofN (0x1010 + 0x336)) {R : V} {M : Mp} (T : Tail C R)
     (hM : ∀ e m', Good C e m' → ∀ mem, M e m' mem → AnyInv C e m' mem)
     {v : Nat} (hv : ∀ e m', Good C e m' → R e m' 10 = some (ofN v)) (hv64 : v < 2 ^ 64) {ok : Prop}
     (hok : ok → v = 0) (hnok : ¬ok → v = Status.RANGE) {N' : Nat} (hN' : N + k = N') :
@@ -202,7 +202,7 @@ theorem brNe280 {N k : Nat} {imm : Addr}
     exact (G.brF L hN ev (M := M) (vx := fun _ _ => ofN v) (vy := fun _ _ => 0) hv (fun e m' g => (T e m' g).1)
       (fun _ _ _ => by subst hv0; simp [Branch.taken]) hN').le (by omega)
   · have hv1 : v = Status.RANGE := hnok h
-    have S := G.brT L hN ev (M := M) (vx := fun _ _ => ofN v) (vy := fun _ _ => 0) (T := 0xc50 + 0x336) hv
+    have S := G.brT L hN ev (M := M) (vx := fun _ _ => ofN v) (vy := fun _ _ => 0) (T := 0x1010 + 0x336) hv
       (fun e m' g => (T e m' g).1)
       (fun _ _ _ => by simp [Branch.taken]; exact ofN_ne0 (by rw [hv1]; decide) hv64) ht
     exact (S.trans (RunG.mono (exit280 T (fun e m' g => by rw [hv e m' g, hv1])) (fun _ _ _ _ _ h => h) hM

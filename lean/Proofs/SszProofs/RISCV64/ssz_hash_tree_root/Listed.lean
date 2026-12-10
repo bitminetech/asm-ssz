@@ -50,8 +50,8 @@ theorem at_6e : localAt 0x80e = some (.base (.scalar ⟨.addi 6 0 0x18, 2⟩)) :
 theorem at_70 : localAt 0x810 = some (.base (.scalar ⟨.store .double 6 5 0x8, 4⟩)) := by decide +kernel
 theorem at_74 : localAt 0x814 = some (.base (.scalar ⟨.addi 6 0 0x40, 4⟩)) := by decide +kernel
 theorem at_78 : localAt 0x818 = some (.base (.scalar ⟨.store .double 6 5 0x10, 4⟩)) := by decide +kernel
-theorem at_7c : localAt 0x81c = some (.base (.scalar ⟨.auipc 5 0x1000, 4⟩)) := by decide +kernel
-theorem at_80 : localAt 0x820 = some (.base (.scalar ⟨.addi 5 5 0x7dc, 4⟩)) := by decide +kernel
+theorem at_7c : localAt 0x81c = some (.base (.scalar ⟨.auipc 5 0x2000, 4⟩)) := by decide +kernel
+theorem at_80 : localAt 0x820 = some (.base (.scalar ⟨.addi 5 5 0xfffffffffffff83c, 4⟩)) := by decide +kernel
 theorem at_84 : localAt 0x824 = some (.base (.scalar ⟨.store .double 5 9 0x28, 4⟩)) := by decide +kernel
 theorem at_88 : localAt 0x828 = some (.base (.scalar ⟨.store .double 19 2 0x0, 2⟩)) := by decide +kernel
 theorem at_8a : localAt 0x82a = some (.base (.scalar ⟨.store .double 19 2 0x8, 2⟩)) := by decide +kernel

@@ -20,34 +20,34 @@ variable (stB : Bytes → Args → Nat) (e : Env) (m : Bytes) (a : Args)
 structure PEAtK (u : State) (r b : Nat) (stp : DState) extends PEAt m a u r b stp : Prop where
   kept : KeepsUnstored m a u stp
 
-/-- 6684 (label 55): an empty part, its `PartRef` with count 0. -/
+/-- 7932 (label 55): an empty part, its `PartRef` with count 0. -/
 def PE55K : Prop :=
-  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 200 → u.pc = e.base + BitVec.ofNat 64 6684 →
+  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 200 → u.pc = e.base + BitVec.ofNat 64 7932 →
     PEAtK m a u r b stp →
     decElems (D m a) m (kid m a) (nd m a) r b (scope m a) (endAddr m a) stp =
       .ok (stp.store (partRefWrite r stp.next b 0)) → DoneKeeping e m a stB
 
-/-- 6568: `count = scope / ssz_size` fixed size elements, after the checks. -/
+/-- 7816: `count = scope / ssz_size` fixed size elements, after the checks. -/
 def PE6568K : Prop :=
-  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 200 → u.pc = e.base + BitVec.ofNat 64 6568 →
+  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 200 → u.pc = e.base + BitVec.ofNat 64 7816 →
     PEAtK m a u r b stp → (en m a).sszSize ≠ 0 → scope m a ≠ 0 → scope m a % (en m a).sszSize = 0 →
     scope m a / (en m a).sszSize ≤ (nd m a).length →
     u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (scope m a / (en m a).sszSize) → DoneKeeping e m a stB
 
-/-- 6860 (label 64): the offset table of `count` entries at `pos`, before the checks of
+/-- 8108 (label 64): the offset table of `count` entries at `pos`, before the checks of
 label 65. -/
 def PE6860K : Prop :=
-  ∀ u evs r b stp count, Core e m a u evs → evs.length ≤ 200 → u.pc = e.base + BitVec.ofNat 64 6860 →
+  ∀ u evs r b stp count, Core e m a u evs → evs.length ≤ 200 → u.pc = e.base + BitVec.ofNat 64 8108 →
     PEAtK m a u r b stp → (en m a).sszSize = 0 →
     ¬((nd m a).kind ≠ Ssz.Layout.kindVector ∧ scope m a = 0) →
     varTable m (nd m a) (scope m a) (endAddr m a) (pos m a) = .ok count →
     u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 count →
     u.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (pos m a) → DoneKeeping e m a stB
 
-/-- 6916 (label 67): after the checks of label 65. -/
+/-- 8164 (label 67): after the checks of label 65. -/
 def PE6916K : Prop :=
   ∀ u evs r b stp count, Core e m a u evs → evs.length + 64 * count ≤ 2 ^ 71 →
-    u.pc = e.base + BitVec.ofNat 64 6916 →
+    u.pc = e.base + BitVec.ofNat 64 8164 →
     PEAtK m a u r b stp → (en m a).sszSize = 0 →
     ¬((nd m a).kind ≠ Ssz.Layout.kindVector ∧ scope m a = 0) →
     varTable m (nd m a) (scope m a) (endAddr m a) (pos m a) = .ok count →
@@ -57,7 +57,7 @@ def PE6916K : Prop :=
 
 
 def PEVarK : Prop :=
-  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 96 → u.pc = e.base + BitVec.ofNat 64 6712 →
+  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 96 → u.pc = e.base + BitVec.ofNat 64 7960 →
     PEAtK m a u r b stp → (en m a).sszSize = 0 → DoneKeeping e m a stB
 end
 

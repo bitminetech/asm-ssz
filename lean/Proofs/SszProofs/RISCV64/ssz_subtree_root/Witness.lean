@@ -30,7 +30,7 @@ theorem lo_zero : lo mW a0 = 0 := by decide +kernel
 
 theorem entryW : entry mW a0 := by
   refine ⟨⟨dvalid, ctxFor⟩, ⟨slotValid, Or.inl L_eq⟩, by decide, by unfold Fits; decide, by decide,
-    by unfold Fits; decide, by rw [depth_zero]; exact Nat.zero_le _, by rw [lo_zero]; exact Nat.zero_mod _,
+    by unfold Fits; decide, by rw [depth_zero]; exact Nat.zero_le _, Or.inl (by rw [lo_zero]; exact Nat.zero_mod _),
     ⟨by decide, by show workNeed (descriptorAt mW desc) 0 ≤ workSize mW work; rw [ws_eq]; exact ssz_level_root.Witness.need_le,
       by show Fits work (workSize mW work); rw [ws_eq]; unfold Fits work B; decide⟩,
     by show RootBuffer out; unfold RootBuffer Fits out B; decide, ?_, ?_, by unfold Apart levelSize; decide,

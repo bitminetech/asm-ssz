@@ -19,19 +19,19 @@ def valueView (keep : Addr × Addr) (a : Args) (P : Pub) (size : Nat) : Regs :=
     8 (some keep.1)) 27 (some keep.2)
 
 def gateHeadTrace (base : Addr) (a : Args) (P : Pub) : List Access :=
-  [.fetch (base + ofN 0x1ba2) 4, .read (ofN (ndP a P) + 0x18) .double, .fetch (base + ofN 0x1ba6) 2]
+  [.fetch (base + ofN 0x1f62) 4, .read (ofN (ndP a P) + 0x18) .double, .fetch (base + ofN 0x1f66) 2]
 
 def gateCapacityTrace (base : Addr) (a : Args) : List Access :=
-  [.fetch (base + ofN 0x1ba8) 4, .fetch (base + ofN 0x1bac) 4, .read (ofN a.value + 0x0) .double]
+  [.fetch (base + ofN 0x1f68) 4, .fetch (base + ofN 0x1f6c) 4, .read (ofN a.value + 0x0) .double]
 
 private def gateLimitTrace (base : Addr) : List Access :=
-  [.fetch (base + ofN 0x1bb8) 4, .fetch (base + ofN 0x1bbc) 2]
+  [.fetch (base + ofN 0x1f78) 4, .fetch (base + ofN 0x1f7c) 2]
 
 def gateFixedTrace (base : Addr) : List Access :=
-  [.fetch (base + ofN 0x1ba8) 4] ++ gateLimitTrace base
+  [.fetch (base + ofN 0x1f68) 4] ++ gateLimitTrace base
 
 def gateVariableTrace (base : Addr) : List Access :=
-  [.fetch (base + ofN 0x1bb0) 4, .fetch (base + ofN 0x1bb4) 4] ++ gateLimitTrace base
+  [.fetch (base + ofN 0x1f70) 4, .fetch (base + ofN 0x1f74) 4] ++ gateLimitTrace base
 
 section
 variable {base : Addr} {anchor initial : Memory} {Qf : Access → Prop}
@@ -47,8 +47,8 @@ theorem gateHeadExact (hf : ∀ ad k, Qf (.fetch ad k))
     (hr : anchor.canRead (ofN (ndP a P) + 0x18) 8 = true)
     (hv : initial.read64 (ofN (ndP a P) + 0x18) = ofN P.nSsz)
     (hq : Qf (.read (ofN (ndP a P) + 0x18) .double)) :
-    (∀ x ∈ gateHeadTrace base a P, Qf x) ∧ Run base anchor 0x1ba2 (valueView keep a P size) (GateMem initial)
-      0x1ba8 (GateRegs keep a P size) (GateMem initial) (gateHeadTrace base a P) 2 [] := by
+    (∀ x ∈ gateHeadTrace base a P, Qf x) ∧ Run base anchor 0x1f62 (valueView keep a P size) (GateMem initial)
+      0x1f68 (GateRegs keep a P size) (GateMem initial) (gateHeadTrace base a P) 2 [] := by
   have rd := ld (base := base) (m0 := anchor) (R := valueView keep a P size) (M := GateMem initial)
     at_122 (by imgS) (by decide) (by decide) (vb := ofN (ndP a P)) (val := ofN P.nSsz) rfl ha hr
     (fun m h => by change m = initial at h; rw [h]; exact hv)
@@ -68,8 +68,8 @@ theorem gateHead (hf : ∀ ad k, Qf (.fetch ad k))
     (hr : anchor.canRead (ofN (ndP a P) + 0x18) 8 = true)
     (hv : initial.read64 (ofN (ndP a P) + 0x18) = ofN P.nSsz)
     (hq : Qf (.read (ofN (ndP a P) + 0x18) .double)) :
-    ∃ A, (∀ x ∈ A, Qf x) ∧ Run base anchor 0x1ba2 (valueView keep a P size) (GateMem initial)
-      0x1ba8 (GateRegs keep a P size) (GateMem initial) A 2 [] := by
+    ∃ A, (∀ x ∈ A, Qf x) ∧ Run base anchor 0x1f62 (valueView keep a P size) (GateMem initial)
+      0x1f68 (GateRegs keep a P size) (GateMem initial) A 2 [] := by
   obtain ⟨allowed, run⟩ := gateHeadExact (base := base) hf ha hr hv hq
   exact ⟨_, allowed, run⟩
 
@@ -80,8 +80,8 @@ theorem gateCapacityExact (hf : ∀ ad k, Qf (.fetch ad k)) (hz : P.nSsz = 0) {r
     (ha : (ofN a.value + 0x0).toNat % 8 = 0) (hr : anchor.canRead (ofN a.value + 0x0) 8 = true)
     (hv : initial.read64 (ofN a.value + 0x0) = ofN room)
     (hq : Qf (.read (ofN a.value + 0x0) .double)) :
-    (∀ x ∈ gateCapacityTrace base a, Qf x) ∧ Run base anchor 0x1ba8 (GateRegs keep a P size) (GateMem initial)
-      0x1bb0 (GateVar keep a P size room) (GateMem initial) (gateCapacityTrace base a) 2 [] := by
+    (∀ x ∈ gateCapacityTrace base a, Qf x) ∧ Run base anchor 0x1f68 (GateRegs keep a P size) (GateMem initial)
+      0x1f70 (GateVar keep a P size room) (GateMem initial) (gateCapacityTrace base a) 2 [] := by
   have b := brF (base := base) (m0 := anchor) (R := GateRegs keep a P size) (M := GateMem initial)
     at_128 (by imgS) (by decide) (vx := ofN P.nSsz) (vy := 0) rfl rfl
     (by simp [Branch.taken, hz])
@@ -100,14 +100,14 @@ theorem gateCapacity (hf : ∀ ad k, Qf (.fetch ad k)) (hz : P.nSsz = 0) {room :
     (ha : (ofN a.value + 0x0).toNat % 8 = 0) (hr : anchor.canRead (ofN a.value + 0x0) 8 = true)
     (hv : initial.read64 (ofN a.value + 0x0) = ofN room)
     (hq : Qf (.read (ofN a.value + 0x0) .double)) :
-    ∃ A, (∀ x ∈ A, Qf x) ∧ Run base anchor 0x1ba8 (GateRegs keep a P size) (GateMem initial)
-      0x1bb0 (GateVar keep a P size room) (GateMem initial) A 2 [] := by
+    ∃ A, (∀ x ∈ A, Qf x) ∧ Run base anchor 0x1f68 (GateRegs keep a P size) (GateMem initial)
+      0x1f70 (GateVar keep a P size room) (GateMem initial) A 2 [] := by
   obtain ⟨allowed, run⟩ := gateCapacityExact (base := base) hf hz ha hr hv hq
   exact ⟨_, allowed, run⟩
 
 theorem gateRefuse {room : Nat} (hs : size < 2 ^ 64) (hr : room < 2 ^ 64) (hl : room < size) :
-    Run base anchor 0x1bb0 (GateVar keep a P size room) (GateMem initial)
-      0x1c7a (GateVar keep a P size room) (GateMem initial) [.fetch (base + ofN 0x1bb0) 4] 1 [] := by
+    Run base anchor 0x1f70 (GateVar keep a P size room) (GateMem initial)
+      0x203a (GateVar keep a P size room) (GateMem initial) [.fetch (base + ofN 0x1f70) 4] 1 [] := by
   exact brT at_130 (by imgS) (by decide) (vx := ofN room) (vy := ofN size) rfl rfl
     (by simp [Branch.taken, BitVec.ult, toNat_of hs, toNat_of hr, hl]) (by decide)
 
@@ -115,8 +115,8 @@ private theorem gateLimitExact (hf : ∀ ad k, Qf (.fetch ad k))
     {R : Regs} {lo : Nat} (r7 : R 7 = some (ofN lo)) (r20 : R 20 = some (ofN a.value))
     (r23 : R 23 = some (ofN size))
     (hR : ∀ r x, valueView keep a P size r = some x → R r = some x) :
-    (∀ x ∈ gateLimitTrace base, Qf x) ∧ Run base anchor 0x1bb8 R (GateMem initial)
-      0x1bbe (zeroView (valueView keep a P size) lo (a.value + size)) (GateMem initial) (gateLimitTrace base) 2 [] := by
+    (∀ x ∈ gateLimitTrace base, Qf x) ∧ Run base anchor 0x1f78 R (GateMem initial)
+      0x1f7e (zeroView (valueView keep a P size) lo (a.value + size)) (GateMem initial) (gateLimitTrace base) 2 [] := by
   have add' := add (base := base) (m0 := anchor) (M := GateMem initial) at_138
     (by imgS) (by decide) (by decide) r20 r23 (val := ofN (a.value + size)) (by rw [BitVec.ofNat_add])
   have k := li (base := base) (m0 := anchor) (M := GateMem initial)
@@ -150,15 +150,15 @@ private theorem gateLimitExact (hf : ∀ ad k, Qf (.fetch ad k))
         Function.update_of_ne h28, Function.update_of_ne h0] using hx
 
 theorem gateFixedExact (hf : ∀ ad k, Qf (.fetch ad k)) (hs : P.nSsz < 2 ^ 64) (hz : P.nSsz ≠ 0) :
-    (∀ x ∈ gateFixedTrace base, Qf x) ∧ Run base anchor 0x1ba8 (GateRegs keep a P size) (GateMem initial)
-      0x1bbe (zeroView (valueView keep a P size) a.value (a.value + size)) (GateMem initial) (gateFixedTrace base) 3 [] := by
+    (∀ x ∈ gateFixedTrace base, Qf x) ∧ Run base anchor 0x1f68 (GateRegs keep a P size) (GateMem initial)
+      0x1f7e (zeroView (valueView keep a P size) a.value (a.value + size)) (GateMem initial) (gateFixedTrace base) 3 [] := by
   have b := brT (base := base) (m0 := anchor) (R := GateRegs keep a P size) (M := GateMem initial)
     at_128 (by imgS) (by decide) (vx := ofN P.nSsz) (vy := 0) rfl rfl
     (by
       have hh : ofN P.nSsz ≠ 0 := fun h => hz (by have := congrArg BitVec.toNat h; simpa [toNat_of hs] using this)
       simp [Branch.taken]
       exact hh)
-    (T := 0x1bb8) (by decide)
+    (T := 0x1f78) (by decide)
   obtain ⟨hA, k⟩ := gateLimitExact (base := base) (anchor := anchor) (initial := initial) hf
     (r7 := rfl) (r20 := rfl) (r23 := rfl) (R := GateRegs keep a P size) (lo := a.value) (by
       intro r x h
@@ -173,15 +173,15 @@ theorem gateFixedExact (hf : ∀ ad k, Qf (.fetch ad k)) (hs : P.nSsz < 2 ^ 64) 
     (fun y => by simp only [List.mem_singleton] at y; rw [y]; exact hf _ _) (hA x), b.trans k⟩
 
 theorem gateFixed (hf : ∀ ad k, Qf (.fetch ad k)) (hs : P.nSsz < 2 ^ 64) (hz : P.nSsz ≠ 0) :
-    ∃ A, (∀ x ∈ A, Qf x) ∧ Run base anchor 0x1ba8 (GateRegs keep a P size) (GateMem initial)
-      0x1bbe (zeroView (valueView keep a P size) a.value (a.value + size)) (GateMem initial) A 3 [] := by
+    ∃ A, (∀ x ∈ A, Qf x) ∧ Run base anchor 0x1f68 (GateRegs keep a P size) (GateMem initial)
+      0x1f7e (zeroView (valueView keep a P size) a.value (a.value + size)) (GateMem initial) A 3 [] := by
   obtain ⟨allowed, run⟩ := gateFixedExact (base := base) hf hs hz
   exact ⟨_, allowed, run⟩
 
 theorem gateVariableExact (hf : ∀ ad k, Qf (.fetch ad k)) {room : Nat}
     (hs : size < 2 ^ 64) (hr : room < 2 ^ 64) (hfit : size ≤ room) :
-    (∀ x ∈ gateVariableTrace base, Qf x) ∧ Run base anchor 0x1bb0 (GateVar keep a P size room) (GateMem initial)
-      0x1bbe (zeroView (valueView keep a P size) (a.value + 8) (a.value + size)) (GateMem initial) (gateVariableTrace base) 4 [] := by
+    (∀ x ∈ gateVariableTrace base, Qf x) ∧ Run base anchor 0x1f70 (GateVar keep a P size room) (GateMem initial)
+      0x1f7e (zeroView (valueView keep a P size) (a.value + 8) (a.value + size)) (GateMem initial) (gateVariableTrace base) 4 [] := by
   let R := Function.update (GateVar keep a P size room) 7 (some (ofN (a.value + 8)))
   have b := brF (base := base) (m0 := anchor) (R := GateVar keep a P size room) (M := GateMem initial)
     at_130 (by imgS) (by decide) (vx := ofN room) (vy := ofN size) rfl rfl
@@ -209,8 +209,8 @@ theorem gateVariableExact (hf : ∀ ad k, Qf (.fetch ad k)) {room : Nat}
 
 theorem gateVariable (hf : ∀ ad k, Qf (.fetch ad k)) {room : Nat}
     (hs : size < 2 ^ 64) (hr : room < 2 ^ 64) (hfit : size ≤ room) :
-    ∃ A, (∀ x ∈ A, Qf x) ∧ Run base anchor 0x1bb0 (GateVar keep a P size room) (GateMem initial)
-      0x1bbe (zeroView (valueView keep a P size) (a.value + 8) (a.value + size)) (GateMem initial) A 4 [] := by
+    ∃ A, (∀ x ∈ A, Qf x) ∧ Run base anchor 0x1f70 (GateVar keep a P size room) (GateMem initial)
+      0x1f7e (zeroView (valueView keep a P size) (a.value + 8) (a.value + size)) (GateMem initial) A 4 [] := by
   obtain ⟨allowed, run⟩ := gateVariableExact (base := base) hf hs hr hfit
   exact ⟨_, allowed, run⟩
 

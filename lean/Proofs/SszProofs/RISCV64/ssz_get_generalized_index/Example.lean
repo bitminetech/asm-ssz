@@ -62,7 +62,8 @@ theorem valid : DescriptorValid mW descA := by
     rw [hcount] at hi
     have : i = 0 := by omega
     subst this
-    refine ⟨node0, info0, hnode, hinfo, rfl, rfl, rfl, rfl, rfl, by decide +kernel, ?_, ?_⟩
+    refine ⟨node0, info0, hnode, hinfo, rfl, rfl, rfl, rfl, rfl, by decide +kernel, ?_, ?_,
+      fun h => absurd h (by decide), fun _ => by decide, fun h => absurd h (by decide)⟩
     · intro h; simp [node0, kindUint, kindVector, kindList] at h
     · intro h; simp [node0, kindUint, kindContainer] at h
   · have hfuel : (descriptorAt mW descA).fuel = 2 := by unfold Descriptor.fuel; rw [hcount]

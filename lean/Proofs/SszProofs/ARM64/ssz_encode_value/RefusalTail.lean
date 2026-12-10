@@ -13,7 +13,7 @@ set_option maxHeartbeats 8000000
 variable {base sha : BitVec 64} {F : Nat → Bool} {W : BitVec 64 → Prop}
 
 theorem refusal_tail {s u : State} {K saved : BitVec 64}
-    (C : Ctx base sha (enterState s 144) F W u) (pc : u.pc = base + BitVec.ofNat 64 4572)
+    (C : Ctx base sha (enterState s 144) F W u) (pc : u.pc = base + BitVec.ofNat 64 5820)
     (f9 : F 9 = false) (f18 : F 18 = true) (cursor : u.readReg64 (x 21) = K)
     (saved_out : u.mem.read64 (S0 s + 136#64) = saved)
     (saved_read : u.mem.canRead (S0 s + 136#64) 8 = true)
@@ -22,8 +22,8 @@ theorem refusal_tail {s u : State} {K saved : BitVec 64}
     (frameRd : ∀ k, k < 96 → s.mem.canRead (S0 s + BitVec.ofNat 64 k) 1 = true)
     (aligned : (S0 s).toNat % 16 = 0) :
     ∃ fin, Walk base sha (s.readReg64 (x 30)) u fin
-        (aev base 4572 (S0 s) false (S0 s + 136#64) ::
-          aev base 4576 (S0 s) true K :: leaveTrace base 4580 (S0 s) 144) ∧
+        (aev base 5820 (S0 s) false (S0 s + 136#64) ::
+          aev base 5824 (S0 s) true K :: leaveTrace base 5828 (S0 s) 144) ∧
       fin.mem = u.mem.write64 K saved ∧ fin.sp = s.sp ∧ fin.pc = s.readReg64 (x 30) ∧
       (∀ n, 19 ≤ n → n ≤ 30 → fin.readReg64 (x n) = s.readReg64 (x n)) ∧
       fin.readReg64 (x 18) = s.readReg64 (x 18) ∧ fin.readReg64 (x 0) = u.readReg64 (x 0) := by
@@ -32,14 +32,14 @@ theorem refusal_tail {s u : State} {K saved : BitVec 64}
   have spReg : u.readReg64 .sp = u.sp := rfl
   have rd := exec_ldr_off (program base sha) u (.gpr 9#5) .sp 136#64 (spAligned_of_toNat u (by rw [sp]; exact aligned))
     (by rw [spReg, sp]; exact saved_read)
-  obtain ⟨v, load, Cv, L⟩ := step_reg (ret := s.readReg64 (x 30)) C pc (by decide) i4572 rfl rd f9 (by decide)
+  obtain ⟨v, load, Cv, L⟩ := step_reg (ret := s.readReg64 (x 30)) C pc (by decide) i5820 rfl rd f9 (by decide)
   have eventEq : mkEvent sha (.ldr .W64 .X64 false (.gpr 9#5) (.Offset .sp 136#64)) u =
-      aev base 4572 (S0 s) false (S0 s + 136#64) := by
+      aev base 5820 (S0 s) false (S0 s + 136#64) := by
     simp only [mkEvent, accessesOf, lowOf, targetOf, dataAccesses, evalAddrMode, aev, pc, sp, spReg]
   rw [eventEq] at load
   have keepCursor : v.readReg64 (.gpr 21#5) = K := (L.other _ (by decide)).trans cursor
   have save : v.readReg64 (.gpr 9#5) = saved := by rw [L.val, spReg, sp, saved_out]
-  obtain ⟨w, store, Cw, wp, wm, wr, _⟩ := step_str (ret := s.readReg64 (x 30)) Cv L.pc (by decide) i4576
+  obtain ⟨w, store, Cw, wp, wm, wr, _⟩ := step_str (ret := s.readReg64 (x 30)) Cv L.pc (by decide) i5824
     (by rw [keepCursor, BitVec.add_zero, L.mem]; exact cursor_write)
     (by rw [keepCursor, BitVec.add_zero]; exact cursor_region)
   rw [keepCursor, BitVec.add_zero] at store wm
@@ -48,7 +48,7 @@ theorem refusal_tail {s u : State} {K saved : BitVec 64}
     rw [enterMem]; exact enter_slots _ _ _
   have slots : SlotsHold w.mem (S0 s) (fun n => s.readReg64 (x n)) :=
     slots_of_frame (fun p hp => Cw.same p (frameOut p hp)) initSlots
-  have ready : LeaveReady base sha 4580 w := by
+  have ready : LeaveReady base sha 5828 w := by
     refine ⟨Cw.linked, Cw.running, wp, by rw [wsp]; exact aligned, ?_⟩
     intro k hk
     rw [wsp]

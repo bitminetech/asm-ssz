@@ -31,7 +31,7 @@ variable {b : Nat} {e : Env} {m : Bytes} {a : Args} {P lv w i : Nat} {s : SlotRe
 
 set_option maxHeartbeats 2000000 in
 /-- After the length word of turn `used` in pass 1. -/
-theorem Cr.node (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 144 ≤ scr m a)
+theorem Cr.node (ent : entry m a) (adm : Adm b e m a) (hb : 208 ≤ b) (hs : 144 ≤ scr m a)
     (h : Cr b e m a 1 lv w i s used acc u) (hl : acc.length = used) (hu : used < dD m a) {N : Nat} {R : Regs}
     {t : CPU} (st : St Tr e.base u N (lenW (nodeAt m a used) (refL m a i s).length) R t)
     (hR : ∀ x v, viewK m a e lv w (used + 1) x = some v → R x = some v) :
@@ -91,11 +91,12 @@ theorem Cr.node (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 144
 
 set_option maxRecDepth 100000 in
 /-- The left turn in pass 1: the length word, to label 35. -/
-theorem mixL1 (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 144 ≤ scr m a)
+theorem mixL1 (ent : entry m a) (adm : Adm b e m a) (hb : 208 ≤ b) (hs : 144 ≤ scr m a)
     (h : Cr b e m a 1 lv w i s used acc u) (hl : acc.length = used)
-    (hu : used < dD m a) (hmx : (refL m a i s).mixin ≠ 0) (hbit : bitM m a used = 0) :
-    ∃ A R, RQ Tr e.base u (Q b e m a) 0x94c [] (viewK m a e lv w used) 0x9b4
-      (lenW (nodeAt m a used) (refL m a i s).length) R A 21 ∧
+    (hu : used < dD m a) (hmx : (refL m a i s).mixin ≠ 0) (hml : (refL m a i s).mixin = mixinLength)
+    (hbit : bitM m a used = 0) :
+    ∃ A R, RQ Tr e.base u (Q b e m a) 0xbec [] (viewK m a e lv w used) 0xc78
+      (lenW (nodeAt m a used) (refL m a i s).length) R A 23 ∧
       ∀ x v, viewK m a e lv w (used + 1) x = some v → R x = some v := by
   obtain ⟨A0, R0⟩ := r31m ent adm h hu hmx
   obtain ⟨l1, c1, q1'⟩ := ldF adm hb h.auth (k := 56) (by omega) (by omega) (ad := sp1 e + 0x38) rfl
@@ -116,16 +117,19 @@ theorem mixL1 (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 144 �
     (by omega) (ad := ofN (nodeAt m a used) + 0x10) (BitVec.ofNat_add _ _).symm
   obtain ⟨sa3, sc3, sq3, -⟩ := stW ent adm hs h.auth (x := nodeAt m a used + 24) (Or.inr ⟨by omega, by omega⟩)
     (by omega) (ad := ofN (nodeAt m a used) + 0x18) (BitVec.ofNat_add _ _).symm
-  have R := (((((((((R0.trans (q1 hfq (brF at_102 (by imgB) (by decide) rfl rfl
+  have R := (((((((((((R0.trans (q1 hfq (brF at_102 (by imgB) (by decide) rfl rfl
     (by rw [ssz_value_level.tk_ne' (by have := bitM_le m a used; unfold bitM at this; omega)]; exact decide_eq_false (by have : idxBit (index m a) (dD m a - used - 1) = 0 := hbit; rw [this]; decide))))).trans
     (q2 hfq (load at_106 (by imgB) (by decide) rfl (by decide) rfl l1 c1 v1) q1')).trans
     (q1 hfq (brF at_108 (by imgB) (by decide) rfl rfl (by decide)))).trans
-    (q2 hfq (load at_10c (by imgB) (by decide) rfl (by decide) rfl l2 c2 v2) q2')).trans
-    (q2 hfq (store at_110 (by imgB) (by decide) rfl rfl sa0 sc0) sq0)).trans
-    (q2 hfq (storeZ at_114 (by imgB) (by decide) rfl sa1 sc1) sq1)).trans
-    (q2 hfq (storeZ at_118 (by imgB) (by decide) rfl sa2 sc2) sq2)).trans
-    (q2 hfq (storeZ at_11c (by imgB) (by decide) rfl sa3 sc3) sq3)).trans
-    (q1 hfq (jumpR at_120 (by imgB) (by decide) (T := 0x9b4) (by decide))))
+    (q1 hfq (liR at_10c (by imgB) (by decide) rfl (by decide)))).trans
+    (q1 hfq (brF at_10e (by imgB) (by decide) rfl rfl
+      (by rw [ssz_value_level.tk_ne' (refL_lt h.st).2.1]; exact decide_eq_false (by rw [hml]; decide))))).trans
+    (q2 hfq (load at_112 (by imgB) (by decide) rfl (by decide) rfl l2 c2 v2) q2')).trans
+    (q2 hfq (store at_116 (by imgB) (by decide) rfl rfl sa0 sc0) sq0)).trans
+    (q2 hfq (storeZ at_11a (by imgB) (by decide) rfl sa1 sc1) sq1)).trans
+    (q2 hfq (storeZ at_11e (by imgB) (by decide) rfl sa2 sc2) sq2)).trans
+    (q2 hfq (storeZ at_122 (by imgB) (by decide) rfl sa3 sc3) sq3)).trans
+    (q1 hfq (jumpR at_126 (by imgB) (by decide) (T := 0xc78) (by decide))))
   exact ⟨_, _, R, by unfold viewK; wkr⟩
 
 end

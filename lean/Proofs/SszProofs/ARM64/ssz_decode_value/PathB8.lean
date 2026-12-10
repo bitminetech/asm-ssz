@@ -3,7 +3,7 @@ import SszProofs.ARM64.ssz_decode_value.PathB7
 /-!
 Group (b): `BaseLe` from the entry (its parts `slot.p + 16 ≤ cursor.next` and
 `slot.b ≤ slot.p` for a variable-size value in place), and `path_b_delim`: `PathBN stB`
-given the `BitList` continuation at 5860 (label 35).
+given the `BitList` continuation at 7108 (label 35).
 -/
 
 namespace Ssz.ARM64.ssz_decode_value
@@ -23,7 +23,7 @@ theorem baseLe : BaseLe := by
   have h2 := hb hpl hs
   omega
 
-/-- **Group (b)** given the `BitList` part from label 35 (5860). -/
+/-- **Group (b)** given the `BitList` part from label 35 (7108). -/
 theorem path_b_delim
     (jd : ∀ e m a, entry m a → bmachine.admissible e m a → J288 stB e m a → JDelim stB e m a) : PathBN stB := by
   apply path_b_of baseLe

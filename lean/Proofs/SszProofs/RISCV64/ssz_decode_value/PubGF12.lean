@@ -25,10 +25,10 @@ set_option maxHeartbeats 4000000
 section
 variable {C₁ C₂ : Call}
 
-/-- Label 49 from 0x1584 for both calls (the hypothesis of the label 47 steps). -/
+/-- Label 49 from 0x1944 for both calls (the hypothesis of the label 47 steps). -/
 def P49 (C₁ C₂ : Call) (st1 : DState) : Prop :=
   checkSpans (spF C₁) = .ok () →
-    OutcomePair C₁ C₂ 0x1584 (V49 C₁) (V49 C₂) (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1)
+    OutcomePair C₁ C₂ 0x1944 (V49 C₁) (V49 C₂) (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1)
       (decBodies (childOf C₁) (sl C₁).p (spF C₁) st1) (decBodies (childOf C₁) (sl C₁).p (spF C₁) st1)
 
 /-- One span check, the last variable field. -/

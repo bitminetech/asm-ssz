@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_decode_value.PathA3
 
-/-! The leaf (label 10, walk `decLeaf`): from 0x11f0 the checks 201 (SCOPE), 202
-(TRUNCATED), 203 (NOT_A_BIT), 204 (PADDING_BITS), then at 0x1238 `cursor.pos` moves and
+/-! The leaf (label 10, walk `decLeaf`): from 0x15b0 the checks 201 (SCOPE), 202
+(TRUNCATED), 203 (NOT_A_BIT), 204 (PADDING_BITS), then at 0x15f8 `cursor.pos` moves and
 `COPY_IN` copies the bytes (`copy0`), then `j 288`. -/
 
 namespace Ssz.RISCV64.ssz_decode_value
@@ -50,7 +50,7 @@ theorem andi7 (x : Nat) (hx : x < 2 ^ 64) : (ofN x &&& 0x7) = ofN (x % 8) := by
   show x &&& 7 = x % 8
   rw [show (7 : Nat) = 2 ^ 3 - 1 by rfl, Nat.and_two_pow_sub_one_eq_mod]
 
-/-- The view at 0x1238: p, `ssz_size`, `pos`, `pos + ssz_size`. -/
+/-- The view at 0x15f8: p, `ssz_size`, `pos`, `pos + ssz_size`. -/
 def VC (C : Call) : Regs := MerkleRec.regsOf (keep C ++
   [(20, ofN (sl C).p), (6, ofN (nd C).sszSize), (7, ofN (st0 C).pos), (28, ofN ((st0 C).pos + (nd C).sszSize))])
 
@@ -62,10 +62,10 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-/-- 0x1238..0x125e: `cursor.pos` moves, the bytes are copied, `j 288`. -/
+/-- 0x15f8..0x161e: `cursor.pos` moves, the bytes are copied, `j 288`. -/
 theorem copy0 (hs : (nd C).sszSize ≠ 0) (hin : inner C = .ok (stL C))
     (hE : (st0 C).pos + (nd C).sszSize ≤ endAddr C.m C.a) :
-    RunC C 0x1238 (VC C) (M0 C) 0x18a2 (viewOk C) (fun mem => Frm C mem ∧ Cur C (stL C) mem)
+    RunC C 0x15f8 (VC C) (M0 C) 0x1c62 (viewOk C) (fun mem => Frm C mem ∧ Cur C (stL C) mem)
       (7 * (nd C).sszSize + 8) := by
   have hsp := span_ge
   have hS := g.bounds.1
@@ -76,7 +76,7 @@ theorem copy0 (hs : (nd C).sszSize ≠ 0) (hin : inner C = .ok (stL C))
     (g.curAl (k := 0) (by decide) (by decide)) (g.curWr (k := 0) (by decide))
     (fun mem h => g.posStore h.1 h.2 (nows _ rfl) _))
     (by have := g.qCur (k := 0) (by decide) true; simpa using this)
-  have L : CopyIn 0x123c 20 6 := ⟨at_bc, at_c0, at_c4, at_c6, at_c8, at_ca, at_ce, at_d2, at_d6, at_d8, at_da,
+  have L : CopyIn 0x15fc 20 6 := ⟨at_bc, at_c0, at_c4, at_c6, at_c8, at_ca, at_ce, at_d2, at_d6, at_d8, at_da,
     at_dc, by omega, by decide, by decide⟩
   have S2 := copyIn g L (R := VC C) rfl rfl rfl rfl rfl (by decide) (by decide) (by decide) (by decide) (by decide)
     (c := (sl C).p) (src := (st0 C).pos) (n := (nd C).sszSize) rfl rfl rfl rfl (by omega)
@@ -88,7 +88,7 @@ theorem copy0 (hs : (nd C).sszSize ≠ 0) (hin : inner C = .ok (stL C))
       have := (hst ((sl C).p + ((nd C).sszSize - 1)) (by omega) (by omega)).1
       omega)
   have S3 := RunC.f1 (C := C) (ssz_encode_value.E.jump (R := VC C) (M := cpM C { st0 C with pos := (st0 C).pos + (nd C).sszSize } (sl C).p (st0 C).pos (nd C).sszSize)
-    (T := 0x18a2) at_de (by omega) (by decide) (pcAdd (k := 0x644) rfl))
+    (T := 0x1c62) at_de (by omega) (by decide) (pcAdd (k := 0x644) rfl))
   refine ((S1.trans S2).trans S3).mono (fun _ _ h => h) (fun _ h => h) ?_ (fun _ h => h) |>.le (by omega)
   unfold viewOk keep VC; wkr
 

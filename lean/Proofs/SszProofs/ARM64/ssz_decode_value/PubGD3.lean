@@ -2,12 +2,12 @@ import SszProofs.ARM64.ssz_decode_value.PubGD2
 import SszProofs.ARM64.ssz_decode_value.PubGB0
 
 /-!
-Public trace, group D, one run after the call: 5624 to label 288 (accepted) or label 280 (refused)
+Public trace, group D, one run after the call: 6872 to label 288 (accepted) or label 280 (refused)
 with the events written out.
 
-- `dErrEv`, `d_post_err`: the child refused: 5624 to 7212 (`DoneErrN`).
-- `dWriteEv`, `d_write_x`: write mode, 5640 to 5652 (the `PartRef` stores), to `At288`.
-- `dOkEv`, `d_post_ok`: the child accepted: 5624 to 7052 (`At288`), the walk's state is the
+- `dErrEv`, `d_post_err`: the child refused: 6872 to 8460 (`DoneErrN`).
+- `dWriteEv`, `d_write_x`: write mode, 6888 to 6900 (the `PartRef` stores), to `At288`.
+- `dOkEv`, `d_post_ok`: the child accepted: 6872 to 8300 (`At288`), the walk's state is the
   child's state with the `PartRef` store.
 -/
 
@@ -25,42 +25,42 @@ open Ssz.ARM64.ssz_decode_value
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
-/-- The events of 5624 when the child refused. -/
-def dErrEv (b sp : BitVec 64) : List Event := [pev b 5624 sp]
+/-- The events of 6872 when the child refused. -/
+def dErrEv (b sp : BitVec 64) : List Event := [pev b 6872 sp]
 
-/-- The events of 5640 to 5652 (write mode). -/
+/-- The events of 6888 to 6900 (write mode). -/
 def dWriteEv (b sp : BitVec 64) (r : Nat) : List Event :=
-  [pev b 5640 sp, aev b 5644 sp true (BitVec.ofNat 64 r + 0#64), aev b 5648 sp true (BitVec.ofNat 64 r + 8#64),
-    pev b 5652 sp]
+  [pev b 6888 sp, aev b 6892 sp true (BitVec.ofNat 64 r + 0#64), aev b 6896 sp true (BitVec.ofNat 64 r + 8#64),
+    pev b 6900 sp]
 
-/-- The events of 5624 to 5652 when the child accepted. -/
+/-- The events of 6872 to 6900 when the child accepted. -/
 def dOkEv (b sp : BitVec 64) (ctx r : Nat) (w : Bool) : List Event :=
-  pev b 5624 sp :: pev b 5628 sp :: aev b 5632 sp false (BitVec.ofNat 64 ctx + 16#64) :: pev b 5636 sp ::
-    (if w then dWriteEv b sp r else [pev b 5652 sp])
+  pev b 6872 sp :: pev b 6876 sp :: aev b 6880 sp false (BitVec.ofNat 64 ctx + 16#64) :: pev b 6884 sp ::
+    (if w then dWriteEv b sp r else [pev b 6900 sp])
 
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
-/-- The child refused (5624, `cbnz x0`): to label 280. -/
+/-- The child refused (6872, `cbnz x0`): to label 280. -/
 theorem d_post_err (he : entry m a) (A : Adm e m a) (hpl : (slotRef m a).form = Ssz.Layout.formPlace)
     (hs0 : (nd m a).sszSize = 0) (hk : (nd m a).kind = Ssz.Layout.kindContainer)
-    {g : State} {evs : List Event} {c : Nat} (core : Core e m a g evs) (pc : g.pc = e.base + BitVec.ofNat 64 5624)
+    {g : State} {evs : List Event} {c : Nat} (core : Core e m a g evs) (pc : g.pc = e.base + BitVec.ofNat 64 6872)
     (h0 : (g.readReg64 (x 0)).toNat = c) (hc : c ≠ 0)
     (hk' : kid m a (nodeIndex m a) ⟨next m a, next m a, Ssz.Layout.formNested⟩ (scope m a) (st0 m a) = .error c) :
     ∃ v, Seg e.base e.sha (ret e) g v (dErrEv e.base (T0 e).sp) ∧
       DoneErrN e m a v (evs ++ dErrEv e.base (T0 e).sp) c := by
-  obtain ⟨u1, q1, c1, j1⟩ := step_cbnz_taken (ret := ret e) (d := 7212) core.ctx pc (by decide) i5624 (by decide)
+  obtain ⟨u1, q1, c1, j1⟩ := step_cbnz_taken (ret := ret e) (d := 8460) core.ctx pc (by decide) i6872 (by decide)
     (by rw [d_rr]; intro hz; apply hc; rw [← h0]; show (g.readReg64 (.gpr 0#5)).toNat = 0; rw [hz]; rfl)
-  have core1 := core.ext q1 c1 (good_pev1 A 5624) (fun j _ => j1.regs j) (fun p _ => by rw [j1.mem])
+  have core1 := core.ext q1 c1 (good_pev1 A 6872) (fun j _ => j1.regs j) (fun p _ => by rw [j1.mem])
   have hw : wv m a = .error c := by
     rw [wv_eq, d_step he hpl hs0 hk, hk'] <;> rfl
   exact ⟨u1, q1, core1.seg, core1.ctx, j1.pc, core1.good, hw, by rw [x, j1.regs]; exact h0, core1.x21, core1.saved⟩
 
-/-- Write mode, 5640 to 5652: the `PartRef` stores, to label 288. -/
+/-- Write mode, 6888 to 6900: the `PartRef` stores, to label 288. -/
 theorem d_write_x (bl : BaseLe) (he : entry m a) (A : Adm e m a) (hw : writes m a = true)
     (hpl : (slotRef m a).form = Ssz.Layout.formPlace) (hs0 : (nd m a).sszSize = 0)
     {g : State} {evs : List Event} {st1 : DState} (core : Core e m a g evs)
-    (pc : g.pc = e.base + BitVec.ofNat 64 5640)
+    (pc : g.pc = e.base + BitVec.ofNat 64 6888)
     (x22 : g.readReg64 (.gpr 22#5) = BitVec.ofNat 64 (slotRef m a).p)
     (x23 : g.readReg64 (.gpr 23#5) = BitVec.ofNat 64 (slotRef m a).b)
     (x26 : g.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (next m a))
@@ -74,11 +74,11 @@ theorem d_write_x (bl : BaseLe) (he : entry m a) (A : Adm e m a) (hw : writes m 
   obtain ⟨hr16, vr⟩ := pr_region he hw hpl hs0
   generalize hP : (slotRef m a).p = r at hr16 vr x22 ⊢
   have vf := fun k (hk : k < 16) => g_vr he A hw (vr k hk)
-  -- 5640: next - b
-  obtain ⟨u1, q1, c1, r1⟩ := step_subr (ret := ret e) core.ctx pc (by decide) i5640 (by decide) (by decide)
+  -- 6888: next - b
+  obtain ⟨u1, q1, c1, r1⟩ := step_subr (ret := ret e) core.ctx pc (by decide) i6888 (by decide) (by decide)
   have x16 : u1.readReg64 (.gpr 16#5) = BitVec.ofNat 64 (next m a - (slotRef m a).b) := by
     rw [r1.val, x26, x23, g_sub_ofN hbn hn64]
-  have core1 := core.ext q1 c1 (good_pev1 A 5640)
+  have core1 := core.ext q1 c1 (good_pev1 A 6888)
     (fun j hj => r1.other j (by rcases hj with rfl | rfl | rfl <;> decide)) (fun p _ => by rw [r1.mem])
   have y22 : u1.readReg64 (.gpr 22#5) = BitVec.ofNat 64 r := by rw [r1.other _ (by decide), x22]
   have y27 : u1.readReg64 (.gpr 27#5) = BitVec.ofNat 64 1 := by rw [r1.other _ (by decide), x27]
@@ -91,8 +91,8 @@ theorem d_write_x (bl : BaseLe) (he : entry m a) (A : Adm e m a) (hw : writes m 
   have cw : ∀ (u : State), Ctx e.base e.sha (T0 e) F18 (WS e m a) u → ∀ k, k < 16 →
       u.mem.canWrite (BitVec.ofNat 64 r + BitVec.ofNat 64 k) 1 = true := fun u cu k hk => by
     rw [(cu.keep _).2, ofNat_add]; exact (vf k hk).2.2.1
-  -- 5644: str x16, [x22]
-  obtain ⟨u2, q2, c2, pc2, m2, k2, _⟩ := step_str (ret := ret e) core1.ctx r1.pc (by decide) i5644
+  -- 6892: str x16, [x22]
+  obtain ⟨u2, q2, c2, pc2, m2, k2, _⟩ := step_str (ret := ret e) core1.ctx r1.pc (by decide) i6892
     (by rw [y22]; exact canWrite_range _ _ 16 0 8 (by omega) (cw _ core1.ctx))
     (fun q hq => by
       rw [y22] at hq
@@ -108,12 +108,12 @@ theorem d_write_x (bl : BaseLe) (he : entry m a) (A : Adm e m a) (hw : writes m 
   have frs : ∀ q, Within (S0 e.state + 128#64) 32 q → Contract.stack e q := fun q hq =>
     in_frame A (by unfold Within at hq; unfold S0 at hq ⊢; bv_omega)
   have core2 := core1.ext q2 c2 (wr_good A hw (fun p hp => by
-      obtain ⟨k, hk, rfl⟩ := inW 0 (by omega) p hp; exact vr k hk) 5644) (fun j _ => k2 j)
+      obtain ⟨k, hk, rfl⟩ := inW 0 (by omega) p hp; exact vr k hk) 6892) (fun j _ => k2 j)
     (fun q hq => by rw [m2]; exact read8_write64_out _ _ _ _ (nst 0 (by omega) q (frs q hq)))
-  -- 5648: str x27, [x22, #8]
+  -- 6896: str x27, [x22, #8]
   have z22 : u2.readReg64 (.gpr 22#5) = BitVec.ofNat 64 r := by rw [k2, y22]
   have z27 : u2.readReg64 (.gpr 27#5) = BitVec.ofNat 64 1 := by rw [k2, y27]
-  obtain ⟨u3, q3, c3, pc3, m3, k3, _⟩ := step_str (ret := ret e) c2 pc2 (by decide) i5648
+  obtain ⟨u3, q3, c3, pc3, m3, k3, _⟩ := step_str (ret := ret e) c2 pc2 (by decide) i6896
     (by rw [z22]; exact canWrite_range _ _ 16 8 8 (by omega) (cw _ c2))
     (fun q hq => by
       rw [z22] at hq
@@ -122,11 +122,11 @@ theorem d_write_x (bl : BaseLe) (he : entry m a) (A : Adm e m a) (hw : writes m 
   rw [z22, z27] at m3
   rw [z22] at q3
   have core3 := core2.ext q3 c3 (wr_good A hw (fun p hp => by
-      obtain ⟨k, hk, rfl⟩ := inW 8 (by omega) p hp; exact vr k hk) 5648) (fun j _ => k3 j)
+      obtain ⟨k, hk, rfl⟩ := inW 8 (by omega) p hp; exact vr k hk) 6896) (fun j _ => k3 j)
     (fun q hq => by rw [m3]; exact read8_write64_out _ _ _ _ (nst 8 (by omega) q (frs q hq)))
-  -- 5652: b 7052
-  obtain ⟨u4, q4, c4, j4⟩ := step_b (ret := ret e) (d := 7052) c3 pc3 (by decide) i5652 (by decide)
-  have core4 := core3.ext q4 c4 (good_pev1 A 5652) (fun j _ => j4.regs j) (fun p _ => by rw [j4.mem])
+  -- 6900: b 8300
+  obtain ⟨u4, q4, c4, j4⟩ := step_b (ret := ret e) (d := 8300) c3 pc3 (by decide) i6900 (by decide)
+  have core4 := core3.ext q4 c4 (good_pev1 A 6900) (fun j _ => j4.regs j) (fun p _ => by rw [j4.mem])
   have mem4 : u4.mem = (((g.mem.write64 (BitVec.ofNat 64 r + 0#64)
       (BitVec.ofNat 64 (next m a - (slotRef m a).b))).write64 (BitVec.ofNat 64 r + 8#64) (BitVec.ofNat 64 1))) := by
     rw [j4.mem, m3, m2, r1.mem]
@@ -159,11 +159,11 @@ theorem d_write_x (bl : BaseLe) (he : entry m a) (A : Adm e m a) (hw : writes m 
   · rw [mem4]
     exact pr_stores hr16 hbn hn64 (by decide) (fun x y h => (si hw x y h).1) (cur.stores hw)
 
-/-- The child accepted: 5624 to label 288. -/
+/-- The child accepted: 6872 to label 288. -/
 theorem d_post_ok (bl : BaseLe) (he : entry m a) (A : Adm e m a)
     (hpl : (slotRef m a).form = Ssz.Layout.formPlace) (hs0 : (nd m a).sszSize = 0)
     {g : State} {evs : List Event} {st1 : DState} (core : Core e m a g evs)
-    (pc : g.pc = e.base + BitVec.ofNat 64 5624)
+    (pc : g.pc = e.base + BitVec.ofNat 64 6872)
     (x22 : g.readReg64 (.gpr 22#5) = BitVec.ofNat 64 (slotRef m a).p)
     (x23 : g.readReg64 (.gpr 23#5) = BitVec.ofNat 64 (slotRef m a).b)
     (x26 : g.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (next m a))
@@ -171,13 +171,13 @@ theorem d_post_ok (bl : BaseLe) (he : entry m a) (A : Adm e m a)
     ∃ v, Seg e.base e.sha (ret e) g v (dOkEv e.base (T0 e).sp a.ctx (slotRef m a).p (writes m a)) ∧
       At288 e m a v (evs ++ dOkEv e.base (T0 e).sp a.ctx (slotRef m a).p (writes m a))
         (st1.store (partRefWrite (slotRef m a).p (next m a) (slotRef m a).b 1)) := by
-  obtain ⟨u1, q1, c1, j1⟩ := step_cbnz_next (ret := ret e) core.ctx pc (by decide) i5624 (by rw [d_rr]; exact h0)
-  have core1 := core.ext q1 c1 (good_pev1 A 5624) (fun j _ => j1.regs j) (fun p _ => by rw [j1.mem])
-  obtain ⟨u2, q2, c2, r2⟩ := step_movz (ret := ret e) c1 j1.pc (by decide) i5628 (by decide) (by decide)
-  have core2 := core1.ext q2 c2 (good_pev1 A 5628)
+  obtain ⟨u1, q1, c1, j1⟩ := step_cbnz_next (ret := ret e) core.ctx pc (by decide) i6872 (by rw [d_rr]; exact h0)
+  have core1 := core.ext q1 c1 (good_pev1 A 6872) (fun j _ => j1.regs j) (fun p _ => by rw [j1.mem])
+  obtain ⟨u2, q2, c2, r2⟩ := step_movz (ret := ret e) c1 j1.pc (by decide) i6876 (by decide) (by decide)
+  have core2 := core1.ext q2 c2 (good_pev1 A 6876)
     (fun j hj => r2.other j (by rcases hj with rfl | rfl | rfl <;> decide)) (fun p _ => by rw [r2.mem])
-  obtain ⟨ok, v, h01, gw⟩ := ctx_word he A 5632
-  obtain ⟨u3, q3, c3, r3⟩ := step_ld (ret := ret e) c2 r2.pc (by decide) i5632 (by decide) (by decide)
+  obtain ⟨ok, v, h01, gw⟩ := ctx_word he A 6880
+  obtain ⟨u3, q3, c3, r3⟩ := step_ld (ret := ret e) c2 r2.pc (by decide) i6880 (by decide) (by decide)
     core2.x19 ok
   have core3 := core2.ext q3 c3 gw (fun j hj => r3.other j (by rcases hj with rfl | rfl | rfl <;> decide))
     (fun p _ => by rw [r3.mem])
@@ -189,8 +189,8 @@ theorem d_post_ok (bl : BaseLe) (he : entry m a) (A : Adm e m a)
   have y27 : u3.readReg64 (.gpr 27#5) = BitVec.ofNat 64 1 := by rw [r3.other _ (by decide), r2.val]; rfl
   by_cases hw : writes m a = true
   · have hw1 : ctxWrite m a.ctx = 1 := (g_wr_iff he).mp hw
-    obtain ⟨u4, q4, c4, j4⟩ := step_cbz_next (ret := ret e) c3 r3.pc (by decide) i5636 (by rw [x16, hw1]; decide)
-    have core4 := core3.ext q4 c4 (good_pev1 A 5636) (fun j _ => j4.regs j) (fun p _ => by rw [j4.mem])
+    obtain ⟨u4, q4, c4, j4⟩ := step_cbz_next (ret := ret e) c3 r3.pc (by decide) i6884 (by rw [x16, hw1]; decide)
+    have core4 := core3.ext q4 c4 (good_pev1 A 6884) (fun j _ => j4.regs j) (fun p _ => by rw [j4.mem])
     obtain ⟨w, sgw, A288⟩ := d_write_x bl he A hw hpl hs0 core4 j4.pc
       (by rw [j4.regs, kk _ (by decide) (by decide), x22]) (by rw [j4.regs, kk _ (by decide) (by decide), x23])
       (by rw [j4.regs, kk _ (by decide) (by decide), x26]) (by rw [j4.regs, y27])
@@ -203,11 +203,11 @@ theorem d_post_ok (bl : BaseLe) (he : entry m a) (A : Adm e m a)
       rcases h01 with h | h
       · exact h
       · exact absurd ((g_wr_iff he).mpr h) hw
-    obtain ⟨u4, q4, c4, j4⟩ := step_cbz_taken (ret := ret e) (d := 5652) c3 r3.pc (by decide) i5636 (by decide)
+    obtain ⟨u4, q4, c4, j4⟩ := step_cbz_taken (ret := ret e) (d := 6900) c3 r3.pc (by decide) i6884 (by decide)
       (by rw [x16, hw0])
-    have core4 := core3.ext q4 c4 (good_pev1 A 5636) (fun j _ => j4.regs j) (fun p _ => by rw [j4.mem])
-    obtain ⟨u5, q5, c5, j5⟩ := step_b (ret := ret e) (d := 7052) c4 j4.pc (by decide) i5652 (by decide)
-    have core5 := core4.ext q5 c5 (good_pev1 A 5652) (fun j _ => j5.regs j) (fun p _ => by rw [j5.mem])
+    have core4 := core3.ext q4 c4 (good_pev1 A 6884) (fun j _ => j4.regs j) (fun p _ => by rw [j4.mem])
+    obtain ⟨u5, q5, c5, j5⟩ := step_b (ret := ret e) (d := 8300) c4 j4.pc (by decide) i6900 (by decide)
+    have core5 := core4.ext q5 c5 (good_pev1 A 6900) (fun j _ => j5.regs j) (fun p _ => by rw [j5.mem])
     have m5 : u5.mem = g.mem := by rw [j5.mem, j4.mem, m3]
     refine ⟨u5, ?_, ?_⟩
     · have := q1.trans (q2.trans (q3.trans (q4.trans q5)))

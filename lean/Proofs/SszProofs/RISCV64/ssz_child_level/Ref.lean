@@ -9,6 +9,7 @@ namespace Ssz.RISCV64.ssz_child_level
 
 open Crypto.Baseline Ssz.Layout Ssz.Reference Ssz.Contract.L0
 open Ssz.Contract.ChildLevel
+open Ssz.Proofs.Reference.ChildPositions (nodeIndex_addr)
 
 local notation "ofN" => BitVec.ofNat 64
 
@@ -220,7 +221,11 @@ theorem slot_ref {m : Bytes} {a : Args} (he : entry m a) (hng : ¬IsGap m a) :
           ⟨(L m a).b + (fieldAt m ((D m a).fieldAddr (n.element + ridxOf m a))).memOffset, (L m a).b, formPlace⟩) := by
       rcases hcase with ⟨hm, hr'⟩ | ⟨hm, hlt, hr'⟩
       · rw [csOf_fields _ _ _ _ h1 h2 (by rw [hm]; decide), hnI, hn, Option.getD_some, ← hr', hfd]
-      · obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, hsome, -⟩ := pos_vals he0 hm
+      · obtain ⟨n2, hn2, _, _, _, _, _, _, _, _, _, _, _, _, hsome, _⟩ := pos_vals he0 hm
+        have hnn : n2 = n := by
+          have h3 : (D m a).node? a.node = some n := hn
+          rw [h3] at hn2; exact (Option.some.inj hn2).symm
+        subst hnn
         rw [csOf_pos _ _ _ _ hm, hnI, hn, Option.getD_some, hsome hlt, Option.getD_some, ← hr', hfd]
     have hfr : frOf m a = (D m a).fieldAddr (n.element + ridxOf m a) := by
       unfold frOf; rw [hfl, hel]; unfold Descriptor.fieldAddr fieldStride; rfl
@@ -236,6 +241,20 @@ theorem slot_ref {m : Bytes} {a : Args} (he : entry m a) (hng : ¬IsGap m a) :
     · unfold sp0Of; rw [hlv, if_neg h1, if_neg h2, hmo]
     · unfold sbOf; rw [hlv, if_neg h1, if_neg h2]
     · unfold sformOf; rw [hlv, if_neg h2]
+
+/-- The walk words the reference gives `level` after the call. -/
+theorem child_walk {m : Bytes} {a : Args} (he : entry m a) :
+    (childLevel (D m a) m (L m a) (idx m a)).2 =
+      (if (L m a).mode = modeVariable then (idx m a, sp0Of m a) else ((L m a).walkI, (L m a).walkV)) := by
+  have hlv : lvOf m a = L m a := lvOf_eq m a
+  by_cases h2 : (L m a).mode = modeVariable
+  · have hend := end_walk he h2
+    have h1 : (L m a).mode ≠ modeFixed := by rw [h2]; decide
+    rw [if_pos h2, Ssz.Proofs.Reference.Frame.childLevel_snd_var _ m _ _ h2
+      (Ssz.Proofs.Reference.Frame.walk_of_levelOf he.2.1 (idx m a) h2)]
+    unfold sp0Of; rw [hlv, if_neg h1, if_pos h2, hend]
+  · rw [if_neg h2]
+    exact Ssz.Proofs.Reference.ChildSlot.childLevel_walk_ne _ m _ _ h2
 
 /-! ## Load side conditions from the entry -/
 
@@ -346,13 +365,9 @@ theorem safe_of {e : Machine.Env} {m : Bytes} {a : Args} (he : entry m a) (adm :
     have hb : (ofN (a.desc + (D m a).fieldsOffset + 32 * (n.element + n.length - 1) + 24 + 7)).toNat =
         a.desc + (D m a).fieldsOffset + 32 * (n.element + n.length - 1) + 24 + 7 := by
       rw [toNat_of (by omega)]
-    rw [← BitVec.ofNat_add] at ram
     have : (ofN (a.desc + (D m a).fieldsOffset + 32 * (n.element + n.length - 1) + 24 + 7)).toNat <
         0x100000000 := by
-      have e : ofN (a.desc + (D m a).fieldsOffset + 32 * (n.element + n.length - 1) + 24) + ofN 7 =
-          ofN (a.desc + (D m a).fieldsOffset + 32 * (n.element + n.length - 1) + 24 + 7) := by
-        rw [← BitVec.ofNat_add]
-      rw [← e]; exact ram
+      first | exact ram | simpa [BitVec.ofNat_add] using ram
     omega
   · intro hm x hx
     have hm' : (L m a).mode = modePositions := by rw [← hlv]; exact hm
@@ -363,11 +378,11 @@ theorem safe_of {e : Machine.Env} {m : Bytes} {a : Args} (he : entry m a) (adm :
   · intro m1 m2 hng
     simpa using rd_ctx he (k := 0) (by decide) (by decide)
   · intro m1 m2 hng
-    have hng' : ¬IsGap m a := fun h => hng ⟨by rw [← hlv]; exact h.1, h.2⟩
+    have hng' : ¬IsGap m a := fun h => hng ⟨by first | exact h.1 | (rw [← hlv]; exact h.1), h.2⟩
     simpa using rd_field (e := e) he (by rw [← hlv]; exact m1) (by rw [← hlv]; exact m2) hng' (k := 0)
       (by decide) (by decide)
   · intro m1 m2 hng
-    have hng' : ¬IsGap m a := fun h => hng ⟨by rw [← hlv]; exact h.1, h.2⟩
+    have hng' : ¬IsGap m a := fun h => hng ⟨by first | exact h.1 | (rw [← hlv]; exact h.1), h.2⟩
     exact rd_field (e := e) he (by rw [← hlv]; exact m1) (by rw [← hlv]; exact m2) hng' (k := 8)
       (by decide) (by decide)
 

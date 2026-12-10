@@ -1,10 +1,10 @@
-import SszProofs.ARM64.ssz_level_root.Call2
+import SszProofs.ARM64.ssz_level_root.CallP
 import SszProofs.ARM64.MerkleRecLeave
 import SszProofs.ARM64.MerkleRecGood
 
 /-!
-`ssz_level_root` after the call of `ssz_subtree_root`: the mixin test (1136,
-1140), and the end without a mix-in: `mov x0, #0` (1180), LEAVE and RET (1184).
+`ssz_level_root` after the callee call: helpers on the `Level` bytes and the frame record, and the
+end without a mix-in: `mov x0, #0` (1388), LEAVE and RET (1392).
 -/
 
 namespace Ssz.ARM64.ssz_level_root
@@ -88,14 +88,14 @@ theorem frame_notW (he : LevelRoot.entry m a) (A : Adm e m a) :
     rw [Nat.mod_eq_of_lt (by omega)] at hw
     omega
 
-/-- The end: `mov x0, #0`, LEAVE and RET from 1180. -/
+/-- The end: `mov x0, #0`, LEAVE and RET from 1388. -/
 theorem tail (he : LevelRoot.entry m a) (A : Adm e m a) {f : State}
-    (c : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) f) (pc : f.pc = e.base + BitVec.ofNat 64 1180) :
+    (c : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) f) (pc : f.pc = e.base + BitVec.ofNat 64 1388) :
     ∃ fin, Walk e.base e.sha (e.state.readReg64 (x 30)) f fin
-        (pev e.base 1180 (S0 e.state) :: leaveTrace e.base 1184 (S0 e.state) 144) ∧
+        (pev e.base 1388 (S0 e.state) :: leaveTrace e.base 1392 (S0 e.state) 144) ∧
       fin.mem = f.mem ∧ Returned e fin ∧ fin.readReg64 (x 0) = 0#64 := by
   have r := room he A
-  obtain ⟨f1, s1, c1, r1⟩ := step_movz (ret := e.state.readReg64 (x 30)) c pc (by decide) i1180 (by decide)
+  obtain ⟨f1, s1, c1, r1⟩ := step_movz (ret := e.state.readReg64 (x 30)) c pc (by decide) i1388 (by decide)
     (by decide)
   obtain ⟨w, spF, regsF, r18, r0, memF⟩ := leave_ctx leave_code c1 r1.pc (S0_aligned A.spAligned r.1)
     (frame_notW he A) (fun k hk => (A.stackPerm _ (by
@@ -104,7 +104,7 @@ theorem tail (he : LevelRoot.entry m a) (A : Adm e m a) {f : State}
         have e1 : e.state.sp + (0 - BitVec.ofNat 64 144) = e.state.sp - BitVec.ofNat 64 144 := by bv_omega
         rw [e1, BitVec.toNat_add, sp_sub_toNat r.1, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega),
           Nat.mod_eq_of_lt (by have := e.state.sp.isLt; omega)]
-      rw [hk']; have := (bound he).2; omega)).1) rfl
+      rw [hk']; have := (bound he).2.1; omega)).1) rfl
   refine ⟨_, s1.walk w, by rw [memF, r1.mem], ⟨?_, spF, fun k h1 h2 => regsF k h1 (by omega), r18⟩, ?_⟩
   · rw [w.back]; rfl
   · rw [r0]; show f1.readReg64 (.gpr 0#5) = _; rw [r1.val]; rfl

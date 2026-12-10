@@ -132,7 +132,7 @@ theorem levelRoot_call (he : Ssz.Contract.HashTreeRoot.entry m a) (hs : Setup m 
     unfold hashTreeRootWalk
     rw [if_neg big]
     dsimp only
-    rw [ValueLevelWalk.valueLevelWalk_eq _ (ValueLevelWalk.kind_ne_zero m a.type F.valid)]
+    rw [ValueLevelWalk.valueLevelWalk_eq _ (ValueLevelWalk.kind_ne_zero m a.type F.valid) (ValueLevelWalk.spineOk m a.type F.valid)]
     exact ⟨rfl, h2'⟩
   · intro p hp
     rcases hp with hp | hp | hp

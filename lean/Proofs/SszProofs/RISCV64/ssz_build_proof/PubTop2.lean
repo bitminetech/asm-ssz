@@ -40,13 +40,13 @@ set_option maxRecDepth 100000 in
 `ssz_value_level` calls have the same trace. -/
 theorem Pr.top (hbig : ¬scr m₁ a < nScr m₁ a) {P : Nat} {u₁ u₂ : CPU} (h₁ : At30 bound e₁ m₁ a P u₁)
     (h₂ : At30 bound e₂ m₂ a P u₂) :
-    ∃ t₁ t₂ A n cs, SegP e₁ e₂ u₁ t₁ u₂ t₂ A n cs ∧ t₁.pc = e₁.base + ofN 0x94c ∧ t₂.pc = e₂.base + ofN 0x94c ∧
+    ∃ t₁ t₂ A n cs, SegP e₁ e₂ u₁ t₁ u₂ t₂ A n cs ∧ t₁.pc = e₁.base + ofN 0xbec ∧ t₂.pc = e₂.base + ofN 0xbec ∧
       LvB (a.scratch + 160) t₁ t₂ ∧
       Cr bound e₁ m₁ a P (a.scratch + 160) (a.scratch + 256) (descriptorAt m₁ a.type).root
         (Ssz.Proofs.Reference.MerkleLinks.topSlot m₁ a.type a.value) 0 [] t₁ ∧
       Cr bound e₂ m₂ a P (a.scratch + 160) (a.scratch + 256) (descriptorAt m₁ a.type).root
         (Ssz.Proofs.Reference.MerkleLinks.topSlot m₁ a.type a.value) 0 [] t₂ := by
-  have hb : 192 ≤ bound := by unfold bound; omega
+  have hb : 208 ≤ bound := by unfold bound; omega
   have hv := pr.ent₁.1.1
   have hbig₂ : ¬scr m₂ a < nScr m₂ a := by rw [pr.scr_same, pr.nScr_same]; exact hbig
   obtain ⟨s₁, o₁, t₁, ec₁, tr₁, g0₁, spc₁, hb₁, admc₁, run₁, gc₁, gw₁, E₁, inv₁, hsl₁, pc₁, hl₁, cr₁⟩ :=
@@ -60,7 +60,7 @@ theorem Pr.top (hbig : ¬scr m₁ a < nScr m₁ a) {P : Nat} {u₁ u₂ : CPU} (
   have hSet₂ := inv₂.setup pr.ent₂ pr.adm₂ hbig₂
   have hP : Ssz.RISCV64.ssz_value_level.pubOf (fun p => s₁.mem.read8 p) (vlArgs m₁ a (sp1 e₁).toNat) =
       Ssz.RISCV64.ssz_value_level.pubOf (fun p => s₂.mem.read8 p) (vlArgs m₁ a (sp1 e₁).toNat) := by
-    refine Ssz.RISCV64.ssz_hash_tree_root.pubAgreeN E₁ ?_ ?_ ?_ ?_
+    refine Ssz.RISCV64.ssz_hash_tree_root.pubAgreeN E₁ ?_ ?_ ?_ ?_ ?_
     · intro p hp
       have hp' : descriptorBytes (fun p => s₁.mem.read8 p) a.type p := hp
       have dA : AgreeOn (descriptorBytes m₁ a.type) m₁ (fun p => s₁.mem.read8 p) :=
@@ -83,6 +83,8 @@ theorem Pr.top (hbig : ¬scr m₁ a < nScr m₁ a) {P : Nat} {u₁ u₂ : CPU} (
       rw [x1, x2]
     · show u64At (fun p => s₁.mem.read8 p) (a.scratch + 96) = u64At (fun p => s₂.mem.read8 p) (a.scratch + 96)
       rw [inv₁.ctx.nodes, inv₂.ctx.nodes, pr.nOff_same]
+    · show u64At (fun p => s₁.mem.read8 p) (a.scratch + 96 + 8) = u64At (fun p => s₂.mem.read8 p) (a.scratch + 96 + 8)
+      rw [show a.scratch + 96 + 8 = a.scratch + 104 from rfl, inv₁.ctx.fields, inv₂.ctx.fields, pr.fOff_same]
   have E₂' : Ssz.Contract.ValueLevel.entry (fun p => s₂.mem.read8 p) (vlArgs m₁ a (sp1 e₁).toNat) := by
     rw [← hvl]; exact E₂
   rw [hvl] at admc₂

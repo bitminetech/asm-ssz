@@ -49,7 +49,7 @@ theorem groupDT : GroupDT := by
   have hn₂ : C₂.a.node = (D C₂.m C₂.a).nodeAddr (nodeIndex C₁.m C₁.a) := by
     rw [← Agree2.nodeIndex g₁ ag]; exact g₂.node_eq.1
   have pre := pair_dPre g₁ g₂ ag d₁ d₂ hk hk₂
-  have cl := selfCallAnyPair PathE.holdsOfResult gp (N := 0x12c4) at_144 (by have := span_ge; omega) (by decide)
+  have cl := selfCallAnyPair PathE.holdsOfResult gp (N := 0x1684) at_144 (by have := span_ge; omega) (by decide)
     (by decide) d₁.call hcall₂ (fun hw => writeCallF_nil g₁.ent hw d₁.call rfl)
     (fun hw => writeCallF_nil g₂.ent hw hcall₂ rfl)
     ⟨d₁.nx, show formNested < 2 ^ 64 by unfold formNested; omega, d₁.sc⟩ d₁.ps (fun _ => ⟨d₁.nx, d₁.nx⟩)

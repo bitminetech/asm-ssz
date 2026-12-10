@@ -2,14 +2,14 @@ import SszProofs.RISCV64.ssz_decode_value.SelfCall3
 import SszProofs.RISCV64.ssz_decode_value.PathF4
 import SszProofs.RISCV64.ssz_decode_value.PathE0
 
-/-! Group C (label 20, a vector of fixed elements in place, from 0x1260): the walk split at
-an entry, the facts of the call, the loop state at 0x127c, the budget, the hypothesis.
+/-! Group C (label 20, a vector of fixed elements in place, from 0x1620): the walk split at
+an entry, the facts of the call, the loop state at 0x163c, the budget, the hypothesis.
 
 - `tC C k`: the slot of entry `k` (`p + k · mem_size`, base `b`, in place).
 - `preC C k`: the walk of the entries before `k`; `restC C k st`: the walk of the entries
   from `k` on. `vec_restC`: the label 20 walk is `restC C k st` when `preC C k = .ok st`.
 - `CF C`: the facts of an `Is20` call (`Good.cF`).
-- `VLc C k`: the view at 0x127c after `k` entries (s8 the element node, s9 `length − k`,
+- `VLc C k`: the view at 0x163c after `k` entries (s8 the element node, s9 `length − k`,
   s10 `p + k · mem_size`).
 - `VecFit` (hypothesis, reference request RC4): before entry `k`, the entry address and
   `cursor.next` are below 2^64. -/
@@ -148,21 +148,21 @@ end
 
 /-! ## The loop state -/
 
-/-- The view at 0x127c after `k` entries. -/
+/-- The view at 0x163c after `k` entries. -/
 def VLc (C : Call) (k : Nat) : Regs := MerkleRec.regsOf (keep C ++
   [(18, ofN C.a.node), (20, ofN (sl C).p), (21, ofN (sl C).b), (23, ofN (scope C.m C.a)),
     (24, ofN (eAddr C)), (25, ofN ((nd C).length - k)), (26, ofN ((sl C).p + k * (en C).memSize))])
 
-/-- The memory at 0x127c with walk state `st`. -/
+/-- The memory at 0x163c with walk state `st`. -/
 def MLc (C : Call) (st : DState) (mem : Memory) : Prop := Frm C mem ∧ Cur C st mem
 
 /-- The budget of one entry. -/
 def iterC (C : Call) : Nat := 20 + stepsFor (rank C.m C.a - 1)
 
-/-- The loop from 0x127c after `k` entries. -/
+/-- The loop from 0x163c after `k` entries. -/
 def LoopC (C : Call) (k : Nat) : Prop :=
   ∀ st, preC C k = .ok st → Ssz.Proofs.Reference.DecodeRequests.WalkStoresIn C.m C.a st →
-    OutcomeP C 0x127c (VLc C k) (MLc C st) (restC C k st) (((nd C).length - k) * iterC C + 1)
+    OutcomeP C 0x163c (VLc C k) (MLc C st) (restC C k st) (((nd C).length - k) * iterC C + 1)
 
 /-- The budget of label 20: 8 instructions to the loop, `length` entries, the exit. -/
 theorem budC (C : Call) {n : Nat} (hn : n < 2 ^ 64) : 8 + (n * iterC C + 1) ≤ kL C := by

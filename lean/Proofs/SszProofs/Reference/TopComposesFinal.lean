@@ -54,10 +54,11 @@ theorem top_composes (m : Memory) (d v start count : Nat) (hv : DescriptorValid 
           rw [hsz]; exact hR
         rw [← hsz]
         apply deser_bytes_end _ dd _ val p hR'
-        rcases shape with ⟨k, _⟩ | ⟨k, _⟩ | ⟨k, _⟩ | ⟨_, h⟩ | ⟨k, _⟩ | ⟨_, h⟩ | ⟨k, _⟩ | ⟨k, _⟩ | ⟨k, _⟩ <;>
+        rcases shape with ⟨k, _⟩ | ⟨k, _⟩ | ⟨k, _⟩ | ⟨_, h⟩ | ⟨k, _⟩ | ⟨_, h⟩ | ⟨k, _⟩ | ⟨k, _⟩ | ⟨k, _⟩ | ⟨_, h⟩ | ⟨k, _⟩ | ⟨k, _⟩ <;>
           first
           | exact Or.inl ⟨_, h⟩
-          | exact Or.inr ⟨_, h⟩
+          | exact Or.inr (Or.inl ⟨_, h⟩)
+          | exact Or.inr (Or.inr h)
           | (rcases hk' with hk' | hk' <;> rw [hk'] at k <;> exact absurd k (by decide)))
     rw [db_eq dd _ (fun w hw => by rw [hfix, hs] at hw; simp [szOf] at hw), hsz]
     cases w with
@@ -68,7 +69,8 @@ theorem top_composes (m : Memory) (d v start count : Nat) (hv : DescriptorValid 
         count ≠ (nodeRec D D.root).sszSize
     · rw [if_pos hearly]
       obtain ⟨k1, k2, k3⟩ := hearly
-      rcases shape with ⟨k, rfl⟩ | ⟨k, rfl⟩ | ⟨k, rfl⟩ | ⟨k, rfl⟩ | ⟨k, rfl⟩ | ⟨k, rfl⟩ | ⟨k, _⟩ | ⟨k, _⟩ | ⟨k, _⟩
+      rcases shape with ⟨k, rfl⟩ | ⟨k, rfl⟩ | ⟨k, rfl⟩ | ⟨k, rfl⟩ | ⟨k, rfl⟩ | ⟨k, rfl⟩ | ⟨k, _⟩ | ⟨k, _⟩ | ⟨k, _⟩ |
+        ⟨k, _⟩ | ⟨k, _⟩ | ⟨k, _⟩
       · have := (node_uint hv' hn k).1
         rw [if_neg (by rw [k]; decide)]
         unfold V010.decodeBytes; dsimp only; rw [hsz, if_pos (by omega)]; exact agree_error _
@@ -87,6 +89,9 @@ theorem top_composes (m : Memory) (d v start count : Nat) (hv : DescriptorValid 
       · exact absurd k k2
       · exact absurd (node_list hv' hn k) hs
       · exact absurd k k1
+      · exact absurd (node_bitList hv' hn k).1 hs
+      · exact absurd (node_list hv' hn k) hs
+      · exact absurd k k1
     · rw [if_neg hearly]
       have hres := W D.root ⟨v, v, formPlace⟩ count 0 D.fuel ⟨start, v + (nodeRec D D.root).memSize, []⟩ dd hr
         (by unfold needW; dsimp only; rw [if_pos rfl]; exact valueFuel_ge D D.root 1 (by omega))
@@ -98,11 +103,14 @@ theorem top_composes (m : Memory) (d v start count : Nat) (hv : DescriptorValid 
       rw [db_eq dd _ (fun w hw => by
         rw [hfix] at hw; simp only [szOf, if_neg hs, Option.some.injEq] at hw
         rcases shape with ⟨k, _⟩ | ⟨k, _⟩ | ⟨k, _⟩ | ⟨k, _⟩ | ⟨k, _⟩ | ⟨k, _⟩ | ⟨k, e, h⟩ | ⟨k, _⟩ |
-          ⟨k, ns, fs, h⟩
+          ⟨k, ns, fs, h⟩ | ⟨k, _⟩ | ⟨k, _⟩ | ⟨k, a, ns, fs, h⟩
         all_goals first
           | exact Or.inl ⟨e, _, h⟩
           | exact Or.inr (Or.inl ⟨ns, fs, h⟩)
-          | (right; right; rw [hsz]; have := hearly; simp only [not_and, Classical.not_not] at this
+          | exact Or.inr (Or.inr (Or.inl ⟨a, ns, fs, h⟩))
+          | exact absurd (node_bitList hv' hn k).1 hs
+          | exact absurd (node_list hv' hn k) hs
+          | (right; right; right; rw [hsz]; have := hearly; simp only [not_and, Classical.not_not] at this
              rw [← hw]; exact (this (by rw [k]; decide) (by rw [k]; decide)).symm)), hsz]
       cases w with
       | error c => simpa [fixTail] using hagree

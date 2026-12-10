@@ -30,20 +30,20 @@ theorem viewB2 (a : Args) (P : Pub) (len osz : Nat) : viewB a P len osz 2 = some
 /-- Both calls. -/
 theorem runOkOk (hEq : EncEq) {base : Addr} {a : Args} {P : Pub} {A1 : List Access} {n1 : Nat}
     (hn1 : n1 ≤ 64)
-    (H1 : ∀ e m, Good base e m a P → RQ base e m a 0x1080 [] (view0 a e.cpu) 0x1122 (WL base e a P) (viewJ a P) A1 n1)
+    (H1 : ∀ e m, Good base e m a P → RQ base e m a 0x1440 [] (view0 a e.cpu) 0x14e2 (WL base e a P) (viewJ a P) A1 n1)
     {len osz : Nat} {AM : List Access} {nM : Nat} (hnM : nM ≤ 15)
     (HM : ∀ e m c0, Good base e m a P → P.nScr ≤ P.scr → MidPre e m a P len osz c0 →
-      RQ2 base e m a c0 0x1128 [] (viewM a P) 0x1154 (W2 a P len) (viewJ2 a P len) AM nM)
+      RQ2 base e m a c0 0x14e8 [] (viewM a P) 0x1514 (W2 a P len) (viewJ2 a P len) AM nM)
     {e : Env} {m : Bytes} (g : Good base e m a P) (hp : P.nScr ≤ P.scr) {bytes : ByteArray}
     {ok : Bool} (CF : CalleeFacts m a P (mcOf base e a P) bytes ok) (hok : ok = true)
     (hlen : bytes.size = len) (hosz : outSize m a = osz)
     (fits : 24 + bytes.size ≤ outSize m a) :
     ∃ (t : CPU) (evs : List Event) (e1 e2 : Env) (c0 out1 out2 : CPU) (tr1 tr2 : List Event),
       runCall base e.cpu 0 evs.length = some (t, evs) ∧
-      Machine.accesses evs = ((A1 ++ Access.fetch (base + ofN 0x1122) 4 :: Machine.accesses tr1) ++
-        [Access.fetch (base + ofN 0x1126) 2]) ++
-        ((AM ++ Access.fetch (base + ofN 0x1154) 4 :: Machine.accesses tr2) ++
-          ([.fetch (base + ofN 0x1158) 2, .fetch (base + ofN 0x115a) 2] ++ leaveAcc base 0x115e P.sp)) ∧
+      Machine.accesses evs = ((A1 ++ Access.fetch (base + ofN 0x14e2) 4 :: Machine.accesses tr1) ++
+        [Access.fetch (base + ofN 0x14e6) 2]) ++
+        ((AM ++ Access.fetch (base + ofN 0x1514) 4 :: Machine.accesses tr2) ++
+          ([.fetch (base + ofN 0x1518) 2, .fetch (base + ofN 0x151a) 2] ++ leaveAcc base 0x151e P.sp)) ∧
       evs.length = n1 + (1 + tr1.length) + 1 + (nM + (1 + tr2.length) + 15) ∧
       Machine.calls base evs = (([] ++ "ssz_encode_value" :: Machine.calls base tr1) ++ []) ++
         (([] ++ "ssz_encode_value" :: Machine.calls base tr2) ++ []) ∧
@@ -119,7 +119,7 @@ theorem runOkOk (hEq : EncEq) {base : Addr} {a : Args} {P : Pub} {A1 : List Acce
         subst h; exact Footprint.ok_fetch _ _
     · rcases List.mem_append.mp h with h | h
       · exact QM2 x h
-      · exact fin_q g W 0x115e _ (by
+      · exact fin_q g W 0x151e _ (by
           intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
           rcases hx with rfl | rfl <;> exact ⟨_, _, rfl⟩) x h
   · intro c hc
@@ -167,18 +167,18 @@ theorem runOkOk (hEq : EncEq) {base : Addr} {a : Args} {P : Pub} {A1 : List Acce
 /-- The first call only: `serialized` is too small. -/
 theorem runOkSmall (hEq : EncEq) {base : Addr} {a : Args} {P : Pub} {A1 : List Access} {n1 : Nat}
     (hn1 : n1 ≤ 64)
-    (H1 : ∀ e m, Good base e m a P → RQ base e m a 0x1080 [] (view0 a e.cpu) 0x1122 (WL base e a P) (viewJ a P) A1 n1)
+    (H1 : ∀ e m, Good base e m a P → RQ base e m a 0x1440 [] (view0 a e.cpu) 0x14e2 (WL base e a P) (viewJ a P) A1 n1)
     {len osz : Nat} {AM : List Access} {nM : Nat} (hnM : nM ≤ 4)
     (HM : ∀ e m c0, Good base e m a P → P.nScr ≤ P.scr → MidPre e m a P len osz c0 →
-      RQ2 base e m a c0 0x1128 [] (viewM a P) 0x115c [] (viewB a P len osz) AM nM)
+      RQ2 base e m a c0 0x14e8 [] (viewM a P) 0x151c [] (viewB a P len osz) AM nM)
     {e : Env} {m : Bytes} (g : Good base e m a P) (hp : P.nScr ≤ P.scr) {bytes : ByteArray}
     {ok : Bool} (CF : CalleeFacts m a P (mcOf base e a P) bytes ok) (hok : ok = true)
     (hlen : bytes.size = len) (hosz : outSize m a = osz) :
     ∃ (t : CPU) (evs : List Event) (e1 : Env) (c0 out1 : CPU) (tr1 : List Event),
       runCall base e.cpu 0 evs.length = some (t, evs) ∧
-      Machine.accesses evs = ((A1 ++ Access.fetch (base + ofN 0x1122) 4 :: Machine.accesses tr1) ++
-        [Access.fetch (base + ofN 0x1126) 2]) ++
-        (AM ++ ([.fetch (base + ofN 0x115c) 2] ++ leaveAcc base 0x115e P.sp)) ∧
+      Machine.accesses evs = ((A1 ++ Access.fetch (base + ofN 0x14e2) 4 :: Machine.accesses tr1) ++
+        [Access.fetch (base + ofN 0x14e6) 2]) ++
+        (AM ++ ([.fetch (base + ofN 0x151c) 2] ++ leaveAcc base 0x151e P.sp)) ∧
       evs.length = n1 + (1 + tr1.length) + 1 + (nM + 14) ∧
       Machine.calls base evs = (([] ++ "ssz_encode_value" :: Machine.calls base tr1) ++ []) ++ ([] ++ []) ∧
       e1.base = base ∧ e1.cpu.reg 2 = spc P ∧
@@ -214,7 +214,7 @@ theorem runOkSmall (hEq : EncEq) {base : Addr} {a : Args} {P : Pub} {A1 : List A
         subst h; exact Footprint.ok_fetch _ _
     · rcases List.mem_append.mp h with h | h
       · exact QM x h
-      · exact fin_q g W 0x115e _ (by
+      · exact fin_q g W 0x151e _ (by
           intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
           subst hx; exact ⟨_, _, rfl⟩) x h
   · intro c hc

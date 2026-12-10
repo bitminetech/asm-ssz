@@ -3,7 +3,7 @@ import SszProofs.RISCV64.ssz_level_leaf.Listed
 import SszReference.Contract.ssz_level_leaf
 
 /-! `ssz_level_leaf` up to its mode test: ENTER 0 (a 96-byte frame), the five argument
-moves and the load of `level.mode` (offsets 0x2c0 to the branch at 0x2e6). -/
+moves and the load of `level.mode` (offsets 0x340 to the branch at 0x366). -/
 
 namespace Ssz.RISCV64.ssz_level_leaf
 
@@ -108,7 +108,7 @@ def view0 (a : Args) (c : CPU) : Regs :=
     (22, c.reg 22), (23, c.reg 23),
     (10, ofN a.ctx), (11, ofN a.level), (12, ofN a.index), (13, ofN a.work), (14, ofN a.out)]
 
-theorem listed_enter : ∀ k, k < 11 → localAt (0x2c0 + 2 + 2 * k) =
+theorem listed_enter : ∀ k, k < 11 → localAt (0x340 + 2 + 2 * k) =
     some (.base (.scalar ⟨.store .double (savedReg k) 2 (BitVec.ofNat 64 (96 - 96 + 8 * k)), 2⟩)) := by
   intro k hk
   match k, hk with
@@ -150,7 +150,7 @@ abbrev sp1 (e : Env) : Addr := e.cpu.reg 2 + -(ofN 96)
 
 /-- ENTER to the mode test. -/
 theorem pre {b : Nat} {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm b e m a) (hb : 96 ≤ b) :
-    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x2c0 [] (view0 a e.cpu) 0x2e6 (enterWrites e.cpu)
+    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x340 [] (view0 a e.cpu) 0x366 (enterWrites e.cpu)
       (viewM a (sp1 e) (L m a).mode) A 18 := by
   have F := facts ent adm
   have big : b ≤ (e.cpu.reg 2).toNat := by have := F.sp; omega
@@ -158,8 +158,8 @@ theorem pre {b : Nat} {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : 
   have canW : ∀ j, 0 < j → j ≤ 96 → e.cpu.mem.canWrite (e.cpu.reg 2 - BitVec.ofNat 64 j) 1 = true := by
     intro j h0 hj
     exact (adm.stackPerm _ (stack_below j h0 (by omega) big rfl)).2
-  have E : RQ Tr e.base e.cpu (Q b e m a) 0x2c0 [] (view0 a e.cpu) 0x2d8 (enterWrites e.cpu)
-      (Function.update (view0 a e.cpu) 2 (some (e.cpu.reg 2 + -(ofN 96)))) (enterAcc e.base 0x2c0 (e.cpu.reg 2)) 12 := by
+  have E : RQ Tr e.base e.cpu (Q b e m a) 0x340 [] (view0 a e.cpu) 0x358 (enterWrites e.cpu)
+      (Function.update (view0 a e.cpu) 2 (some (e.cpu.reg 2 + -(ofN 96)))) (enterAcc e.base 0x340 (e.cpu.reg 2)) 12 := by
     refine ⟨enterRun (F := 96) (hsv0 a e.cpu) rfl rfl (by imgL) (by decide) (by decide) (by decide) (by omega) F.spA
       at_0 listed_enter canW, ?_⟩
     intro x hx

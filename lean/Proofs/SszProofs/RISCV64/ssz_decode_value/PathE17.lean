@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_decode_value.PathE16
 
-/-! Group E, **loop 68, the call** (0x187e → 0x189c) for entry `k`: the span (`sub a5`),
+/-! Group E, **loop 68, the call** (0x1c3e → 0x1c5c) for entry `k`: the span (`sub a5`),
 `cursor.next` as the child slot (`sd` × 4, nested form), the arguments, the call
 (`Good.selfCall`, `72(sp)` kept as `FrameProp`); then `bnez a0` to 280 (`err68`) or the next
 entry (`ok68`). -/
@@ -27,7 +27,7 @@ set_option maxHeartbeats 4000000
 /-- The child slot of a nested entry: at `cursor.next`. -/
 def sl68 (st : DState) : SlotRef := ⟨st.next, st.next, formNested⟩
 
-/-- The view after the call (0x189c), status `c`. -/
+/-- The view after the call (0x1c5c), status `c`. -/
 def A68 (C : Call) (count k c : Nat) : Regs := MerkleRec.regsOf (keep C ++
   [(10, ofN c), (18, ofN C.a.node), (20, ofN (rA C)), (21, ofN (bA C)), (22, ofN k), (23, ofN (scope C.m C.a)),
     (24, ofN (eAddr C)), (25, ofN count)])
@@ -70,12 +70,12 @@ theorem call68T (h30 : Is30 C) (hs : (nd C).kind = kindVector ∨ (nd C).kind = 
   rw [stA_pos] at h
   exact h
 
-/-- 0x187e → 0x189c for entry `k`. -/
+/-- 0x1c3e → 0x1c5c for entry `k`. -/
 theorem call68 (hHR : HoldsOfResult) (hCF : CallFit) {count k : Nat} {st : DState}
     (hcall : TopCall C.m C.a (nd C).element (sl68 st) (stop68 C count k - start68 C k) st)
     (hle : start68 C k ≤ stop68 C count k) (hst : stop68 C count k < 2 ^ 64)
     (hW : Ssz.Proofs.Reference.DecodeRequests.WalkStoresIn C.m C.a st) :
-    RunP C 0x187e (X68 C count k) (M68 C st) 0x189c
+    RunP C 0x1c3e (X68 C count k) (M68 C st) 0x1c5c
       (A68 C count k (codeOf (childOf C (nd C).element (sl68 st) (stop68 C count k - start68 C k) st)))
       (AfterM C (childOf C (nd C).element (sl68 st) (stop68 C count k - start68 C k) st) (LocW C (L68 C)))
       (12 + stepsFor (rank C.m C.a - 1)) := by
@@ -131,18 +131,18 @@ theorem call68 (hHR : HoldsOfResult) (hCF : CallFit) {count k : Nat} {st : DStat
   unfold A68 keep
   wkrF
 
-/-- After the call of entry `k`: a refusal goes to 280 (0x189c → 0x18fe). -/
+/-- After the call of entry `k`: a refusal goes to 280 (0x1c5c → 0x1cbe). -/
 theorem err68 {count k x : Nat} (hx0 : x ≠ 0) (hx64 : x < 2 ^ 64) :
-    RunC C 0x189c (A68 C count k x) (AfterM C (.error x) (LocW C (L68 C))) 0x18fe (viewErr C x) (Frm C) 1 := by
+    RunC C 0x1c5c (A68 C count k x) (AfterM C (.error x) (LocW C (L68 C))) 0x1cbe (viewErr C x) (Frm C) 1 := by
   have sp := span_ge
   have B1 := RunC.zero (RunC.f1 (C := C) (ssz_encode_value.E.brT (R := Function.update (A68 C count k x) 0 (some 0))
-    (M := AfterM C (.error x) (LocW C (L68 C))) (T := 0x18fe) (vx := ofN x) (vy := ofN 0) at_71c (by omega)
+    (M := AfterM C (.error x) (LocW C (L68 C))) (T := 0x1cbe) (vx := ofN x) (vy := ofN 0) at_71c (by omega)
     (by decide) rfl rfl (by rw [tk_ne hx64 (by decide)]; simpa using hx0) (by decide)))
   exact B1.mono (fun _ _ h => h) (fun _ h => h) (by unfold viewErr keep; wkrF) (fun _ h => h.1)
 
-/-- After the call of entry `k`: on acceptance the next entry (0x189c → 0x1824). -/
+/-- After the call of entry `k`: on acceptance the next entry (0x1c5c → 0x1be4). -/
 theorem ok68 {count k : Nat} {st2 : DState} :
-    RunC C 0x189c (A68 C count k 0) (AfterM C (.ok st2) (LocW C (L68 C))) 0x1824 (W68 C count (k + 1))
+    RunC C 0x1c5c (A68 C count k 0) (AfterM C (.ok st2) (LocW C (L68 C))) 0x1be4 (W68 C count (k + 1))
       (AfterM C (.ok st2) (LocW C (L68 C))) 3 := by
   have sp := span_ge
   have B1 := RunC.zero (RunC.f1 (C := C) (ssz_encode_value.E.brF (R := Function.update (A68 C count k 0) 0 (some 0))
@@ -150,7 +150,7 @@ theorem ok68 {count k : Nat} {st2 : DState} :
     rfl rfl (by decide)))
   have B2 := RunC.snoc B1 (RunC.f1 (ssz_encode_value.E.addi (val := ofN (k + 1)) at_71e (by omega)
     (by decide) (by decide) rfl (offE (b := 1) rfl)))
-  have B3 := RunC.snoc B2 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1824) at_720 (by omega) (by decide)
+  have B3 := RunC.snoc B2 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1be4) at_720 (by omega) (by decide)
     (by decide)))
   exact B3.mono (fun _ _ h => h) (fun _ h => h) (by unfold W68 keep; wkrF) (fun _ h => h)
 

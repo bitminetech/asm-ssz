@@ -31,7 +31,7 @@ private theorem listed_writeJump (P : Pub) : localAt (writeJump P) = some (jalOp
   · exact at_1b6
 
 private theorem writeJump_target (P : Pub) :
-    writeJump P + 4 ≤ imageSpan ∧ writeJump P % 2 = 0 ∧ ofN (writeJump P) + writeRel P = ofN 0x1180 := by
+    writeJump P + 4 ≤ imageSpan ∧ writeJump P % 2 = 0 ∧ ofN (writeJump P) + writeRel P = ofN 0x1540 := by
   unfold writeJump writeRel
   by_cases h : P.nSsz = 0
   · rw [ite_eq_left h, ite_eq_left h]
@@ -64,7 +64,7 @@ variable (hx : XN P xn) (O : Out base e m a P xn J measure tr ec)
 include g C hx O
 
 theorem writePassExact {u : CPU} {init : Memory}
-    (z : St base measure.mem 0x1bda
+    (z : St base measure.mem 0x1f9a
       (zeroView (valueView (keepRegs e) a P size) (a.value + size) (a.value + size))
       (ZeroPrefix measure.mem (zeroStart a P) (a.value + size)) u) (him : u.mem = init)
     {oldNext : Nat} (old : TopSetup m (mcOf base e a P xn) a.type (a.scratch + 96) (slN P) (slN P + 32)
@@ -227,7 +227,7 @@ theorem writePassExact {u : CPU} {init : Memory}
       · exact hv hval
 
 theorem writePass {u : CPU} {init : Memory}
-    (z : St base measure.mem 0x1bda
+    (z : St base measure.mem 0x1f9a
       (zeroView (valueView (keepRegs e) a P size) (a.value + size) (a.value + size))
       (ZeroPrefix measure.mem (zeroStart a P) (a.value + size)) u) (him : u.mem = init)
     {oldNext : Nat} (old : TopSetup m (mcOf base e a P xn) a.type (a.scratch + 96) (slN P) (slN P + 32)

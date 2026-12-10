@@ -1,8 +1,6 @@
 import SszProofs.X86_64.ssz_level_root.CallHRun2
 
-/-! `hash_run` of `ssz_level_root` (the `ssz_hash_pair` call) with the callee's trace, its
-`Exec`, entry and admissible entry exposed, for the two-run proof. Same proof as
-`Setup.hash_run`. -/
+/-! `hash_run` of `ssz_level_root` (the `ssz_hash_pair` call) with the callee's trace, its `Exec`, entry and admissible entry exposed, for the two-run proof. Same proof as `Setup.hash_run`. -/
 namespace Ssz.X86_64.ssz_level_root
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.LevelRoot Ssz.Contract.L0 MerkleRec
   Ssz.Proofs.Reference Ssz.Proofs.Reference.CallSite Ssz.Proofs.Reference.CallSite.LevelRootCall Ssz.Reference
@@ -12,7 +10,7 @@ namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} {N : Nat} (h : Setup e m a N)
 include h
 
-theorem hash_run_x {f v : Cpu} (c : AtH e m a f v) (ctxApart : Apart a.ctx 64 (ctxSha m a.ctx) 88)
+theorem hash_run_x {f v : Cpu} {j : Nat} (c : AtH e m a f j v) (ctxApart : Apart a.ctx 64 (ctxSha m a.ctx) 88)
     (hmix : (L m a).mixin ≠ 0) :
     ∃ trace f', trace.length ≤ 38 + Crypto.X86_64.callSteps 64 ∧ RPiece e m a N v f' ((v.rip, callH) :: trace) (1 + trace.length) ∧
       AfterH e m a f' ∧ Exec (cenvH e v) f' (project (cenvH e v) f' trace) ∧
@@ -25,20 +23,18 @@ theorem hash_run_x {f v : Cpu} (c : AtH e m a f v) (ctxApart : Apart a.ctx 64 (c
   obtain ⟨ent, res, incl, inclW⟩ := hashPair_call h.entry (h.mix_setup c ctxApart) hmix
   have adm := h.hash_admissible c incl inclW
   have eq := (LocalCall.equal_iff _ _ _ _).mp ssz_hash_pair.equal _ _ ent
-  have text0 : TextLoaded e.link v.mem := by rw [c.mem]; exact (c.after.text.frame (fun p hp => by
+  have text0 : TextLoaded e.link v.mem := c.after.text.frame (fun p hp => by
     have ns : ¬stack e p := fun st' => (h.adm.stackApart p st').1 (Or.inl hp)
     have := (h.stack_iff p).not.mp ns
-    unfold mixMem
-    rw [store_nat_outside _ _ (by omega) _ _ (by omega), store_nat_outside _ _ (by omega) _ _ (by omega),
-      store_nat_outside _ _ (by omega) _ _ (by omega), store_nat_outside _ _ (by omega) _ _ (by omega)]))
-  have fetched := fetch_listed lr member e.link 0x7b callH l_callH v c.rip c.live text0
-  have ra : (cenvH e v).cpu.mem.readSize .q ((cenvH e v).cpu.regs.get .rsp) = pcAt e.link 0x80 := by
+    exact c.fr p (by omega))
+  have fetched := fetch_listed lr member e.link 0xaf callH l_callH v c.rip c.live text0
+  have ra : (cenvH e v).cpu.mem.readSize .q ((cenvH e v).cpu.regs.get .rsp) = pcAt e.link 0xb4 := by
     show (X86.step callH v).mem.readSize .q ((X86.step callH v).regs.get .rsp) = _
     rw [st]; simp only [Regs.get_set_same]; exact load_store _ _ _
   have notRet : ∀ t : Cpu, t.rip = (cenvH e v).cpu.mem.readSize .q ((cenvH e v).cpu.regs.get .rsp) →
       TextLoaded e.link t.mem → ∀ j, fetchLinked e.link t = some j → Crypto.X86_64.isReturn j = false := by
     intro t tr tt j fj
-    have f2 := fetch_listed lr member e.link 0x80 zeroD l_zero {t with ms := none} (tr.trans ra) rfl tt
+    have f2 := fetch_listed lr member e.link 0xb4 zeroD l_zero {t with ms := none} (tr.trans ra) rfl tt
     have e2 : fetchLinked e.link t = fetchLinked e.link {t with ms := none} := rfl
     rw [e2, f2] at fj
     cases fj; rfl

@@ -1,7 +1,7 @@
 import SszProofs.X86_64.ssz_level_leaf.PackedMem
 
 /-! The packed path of `ssz_level_leaf`: from offset 0x24 the four zero stores into `out`,
-the loads of the copy, `rep movsb` of `packedCopyCount` bytes, `jmp` to label 90 (0x9f).
+the loads of the copy, `rep movsb` of `packedCopyCount` bytes, `jmp` to label 90 (0xc5).
 Only `out` changes off the stack (`OffOut`); `out` holds `packedChunk`. -/
 namespace Ssz.X86_64.ssz_level_leaf
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.LevelLeaf Ssz.Contract.L0 MerkleRec Ssz.Reference

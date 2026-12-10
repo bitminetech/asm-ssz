@@ -21,16 +21,25 @@ theorem mcV_readable {P : Nat} (w : Cpu) (c : AtV e m a P w) (p : Val) (hp : rea
 
 /-- The `nodes` word of the `Ctx` at the call. -/
 theorem mcV_nodes (hb : Big m a) {P : Nat} (w : Cpu) (c : AtV e m a P w) :
-    (X86.step callV w).mem.readSize .q (nv (a.scratch + 96)) = nv (a.type + (descriptorAt m a.type).nodesOffset) := by
+    (X86.step c241 w).mem.readSize .q (nv (a.scratch + 96)) = nv (a.type + (descriptorAt m a.type).nodesOffset) := by
   obtain ⟨s256, sfit, s8⟩ := h.scr_big hb
-  have cw : CtxW e m a (X86.step callV w).mem := c.inv.ctx.transfer (by omega) (fun p cb => by
+  have cw : CtxW e m a (X86.step c241 w).mem := c.inv.ctx.transfer (by omega) (fun p cb => by
     have ns : ¬stack e p := fun s' => h.writable_not_stack (h.ctx_writable hb p cb) s'
     exact h.mcV_off w c p ns)
   exact cw.nodes
 
+/-- The `fields` word of the `Ctx` at the call. -/
+theorem mcV_fields (hb : Big m a) {P : Nat} (w : Cpu) (c : AtV e m a P w) :
+    (X86.step c241 w).mem.readSize .q (nv (a.scratch + 104)) = nv (a.type + (descriptorAt m a.type).fieldsOffset) := by
+  obtain ⟨s256, sfit, s8⟩ := h.scr_big hb
+  have cw : CtxW e m a (X86.step c241 w).mem := c.inv.ctx.transfer (by omega) (fun p cb => by
+    have ns : ¬stack e p := fun s' => h.writable_not_stack (h.ctx_writable hb p cb) s'
+    exact h.mcV_off w c p ns)
+  exact cw.fields
+
 /-- A slot word at the call. -/
 theorem mcV_slot {P : Nat} (w : Cpu) (c : AtV e m a P w) (k : Nat) (hk : k ≤ 16) :
-    (X86.step callV w).mem.readSize .q (nv (slotN e + k)) = w.mem.readSize .q (nv (slotN e + k)) := by
+    (X86.step c241 w).mem.readSize .q (nv (slotN e + k)) = w.mem.readSize .q (nv (slotN e + k)) := by
   have r := h.room
   apply ssz_hash_tree_root.read_same _ (by unfold slotN; omega)
   intro j hj
@@ -52,7 +61,7 @@ include pr
 and the slot words 0 and 16. -/
 theorem Pr.callV_agree (hb₁ : Big m₁ a) (hb₂ : Big m₂ a) {P : Nat} {w₁ w₂ : Cpu} (c₁ : AtV e₁ m₁ a P w₁)
     (c₂ : AtV e₂ m₂ a P w₂) :
-    (∀ p, (descriptorBytes (mcV w₁) a.type p ∨ Within (a.scratch + scrCtx) 8 p) → mcV w₁ p = mcV w₂ p) ∧
+    (∀ p, (descriptorBytes (mcV w₁) a.type p ∨ Within (a.scratch + scrCtx) 16 p) → mcV w₁ p = mcV w₂ p) ∧
     u64At (mcV w₁) (slotN e₁) = u64At (mcV w₂) (slotN e₁) ∧
     u64At (mcV w₁) (slotN e₁ + 16) = u64At (mcV w₂) (slotN e₁ + 16) := by
   obtain ⟨s256, sfit, s8⟩ := pr.h₁.scr_big hb₁
@@ -72,17 +81,27 @@ theorem Pr.callV_agree (hb₁ : Big m₁ a) (hb₂ : Big m₂ a) {P : Nat} {w₁
       have ns₂ : ¬stack e₂ p := fun s => pr.h₁.readable_not_stack (Or.inl hp) ((pr.E.stack p).mpr s)
       rw [pr.h₁.mcV_readable w₁ c₁ p (Or.inl hp), pr.h₂.mcV_off w₂ c₂ p ns₂, c₂.inv.rd p hp₂]
       exact pr.ag p (Or.inl hp)
-    · have e1 := pr.h₁.mcV_nodes hb₁ w₁ c₁
-      have e2 := pr.h₂.mcV_nodes hb₂ w₂ c₂
-      rw [hD.nodesOffset] at e2
-      unfold Within at hp
-      have pe : p = nv (a.scratch + scrCtx) + BitVec.ofNat 64 (p.toNat - (a.scratch + scrCtx)) := by
-        rw [nv_add]; apply BitVec.eq_of_toNat_eq
-        simp only [BitVec.toNat_ofNat]; have := p.isLt
-        unfold scrCtx at hp ⊢
-        rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; omega
-      rw [pe]
-      exact read_of_load (by unfold scrCtx; rw [e1, e2]) _ (by omega)
+    · unfold Within at hp
+      unfold scrCtx at hp
+      by_cases hlo : p.toNat < a.scratch + 104
+      · have e1 := pr.h₁.mcV_nodes hb₁ w₁ c₁
+        have e2 := pr.h₂.mcV_nodes hb₂ w₂ c₂
+        rw [hD.nodesOffset] at e2
+        have pe : p = nv (a.scratch + 96) + BitVec.ofNat 64 (p.toNat - (a.scratch + 96)) := by
+          rw [nv_add]; apply BitVec.eq_of_toNat_eq
+          simp only [BitVec.toNat_ofNat]; have := p.isLt
+          rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; omega
+        rw [pe]
+        exact read_of_load (by rw [e1, e2]) _ (by omega)
+      · have e1 := pr.h₁.mcV_fields hb₁ w₁ c₁
+        have e2 := pr.h₂.mcV_fields hb₂ w₂ c₂
+        rw [hD.fieldsOffset] at e2
+        have pe : p = nv (a.scratch + 104) + BitVec.ofNat 64 (p.toNat - (a.scratch + 104)) := by
+          rw [nv_add]; apply BitVec.eq_of_toNat_eq
+          simp only [BitVec.toNat_ofNat]; have := p.isLt
+          rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; omega
+        rw [pe]
+        exact read_of_load (by rw [e1, e2]) _ (by omega)
   · have q1 := pr.h₁.u64_slot w₁ c₁ 0 (by decide) _ av c₁.slotP
     have q2 := pr.h₂.u64_slot w₂ c₂ 0 (by decide) _ av c₂.slotP
     rw [Nat.add_zero] at q1 q2; rw [hn] at q2; rw [q1, q2]
@@ -107,8 +126,8 @@ theorem Pr.call_v (hb₁ : Big m₁ a) (hb₂ : Big m₂ a) {P : Nat} {w₁ w₂
   have SV := ssz_value_level.sameRunD en₁ en₂ Ad₁ Ad₂ ceV agV eP eF X₁ X₂
   refine ⟨f₁, f₂, BTwo.call pr.E ceV rfl rfl rfl rfl (pr.h₁.cstackV_sub w₁ c₁) (pr.h₂.cstackV_sub w₂ c₂) ?_ ?_ SV
     (l₁ ▸ P₁) (l₂ ▸ P₂), A₁, A₂⟩
-  · rw [callV]; simp only [accessOf_call]; rw [c₁.rsp, c₂.rsp, pr.sp_eq]
-  · rw [callV]; simp only [callName]; rw [c₁.rip, c₂.rip, pr.E.link]
+  · rw [c241]; simp only [accessOf_call]; rw [c₁.rsp, c₂.rsp, pr.sp_eq]
+  · rw [c241]; simp only [callName]; rw [c₁.rip, c₂.rip, pr.E.link]
 
 /-- **`TopPair`**: label 30 to label 31 of the top level in both runs. -/
 theorem Pr.top (P : Nat) : TopPair e₁ e₂ m₁ m₂ a P := by

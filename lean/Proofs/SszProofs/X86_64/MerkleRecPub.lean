@@ -1,4 +1,6 @@
-import SszProofs.X86_64.MerkleRec
+import SszProofs.X86_64.MerkleRecPiece
+import SszProofs.X86_64.MerkleRecDefs
+import SszProofs.X86_64.ssz_hash_pair.Equal
 
 /-! Pieces of the two-run (relational) proof of `publicTrace` for the three recursive Merkle
 helpers, shared by every call site.

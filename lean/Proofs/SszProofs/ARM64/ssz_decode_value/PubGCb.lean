@@ -11,7 +11,7 @@ walk and the data the pair lemma `child_pr` needs.
 - `ihG`: the induction hypothesis `IHyp stB m a` for every call, from the proved `equalB`.
 - `child_pkg0`, `child_pkg0w`: the child's package of `child_pkg`, `child_pkg_w` with `room = 0` (a fixed
   size child in place: `childRoom` is 0), write mode and measure mode.
-- `de_call_c_x`: `DE_CHILD` at 5512 and its BL, from `Core` at 5512; gives the BL state with the facts of
+- `de_call_c_x`: `DE_CHILD` at 6760 and its BL, from `Core` at 6760; gives the BL state with the facts of
   `child_pr`, the segments with the explicit events, the callee's walk and the verdict of the call.
 -/
 
@@ -99,7 +99,7 @@ walk's verdict with the cursor word `next % 2^64`, its reads and writes, its ran
 theorem self_call_of_x (en : ErrNZ) (he : entry m a) (A : Adm e m a) (ih : IHyp stB m a)
     {u : State} {evs : List Event} {o : Nat} {off : BitVec 64} {j : Nat} {t : SlotRef} {sc : Nat} {st' : DState}
     (core : Core e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 o) (ho : Plain o)
-    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 5200)
+    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 6448)
     (x0 : u.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
     (x1 : u.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m a).nodeAddr j))
     (x2 : u.readReg64 (.gpr 2#5) = S0 e.state + 96#64)
@@ -164,11 +164,11 @@ theorem self_call_of_x (en : ErrNZ) (he : entry m a) (A : Adm e m a) (ih : IHyp 
           unfold Within at hw
           bv_omega)
   have hne : u.pc + off ≠ e.sha := by
-    rw [tgt]; exact Ssz.ARM64.MerkleRec.local_ne_sha (by have ts : textBytes = 10480 := rfl; omega) A.placed
+    rw [tgt]; exact Ssz.ARM64.MerkleRec.local_ne_sha (by have ts : textBytes = 11728 := rfl; omega) A.placed
   have gbl : Good e (readable m a) (writable m a) ["ssz_decode_value"] (levelStack m a)
       [mkEvent e.sha (.bl off) u] :=
     Ssz.ARM64.MerkleRec.good_bl hne rfl (by rw [usp]; exact low0 A)
-      (by rw [tgt, Ssz.ARM64.MerkleRec.name_at 5200 _ name5200 (by rw [← tgt]; exact hne)]; simp)
+      (by rw [tgt, Ssz.ARM64.MerkleRec.name_at 6448 _ name5200 (by rw [← tgt]; exact hne)]; simp)
   have hcsp : (calleeEnv e.base e.sha (.bl off) u (levelStack (fun p => u.mem.read8 p) ac)).state.sp = u.sp :=
     Ssz.ARM64.MerkleRec.callee_sp _ _ _ _ _
   have gev : Good e (readable m a) (writable m a) ["ssz_decode_value"] (levelStack m a) evs' :=
@@ -314,10 +314,10 @@ variable {e : Env} {m : Bytes} {a : Args}
 /-- What `de_call_c_x` gives: the BL state `v`, the state `g` after the callee and its events `evs'`. -/
 structure CCall (e : Env) (m : Bytes) (a : Args) (u : State) (evs : List Event) (off : BitVec 64) (j : Nat)
     (t : SlotRef) (sc : Nat) (st' : DState) (t0 : SlotRef) (st0 : DState) (v g : State) (evs' : List Event) : Prop where
-  core : Core e m a v (evs ++ deEv e.base (T0 e).sp (S0 e.state) 5512)
-  seg : Seg e.base e.sha (ret e) u v (deEv e.base (T0 e).sp (S0 e.state) 5512)
-  pc : v.pc = e.base + BitVec.ofNat 64 5548
-  tgt : v.pc + off = e.base + BitVec.ofNat 64 5200
+  core : Core e m a v (evs ++ deEv e.base (T0 e).sp (S0 e.state) 6760)
+  seg : Seg e.base e.sha (ret e) u v (deEv e.base (T0 e).sp (S0 e.state) 6760)
+  pc : v.pc = e.base + BitVec.ofNat 64 6796
+  tgt : v.pc + off = e.base + BitVec.ofNat 64 6448
   x0 : v.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx
   x1 : v.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m a).nodeAddr j)
   x2 : v.readReg64 (.gpr 2#5) = BitVec.ofNat 64 (S0 e.state + 96#64).toNat
@@ -332,24 +332,24 @@ structure CCall (e : Env) (m : Bytes) (a : Args) (u : State) (evs : List Event) 
   cs : ChildSetup m (fun q => v.mem.read8 q) a (S0 e.state + 96#64).toNat t0 sc st0
   hl1 : pos m a ≤ st0.pos
   hl2 : st0.pos ≤ endAddr m a
-  coreG : Core e m a g (evs ++ deEv e.base (T0 e).sp (S0 e.state) 5512 ++ (mkEvent e.sha (.bl off) v :: evs'))
+  coreG : Core e m a g (evs ++ deEv e.base (T0 e).sp (S0 e.state) 6760 ++ (mkEvent e.sha (.bl off) v :: evs'))
   segC : Seg e.base e.sha (ret e) v g (mkEvent e.sha (.bl off) v :: evs')
   walk : DWalk e.base e.sha 0 (calleeEnv e.base e.sha (.bl off) v 0).state g evs'
-  pcG : g.pc = e.base + BitVec.ofNat 64 5552
+  pcG : g.pc = e.base + BitVec.ofNat 64 6800
   kept : ∀ j : BitVec 5, 19 ≤ j.toNat → j.toNat ≤ 29 → g.readReg64 (.gpr j) = u.readReg64 (.gpr j)
   frame : ∀ p, Within (S0 e.state + 128#64) 64 p → g.mem.read8 p = u.mem.read8 p
   res : match kid m a j t sc st' with
     | .error c => (g.readReg64 (x 0)).toNat = c ∧ c ≠ 0
     | .ok st'' => g.readReg64 (x 0) = 0#64 ∧ CurAt m a g st'' ∧ StoresIn m a st''
 
-/-- `DE_CHILD` at 5512 and its BL for one run of the vector loop. `t0`, `st0` are the slot and cursor state
+/-- `DE_CHILD` at 6760 and its BL for one run of the vector loop. `t0`, `st0` are the slot and cursor state
 of the child's setup: the walk's `t`, `st'` in write mode, `wrapSlot t`, `wrapState st'` in measure mode. -/
 theorem de_call_c_x (en : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a)
     {u : State} {evs : List Event} (core : Core e m a u evs)
-    {off : BitVec 64} (cbl : instrAt (5512 + 36) = some (.bl off))
-    (hd : BitVec.ofNat 64 (5512 + 36) + off = BitVec.ofNat 64 5200)
+    {off : BitVec 64} (cbl : instrAt (6760 + 36) = some (.bl off))
+    (hd : BitVec.ofNat 64 (6760 + 36) + off = BitVec.ofNat 64 6448)
     {j : Nat} {t : SlotRef} {sc : Nat} {st' : DState} {t0 : SlotRef} {st0 : DState}
-    (pcu : u.pc = e.base + BitVec.ofNat 64 5512)
+    (pcu : u.pc = e.base + BitVec.ofNat 64 6760)
     (vp : u.readReg64 (.gpr 28#5) = BitVec.ofNat 64 t.p) (vb : u.readReg64 (.gpr 23#5) = BitVec.ofNat 64 t.b)
     (vf : (0#16 : BitVec 16).zeroExtend 64 = BitVec.ofNat 64 t.form)
     (vs : u.readReg64 (.gpr 24#5) = BitVec.ofNat 64 sc)
@@ -358,14 +358,14 @@ theorem de_call_c_x (en : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m
     (hpl : t.form = Ssz.Layout.formPlace) (hfix : (nodeRec (D m a) j).sszSize ≠ 0)
     (hw : (writes m a = true ∧ t0 = t ∧ st0 = st') ∨ (writes m a = false ∧ t0 = wrapSlot t ∧ st0 = wrapState st')) :
     ∃ v g evs', CCall e m a u evs off j t sc st' t0 st0 v g evs' := by
-  have ho' : Plain (5512 + 36) := by unfold Plain; omega
+  have ho' : Plain (6760 + 36) := by unfold Plain; omega
   obtain ⟨v, cv, sv, pcv, x0v, x1v, x2v, x3v, wpv, wbv, wfv, wsv, kv, mv⟩ :=
-    de_setup_x A core (o := 5512) (rp := 28#5) (rb := 23#5) (rs := 24#5) (rn := 26#5) (f := 0#16) dc5512 pcu
+    de_setup_x A core (o := 6760) (rp := 28#5) (rb := 23#5) (rs := 24#5) (rn := 26#5) (f := 0#16) dc5512 pcu
       (by unfold Plain; omega) ho' (by decide) (by decide) (by decide)
   have slotSt : ∀ q, Within (S0 e.state + 96#64) 32 q → Contract.stack e q := fun q hq =>
     in_frame A (by unfold Within at hq; unfold S0 at hq ⊢; bv_omega)
   have curv : CurAt m a v st' := curAt_keep he A cur si (fun q hq => mv q (fun hw => hq (slotSt q hw)))
-  have tgt : v.pc + off = e.base + BitVec.ofNat 64 5200 := by rw [pcv, BitVec.add_assoc, hd]
+  have tgt : v.pc + off = e.base + BitVec.ofNat 64 6448 := by rw [pcv, BitVec.add_assoc, hd]
   obtain ⟨⟨tb, tf, tsc⟩, hpos, hfit⟩ := Ssz.Proofs.Reference.DecodeRequests2.top_fit m a he h
   have hj : j < (D m a).nodesCount := (Ssz.Proofs.Reference.CallSite.DecodeChild.top_callOk he h).1.1.1.1
   obtain ⟨hco, _⟩ := Ssz.Proofs.Reference.CallSite.DecodeChild.top_callOk he h

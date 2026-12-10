@@ -28,8 +28,8 @@ theorem finish_pair (hBody : ∀ C₁ C₂, GoodPair C₁ C₂ → BodyPair C₁
   have ag := gp.agree
   have hb := hBody C₁ C₂ gp
   have fin : ∀ {c : Nat} {M₁ M₂ : Memory → Prop},
-      RunPair C₁ C₂ 0x1180 (viewIn C₁) (viewIn C₂) (fun mem => mem = C₁.e.cpu.mem) (fun mem => mem = C₂.e.cpu.mem)
-        0x190a (viewEnd C₁ c) (viewEnd C₂ c) M₁ M₂ → (∀ mem, M₁ mem → Frm C₁ mem) → (∀ mem, M₂ mem → Frm C₂ mem) →
+      RunPair C₁ C₂ 0x1540 (viewIn C₁) (viewIn C₂) (fun mem => mem = C₁.e.cpu.mem) (fun mem => mem = C₂.e.cpu.mem)
+        0x1cca (viewEnd C₁ c) (viewEnd C₂ c) M₁ M₂ → (∀ mem, M₁ mem → Frm C₁ mem) → (∀ mem, M₂ mem → Frm C₂ mem) →
       ∃ (A : List Access) (n₁ n₂ : Nat) (cs₁ cs₂ : List String) (o₁ o₂ : CPU),
         (∀ x ∈ cs₁, x = "ssz_decode_value") ∧ (∀ x ∈ cs₂, x = "ssz_decode_value") ∧
         Done C₁.e.base C₁.e.cpu o₁ A n₁ cs₁ ∧ Done C₁.e.base C₂.e.cpu o₂ A n₂ cs₂ := by
@@ -40,7 +40,7 @@ theorem finish_pair (hBody : ∀ C₁ C₂, GoodPair C₁ C₂ → BodyPair C₁
     have F₂ := hF₂ _ u₂.mem
     obtain ⟨o₁, d₁⟩ := leaveDone' g₁ u₁.auth u₁.pc (u₁.known 2 _ rfl) F₁.saved
     obtain ⟨o₂, d₂⟩ := leaveDone' g₂ u₂.auth u₂.pc (u₂.known 2 _ rfl) F₂.saved
-    have hL : FrameMacros.leaveAcc C₂.e.base 0x190a (sp0 C₂) = FrameMacros.leaveAcc C₁.e.base 0x190a (sp0 C₁) := by
+    have hL : FrameMacros.leaveAcc C₂.e.base 0x1cca (sp0 C₂) = FrameMacros.leaveAcc C₁.e.base 0x1cca (sp0 C₁) := by
       have e1 : sp0 C₂ = sp0 C₁ := ag.sp
       rw [ag.base, e1]
     rw [hL] at d₂

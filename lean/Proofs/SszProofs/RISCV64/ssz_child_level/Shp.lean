@@ -81,7 +81,7 @@ theorem elementsLevel_shp (D : Descriptor) (i : Nat) (n : TypeNode) (depth start
 theorem fieldsLevel_shp {D : Descriptor} {i : Nat} {n : TypeNode} (hn : D.node? i = some n)
     (hk : n.kind = kindContainer) (depth start : Nat) : Shp D i n (fieldsLevel D depth i start) := by
   by_cases hs : n.chunks = chunksSpine
-  · rw [fieldsLevel_spine hn hs]
+  · rw [Ssz.Proofs.Reference.ChildPositions.fieldsLevel_spine hn hs]
     exact Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, hk, hs, rfl, rfl⟩)))
   · unfold fieldsLevel
     simp only [hn, Option.getD_some, if_neg hs]

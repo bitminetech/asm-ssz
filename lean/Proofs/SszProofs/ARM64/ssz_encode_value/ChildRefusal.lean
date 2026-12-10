@@ -15,7 +15,7 @@ theorem child_refusal {e : Env} {m : Bytes} {a : Args} {u : State} {evs : List E
     {o : Nat} {rel : BitVec 64} (he : entry m a) (A : Adm e m a) (at_ : At e m a u evs)
     (pc : u.pc = e.base + BitVec.ofNat 64 o) (plain : Plain o)
     (inst : instrAt o = some (.cbz .W64 true (.gpr 0#5) rel))
-    (target : BitVec.ofNat 64 o + rel = BitVec.ofNat 64 4572)
+    (target : BitVec.ofNat 64 o + rel = BitVec.ofNat 64 5820)
     (status : u.readReg64 (.gpr 0#5) = 31#64) (saved : u.mem.read64 (S0 e.state + 136#64) = Oc m a)
     (len : evs.length + 17 ≤ stepBound m a) : ∃ f tr, Refused e m a f tr := by
   obtain ⟨f, branch, ctx, jump⟩ :=

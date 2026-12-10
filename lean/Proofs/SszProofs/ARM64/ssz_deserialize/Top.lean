@@ -1,15 +1,15 @@
 import SszProofs.ARM64.ssz_deserialize.Mem
 
 /-!
-`ssz_deserialize` from the CBZ on `ssz_size` (7880) to the BL of `ssz_decode_value`
-or to label 89 (8056). Machine level.
+`ssz_deserialize` from the CBZ on `ssz_size` (9128) to the BL of `ssz_decode_value`
+or to label 89 (9304). Machine level.
 
 - `Pc`: a piece of a run: a segment whose events all meet `P`, with at most `n` events.
 - `fix_refuse`: a fixed-size root whose kind is not a container or vector and whose
   `ssz_size` is not `count`: label 89 with X0 = COUNT (byte vector) or TRUNCATED.
-- `fix_go`: a fixed-size root otherwise: the BL at 7960 with the slot form 0 and
+- `fix_go`: a fixed-size root otherwise: the BL at 9208 with the slot form 0 and
   `cursor.next` := `mem_size` (`memP`).
-- `var_go`: a variable-size root: the BL at 8000 with the slot form 2 (`memV`).
+- `var_go`: a variable-size root: the BL at 9248 with the slot form 2 (`memV`).
 -/
 
 namespace Ssz.ARM64.ssz_deserialize
@@ -101,39 +101,39 @@ theorem three : ((0x003#12 : BitVec 12).zeroExtend 64) = 3#64 := rfl
 
 /-- Events for the fixed-size root rejected before the decode call. -/
 def fixRefuseEvents (base : BitVec 64) (s : State) : List Event :=
-  (([7880, 7884, 7888, 7892, 7896, 7900, 7904, 7908, 7912, 7916] : List Nat).map
+  (([9128, 9132, 9136, 9140, 9144, 9148, 9152, 9156, 9160, 9164] : List Nat).map
     (fun o => pev base o (S0 s))) ++
-    (if kindW s = 3#64 then [pev base 7920 (S0 s), pev base 7924 (S0 s)] else [])
+    (if kindW s = 3#64 then [pev base 9168 (S0 s), pev base 9172 (S0 s)] else [])
 
 theorem fix_refuse_trace {u : State} (c : Ctx base sha (s0 s) F18 W u) (hb : SetB base s u)
     (hp : ∀ o, P (pev base o (S0 s))) (nz : szz s ≠ 0#64)
     (k9 : kindW s ≠ 9#64) (k7 : kindW s ≠ 7#64) (kc : cnt s ≠ szz s) :
-    ∃ t, PcTrace base sha ret P 12 u t (fixRefuseEvents base s) ∧ Ctx base sha (s0 s) F18 W t ∧ t.pc = base + BitVec.ofNat 64 8056 ∧
+    ∃ t, PcTrace base sha ret P 12 u t (fixRefuseEvents base s) ∧ Ctx base sha (s0 s) F18 W t ∧ t.pc = base + BitVec.ofNat 64 9304 ∧
       t.mem = u.mem ∧ t.sp = S0 s ∧ KeepB u t ∧
       t.readReg64 (.gpr 0#5) = (if kindW s = 3#64 then (0x001c#16 : BitVec 16).zeroExtend 64
         else (0x0005#16 : BitVec 16).zeroExtend 64) := by
-  obtain ⟨u1, s1, c1, j1⟩ := qstep_cbz_next (ret := ret) c hb.pc (by decide) i7880 (by rw [hb.x12]; exact nz)
+  obtain ⟨u1, s1, c1, j1⟩ := qstep_cbz_next (ret := ret) c hb.pc (by decide) i9128 (by rw [hb.x12]; exact nz)
   have x24_1 : u1.readReg64 (.gpr 24#5) = kindW s := by rw [j1.regs, hb.x24]
-  obtain ⟨u2, s2, c2, f2⟩ := qstep_cmpi (ret := ret) c1 j1.pc (by decide) i7884
-  obtain ⟨u3, s3, c3, j3⟩ := qstep_bcond_next (ret := ret) c2 f2.pc (by decide) i7888
+  obtain ⟨u2, s2, c2, f2⟩ := qstep_cmpi (ret := ret) c1 j1.pc (by decide) i9132
+  obtain ⟨u3, s3, c3, j3⟩ := qstep_bcond_next (ret := ret) c2 f2.pc (by decide) i9136
     (by rw [f2.pstate, qeq_iff, x24_1, nine]; exact decide_eq_false k9)
-  obtain ⟨u4, s4, c4, f4⟩ := qstep_cmpi (ret := ret) c3 j3.pc (by decide) i7892
+  obtain ⟨u4, s4, c4, f4⟩ := qstep_cmpi (ret := ret) c3 j3.pc (by decide) i9140
   have x24_3 : u3.readReg64 (.gpr 24#5) = kindW s := by rw [j3.regs, f2.regs, x24_1]
-  obtain ⟨u5, s5, c5, j5⟩ := qstep_bcond_next (ret := ret) c4 f4.pc (by decide) i7896
+  obtain ⟨u5, s5, c5, j5⟩ := qstep_bcond_next (ret := ret) c4 f4.pc (by decide) i9144
     (by rw [f4.pstate, qeq_iff, x24_3, seven]; exact decide_eq_false k7)
-  obtain ⟨u6, s6, c6, f6⟩ := qstep_cmp (ret := ret) c5 j5.pc (by decide) i7900
+  obtain ⟨u6, s6, c6, f6⟩ := qstep_cmp (ret := ret) c5 j5.pc (by decide) i9148
   have g5 : ∀ j, u5.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j => by
     rw [j5.regs, f4.regs, j3.regs, f2.regs, j1.regs]
-  obtain ⟨u7, s7, c7, j7⟩ := qstep_bcond_next (ret := ret) c6 f6.pc (by decide) i7904
+  obtain ⟨u7, s7, c7, j7⟩ := qstep_bcond_next (ret := ret) c6 f6.pc (by decide) i9152
     (by rw [f6.pstate, qeq_iff, g5, g5, hb.x10, hb.x12]; exact decide_eq_false kc)
-  obtain ⟨u8, s8, c8, r8⟩ := qstep_movz (ret := ret) c7 j7.pc (by decide) i7908 (by decide) (by decide)
-  obtain ⟨u9, s9, c9, f9⟩ := qstep_cmpi (ret := ret) c8 r8.pc (by decide) i7912
+  obtain ⟨u8, s8, c8, r8⟩ := qstep_movz (ret := ret) c7 j7.pc (by decide) i9156 (by decide) (by decide)
+  obtain ⟨u9, s9, c9, f9⟩ := qstep_cmpi (ret := ret) c8 r8.pc (by decide) i9160
   have x24_8 : u8.readReg64 (.gpr 24#5) = kindW s := by
     rw [r8.other 24#5 (by decide), j7.regs, f6.regs, g5, hb.x24]
   have g8 : ∀ j : BitVec 5, j ≠ 0#5 → u8.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j h => by
     rw [r8.other j h, j7.regs, f6.regs, g5]
   have pc : PcTrace base sha ret P 9 u u9
-      (([7880, 7884, 7888, 7892, 7896, 7900, 7904, 7908, 7912] : List Nat).map
+      (([9128, 9132, 9136, 9140, 9144, 9148, 9152, 9156, 9160] : List Nat).map
         (fun o => pev base o (S0 s))) :=
     (((((((((PcTrace.one s1 (hp _)).trans (PcTrace.one s2 (hp _))).trans (PcTrace.one s3 (hp _))).trans (PcTrace.one s4 (hp _))).trans
       (PcTrace.one s5 (hp _))).trans (PcTrace.one s6 (hp _))).trans (PcTrace.one s7 (hp _))).trans (PcTrace.one s8 (hp _))).trans
@@ -141,17 +141,17 @@ theorem fix_refuse_trace {u : State} (c : Ctx base sha (s0 s) F18 W u) (hb : Set
   have mem9 : u9.mem = u.mem := by
     rw [f9.mem, r8.mem, j7.mem, f6.mem, j5.mem, f4.mem, j3.mem, f2.mem, j1.mem]
   by_cases k3 : kindW s = 3#64
-  · obtain ⟨u10, s10, c10, j10⟩ := qstep_bcond_next (ret := ret) c9 f9.pc (by decide) i7916
+  · obtain ⟨u10, s10, c10, j10⟩ := qstep_bcond_next (ret := ret) c9 f9.pc (by decide) i9164
       (by rw [f9.pstate, qne_iff, x24_8, three, k3]; rfl)
-    obtain ⟨u11, s11, c11, r11⟩ := qstep_movz (ret := ret) c10 j10.pc (by decide) i7920 (by decide) (by decide)
-    obtain ⟨u12, s12, c12, j12⟩ := qstep_b (ret := ret) (d := 8056) c11 r11.pc (by decide) i7924 (by decide)
+    obtain ⟨u11, s11, c11, r11⟩ := qstep_movz (ret := ret) c10 j10.pc (by decide) i9168 (by decide) (by decide)
+    obtain ⟨u12, s12, c12, j12⟩ := qstep_b (ret := ret) (d := 9304) c11 r11.pc (by decide) i9172 (by decide)
     simp only [fixRefuseEvents, if_pos k3]
     refine ⟨u12, ((pc.trans (PcTrace.one s10 (hp _))).trans (PcTrace.one s11 (hp _))).trans (PcTrace.one s12 (hp _)), c12, j12.pc,
       by rw [j12.mem, r11.mem, j10.mem, mem9], c12.sp, fun j h1 h2 => ?_, ?_⟩
     · rw [j12.regs, r11.other j (by intro h; rw [h] at h1; simp at h1), j10.regs, f9.regs,
         g8 j (by intro h; rw [h] at h1; simp at h1)]
     · rw [j12.regs, r11.val]
-  · obtain ⟨u10, s10, c10, j10⟩ := qstep_bcond_taken (ret := ret) (d := 8056) c9 f9.pc (by decide) i7916 (by decide)
+  · obtain ⟨u10, s10, c10, j10⟩ := qstep_bcond_taken (ret := ret) (d := 9304) c9 f9.pc (by decide) i9164 (by decide)
       (by rw [f9.pstate, qne_iff, x24_8, three]; simp [k3])
     simp only [fixRefuseEvents, if_neg k3, List.append_nil]
     refine ⟨u10, (pc.trans (PcTrace.one s10 (hp _))).mono (by omega), c10, j10.pc,
@@ -162,7 +162,7 @@ theorem fix_refuse_trace {u : State} (c : Ctx base sha (s0 s) F18 W u) (hb : Set
 theorem fix_refuse {u : State} (c : Ctx base sha (s0 s) F18 W u) (hb : SetB base s u)
     (hp : ∀ o, P (pev base o (S0 s))) (nz : szz s ≠ 0#64)
     (k9 : kindW s ≠ 9#64) (k7 : kindW s ≠ 7#64) (kc : cnt s ≠ szz s) :
-    ∃ t, Pc base sha ret P 12 u t ∧ Ctx base sha (s0 s) F18 W t ∧ t.pc = base + BitVec.ofNat 64 8056 ∧
+    ∃ t, Pc base sha ret P 12 u t ∧ Ctx base sha (s0 s) F18 W t ∧ t.pc = base + BitVec.ofNat 64 9304 ∧
       t.mem = u.mem ∧ t.sp = S0 s ∧ KeepB u t ∧
       t.readReg64 (.gpr 0#5) = (if kindW s = 3#64 then (0x001c#16 : BitVec 16).zeroExtend 64
         else (0x0005#16 : BitVec 16).zeroExtend 64) := by

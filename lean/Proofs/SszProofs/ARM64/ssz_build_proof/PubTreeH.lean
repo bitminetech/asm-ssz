@@ -40,7 +40,7 @@ variable {e : Env} {m : Bytes} {a : Args}
 /-- A local store keeps the `Level` bytes. -/
 theorem lvSame_wr (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
     {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArray} {t u : State}
-    (c : Cr e m a P lv w i s used acc t) {k : Nat} (hk : k + 8 ≤ 192) (hk2 : k + 8 ≤ 152 ∨ 160 ≤ k)
+    (c : Cr e m a P lv w i s used acc t) {k : Nat} (hk : k + 8 ≤ 208) (hk2 : k + 8 ≤ 152 ∨ 160 ≤ k)
     {v : BitVec 64} (hm : u.mem = t.mem.write64 (S0 e.state + BitVec.ofNat 64 k) v) : LvSame lv t u := by
   have hf := (scr_fit he).1
   obtain ⟨l1, l2, l3⟩ := st_fit c.st
@@ -54,7 +54,7 @@ theorem fstore_x (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scrat
     {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArray} {t : State}
     (c : Cr e m a P lv w i s used acc t) {o k : Nat} {rt : Reg} {off : BitVec 64} (ho : HPlain o)
     (code : instrAt o = some (.str .X64 rt (.Offset .sp off))) (hoff : off = BitVec.ofNat 64 k)
-    (pc : t.pc = e.base + BitVec.ofNat 64 o) (h1 : 96 ≤ k) (hk : k + 8 ≤ 192) (hk2 : k + 8 ≤ 152 ∨ 160 ≤ k) :
+    (pc : t.pc = e.base + BitVec.ofNat 64 o) (h1 : 96 ≤ k) (hk : k + 8 ≤ 208) (hk2 : k + 8 ≤ 152 ∨ 160 ≤ k) :
     ∃ u, Seg e.base e.sha (ret e) t u [aev e.base o (S0 e.state) true (S0 e.state + BitVec.ofNat 64 k)] ∧
       Cr e m a P lv w i s used acc u ∧ u.pc = e.base + BitVec.ofNat 64 (o + 4) ∧
       u.mem = t.mem.write64 (S0 e.state + BitVec.ofNat 64 k) (t.readReg64 rt) ∧

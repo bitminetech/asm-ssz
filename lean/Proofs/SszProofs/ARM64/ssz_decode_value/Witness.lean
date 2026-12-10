@@ -85,12 +85,12 @@ theorem rw_perm {p : BitVec 64} (h : perms p = some Perm.rw) :
 
 theorem not_lib {p : BitVec 64} (h : (0x200000 : Nat) ≤ p.toNat) : inLib p = false := by
   apply decide_eq_false_iff_not.mpr
-  change ¬ (p - 0x100000#64).toNat < 10480
+  change ¬ (p - 0x100000#64).toNat < 11728
   bv_omega
 
 theorem not_sha {p : BitVec 64} (h : (0x200000 : Nat) ≤ p.toNat) : inSha p = false := by
   apply decide_eq_false_iff_not.mpr
-  change ¬ (p - 0x1028F0#64).toNat < 896
+  change ¬ (p - 0x102DD0#64).toNat < 896
   bv_omega
 
 theorem perms_rw {p : BitVec 64} (h : (0x200000 : Nat) ≤ p.toNat ∧ p.toNat < 0x210820) :
@@ -143,7 +143,7 @@ theorem linked : Linked base shaAt mem := by
       rw [BitVec.add_comm, BitVec.add_sub_cancel, toNat_ofNat_lt (by omega)]
     have nl : inLib (shaAt + BitVec.ofNat 64 i) = false := by
       apply decide_eq_false_iff_not.mpr
-      change ¬ (0x1028F0#64 + BitVec.ofNat 64 i - 0x100000#64).toNat < 10480
+      change ¬ (0x102DD0#64 + BitVec.ofNat 64 i - 0x100000#64).toNat < 11728
       bv_omega
     have s : inSha (shaAt + BitVec.ofNat 64 i) = true := by
       simp only [inSha, off, decide_eq_true_eq]; exact hi
@@ -160,8 +160,8 @@ theorem image_range (e : Env) (hb : e.base = base) (hs : e.sha = shaAt) (p : Add
     p.toNat < 0x200000 := by
   unfold image Ssz.Layout.Within at h
   have h1 : e.base.toNat = 0x100000 := by rw [hb]; rfl
-  have h2 : e.sha.toNat = 0x1028F0 := by rw [hs]; rfl
-  have h3 : textBytes = 10480 := rfl
+  have h2 : e.sha.toNat = 0x102DD0 := by rw [hs]; rfl
+  have h3 : textBytes = 11728 := rfl
   omega
 
 theorem adm_gen (off r0 r1 r2 r3 r4 bound : Nat) (args : List Nat) (R W : Address → Prop)
@@ -246,9 +246,11 @@ theorem dvalid : DescriptorValid m desc := by
     · exact ⟨n0, ⟨1, 1, 1, 1, 1, 248, 2, [(0, 0, 0)]⟩, node_zero, info_zero, rfl, rfl, rfl, rfl, rfl,
         rfl, fun h => by revert h; decide,
         fun _ => ⟨by rw [fields_one]; decide, [⟨1, 0, 0, 0⟩], field_zero,
-          fun f hf => by simp at hf; subst hf; rw [nodes_two]; decide, rfl⟩⟩
+          fun f hf => by simp at hf; subst hf; rw [nodes_two]; decide, rfl⟩,
+        fun h => absurd h (by decide), fun _ => by decide, fun _ h => absurd h (by decide)⟩
     · exact ⟨n1, ⟨1, 1, 1, 1, 1, 72, 1, []⟩, node_one, info_one, rfl, rfl, rfl, rfl, rfl,
-        rfl, fun h => by revert h; decide, fun h => by revert h; decide⟩
+        rfl, fun h => by revert h; decide, fun h => by revert h; decide,
+        fun h => absurd h (by decide), fun _ => by decide, fun _ h => absurd h (by decide)⟩
   · exact ⟨⟨1, 1, 1, 1, 1, 248, 2, [(0, 0, 0)]⟩, info_zero, by decide⟩
   · have hs : (descriptorAt m desc).rootDesc.isSome = true := by decide +kernel
     obtain ⟨d, hd⟩ := Option.isSome_iff_exists.mp hs
@@ -336,10 +338,10 @@ theorem data_range (p : Crypto.Baseline.Address) (hp : spec.readable m a0 p ∨ 
     · simp only [Ssz.Layout.Within, a0, cursor] at w; omega
     · rw [writes_false] at h; cases h
 
-def e0 : Env := envOf 5200 ctx node slot cursor 0 (spec.stackBound .arm64 m a0)
+def e0 : Env := envOf 6448 ctx node slot cursor 0 (spec.stackBound .arm64 m a0)
 
 theorem adm0 : machine.admissible e0 m a0 :=
-  adm_gen 5200 ctx node slot cursor 0 _ (argList a0) _ _ (by decide +kernel) rfl
+  adm_gen 6448 ctx node slot cursor 0 _ (argList a0) _ _ (by decide +kernel) rfl
     (fun i h => by
       simp only [argList, a0, List.length_cons, List.length_nil] at h
       interval_cases i <;> rfl)

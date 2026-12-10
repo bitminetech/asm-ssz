@@ -1,8 +1,8 @@
 import SszProofs.RISCV64.ssz_decode_value.PathE3
 
-/-! Group E, label 60 (variable-size elements, 0x1652 → 0x1790): the offset table of a
+/-! Group E, label 60 (variable-size elements, 0x1a12 → 0x1b50): the offset table of a
 `Vector` (210, 202, 211) and of a `List` (55, 210, 202, 212, 213, 214, 205, 202). The rest
-is the continuation `ETab` (from 0x166e / label 64: the checks of label 65, label 67, loop 68
+is the continuation `ETab` (from 0x1a2e / label 64: the checks of label 65, label 67, loop 68
 with its calls). -/
 
 namespace Ssz.RISCV64.ssz_decode_value.PathE
@@ -45,16 +45,16 @@ def tabV (C : Call) (count : Nat) : Except Nat DState :=
   | .ok () => (List.range count).foldlM (nestedStep C.m (childOf C) (nd C).element (pos C.m C.a) (scope C.m C.a) count)
       (nestedStart (rA C) (bA C) (stA C) count)
 
-/-- The view at 0x1790 (label 64): s9 the count, t2 the table (`pos`). -/
+/-- The view at 0x1b50 (label 64): s9 the count, t2 the table (`pos`). -/
 def VT (C : Call) (count : Nat) : Regs := MerkleRec.regsOf (keep C ++
   [(18, ofN C.a.node), (20, ofN (rA C)), (21, ofN (bA C)), (22, ofN (nd C).kind), (23, ofN (scope C.m C.a)),
     (24, ofN (eAddr C)), (25, ofN count), (7, ofN (pos C.m C.a))])
 
-/-- **0x1790** (label 64): the checks of label 65, label 67 and loop 68. -/
+/-- **0x1b50** (label 64): the checks of label 65, label 67 and loop 68. -/
 def ETab (C : Call) : Prop :=
   ∀ count, (en C).sszSize = 0 → ¬((nd C).kind ≠ kindVector ∧ scope C.m C.a = 0) →
     varTable C.m (nd C) (scope C.m C.a) (endAddr C.m C.a) (pos C.m C.a) = .ok count → count < 2 ^ 62 →
-    OutcomeP C 0x1790 (VT C count) (ME C) (tabV C count) (kL C - 100)
+    OutcomeP C 0x1b50 (VT C count) (ME C) (tabV C count) (kL C - 100)
 
 theorem vE_var {C : Call} (h : (en C).sszSize = 0) (hns : ¬((nd C).kind ≠ kindVector ∧ scope C.m C.a = 0)) :
     vE C = match varTable C.m (nd C) (scope C.m C.a) (endAddr C.m C.a) (pos C.m C.a) with
@@ -81,9 +81,9 @@ include g
 theorem curPos {mem : Memory} (h : ME C mem) : mem.read64 (cur C + ofN 0) = ofN (pos C.m C.a) := by
   rw [show cur C + ofN 0 = cur C from BitVec.add_zero _, h.2.pos, stA_pos]
 
-/-- Label 60, a `Vector` of variable-size elements: 0x1652 → 0x1790 or a refusal. -/
+/-- Label 60, a `Vector` of variable-size elements: 0x1a12 → 0x1b50 or a refusal. -/
 theorem vec60 (h30 : Is30 C) (hv : (nd C).kind = kindVector) (hes : (en C).sszSize = 0) (HT : ETab C) :
-    OutcomeP C 0x1652 (V50 C) (ME C) (vE C) (kL C - 50) := by
+    OutcomeP C 0x1a12 (V50 C) (ME C) (vE C) (kL C - 50) := by
   have sp := span_ge
   have hkL := (Good.kLgeE g)
   have hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList := Or.inl hv
@@ -95,7 +95,7 @@ theorem vec60 (h30 : Is30 C) (hv : (nd C).kind = kindVector) (hes : (en C).sszSi
   have VV := vE_var hes hns
   have kl : (nd C).kind < 2 ^ 64 := MerkleRec.u64_lt _ _
   have S1 := RunC.zero (RunC.f1 (C := C) (ssz_encode_value.E.brT (R := Function.update (V50 C) 0 (some 0)) (M := ME C)
-    (T := 0x16e0) (vy := ofN 0) at_4d2 (by omega) (by decide) rfl rfl
+    (T := 0x1aa0) (vy := ofN 0) at_4d2 (by omega) (by decide) rfl rfl
     (by rw [tk_eq] <;> first | omega | simpa using hes) (by decide)))
   have S2 := RunC.snoc S1 (RunC.f1 (ssz_encode_value.E.li (imm := ofN 7) at_560 (by omega) (by decide) (by decide)))
   have S3 := RunC.snoc S2 (RunC.f1 (ssz_encode_value.E.brF at_562 (by omega) (by decide) rfl rfl
@@ -106,7 +106,7 @@ theorem vec60 (h30 : Is30 C) (hv : (nd C).kind = kindVector) (hes : (en C).sszSi
   have S5 := RunC.snoc S4 (RunC.f1 (ssz_encode_value.E.srli (val := ofN (scope C.m C.a / 4)) at_56a (by omega)
     (by decide) (by decide) rfl (shr2 scl)))
   by_cases h210 : scope C.m C.a / 4 < (nd C).length
-  · have S6 := RunC.snoc S5 (RunC.f1 (ssz_encode_value.E.brT (T := 0x18e8) (vx := ofN (scope C.m C.a / 4))
+  · have S6 := RunC.snoc S5 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1ca8) (vx := ofN (scope C.m C.a / 4))
       (vy := ofN (u64At C.m ((D C.m C.a).nodeAddr (nodeIndex C.m C.a) + 8))) at_56e (by omega) (by decide) rfl rfl
       (by rw [ln, tk_ltu (by omega) ll]; simpa using h210) (by decide)))
     have ev : vE C = .error Status.SCOPE_TOO_SMALL := by
@@ -128,7 +128,7 @@ theorem vec60 (h30 : Is30 C) (hv : (nd C).kind = kindVector) (hes : (en C).sszSi
     (vy := ofN (pos C.m C.a)) (val := ofN (endAddr C.m C.a - pos C.m C.a)) at_57e (by omega) (by decide)
     (by decide) rfl rfl (by rw [ee]; exact sub_ofN hpe (by omega))))
   by_cases h202 : endAddr C.m C.a - pos C.m C.a < 4 * (nd C).length
-  · have S11 := RunC.snoc S10 (RunC.f1 (ssz_encode_value.E.brT (T := 0x18c8)
+  · have S11 := RunC.snoc S10 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1c88)
       (vx := ofN (endAddr C.m C.a - pos C.m C.a)) (vy := ofN (4 * (nd C).length)) at_582 (by omega) (by decide)
       rfl rfl (by rw [tk_ltu (by omega) h4]; simpa using h202) (by decide)))
     have ev : vE C = .error Status.TRUNCATED := by
@@ -146,14 +146,14 @@ theorem vec60 (h30 : Is30 C) (hv : (nd C).kind = kindVector) (hes : (en C).sszSi
   have ul : readLE C.m (pos C.m C.a) 4 < 2 ^ 64 := by
     have := Ssz.Proofs.Reference.DecodeEntry2.u32_lt C.m (pos C.m C.a); unfold u32At at this; omega
   by_cases h211 : readLE C.m (pos C.m C.a) 4 ≠ 4 * (nd C).length
-  · have S12 := RunC.snoc S11 (RunC.f1 (ssz_encode_value.E.brT (T := 0x18ec) at_5a8 (by omega) (by decide) rfl rfl
+  · have S12 := RunC.snoc S11 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1cac) at_5a8 (by omega) (by decide) rfl rfl
       (by rw [tk_ne ul] <;> first | omega | simpa using h211) (by decide)))
     have ev : vE C = .error Status.FIRST_OFFSET := by
       rw [VV]; unfold varTable; rw [if_pos hv, if_neg (show ¬scope C.m C.a < 4 * (nd C).length by omega), if_neg (show ¬endAddr C.m C.a < pos C.m C.a + 4 * (nd C).length by omega), if_pos (show u32At C.m (pos C.m C.a) ≠ 4 * (nd C).length from h211)] <;> rfl
     exact OutcomeP.ofC <| out_err ev (by decide) ((S12.trans (r211 (by unfold KP keep; wkr) hM)).le (by omega))
   have S12 := RunC.snoc S11 (RunC.f1 (ssz_encode_value.E.brF at_5a8 (by omega) (by decide) rfl rfl
     (by rw [tk_ne ul] <;> first | omega | simpa using h211)))
-  have S13 := RunC.snoc S12 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1790) at_5ac (by omega) (by decide) (by decide)))
+  have S13 := RunC.snoc S12 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1b50) at_5ac (by omega) (by decide) (by decide)))
   have vt : varTable C.m (nd C) (scope C.m C.a) (endAddr C.m C.a) (pos C.m C.a) = .ok (nd C).length := by
     unfold varTable; rw [if_pos hv, if_neg (show ¬scope C.m C.a < 4 * (nd C).length by omega), if_neg (show ¬endAddr C.m C.a < pos C.m C.a + 4 * (nd C).length by omega), if_neg (show ¬u32At C.m (pos C.m C.a) ≠ 4 * (nd C).length from h211)]
   have H := HT (nd C).length hes hns vt (by omega)

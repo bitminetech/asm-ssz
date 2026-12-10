@@ -43,7 +43,7 @@ theorem pair_pre41F (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂)
     {j : Nat} {t : SlotRef} {sc : Nat} (hj : j = (fR C₁ k hk).node)
     (ht : t = ⟨(sl C₁).p + (fR C₁ k hk).memOffset, (sl C₁).p, formPlace⟩)
     (hsc : sc = (nodeRec (D C₁.m C₁.a) (fR C₁ k hk).node).sszSize) :
-    RunPair C₁ C₂ 0x144c (V41 C₁ k) (V41 C₂ k) (M41 C₁ k st) (M41 C₂ k st) 0x14aa
+    RunPair C₁ C₂ 0x180c (V41 C₁ k) (V41 C₂ k) (M41 C₁ k st) (M41 C₂ k st) 0x186a
       (WJ C₁ (ofN (fAddr C₁ k)) j) (WJ C₂ (ofN (fAddr C₂ k)) j)
       (CallM C₁ t sc st (LocW C₁ (loc41 C₁ k))) (CallM C₂ t sc st (LocW C₂ (loc41 C₂ k))) := by
   subst hj ht hsc
@@ -63,8 +63,8 @@ theorem pair_pre41F (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂)
 
 theorem pair_fErr (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) {s₁ s₂ : Addr} {j : Nat}
     {P₁ P₂ : Memory → Prop} {x : Nat} (hx0 : x ≠ 0) (hx64 : x < 2 ^ 64) :
-    RunPair C₁ C₂ 0x14ae (callView (WJ C₁ s₁ j) (codeOf (.error x))) (callView (WJ C₂ s₂ j) (codeOf (.error x)))
-      (AfterMW C₁ (.error x) P₁) (AfterMW C₂ (.error x) P₂) 0x18fe (viewErr C₁ x) (viewErr C₂ x)
+    RunPair C₁ C₂ 0x186e (callView (WJ C₁ s₁ j) (codeOf (.error x))) (callView (WJ C₂ s₂ j) (codeOf (.error x)))
+      (AfterMW C₁ (.error x) P₁) (AfterMW C₂ (.error x) P₂) 0x1cbe (viewErr C₁ x) (viewErr C₂ x)
       (Frm C₁) (Frm C₂) := by
   have r₁ := fErr_acc g₁ (s10 := s₁) (j := j) (P := P₁) hx0 hx64
   have r₂ := fErr_acc g₂ (s10 := s₂) (j := j) (P := P₂) hx0 hx64
@@ -74,10 +74,10 @@ theorem pair_fErr (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) {
 theorem pair_fOk (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) {k j : Nat} {st2 : DState}
     (hSI₁ : WalkStoresIn C₁.m C₁.a st2) (hSI₂ : WalkStoresIn C₂.m C₂.a st2)
     (hl₁ : loc41 C₁ (k + 1) = loc41 C₁ k) (hl₂ : loc41 C₂ (k + 1) = loc41 C₂ k) :
-    RunPair C₁ C₂ 0x14ae (callView (WJ C₁ (ofN (fAddr C₁ k)) j) (codeOf (.ok st2)))
+    RunPair C₁ C₂ 0x186e (callView (WJ C₁ (ofN (fAddr C₁ k)) j) (codeOf (.ok st2)))
       (callView (WJ C₂ (ofN (fAddr C₂ k)) j) (codeOf (.ok st2)))
       (AfterMW C₁ (.ok st2) (LocW C₁ (loc41 C₁ k))) (AfterMW C₂ (.ok st2) (LocW C₂ (loc41 C₂ k)))
-      0x144c (V41 C₁ (k + 1)) (V41 C₂ (k + 1)) (M41 C₁ (k + 1) st2) (M41 C₂ (k + 1) st2) := by
+      0x180c (V41 C₁ (k + 1)) (V41 C₂ (k + 1)) (M41 C₁ (k + 1) st2) (M41 C₂ (k + 1) st2) := by
   have r₁ := fOk_acc g₁ (k := k) (j := j) hSI₁ hl₁
   have r₂ := fOk_acc g₂ (k := k) (j := j) hSI₂ hl₂
   have hA : fOk_acc_A (C := C₂) = fOk_acc_A (C := C₁) := by
@@ -85,8 +85,8 @@ theorem pair_fOk (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) {k
   endF
 
 theorem pair_exit41 (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) {st : DState} :
-    RunPair C₁ C₂ 0x144c (V41 C₁ (nd C₁).length) (V41 C₂ (nd C₁).length) (M41 C₁ (nd C₁).length st)
-      (M41 C₂ (nd C₁).length st) 0x14b8 (V41 C₁ (nd C₁).length) (V41 C₂ (nd C₁).length)
+    RunPair C₁ C₂ 0x180c (V41 C₁ (nd C₁).length) (V41 C₂ (nd C₁).length) (M41 C₁ (nd C₁).length st)
+      (M41 C₂ (nd C₁).length st) 0x1878 (V41 C₁ (nd C₁).length) (V41 C₂ (nd C₁).length)
       (M41 C₁ (nd C₁).length st) (M41 C₂ (nd C₁).length st) := by
   have r₁ := exit41R_acc g₁ (st := st)
   have r₂ := exit41R_acc g₂ (st := st)
@@ -109,7 +109,7 @@ theorem iter41VPair (hPP : PassPos) (gp : GoodPair C₁ C₂) (h40 : Is40 C₁) 
   obtain ⟨hpos, hpe⟩ := hPP C₁ g₁ h40 k (by omega) st hpre
   have hsucc := fPass_succ (c := childOf C₁) (v := (sl C₁).p) (e := endAddr C₁.m C₁.a) hk hpre
   rw [if_pos hv] at hsucc
-  have P : RunPair C₁ C₂ 0x144c (V41 C₁ k) (V41 C₂ k) (M41 C₁ k st) (M41 C₂ k st) 0x1466 (V41 C₁ k) (V41 C₂ k)
+  have P : RunPair C₁ C₂ 0x180c (V41 C₁ k) (V41 C₂ k) (M41 C₁ k st) (M41 C₂ k st) 0x1826 (V41 C₁ k) (V41 C₂ k)
       (fun mem => Frm C₁ mem ∧ CurF C₁ st mem ∧ LocW C₁ (loc41 C₁ (k + 1)) mem)
       (fun mem => Frm C₂ mem ∧ CurF C₂ st mem ∧ LocW C₂ (loc41 C₂ (k + 1)) mem) := by
     by_cases h0 : fv C₁ k = 0

@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_subtree_root.Setup2
 
-/-! `ssz_subtree_root`: from the test `lo < count` (0x42c) to the loop head with `k = 0`
+/-! `ssz_subtree_root`: from the test `lo < count` (0x4dc) to the loop head with `k = 0`
 (`pathSetup`). -/
 
 namespace Ssz.RISCV64.ssz_subtree_root
@@ -118,7 +118,7 @@ theorem memOk0 (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hlt : lo 
       omega), writes_keep_stack (w1_stack adm hb) (wr_notStack adm hw), adm.memory]
 
 theorem atL0 (ent : entry m a) {W : List (Addr × Addr)} {u : CPU}
-    (stu : St Tr e.base e.cpu 0x4a0 W (viewL e m a) u) (M : MemOk b e m a u.mem) :
+    (stu : St Tr e.base e.cpu 0x550 W (viewL e m a) u) (M : MemOk b e m a u.mem) :
     AtL b e m a (leafLoop (leafF m a) (lo m a) (mm m a) 0 (Fm m a u.mem) (Hm m a u.mem)) 0 u := by
   have e25 : (ofN a.work + 0x8 : Addr) = ofN (a.work + 8) := by rw [BitVec.ofNat_add]; rfl
   refine ⟨stu.pc, ⟨stu.known 2 _ rfl, stu.frame 8 rfl, stu.frame 27 rfl, stu.known 9 _ rfl, stu.known 18 _ rfl,
@@ -128,7 +128,7 @@ theorem atL0 (ent : entry m a) {W : List (Addr × Addr)} {u : CPU}
 
 /-- **The setup path**: from the test to the loop head. -/
 theorem pathSetup (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hlt : lo m a < cnt m a) {s : CPU}
-    (st : St Tr e.base e.cpu 0x42c (enterWrites e.cpu) (viewB e m a) s) :
+    (st : St Tr e.base e.cpu 0x4dc (enterWrites e.cpu) (viewB e m a) s) :
     ∃ u A n, Seg e.base e.cpu.mem s 0 u 0 A n [] ∧ (∀ x ∈ A, Q b e m a x) ∧ n ≤ 21 ∧
       AtL b e m a (leafLoop (leafF m a) (lo m a) (mm m a) 0 (Fm m a u.mem) (Hm m a u.mem)) 0 u := by
   obtain ⟨A1, n1, hn1, R1⟩ := capRun ent adm hlt

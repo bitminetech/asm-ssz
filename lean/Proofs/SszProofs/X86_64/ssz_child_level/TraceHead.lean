@@ -107,7 +107,7 @@ theorem dispatch2T (hm : (L m a).mode ≠ modeFixed) {u0 : Cpu} (hd : Head e m a
 theorem fieldsT (hm : (L m a).mode = modeFields) {u0 : Cpu} (hd : Head e m a u0) (mem0 : u0.mem = M1 e)
     (pc0 : u0.rip = pcAt e.link 0x22) (rax0 : u0.regs.get .rax = nv (L m a).mode)
     (ne0 : Cc.ne.eval u0.flags = !decide (nv (L m a).mode = 1)) :
-    ∃ tr u, PT e u0 u tr 17 (accFld (SP e) a ((D m a).nodeAddr a.node) ((D m a).fieldAddr (fieldK m a))) [] ∧
+    ∃ tr u, PT e u0 u tr 19 (accFld (SP e) a ((D m a).nodeAddr a.node) ((D m a).fieldAddr (fieldK m a))) [] ∧
       Ready e m a u := by
   obtain ⟨tr, u, p, rdy⟩ := h.fields hm hd mem0 pc0 rax0 ne0
   have r := h.room
@@ -121,7 +121,20 @@ theorem fieldsT (hm : (L m a).mode = modeFields) {u0 : Cpu} (hd : Head e m a u0)
     rw [ne_sub]; simp only [Bool.not_eq_true', decide_eq_false_iff_not]
     intro c; have := (h.mode_eq 2 (by decide)).mp c; rw [hm] at this; exact absurd this (by decide)
   have q3 := jcc_pt_taken e 0x52 .ne 0x46 2 l82 0x9a (by decide) (by decide +kernel) u2 rfl hd.live t0 hne h.adm.valid
-  set s : Cpu := {u2 with rip := pcAt e.link 0x9a}
+  set s2 : Cpu := {u2 with rip := pcAt e.link 0x9a}
+  have q4a := one_pt e 0x9a (cmpI .rax 4) l154 s2 rfl hd.live t0 rfl rfl
+  have st4 : X86.step (cmpI .rax 4) s2 = {s2 with rip := pcAt e.link 0x9e, flags := Flags.sub .q (nv (L m a).mode) 4 s2.flags} := by
+    rw [cmpI, cmpRegImm_step s2 hd.live]
+    show ({s2 with rip := pcAt e.link 0x9a + BitVec.ofNat 64 4, flags := Flags.sub .q (u0.regs.get .rax) 4 s2.flags} : Cpu) = _
+    rw [pc_next, rax0]
+  rw [st4] at q4a
+  set s3 : Cpu := {s2 with rip := pcAt e.link 0x9e, flags := Flags.sub .q (nv (L m a).mode) 4 s2.flags}
+  have hne3 : Cc.ne.eval s3.flags = true := by
+    show Cc.ne.eval (Flags.sub .q (nv (L m a).mode) 4 s2.flags) = true
+    rw [ne_sub]; simp only [Bool.not_eq_true', decide_eq_false_iff_not]
+    intro c; have := (h.mode_eq 4 (by decide)).mp c; rw [hm] at this; exact absurd this (by decide)
+  have q4b := jcc_pt_taken e 0x9e .ne 0x37 2 l158 0xd7 (by decide) (by decide +kernel) s3 rfl hd.live t0 hne3 h.adm.valid
+  set s : Cpu := {s3 with rip := pcAt e.link 0xd7}
   have ls : s.ms = none := hd.live
   have rsp : s.regs.get .rsp = SP e := hd.rsp
   have r12 : s.regs.get .r12 = nv a.level := hd.r12
@@ -149,15 +162,15 @@ theorem fieldsT (hm : (L m a).mode = modeFields) {u0 : Cpu} (hd : Head e m a u0)
     show fieldK m a * 32 + (a.desc + (D m a).fieldsOffset) =
       (D m a).base + (D m a).fieldsOffset + fieldStride * fieldK m a
     unfold fieldStride; rw [show (D m a).base = a.desc from rfl]; omega
-  obtain ⟨tr4, q4⟩ := block_pt e 0x9a fldB l_fld s rfl
+  obtain ⟨tr4, q4⟩ := block_pt e 0xd7 fldB l_fld s rfl
     (fld_straight s ls e.link t0 (fun d hdm => by
       rw [rsp]
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hdm
       rcases hdm with rfl | rfl | rfl <;> exact h.text_sp _ (by decide)))
     (plain_of fldB (by decide))
-  have q := (q12.append q3).append q4
+  have q := (((q12.append q3).append q4a).append q4b).append q4
   rw [fld_access s ls, A1, hA, r12, rbx, rsp] at q
-  exact ⟨tr, u, PT.same p (q.congr rfl rfl rfl rfl), rdy⟩
+  exact ⟨tr, u, PT.same p (q.congr rfl rfl (by simp [cmpI, accessOf_cmpRI, accFld]) rfl), rdy⟩
 
 theorem toCallT {u : Cpu} (hr : Ready e m a u) : ∃ tr s, PT e u s tr 3 [] [] ∧ AtCall e m a s := by
   obtain ⟨tr, s, p, c⟩ := h.to_call hr

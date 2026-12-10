@@ -19,11 +19,11 @@ theorem measured_gate_trace (he : entry m a) (A : Adm e m a) (g : At89C e m a u)
     if (rootNode m a.type).sszSize = 0 ∧ u64At m a.value < size then
       ∃ t, PcTrace e.base e.sha (ret e) (OK e m a) 7 u t
         (gateEvents e.base (S0 e.state) (nodeA e.state) (rZ e.state) (rootNode m a.type).sszSize (u64At m a.value) size) ∧ Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) t ∧
-        GateAt e.base u t 8364
+        GateAt e.base u t 9612
     else
       ∃ t, PcTrace e.base e.sha (ret e) (OK e m a) 8 u t
         (gateEvents e.base (S0 e.state) (nodeA e.state) (rZ e.state) (rootNode m a.type).sszSize (u64At m a.value) size) ∧ Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) t ∧
-        GateAt e.base u t 8088 ∧ t.readReg64 (.gpr 11#5) =
+        GateAt e.base u t 9336 ∧ t.readReg64 (.gpr 11#5) =
           rZ e.state + (if (rootNode m a.type).sszSize = 0 then 8#64 else 0#64) := by
   have entryFacts := he
   obtain ⟨_, _, _, _, capMin, capFit, capApart, _, _, scrDesc, _, _, _⟩ := entryFacts
@@ -122,14 +122,14 @@ theorem zero_after_measure_trace (he : entry m a) (A : Adm e m a) (g : At89C e m
     rw [extent, toNat_ofNat_lt (by omega)]
     exact ⟨lo, hi⟩
   have okW8 : ∀ addr, zeroFrom m a ≤ addr → addr + 8 ≤ a.value + size →
-      OK e m a (aev e.base 8104 (S0 e.state) true (BitVec.ofNat 64 addr)) := by
+      OK e m a (aev e.base 9352 (S0 e.state) true (BitVec.ofNat 64 addr)) := by
     intro addr low high
     refine ok_wr A (by omega) (fun p hp => Or.inl ?_)
     unfold Ssz.Layout.Within at hp ⊢
     rw [extent]
     omega
   have okW1 : ∀ addr, zeroFrom m a ≤ addr → addr < a.value + size →
-      OK e m a (bev e.base 8120 (S0 e.state) true (BitVec.ofNat 64 addr) 1) := by
+      OK e m a (bev e.base 9368 (S0 e.state) true (BitVec.ofNat 64 addr) 1) := by
     intro addr lo hi
     refine ⟨rfl, S0_dist A, ?_⟩
     intro access ha p hp

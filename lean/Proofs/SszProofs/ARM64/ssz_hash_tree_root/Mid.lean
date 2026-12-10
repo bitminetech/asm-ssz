@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_hash_tree_root.Setup
 
 /-!
-`ssz_hash_tree_root` between its two calls (1916 to 1944): X25 := scratch + 256, the
+`ssz_hash_tree_root` between its two calls (2460 to 2488): X25 := scratch + 256, the
 work's size field := `scratch.size − 256`, and the arguments of `ssz_level_root`.
 Machine level.
 -/
@@ -20,13 +20,13 @@ abbrev wA (s : State) : BitVec 64 := rS s + (0x100#12 : BitVec 12).zeroExtend 64
 abbrev lA (s : State) : BitVec 64 := rS s + (0x0a0#12 : BitVec 12).zeroExtend 64
 
 def midTr (base : BitVec 64) (s : State) : List Event :=
-  [pev base 1916 (S0 s), aev base 1920 (S0 s) false (rS s + 0#64), pev base 1924 (S0 s),
-   aev base 1928 (S0 s) true (wA s + 0#64), pev base 1932 (S0 s), pev base 1936 (S0 s), pev base 1940 (S0 s),
-   pev base 1944 (S0 s)]
+  [pev base 2460 (S0 s), aev base 2464 (S0 s) false (rS s + 0#64), pev base 2468 (S0 s),
+   aev base 2472 (S0 s) true (wA s + 0#64), pev base 2476 (S0 s), pev base 2480 (S0 s), pev base 2484 (S0 s),
+   pev base 2488 (S0 s)]
 
 /-- The state at the BL to `ssz_level_root`. -/
 structure MidOut (base : BitVec 64) (s f u : State) : Prop where
-  pc : u.pc = base + BitVec.ofNat 64 1948
+  pc : u.pc = base + BitVec.ofNat 64 2492
   mem : u.mem = f.mem.write64 (wA s + 0#64) (f.mem.read64 (rS s + 0#64) - (0x100#12 : BitVec 12).zeroExtend 64)
   sp : u.sp = f.sp
   x0 : u.readReg64 (.gpr 0#5) = cA s
@@ -36,29 +36,29 @@ structure MidOut (base : BitVec 64) (s f u : State) : Prop where
 
 variable {base sha ret : BitVec 64} {s : State} {W : BitVec 64 → Prop}
 
-theorem mid_steps {f : State} (c : Ctx base sha (s0 s) F18 W f) (pc : f.pc = base + BitVec.ofNat 64 1916)
+theorem mid_steps {f : State} (c : Ctx base sha (s0 s) F18 W f) (pc : f.pc = base + BitVec.ofNat 64 2460)
     (x19 : f.readReg64 (.gpr 19#5) = cA s) (x22 : f.readReg64 (.gpr 22#5) = rR s)
     (x23 : f.readReg64 (.gpr 23#5) = rS s) (x24 : f.readReg64 (.gpr 24#5) = lA s)
     (rd : f.mem.canRead (rS s + 0#64) 8 = true) (wr : f.mem.canWrite (wA s + 0#64) 8 = true)
     (region : ∀ p, Within (wA s + 0#64) 8 p → W p) :
     ∃ u, Seg base sha ret f u (midTr base s) ∧ Ctx base sha (s0 s) F18 W u ∧ MidOut base s f u := by
-  obtain ⟨u1, s1, c1, r1⟩ := hstep_addi (ret := ret) c pc (by decide) i1916 (by decide) (by decide)
+  obtain ⟨u1, s1, c1, r1⟩ := hstep_addi (ret := ret) c pc (by decide) i2460 (by decide) (by decide)
   have x25 : u1.readReg64 (.gpr 25#5) = wA s := by rw [r1.val, x23]
   have x23_1 : u1.readReg64 (.gpr 23#5) = rS s := by rw [r1.other 23#5 (by decide), x23]
-  obtain ⟨u2, s2, c2, r2⟩ := hstep_ldr (ret := ret) c1 r1.pc (by decide) i1920 (by decide) (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := hstep_ldr (ret := ret) c1 r1.pc (by decide) i2464 (by decide) (by decide)
     (by rw [x23_1, r1.mem]; exact rd)
   rw [x23_1] at s2 r2
-  obtain ⟨u3, s3, c3, r3⟩ := hstep_subi (ret := ret) c2 r2.pc (by decide) i1924 (by decide) (by decide)
+  obtain ⟨u3, s3, c3, r3⟩ := hstep_subi (ret := ret) c2 r2.pc (by decide) i2468 (by decide) (by decide)
   have x25_3 : u3.readReg64 (.gpr 25#5) = wA s := by rw [r3.other 25#5 (by decide), r2.other 25#5 (by decide), x25]
-  obtain ⟨u4, s4, c4, pc4, m4, g4, _⟩ := hstep_str (ret := ret) c3 r3.pc (by decide) i1928
+  obtain ⟨u4, s4, c4, pc4, m4, g4, _⟩ := hstep_str (ret := ret) c3 r3.pc (by decide) i2472
     (by rw [x25_3, r3.mem, r2.mem, r1.mem]; exact wr) (fun p hp => by rw [x25_3] at hp; exact region p hp)
   rw [x25_3] at s4
   rw [x25_3, r3.val, r2.val, r1.mem] at m4
   rw [r3.mem, r2.mem, r1.mem] at m4
-  obtain ⟨u5, s5, c5, r5⟩ := hstep_mov (ret := ret) c4 pc4 (by decide) i1932 (by decide) (by decide)
-  obtain ⟨u6, s6, c6, r6⟩ := hstep_mov (ret := ret) c5 r5.pc (by decide) i1936 (by decide) (by decide)
-  obtain ⟨u7, s7, c7, r7⟩ := hstep_mov (ret := ret) c6 r6.pc (by decide) i1940 (by decide) (by decide)
-  obtain ⟨u8, s8, c8, r8⟩ := hstep_mov (ret := ret) c7 r7.pc (by decide) i1944 (by decide) (by decide)
+  obtain ⟨u5, s5, c5, r5⟩ := hstep_mov (ret := ret) c4 pc4 (by decide) i2476 (by decide) (by decide)
+  obtain ⟨u6, s6, c6, r6⟩ := hstep_mov (ret := ret) c5 r5.pc (by decide) i2480 (by decide) (by decide)
+  obtain ⟨u7, s7, c7, r7⟩ := hstep_mov (ret := ret) c6 r6.pc (by decide) i2484 (by decide) (by decide)
+  obtain ⟨u8, s8, c8, r8⟩ := hstep_mov (ret := ret) c7 r7.pc (by decide) i2488 (by decide) (by decide)
   have k4 : ∀ j : BitVec 5, j ≠ 9#5 → j ≠ 25#5 → u4.readReg64 (.gpr j) = f.readReg64 (.gpr j) := by
     intro j h9 h25
     rw [g4, r3.other j h9, r2.other j h9, r1.other j h25]

@@ -51,10 +51,10 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-theorem entrySt : St C.e.base C.e.cpu.mem 0x1180 (viewIn C) (fun mem => mem = C.e.cpu.mem) C.e.cpu :=
+theorem entrySt : St C.e.base C.e.cpu.mem 0x1540 (viewIn C) (fun mem => mem = C.e.cpu.mem) C.e.cpu :=
   ⟨g.pc0, Ssz.RISCV64.Bytes.Auth.refl _, g.viewIn, rfl⟩
 
-theorem headC : RunC C 0x1180 (viewIn C) (fun mem => mem = C.e.cpu.mem) 0x11c2 (view0 C)
+theorem headC : RunC C 0x1540 (viewIn C) (fun mem => mem = C.e.cpu.mem) 0x1582 (view0 C)
     (fun mem => Frm C mem ∧ Cur C (st0 C) mem) 26 :=
   (enterC g).trans (setupC g)
 
@@ -84,7 +84,7 @@ theorem Good.sizeOk (hA : AlignW) (hR : NestedRoom) {st : DState} (h : inner C =
 
 /-- The end of a run that reaches LEAVE: `EqualAt`'s part for this entry. -/
 theorem done_of_run {c k : Nat} {M : Memory → Prop}
-    (R : RunC C 0x1180 (viewIn C) (fun mem => mem = C.e.cpu.mem) 0x190a (viewEnd C c) M k)
+    (R : RunC C 0x1540 (viewIn C) (fun mem => mem = C.e.cpu.mem) 0x1cca (viewEnd C c) M k)
     (hk : k + 13 ≤ stepBound C.m C.a) (hF : ∀ mem, M mem → Frm C mem)
     (hres : ∀ mem, M mem → result C.m C.a (ofN c).toNat (fun p => mem.read8 p))
     (hrb : ∀ mem, M mem → (ofN c).toNat ≠ 0 → ∀ p, state C.m C.a p → mem.read8 p = C.m p) :

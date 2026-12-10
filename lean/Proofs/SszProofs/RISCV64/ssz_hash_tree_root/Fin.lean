@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_hash_tree_root.Pre
 
-/-! `ssz_hash_tree_root` at LEAVE 32 (offset 0x69a): the state both paths reach (`AtL`) and the
+/-! `ssz_hash_tree_root` at LEAVE 32 (offset 0x86a): the state both paths reach (`AtL`) and the
 end of the run from it (`finish`); the two `li a0` before it. -/
 
 namespace Ssz.RISCV64.ssz_hash_tree_root
@@ -20,7 +20,7 @@ open Ssz.RISCV64.FrameMacros (slot savedReg leaveAcc enterWrites)
 
 local notation "ofN" => BitVec.ofNat 64
 
-theorem listed_leave : ∀ k, k < 11 → localAt (0x69a + 2 * k) =
+theorem listed_leave : ∀ k, k < 11 → localAt (0x86a + 2 * k) =
     some (.base (.scalar ⟨.load .double (savedReg k) 2 (BitVec.ofNat 64 (128 - 96 + 8 * k)), 2⟩)) := by
   intro k hk
   match k, hk with
@@ -38,7 +38,7 @@ theorem listed_leave : ∀ k, k < 11 → localAt (0x69a + 2 * k) =
 
 /-- The state at LEAVE with status `st`. -/
 structure AtL (b : Nat) (e : Env) (m : Bytes) (a : Args) (st : Nat) (u : CPU) : Prop where
-  pc : u.pc = e.base + ofN 0x69a
+  pc : u.pc = e.base + ofN 0x86a
   sp : u.reg 2 = sp1 e
   r8 : u.reg 8 = e.cpu.reg 8
   r27 : u.reg 27 = e.cpu.reg 27
@@ -58,7 +58,7 @@ structure Ends (e : Env) (m : Bytes) (a : Args) (st : Nat) (t : CPU) : Prop wher
   res : result m a (t.reg 10).toNat (fun p => t.mem.read8 p)
 
 /-- The accesses of LEAVE. -/
-def finAcc (base : Addr) (sp : Addr) : List Access := leaveAcc base 0x69a sp
+def finAcc (base : Addr) (sp : Addr) : List Access := leaveAcc base 0x86a sp
 
 theorem finish {b : Nat} {e : Env} {m : Bytes} {a : Args} (adm : Adm b e m a) (hb : 128 ≤ b) {st : Nat}
     (hst : st < 2 ^ 64) {u : CPU} (h : AtL b e m a st u) :

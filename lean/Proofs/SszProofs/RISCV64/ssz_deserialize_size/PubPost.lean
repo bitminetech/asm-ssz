@@ -28,15 +28,15 @@ theorem hfT : ∀ ad k, (fun _ : Access => True) (.fetch ad k) := fun _ _ => tri
 
 /-- Label 89 with a refusal. -/
 theorem t89errU (base : Addr) : ∃ A, ∀ (u : CPU) (W : List (Addr × Addr)) (R : Regs) (c : Nat),
-    R 10 = some (ofN c) → R 0 = some 0 → c ≠ 0 → c < 2 ^ 64 → RT base u 0x1a50 W R 0x1a5c W R A 1 :=
+    R 10 = some (ofN c) → R 0 = some 0 → c ≠ 0 → c < 2 ^ 64 → RT base u 0x1e10 W R 0x1e1c W R A 1 :=
   ⟨_, fun u W R c h10 h0 hc hc64 => f1 hfT (brT at_120 (by imgS) (by decide) h10 h0
-    (by rw [show (0 : Addr) = ofN 0 from rfl, tkN hc64 (by decide)]; simp [hc]) (T := 0x1a5c) (by decide))⟩
+    (by rw [show (0 : Addr) = ofN 0 from rfl, tkN hc64 (by decide)]; simp [hc]) (T := 0x1e1c) (by decide))⟩
 
 /-- Label 88 and the size store. -/
 theorem t88U (base : Addr) (sz : Addr) : ∃ A, ∀ (u : CPU) (W : List (Addr × Addr)) (R : Regs) (v : Addr),
     R 20 = some sz → R 23 = some v → R 0 = some 0 → (sz + 0x0).toNat % 8 = 0 →
     u.mem.canWrite (sz + 0x0) 8 = true →
-    RT base u 0x1a4e W R 0x1a5c (W ++ [(sz + 0x0, v)])
+    RT base u 0x1e0e W R 0x1e1c (W ++ [(sz + 0x0, v)])
       (Function.update (Function.update R 10 (some 0)) 10 (some 0)) A 5 :=
   ⟨_, fun u W R v h20 h23 h0 al cw => ((((f1 hfT (liR (Tr := Tr2) at_11e (by imgS) (by decide) rfl (by decide))).trans
     (f1 hfT (brF at_120 (by imgS) (by decide) (vx := 0) (by simp)
@@ -44,7 +44,7 @@ theorem t88U (base : Addr) (sz : Addr) : ∃ A, ∀ (u : CPU) (W : List (Addr ×
     (f2 hfT (store at_122 (by imgS) (by decide) (by rw [Function.update_of_ne (by decide)]; exact h20)
       (by rw [Function.update_of_ne (by decide)]; exact h23) al cw) trivial)).trans
     (f1 hfT (liR at_126 (by imgS) (by decide) rfl (by decide)))).trans
-    (f1 hfT (jumpR at_128 (by imgS) (by decide) (T := 0x1a5c) (by decide)))⟩
+    (f1 hfT (jumpR at_128 (by imgS) (by decide) (T := 0x1e1c) (by decide)))⟩
 
 /-- Label 87. -/
 theorem t87U (base : Addr) (sp ctx : Addr) : ∃ A1 A2, ∀ (u : CPU) (R : Regs) (pos en : Nat),
@@ -52,9 +52,9 @@ theorem t87U (base : Addr) (sp ctx : Addr) : ∃ A1 A2, ∀ (u : CPU) (R : Regs)
     (sp + 0x20).toNat % 8 = 0 → u.mem.canRead (sp + 0x20) 8 = true → u.mem.read64 (sp + 0x20) = ofN pos →
     (ctx + 0x18).toNat % 8 = 0 → u.mem.canRead (ctx + 0x18) 8 = true → u.mem.read64 (ctx + 0x18) = ofN en →
     pos < 2 ^ 64 → en < 2 ^ 64 →
-    (pos ≠ en → RT base u 0x1a42 [] R 0x1a50 []
+    (pos ≠ en → RT base u 0x1e02 [] R 0x1e10 []
       (Function.update (Function.update (Function.update R 5 (some (ofN pos))) 6 (some (ofN en))) 10 (some 0x6)) A1 4) ∧
-    (pos = en → RT base u 0x1a42 [] R 0x1a4e []
+    (pos = en → RT base u 0x1e02 [] R 0x1e0e []
       (Function.update (Function.update (Function.update R 5 (some (ofN pos))) 6 (some (ofN en))) 10 (some 0x6)) A2 4) :=
   ⟨_, _, fun u R pos en h2 h9 h0 alP crP rvP alE crE rvE hp he => by
     have B := ((f2 (base := base) hfT (load (Tr := Tr2) (W := []) at_112 (by imgS) (by decide) rfl (by decide) h2 alP crP
@@ -63,16 +63,16 @@ theorem t87U (base : Addr) (sp ctx : Addr) : ∃ A1 A2, ∀ (u : CPU) (R : Regs)
         (by rw [Function.update_of_ne (by decide)]; exact h9) alE crE rvE) trivial)).trans
       (f1 (Qf := fun _ => True) hfT (liR at_118 (by imgS) (by decide) rfl (by decide)))
     exact ⟨fun hne => B.trans (f1 hfT (brT at_11a (by imgS) (by decide) rfl rfl
-        (by rw [tkN hp he]; simp [hne]) (T := 0x1a50) (by decide))),
+        (by rw [tkN hp he]; simp [hne]) (T := 0x1e10) (by decide))),
       fun heq => B.trans (f1 hfT (brF at_11a (by imgS) (by decide) rfl rfl (by rw [tkN hp he]; simp [heq])))⟩⟩
 
 
 /-- A refusal of the callee (either call site): to LEAVE with `a0 = c`. -/
 theorem postErrU (base : Addr) {J : Nat} {imm : Addr}
     (listed : localAt J = some (.base (.scalar ⟨.branch .ne 10 0 imm, 2⟩)))
-    (hJ : J + 2 ≤ imageSpan) (hJ2 : J % 2 = 0) (ht : ofN J + imm = ofN 0x1a50) (a : Args) (P : Pub) :
+    (hJ : J + 2 ≤ imageSpan) (hJ2 : J % 2 = 0) (ht : ofN J + imm = ofN 0x1e10) (a : Args) (P : Pub) :
     ∃ A, ∀ (u : CPU) (c : Nat), c ≠ 0 → c < 2 ^ 64 →
-      RT base u J [] (viewA a P c) 0x1a5c [] (viewA a P c) A 2 := by
+      RT base u J [] (viewA a P c) 0x1e1c [] (viewA a P c) A 2 := by
   obtain ⟨A2, h2⟩ := t89errU base
   exact ⟨_, fun u c hc hc64 => (f1 hfT (brT listed hJ hJ2 rfl rfl
     (by rw [show (0 : Addr) = ofN 0 from rfl, tkN hc64 (by decide)]; simp [hc]) ht)).trans
@@ -84,7 +84,7 @@ theorem post87errU (base : Addr) (a : Args) (P : Pub) : ∃ A, ∀ (u : CPU) (R 
     (spc P + 0x20).toNat % 8 = 0 → u.mem.canRead (spc P + 0x20) 8 = true → u.mem.read64 (spc P + 0x20) = ofN pos →
     (ofN (a.scratch + 96) + 0x18).toNat % 8 = 0 → u.mem.canRead (ofN (a.scratch + 96) + 0x18) 8 = true →
     u.mem.read64 (ofN (a.scratch + 96) + 0x18) = ofN en → pos < 2 ^ 64 → en < 2 ^ 64 → pos ≠ en →
-    RT base u 0x1a42 [] R 0x1a5c [] (viewF P 6) A 5 := by
+    RT base u 0x1e02 [] R 0x1e1c [] (viewF P 6) A 5 := by
   obtain ⟨A1, A2', H⟩ := t87U base (spc P) (ofN (a.scratch + 96))
   obtain ⟨A3, H3⟩ := t89errU base
   exact ⟨A1 ++ A3, fun u R pos en hR alP crP rvP alE crE rvE hp he hne => by
@@ -108,7 +108,7 @@ theorem post87okU (base : Addr) (a : Args) (P : Pub) : ∃ A, ∀ (u : CPU) (R :
     (ofN (a.scratch + 96) + 0x18).toNat % 8 = 0 → u.mem.canRead (ofN (a.scratch + 96) + 0x18) 8 = true →
     u.mem.read64 (ofN (a.scratch + 96) + 0x18) = ofN en → pos < 2 ^ 64 → en < 2 ^ 64 → pos = en →
     (ofN a.size + 0x0).toNat % 8 = 0 → u.mem.canWrite (ofN a.size + 0x0) 8 = true →
-    RT base u 0x1a42 [] R 0x1a5c [(ofN a.size + 0x0, v)] (viewF P 0) A 9 := by
+    RT base u 0x1e02 [] R 0x1e1c [(ofN a.size + 0x0, v)] (viewF P 0) A 9 := by
   obtain ⟨A1', A2, H⟩ := t87U base (spc P) (ofN (a.scratch + 96))
   obtain ⟨A3, H3⟩ := t88U base (ofN a.size)
   exact ⟨A2 ++ A3, fun u R pos en v hR h23 alP crP rvP alE crE rvE hp he heq alS cwS => by
@@ -133,11 +133,11 @@ theorem post87okU (base : Addr) (a : Args) (P : Pub) : ∃ A, ∀ (u : CPU) (R :
 theorem fix0U (base : Addr) (a : Args) (P : Pub) : ∃ A, ∀ (u : CPU),
     (ofN (ndP a P) + 0x20).toNat % 8 = 0 → u.mem.canRead (ofN (ndP a P) + 0x20) 8 = true →
     u.mem.read64 (ofN (ndP a P) + 0x20) = ofN P.nMem →
-    RT base u 0x1a12 [] (viewA a P 0) 0x1a42 [] (Function.update (viewA a P 0) 23 (some (ofN P.nMem))) A 3 :=
+    RT base u 0x1dd2 [] (viewA a P 0) 0x1e02 [] (Function.update (viewA a P 0) 23 (some (ofN P.nMem))) A 3 :=
   ⟨_, fun u alM crM rvM =>
     ((f1 (base := base) hfT (brF (Tr := Tr2) (W := []) at_e2 (by imgS) (by decide) rfl rfl (by decide))).trans
       (f2 hfT (load at_e4 (by imgS) (by decide) rfl (by decide) rfl alM crM rvM) trivial)).trans
-      (f1 hfT (jumpR at_e8 (by imgS) (by decide) (T := 0x1a42) (by decide)))⟩
+      (f1 hfT (jumpR at_e8 (by imgS) (by decide) (T := 0x1e02) (by decide)))⟩
 
 /-- The variable-size root accepted by the callee: `s7 = cursor.next − 0` and the kind. -/
 theorem var0U (base : Addr) (a : Args) (P : Pub) : ∃ A4 A6 Ao : List Access, ∀ (u : CPU) (nx : Nat),
@@ -146,9 +146,9 @@ theorem var0U (base : Addr) (a : Args) (P : Pub) : ∃ A4 A6 Ao : List Access, �
     u.mem.read64 (ofN (ndP a P) + 0x0) = ofN P.nKind → P.nKind < 2 ^ 64 →
     let R := Function.update (Function.update (Function.update (Function.update (viewA a P 0) 23 (some (ofN nx)))
       23 (some (ofN nx))) 28 (some (ofN P.nKind))) 30 (some 0x4)
-    (P.nKind = 4 → RT base u 0x1a2a [] (viewA a P 0) 0x1a4e [] R A4 6) ∧
-    (P.nKind = 6 → RT base u 0x1a2a [] (viewA a P 0) 0x1a4e [] (Function.update R 30 (some 0x6)) A6 8) ∧
-    (P.nKind ≠ 4 → P.nKind ≠ 6 → RT base u 0x1a2a [] (viewA a P 0) 0x1a42 [] (Function.update R 30 (some 0x6)) Ao 8) :=
+    (P.nKind = 4 → RT base u 0x1dea [] (viewA a P 0) 0x1e0e [] R A4 6) ∧
+    (P.nKind = 6 → RT base u 0x1dea [] (viewA a P 0) 0x1e0e [] (Function.update R 30 (some 0x6)) A6 8) ∧
+    (P.nKind ≠ 4 → P.nKind ≠ 6 → RT base u 0x1dea [] (viewA a P 0) 0x1e02 [] (Function.update R 30 (some 0x6)) Ao 8) :=
   ⟨_, _, _, fun u nx alN crN rvN alK crK rvK hk => by
     intro R
     have B0 := f1 (base := base) (u := u) (Qf := fun _ => True) hfT (brF (Tr := Tr2) (W := []) (R := viewA a P 0) at_fa
@@ -159,12 +159,12 @@ theorem var0U (base : Addr) (a : Args) (P : Pub) : ∃ A4 A6 Ao : List Access, �
       (f2 hfT (load at_102 (by imgS) (by decide) rfl (by decide) rfl alK crK rvK) trivial)).trans
       (f1 hfT (liR at_106 (by imgS) (by decide) rfl (by decide)))
     exact ⟨fun h4 => B.trans (f1 hfT (brT at_108 (by imgS) (by decide) rfl rfl
-        (by rw [show (0x4 : Addr) = ofN 4 from rfl, tkE hk (by decide)]; simp [h4]) (T := 0x1a4e) (by decide))),
+        (by rw [show (0x4 : Addr) = ofN 4 from rfl, tkE hk (by decide)]; simp [h4]) (T := 0x1e0e) (by decide))),
       fun h6 => ((B.trans (f1 hfT (brF at_108 (by imgS) (by decide) rfl rfl
         (by rw [show (0x4 : Addr) = ofN 4 from rfl, tkE hk (by decide)]; simp [h6])))).trans
         (f1 hfT (liR at_10c (by imgS) (by decide) rfl (by decide)))).trans
         (f1 hfT (brT at_10e (by imgS) (by decide) rfl rfl
-        (by rw [show (0x6 : Addr) = ofN 6 from rfl, tkE hk (by decide)]; simp [h6]) (T := 0x1a4e) (by decide))),
+        (by rw [show (0x6 : Addr) = ofN 6 from rfl, tkE hk (by decide)]; simp [h6]) (T := 0x1e0e) (by decide))),
       fun h4 h6 => ((B.trans (f1 hfT (brF at_108 (by imgS) (by decide) rfl rfl
         (by rw [show (0x4 : Addr) = ofN 4 from rfl, tkE hk (by decide)]; simp [h4])))).trans
         (f1 hfT (liR at_10c (by imgS) (by decide) rfl (by decide)))).trans

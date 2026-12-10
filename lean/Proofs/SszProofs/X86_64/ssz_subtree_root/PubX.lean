@@ -120,6 +120,16 @@ theorem lvKeep_work {u v : Cpu}
     refine off _ (h.readable_not_stack (h.within_level i (by omega))) ?_
     unfold Within; simp only [addr]; rw [toNat_ofNat_lt (by omega)]; omega
 
+/-- A part that keeps every byte off the `out` buffer keeps the level. -/
+theorem lvKeep_out {u v : Cpu} (off : ∀ p, ¬Within a.out 32 p → v.mem.read p = u.mem.read p) : LvKeep a u v :=
+  fun i hi => by
+    have lf := h.levelFits
+    have of := h.outFits
+    have ol : Apart a.out 32 a.level levelSize := h.entry.2.2.2.2.2.2.2.2.2.2.2.2.1
+    unfold Apart levelSize at ol
+    refine off _ ?_
+    unfold Within; simp only [addr]; rw [toNat_ofNat_lt (by omega)]; omega
+
 end Setup
 
 end Ssz.X86_64.ssz_subtree_root

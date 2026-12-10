@@ -20,7 +20,7 @@ variable {C₁ C₂ : Call}
 def J49Pair (C₁ C₂ : Call) (st1 : DState) (k i : Nat) : Prop :=
   ∀ st, decBodies (childOf C₁) (sl C₁).p ((spF C₁).take k) st1 = .ok st →
     WalkStoresIn C₁.m C₁.a st → WalkStoresIn C₂.m C₂.a st →
-    OutcomePair C₁ C₂ 0x1586 (V41 C₁ i) (V41 C₂ i) (M41 C₁ (nd C₁).length st) (M41 C₂ (nd C₁).length st)
+    OutcomePair C₁ C₂ 0x1946 (V41 C₁ i) (V41 C₂ i) (M41 C₁ (nd C₁).length st) (M41 C₂ (nd C₁).length st)
       (decBodies (childOf C₁) (sl C₁).p (spF C₁) st1) (decBodies (childOf C₁) (sl C₁).p (spF C₁) st1)
 
 theorem step49NPair (gp : GoodPair C₁ C₂) (h40 : Is40 C₁) {st1 : DState}

@@ -14,7 +14,7 @@ variable (s : Cpu) (live : s.ms = none)
 include live
 
 theorem leaZ_step :
-    X86.step leaZ s = {s with regs := s.regs.set .rax (s.rip + BitVec.ofNat 64 7 + 0x1a3c), rip := s.rip + BitVec.ofNat 64 7} := by
+    X86.step leaZ s = {s with regs := s.regs.set .rax (s.rip + BitVec.ofNat 64 7 + 0x1ccc), rip := s.rip + BitVec.ofNat 64 7} := by
   simp [leaZ, X86.step, Cpu.stopped, live, Ea.offset, Cpu.setReg, Cpu.setRip, Value.writeView, Op.lockIllegal]
 
 theorem shiftCount_d1 : Flags.shiftCount Size.d 1#8 = 1 := by decide

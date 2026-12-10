@@ -227,7 +227,7 @@ theorem de_call_any (en : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m
     {u : State} {evs : List Event} (core : Core e m a u evs) {o : Nat} {rp rb rs rn : BitVec 5} {f : BitVec 16}
     (dc : DeCode o rp rb f rs rn) (pc : u.pc = e.base + BitVec.ofNat 64 o) (ho : Plain o) (ho' : Plain (o + 36))
     {off : BitVec 64} (cbl : instrAt (o + 36) = some (.bl off))
-    (hd : BitVec.ofNat 64 (o + 36) + off = BitVec.ofNat 64 5200)
+    (hd : BitVec.ofNat 64 (o + 36) + off = BitVec.ofNat 64 6448)
     (hs17 : rs ≠ 17#5) (hn0 : rn ≠ 0#5) (hn17 : rn ≠ 17#5)
     {j : Nat} {t : SlotRef} {sc : Nat} {st' : DState}
     (vp : u.readReg64 (.gpr rp) = BitVec.ofNat 64 t.p) (vb : u.readReg64 (.gpr rb) = BitVec.ofNat 64 t.b)
@@ -247,7 +247,7 @@ theorem de_call_any (en : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m
   have slotSt : ∀ q, Within (S0 e.state + 96#64) 32 q → Contract.stack e q := fun q hq =>
     in_frame A (by unfold Within at hq; unfold S0 at hq ⊢; bv_omega)
   have curv : CurAt m a v st' := curAt_keep he A cur si (fun q hq => mv q (fun hw => hq (slotSt q hw)))
-  have tgt : v.pc + off = e.base + BitVec.ofNat 64 5200 := by rw [pcv, BitVec.add_assoc, hd]
+  have tgt : v.pc + off = e.base + BitVec.ofNat 64 6448 := by rw [pcv, BitVec.add_assoc, hd]
   obtain ⟨g, evs', co⟩ := self_call_any en cs he A ih cv pcv ho' cbl tgt (by rw [x0v, core.x19]) (by rw [x1v, vn]) x2v
     (by rw [x3v, core.x21]) (by rw [wpv, vp]) (by rw [wbv, vb]) (by rw [wfv, vf]) (by rw [wsv, vs])
     curv h
@@ -282,7 +282,7 @@ theorem de_call (en : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) 
     {u : State} {evs : List Event} (core : Core e m a u evs) {o : Nat} {rp rb rs rn : BitVec 5} {f : BitVec 16}
     (dc : DeCode o rp rb f rs rn) (pc : u.pc = e.base + BitVec.ofNat 64 o) (ho : Plain o) (ho' : Plain (o + 36))
     {off : BitVec 64} (cbl : instrAt (o + 36) = some (.bl off))
-    (hd : BitVec.ofNat 64 (o + 36) + off = BitVec.ofNat 64 5200)
+    (hd : BitVec.ofNat 64 (o + 36) + off = BitVec.ofNat 64 6448)
     (hs17 : rs ≠ 17#5) (hn0 : rn ≠ 0#5) (hn17 : rn ≠ 17#5)
     {j : Nat} {t : SlotRef} {sc : Nat} {st' : DState}
     (vp : u.readReg64 (.gpr rp) = BitVec.ofNat 64 t.p) (vb : u.readReg64 (.gpr rb) = BitVec.ofNat 64 t.b)

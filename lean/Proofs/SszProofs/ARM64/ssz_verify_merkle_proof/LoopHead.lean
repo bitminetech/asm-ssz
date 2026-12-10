@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_verify_merkle_proof.Defs
 
 /-!
-The loop head of `ssz_verify_merkle_proof` at offset 3396 for a level
+The loop head of `ssz_verify_merkle_proof` at offset 4644 for a level
 `k < count`: CMP and B.HS fall through, the three buffer addresses go to X9
 to X11, and LSRV puts `g >>> k` in X12 before the bit test at 3420.
 -/
@@ -29,7 +29,7 @@ theorem ne_low {j r : BitVec 5} (hr : r.toNat < 19) (hj : 19 ≤ j.toNat) : j �
 
 /-- The state at the bit test of level `k`. -/
 structure AtTest (base : BitVec 64) (s : State) (k : Nat) (t u : State) : Prop where
-  pc : u.pc = base + BitVec.ofNat 64 3420
+  pc : u.pc = base + BitVec.ofNat 64 4668
   mem : u.mem = t.mem
   x9 : u.readReg64 (x 9) = fpOf s + BitVec.ofNat 64 120
   x10 : u.readReg64 (x 10) = fpOf s + BitVec.ofNat 64 152
@@ -39,8 +39,8 @@ structure AtTest (base : BitVec 64) (s : State) (k : Nat) (t u : State) : Prop w
 
 theorem iter_head {k : Nat} {t : State} (inv : LoopInv base sha s k t) (hk : k < (cntOf s).toNat) :
     ∃ u, Seg base sha (s.readReg64 (x 30)) t u
-        [plainEv base 3396 s.sp, plainEv base 3400 s.sp, plainEv base 3404 s.sp, plainEv base 3408 s.sp,
-         plainEv base 3412 s.sp, plainEv base 3416 s.sp] ∧
+        [plainEv base 4644 s.sp, plainEv base 4648 s.sp, plainEv base 4652 s.sp, plainEv base 4656 s.sp,
+         plainEv base 4660 s.sp, plainEv base 4664 s.sp] ∧
       Ctx base sha s (fun _ => False) u ∧ AtTest base s k t u := by
   obtain ⟨c0, c1, c2, c3, c4, c5, -, -, -, -, -, -, -⟩ := loop_code
   have hk64 : k < 2 ^ 64 := by have := (cntOf s).isLt; omega

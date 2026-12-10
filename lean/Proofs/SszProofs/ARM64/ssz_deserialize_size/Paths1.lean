@@ -36,11 +36,11 @@ theorem GPc.mono {n k : Nat} {u t : State} (h : GPc e m a ret n u t) (hk : n ≤
 theorem GPc.of_pc {n : Nat} {u t : State} (h : Pc e.base e.sha ret (OK e m a) n u t) : GPc e m a ret n u t :=
   good_of_pc h
 
-/-- The state at label 89 (7624) against the reference: X0 is the status of DE_TOP's walk
+/-- The state at label 89 (8872) against the reference: X0 is the status of DE_TOP's walk
 and, on acceptance, X26 the size. -/
 structure At89C (e : Env) (m : Bytes) (a : Args) (t : State) : Prop where
   ctx : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) t
-  pc : t.pc = e.base + BitVec.ofNat 64 7624
+  pc : t.pc = e.base + BitVec.ofNat 64 8872
   x22 : t.readReg64 (.gpr 22#5) = rZ e.state
   kept : ∀ p, ¬writable m a p → ¬stack e p → t.mem.read8 p = m p
   verdict : match deTopWalk (DD m a) m 0 (startN m a) (byteListCount m a.serialized) with

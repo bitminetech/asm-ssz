@@ -27,7 +27,7 @@ def ser : Nat := 0x200300
 
 def a0 : Args := ⟨desc, value, work, ser⟩
 
-def e0 : Env := envOf 4880 desc value work ser 0 1872
+def e0 : Env := envOf 6128 desc value work ser 0 1872
 
 theorem os_eq : outSize m a0 = 88 := by decide +kernel
 
@@ -76,8 +76,8 @@ theorem data_range (p : Address) (hp : readable m a0 p ∨ writable m a0 p) :
       omega
 
 theorem admW : machine.admissible e0 m a0 := by
-  show Admissible 4880 (argList a0) 1872 (readable m a0) (writable m a0) e0 m
-  refine adm_gen 4880 desc value work ser 0 _ _ _ _ (by decide) rfl ?_ ?_ (fun p hp => data_range p hp)
+  show Admissible 6128 (argList a0) 1872 (readable m a0) (writable m a0) e0 m
+  refine adm_gen 6128 desc value work ser 0 _ _ _ _ (by decide) rfl ?_ ?_ (fun p hp => data_range p hp)
   · intro i hi
     simp only [argList, a0, List.length_cons, List.length_nil] at hi
     interval_cases i <;> rfl

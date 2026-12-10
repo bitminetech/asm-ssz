@@ -84,10 +84,10 @@ theorem outBS (hAl : AlignW) (hP : AlignP) (hB : BaseNext) (h30 : Is30 C) (hk : 
   have hv0 : v30 C = vBS C := by
     unfold v30 vBS decPart; rw [if_neg hk9, if_neg hk4, if_pos hk]
   unfold Out30; rw [stA_eq]
-  show Outcome C 0x12a8 (V30 C) (MA C) (v30 C) (kL C)
+  show Outcome C 0x1668 (V30 C) (MA C) (v30 C) (kL C)
   rw [hv0]
   have hb := bodyBudget_ge C
-  have head : RunC C 0x12a8 (V30 C) (MA C) 0x1366 (bX0 C) (MA C) 9 := (bHead g hk9).trans (blsHead g hk)
+  have head : RunC C 0x1668 (V30 C) (MA C) 0x1726 (bX0 C) (MA C) 9 := (bHead g hk9).trans (blsHead g hk)
   obtain ⟨hPE, hlt, hE⟩ := g.encFacts
   have hPp := sB_pos C
   by_cases h2 : endAddr C.m C.a < (sB C).pos + scope C.m C.a

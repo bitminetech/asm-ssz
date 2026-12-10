@@ -24,10 +24,10 @@ inductive Dispatch50
   | refuse (code : Nat)
 
 def Dispatch50.pc : Dispatch50 → Nat
-  | .empty => 0x16c6
-  | .fixed => 0x166e
-  | .table _ => 0x1790
-  | .refuse _ => 0x18fe
+  | .empty => 0x1a86
+  | .fixed => 0x1a2e
+  | .table _ => 0x1b50
+  | .refuse _ => 0x1cbe
 
 def Dispatch50.regs (C : Call) : Dispatch50 → Regs
   | .empty => VE C
@@ -64,7 +64,7 @@ include g
 
 theorem fixDispatch_u (h30 : Is30 C) (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList)
     (hes : (en C).sszSize ≠ 0) :
-    RunCU C 0x1652 (V50 C) (ME C) (fixedDispatch C).pc ((fixedDispatch C).regs C) ((fixedDispatch C).mem C) 12 := by
+    RunCU C 0x1a12 (V50 C) (ME C) (fixedDispatch C).pc ((fixedDispatch C).regs C) ((fixedDispatch C).mem C) 12 := by
   have sp := span_ge
   have hkL := (Good.kLgeE g)
   have hM : ∀ mem, ME C mem → Frm C mem := fun _ h => h.1
@@ -73,7 +73,7 @@ theorem fixDispatch_u (h30 : Is30 C) (hs : (nd C).kind = kindVector ∨ (nd C).k
   have S1 := RunC.zero (RunC.f1 (C := C) (ssz_encode_value.E.brF (R := Function.update (V50 C) 0 (some 0)) (M := ME C)
     (vy := ofN 0) at_4d2 (by omega) (by decide) rfl rfl (by rw [tk_eq (by omega) (by decide)]; simpa using hes)))
   by_cases h0 : scope C.m C.a = 0
-  · have S2 := RunC.snoc S1 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x16c6) (vy := ofN 0) at_4d6 (by omega)
+  · have S2 := RunC.snoc S1 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x1a86) (vy := ofN 0) at_4d6 (by omega)
       (by decide) rfl rfl (by rw [tk_eq (by omega) (by decide)]; simpa using h0) (by decide))))
     exact withDispatch (d' := .empty) (by rw [fixedDispatch, if_pos h0]) ((S2.mono (fun _ _ h => h) (fun _ h => h) (by unfold Dispatch50.regs VE keep; wkr) (fun _ h => h)).le (by omega))
   · have S2 := RunC.snoc S1 (RunC.zero (RunC.f1 (ssz_encode_value.E.brF (vy := ofN 0) at_4d6 (by omega)
@@ -86,7 +86,7 @@ theorem fixDispatch_u (h30 : Is30 C) (hs : (nd C).kind = kindVector ∨ (nd C).k
       have := Nat.mod_lt (scope C.m C.a) (Nat.pos_of_ne_zero hes); omega
     have cl : cnt C < 2 ^ 64 := by unfold cnt; have := Nat.div_le_self (scope C.m C.a) (en C).sszSize; omega
     by_cases hm : scope C.m C.a % (en C).sszSize ≠ 0
-    · have S5 := RunC.snoc S4 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x18e4) (vy := ofN 0) at_4e2 (by omega)
+    · have S5 := RunC.snoc S4 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x1ca4) (vy := ofN 0) at_4e2 (by omega)
         (by decide) rfl rfl (by rw [tk_ne rl (by decide)]; simpa using hm) (by decide))))
       exact withDispatch (d' := .refuse Status.SCOPE_UNDIVIDED) (by rw [fixedDispatch, if_neg h0, if_pos hm]) ((S5.trans (r209 (by unfold KP keep; wkr) hM)).le (by omega))
     · have S5 := RunC.snoc S4 (RunC.zero (RunC.f1 (ssz_encode_value.E.brF (vy := ofN 0) at_4e2 (by omega)
@@ -96,14 +96,14 @@ theorem fixDispatch_u (h30 : Is30 C) (hs : (nd C).kind = kindVector ∨ (nd C).k
       have ln : u64At C.m ((D C.m C.a).nodeAddr (nodeIndex C.m C.a) + 8) = (nd C).length := (nodeWords C _).1
       have ll : (nd C).length < 2 ^ 64 := by rw [← ln]; exact MerkleRec.u64_lt _ _
       by_cases hl : (nd C).length < cnt C
-      · have S7 := RunC.snoc S6 (RunC.f1 (ssz_encode_value.E.brT (T := 0x18d4) at_4ea (by omega) (by decide) rfl rfl
+      · have S7 := RunC.snoc S6 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1c94) at_4ea (by omega) (by decide) rfl rfl
           (by rw [ln, tk_ltu ll cl]; simpa using hl) (by decide)))
         exact withDispatch (d' := .refuse Status.LIMIT) (by rw [fixedDispatch, if_neg h0, if_neg hm, if_pos hl]) ((S7.trans (r205 (by unfold KP keep; wkr) hM)).le (by omega))
       · have S7 := RunC.snoc S6 (RunC.f1 (ssz_encode_value.E.brF at_4ea (by omega) (by decide) rfl rfl
           (by rw [ln, tk_ltu ll cl]; simpa using hl)))
         exact withDispatch (d' := .fixed) (by rw [fixedDispatch, if_neg h0, if_neg hm, if_neg hl]) ((S7.mono (fun _ _ h => h) (fun _ h => h) (by unfold Dispatch50.regs VF keep; wkr) (fun _ h => h)).le (by omega))
 theorem vec60Dispatch_u (h30 : Is30 C) (hv : (nd C).kind = kindVector) (hes : (en C).sszSize = 0) :
-    RunCU C 0x1652 (V50 C) (ME C) (variableDispatch C).pc ((variableDispatch C).regs C) ((variableDispatch C).mem C) 30 := by
+    RunCU C 0x1a12 (V50 C) (ME C) (variableDispatch C).pc ((variableDispatch C).regs C) ((variableDispatch C).mem C) 30 := by
   have sp := span_ge
   have hkL := (Good.kLgeE g)
   have hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList := Or.inl hv
@@ -114,7 +114,7 @@ theorem vec60Dispatch_u (h30 : Is30 C) (hv : (nd C).kind = kindVector) (hes : (e
   have hns : ¬((nd C).kind ≠ kindVector ∧ scope C.m C.a = 0) := fun h => h.1 hv
   have kl : (nd C).kind < 2 ^ 64 := MerkleRec.u64_lt _ _
   have S1 := RunC.zero (RunC.f1 (C := C) (ssz_encode_value.E.brT (R := Function.update (V50 C) 0 (some 0)) (M := ME C)
-    (T := 0x16e0) (vy := ofN 0) at_4d2 (by omega) (by decide) rfl rfl
+    (T := 0x1aa0) (vy := ofN 0) at_4d2 (by omega) (by decide) rfl rfl
     (by rw [tk_eq] <;> first | omega | simpa using hes) (by decide)))
   have S2 := RunC.snoc S1 (RunC.f1 (ssz_encode_value.E.li (imm := ofN 7) at_560 (by omega) (by decide) (by decide)))
   have S3 := RunC.snoc S2 (RunC.f1 (ssz_encode_value.E.brF at_562 (by omega) (by decide) rfl rfl
@@ -125,7 +125,7 @@ theorem vec60Dispatch_u (h30 : Is30 C) (hv : (nd C).kind = kindVector) (hes : (e
   have S5 := RunC.snoc S4 (RunC.f1 (ssz_encode_value.E.srli (val := ofN (scope C.m C.a / 4)) at_56a (by omega)
     (by decide) (by decide) rfl (shr2 scl)))
   by_cases h210 : scope C.m C.a / 4 < (nd C).length
-  · have S6 := RunC.snoc S5 (RunC.f1 (ssz_encode_value.E.brT (T := 0x18e8) (vx := ofN (scope C.m C.a / 4))
+  · have S6 := RunC.snoc S5 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1ca8) (vx := ofN (scope C.m C.a / 4))
       (vy := ofN (u64At C.m ((D C.m C.a).nodeAddr (nodeIndex C.m C.a) + 8))) at_56e (by omega) (by decide) rfl rfl
       (by rw [ln, tk_ltu (by omega) ll]; simpa using h210) (by decide)))
     have hvTable : varTable C.m (nd C) (scope C.m C.a) (endAddr C.m C.a) (pos C.m C.a) = .error Status.SCOPE_TOO_SMALL := by
@@ -150,7 +150,7 @@ theorem vec60Dispatch_u (h30 : Is30 C) (hv : (nd C).kind = kindVector) (hes : (e
     (vy := ofN (pos C.m C.a)) (val := ofN (endAddr C.m C.a - pos C.m C.a)) at_57e (by omega) (by decide)
     (by decide) rfl rfl (by rw [ee]; exact sub_ofN hpe (by omega))))
   by_cases h202 : endAddr C.m C.a - pos C.m C.a < 4 * (nd C).length
-  · have S11 := RunC.snoc S10 (RunC.f1 (ssz_encode_value.E.brT (T := 0x18c8)
+  · have S11 := RunC.snoc S10 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1c88)
       (vx := ofN (endAddr C.m C.a - pos C.m C.a)) (vy := ofN (4 * (nd C).length)) at_582 (by omega) (by decide)
       rfl rfl (by rw [tk_ltu (by omega) h4]; simpa using h202) (by decide)))
     have hvTable : varTable C.m (nd C) (scope C.m C.a) (endAddr C.m C.a) (pos C.m C.a) = .error Status.TRUNCATED := by
@@ -171,7 +171,7 @@ theorem vec60Dispatch_u (h30 : Is30 C) (hv : (nd C).kind = kindVector) (hes : (e
   have ul : readLE C.m (pos C.m C.a) 4 < 2 ^ 64 := by
     have := Ssz.Proofs.Reference.DecodeEntry2.u32_lt C.m (pos C.m C.a); unfold u32At at this; omega
   by_cases h211 : readLE C.m (pos C.m C.a) 4 ≠ 4 * (nd C).length
-  · have S12 := RunC.snoc S11 (RunC.f1 (ssz_encode_value.E.brT (T := 0x18ec) at_5a8 (by omega) (by decide) rfl rfl
+  · have S12 := RunC.snoc S11 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1cac) at_5a8 (by omega) (by decide) rfl rfl
       (by rw [tk_ne ul] <;> first | omega | simpa using h211) (by decide)))
     have hvTable : varTable C.m (nd C) (scope C.m C.a) (endAddr C.m C.a) (pos C.m C.a) = .error Status.FIRST_OFFSET := by
       unfold varTable; rw [if_pos hv, if_neg (show ¬scope C.m C.a < 4 * (nd C).length by omega), if_neg (show ¬endAddr C.m C.a < pos C.m C.a + 4 * (nd C).length by omega), if_pos (show u32At C.m (pos C.m C.a) ≠ 4 * (nd C).length from h211)] <;> rfl
@@ -181,7 +181,7 @@ theorem vec60Dispatch_u (h30 : Is30 C) (hv : (nd C).kind = kindVector) (hes : (e
     exact withDispatch result ((S12.trans (r211 (by unfold KP keep; wkr) hM)).le (by omega))
   have S12 := RunC.snoc S11 (RunC.f1 (ssz_encode_value.E.brF at_5a8 (by omega) (by decide) rfl rfl
     (by rw [tk_ne ul] <;> first | omega | simpa using h211)))
-  have S13 := RunC.snoc S12 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1790) at_5ac (by omega) (by decide) (by decide)))
+  have S13 := RunC.snoc S12 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1b50) at_5ac (by omega) (by decide) (by decide)))
   have vt : varTable C.m (nd C) (scope C.m C.a) (endAddr C.m C.a) (pos C.m C.a) = .ok (nd C).length := by
     unfold varTable; rw [if_pos hv, if_neg (show ¬scope C.m C.a < 4 * (nd C).length by omega), if_neg (show ¬endAddr C.m C.a < pos C.m C.a + 4 * (nd C).length by omega), if_neg (show ¬u32At C.m (pos C.m C.a) ≠ 4 * (nd C).length from h211)]
   have result : variableDispatch C = .table (nd C).length := by
@@ -189,7 +189,7 @@ theorem vec60Dispatch_u (h30 : Is30 C) (hv : (nd C).kind = kindVector) (hes : (e
     rw [if_neg hns, vt]
   exact withDispatch result ((S13.mono (fun _ _ h => h) (fun _ h => h) (by unfold Dispatch50.regs VT keep; wkr) (fun _ h => h)).le (by omega))
 theorem list62Dispatch_u (h30 : Is30 C) (hl : (nd C).kind = kindList) (hes : (en C).sszSize = 0) :
-    RunCU C 0x1652 (V50 C) (ME C) (variableDispatch C).pc ((variableDispatch C).regs C) ((variableDispatch C).mem C) 40 := by
+    RunCU C 0x1a12 (V50 C) (ME C) (variableDispatch C).pc ((variableDispatch C).regs C) ((variableDispatch C).mem C) 40 := by
   have sp := span_ge
   have hkL := (Good.kLgeE g)
   have hM : ∀ mem, ME C mem → Frm C mem := fun _ h => h.1
@@ -198,13 +198,13 @@ theorem list62Dispatch_u (h30 : Is30 C) (hl : (nd C).kind = kindList) (hes : (en
   have hv : (nd C).kind ≠ kindVector := by rw [hl]; decide
   have kl : (nd C).kind < 2 ^ 64 := MerkleRec.u64_lt _ _
   have S1 := RunC.zero (RunC.f1 (C := C) (ssz_encode_value.E.brT (R := Function.update (V50 C) 0 (some 0)) (M := ME C)
-    (T := 0x16e0) (vy := ofN 0) at_4d2 (by omega) (by decide) rfl rfl
+    (T := 0x1aa0) (vy := ofN 0) at_4d2 (by omega) (by decide) rfl rfl
     (by rw [tk_eq] <;> first | omega | simpa using hes) (by decide)))
   have S2 := RunC.snoc S1 (RunC.f1 (ssz_encode_value.E.li (imm := ofN 7) at_560 (by omega) (by decide) (by decide)))
-  have S3 := RunC.snoc S2 (RunC.f1 (ssz_encode_value.E.brT (T := 0x172e) at_562 (by omega) (by decide) rfl rfl
+  have S3 := RunC.snoc S2 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1aee) at_562 (by omega) (by decide) rfl rfl
     (by rw [tk_ne kl (by decide), hl]; decide) (by decide)))
   by_cases h0 : scope C.m C.a = 0
-  · have S4 := RunC.snoc S3 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x16c6) (vy := ofN 0) at_5ae (by omega)
+  · have S4 := RunC.snoc S3 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x1a86) (vy := ofN 0) at_5ae (by omega)
       (by decide) rfl rfl (by rw [tk_eq] <;> first | omega | simpa using h0) (by decide))))
     exact withDispatch (d' := .empty) (by rw [variableDispatch, if_pos ⟨hv, h0⟩]) ((S4.mono (fun _ _ h => h) (fun _ h => h) (by unfold Dispatch50.regs VE keep; wkr) (fun _ h => h)).le (by omega))
   have hns : ¬((nd C).kind ≠ kindVector ∧ scope C.m C.a = 0) := fun h => h0 h.2
@@ -212,7 +212,7 @@ theorem list62Dispatch_u (h30 : Is30 C) (hl : (nd C).kind = kindList) (hes : (en
     (by decide) rfl rfl (by rw [tk_eq] <;> first | omega | simpa using h0))))
   have S5 := RunC.snoc S4 (RunC.f1 (ssz_encode_value.E.li (imm := ofN 4) at_5b2 (by omega) (by decide) (by decide)))
   by_cases h210 : scope C.m C.a < 4
-  · have S6 := RunC.snoc S5 (RunC.f1 (ssz_encode_value.E.brT (T := 0x18e8) at_5b4 (by omega) (by decide) rfl rfl
+  · have S6 := RunC.snoc S5 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1ca8) at_5b4 (by omega) (by decide) rfl rfl
       (by rw [tk_ltu] <;> first | omega | simpa using h210) (by decide)))
     have hvTable : varTable C.m (nd C) (scope C.m C.a) (endAddr C.m C.a) (pos C.m C.a) = .error Status.SCOPE_TOO_SMALL := by
       unfold varTable; rw [if_neg hv, if_pos h210] <;> rfl
@@ -230,7 +230,7 @@ theorem list62Dispatch_u (h30 : Is30 C) (hl : (nd C).kind = kindList) (hes : (en
     (by decide) hM)
   have ee : u64At C.m (C.a.ctx + 24) = endAddr C.m C.a := ctxEnd_eq C
   by_cases h202 : endAddr C.m C.a < pos C.m C.a + 4
-  · have S10 := RunC.snoc S9 (RunC.f1 (ssz_encode_value.E.brT (T := 0x18c8) at_5c4 (by omega) (by decide) rfl rfl
+  · have S10 := RunC.snoc S9 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1c88) at_5c4 (by omega) (by decide) rfl rfl
       (by rw [ee, tk_ltu] <;> first | omega | simpa using h202) (by decide)))
     have hvTable : varTable C.m (nd C) (scope C.m C.a) (endAddr C.m C.a) (pos C.m C.a) = .error Status.TRUNCATED := by
       unfold varTable; rw [if_neg hv, if_neg h210, if_pos h202] <;> rfl
@@ -257,7 +257,7 @@ theorem list62Dispatch_u (h30 : Is30 C) (hl : (nd C).kind = kindList) (hes : (en
     unfold varTable; rw [if_neg hv, if_neg h210, if_neg h202, ou]
   have S12 := RunC.snoc S11 (RunC.f1 (ssz_encode_value.E.li (imm := ofN 4) at_5ea (by omega) (by decide) (by decide)))
   by_cases h212 : o < 4
-  · have S13 := RunC.snoc S12 (RunC.f1 (ssz_encode_value.E.brT (T := 0x18f0) at_5ec (by omega) (by decide) rfl rfl
+  · have S13 := RunC.snoc S12 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1cb0) at_5ec (by omega) (by decide) rfl rfl
       (by rw [tk_ltu] <;> first | omega | simpa using h212) (by decide)))
     have hvTable : varTable C.m (nd C) (scope C.m C.a) (endAddr C.m C.a) (pos C.m C.a) = .error Status.OFFSET_BELOW_TABLE := by rw [T0, if_pos h212] <;> rfl
     have result : variableDispatch C = .refuse Status.OFFSET_BELOW_TABLE := by
@@ -269,7 +269,7 @@ theorem list62Dispatch_u (h30 : Is30 C) (hl : (nd C).kind = kindList) (hes : (en
   have S14 := RunC.snoc S13 (RunC.f1 (ssz_encode_value.E.andi (val := ofN (o % 4)) at_5f0 (by omega) (by decide)
     (by decide) rfl (and3 (by omega))))
   by_cases h213 : o % 4 ≠ 0
-  · have S15 := RunC.snoc S14 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x18f4) (vy := ofN 0) at_5f4 (by omega)
+  · have S15 := RunC.snoc S14 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x1cb4) (vy := ofN 0) at_5f4 (by omega)
       (by decide) rfl rfl (by rw [tk_ne] <;> first | omega | simpa using h213) (by decide))))
     have hvTable : varTable C.m (nd C) (scope C.m C.a) (endAddr C.m C.a) (pos C.m C.a) = .error Status.OFFSET_UNALIGNED := by rw [T0, if_neg h212, if_pos h213] <;> rfl
     have result : variableDispatch C = .refuse Status.OFFSET_UNALIGNED := by
@@ -279,7 +279,7 @@ theorem list62Dispatch_u (h30 : Is30 C) (hl : (nd C).kind = kindList) (hes : (en
   have S15 := RunC.snoc S14 (RunC.zero (RunC.f1 (ssz_encode_value.E.brF (vy := ofN 0) at_5f4 (by omega)
     (by decide) rfl rfl (by rw [tk_ne] <;> first | omega | simpa using h213))))
   by_cases h214 : scope C.m C.a < o
-  · have S16 := RunC.snoc S15 (RunC.f1 (ssz_encode_value.E.brT (T := 0x18f8) at_5f8 (by omega) (by decide) rfl rfl
+  · have S16 := RunC.snoc S15 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1cb8) at_5f8 (by omega) (by decide) rfl rfl
       (by rw [tk_ltu] <;> first | omega | simpa using h214) (by decide)))
     have hvTable : varTable C.m (nd C) (scope C.m C.a) (endAddr C.m C.a) (pos C.m C.a) = .error Status.OFFSET_PAST_SCOPE := by rw [T0, if_neg h212, if_neg h213, if_pos h214] <;> rfl
     have result : variableDispatch C = .refuse Status.OFFSET_PAST_SCOPE := by
@@ -295,7 +295,7 @@ theorem list62Dispatch_u (h30 : Is30 C) (hl : (nd C).kind = kindList) (hes : (en
   have ln : u64At C.m ((D C.m C.a).nodeAddr (nodeIndex C.m C.a) + 8) = (nd C).length := (nodeWords C _).1
   have ll : (nd C).length < 2 ^ 64 := by rw [← ln]; exact MerkleRec.u64_lt _ _
   by_cases h205 : (nd C).length < o / 4
-  · have S19 := RunC.snoc S18 (RunC.f1 (ssz_encode_value.E.brT (T := 0x18d4) at_604 (by omega) (by decide) rfl rfl
+  · have S19 := RunC.snoc S18 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1c94) at_604 (by omega) (by decide) rfl rfl
       (by rw [ln, tk_ltu] <;> first | omega | simpa using h205) (by decide)))
     have hvTable : varTable C.m (nd C) (scope C.m C.a) (endAddr C.m C.a) (pos C.m C.a) = .error Status.LIMIT := by rw [T0, if_neg h212, if_neg h213, if_neg h214, if_pos h205] <;> rfl
     have result : variableDispatch C = .refuse Status.LIMIT := by
@@ -307,7 +307,7 @@ theorem list62Dispatch_u (h30 : Is30 C) (hl : (nd C).kind = kindList) (hes : (en
   have S20 := RunC.snoc S19 (RunC.f1 (ssz_encode_value.E.add (val := ofN (pos C.m C.a + o)) at_608
     (by omega) (by decide) (by decide) rfl rfl (by rw [BitVec.ofNat_add])))
   by_cases h202' : endAddr C.m C.a < pos C.m C.a + o
-  · have S21 := RunC.snoc S20 (RunC.f1 (ssz_encode_value.E.brT (T := 0x18c8) at_60c (by omega) (by decide) rfl rfl
+  · have S21 := RunC.snoc S20 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1c88) at_60c (by omega) (by decide) rfl rfl
       (by rw [ee, tk_ltu] <;> first | omega | simpa using h202') (by decide)))
     have hvTable : varTable C.m (nd C) (scope C.m C.a) (endAddr C.m C.a) (pos C.m C.a) = .error Status.TRUNCATED := by
       rw [T0, if_neg h212, if_neg h213, if_neg h214, if_neg h205, if_pos h202'] <;> rfl

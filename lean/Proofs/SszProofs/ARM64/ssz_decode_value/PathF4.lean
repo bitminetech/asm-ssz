@@ -1,14 +1,14 @@
 import SszProofs.ARM64.ssz_decode_value.PathF3
 
 /-!
-Group (f), pass 1, a variable field (6068 to 6124, 6200, 6204): 4 offset bytes within
+Group (f), pass 1, a variable field (7316 to 7372, 7448, 7452): 4 offset bytes within
 `ctx.end` (else `TRUNCATED`), `cursor.pos` past them, the first variable field's record
 noted at `S0 + 176`.
 
 - `cur_wr`, `cur_pos_store`: the store of `cursor.pos`.
 - `fl_lt`, `bud`: the step budget of a container call.
-- `head41`: 6068 to 6084 for a field `k < length` (the loop test and the flag test).
-- `var_tail`: 6100 to 6204; `iter_var`: 6068 to 6204.
+- `head41`: 7316 to 7332 for a field `k < length` (the loop test and the flag test).
+- `var_tail`: 7348 to 7452; `iter_var`: 7316 to 6204.
 -/
 
 namespace Ssz.ARM64.ssz_decode_value
@@ -97,27 +97,27 @@ theorem end_word (he : entry m a) (A : Adm e m a) (o : Nat) :
 theorem e63 (he : entry m a) : endAddr m a ≤ 2 ^ 56 := by
   obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he; exact h
 
-/-- 6068 to 6084 for field `k < length`: at 6088 (variable) or 6128 (fixed), X10 = flags. -/
+/-- 7316 to 7332 for field `k < length`: at 7336 (variable) or 7376 (fixed), X10 = flags. -/
 theorem head41 (he : entry m a) (A : Adm e m a) (fend : fa m a (nd m a).length < 2 ^ 64)
     {v k n : Nat} {stf st : DState} {u : State} {evs : List Event} (core : Core e m a u evs)
-    (pc : u.pc = e.base + BitVec.ofNat 64 6068) (p : PSx e m a v stf k st n u) (hkl : k < (nd m a).length) :
-    ∃ w, Core e m a w (evs ++ [aev e.base 6068 (T0 e).sp false (S0 e.state + BitVec.ofNat 64 184),
-        pev e.base 6072 (T0 e).sp, pev e.base 6076 (T0 e).sp,
-        aev e.base 6080 (T0 e).sp false (BitVec.ofNat 64 (fa m a k) + BitVec.ofNat 64 24),
-        pev e.base 6084 (T0 e).sp]) ∧
-      w.pc = e.base + BitVec.ofNat 64 (if fieldVariable ((fsl m a)[k]'(by rw [fsl_len]; exact hkl)) then 6088 else 6128) ∧
+    (pc : u.pc = e.base + BitVec.ofNat 64 7316) (p : PSx e m a v stf k st n u) (hkl : k < (nd m a).length) :
+    ∃ w, Core e m a w (evs ++ [aev e.base 7316 (T0 e).sp false (S0 e.state + BitVec.ofNat 64 184),
+        pev e.base 7320 (T0 e).sp, pev e.base 7324 (T0 e).sp,
+        aev e.base 7328 (T0 e).sp false (BitVec.ofNat 64 (fa m a k) + BitVec.ofNat 64 24),
+        pev e.base 7332 (T0 e).sp]) ∧
+      w.pc = e.base + BitVec.ofNat 64 (if fieldVariable ((fsl m a)[k]'(by rw [fsl_len]; exact hkl)) then 7336 else 7376) ∧
       w.mem = u.mem ∧ (∀ j, j ≠ 10#5 → w.readReg64 (.gpr j) = u.readReg64 (.gpr j)) := by
   have hk := p.hF.1
   have hlt := fa_lt_end he hk hkl
-  obtain ⟨u1, s1, c1, r1⟩ := ld_loc A core.ctx pc (by decide) i6068 rfl (by decide) (k := 184) (by omega)
-  obtain ⟨u2, s2, c2, f2⟩ := step_cmp (ret := ret e) c1 r1.pc (by decide) i6072
-  obtain ⟨u3, s3, c3, j3⟩ := step_bcond_next (ret := ret e) c2 f2.pc (by decide) i6076
+  obtain ⟨u1, s1, c1, r1⟩ := ld_loc A core.ctx pc (by decide) i7316 rfl (by decide) (k := 184) (by omega)
+  obtain ⟨u2, s2, c2, f2⟩ := step_cmp (ret := ret e) c1 r1.pc (by decide) i7320
+  obtain ⟨u3, s3, c3, j3⟩ := step_bcond_next (ret := ret e) c2 f2.pc (by decide) i7324
     (by rw [f2.pstate, cs_iffF, r1.val, r1.other _ (by decide), p.x28, p.l184, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
           Nat.mod_eq_of_lt fend, Nat.mod_eq_of_lt (by omega)]
         simp only [decide_eq_false_iff_not]; omega)
-  obtain ⟨ok, val, g⟩ := frec he A hk hkl (c := 24) (by omega) 6080
+  obtain ⟨ok, val, g⟩ := frec he A hk hkl (c := 24) (by omega) 7328
   rw [← ofNat_add] at ok val g
-  obtain ⟨u4, s4, c4, r4⟩ := step_ld (ret := ret e) c3 j3.pc (by decide) i6080 rfl (by decide)
+  obtain ⟨u4, s4, c4, r4⟩ := step_ld (ret := ret e) c3 j3.pc (by decide) i7328 rfl (by decide)
     (by rw [j3.regs, f2.regs, r1.other _ (by decide)]; exact p.x28) ok
   have hkl' : k < (fsl m a).length := by rw [fsl_len]; exact hkl
   have hflag : u64At m (fa m a k + 24) = ((fsl m a)[k]'hkl').flags := by rw [fsl_get]; rfl
@@ -127,16 +127,16 @@ theorem head41 (he : entry m a) (A : Adm e m a) (fend : fa m a (nd m a).length <
   have lsb : (u4.readReg64 (.gpr 10#5)).getLsbD 0 = fieldVariable ((fsl m a)[k]'hkl') := by
     rw [r4.val, val, hflag, BitVec.getLsbD_ofNat]
     simp [Nat.testBit_zero, fieldVariable]
-  have g5 := (good_loc A (c := 184) (by omega) 6068 false).append ((good_pev1 A 6072).append ((good_pev1 A 6076).append
-    (g.append (good_pev1 A 6084))))
+  have g5 := (good_loc A (c := 184) (by omega) 7316 false).append ((good_pev1 A 7320).append ((good_pev1 A 7324).append
+    (g.append (good_pev1 A 7332))))
   by_cases hv : fieldVariable ((fsl m a)[k]'hkl') = true
-  · obtain ⟨u5, s5, c5, j5⟩ := step_tbz_next (ret := ret e) c4 r4.pc (by decide) i6084 (by rw [lsb]; exact hv)
+  · obtain ⟨u5, s5, c5, j5⟩ := step_tbz_next (ret := ret e) c4 r4.pc (by decide) i7332 (by rw [lsb]; exact hv)
     refine ⟨u5, ?_, by rw [j5.pc, if_pos hv], by rw [j5.mem, m4], fun j hj => by rw [j5.regs, k4 j hj]⟩
     have := core.ext (s1.trans (s2.trans (s3.trans (s4.trans s5)))) c5 g5
       (fun j hj => by rw [j5.regs, k4 j (by rcases hj with rfl | rfl | rfl <;> decide)])
       (fun q _ => by rw [j5.mem, m4])
     simpa using this
-  · obtain ⟨u5, s5, c5, j5⟩ := step_tbz_taken (ret := ret e) (d := 6128) c4 r4.pc (by decide) i6084 (by decide)
+  · obtain ⟨u5, s5, c5, j5⟩ := step_tbz_taken (ret := ret e) (d := 7376) c4 r4.pc (by decide) i7332 (by decide)
       (by rw [lsb]; simpa using hv)
     refine ⟨u5, ?_, by rw [j5.pc, if_neg hv], by rw [j5.mem, m4], fun j hj => by rw [j5.regs, k4 j hj]⟩
     have := core.ext (s1.trans (s2.trans (s3.trans (s4.trans s5)))) c5 g5

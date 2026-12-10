@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_encode_value.Elems60
 
-/-! Label 90 of `ssz_encode_value` (0xf80): `li a0, 0` and LEAVE 48. -/
+/-! Label 90 of `ssz_encode_value` (0x1340): `li a0, 0` and LEAVE 48. -/
 
 namespace Ssz.RISCV64.ssz_encode_value
 
@@ -20,7 +20,7 @@ local notation "ofN" => BitVec.ofNat 64
 
 set_option maxRecDepth 100000
 
-theorem listed_leave : ∀ k, k < 11 → localAt (0xf8c + 2 * k) =
+theorem listed_leave : ∀ k, k < 11 → localAt (0x134c + 2 * k) =
     some (.base (.scalar ⟨.load .double (savedReg k) 2 (BitVec.ofNat 64 (144 - 96 + 8 * k)), 2⟩)) := by
   intro k hk
   match k, hk with
@@ -82,7 +82,7 @@ theorem saved_regs {e : Env} {t : CPU} {M : Memory}
 theorem finish {C : Call} {e : Env} {m' : Bytes} (g : Good C e m') {W : ByteArray} {H : Nat → Prop} {v : Nat}
     (pl : Placed C.base e.cpu.mem) {s : CPU}
     (st : E.St C.base e.cpu.mem exitN (viewF C v e m') (Inv C e m' W H) s) :
-    ∃ t, Done C.base s t (leaveAcc C.base 0xf8c C.sp) 13 [] ∧
+    ∃ t, Done C.base s t (leaveAcc C.base 0x134c C.sp) 13 [] ∧
       t.reg 10 = ofN v ∧ Ends e t ∧ t.mem = s.mem := by
   have big := g.big
   have hB := g.hB
@@ -92,7 +92,7 @@ theorem finish {C : Call} {e : Env} {m' : Bytes} (g : Good C e m') {W : ByteArra
     intro j h0 hj
     refine (g.adm.stackPerm _ ?_).1
     unfold Machine.stack; rw [g.sp]; generalize C.sp = sp at *; bv_omega
-  obtain ⟨t, dT, tpc, t2, tk, tx, tm⟩ := Ssz.RISCV64.FrameMacros.leave (N := 0xf8c) (F := 144) C.sp pl st.auth
+  obtain ⟨t, dT, tpc, t2, tk, tx, tm⟩ := Ssz.RISCV64.FrameMacros.leave (N := 0x134c) (F := 144) C.sp pl st.auth
     st.pc (by omega) (by decide) (by decide) (by decide) (by omega) big.2 s2 listed_leave
     at_352 at_354 canR
   have hM : ∀ k, k < 11 → s.mem.read64 (slot (e.cpu.reg 2) k) = e.cpu.reg (savedReg k) := by
@@ -115,7 +115,7 @@ theorem finish {C : Call} {e : Env} {m' : Bytes} (g : Good C e m') {W : ByteArra
       exact st.known 27 _ (by simp [viewF, regsOf]; rfl)
 
 /-- Label 90: `li a0, 0` and the jump to `LEAVE`. -/
-theorem okExit {C : Call} {M : Mp} : RunG C 0xf80 (viewEnd C) M exitN (viewF C 0) M 2 := by
+theorem okExit {C : Call} {M : Mp} : RunG C 0x1340 (viewEnd C) M exitN (viewF C 0) M 2 := by
   have sp := span_ge
   have S := (G.li at_330 (by omega) (by decide) (by decide) (C := C) (R := viewEnd C) (M := M) (dst := 10) (imm := 0)).trans
     (G.jump at_332 (by omega) (by decide) (T := exitN) (by decide))

@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_hash_tree_root.Ctx2
 
-/-! `ssz_hash_tree_root`: TOP_SLOT and the arguments of `ssz_value_level` (0x658 to the `jal` at
-0x674), and the whole run from the entry to that `jal` (`toCall1`). -/
+/-! `ssz_hash_tree_root`: TOP_SLOT and the arguments of `ssz_value_level` (0x828 to the `jal` at
+0x844), and the whole run from the entry to that `jal` (`toCall1`). -/
 
 namespace Ssz.RISCV64.ssz_hash_tree_root
 
@@ -27,7 +27,7 @@ variable {b : Nat} {e : Env} {m : Bytes} {a : Args}
 
 set_option maxRecDepth 100000 in
 theorem ctxC (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hbig : ¬scr m a < nScr m a) :
-    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x658 (enterWrites e.cpu ++ scrW e.base m a) (viewC2 m a e) 0x674
+    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x828 (enterWrites e.cpu ++ scrW e.base m a) (viewC2 m a e) 0x844
       (W1 e m a) (viewJ m a e) A 11 := by
   have F := facts ent adm
   have hv := ent.1.1
@@ -51,7 +51,7 @@ theorem ctxC (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hbig : ¬sc
   obtain ⟨l1, c1, v1, q1'⟩ := ldOk adm (rd_node hv (k := 24) (by omega) rfl)
     (desc_away ent adm (by omega) (rd_node hv (k := 24) (by omega) rfl) (node_in hv (k := 24) (by omega) rfl) hW)
     (ad := ofN (nd m a) + 0x18) (by addrEqH)
-  have C0 : RQ Tr e.base e.cpu (Q b e m a) 0x658 (enterWrites e.cpu ++ scrW e.base m a) (viewC2 m a e) 0x658
+  have C0 : RQ Tr e.base e.cpu (Q b e m a) 0x828 (enterWrites e.cpu ++ scrW e.base m a) (viewC2 m a e) 0x828
       (enterWrites e.cpu ++ scrW e.base m a) (viewC2 m a e) [] 0 :=
     ⟨Run.refl _ _ _, fun x hx => absurd hx List.not_mem_nil⟩
   have C := (((((((((((C0.trans
@@ -72,7 +72,7 @@ theorem ctxC (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hbig : ¬sc
 /-- ENTER to the first call, when the check passes. -/
 theorem toCall1 (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hbig : ¬scr m a < nScr m a) :
     ∃ s A, Seg e.base e.cpu.mem e.cpu 0 s 0 A 55 [] ∧ (∀ x ∈ A, Q b e m a x) ∧
-      St Tr e.base e.cpu 0x674 (W1 e m a) (viewJ m a e) s := by
+      St Tr e.base e.cpu 0x844 (W1 e m a) (viewJ m a e) s := by
   obtain ⟨A0, R0⟩ := pre ent adm hb
   obtain ⟨A1, R1⟩ := ctxA ent adm hb hbig
   obtain ⟨A2, R2⟩ := ctxB ent adm hb hbig

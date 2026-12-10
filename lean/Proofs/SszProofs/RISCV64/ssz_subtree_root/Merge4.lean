@@ -53,7 +53,7 @@ theorem mergeEnd (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hlt : l
   obtain ⟨A1, R1⟩ := mergeTest (k := k) adm hb h.mem h.jslot
   obtain ⟨A2, R2⟩ := toStore ent adm hb h.mem h.jslot hk hj64 hjd hbit
   have R := R1.trans R2
-  have st0 : St Tr e.base u 0x4ba [] (regsOf (cv e m a ++ [(24, ofN k)])) u := stOf h.pc (cvk_holds h.regs h.k24)
+  have st0 : St Tr e.base u 0x56a [] (regsOf (cv e m a ++ [(24, ofN k)])) u := stOf h.pc (cvk_holds h.regs h.k24)
   obtain ⟨s, g1, st⟩ := R.1 (placed_of_chg adm h.mem.auth h.mem.chg) u st0
   have hsm : s.mem = u.mem := st.mem
   have R9s : Regs9 e m a s := Regs9.ofSt' st (by unfold viewS cv; wkr) rfl rfl h.regs
@@ -67,13 +67,13 @@ theorem mergeEnd (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hlt : l
     (LocalCallL.Auth.trans h.mem.auth st.auth) (by rw [hsm]; exact h.mem.chg)
   have R9t := Regs9.copy R9s treg
   have k24t : t.reg 24 = ofN k := (treg 24 (by decide) (by decide)).trans (st.known 24 _ rfl)
-  have st1 : St Tr e.base t (0x4e8 + 32) [] (regsOf (cv e m a ++ [(24, ofN k)])) t := stOf tpc (cvk_holds R9t k24t)
-  have B : RQ Tr e.base t (Q b e m a) (0x4e8 + 32) [] (regsOf (cv e m a ++ [(24, ofN k)])) (0x4e8 + 32 + 2) []
+  have st1 : St Tr e.base t (0x598 + 32) [] (regsOf (cv e m a ++ [(24, ofN k)])) t := stOf tpc (cvk_holds R9t k24t)
+  have B : RQ Tr e.base t (Q b e m a) (0x598 + 32) [] (regsOf (cv e m a ++ [(24, ofN k)])) (0x598 + 32 + 2) []
       (Function.update (regsOf (cv e m a ++ [(24, ofN k)])) 24 (some (ofN k + 0x1)))
-      [.fetch (e.base + ofN (0x4e8 + 32)) 2] 1 :=
+      [.fetch (e.base + ofN (0x598 + 32)) 2] 1 :=
     q1 hf (addiR at_108 (by imgS) (by decide) rfl (by decide) rfl)
   have C := B.trans
-    (q1 hf (jumpR at_10a (by imgS) (by decide) (T := 0x4a0) (by decide)))
+    (q1 hf (jumpR at_10a (by imgS) (by decide) (T := 0x550) (by decide)))
   have hpl := placed_of_chg adm tau tchg
   obtain ⟨v, g4, stv⟩ := C.1 hpl t st1
   have hvm : v.mem = t.mem := stv.mem

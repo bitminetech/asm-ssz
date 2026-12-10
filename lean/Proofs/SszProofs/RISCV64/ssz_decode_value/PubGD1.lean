@@ -27,7 +27,7 @@ variable {C : Call}
 
 theorem dErr_u (g : Good C) (c : Nat) (hc : c ≠ 0 ∧ c < 2 ^ 64) :
     ∃ A n cs, n ≤ 1 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-      Run C.e.base C.e.cpu.mem 0x12c8 (callView (VD C) c) (AfterM C (.error c) (fun _ => True)) 0x18fe (viewErr C c)
+      Run C.e.base C.e.cpu.mem 0x1688 (callView (VD C) c) (AfterM C (.error c) (fun _ => True)) 0x1cbe (viewErr C c)
         (Frm C) A n cs :=
   g.dErr c hc
 
@@ -38,7 +38,7 @@ variable {C : Call} (g : Good C)
 include g
 
 theorem dPreR (d : DFacts C) (hk : (nd C).kind = kindContainer) :
-    RunC C 0x12a8 (V30 C) (fun mem => Frm C mem ∧ Cur C (st0 C) mem) 0x12c4 (VD C)
+    RunC C 0x1668 (V30 C) (fun mem => Frm C mem ∧ Cur C (st0 C) mem) 0x1684 (VD C)
       (CallM C (tD C) (scope C.m C.a) (st0 C) (fun _ => True)) 12 := by
   have hsp := span_ge
   have sw : StoresW C (st0 C) := fun _ x hx => absurd rfl hx
@@ -89,7 +89,7 @@ theorem dPreR (d : DFacts C) (hk : (nd C).kind = kindContainer) :
 
 
 theorem dOk0 (st1 : DState) (h0 : ctxWrite C.m C.a.ctx = 0) :
-    RunC C 0x12c8 (callView (VD C) 0) (AfterM C (.ok st1) (fun _ => True)) 0x18a2 (viewOk C)
+    RunC C 0x1688 (callView (VD C) 0) (AfterM C (.ok st1) (fun _ => True)) 0x1c62 (viewOk C)
       (fun mem => Frm C mem ∧ Cur C (st1.store (partRefWrite (sl C).p (next C.m C.a) (sl C).b 1)) mem) 8 := by
   have hsp := span_ge
   have T1 := RunC.zero (RunC.f1 (C := C) (ssz_encode_value.E.brF (R := Function.update (callView (VD C) 0) 0 (some 0))
@@ -103,16 +103,16 @@ theorem dOk0 (st1 : DState) (h0 : ctxWrite C.m C.a.ctx = 0) :
     cases e : writes C.m C.a
     · rfl
     · rw [g.writes_iff, h0] at e; exact absurd e (by decide)
-  have T4 := RunC.snoc T3 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x12e2) at_152 (by omega) (by decide)
+  have T4 := RunC.snoc T3 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x16a2) at_152 (by omega) (by decide)
     rfl rfl (by rw [h0]; decide) (by decide))))
-  have T5 := RunC.snoc T4 (RunC.f1 (ssz_encode_value.E.jump (T := 0x18a2) at_162 (by omega) (by decide) (by decide)))
+  have T5 := RunC.snoc T4 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1c62) at_162 (by omega) (by decide) (by decide)))
   refine (T5.mono (fun _ _ h => h) (fun _ h => h) (by unfold viewOk keep; wkr) ?_).le (by omega)
   intro mem h
   have cu := h.2.1 st1 rfl
   exact ⟨h.1, cu.pos, cu.next, fun e => absurd e (by rw [hw]; decide), fun e => absurd e (by rw [hw]; decide), fun e => absurd e (by rw [hw]; decide)⟩
 
 theorem dOk1 (hPB : PartBase) (d : DFacts C) (st1 : DState) (h1 : ctxWrite C.m C.a.ctx = 1) :
-    RunC C 0x12c8 (callView (VD C) 0) (AfterM C (.ok st1) (fun _ => True)) 0x18a2 (viewOk C)
+    RunC C 0x1688 (callView (VD C) 0) (AfterM C (.ok st1) (fun _ => True)) 0x1c62 (viewOk C)
       (fun mem => Frm C mem ∧ Cur C (st1.store (partRefWrite (sl C).p (next C.m C.a) (sl C).b 1)) mem) 8 := by
   have hsp := span_ge
   have T1 := RunC.zero (RunC.f1 (C := C) (ssz_encode_value.E.brF (R := Function.update (callView (VD C) 0) 0 (some 0))
@@ -155,7 +155,7 @@ theorem dOk1 (hPB : PartBase) (d : DFacts C) (st1 : DState) (h1 : ctxWrite C.m C
       exact g.partStore (p := (sl C).p) (v := next C.m C.a - (sl C).b) (c := 1) hw p16 (by have := d.nx; omega)
         (by decide) hX hC F cu))
     (Footprint.ok_write _ _ fun i hi _ _ => hX8 i (by simpa [Width.bytes] using hi)))
-  have T8 := RunC.snoc T7 (RunC.f1 (ssz_encode_value.E.jump (T := 0x18a2) at_162 (by omega) (by decide) (by decide)))
+  have T8 := RunC.snoc T7 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1c62) at_162 (by omega) (by decide) (by decide)))
   exact T8.mono (fun _ _ h => h) (fun _ h => h) (by unfold viewOk keep; wkr) (fun _ h => h)
 
 end
@@ -165,19 +165,19 @@ variable {C : Call}
 
 theorem dPre_u (g : Good C) (d : DFacts C) (hk : (nd C).kind = kindContainer) :
     ∃ A n cs, n ≤ 12 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-      Run C.e.base C.e.cpu.mem 0x12a8 (V30 C) (fun mem => Frm C mem ∧ Cur C (st0 C) mem) 0x12c4 (VD C)
+      Run C.e.base C.e.cpu.mem 0x1668 (V30 C) (fun mem => Frm C mem ∧ Cur C (st0 C) mem) 0x1684 (VD C)
         (CallM C (tD C) (scope C.m C.a) (st0 C) (fun _ => True)) A n cs :=
   dPreR g d hk
 
 theorem dOk0_u (g : Good C) (st1 : DState) (h0 : ctxWrite C.m C.a.ctx = 0) :
     ∃ A n cs, n ≤ 8 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-      Run C.e.base C.e.cpu.mem 0x12c8 (callView (VD C) 0) (AfterM C (.ok st1) (fun _ => True)) 0x18a2 (viewOk C)
+      Run C.e.base C.e.cpu.mem 0x1688 (callView (VD C) 0) (AfterM C (.ok st1) (fun _ => True)) 0x1c62 (viewOk C)
         (fun mem => Frm C mem ∧ Cur C (st1.store (partRefWrite (sl C).p (next C.m C.a) (sl C).b 1)) mem) A n cs :=
   dOk0 g st1 h0
 
 theorem dOk1_u (g : Good C) (d : DFacts C) (st1 : DState) (h1 : ctxWrite C.m C.a.ctx = 1) :
     ∃ A n cs, n ≤ 8 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-      Run C.e.base C.e.cpu.mem 0x12c8 (callView (VD C) 0) (AfterM C (.ok st1) (fun _ => True)) 0x18a2 (viewOk C)
+      Run C.e.base C.e.cpu.mem 0x1688 (callView (VD C) 0) (AfterM C (.ok st1) (fun _ => True)) 0x1c62 (viewOk C)
         (fun mem => Frm C mem ∧ Cur C (st1.store (partRefWrite (sl C).p (next C.m C.a) (sl C).b 1)) mem) A n cs :=
   dOk1 g partBase d st1 h1
 

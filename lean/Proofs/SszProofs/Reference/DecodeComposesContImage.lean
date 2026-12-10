@@ -47,7 +47,7 @@ theorem u64Bytes_size (v : Nat) : (u64Bytes v).size = 8 := by
 /-- A variable-size container's fixed part is at least 8 bytes and a multiple of 8. -/
 theorem varContainer_vf (hN : MerkleSeq.AllValid D) (i : Nat) (n : TypeNode) (hn : D.node? i = some n)
     (hk : n.kind = kindContainer) (hs : n.sszSize = 0) : n.valueFixed % 8 = 0 ∧ 8 ≤ n.valueFixed := by
-  obtain ⟨n', x, hn', hx, hs', _, _, hvf, _, _, _, hcont⟩ := hN i (MerkleReaders.node_lt hn)
+  obtain ⟨n', x, hn', hx, hs', _, _, hvf, _, _, _, hcont, _, _, _⟩ := hN i (MerkleReaders.node_lt hn)
   rw [hn] at hn'; cases hn'
   obtain ⟨_, fs, hfs, _, _⟩ := hcont hk
   have hx' : Builder.info D (D.nodesCount + 1) i = some x := hx

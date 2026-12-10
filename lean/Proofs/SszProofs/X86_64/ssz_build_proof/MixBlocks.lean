@@ -1,8 +1,8 @@
 import SszProofs.X86_64.ssz_build_proof.Next
 import SszProofs.X86_64.ssz_level_root.MixBytes
 
-/-! The blocks of the mixin turn of `ssz_build_proof` (offsets 299 to 443): `mixB` (bit
-`t − 1` of the index, `used + 1`, the node address), `lenB` (the length word into the node)
+/-! The blocks of the mixin turn of `ssz_build_proof` (offsets 299 to 497): `mixB` (bit
+`t − 1` of the index, `used + 1`, the node address), `b354` (the length word into the node)
 and `rightB` (the range and the arguments of `ssz_subtree_root`). -/
 namespace Ssz.X86_64.ssz_build_proof
 open X86 Ssz.X86_64 Machine Ssz.Layout MerkleRec
@@ -57,12 +57,12 @@ theorem mixB_straight (link : Link) (text : TextLoaded link s.mem) : Straight li
   simp [text]
 
 theorem lenB_facts :
-    (runBlock lenB s).ms = none ∧ (runBlock lenB s).rip = s.rip + BitVec.ofNat 64 32 ∧
-    (runBlock lenB s).mem = (((s.mem.writeSize .q (s.regs.get .rdx + 0) (s.mem.readSize .q (s.regs.get .r12 + 0x38))).writeSize
+    (runBlock b354 s).ms = none ∧ (runBlock b354 s).rip = s.rip + BitVec.ofNat 64 32 ∧
+    (runBlock b354 s).mem = (((s.mem.writeSize .q (s.regs.get .rdx + 0) (s.mem.readSize .q (s.regs.get .r12 + 0x38))).writeSize
       .q (s.regs.get .rdx + 8) 0).writeSize .q (s.regs.get .rdx + 0x10) 0).writeSize .q (s.regs.get .rdx + 0x18) 0 ∧
-    (runBlock lenB s).flags = s.flags ∧
-    (∀ g, g ≠ .rax → (runBlock lenB s).regs.get g = s.regs.get g) := by
-  simp only [runBlock, lenB, List.foldl]
+    (runBlock b354 s).flags = s.flags ∧
+    (∀ g, g ≠ .rax → (runBlock b354 s).regs.get g = s.regs.get g) := by
+  simp only [runBlock, b354, List.foldl]
   simp only [movLoad_step, movStore_step, stImm_step, live]
   refine ⟨trivial, by simp [rip_add], ?_, ?_, ?_⟩
   all_goals try simp (config := {decide := true}) [Regs.get_set_ne]
@@ -70,28 +70,57 @@ theorem lenB_facts :
   simp [Regs.get_set_ne _ _ _ _ (Ne.symm n1)]
 
 theorem lenB_access :
-    accessList (observe s lenB) = [⟨false, s.regs.get .r12 + 0x38, 8⟩, ⟨true, s.regs.get .rdx + 0, 8⟩,
+    accessList (observe s b354) = [⟨false, s.regs.get .r12 + 0x38, 8⟩, ⟨true, s.regs.get .rdx + 0, 8⟩,
       ⟨true, s.regs.get .rdx + 8, 8⟩, ⟨true, s.regs.get .rdx + 0x10, 8⟩, ⟨true, s.regs.get .rdx + 0x18, 8⟩] := by
-  simp only [observe, lenB, accessList, List.flatMap_cons, List.flatMap_nil]
+  simp only [observe, b354, accessList, List.flatMap_cons, List.flatMap_nil]
   simp (config := {decide := true}) [movLoad_step, movStore_step, stImm_step, live,
     accessOf, Crypto.X86_64.dataAccesses, Crypto.X86_64.operandAccess, extraAccesses, Ea.addr, Ea.offset,
     Size.bytes, Regs.get_set_ne]
 
-theorem lenB_rsp : ∀ x ∈ observe s lenB, x.1.regs.get .rsp = s.regs.get .rsp := by
-  simp only [observe, lenB]
+theorem lenB_rsp : ∀ x ∈ observe s b354, x.1.regs.get .rsp = s.regs.get .rsp := by
+  simp only [observe, b354]
   simp (config := {decide := true}) [movLoad_step, movStore_step, stImm_step, live, Regs.get_set_ne]
 
 theorem lenB_straight (link : Link) (text : TextLoaded link s.mem) (t0 : TextApart link (s.regs.get .rdx + 0))
     (t1 : TextApart link (s.regs.get .rdx + 8)) (t2 : TextApart link (s.regs.get .rdx + 0x10))
-    (t3 : TextApart link (s.regs.get .rdx + 0x18)) : Straight link lenB s := by
+    (t3 : TextApart link (s.regs.get .rdx + 0x18)) : Straight link b354 s := by
   have t0' : TextApart link (s.regs.get .rdx) := by simpa using t0
   have t1' : TextApart link (s.regs.get .rdx + 8#64) := t1
   have t2' : TextApart link (s.regs.get .rdx + 16#64) := t2
   have t3' : TextApart link (s.regs.get .rdx + 24#64) := t3
-  simp only [Straight, lenB]
+  simp only [Straight, b354]
   simp only [movLoad_step, movStore_step, stImm_step, live]
   simp (config := {decide := true}) [text, Regs.get_set_ne, textLoaded_store t0', textLoaded_store t1',
     textLoaded_store t2', textLoaded_store t3']
+
+theorem afB_facts :
+    (runBlock b388 s).ms = none ∧ (runBlock b388 s).rip = s.rip + BitVec.ofNat 64 8 ∧
+    (runBlock b388 s).mem = s.mem ∧ (runBlock b388 s).flags = s.flags ∧
+    (runBlock b388 s).regs.get .rdi = s.regs.get .rbx ∧
+    (runBlock b388 s).regs.get .rsi = s.mem.readSize .q (s.regs.get .r12 + 0x10) ∧
+    (∀ g, g ≠ .rdi → g ≠ .rsi → (runBlock b388 s).regs.get g = s.regs.get g) := by
+  simp only [runBlock, b388, List.foldl]
+  simp only [movReg_step, movLoad_step, live]
+  refine ⟨trivial, by simp [rip_add], ?_, ?_, ?_, ?_, ?_⟩
+  all_goals try simp (config := {decide := true}) [Regs.get_set_ne]
+  intro g n1 n2
+  simp [Regs.get_set_ne _ _ _ _ (Ne.symm n1), Regs.get_set_ne _ _ _ _ (Ne.symm n2)]
+
+theorem afB_access :
+    accessList (observe s b388) = [⟨false, s.regs.get .r12 + 0x10, 8⟩] := by
+  simp only [observe, b388, accessList, List.flatMap_cons, List.flatMap_nil]
+  simp (config := {decide := true}) [movReg_step, movLoad_step, live,
+    accessOf, Crypto.X86_64.dataAccesses, Crypto.X86_64.operandAccess, extraAccesses, Ea.addr, Ea.offset,
+    Size.bytes, Regs.get_set_ne]
+
+theorem afB_rsp : ∀ x ∈ observe s b388, x.1.regs.get .rsp = s.regs.get .rsp := by
+  simp only [observe, b388]
+  simp (config := {decide := true}) [movReg_step, movLoad_step, live, Regs.get_set_ne]
+
+theorem afB_straight (link : Link) (text : TextLoaded link s.mem) : Straight link b388 s := by
+  simp only [Straight, b388]
+  simp only [movReg_step, movLoad_step, live]
+  simp [text]
 
 end
 

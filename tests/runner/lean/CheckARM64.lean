@@ -18,7 +18,6 @@ import SszProofs.ARM64.ssz_child_level.Public
 import SszProofs.ARM64.ssz_value_level.Example
 import SszProofs.ARM64.ssz_child_level.Example
 import SszProofs.ARM64.MerkleRec
-import SszProofs.ARM64.MerkleRecLeaf
 import SszProofs.ARM64.MerkleRecMain
 import SszProofs.ARM64.ssz_level_root.Pub
 import SszProofs.ARM64.ssz_subtree_root.PubMain
@@ -30,6 +29,8 @@ import SszProofs.ARM64.ssz_hash_tree_root.TMain
 import SszProofs.ARM64.ssz_hash_tree_root.Run
 import SszProofs.ARM64.ssz_hash_tree_root.Witness
 import SszProofs.ARM64.ssz_hash_tree_root.Pub
+import SszProofs.ARM64.ssz_hash_tree_root.Final
+import SszProofs.ARM64.ssz_hash_tree_root.PubFinal
 import SszProofs.ARM64.ssz_encode_value.Equal
 import SszProofs.ARM64.ssz_encode_value.Witness
 import SszProofs.ARM64.ssz_encode_value.PubMain
@@ -47,6 +48,12 @@ import SszProofs.ARM64.ssz_deserialize.Witness
 import SszProofs.ARM64.ssz_deserialize_size.Closing
 import SszProofs.ARM64.ssz_deserialize_size.Pub
 import SszProofs.ARM64.ssz_deserialize_size.Witness
+import SszProofs.ARM64.MerkleRecMain
+import SszProofs.ARM64.MerkleRecPubMain
+import SszProofs.ARM64.ssz_progressive_root.Witness
+import SszProofs.ARM64.ssz_active_fields_word.Equal
+import SszProofs.ARM64.ssz_active_fields_word.Public
+import SszProofs.ARM64.ssz_active_fields_word.Example
 
 /-!
 Axiom audit of the ARM64 asm-ssz proofs. Each `Ssz.ARM64.<function>.equal`
@@ -171,8 +178,6 @@ Run: lake env lean tests/runner/lean/CheckARM64.lean
 #print axioms Ssz.ARM64.MerkleRec.callee_adm
 #print axioms Ssz.ARM64.ssz_level_root.call_sub
 #print axioms Ssz.ARM64.ssz_level_root.call_hash
-#print axioms Ssz.ARM64.ssz_level_root.after_sub
-#print axioms Ssz.ARM64.ssz_level_root.root_step
 #print axioms Ssz.ARM64.MerkleRec.joint
 #print axioms Ssz.ARM64.MerkleRec.equal_root_of
 #print axioms Ssz.ARM64.ssz_level_leaf.packed_path
@@ -181,7 +186,6 @@ Run: lake env lean tests/runner/lean/CheckARM64.lean
 #print axioms Ssz.ARM64.ssz_level_leaf.child_root
 #print axioms Ssz.ARM64.ssz_level_leaf.leaf_step
 #print axioms Ssz.ARM64.ssz_level_leaf.leafStep
-#print axioms Ssz.ARM64.MerkleRec.equal_root_of_sub
 #print axioms Ssz.ARM64.ssz_subtree_root.zero_path
 #print axioms Ssz.ARM64.ssz_subtree_root.leaf_call
 #print axioms Ssz.ARM64.ssz_subtree_root.hash_call
@@ -202,7 +206,6 @@ Run: lake env lean tests/runner/lean/CheckARM64.lean
 #print axioms Ssz.ARM64.MerkleRec.publicTrace_leaf_of
 #print axioms Ssz.ARM64.MerkleRec.hash_same
 #print axioms Ssz.ARM64.ssz_level_root.rdS_call
-#print axioms Ssz.ARM64.ssz_level_root.root_pub
 #print axioms Ssz.ARM64.MerkleRec.sub_pub
 #print axioms Ssz.ARM64.ssz_child_level.public_narrow
 #print axioms Ssz.ARM64.MerkleRec.leaf_pub
@@ -222,7 +225,6 @@ Run: lake env lean tests/runner/lean/CheckARM64.lean
 #print axioms Ssz.ARM64.ssz_hash_tree_root.equal
 #print axioms Ssz.ARM64.ssz_hash_tree_root.Witness.nonvacuous
 #print axioms Ssz.ARM64.ssz_hash_tree_root.publicTrace
-#print axioms Ssz.ARM64.MerkleRec.qpT_all
 
 -- ssz_encode_value: equal by strong induction on the node's levels (stack bound 144 × levels,
 -- step bound 128 × (2 × levels × encoded length + 1)); the step and its paths.
@@ -316,3 +318,11 @@ Run: lake env lean tests/runner/lean/CheckARM64.lean
 #print axioms Ssz.ARM64.ssz_deserialize.equal
 #print axioms Ssz.ARM64.ssz_deserialize.publicTrace
 #print axioms Ssz.ARM64.ssz_deserialize.Witness.nonvacuous
+
+-- ssz_progressive_root and ssz_active_fields_word
+#print axioms Ssz.ARM64.ssz_progressive_root.equal
+#print axioms Ssz.ARM64.ssz_progressive_root.publicTrace
+#print axioms Ssz.ARM64.ssz_progressive_root.Witness.nonvacuous
+#print axioms Ssz.ARM64.ssz_active_fields_word.equal
+#print axioms Ssz.ARM64.ssz_active_fields_word.public_trace
+#print axioms Ssz.ARM64.ssz_active_fields_word.Example.nonvacuous

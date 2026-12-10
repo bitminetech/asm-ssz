@@ -21,9 +21,9 @@ def walkLen (D : Descriptor) : GState → List Nat → Nat
 
 /-- Where the loop ends: label 90 with the walk's state, or label 99 with a refusal. -/
 def LoopOut (e : Env) (m : Bytes) (a : Args) : Except Nat GState → Cpu → Prop
-  | .ok st, t => ∃ k, Com e m a k t ∧ t.rip = pcAt e.link 441 ∧ t.regs.get .r8 = nv st.index ∧
+  | .ok st, t => ∃ k, Com e m a k t ∧ t.rip = pcAt e.link 621 ∧ t.regs.get .r8 = nv st.index ∧
       t.mem.readSize .q (nv (sp e + 16)) = nv (if st.over then 1 else 0) ∧ st.index < 2 ^ 64
-  | .error c, t => ∃ k, Com e m a k t ∧ t.rip = pcAt e.link 500 ∧ t.regs.get .rax = nv c
+  | .error c, t => ∃ k, Com e m a k t ∧ t.rip = pcAt e.link 680 ∧ t.regs.get .rax = nv c
 
 theorem drop_range {n k : Nat} (f : Nat → Nat) (hk : k < n) :
     ((List.range n).map f).drop k = f k :: ((List.range n).map f).drop (k + 1) := by
@@ -51,7 +51,7 @@ theorem loop : ∀ (rest : List Nat) (k : Nat) (st : GState) (s : Cpu), Head e m
       by_contra hne
       have := congrArg List.length hr; simp at this; omega
     obtain ⟨tr, t, p, rp, g, mm, l⟩ := seg_done h hd.com hd.rip hke
-    exact ⟨tr, t, p, k, hd.com.frame l (fun x _ => by rw [g]) mm, rp, by rw [g, hd.r8], by rw [mm, hd.flag], hw.2⟩
+    exact ⟨tr, t, p, k, hd.com.frame l (fun x _ => by rw [g]) mm, rp, by rw [g, hd.r8], by rw [mm, hd.flag], hw.2.1⟩
   | s0 :: rest, k, st, s, hd, hw, hk, hr => by
     have hkc : k < cnt m a := by
       by_contra hne

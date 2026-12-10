@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_level_leaf.Facts
 import SszProofs.ARM64.MerkleRecStep4
 
 /-!
-`ssz_level_leaf` from its entry to the CBNZ on `level.mode` (884): ENTER 0, X19 to
+`ssz_level_leaf` from its entry to the CBNZ on `level.mode` (1028): ENTER 0, X19 to
 X23 := ctx, level, index, work, out, and X9 := `level.mode`.
 -/
 
@@ -27,12 +27,12 @@ abbrev W0 (s : State) : BitVec 64 → Prop := Wl s (fun _ => False) 0
 
 /-- The events from ENTER's end to the CBNZ. -/
 def headTr (base : BitVec 64) (s : State) : List Event :=
-  [pev base 860 (S0 s), pev base 864 (S0 s), pev base 868 (S0 s), pev base 872 (S0 s), pev base 876 (S0 s),
-   aev base 880 (S0 s) false (rL s + 0#64)]
+  [pev base 1004 (S0 s), pev base 1008 (S0 s), pev base 1012 (S0 s), pev base 1016 (S0 s), pev base 1020 (S0 s),
+   aev base 1024 (S0 s) false (rL s + 0#64)]
 
 /-- The state at the CBNZ. -/
 structure HeadOut (base : BitVec 64) (s u : State) : Prop where
-  pc : u.pc = base + BitVec.ofNat 64 884
+  pc : u.pc = base + BitVec.ofNat 64 1028
   mem : u.mem = (s0 s).mem
   sp : u.sp = S0 s
   x9 : u.readReg64 (.gpr 9#5) = (s0 s).mem.read64 (rL s + 0#64)
@@ -45,19 +45,19 @@ structure HeadOut (base : BitVec 64) (s u : State) : Prop where
 
 variable {base sha ret : BitVec 64} {s : State} {Wc : BitVec 64 → Prop} {B : Nat}
 
-theorem pre (c : Ctx base sha (s0 s) F18 (Wl s Wc B) (s0 s)) (pc : (s0 s).pc = base + BitVec.ofNat 64 860)
+theorem pre (c : Ctx base sha (s0 s) F18 (Wl s Wc B) (s0 s)) (pc : (s0 s).pc = base + BitVec.ofNat 64 1004)
     (okM : RdOk (s0 s) (Wl s Wc B) (rL s + 0#64)) :
     ∃ u, Seg base sha ret (s0 s) u (headTr base s) ∧ Ctx base sha (s0 s) F18 (Wl s Wc B) u ∧ HeadOut base s u := by
   have ne : ∀ j : BitVec 5, j ≠ 29#5 → (s0 s).readReg64 (.gpr j) = s.readReg64 (.gpr j) := s0_reg s
-  obtain ⟨u1, s1, c1, r1⟩ := step_mov (ret := ret) c pc (by decide) i860 (by decide) (by decide)
-  obtain ⟨u2, s2, c2, r2⟩ := step_mov (ret := ret) c1 r1.pc (by decide) i864 (by decide) (by decide)
-  obtain ⟨u3, s3, c3, r3⟩ := step_mov (ret := ret) c2 r2.pc (by decide) i868 (by decide) (by decide)
-  obtain ⟨u4, s4, c4, r4⟩ := step_mov (ret := ret) c3 r3.pc (by decide) i872 (by decide) (by decide)
-  obtain ⟨u5, s5, c5, r5⟩ := step_mov (ret := ret) c4 r4.pc (by decide) i876 (by decide) (by decide)
+  obtain ⟨u1, s1, c1, r1⟩ := step_mov (ret := ret) c pc (by decide) i1004 (by decide) (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := step_mov (ret := ret) c1 r1.pc (by decide) i1008 (by decide) (by decide)
+  obtain ⟨u3, s3, c3, r3⟩ := step_mov (ret := ret) c2 r2.pc (by decide) i1012 (by decide) (by decide)
+  obtain ⟨u4, s4, c4, r4⟩ := step_mov (ret := ret) c3 r3.pc (by decide) i1016 (by decide) (by decide)
+  obtain ⟨u5, s5, c5, r5⟩ := step_mov (ret := ret) c4 r4.pc (by decide) i1020 (by decide) (by decide)
   have x20 : u5.readReg64 (.gpr 20#5) = rL s := by
     rw [r5.other _ (by decide), r4.other _ (by decide), r3.other _ (by decide), r2.val, r1.other _ (by decide),
       ne _ (by decide)]
-  obtain ⟨u6, s6, c6, r6⟩ := step_ld (ret := ret) c5 r5.pc (by decide) i880 (by decide) (by decide) x20 okM
+  obtain ⟨u6, s6, c6, r6⟩ := step_ld (ret := ret) c5 r5.pc (by decide) i1024 (by decide) (by decide) x20 okM
   refine ⟨u6, ?_, c6, ⟨r6.pc, ?_, c6.sp, r6.val, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
   · have h := s1.trans (s2.trans (s3.trans (s4.trans (s5.trans s6))))
     simp only [headTr, List.cons_append, List.nil_append] at h ⊢

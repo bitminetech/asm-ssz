@@ -34,7 +34,7 @@ theorem call_child_x (v : Cpu) (c : AtC e m a v) (hm : (L m a).mode ≠ modePack
   have notRet : ∀ t : Cpu, t.rip = (cenvC e v).cpu.mem.readSize .q ((cenvC e v).cpu.regs.get .rsp) →
       TextLoaded e.link t.mem → ∀ j, fetchLinked e.link t = some j → Crypto.X86_64.isReturn j = false := by
     intro t tr tt j fj
-    have f2 := fetch_listed ll member e.link 0x83 (leaI .rdx .rbp 0x60 4) l_rootI {t with ms := none}
+    have f2 := fetch_listed ll member e.link 0x83 testRax l_test {t with ms := none}
       (tr.trans ra) rfl tt
     have e2 : fetchLinked e.link t = fetchLinked e.link {t with ms := none} := rfl
     rw [e2, f2] at fj
@@ -60,11 +60,16 @@ theorem call_child_x (v : Cpu) (c : AtC e m a v) (hm : (L m a).mode ≠ modePack
       subst hc; show _ ∈ closure; simp [closure])
   have idxEq : Ssz.Contract.ChildLevel.idx (mcC v) (clArgs a) = idx m a :=
     Frame.u64At_same (fun i hi => agree _ (h.within_index i hi))
-  have stepsle : trace.length ≤ 110 + 5 * idx m a := by
+  have stepsle : trace.length ≤ 120 + 14 * 2 ^ 64 := by
     have := G.steps; rw [hr] at this
-    have e2 : ssz_child_level.stepBound (mcC v) (clArgs a) = 110 + 5 * idx m a := by
-      unfold ssz_child_level.stepBound; rw [idxEq]
-    rw [← e2]; exact this
+    have hi := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt (mcC v) (clArgs a).index
+    have hu := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt (mcC v) ((Ssz.Contract.ChildLevel.L (mcC v) (clArgs a)).a + 8)
+    have e2 : ssz_child_level.stepBound (mcC v) (clArgs a) = 120 + 5 * Ssz.Contract.ChildLevel.idx (mcC v) (clArgs a) +
+        9 * u64At (mcC v) ((Ssz.Contract.ChildLevel.L (mcC v) (clArgs a)).a + 8) := rfl
+    rw [e2] at this
+    unfold Ssz.Contract.ChildLevel.idx at this
+    have hl : (project (cenvC e v) f trace).steps = trace.length := rfl
+    omega
   have after_eq : ∀ p, ¬Ssz.Contract.ChildLevel.writable (mcC v) (clArgs a) p → ¬stack (cenvC e v) p →
       f.mem.read p = mcC v p := by
     intro p n1 n2
@@ -78,11 +83,23 @@ theorem call_child_x (v : Cpu) (c : AtC e m a v) (hm : (L m a).mode ≠ modePack
     rw [st]; simp [Regs.get_set_ne _ _ _ _ (Ne.symm this), hv]
   have gr := G.result
   rw [hr] at gr
-  obtain ⟨_, hhold, hwI, hwV⟩ := res _ _ gr
+  obtain ⟨hgp, hok⟩ := res _ _ gr
+  have hwIV : HoldsU64 f.mem.read (a.level + 64) (childLevel (D m a) m (L m a) (idx m a)).2.1 ∧
+      HoldsU64 f.mem.read (a.level + 72) (childLevel (D m a) m (L m a) (idx m a)).2.2 := by
+    cases hg : childGap (D m a) (L m a) (idx m a) with
+    | true => exact ⟨(hgp hg).2.2.1, (hgp hg).2.2.2⟩
+    | false => exact ⟨(hok hg).2.2.1, (hok hg).2.2.2⟩
+  have hgapR : childGap (D m a) (L m a) (idx m a) = true → (f.regs.get .rax).toNat ≠ 0 := fun hg => by
+    have s : (f.regs.get .rax).toNat = Status.PATH_INTO_GAP := (hgp hg).1
+    rw [s]; first | decide | simp [Status.PATH_INTO_GAP]
+  have hokR : childGap (D m a) (L m a) (idx m a) = false → f.regs.get .rax = 0 := fun hg =>
+    BitVec.eq_of_toNat_eq (by
+      have s : (f.regs.get .rax).toNat = Status.OK := (hok hg).1
+      rw [s]; rfl)
   have aft : AfterC e m a f := by
     refine ⟨fl, ft, R.2.2.2, by rw [R.1, ra], ?_, g .rbx (by simp [calleeSaved]) _ c.rbx,
       g .rbp (by simp [calleeSaved]) _ c.rbp, g .r12 (by simp [calleeSaved]) _ c.r12, g .r13 (by simp [calleeSaved]) _ c.r13,
-      g .r14 (by simp [calleeSaved]) _ c.r14, g .r15 (by simp [calleeSaved]) _ c.r15, ?_, ?_, hhold, hwI, hwV⟩
+      g .r14 (by simp [calleeSaved]) _ c.r14, g .r15 (by simp [calleeSaved]) _ c.r15, ?_, ?_, hgapR, hokR, fun hg => (hok hg).2.1, hwIV.1, hwIV.2⟩
     · rw [R.2.1, h.cenvC_rsp v c]; unfold SP; rw [nv_add]
       exact congrArg nv (by show (e.cpu.regs.get .rsp).toNat - 64 + 8 = _; omega)
     · intro p lo hi

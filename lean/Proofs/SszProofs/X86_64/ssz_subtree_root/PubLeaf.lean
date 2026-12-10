@@ -18,7 +18,8 @@ theorem l0_pub {m mc : Bytes} {c d : Nat} (la : L0Agree m mc c d) (hc : c + 64 �
   intro p hp
   rcases hp with hp | hp | hp
   · exact la.desc p hp
-  · unfold Within at hp
+  · obtain ⟨hp, -⟩ := hp
+    unfold Within at hp
     have pe : p = addr (c + (p.toNat - c)) := by
       apply BitVec.eq_of_toNat_eq; simp only [addr]; rw [toNat_ofNat_lt (by omega)]; omega
     rw [pe]; exact la.ctx _ (by omega)

@@ -126,17 +126,24 @@ theorem layoutChunksAt_slots_range (b : Nat) (slots : List (Option (Desc × Valu
       | nil => simp at h
       | cons r rs =>
         have hrest := ih rs (by simpa using h)
-          (fun k h₁ h₂ => by simpa using hn (k + 1) (by simpa using h₁) (by simpa using h₂))
-          (fun k h₁ h₂ p => by simpa using hs (k + 1) (by simpa using h₁) (by simpa using h₂) p)
+          (fun k h₁ h₂ e => by
+            have := hn (k + 1) (by simpa using h₁) (by simpa using h₂) (by simpa using e)
+            simpa using this)
+          (fun k h₁ h₂ p e => by
+            have := hs (k + 1) (by simpa using h₁) (by simpa using h₂) p (by simpa using e)
+            simpa using this)
         cases x with
         | none =>
-          have hr : r = zeroChunk := by simpa using hn 0 (by simp) (by simp) rfl
+          have hr : r = zeroChunk := by
+            have := hn 0 (by simp) (by simp) rfl
+            simpa using this
           subst hr
           simp only [List.mapM_cons, ExceptT.run_bind, hrest]
           rfl
         | some p =>
           have hx : (hashTreeRootAtM sha256Hasher b p.1 p.2).run = .ok r := by
-            simpa using hs 0 (by simp) (by simp) p rfl
+            have := hs 0 (by simp) (by simp) p rfl
+            exact this
           simp only [List.mapM_cons, ExceptT.run_bind, hx, hrest]
           rfl
   unfold layoutChunksAt layoutChunksAtM layoutChunksWithM

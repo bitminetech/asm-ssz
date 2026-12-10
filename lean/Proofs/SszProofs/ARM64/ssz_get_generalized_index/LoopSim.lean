@@ -45,9 +45,9 @@ theorem rest_empty (m : Crypto.Baseline.Memory) (path k : Nat) (hk : k < pathCou
     simp [e]
 
 theorem next_inv {D : Descriptor} (hN : AllValid D) {st : GState} {dd : EthLib.Serialization.Ssz.Desc} {A : Nat}
-    (hinv : Inv D st dd A) {s : Nat} {last : Bool} {st' : GState} (h : gindexStep D st s last = .next st') :
+    (hinv : Inv D st dd A) {s : Nat} (hs64 : s < 2 ^ 64) {last : Bool} {st' : GState} (h : gindexStep D st s last = .next st') :
     ∃ child A', Inv D st' child A' := by
-  rcases step_rel D hN st dd A hinv s last with ⟨_, _, hf⟩ | ⟨_, _, _, hst, hfl⟩ | ⟨_, child, st'', _, _, hn, hi⟩
+  rcases step_rel D hN st dd A hinv s last hs64 with ⟨_, _, hf⟩ | ⟨_, _, _, hst, hfl⟩ | ⟨_, child, st'', _, _, hn, hi⟩
   · rw [h] at hf; cases hf
   · cases last
     · have := hfl rfl; rw [h] at this; cases this
@@ -93,7 +93,7 @@ theorem loop_sim (w : W m d path rd K) : ∀ (j fuel : Nat) {st : GState} {dd : 
       cases out with
       | next l' =>
         simp only [Corr] at co
-        obtain ⟨child, A', hinv'⟩ := next_inv (w.valid.2.2.2.2.2.2.2.2.1) hinv hS
+        obtain ⟨child, A', hinv'⟩ := next_inv (w.valid.2.2.2.2.2.2.2.2.1) hinv (u64_lt _ _) hS
         obtain ⟨lo', le'⟩ := loop_sim w j fuel (by omega) (by omega) (by omega) hinv' co
         refine ⟨?_, ?_⟩
         · simp only [pre]; exact loadsOk_append lo lo'

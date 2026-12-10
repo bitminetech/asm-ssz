@@ -29,7 +29,7 @@ theorem callStep (hD : ssz_decode_value.DecAll) {base : Addr} {e : Env} {m : Byt
       u64At (mcOf base e a P xn) (slN P + 40) =
         (Ssz.Reference.nodeRec (descriptorAt m a.type) (descriptorAt m a.type).root).memSize)
     {J : Nat} {rel : Addr} (listed : localAt J = some (jalOp rel)) (hJ : J + 4 ≤ imageSpan) (hJ2 : J % 2 = 0)
-    (hrel : ofN J + rel = ofN 0x1180) {s : CPU} (stJ : St Tr base e.cpu J (Wx base a P x e m) (viewJ a P) s) :
+    (hrel : ofN J + rel = ofN 0x1540) {s : CPU} (stJ : St Tr base e.cpu J (Wx base a P x e m) (viewJ a P) s) :
     ∃ (e' : Env) (out : CPU) (trace : List Event),
       e'.cpu = (jalOp rel).step s ∧ e'.base = base ∧
       Seg base e.cpu.mem s 0 out 0 ((jalOp rel).accesses s ++ Machine.accesses trace) (1 + trace.length)

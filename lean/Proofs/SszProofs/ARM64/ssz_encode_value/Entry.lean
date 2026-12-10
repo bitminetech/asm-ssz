@@ -33,10 +33,10 @@ def Wset (e : Env) (W0 : BitVec 64 → Prop) (p : BitVec 64) : Prop :=
 variable {base sha ret : BitVec 64}
 
 /-- ENTER: the segment to 28 and `Ctx` at the state after ENTER. -/
-theorem enter {s0 : State} {W : BitVec 64 → Prop} (ready : EnterReady base sha 3632 144 s0) :
-    Seg base sha ret s0 (enterState s0 144) (enterTrace base 3632 s0.sp 144) ∧
+theorem enter {s0 : State} {W : BitVec 64 → Prop} (ready : EnterReady base sha 4880 144 s0) :
+    Seg base sha ret s0 (enterState s0 144) (enterTrace base 4880 s0.sp 144) ∧
       Ctx base sha (enterState s0 144) F18 W (enterState s0 144) ∧
-      (enterState s0 144).pc = base + BitVec.ofNat 64 3660 := by
+      (enterState s0 144).pc = base + BitVec.ofNat 64 4908 := by
   obtain ⟨_, l7, st7⟩ := enter_run enter_code ready
   obtain ⟨_, pc7, _⟩ := enter_regs s0 144
   refine ⟨enter_seg enter_code ready, Ssz.ARM64.ssz_value_level.Ctx.start l7 st7, ?_⟩

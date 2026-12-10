@@ -19,7 +19,7 @@ section
 variable {e : Env} {m : Bytes} {a : Args}
 
 /-- A range above the frame base, as natural numbers. -/
-theorem within_S0 (A : Adm e m a) {c n : Nat} (h : c + n ≤ 192) (p : BitVec 64) :
+theorem within_S0 (A : Adm e m a) {c n : Nat} (h : c + n ≤ 208) (p : BitVec 64) :
     Within (S0 e.state + BitVec.ofNat 64 c) n p ↔
       (S0 e.state).toNat + c ≤ p.toNat ∧ p.toNat < (S0 e.state).toNat + c + n := by
   have r := room A
@@ -46,7 +46,7 @@ theorem within_S0 (A : Adm e m a) {c n : Nat} (h : c + n ≤ 192) (p : BitVec 64
 
 /-- The frame record is outside `Wr` when the caller's set has no stack byte. -/
 theorem frame_out (A : Adm e m a) {Wc : BitVec 64 → Prop} {B : Nat} (hWc : ∀ p, Wc p → ¬stack e p) :
-    ∀ p, Within (e.state.sp + (0 - BitVec.ofNat 64 192)) 96 p → ¬Wr e.state Wc B p := by
+    ∀ p, Within (e.state.sp + (0 - BitVec.ofNat 64 208)) 96 p → ¬Wr e.state Wc B p := by
   intro p hp
   have h0 : Within (S0 e.state + BitVec.ofNat 64 0) 96 p := by rw [BitVec.add_zero, S0_eq']; exact hp
   have hs : stack e p := frame_within A (by omega) h0
@@ -54,28 +54,28 @@ theorem frame_out (A : Adm e m a) {Wc : BitVec 64 → Prop} {B : Nat} (hWc : ∀
   rintro (h | h | h)
   · exact hWc p h hs
   · omega
-  · have := (within_S0 A (c := 96) (n := 96) (by omega) p).mp h
+  · have := (within_S0 A (c := 96) (n := 112) (by omega) p).mp h
     omega
 
 theorem frame_perm (A : Adm e m a) :
-    ∀ k, k < 96 → e.state.mem.canRead (e.state.sp + (0 - BitVec.ofNat 64 192) + BitVec.ofNat 64 k) 1 = true :=
+    ∀ k, k < 96 → e.state.mem.canRead (e.state.sp + (0 - BitVec.ofNat 64 208) + BitVec.ofNat 64 k) 1 = true :=
   fun _ hk => (A.stackPerm _ (frame_byte A (by omega))).1
 
 theorem al0 (A : Adm e m a) : (S0 e.state).toNat % 16 = 0 := S0_aligned A.spAligned (room A).1
 
 /-- A byte neither writable nor on the stack is outside `Wr`. -/
-theorem notWr (A : Adm e m a) {Wc : BitVec 64 → Prop} {B : Nat} (hB : B ≤ 4880) {p : BitVec 64}
+theorem notWr (A : Adm e m a) {Wc : BitVec 64 → Prop} {B : Nat} (hB : B ≤ 6624) {p : BitVec 64}
     (hw : ¬Wc p) (hs : ¬stack e p) : ¬Wr e.state Wc B p := by
   have r := room A
   have S := S0_toNat r.1
   rintro (h | h | h)
   · exact hw h
   · exact hs ((stack_iff A p).mpr ⟨by omega, by omega⟩)
-  · exact hs (frame_within A (c := 96) (k := 96) (by omega) h)
+  · exact hs (frame_within A (c := 96) (k := 112) (by omega) h)
 
 /-! ## `OwnOk` of the own accesses -/
 
-abbrev OK (e : Env) (m : Bytes) (a : Args) : Event → Prop := OwnOk e (readable m a) (writable m a) 4880
+abbrev OK (e : Env) (m : Bytes) (a : Args) : Event → Prop := OwnOk e (readable m a) (writable m a) 6624
 
 theorem ok_pev (A : Adm e m a) {base : BitVec 64} {o : Nat} : OK e m a (pev base o (S0 e.state)) :=
   ownOk_pev (S0_dist A)
@@ -92,7 +92,7 @@ theorem ok_wr (A : Adm e m a) {base : BitVec 64} {o : Nat} {N : Nat} (hN : N + 8
   ownOk_aev (S0_dist A) fun p hp =>
     Or.inr (Or.inr ⟨fun _ => h p ((within_nat_iff hN p).mp hp), fun h => absurd h (by decide)⟩)
 
-theorem ok_frame (A : Adm e m a) {base : BitVec 64} {o : Nat} {c : Nat} (hc : c + 8 ≤ 192) {w : Bool} :
+theorem ok_frame (A : Adm e m a) {base : BitVec 64} {o : Nat} {c : Nat} (hc : c + 8 ≤ 208) {w : Bool} :
     OK e m a (aev base o (S0 e.state) w (S0 e.state + BitVec.ofNat 64 c)) :=
   ownOk_aev (S0_dist A) fun p hp => Or.inl (frame_within A hc hp)
 
@@ -123,7 +123,7 @@ theorem ok_gix (he : entry m a) (A : Adm e m a) {base : BitVec 64} {o : Nat} :
 /-! ## `Good` of the own event lists -/
 
 abbrev GoodB (e : Env) (m : Bytes) (a : Args) (L : List Event) : Prop :=
-  Good e (readable m a) (writable m a) spec.callees 4880 L
+  Good e (readable m a) (writable m a) spec.callees 6624 L
 
 theorem pr_frame (A : Adm e m a) {w : Bool} (c : Nat) (hc : c + 16 ≤ 96) :
     ∀ p, Within (S0 e.state + BitVec.ofNat 64 c) 8 p ∨ Within (S0 e.state + BitVec.ofNat 64 c + 8#64) 8 p →
@@ -131,16 +131,16 @@ theorem pr_frame (A : Adm e m a) {w : Bool} (c : Nat) (hc : c + 16 ≤ 96) :
   intro p hp
   left
   rcases hp with hp | hp
-  · exact frame_within A (by omega : c + 8 ≤ 192) hp
+  · exact frame_within A (by omega : c + 8 ≤ 208) hp
   · have e1 : S0 e.state + BitVec.ofNat 64 c + 8#64 = S0 e.state + BitVec.ofNat 64 (c + 8) := by
       rw [BitVec.add_assoc, BitVec.ofNat_add]
     rw [e1] at hp
-    exact frame_within A (by omega : c + 8 + 8 ≤ 192) hp
+    exact frame_within A (by omega : c + 8 + 8 ≤ 208) hp
 
 /-- The ENTER events. -/
-theorem good_enter (A : Adm e m a) : GoodB e m a (enterTrace e.base 2496 e.state.sp 192) := by
+theorem good_enter (A : Adm e m a) : GoodB e m a (enterTrace e.base 3376 e.state.sp 208) := by
   have d := S0_dist A
-  have fp : e.state.sp + (0 - BitVec.ofNat 64 192) = S0 e.state := (S0_eq' _).symm
+  have fp : e.state.sp + (0 - BitVec.ofNat 64 208) = S0 e.state := (S0_eq' _).symm
   have pr0 := pr_frame (w := true) A 0 (by omega)
   rw [BitVec.add_zero] at pr0
   apply good_of_own
@@ -156,12 +156,12 @@ theorem good_enter (A : Adm e m a) : GoodB e m a (enterTrace e.base 2496 e.state
   · exact ownOk_pairEvent d (pr_frame A 80 (by omega))
 
 /-- The LEAVE events. -/
-theorem good_leave (A : Adm e m a) : GoodB e m a (leaveTrace e.base 3232 (S0 e.state) 192) := by
+theorem good_leave (A : Adm e m a) : GoodB e m a (leaveTrace e.base 4476 (S0 e.state) 208) := by
   have d := S0_dist A
   have pr0 := pr_frame (w := false) A 0 (by omega)
   rw [BitVec.add_zero] at pr0
-  have hl : (e.state.sp - (S0 e.state + BitVec.ofNat 64 192)).toNat ≤ 4880 := by
-    rw [S0_eq]; have : e.state.sp - BitVec.ofNat 64 192 + BitVec.ofNat 64 192 = e.state.sp := by bv_omega
+  have hl : (e.state.sp - (S0 e.state + BitVec.ofNat 64 208)).toNat ≤ 6624 := by
+    rw [S0_eq]; have : e.state.sp - BitVec.ofNat 64 208 + BitVec.ofNat 64 208 = e.state.sp := by bv_omega
     rw [this]; simp
   apply good_of_own
   intro ev hev

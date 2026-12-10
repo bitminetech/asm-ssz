@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_subtree_root.Nums
 
 /-!
-`ssz_subtree_root` from its entry to the `b.lo` (1276) for an admissible entry, and
+`ssz_subtree_root` from its entry to the `b.lo` (1484) for an admissible entry, and
 the guarantees of those events.
 -/
 
@@ -19,15 +19,15 @@ variable {e : Env} {m : Bytes} {a : SubtreeRoot.Args}
 
 theorem head (he : SubtreeRoot.entry m a) (A : Adm e m a) :
     ∃ u, Seg e.base e.sha (e.state.readReg64 (x 30)) e.state u
-        (enterTrace e.base 1216 e.state.sp 128 ++ headTr e.base e.state) ∧
+        (enterTrace e.base 1424 e.state.sp 128 ++ headTr e.base e.state) ∧
       Ctx e.base e.sha (s0 e.state) F18 (W0 e.state) u ∧ HeadOut e.base e.state u := by
   have r := room he A
-  have ready : EnterReady e.base e.sha 1216 128 e.state :=
+  have ready : EnterReady e.base e.sha 1424 128 e.state :=
     ⟨A.linked, A.running, A.pc, A.spAligned, by decide, by decide, r.1,
       fun k hk => (A.stackPerm _ (frame_byte he A (by omega))).2⟩
   obtain ⟨_, l7, st7⟩ := enter_run enter_code ready
   obtain ⟨_, pc7, _⟩ := enter_regs e.state 128
-  have pc0 : (s0 e.state).pc = e.base + BitVec.ofNat 64 1244 := by
+  have pc0 : (s0 e.state).pc = e.base + BitVec.ofNat 64 1452 := by
     rw [pc7, A.pc]; simp only [pc_next]
   have c0 : Ctx e.base e.sha (s0 e.state) F18 (W0 e.state) (s0 e.state) := Ctx.start l7 st7
   obtain ⟨u, sg, cu, ho⟩ := pre (ret := e.state.readReg64 (x 30)) c0 pc0 (range_rd he A (k := 0) (by omega))
@@ -66,7 +66,7 @@ theorem ownOk_frame (he : SubtreeRoot.entry m a) (A : Adm e m a) {c o : Nat} {w 
 
 theorem good_head (he : SubtreeRoot.entry m a) (A : Adm e m a) :
     Good e (SubtreeRoot.readable m a) (SubtreeRoot.writable m a) names (Bnd m a)
-      (enterTrace e.base 1216 e.state.sp 128 ++ headTr e.base e.state) := by
+      (enterTrace e.base 1424 e.state.sp 128 ++ headTr e.base e.state) := by
   have d := S0_dist he A
   have fp : e.state.sp + (0 - BitVec.ofNat 64 128) = S0 e.state := (S0_eq' _).symm
   have pr0 := pr_frame he A (w := true) 0 (by omega)

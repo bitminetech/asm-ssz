@@ -125,7 +125,7 @@ theorem child_rank (he : entry m a) {m' : Bytes} {sl j room : Nat} {t t0 : SlotR
 
 /-- The callee's admissible entry at the BL. -/
 theorem call_adm (he : entry m a) (A : Adm e m a) {u : State} {evs : List Event} (core : Core e m a u evs)
-    {off : BitVec 64} {j sl room : Nat} (tgt : u.pc + off = e.base + BitVec.ofNat 64 5200)
+    {off : BitVec 64} {j sl room : Nat} (tgt : u.pc + off = e.base + BitVec.ofNat 64 6448)
     (x0 : u.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
     (x1 : u.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m a).nodeAddr j))
     (x2 : u.readReg64 (.gpr 2#5) = BitVec.ofNat 64 sl)
@@ -149,7 +149,7 @@ theorem call_adm (he : entry m a) (A : Adm e m a) {u : State} {evs : List Event}
   have hsp : u.sp = e.state.sp - BitVec.ofNat 64 192 := by rw [usp]; unfold S0; bv_omega
   have al : u.sp.toNat % 16 = 0 := by rw [usp]; exact s3
   refine Ssz.ARM64.MerkleRec.callee_adm (k := 192) (L := fun p => Ssz.Layout.Within sl 32 p)
-    (Bc := levelStack (fun p => u.mem.read8 p) (childArgs m a j sl room)) (spec' := bspec) (d := 5200)
+    (Bc := levelStack (fun p => u.mem.read8 p) (childArgs m a j sl room)) (spec' := bspec) (d := 6448)
     (argsF := argList) A (keep_T0.trans core.ctx.keep) core.ctx.linked core.ctx.running ls hsp rfl hBc al
     tgt ?_ (by simp [argList]) ?_ ?_ (fun p hp => ?_) Cwr
   · intro i hi
@@ -177,7 +177,7 @@ walk's verdict with the cursor word `next % 2^64`, its reads and writes, its ran
 theorem self_call_of (en : ErrNZ) (he : entry m a) (A : Adm e m a) (ih : IHyp stB m a)
     {u : State} {evs : List Event} {o : Nat} {off : BitVec 64} {j : Nat} {t : SlotRef} {sc : Nat} {st' : DState}
     (core : Core e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 o) (ho : Plain o)
-    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 5200)
+    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 6448)
     (x0 : u.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
     (x1 : u.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m a).nodeAddr j))
     (x2 : u.readReg64 (.gpr 2#5) = S0 e.state + 96#64)
@@ -241,11 +241,11 @@ theorem self_call_of (en : ErrNZ) (he : entry m a) (A : Adm e m a) (ih : IHyp st
           unfold Within at hw
           bv_omega)
   have hne : u.pc + off ≠ e.sha := by
-    rw [tgt]; exact Ssz.ARM64.MerkleRec.local_ne_sha (by have ts : textBytes = 10480 := rfl; omega) A.placed
+    rw [tgt]; exact Ssz.ARM64.MerkleRec.local_ne_sha (by have ts : textBytes = 11728 := rfl; omega) A.placed
   have gbl : Good e (readable m a) (writable m a) ["ssz_decode_value"] (levelStack m a)
       [mkEvent e.sha (.bl off) u] :=
     Ssz.ARM64.MerkleRec.good_bl hne rfl (by rw [usp]; exact low0 A)
-      (by rw [tgt, Ssz.ARM64.MerkleRec.name_at 5200 _ name5200 (by rw [← tgt]; exact hne)]; simp)
+      (by rw [tgt, Ssz.ARM64.MerkleRec.name_at 6448 _ name5200 (by rw [← tgt]; exact hne)]; simp)
   have hcsp : (calleeEnv e.base e.sha (.bl off) u (levelStack (fun p => u.mem.read8 p) ac)).state.sp = u.sp :=
     Ssz.ARM64.MerkleRec.callee_sp _ _ _ _ _
   have gev : Good e (readable m a) (writable m a) ["ssz_decode_value"] (levelStack m a) evs' :=
@@ -303,7 +303,7 @@ theorem self_call_of (en : ErrNZ) (he : entry m a) (A : Adm e m a) (ih : IHyp st
 theorem self_call (en : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) (ih : IHyp stB m a)
     {u : State} {evs : List Event} {o : Nat} {off : BitVec 64} {j : Nat} {t : SlotRef} {sc : Nat} {st' : DState}
     (core : Core e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 o) (ho : Plain o)
-    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 5200)
+    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 6448)
     (x0 : u.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
     (x1 : u.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m a).nodeAddr j))
     (x2 : u.readReg64 (.gpr 2#5) = S0 e.state + 96#64)
@@ -334,7 +334,7 @@ walk's `t.p` and `st'.next` modulo 2^64 (no bound on either). -/
 theorem self_call_w (he : entry m a) (hw0 : writes m a = false) (en : ErrNZ) (A : Adm e m a) (ih : IHyp stB m a)
     {u : State} {evs : List Event} {o : Nat} {off : BitVec 64} {j : Nat} {t : SlotRef} {sc : Nat} {st' : DState}
     (core : Core e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 o) (ho : Plain o)
-    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 5200)
+    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 6448)
     (x0 : u.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
     (x1 : u.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m a).nodeAddr j))
     (x2 : u.readReg64 (.gpr 2#5) = S0 e.state + 96#64)
@@ -370,7 +370,7 @@ are below 2^64 (`top_fit`); for a child of fixed size type in measure mode the c
 theorem self_call_any (en : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) (ih : IHyp stB m a)
     {u : State} {evs : List Event} {o : Nat} {off : BitVec 64} {j : Nat} {t : SlotRef} {sc : Nat} {st' : DState}
     (core : Core e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 o) (ho : Plain o)
-    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 5200)
+    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 6448)
     (x0 : u.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
     (x1 : u.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m a).nodeAddr j))
     (x2 : u.readReg64 (.gpr 2#5) = S0 e.state + 96#64)

@@ -96,10 +96,10 @@ theorem c_iter_two (pr : Pr e₁ e₂ m₁ m₂ a) (ihp : IHypP m₁ a) (F₁ : 
     · exact Or.inr ⟨by rw [ra.writes]; exact h1, by rw [h2, ht], h3⟩
   have hvf : (0#16 : BitVec 16).zeroExtend 64 = BitVec.ofNat 64 Ssz.Layout.formPlace := by
     show (0#16 : BitVec 16).zeroExtend 64 = BitVec.ofNat 64 Ssz.Layout.formPlace; decide
-  obtain ⟨v₁, g₁, e₁', c₁⟩ := de_call_c_x errNZ callStores pr.he₁ pr.A₁ cw₁ (off := _) i5548 (by decide) pc₁
+  obtain ⟨v₁, g₁, e₁', c₁⟩ := de_call_c_x errNZ callStores pr.he₁ pr.A₁ cw₁ (off := _) i6796 (by decide) pc₁
     (by rw [kp₁ _ (by decide), I₁.x28]) (by rw [kp₁ _ (by decide)]; exact I₁.x23) hvf x24₁
     (by rw [kp₁ _ (by decide)]; exact I₁.x26) (g_cur I₁.cur mem₁) I₁.si hdc₁ rfl hfix₁ hw₁
-  obtain ⟨v₂, g₂, e₂', c₂⟩ := de_call_c_x errNZ callStores pr.he₂ pr.A₂ cw₂ (off := _) i5548 (by decide) pc₂
+  obtain ⟨v₂, g₂, e₂', c₂⟩ := de_call_c_x errNZ callStores pr.he₂ pr.A₂ cw₂ (off := _) i6796 (by decide) pc₂
     (by rw [kp₂ _ (by decide), I₂.x28]) (by rw [kp₂ _ (by decide)]; exact I₂.x23) hvf x24₂
     (by rw [kp₂ _ (by decide)]; exact I₂.x26) (g_cur I₂.cur mem₂) I₂.si hdc₂ rfl hfix₂ hw₂
   have c₂' := CCall.cast hj ht hsc rfl rfl rfl c₂

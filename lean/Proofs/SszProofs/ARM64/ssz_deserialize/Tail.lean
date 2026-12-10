@@ -1,8 +1,8 @@
 import SszProofs.ARM64.ssz_deserialize.After2
 
 /-!
-`ssz_deserialize`: the ends of the first pass. `tail_err`: label 89 (8056) with X0 ≠ 0, the
-CBNZ to LEAVE (90, 8368). `tail_small`: MOV X0, #1 (8364, BUFFER_TOO_SMALL) and LEAVE.
+`ssz_deserialize`: the ends of the first pass. `tail_err`: label 89 (9304) with X0 ≠ 0, the
+CBNZ to LEAVE (90, 9616). `tail_small`: MOV X0, #1 (9612, BUFFER_TOO_SMALL) and LEAVE.
 -/
 
 namespace Ssz.ARM64.ssz_deserialize
@@ -30,18 +30,18 @@ structure LeaveOk (s : State) (W : BitVec 64 → Prop) : Prop where
   frameOut : ∀ p, Within (s.sp + (0 - BitVec.ofNat 64 160)) 96 p → ¬W p
   perm : ∀ k, k < 96 → s.mem.canRead (s.sp + (0 - BitVec.ofNat 64 160) + BitVec.ofNat 64 k) 1 = true
 
-theorem tail_end {u : State} (c : Ctx base sha (s0 s) F18 W u) (pc : u.pc = base + BitVec.ofNat 64 8368)
+theorem tail_end {u : State} (c : Ctx base sha (s0 s) F18 W u) (pc : u.pc = base + BitVec.ofNat 64 9616)
     (lo : LeaveOk s W) :
-    ∃ f, Walk base sha (s.readReg64 (x 30)) u f (leaveTrace base 8368 (S0 s) 160) ∧
+    ∃ f, Walk base sha (s.readReg64 (x 30)) u f (leaveTrace base 9616 (S0 s) 160) ∧
       EndOut s u f (u.readReg64 (x 0)) := by
   obtain ⟨w, sp, regs, r18, r0, mem⟩ := leave_ctx leave_code c pc lo.al lo.frameOut lo.perm rfl
   exact ⟨_, w, ⟨sp, regs, r18, r0, mem, w.2⟩⟩
 
-theorem tail_err {u : State} (c : Ctx base sha (s0 s) F18 W u) (pc : u.pc = base + BitVec.ofNat 64 8056)
+theorem tail_err {u : State} (c : Ctx base sha (s0 s) F18 W u) (pc : u.pc = base + BitVec.ofNat 64 9304)
     (lo : LeaveOk s W) (nz : u.readReg64 (.gpr 0#5) ≠ 0#64) :
-    ∃ f, Walk base sha (s.readReg64 (x 30)) u f (pev base 8056 (S0 s) :: leaveTrace base 8368 (S0 s) 160) ∧
+    ∃ f, Walk base sha (s.readReg64 (x 30)) u f (pev base 9304 (S0 s) :: leaveTrace base 9616 (S0 s) 160) ∧
       EndOut s u f (u.readReg64 (.gpr 0#5)) := by
-  obtain ⟨u1, s1, c1, j1⟩ := qstep_cbnz_taken (ret := s.readReg64 (x 30)) (d := 8368) c pc (by decide) i8056
+  obtain ⟨u1, s1, c1, j1⟩ := qstep_cbnz_taken (ret := s.readReg64 (x 30)) (d := 9616) c pc (by decide) i9304
     (by decide) nz
   obtain ⟨f, w, out⟩ := tail_end c1 j1.pc lo
   refine ⟨f, ?_, ⟨out.sp, out.regs, out.x18, ?_, by rw [out.mem, j1.mem], out.pc⟩⟩
@@ -50,11 +50,11 @@ theorem tail_err {u : State} (c : Ctx base sha (s0 s) F18 W u) (pc : u.pc = base
   · rw [out.x0]; show u1.readReg64 (.gpr 0#5) = _
     rw [j1.regs]
 
-theorem tail_small {u : State} (c : Ctx base sha (s0 s) F18 W u) (pc : u.pc = base + BitVec.ofNat 64 8364)
+theorem tail_small {u : State} (c : Ctx base sha (s0 s) F18 W u) (pc : u.pc = base + BitVec.ofNat 64 9612)
     (lo : LeaveOk s W) :
-    ∃ f, Walk base sha (s.readReg64 (x 30)) u f (pev base 8364 (S0 s) :: leaveTrace base 8368 (S0 s) 160) ∧
+    ∃ f, Walk base sha (s.readReg64 (x 30)) u f (pev base 9612 (S0 s) :: leaveTrace base 9616 (S0 s) 160) ∧
       EndOut s u f 1#64 := by
-  obtain ⟨u1, s1, c1, r1⟩ := qstep_movz (ret := s.readReg64 (x 30)) c pc (by decide) i8364 (by decide) (by decide)
+  obtain ⟨u1, s1, c1, r1⟩ := qstep_movz (ret := s.readReg64 (x 30)) c pc (by decide) i9612 (by decide) (by decide)
   obtain ⟨f, w, out⟩ := tail_end c1 r1.pc lo
   refine ⟨f, ?_, ⟨out.sp, out.regs, out.x18, ?_, by rw [out.mem, r1.mem], out.pc⟩⟩
   · have h := s1.walk w

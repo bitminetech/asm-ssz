@@ -96,6 +96,13 @@ theorem mulHiR {dst x y : Reg} {vx vy : Addr}
       [.fetch (base + BitVec.ofNat 64 N) 4] 1 :=
   mulR listed hN even hd hd0 hx hy
 
+theorem andiR {dst src : Reg} {imm vx : Addr}
+    (listed : localAt N = some (.base (.scalar ⟨.andi dst src imm, k⟩))) (hN : N + k ≤ imageSpan)
+    (even : N % 2 = 0) (hd : Tr dst = true) (hd0 : dst ≠ 0) (hx : R src = some vx) :
+    Run base Ctx Rd N R (N + k) (Function.update R dst (some (vx &&& imm))) [.fetch (base + BitVec.ofNat 64 N) k] 1 :=
+  pure listed hN even rfl (fun _ => rfl) rfl hd hd0 fun s hs => by
+    show (s.advance k).put dst (s.reg src &&& imm) = _; rw [hs src vx hx]
+
 theorem pc_imm (base : Addr) {N T : Nat} {imm : Addr} (h : BitVec.ofNat 64 N + imm = BitVec.ofNat 64 T) :
     base + BitVec.ofNat 64 N + imm = base + BitVec.ofNat 64 T := by
   rw [BitVec.add_assoc, h]

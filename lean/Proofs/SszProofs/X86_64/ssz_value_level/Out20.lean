@@ -200,6 +200,7 @@ theorem vlPart_kind (L : Level) (pa cnt : Nat) :
   unfold vlPart
   rw [h.node_eq]
   simp only [nodeAt, kindContainer, kindByteList, kindBitList, kindList, K]
+  rfl
 
 /-- The element node of a vector or list node argument, and its address as the run forms it. -/
 theorem elem_facts (hk : K m a = 7 ∨ K m a = 8) :

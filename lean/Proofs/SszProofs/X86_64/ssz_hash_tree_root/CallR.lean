@@ -37,11 +37,11 @@ theorem work_part (hb : Big m a) {f : Cpu} (hf : AfterV e m a f) :
     ∃ tr x, HPiece e m a f x tr 7 ∧ AtR e m a x := by
   obtain ⟨s256, sfit, s8⟩ := h.scr_big hb
   have r := h.room
-  have dsp : (e.cpu.regs.get .rsp + 8 - SP e).toNat ≤ 4256 := by rw [h.depth_sp]; omega
+  have dsp : (e.cpu.regs.get .rsp + 8 - SP e).toNat ≤ 5792 := by rw [h.depth_sp]; omega
   have tw : TextApart e.link (f.regs.get .rbp + BitVec.ofNat 64 0x100) := by
     rw [hf.rbp, nv_nv]
     exact h.textApart_writable _ (by omega) (fun j hj => h.scr_w _ (by omega) (by omega))
-  obtain ⟨tr, p⟩ := block_piece (N := 4256) (Al := Allowed e m a) (C := CallOk) htr member 0xbb workB l_work f hf.rip
+  obtain ⟨tr, p⟩ := block_piece (N := 5792) (Al := Allowed e m a) (C := CallOk) htr member 0xbb workB l_work f hf.rip
     (work_straight f hf.live e.link hf.text tw) work_plain (by
       rw [work_access f hf.live, hf.rbp]
       intro acc hacc j hj

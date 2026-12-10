@@ -7,7 +7,7 @@ post part (8) and `ret`. Each list is a function of the entry RSP and the argume
 `ssz_level_root/PubHead.lean`: rebuild the run of the listed blocks and identify it with the
 existing piece (`run_unique`). -/
 namespace Ssz.X86_64.ssz_level_leaf
-open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.LevelLeaf Ssz.Contract.L0 MerkleRec
+open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.LevelLeaf Ssz.Contract.L0 MerkleRec Ssz.Reference
 open Ssz.X86_64.ssz_level_root (nv nv_add M1 Keep0 Saved cmpMI cmpMId_step accessOf_cmpMId zeroD retI)
 open Crypto.ARM64.Imported (DataAccess)
 
@@ -116,8 +116,51 @@ theorem childb_acc {u : Cpu} (hu : AtJ e m a 0x6e u) :
       rw [← MerkleRec.observe_instr childB u]; exact List.mem_map_of_mem hx
     exact (child_plain x.2 hi).2
 
+/-- `test`/`je` after the child call: no access and no call, on either branch. -/
+theorem branch_acc {f : Cpu} (hf : AfterC e m a f) :
+    (childGap (D m a) (L m a) (idx m a) = false → ∃ tr g, LPiece e m a N f g tr 2 ∧ AtB e m a g ∧
+      accessList (observe f (tr.map Prod.snd)) = [] ∧ Machine.calls e.link (observe f (tr.map Prod.snd)) = []) ∧
+    (childGap (D m a) (L m a) (idx m a) = true → ∃ tr g, LPiece e m a N f g tr 2 ∧ AtG e m a g ∧
+      accessList (observe f (tr.map Prod.snd)) = [] ∧ Machine.calls e.link (observe f (tr.map Prod.snd)) = []) := by
+  obtain ⟨b1, b2⟩ := h.branch hf
+  have key : ∀ (tr : List (Val × Instr)) (g : Cpu), LPiece e m a N f g tr 2 →
+      accessList (observe f (tr.map Prod.snd)) = [] ∧ Machine.calls e.link (observe f (tr.map Prod.snd)) = [] := by
+    intro tr g P
+    have R1 := one_run ll member e.link 0x83 testRax l_test f hf.rip hf.live hf.text
+    have st : X86.step testRax f = ({f with rip := f.rip + BitVec.ofNat 64 3, flags := Flags.logic .q (f.regs.get .rax) (f.oracle.bits f.oracle.cursor) f.flags, oracle := f.oracle.draw.2} : Cpu) :=
+      ssz_get_generalized_index.testRR_step f hf.live .rax 3
+    generalize hs2 : X86.step testRax f = s2 at R1 st
+    have l2 : s2.ms = none := by rw [st]; exact hf.live
+    have m2 : s2.mem = f.mem := by rw [st]
+    have rp2 : s2.rip = pcAt e.link 0x86 := by rw [st]; show f.rip + _ = _; rw [hf.rip, pcOf_next]
+    have R2 := one_run ll member e.link 0x86 jeG l_jeG s2 rp2 l2 (by rw [m2]; exact hf.text)
+    obtain ⟨rfl, -⟩ := ssz_child_level.run_unique P.run (R1.append R2) (by rw [P.len]; rfl)
+    constructor
+    · simp only [List.singleton_append, List.map_cons, List.map_nil, observe, accessList, List.flatMap_cons,
+        List.flatMap_nil, hs2]
+      simp [testRax, jeG, accessOf_binRegReg, accessOf_jcc]
+    · apply MerkleRec.calls_none
+      intro x hx
+      simp only [List.singleton_append, List.map_cons, List.map_nil, observe, List.mem_cons, List.not_mem_nil,
+        or_false] at hx
+      rcases hx with rfl | rfl <;> rfl
+  exact ⟨fun hg => by
+      obtain ⟨tr, g, P, A⟩ := b1 hg
+      exact ⟨tr, g, P, A, key tr g P⟩,
+    fun hg => by
+      obtain ⟨tr, g, P, A⟩ := b2 hg
+      exact ⟨tr, g, P, A, key tr g P⟩⟩
+
+/-- The gap path with its access list. -/
+theorem gap_acc {u : Cpu} (hu : AtG e m a u) (hm : (L m a).mode ≠ modePacked) :
+    ∃ tr g, LPiece e m a N u g tr 5 ∧ Exit e g ∧
+      (∀ p, ¬stack e p → ¬writable m a p → g.mem.read p = m p) ∧ result m a Status.OK g.mem.read ∧
+      (∀ i < 8, g.mem.read (addr (a.work + i)) = m (addr (a.work + i))) ∧
+      accessList (observe u (tr.map Prod.snd)) = gapAcc a.out ∧
+      Machine.calls e.link (observe u (tr.map Prod.snd)) = [] := h.gap_path_acc hu hm
+
 /-- The root block: the read of the work size word and the store of the child work size. -/
-theorem rootb_acc {f : Cpu} (hf : AfterC e m a f) (hm : (L m a).mode ≠ modePacked) :
+theorem rootb_acc {f : Cpu} (hf : AtB e m a f) (hm : (L m a).mode ≠ modePacked) :
     ∃ tr u, LPiece e m a N f u tr 7 ∧ AtR e m a u ∧
       accessList (observe f (tr.map Prod.snd)) = [⟨false, nv a.work + 0, 8⟩, ⟨true, nv (a.work + 8) + 0x60 + 0, 8⟩] ∧
       Machine.calls e.link (observe f (tr.map Prod.snd)) = [] := by
@@ -125,6 +168,7 @@ theorem rootb_acc {f : Cpu} (hf : AfterC e m a f) (hm : (L m a).mode ≠ modePac
   have ts : textSize < 2 ^ 64 := by decide
   obtain ⟨tr, u, P, A⟩ := h.root_block hf hm
   obtain ⟨wr1, wr2⟩ := h.work_room hm
+  have wr176 := work_big h.entry hm hf.ng
   have r8 : f.regs.get .rbp + 0x60 + 0 = nv (a.work + 104) := by
     have : (0x60 : Val).toNat = 96 := rfl
     rw [hf.rbp, nv_add, this, show a.work + 8 + 96 = a.work + 104 by omega]; exact BitVec.add_zero _
@@ -133,8 +177,8 @@ theorem rootb_acc {f : Cpu} (hf : AfterC e m a f) (hm : (L m a).mode ≠ modePac
     intro p lo hi c
     exact h.adm.dataApart p (h.work_writable hm p ⟨by omega, by omega⟩) c
   have ta : TextApart e.link (f.regs.get .rbp + 0x60 + 0) := by rw [r8]; exact ta0
-  obtain ⟨T, R, E⟩ := run_block_instrs e.link ll member rootB 0x83 f
-    (blockOk_of_straight e.link ll (fun j hj => routineAt_member member j hj) (by omega) _ 0x83 f l_root hf.rip
+  obtain ⟨T, R, E⟩ := run_block_instrs e.link ll member rootB 0xa9 f
+    (blockOk_of_straight e.link ll (fun j hj => routineAt_member member j hj) (by omega) _ 0xa9 f l_root hf.rip
       (root_straight f hf.live e.link hf.text ta))
   obtain ⟨rfl, -⟩ := ssz_child_level.run_unique P.run R (by
     rw [P.len, ← List.length_map (f := Prod.snd) (as := T), E]; rfl)
@@ -149,7 +193,7 @@ theorem rootb_acc {f : Cpu} (hf : AfterC e m a f) (hm : (L m a).mode ≠ modePac
 
 /-- The post part with its access list. -/
 theorem post_acc {f : Cpu} (hf : Exit e f) :
-    ∃ tr W, LPiece e m a N f W tr 8 ∧ W.ms = none ∧ W.rip = pcAt e.link 0xaf ∧ W.flags.df = false ∧
+    ∃ tr W, LPiece e m a N f W tr 8 ∧ W.ms = none ∧ W.rip = pcAt e.link 0xd5 ∧ W.flags.df = false ∧
       W.regs.get .rsp = e.cpu.regs.get .rsp ∧ (∀ g ∈ calleeSaved, W.regs.get g = e.cpu.regs.get g) ∧
       W.regs.get .rax = 0 ∧ W.mem = f.mem ∧
       accessList (observe f (tr.map Prod.snd)) = postAccL (SP e) ∧
@@ -157,16 +201,16 @@ theorem post_acc {f : Cpu} (hf : Exit e f) :
   have small := routines_end ll member
   have ts : textSize < 2 ^ 64 := by decide
   obtain ⟨tr, W, P, rest⟩ := h.post hf
-  have R1 := one_run ll member e.link 0x9f zeroD l_zero f hf.rip hf.live hf.text
+  have R1 := one_run ll member e.link 0xc5 zeroD l_zero f hf.rip hf.live hf.text
   have st := zeroEax_step f hf.live 2
   generalize hZ : X86.step zeroD f = Z at R1
   have eZ : Z = X86.step zeroD f := hZ.symm
   have lZ : Z.ms = none := by rw [eZ, zeroD, st]; exact hf.live
-  have pZ : Z.rip = pcAt e.link 0xa1 := by rw [eZ, zeroD, st]; show f.rip + _ = _; rw [hf.rip, pcOf_next]
+  have pZ : Z.rip = pcAt e.link 0xc7 := by rw [eZ, zeroD, st]; show f.rip + _ = _; rw [hf.rip, pcOf_next]
   have rZ : Z.regs.get .rsp = SP e := by rw [eZ, zeroD, st]; show (f.regs.set .rax 0).get .rsp = _; simp [hf.rsp]
   have mZ : Z.mem = f.mem := by rw [eZ, zeroD, st]
-  obtain ⟨T, R2, E⟩ := run_block_instrs e.link ll member (leaveCode 0x8 4) 0xa1 Z
-    (blockOk_of_straight e.link ll (fun j hj => routineAt_member member j hj) (by omega) _ 0xa1 Z l_leave pZ
+  obtain ⟨T, R2, E⟩ := run_block_instrs e.link ll member (leaveCode 0x8 4) 0xc7 Z
+    (blockOk_of_straight e.link ll (fun j hj => routineAt_member member j hj) (by omega) _ 0xc7 Z l_leave pZ
       (leave_straight Z lZ _ _ _ (by rw [mZ]; exact hf.text)))
   obtain ⟨rfl, -⟩ := ssz_child_level.run_unique P.run (R1.append R2) (by
     rw [P.len, List.length_append, ← List.length_map (f := Prod.snd) (as := T), E]; rfl)
@@ -200,8 +244,8 @@ theorem tail_same {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} {N₁ N₂ : 
   have tW₁ : TextLoaded e₁.link W₁.mem := by rw [mW₁]; exact x₁.text
   have tW₂ : TextLoaded e₂.link W₂.mem := by rw [mW₂]; exact x₂.text
   have sp : SP e₂ = SP e₁ := by unfold SP; rw [E.rsp]
-  refine ⟨_, _, _, _, P₁.run.append (one_run ll member e₁.link 0xaf retI l_ret W₁ p₁ l₁ tW₁),
-    by rw [P₁.closes 0 _]; rfl, P₂.run.append (one_run ll member e₂.link 0xaf retI l_ret W₂ p₂ l₂ tW₂),
+  refine ⟨_, _, _, _, P₁.run.append (one_run ll member e₁.link 0xd5 retI l_ret W₁ p₁ l₁ tW₁),
+    by rw [P₁.closes 0 _]; rfl, P₂.run.append (one_run ll member e₂.link 0xd5 retI l_ret W₂ p₂ l₂ tW₂),
     by rw [P₂.closes 0 _]; rfl, ?_, by simp [P₁.len, P₂.len]⟩
   refine SameObs.run_app P₁.run P₂.run (SameObs.of_access E (by rw [acc₁, acc₂, sp]) (by rw [c₁, c₂])) ?_
   refine SameObs.of_access E ?_ ?_

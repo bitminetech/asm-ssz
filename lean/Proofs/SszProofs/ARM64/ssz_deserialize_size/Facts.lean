@@ -23,11 +23,11 @@ set_option maxRecDepth 100000
 def argList (a : Args) : List Nat := [a.type, a.serialized, a.scratch, a.size]
 
 /-- The machine of `ssz_deserialize_size`: the shared ARM64 machine at text offset 7248. -/
-def machine : Ssz.Contract.Machine Args := Ssz.ARM64.Contract.machine spec 7248 argList
+def machine : Ssz.Contract.Machine Args := Ssz.ARM64.Contract.machine spec 8496 argList
 
 /-- The shared admissible entry with the contract's stack bound 4384. -/
 abbrev Adm (e : Env) (m : Bytes) (a : Args) : Prop :=
-  Admissible 7248 (argList a) 4384 (readable m a) (writable m a) e m
+  Admissible 8496 (argList a) 4384 (readable m a) (writable m a) e m
 
 abbrev s0 (s : State) : State := enterState s 160
 abbrev S0 (s : State) : BitVec 64 := (s0 s).sp

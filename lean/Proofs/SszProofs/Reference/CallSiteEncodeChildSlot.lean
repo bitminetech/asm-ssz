@@ -157,6 +157,12 @@ theorem value_of_encode {j : Nat} {t : SlotRef} {cb : ByteArray} {ok : Bool}
 
 end
 
+theorem fieldsLevel_b (D : Descriptor) (depth i start : Nat) (n : TypeNode) (hn : D.node? i = some n) :
+    (fieldsLevel D depth i start).b = start := by
+  unfold fieldsLevel
+  simp only [hn, Option.getD_some]
+  split <;> rfl
+
 /-- The child slot of every call of the walk: valid, and inside the parent's bytes. -/
 theorem call_slot {m : Memory} {d : Nat} (hv : DescriptorValid m d) {i : Nat} {s : SlotRef}
     (hsv : SlotValid (descriptorAt m d) m i s)
@@ -183,7 +189,7 @@ theorem call_slot {m : Memory} {d : Nat} (hv : DescriptorValid m d) {i : Nat} {s
     have hL : elementsLevel (descriptorAt m d) depth j a c mix len =
         ⟨modeFixed, c, (descriptorAt m d).nodeAddr j, a, en.memSize, depth, mix, len, 0, 0⟩ := by
       unfold elementsLevel; simp only [hen, Option.getD_some]; rw [if_neg hnb, if_pos hs]
-    have h := ChildMain.child_of_slot m d i s k hv hsv (by rw [hvl, hL]; show modeFixed ≠ modePacked; decide) (by rw [hvl, hL]; exact hk)
+    have h := ChildMain.child_of_slot m d i s k hv hsv (by rw [hvl, hL]; show modeFixed ≠ modePacked; decide) (by rw [hvl, hL]; show modeFixed ≠ modePositions; decide) (by rw [hvl, hL]; exact hk)
     rw [hvl, hL, childSlot_fixed _ m _ k rfl] at h
     simp only [MerkleLevels.nodeIndex_nodeAddr] at h
     unfold elemSlot; rw [hre]; exact h
@@ -197,7 +203,7 @@ theorem call_slot {m : Memory} {d : Nat} (hv : DescriptorValid m d) {i : Nat} {s
     have hL : elementsLevel (descriptorAt m d) depth j a c mix len =
         ⟨modeVariable, c, (descriptorAt m d).nodeAddr j, a, 0, depth, mix, len, 0, a⟩ := by
       unfold elementsLevel; simp only [hen, Option.getD_some]; rw [if_neg (by simp [hs]), if_neg (by simp [hs])]
-    have h := ChildMain.child_of_slot m d i s k hv hsv (by rw [hvl, hL]; show modeVariable ≠ modePacked; decide) (by rw [hvl, hL]; exact hk)
+    have h := ChildMain.child_of_slot m d i s k hv hsv (by rw [hvl, hL]; show modeVariable ≠ modePacked; decide) (by rw [hvl, hL]; show modeVariable ≠ modePositions; decide) (by rw [hvl, hL]; exact hk)
     rw [hvl, hL, childSlot_var _ m _ k rfl] at h
     simp only [MerkleLevels.nodeIndex_nodeAddr] at h
     exact h
@@ -208,19 +214,15 @@ theorem call_slot {m : Memory} {d : Nat} (hv : DescriptorValid m d) {i : Nat} {s
     obtain ⟨fs, hfs, _⟩ := EncodeComposes.container_facts _ hN i n hn hco
     obtain ⟨depth, hvl⟩ := body_fields_level hn hb
     have hk' : k < fs.length := by rw [← EncodeComposes.fieldRecs_eq _ n fs hfs, ← hrec]; exact hk
-    have hL := MerkleFixed.fieldsLevel_count (descriptorAt m d) depth i v n hn
-    have h : SlotValid (descriptorAt m d) m (childSlot (descriptorAt m d) m (valueLevel (descriptorAt m d) m i s) k).1
-        (childSlot (descriptorAt m d) m (valueLevel (descriptorAt m d) m i s) k).2 ∧
-        ∀ p, slotSpan (descriptorAt m d) m (childSlot (descriptorAt m d) m (valueLevel (descriptorAt m d) m i s) k).1
-          (childSlot (descriptorAt m d) m (valueLevel (descriptorAt m d) m i s) k).2 p →
-          slotSpan (descriptorAt m d) m i s p :=
-      ChildMain.child_of_slot m d i s k hv hsv (by rw [hvl, hL]; show modeFields ≠ modePacked; decide)
-        (by rw [hvl, hL]; show k < n.length; rw [← fieldsOf_length _ n fs hfs]; exact hk')
-    rw [hvl, childSlot_container _ m depth i v k n hn fs hfs hk'] at h
+    obtain ⟨st, fs', hlev, hfs', hslots⟩ := ChildMain.container_slots m d i s hv hsv n hn hco
+    rw [hfs] at hfs'; cases hfs'
+    have hb := congrArg Level.b (hvl.symm.trans hlev)
+    rw [fieldsLevel_b _ _ _ _ n hn, fieldsLevel_b _ _ _ _ n hn] at hb
+    subst hb
     have heq : fieldRecs (descriptorAt m d) (nodeRec (descriptorAt m d) i) = fs := by
       rw [hrec]; exact EncodeComposes.fieldRecs_eq _ n fs hfs
     rw [List.getElem_of_eq heq hk]
-    exact h
+    exact hslots k hk'
   | fieldVar hb hk hv' =>
     rename_i v k
     have hco := (step_fields (child := fun _ _ o => o) hb .empty).2
@@ -228,18 +230,14 @@ theorem call_slot {m : Memory} {d : Nat} (hv : DescriptorValid m d) {i : Nat} {s
     obtain ⟨fs, hfs, _⟩ := EncodeComposes.container_facts _ hN i n hn hco
     obtain ⟨depth, hvl⟩ := body_fields_level hn hb
     have hk' : k < fs.length := by rw [← EncodeComposes.fieldRecs_eq _ n fs hfs, ← hrec]; exact hk
-    have hL := MerkleFixed.fieldsLevel_count (descriptorAt m d) depth i v n hn
-    have h : SlotValid (descriptorAt m d) m (childSlot (descriptorAt m d) m (valueLevel (descriptorAt m d) m i s) k).1
-        (childSlot (descriptorAt m d) m (valueLevel (descriptorAt m d) m i s) k).2 ∧
-        ∀ p, slotSpan (descriptorAt m d) m (childSlot (descriptorAt m d) m (valueLevel (descriptorAt m d) m i s) k).1
-          (childSlot (descriptorAt m d) m (valueLevel (descriptorAt m d) m i s) k).2 p →
-          slotSpan (descriptorAt m d) m i s p :=
-      ChildMain.child_of_slot m d i s k hv hsv (by rw [hvl, hL]; show modeFields ≠ modePacked; decide)
-        (by rw [hvl, hL]; show k < n.length; rw [← fieldsOf_length _ n fs hfs]; exact hk')
-    rw [hvl, childSlot_container _ m depth i v k n hn fs hfs hk'] at h
+    obtain ⟨st, fs', hlev, hfs', hslots⟩ := ChildMain.container_slots m d i s hv hsv n hn hco
+    rw [hfs] at hfs'; cases hfs'
+    have hb := congrArg Level.b (hvl.symm.trans hlev)
+    rw [fieldsLevel_b _ _ _ _ n hn, fieldsLevel_b _ _ _ _ n hn] at hb
+    subst hb
     have heq : fieldRecs (descriptorAt m d) (nodeRec (descriptorAt m d) i) = fs := by
       rw [hrec]; exact EncodeComposes.fieldRecs_eq _ n fs hfs
     rw [List.getElem_of_eq heq hk]
-    exact h
+    exact hslots k hk'
 
 end Ssz.Proofs.Reference.CallSite.EncodeChild

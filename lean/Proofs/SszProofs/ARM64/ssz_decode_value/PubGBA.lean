@@ -3,9 +3,9 @@ import SszProofs.ARM64.ssz_decode_value.PubGB9
 /-!
 Public trace, group B: the `ByteList` part for two runs (`bytelist_pair`).
 
-The two runs are at 5664 with the same events so far (`L₂ = L₁`). `bytelist_ev` gives each run its
+The two runs are at 6912 with the same events so far (`L₂ = L₁`). `bytelist_ev` gives each run its
 outcome; the conditions are equal for the two runs (`RefAgree`), so the outcomes match: both refused
-alike, or both at 7052 with the same walk state `blSt` (`st_agree`).
+alike, or both at 8300 with the same walk state `blSt` (`st_agree`).
 -/
 
 namespace Ssz.ARM64.ssz_decode_value.Pub
@@ -47,7 +47,7 @@ theorem bytelist_pair (T : TailErrN) {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : 
     (hp₂ : PartAt (D m₂ a) (nodeIndex m₂ a) (slotRef m₂ a) (st0 m₂ a) r b stp)
     (hk : (nd m₁ a).kind = Ssz.Layout.kindByteList)
     (acc₁ : Acc e₁ m₁ a u₀₁ evs₁ u₁ L₁) (acc₂ : Acc e₂ m₂ a u₀₂ evs₂ u₂ L₂) (hL : L₂ = L₁)
-    (pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 5664) (pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 5664)
+    (pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 6912) (pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 6912)
     (pr₁ : PartRegs m₁ a u₁ r b) (pr₂ : PartRegs m₂ a u₂ r b)
     (cur₁ : CurAt m₁ a u₁ stp) (cur₂ : CurAt m₂ a u₂ stp) : RestTwo e₁ e₂ u₀₁ u₀₂ := by
   have hB : e₂.base = e₁.base := pr.base.symm
@@ -84,7 +84,7 @@ def JBitListP : Prop :=
       PartAt (D m₁ a) (nodeIndex m₁ a) (slotRef m₁ a) (st0 m₁ a) r b stp →
       PartAt (D m₂ a) (nodeIndex m₂ a) (slotRef m₂ a) (st0 m₂ a) r b stp →
       (nd m₁ a).kind = Ssz.Layout.kindBitList →
-      AtPart e₁ m₁ a u₁ evs₁ 5800 r b stp → AtPart e₂ m₂ a u₂ evs₂ 5800 r b stp →
+      AtPart e₁ m₁ a u₁ evs₁ 7048 r b stp → AtPart e₂ m₂ a u₂ evs₂ 7048 r b stp →
       RestTwo e₁ e₂ u₁ u₂
 
 theorem pathBP_of (R : RefAgreeP) (T : TailErrN) (B : JBitListP) : PathBP := by
@@ -103,8 +103,8 @@ theorem pathBP_of (R : RefAgreeP) (T : TailErrN) (B : JBitListP) : PathBP := by
     · exact (n₂ h₁).elim
   · rcases d₂ with ⟨h₂, _⟩ | ⟨_, _, v₂, a₂, pc₂, r₂, c₂⟩ | ⟨_, n₂, _⟩
     · exact (n₁ h₂).elim
-    · have hEv : Acc e₂ m₂ a u₂ evs₂ v₂ ([] ++ [pev e₁.base 5656 (T0 e₁).sp, pev e₁.base 5660 (T0 e₁).sp,
-        pev e₁.base 5792 (T0 e₁).sp, pev e₁.base 5796 (T0 e₁).sp]) :=
+    · have hEv : Acc e₂ m₂ a u₂ evs₂ v₂ ([] ++ [pev e₁.base 6904 (T0 e₁).sp, pev e₁.base 6908 (T0 e₁).sp,
+        pev e₁.base 7040 (T0 e₁).sp, pev e₁.base 7044 (T0 e₁).sp]) :=
         a₂.of_eq (by rw [hb, hs])
       exact (Two.of_eq a₁.seg hEv.seg).rest
         (B pr ra j288 v₁ _ v₂ _ r b stp hp₁ hp₂ h₁ ⟨a₁.core, pc₁, r₁, c₁⟩ ⟨a₂.core, pc₂, r₂, c₂⟩)
@@ -112,8 +112,8 @@ theorem pathBP_of (R : RefAgreeP) (T : TailErrN) (B : JBitListP) : PathBP := by
   · rcases d₂ with ⟨h₂, _⟩ | ⟨_, h₂, _⟩ | ⟨_, _, v₂, a₂, pc₂, r₂, c₂⟩
     · exact (n₁ h₂).elim
     · exact (n₁' h₂).elim
-    · have hEv : Acc e₂ m₂ a u₂ evs₂ v₂ ([] ++ [pev e₁.base 5656 (T0 e₁).sp, pev e₁.base 5660 (T0 e₁).sp,
-        pev e₁.base 5792 (T0 e₁).sp, pev e₁.base 5796 (T0 e₁).sp]) :=
+    · have hEv : Acc e₂ m₂ a u₂ evs₂ v₂ ([] ++ [pev e₁.base 6904 (T0 e₁).sp, pev e₁.base 6908 (T0 e₁).sp,
+        pev e₁.base 7040 (T0 e₁).sp, pev e₁.base 7044 (T0 e₁).sp]) :=
         a₂.of_eq (by rw [hb, hs])
       exact (Two.of_eq a₁.seg hEv.seg).rest
         (j50 v₁ _ v₂ _ r b stp hp₁ hp₂ hn n₁ n₁' ⟨a₁.core, pc₁, r₁, c₁⟩ ⟨a₂.core, pc₂, r₂, c₂⟩)

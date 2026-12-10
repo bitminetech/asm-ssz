@@ -31,7 +31,7 @@ theorem runMeasured (g : Good base e m a P) (hp : P.nScr ≤ P.scr)
     rw [hm] at measured
     obtain ⟨ca, out, tr, s, A, n, cs, hn, qa, qcs, pre, O, state, r19, h64⟩ := measured
     have C := callFacts g hp
-    have start : Ssz.RISCV64.ssz_encode_value.E.St base out.mem 0x1ba2
+    have start : Ssz.RISCV64.ssz_encode_value.E.St base out.mem 0x1f62
         (valueView (keepRegs e) a P size) (GateMem out.mem) s :=
       ⟨state.pc, state.auth, valueView_known O state r19, state.mem⟩
     have hA : Away (WN base e a P xn) (ofN (nd m a + 24)) := by

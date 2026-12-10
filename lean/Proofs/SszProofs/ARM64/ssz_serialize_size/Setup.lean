@@ -3,7 +3,7 @@ import SszProofs.ARM64.ssz_serialize_size.Head
 /-!
 `ssz_serialize_size` and `ssz_serialize` from the size check's fall-through (`o0 + 76`) to
 the first BL to `ssz_encode_value` (`o0 + 200`): SETUP_CTX (the `Ctx` at scratch + 96, the
-`sha` ByteList at scratch + 8, `ctx.zero` := the table at text 8400), the slot at SP + 96,
+`sha` ByteList at scratch + 8, `ctx.zero` := the table at text 9648), the slot at SP + 96,
 the cursor word at SP + 128 := 0, and the arguments. Machine level; the memory at the BL is
 `memB`.
 -/
@@ -22,8 +22,8 @@ abbrev cA (s : State) : BitVec 64 := rS s + (0x060#12 : BitVec 12).zeroExtend 64
 abbrev hA (s : State) : BitVec 64 := rS s + (0x008#12 : BitVec 12).zeroExtend 64
 /-- `fields.offset` of the descriptor. -/
 abbrev fOff (s : State) : BitVec 64 := (m0 s).read64 (rT s + 24#64)
-/-- The zero table (text 8400). -/
-abbrev zA (base : BitVec 64) : BitVec 64 := base + BitVec.ofNat 64 8400
+/-- The zero table (text 9648). -/
+abbrev zA (base : BitVec 64) : BitVec 64 := base + BitVec.ofNat 64 9648
 /-- The root node's `ssz_size`. -/
 abbrev szz (s : State) : BitVec 64 := (m0 s).read64 (nodeA s + 24#64)
 /-- The slot's form: 2 when `ssz_size` is 0, else 0. -/
@@ -79,7 +79,7 @@ structure SetOut (o0 : Nat) (base : BitVec 64) (s u : State) : Prop where
   x22 : u.readReg64 (.gpr 22#5) = rX s
   x23 : u.readReg64 (.gpr 23#5) = rS s
 
-theorem adr_eq {o0 : Nat} (h : Off o0) : BitVec.ofNat 64 (o0 + 144) + adO o0 = BitVec.ofNat 64 8400 := by
+theorem adr_eq {o0 : Nat} (h : Off o0) : BitVec.ofNat 64 (o0 + 144) + adO o0 = BitVec.ofNat 64 9648 := by
   rcases h with rfl | rfl <;> rfl
 
 theorem cA_add (S : BitVec 64) (k : Nat) :
@@ -129,7 +129,7 @@ theorem setup_steps (h : Off o0) {u : State} (c : Ctx base sha (s0 s) F18 W u) (
     fun hk p hp => hWs p (within_sub (k := 48) (by omega) (by norm_num) hp)
   have spS : ∀ k : Nat, S0 s + BitVec.ofNat 64 (96 + k) = S0 s + 96#64 + BitVec.ofNat 64 k := fun k => by
     rw [BitVec.add_assoc, BitVec.ofNat_add]
-  -- 6492: x19 := scratch + 96
+  -- 7740: x19 := scratch + 96
   obtain ⟨u1, s1, c1, r1⟩ := zstep_addi (ret := ret) c hin.pc (by zp) (c76 h) (by decide) (by decide)
   have x19_1 : u1.readReg64 (.gpr 19#5) = cA s := by rw [r1.val, hin.x23]
   have x0_1 : u1.readReg64 (.gpr 0#5) = rT s := by rw [r1.other 0#5 (by decide), hin.x0]
@@ -159,7 +159,7 @@ theorem setup_steps (h : Off o0) {u : State} (c : Ctx base sha (s0 s) F18 W u) (
   rw [x19_6] at s7
   rw [x19_6, x9_6] at m7
   have x19_7 : u7.readReg64 (.gpr 19#5) = cA s := by rw [g7, x19_6]
-  -- 6520, 6524: ctx.write, ctx.end
+  -- 7768, 7772: ctx.write, ctx.end
   obtain ⟨u8, s8, c8, pc8, m8, g8, _⟩ := zstep_str (ret := ret) c7 pc7 (by zp) (c104 h)
     (by rw [x19_7, cA_add]; exact cw_scr c7 wsc (by omega))
     (fun p hp => by rw [x19_7, cA_add] at hp; exact scW (by omega) p hp)
@@ -175,7 +175,7 @@ theorem setup_steps (h : Off o0) {u : State} (c : Ctx base sha (s0 s) F18 W u) (
     rw [g9, g8, g7, r6.other 23#5 (by decide), r5.other 23#5 (by decide), g4, r3.other 23#5 (by decide),
       r2.other 23#5 (by decide), r1.other 23#5 (by decide), hin.x23]
   have x19_9 : u9.readReg64 (.gpr 19#5) = cA s := by rw [g9, x19_8]
-  -- 6528, 6532: ctx.sha
+  -- 7776, 7780: ctx.sha
   obtain ⟨u10, s10, c10, r10⟩ := zstep_addi (ret := ret) c9 pc9 (by zp) (c112 h) (by decide) (by decide)
   have x9_10 : u10.readReg64 (.gpr 9#5) = hA s := by rw [r10.val, x23_9]
   have x19_10 : u10.readReg64 (.gpr 19#5) = cA s := by rw [r10.other 19#5 (by decide), x19_9]
@@ -209,7 +209,7 @@ theorem setup_steps (h : Off o0) {u : State} (c : Ctx base sha (s0 s) F18 W u) (
     (fun p hp => by rw [x9_16, hA_add] at hp; exact scW (by omega) p hp)
   rw [x9_16] at s17
   rw [x9_16, r16.val] at m17
-  -- 6560, 6564: ctx.zero
+  -- 7808, 7812: ctx.zero
   obtain ⟨u18, s18, c18, r18⟩ := zstep_adr (ret := ret) c17 pc17 (by zp) (c144 h) (by decide) (by decide)
   have x9_18 : u18.readReg64 (.gpr 9#5) = zA base := by rw [r18.val, pc17, BitVec.add_assoc, adr_eq h]
   have x19_18 : u18.readReg64 (.gpr 19#5) = cA s := by
@@ -230,7 +230,7 @@ theorem setup_steps (h : Off o0) {u : State} (c : Ctx base sha (s0 s) F18 W u) (
   have x21_19 : u19.readReg64 (.gpr 21#5) = rV s := by
     rw [k19 _ (by decide) (by decide), k9 _ (by decide) (by decide), hin.x21]
   have sp19 : u19.sp = S0 s := c19.sp
-  -- 6568, 6572: slot.p, slot.b
+  -- 7816, 7820: slot.p, slot.b
   obtain ⟨u20, s20, c20, pc20, m20, g20, sp20⟩ := zstep_str_sp (ret := ret) c19 pc19 (by zp) (c152 h)
     (by rw [sp19]; exact al) (by rw [sp19, slotOffA]; exact cw_slot c19 wsl (by omega))
     (fun p hp => by rw [sp19, slotOffA] at hp; exact slW (by omega) p hp)

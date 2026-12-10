@@ -3,7 +3,7 @@ import SszProofs.ARM64.ssz_serialize.Call2
 /-!
 `ssz_serialize` after the scratch check passed (`ok_path`): SETUP_CTX and the measuring
 call (`call1`), the size check against `serialized.size` (`mid_cmp`), then either
-BUFFER_TOO_SMALL (5164 and LEAVE) or the header stores and the writing call (`mid_set`,
+BUFFER_TOO_SMALL (6412 and LEAVE) or the header stores and the writing call (`mid_set`,
 `call2`), MOV X0, #0, B 90 and LEAVE.
 -/
 

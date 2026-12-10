@@ -31,7 +31,7 @@ def Reach (b : Nat) (e : Env) (m : Bytes) (a : Args) (P : Nat) (acc : List ByteA
   ∃ t A n cs, Seg e.base e.cpu.mem u 0 t 0 A n cs ∧ (∀ x ∈ A, Q b e m a x) ∧ n ≤ B ∧
     (∀ c ∈ cs, c ∈ spec.callees) ∧
     match r with
-    | .ok nodes => t.pc = e.base + ofN 0xa5e ∧ (∃ lv w i s, Cr b e m a P lv w i s (dD m a) (acc ++ nodes) t) ∧
+    | .ok nodes => t.pc = e.base + ofN 0xe1c ∧ (∃ lv w i s, Cr b e m a P lv w i s (dD m a) (acc ++ nodes) t) ∧
         (P = 1 → (acc ++ nodes).length = dD m a)
     | .error c => c < 2 ^ 64 ∧ ExitSt b e m a c t
 
@@ -78,21 +78,31 @@ theorem childSlot_walkOf (D : Descriptor) (m : Bytes) {W L : Level} (h : WalkOf 
   · rfl
   · unfold childSlot; rfl
 
+/-- `ssz_child_level` does not read the walk fields: the gap test is that of the written level. -/
+theorem childGap_walkOf (D : Descriptor) (m : Bytes) {W L : Level} (h : WalkOf m W L) (k : Nat) :
+    Ssz.Reference.childGap D L k = Ssz.Reference.childGap D W k := by
+  rcases h with rfl | ⟨_, k', _, rfl⟩
+  · rfl
+  · unfold Ssz.Reference.childGap; rfl
+
 /-- The reference child level is the level of the child slot. -/
 theorem childRef {m : Bytes} {a : Args} {M : Bytes} {lv w i : Nat} {s : SlotRef} {q : Nat}
     (ent : entry m a) (st : LevelState m M a lv w i s) (hmode : (levelAt M lv).mode ≠ modePacked)
-    (hq : q < (levelAt M lv).count) :
+    (hq : q < (levelAt M lv).count) (hgap : Ssz.Reference.childGap (descriptorAt m a.type) (levelAt M lv) q = false) :
     (childLevelWalk (descriptorAt m a.type) m (refL m a i s) q).1 =
       refL m a (childSlot (descriptorAt m a.type) m (levelAt M lv) q).1
         (childSlot (descriptorAt m a.type) m (levelAt M lv) q).2 := by
   have hv := ent.1.1
   have hk := Ssz.Proofs.Reference.ValueLevelWalk.kind_ne_zero m a.type hv
-  rw [Ssz.Proofs.Reference.ValueLevelWalk.childLevelWalk_eq _ hk]
+  have hs := Ssz.Proofs.Reference.ValueLevelWalk.spineOk m a.type hv
+  rw [Ssz.Proofs.Reference.ValueLevelWalk.childLevelWalk_eq _ hk hs]
   have hW := Ssz.Proofs.Reference.SubtreeContract.walkOf_same m _ _ st.level.2
   have hL : LevelOf (descriptorAt m a.type) m i s (valueLevel (descriptorAt m a.type) m i s) := ⟨st.level.1, Or.inl rfl⟩
   have hm' : (valueLevel (descriptorAt m a.type) m i s).mode ≠ modePacked := by rw [← hW.1]; exact hmode
   have hq' : q < (valueLevel (descriptorAt m a.type) m i s).count := by rw [← hW.2.1]; exact hq
-  obtain ⟨e1, -, -⟩ := Ssz.Proofs.Reference.ChildMain.child_slot m a.type i s _ q hv hL hm' hq'
+  have hgap' : Ssz.Reference.childGap (descriptorAt m a.type) (valueLevel (descriptorAt m a.type) m i s) q = false :=
+    (childGap_walkOf _ m st.level.2 q).symm.trans hgap
+  obtain ⟨e1, -, -⟩ := Ssz.Proofs.Reference.ChildPositions.child_slot_any m a.type i s _ q hv hL hm' hq' hgap'
   rw [e1, childSlot_walkOf _ m st.level.2 q]
 
 end Ssz.RISCV64.ssz_build_proof

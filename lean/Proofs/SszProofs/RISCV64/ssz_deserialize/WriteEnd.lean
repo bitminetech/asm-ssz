@@ -37,19 +37,19 @@ theorem writeEndExact
     (wt : deTopWalk (descriptorAt m a.type) m a.value (startOf m a) (countOf m a) = .ok (st, size))
     (pos : HoldsU64 (fun p => out.mem.read8 p) (slN P + 32) st.pos)
     (next : HoldsU64 (fun p => out.mem.read8 p) (slN P + 40) st.next) :
-    ∃ t, Done base out t (writePostTrace base a P ++ leaveAcc base 0x1c7c P.sp) (writePostSteps P + 13) [] ∧
-      (∀ x ∈ writePostTrace base a P ++ leaveAcc base 0x1c7c P.sp, Q e m a x) ∧ Ends e t ∧
+    ∃ t, Done base out t (writePostTrace base a P ++ leaveAcc base 0x203c P.sp) (writePostSteps P + 13) [] ∧
+      (∀ x ∈ writePostTrace base a P ++ leaveAcc base 0x203c P.sp, Q e m a x) ∧ Ends e t ∧
       t.reg 10 = 0 ∧ t.mem = out.mem := by
   have hf : ∀ ad k, Q e m a (.fetch ad k) := fun _ _ => Footprint.ok_fetch _ _
   have trailing {R : Regs} (r0 : R 0 = some 0) (r2 : R 2 = some (spc P))
       (r9 : R 9 = some (ofN (a.scratch + 96))) (hp : st.pos = startOf m a + countOf m a) :
-      RF base out (Q e m a) 0x1c6a [] R 0x1c7c [] (viewF P 0) (writeTrailingTrace base a P) 6 := by
+      RF base out (Q e m a) 0x202a [] R 0x203c [] (viewF P 0) (writeTrailingTrace base a P) 6 := by
     obtain ⟨ap, cp, vp, qp⟩ := returnedCursor g C O (Or.inl rfl) pos
     obtain ⟨ae, ce, ve, qe⟩ := returnedCtxEnd g C O setup hsize
     rw [hp] at vp
     exact writeTrailingExact (base := base) hf r0 r2 r9 _ ap cp vp qp ae ce ve qe
   have post : RF base out (Q e m a) (writeJump P + 4) [] (writeReturnView a P)
-      0x1c7c [] (viewF P 0) (writePostTrace base a P) (writePostSteps P) := by
+      0x203c [] (viewF P 0) (writePostTrace base a P) (writePostSteps P) := by
     by_cases hz : P.nSsz = 0
     · simp only [writePostTrace, writePostSteps, writeJump, ite_eq_left hz]
       obtain ⟨an, cn, vn, qn⟩ := returnedCursor g C O (Or.inr rfl) next

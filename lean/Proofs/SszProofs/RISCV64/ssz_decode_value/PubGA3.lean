@@ -34,13 +34,13 @@ theorem OutcomePair.pre {N N1 : Nat} {R₁ R₂ R₁1 R₂1 : Regs} {M₁ M₂ M
 
 theorem OutcomePair.err {N : Nat} {R₁ R₂ : Regs} {M₁ M₂ : Memory → Prop} {v₁ v₂ : Except Nat DState} {c : Nat}
     (hv : v₁ = v₂) (h₁ : v₁ = .error c)
-    (h : RunPair C₁ C₂ N R₁ R₂ M₁ M₂ 0x18fe (viewErr C₁ c) (viewErr C₂ c) (Frm C₁) (Frm C₂)) :
+    (h : RunPair C₁ C₂ N R₁ R₂ M₁ M₂ 0x1cbe (viewErr C₁ c) (viewErr C₂ c) (Frm C₁) (Frm C₂)) :
     OutcomePair C₁ C₂ N R₁ R₂ M₁ M₂ v₁ v₂ :=
   ⟨hv, fun st e => (by rw [h₁] at e; cases e), fun c' e => (by rw [h₁] at e; cases e; exact h)⟩
 
 theorem OutcomePair.ok {N : Nat} {R₁ R₂ : Regs} {M₁ M₂ : Memory → Prop} {v₁ v₂ : Except Nat DState} {st : DState}
     (hv : v₁ = v₂) (h₁ : v₁ = .ok st)
-    (h : RunPair C₁ C₂ N R₁ R₂ M₁ M₂ 0x18a2 (viewOk C₁) (viewOk C₂)
+    (h : RunPair C₁ C₂ N R₁ R₂ M₁ M₂ 0x1c62 (viewOk C₁) (viewOk C₂)
       (fun mem => Frm C₁ mem ∧ Cur C₁ st mem) (fun mem => Frm C₂ mem ∧ Cur C₂ st mem)) :
     OutcomePair C₁ C₂ N R₁ R₂ M₁ M₂ v₁ v₂ :=
   ⟨hv, fun st' e => (by rw [h₁] at e; cases e; exact h), fun c e => (by rw [h₁] at e; cases e)⟩
@@ -49,7 +49,7 @@ theorem OutcomePair.ok {N : Nat} {R₁ R₂ : Regs} {M₁ M₂ : Memory → Prop
 
 theorem pair_pre20 (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (hp : (sl C₁).form = formPlace)
     (hs : (nd C₁).sszSize ≠ 0) (hk : (nd C₁).kind ≠ kindContainer) (hv : (nd C₁).kind = kindVector) :
-    RunPair C₁ C₂ 0x11c2 (V0' C₁) (V0' C₂) (M0 C₁) (M0 C₂) 0x1260 (V20 C₁) (V20 C₂)
+    RunPair C₁ C₂ 0x1582 (V0' C₁) (V0' C₂) (M0 C₁) (M0 C₂) 0x1620 (V20 C₁) (V20 C₂)
       (fun mem => Frm C₁ mem ∧ Cur C₁ (st0 C₁) mem) (fun mem => Frm C₂ mem ∧ Cur C₂ (st0 C₂) mem) := by
   have hp₂ : (sl C₂).form = formPlace := by rw [Agree2.sl g₁ h]; exact hp
   have hs₂ : (nd C₂).sszSize ≠ 0 := by rw [Agree2.nd g₁ h]; exact hs
@@ -64,7 +64,7 @@ theorem pair_pre20 (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) 
 
 theorem pair_pre30p (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (hp : (sl C₁).form = formPlace)
     (hs : (nd C₁).sszSize = 0) :
-    RunPair C₁ C₂ 0x11c2 (V0' C₁) (V0' C₂) (M0 C₁) (M0 C₂) 0x12a8 (V30 C₁) (V30 C₂)
+    RunPair C₁ C₂ 0x1582 (V0' C₁) (V0' C₂) (M0 C₁) (M0 C₂) 0x1668 (V30 C₁) (V30 C₂)
       (fun mem => Frm C₁ mem ∧ Cur C₁ (stA C₁) mem) (fun mem => Frm C₂ mem ∧ Cur C₂ (stA C₂) mem) := by
   have hp₂ : (sl C₂).form = formPlace := by rw [Agree2.sl g₁ h]; exact hp
   have hs₂ : (nd C₂).sszSize = 0 := by rw [Agree2.nd g₁ h]; exact hs
@@ -77,7 +77,7 @@ theorem pair_pre30p (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂)
 
 theorem pair_pre30n (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (hp : (sl C₁).form ≠ formPlace)
     (hk : (nd C₁).kind ≠ kindContainer) :
-    RunPair C₁ C₂ 0x11c2 (V0' C₁) (V0' C₂) (M0 C₁) (M0 C₂) 0x12a8 (V30 C₁) (V30 C₂)
+    RunPair C₁ C₂ 0x1582 (V0' C₁) (V0' C₂) (M0 C₁) (M0 C₂) 0x1668 (V30 C₁) (V30 C₂)
       (fun mem => Frm C₁ mem ∧ Cur C₁ (stA C₁) mem) (fun mem => Frm C₂ mem ∧ Cur C₂ (stA C₂) mem) := by
   have hp₂ : (sl C₂).form ≠ formPlace := by rw [Agree2.sl g₁ h]; exact hp
   have hk₂ : (nd C₂).kind ≠ kindContainer := by rw [Agree2.nd g₁ h]; exact hk
@@ -90,7 +90,7 @@ theorem pair_pre30n (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂)
 
 theorem pair_pre40p (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (hp : (sl C₁).form = formPlace)
     (hs : (nd C₁).sszSize ≠ 0) (hk : (nd C₁).kind = kindContainer) :
-    RunPair C₁ C₂ 0x11c2 (V0' C₁) (V0' C₂) (M0 C₁) (M0 C₂) 0x1428 (V40 C₁) (V40 C₂)
+    RunPair C₁ C₂ 0x1582 (V0' C₁) (V0' C₂) (M0 C₁) (M0 C₂) 0x17e8 (V40 C₁) (V40 C₂)
       (fun mem => Frm C₁ mem ∧ Cur C₁ (stA C₁) mem) (fun mem => Frm C₂ mem ∧ Cur C₂ (stA C₂) mem) := by
   have hp₂ : (sl C₂).form = formPlace := by rw [Agree2.sl g₁ h]; exact hp
   have hs₂ : (nd C₂).sszSize ≠ 0 := by rw [Agree2.nd g₁ h]; exact hs
@@ -104,7 +104,7 @@ theorem pair_pre40p (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂)
 
 theorem pair_pre40n (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (hp : (sl C₁).form ≠ formPlace)
     (hk : (nd C₁).kind = kindContainer) :
-    RunPair C₁ C₂ 0x11c2 (V0' C₁) (V0' C₂) (M0 C₁) (M0 C₂) 0x1428 (V40 C₁) (V40 C₂)
+    RunPair C₁ C₂ 0x1582 (V0' C₁) (V0' C₂) (M0 C₁) (M0 C₂) 0x17e8 (V40 C₁) (V40 C₂)
       (fun mem => Frm C₁ mem ∧ Cur C₁ (stA C₁) mem) (fun mem => Frm C₂ mem ∧ Cur C₂ (stA C₂) mem) := by
   have hp₂ : (sl C₂).form ≠ formPlace := by rw [Agree2.sl g₁ h]; exact hp
   have hk₂ : (nd C₂).kind = kindContainer := by rw [Agree2.nd g₁ h]; exact hk
@@ -117,7 +117,7 @@ theorem pair_pre40n (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂)
 
 theorem pair_preLeaf (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (hp : (sl C₁).form = formPlace)
     (hs : (nd C₁).sszSize ≠ 0) (hk : (nd C₁).kind ≠ kindContainer) (hv : (nd C₁).kind ≠ kindVector) :
-    RunPair C₁ C₂ 0x11c2 (V0' C₁) (V0' C₂) (M0 C₁) (M0 C₂) 0x11f0 (V3 C₁) (V3 C₂) (M0 C₁) (M0 C₂) := by
+    RunPair C₁ C₂ 0x1582 (V0' C₁) (V0' C₂) (M0 C₁) (M0 C₂) 0x15b0 (V3 C₁) (V3 C₂) (M0 C₁) (M0 C₂) := by
   have hp₂ : (sl C₂).form = formPlace := by rw [Agree2.sl g₁ h]; exact hp
   have hs₂ : (nd C₂).sszSize ≠ 0 := by rw [Agree2.nd g₁ h]; exact hs
   have hk₂ : (nd C₂).kind ≠ kindContainer := by rw [Agree2.nd g₁ h]; exact hk

@@ -21,9 +21,9 @@ inductive Step65Exit
   | refuse (code : Nat)
 
 def Step65Exit.pc : Step65Exit → Nat
-  | .done => 0x17fe
-  | .next => 0x1792
-  | .refuse _ => 0x18fe
+  | .done => 0x1bbe
+  | .next => 0x1b52
+  | .refuse _ => 0x1cbe
 
 def Step65Exit.regs (C : Call) (count k : Nat) : Step65Exit → Regs
   | .done => VT C count
@@ -40,14 +40,14 @@ def step65Exit (C : Call) (count k : Nat) : Step65Exit :=
   | .ok () => if count ≤ k + 1 then .done else .next
 
 theorem step65_retarget {C : Call} {count k n : Nat} {d d' : Step65Exit} (eq : d = d')
-    (run : RunC C 0x1792 (VK C count k) (ME C) d'.pc (d'.regs C count k) (d'.mem C) n) :
-    RunCU C 0x1792 (VK C count k) (ME C) d.pc (d.regs C count k) (d.mem C) n := by
+    (run : RunC C 0x1b52 (VK C count k) (ME C) d'.pc (d'.regs C count k) (d'.mem C) n) :
+    RunCU C 0x1b52 (VK C count k) (ME C) d.pc (d.regs C count k) (d.mem C) n := by
   obtain ⟨A, n, cs, hb, hc, hq, r⟩ := run
   exact ⟨A, n, cs, hb, hc, hq, by rw [eq]; exact r⟩
 
 theorem step65_u {C : Call} (g : Good C) {count k : Nat} (cl : count < 2 ^ 62) (kc : k < count)
     (tf : pos C.m C.a + 4 * count ≤ endAddr C.m C.a) :
-    RunCU C 0x1792 (VK C count k) (ME C) (step65Exit C count k).pc
+    RunCU C 0x1b52 (VK C count k) (ME C) (step65Exit C count k).pc
       ((step65Exit C count k).regs C count k) ((step65Exit C count k).mem C) 40 := by
   have sp := span_ge
   have hM : ∀ mem, ME C mem → Frm C mem := fun _ h => h.1
@@ -71,13 +71,13 @@ theorem step65_u {C : Call} (g : Good C) {count k : Nat} (cl : count < 2 ^ 62) (
     have := Ssz.Proofs.Reference.DecodeEntry2.u32_lt C.m x; unfold u32At at this; omega
   by_cases hl : count ≤ k + 1
   · -- the last entry: label 66
-    have S7 := RunC.snoc S6 (RunC.f1 (ssz_encode_value.E.brT (T := 0x17fa) at_644 (by omega) (by decide) rfl rfl
+    have S7 := RunC.snoc S6 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1bba) at_644 (by omega) (by decide) rfl rfl
       (by rw [tk_geu] <;> first | omega | simpa using hl) (by decide)))
     have fk : F65 C.m (pos C.m C.a) (scope C.m C.a) count () k =
         if scope C.m C.a < u32At C.m (pos C.m C.a + 4 * k) then .error Status.OFFSET_PAST_SCOPE else .ok () := by
       unfold F65; rw [if_neg (by omega)]
     by_cases h214 : scope C.m C.a < u32At C.m (pos C.m C.a + 4 * k)
-    · have S8 := RunC.snoc S7 (RunC.f1 (ssz_encode_value.E.brT (T := 0x18f8) at_67a (by omega) (by decide) rfl rfl
+    · have S8 := RunC.snoc S7 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1cb8) at_67a (by omega) (by decide) rfl rfl
         (by rw [tk_ltu scl (ul _)] <;> first | omega | simpa [u32At] using h214) (by decide)))
       have hd : step65Exit C count k = .refuse Status.OFFSET_PAST_SCOPE := by
         unfold step65Exit
@@ -109,7 +109,7 @@ theorem step65_u {C : Call} (g : Good C) {count k : Nat} (cl : count < 2 ^ 62) (
         then .error Status.OFFSET_UNORDERED else .ok () := by
       unfold F65; rw [if_pos (by omega)]
     by_cases h215 : u32At C.m (pos C.m C.a + 4 * (k + 1)) < u32At C.m (pos C.m C.a + 4 * k)
-    · have S12 := RunC.snoc S11 (RunC.f1 (ssz_encode_value.E.brT (T := 0x18fc) at_672 (by omega) (by decide) rfl
+    · have S12 := RunC.snoc S11 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1cbc) at_672 (by omega) (by decide) rfl
         rfl (by rw [tk_ltu] <;> first | exact ul _ | simpa [u32At] using h215) (by decide)))
       have hd : step65Exit C count k = .refuse Status.OFFSET_UNORDERED := by
         unfold step65Exit
@@ -118,7 +118,7 @@ theorem step65_u {C : Call} (g : Good C) {count k : Nat} (cl : count < 2 ^ 62) (
     · have S12 := RunC.snoc S11 (RunC.f1 (ssz_encode_value.E.brF at_672 (by omega) (by decide) rfl rfl
         (by rw [tk_ltu] <;> first | exact ul _ | simpa [u32At] using h215)))
       have S13 := RunC.snoc S12 (RunC.f1 (ssz_encode_value.E.mv at_676 (by omega) (by decide) (by decide) rfl))
-      have S14 := RunC.snoc S13 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1792) at_678 (by omega) (by decide)
+      have S14 := RunC.snoc S13 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1b52) at_678 (by omega) (by decide)
         (by decide)))
       have hd : step65Exit C count k = .next := by
         unfold step65Exit
@@ -130,7 +130,7 @@ theorem step65_u {C : Call} (g : Good C) {count k : Nat} (cl : count < 2 ^ 62) (
 extract_lists step65_u as step65_acc
 
 theorem enter65_u {C : Call} (g : Good C) (count : Nat) :
-    RunCU C 0x1790 (VT C count) (ME C) 0x1792 (VK C count 0) (ME C) 1 := by
+    RunCU C 0x1b50 (VT C count) (ME C) 0x1b52 (VK C count 0) (ME C) 1 := by
   have sp := span_ge
   have S := RunC.f1 (C := C) (ssz_encode_value.E.li (R := VT C count) (M := ME C) (imm := ofN 0) at_610
     (by omega) (by decide) (by decide))
@@ -139,9 +139,9 @@ theorem enter65_u {C : Call} (g : Good C) (count : Nat) :
 extract_lists enter65_u as enter65_acc
 
 theorem exit65_u {C : Call} (g : Good C) (count : Nat) (cl : count < 2 ^ 62) :
-    RunCU C 0x1792 (VK C count count) (ME C) 0x17fe (VT C count) (ME C) 1 := by
+    RunCU C 0x1b52 (VK C count count) (ME C) 0x1bbe (VT C count) (ME C) 1 := by
   have sp := span_ge
-  have S := RunC.f1 (C := C) (ssz_encode_value.E.brT (R := VK C count count) (M := ME C) (T := 0x17fe) at_612
+  have S := RunC.f1 (C := C) (ssz_encode_value.E.brT (R := VK C count count) (M := ME C) (T := 0x1bbe) at_612
     (by omega) (by decide) rfl rfl (by rw [tk_geu] <;> first | omega | simp) (by decide))
   exact S.mono (fun _ _ h => h) (fun _ h => h) (by unfold VT keep; wkr) (fun _ h => h)
 

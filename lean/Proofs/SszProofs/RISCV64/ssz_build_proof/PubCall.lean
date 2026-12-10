@@ -32,16 +32,16 @@ variable {b : Nat} {e : Env} {m : Bytes} {a : Args}
 theorem callBT {Args' : Type} {spec : Ssz.Contract.Spec Args'} {sb : Bytes → Args' → Nat} {r : Routine}
     {argsOf : Args' → List Nat} {bc : Nat} {mc : Bytes} {ac : Args'}
     (eq : EqualAt spec .riscv64 sb (MachineL.machine r argsOf bc spec.readable spec.writable) mc ac)
-    (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 144 ≤ scr m a)
+    (ent : entry m a) (adm : Adm b e m a) (hb : 208 ≤ b) (hs : 144 ≤ scr m a)
     {s : CPU} {N : Nat} {rel : Addr}
     (auth : Auth e.cpu.mem s.mem) (pc : s.pc = e.base + ofN N)
     (listed : localAt N = some (.base (.jal 1 rel))) (hN : N + 4 ≤ imageSpan) (even : N % 2 = 0)
     (target : ofN N + rel = ofN r.offset)
     (mem : ∀ p, s.mem.read8 p = mc p) (chg : Chg b e (writable m a) m s.mem)
-    (sp : s.reg 2 = sp1 e) (hbc : bc + 192 ≤ b)
+    (sp : s.reg 2 = sp1 e) (hbc : bc + 208 ≤ b)
     (args : ∀ i (h : i < (argsOf ac).length), s.reg (BitVec.ofNat 5 (10 + i)) = ofN (argsOf ac)[i])
     (fit : ∀ x ∈ argsOf ac, x < 2 ^ 64) (hlen : (argsOf ac).length ≤ 8)
-    (rd : ∀ p, spec.readable mc ac p → readable m a p ∨ writable m a p ∨ Frame e 192 p ∨ Machine.image e p)
+    (rd : ∀ p, spec.readable mc ac p → readable m a p ∨ writable m a p ∨ Frame e 208 p ∨ Machine.image e p)
     (wr : ∀ p, spec.writable mc ac p → CallW m a p)
     (inv : Inv b e m a s.mem) :
     ∃ (out : CPU) (ec : Env) (trace : List Event), ec.base = e.base ∧ ec.cpu.reg 2 = s.reg 2 ∧
@@ -49,11 +49,11 @@ theorem callBT {Args' : Type} {spec : Ssz.Contract.Spec Args'} {sb : Bytes → A
       runCall e.base ec.cpu 0 trace.length = some (out, trace) ∧
       Seg e.base e.cpu.mem s 0 out 0 ([.fetch s.pc 4] ++ Machine.accesses trace) (1 + trace.length)
         (calleeName e.base (routineBase e.base r) :: Machine.calls e.base trace) ∧
-      Post spec b e (writable m a) m 192 bc mc ac s out ∧ Inv b e m a out.mem ∧
-      (∀ p, out.mem.read8 p ≠ s.mem.read8 p → spec.writable mc ac p ∨ CStack e 192 bc p) := by
+      Post spec b e (writable m a) m 208 bc mc ac s out ∧ Inv b e m a out.mem ∧
+      (∀ p, out.mem.read8 p ≠ s.mem.read8 p → spec.writable mc ac p ∨ CStack e 208 bc p) := by
   obtain ⟨out, ec, trace, hec, hecb, admc, hrun, seg, P⟩ := callTraceI eq adm auth pc listed hN even target mem chg
     (by rw [sp, sp1_eq]) hbc (by decide) args fit hlen rd (fun p hp => (wr p hp).1)
-  have hch : ∀ p, out.mem.read8 p ≠ s.mem.read8 p → spec.writable mc ac p ∨ CStack e 192 bc p := by
+  have hch : ∀ p, out.mem.read8 p ≠ s.mem.read8 p → spec.writable mc ac p ∨ CStack e 208 bc p := by
     intro p hp
     by_contra hc
     push_neg at hc
@@ -65,8 +65,8 @@ theorem callBT {Args' : Type} {spec : Ssz.Contract.Spec Args'} {sb : Bytes → A
   · left; unfold CStack at h; omega
 
 /-- The call of `ssz_value_level` with its trace. -/
-theorem call1T (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hbig : ¬scr m a < nScr m a) {P : Nat}
-    {u s : CPU} (h : At30 b e m a P u) (st : St Tr e.base u 0x936 (slotWB e m a) (viewV m a e) s) :
+theorem call1T (ent : entry m a) (adm : Adm b e m a) (hb : 208 ≤ b) (hbig : ¬scr m a < nScr m a) {P : Nat}
+    {u s : CPU} (h : At30 b e m a P u) (st : St Tr e.base u 0xbd6 (slotWB e m a) (viewV m a e) s) :
     ∃ (out : CPU) (ec : Env) (trace : List Event), ec.base = e.base ∧
       Admissible Image.ssz_value_level (ssz_value_level.args (vlArgs m a (sp1 e).toNat)) ssz_value_level.bound
         (Ssz.Contract.ValueLevel.spec.readable (fun p => s.mem.read8 p) (vlArgs m a (sp1 e).toNat))
@@ -78,7 +78,7 @@ theorem call1T (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hbig : ¬
       Ssz.Contract.ValueLevel.entry (fun p => s.mem.read8 p) (vlArgs m a (sp1 e).toNat) ∧
       Inv b e m a s.mem ∧
       slotAt (fun p => s.mem.read8 p) (sp1 e).toNat = topSlotRef m a.type a.value ∧
-      Post Ssz.Contract.ValueLevel.spec b e (writable m a) m 192 0 (fun p => s.mem.read8 p)
+      Post Ssz.Contract.ValueLevel.spec b e (writable m a) m 208 0 (fun p => s.mem.read8 p)
         (vlArgs m a (sp1 e).toNat) s out ∧ Inv b e m a out.mem ∧
       (∀ p, out.mem.read8 p ≠ s.mem.read8 p → Within (a.scratch + 160) 96 p) ∧
       HoldsLevel (fun p => out.mem.read8 p) (a.scratch + scrLevel)

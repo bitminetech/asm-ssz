@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_serialize_size.SOk
 
 /-!
 `ssz_serialize_size` on ARM64 against its contract `Ssz.Contract.SerializeSize.spec` under
-the shared machine at text offset 4608 (`machine`).
+the shared machine at text offset 5856 (`machine`).
 
 The step bound: 67 own instructions (ENTER, the head, the scratch check, SETUP_CTX, the
 slot, the cursor, the arguments, the BL, the CBNZ on its status, the size store, LEAVE and
@@ -30,13 +30,13 @@ section
 variable {e : Env} {m : Bytes} {a : Args}
 
 /-- The whole run from the entry to the RET. -/
-theorem run_all (hEnc : EncEqual) (he : entry m a) (A : Adm 4608 a.type a.value a.scratch a.size (readable m a) (writable m a) e m) :
+theorem run_all (hEnc : EncEqual) (he : entry m a) (A : Adm 5856 a.type a.value a.scratch a.size (readable m a) (writable m a) e m) :
     ∃ fn Lst, Fin e (readable m a) (writable m a) m (stepBound m a) e.state fn Lst ∧
       result m a (fn.readReg64 (x 0)).toNat (fun p => fn.mem.read8 p) := by
   have L := sIn he
   obtain ⟨u, sgH, c0, ho⟩ := head_all (Or.inl rfl) L A (ret := ret e)
   have G0 := (good_enter A).append (good_head L A)
-  have l0 : (enterTrace e.base 4608 e.state.sp 144 ++ headTr 4608 e.base e.state).length = 18 := by
+  have l0 : (enterTrace e.base 5856 e.state.sp 144 ++ headTr 5856 e.base e.state).length = 18 := by
     simp only [List.length_append, List.length_cons, List.length_nil, enterTrace, headTr]
   by_cases sm : scratchSize m a.scratch < (rootNode m a.type).scratch
   · obtain ⟨fn, Lst, F, x0⟩ := small_path (Or.inl rfl) L A sm c0 ho
@@ -71,7 +71,7 @@ theorem equal_at (hEnc : EncEqual) (he : spec.entry m a) (adm : machine.admissib
 end
 
 /-- **`ssz_serialize_size` meets its contract on ARM64** on the shared machine at text
-offset 4608, given that `ssz_encode_value` meets its contract (`EncEqual`). -/
+offset 5856, given that `ssz_encode_value` meets its contract (`EncEqual`). -/
 theorem equal_of_enc (hEnc : EncEqual) : spec.Equal .arm64 stepBound machine :=
   fun _ _ _ he adm => equal_at hEnc he adm
 

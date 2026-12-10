@@ -33,7 +33,7 @@ theorem f65_same (gp : GoodPair C₁ C₂) {count k : Nat} (hk : k < count)
 theorem pair_step65 (gp : GoodPair C₁ C₂) {count k : Nat} (cl : count < 2 ^ 62) (hk : k < count)
     (tf : pos C₁.m C₁.a + 4 * count ≤ endAddr C₁.m C₁.a) :
     let d := step65Exit C₁ count k
-    RunPair C₁ C₂ 0x1792 (VK C₁ count k) (VK C₂ count k) (ME C₁) (ME C₂) d.pc
+    RunPair C₁ C₂ 0x1b52 (VK C₁ count k) (VK C₂ count k) (ME C₁) (ME C₂) d.pc
       (d.regs C₁ count k) (d.regs C₂ count k) (d.mem C₁) (d.mem C₂) := by
   have g := gp.g₁
   have h := gp.agree
@@ -57,8 +57,8 @@ theorem pair_step65 (gp : GoodPair C₁ C₂) {count k : Nat} (cl : count < 2 ^ 
   exact RunPair.ofRun r₁.2.1 r₂.2.1 r₁.2.2.2 r₂.2.2.2
 
 theorem pair_enter65 (gp : GoodPair C₁ C₂) (count : Nat) :
-    RunPair C₁ C₂ 0x1790 (VT C₁ count) (VT C₂ count) (ME C₁) (ME C₂)
-      0x1792 (VK C₁ count 0) (VK C₂ count 0) (ME C₁) (ME C₂) := by
+    RunPair C₁ C₂ 0x1b50 (VT C₁ count) (VT C₂ count) (ME C₁) (ME C₂)
+      0x1b52 (VK C₁ count 0) (VK C₂ count 0) (ME C₁) (ME C₂) := by
   have r₁ := enter65_acc gp.g₁ count
   have r₂ := enter65_acc gp.g₂ count
   have ea : enter65_acc_A (C := C₂) = enter65_acc_A (C := C₁) := by unfold enter65_acc_A; rw [gp.agree.base]
@@ -66,8 +66,8 @@ theorem pair_enter65 (gp : GoodPair C₁ C₂) (count : Nat) :
   exact RunPair.ofRun r₁.2.1 r₂.2.1 r₁.2.2.2 r₂.2.2.2
 
 theorem pair_exit65 (gp : GoodPair C₁ C₂) (count : Nat) (cl : count < 2 ^ 62) :
-    RunPair C₁ C₂ 0x1792 (VK C₁ count count) (VK C₂ count count) (ME C₁) (ME C₂)
-      0x17fe (VT C₁ count) (VT C₂ count) (ME C₁) (ME C₂) := by
+    RunPair C₁ C₂ 0x1b52 (VK C₁ count count) (VK C₂ count count) (ME C₁) (ME C₂)
+      0x1bbe (VT C₁ count) (VT C₂ count) (ME C₁) (ME C₂) := by
   have r₁ := exit65_acc gp.g₁ count cl
   have r₂ := exit65_acc gp.g₂ count cl
   have ea : exit65_acc_A (C := C₂) = exit65_acc_A (C := C₁) := by unfold exit65_acc_A; rw [gp.agree.base]
@@ -78,7 +78,7 @@ theorem chkLoopPair (gp : GoodPair C₁ C₂) (H67 : E67Pair C₁ C₂) {count :
     (vt : varTable C₁.m (nd C₁) (scope C₁.m C₁.a) (endAddr C₁.m C₁.a) (pos C₁.m C₁.a) = .ok count)
     (cl : count < 2 ^ 62) :
     ∀ j k, k + j = count → (List.range k).foldlM (F65 C₁.m (pos C₁.m C₁.a) (scope C₁.m C₁.a) count) () = .ok () →
-      OutcomePair C₁ C₂ 0x1792 (VK C₁ count k) (VK C₂ count k) (ME C₁) (ME C₂) (tabV C₁ count) (tabV C₂ count) := by
+      OutcomePair C₁ C₂ 0x1b52 (VK C₁ count k) (VK C₂ count k) (ME C₁) (ME C₂) (tabV C₁ count) (tabV C₂ count) := by
   have tf := tab_fit vt
   intro j
   induction j with

@@ -3,7 +3,7 @@ import SszProofs.ARM64.ssz_build_proof.Refuse
 
 /-!
 `ssz_build_proof`: the label-30 state of a pass (`At30`) and its first instance: from
-SETUP_CTX (2592) to label 30 of pass 0 (`start`). `At30 P` keeps the registers of the
+SETUP_CTX (3472) to label 30 of pass 0 (`start`). `At30 P` keeps the registers of the
 loop, the pass word `P` at SP + 152 and the memory on `SetKeep` as at label 30 of pass 0,
 under `Ctx` with the caller's writable bytes, the locals and the stack below the frame
 writable (`Wall`).
@@ -20,7 +20,7 @@ set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
 /-- The bytes the whole run may change, besides the frame record. -/
-abbrev Wall (e : Env) (m : Bytes) (a : Args) : BitVec 64 → Prop := Wr e.state (writable m a) 4880
+abbrev Wall (e : Env) (m : Bytes) (a : Args) : BitVec 64 → Prop := Wr e.state (writable m a) 6624
 
 /-- `D`: floor(log2 index), the node count of the branch. -/
 abbrev dN (m : Bytes) (a : Args) : Nat := Nat.log2 (index m a)
@@ -29,10 +29,10 @@ abbrev dN (m : Bytes) (a : Args) : Nat := Nat.log2 (index m a)
 def Head (m : Bytes) (a : Args) (M : Bytes) : Prop :=
   HoldsU64 M (a.branch + 8) 24 ∧ HoldsU64 M (a.branch + 16) (dN m a) ∧ 24 + 32 * dN m a ≤ branchSize m a.branch
 
-/-- The state at label 30 (2684) of pass `P`. -/
+/-- The state at label 30 (3564) of pass `P`. -/
 structure At30 (e : Env) (m : Bytes) (a : Args) (P : Nat) (t : State) : Prop where
   ctx : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) t
-  pc : t.pc = e.base + BitVec.ofNat 64 2684
+  pc : t.pc = e.base + BitVec.ofNat 64 3564
   x19 : t.readReg64 (.gpr 19#5) = cA e.state
   x21 : t.readReg64 (.gpr 21#5) = rV e.state
   x22 : t.readReg64 (.gpr 22#5) = rB e.state
@@ -40,7 +40,7 @@ structure At30 (e : Env) (m : Bytes) (a : Args) (P : Nat) (t : State) : Prop whe
   x24 : t.readReg64 (.gpr 24#5) = gW e.state
   x25 : t.readReg64 (.gpr 25#5) = nodeA e.state
   x26 : t.readReg64 (.gpr 26#5) = dW e.state
-  keep : AgreeOn (SetKeep m a (e.base.toNat + 8400)) (mC e) (fun p => t.mem.read8 p)
+  keep : AgreeOn (SetKeep m a (e.base.toNat + 9648)) (mC e) (fun p => t.mem.read8 p)
   pass : t.mem.read64 (S0 e.state + BitVec.ofNat 64 152) = BitVec.ofNat 64 P
   p01 : P = 0 ∨ P = 1
   head : P = 1 → Head m a (fun p => t.mem.read8 p)
@@ -52,8 +52,8 @@ variable {e : Env} {m : Bytes} {a : Args}
 theorem At30.setup (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
     {P : Nat} {t : State} (h : At30 e m a P t) :
     BuildProofCall.Setup m (fun p => t.mem.read8 p) a ∧
-      ctxZero (fun p => t.mem.read8 p) (BuildProofCall.ctxOf a) = e.base.toNat + 8400 := by
-  have hz : ctxZero (mC e) (BuildProofCall.ctxOf a) = e.base.toNat + 8400 := ctxZero_c he A big
+      ctxZero (fun p => t.mem.read8 p) (BuildProofCall.ctxOf a) = e.base.toNat + 9648 := by
+  have hz : ctxZero (mC e) (BuildProofCall.ctxOf a) = e.base.toNat + 9648 := ctxZero_c he A big
   have k := h.keep
   rw [← hz] at k
   obtain ⟨s1, s2⟩ := setup_keep he (setup_c he A big) k
@@ -159,7 +159,7 @@ theorem start (he : entry m a) (A : Adm e m a) {u v : State} (S : AtSetup e m a 
       unfold scratchBytes; unfold Ssz.Layout.Within at hp ⊢; omega)
     (fun k hk => by
       have e1 : S0 e.state + 96#64 + BitVec.ofNat 64 k =
-          e.state.sp + (0 - BitVec.ofNat 64 192) + BitVec.ofNat 64 (96 + k) := by
+          e.state.sp + (0 - BitVec.ofNat 64 208) + BitVec.ofNat 64 (96 + k) := by
         rw [S0_eq', BitVec.ofNat_add, ← BitVec.add_assoc]
       unfold m0; rw [m0_eq, enter_canWrite, e1]
       exact (A.stackPerm _ (frame_byte A (by omega))).2)

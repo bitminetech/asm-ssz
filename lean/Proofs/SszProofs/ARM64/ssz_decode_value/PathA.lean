@@ -2,8 +2,8 @@ import SszProofs.ARM64.ssz_decode_value.LeafA5
 
 /-!
 Group (a): `PathA stB` for the bound `stB` of `Paths`, (`path_a_fit`):
-the dispatch at 5276 (`path_a_of`), the leaf head (`leaf_head`, 5336 to OLD1664) and the rest
-of the leaf (`leaf_rest`, 5368 to 5468).
+the dispatch at 6524 (`path_a_of`), the leaf head (`leaf_head`, 6584 to OLD1664) and the rest
+of the leaf (`leaf_rest`, 6616 to 6716).
 -/
 
 namespace Ssz.ARM64.ssz_decode_value

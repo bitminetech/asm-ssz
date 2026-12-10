@@ -46,7 +46,7 @@ structure Cr (e : Env) (m : Bytes) (a : Args) (P lv w i : Nat) (s : SlotRef) (us
   x26 : t.readReg64 (.gpr 26#5) = dW e.state
   x27 : t.readReg64 (.gpr 27#5) = BitVec.ofNat 64 used
   x28 : t.readReg64 (.gpr 28#5) = BitVec.ofNat 64 w
-  keep : AgreeOn (SetKeep m a (e.base.toNat + 8400)) (mC e) (fun p => t.mem.read8 p)
+  keep : AgreeOn (SetKeep m a (e.base.toNat + 9648)) (mC e) (fun p => t.mem.read8 p)
   pass : t.mem.read64 (S0 e.state + BitVec.ofNat 64 152) = BitVec.ofNat 64 P
   p01 : P = 0 ∨ P = 1
   head : P = 1 → Head m a (fun p => t.mem.read8 p)
@@ -55,16 +55,16 @@ structure Cr (e : Env) (m : Bytes) (a : Args) (P lv w i : Nat) (s : SlotRef) (us
   len : P = 1 → acc.length = used
   nodes : P = 1 → Written m a (fun p => t.mem.read8 p) acc
 
-/-- The state at label 31 (2756). -/
+/-- The state at label 31 (3636). -/
 structure At31 (e : Env) (m : Bytes) (a : Args) (P lv w i : Nat) (s : SlotRef) (used : Nat)
     (acc : List ByteArray) (t : State) : Prop where
   cr : Cr e m a P lv w i s used acc t
-  pc : t.pc = e.base + BitVec.ofNat 64 2756
+  pc : t.pc = e.base + BitVec.ofNat 64 3636
 
 /-- The bytes `Cr` reads off the level and the work: `SetKeep`, the pass word, the branch
 header and, in pass 1, the `n` nodes written. -/
 def Prot0 (e : Env) (m : Bytes) (a : Args) (P n : Nat) (p : BitVec 64) : Prop :=
-  SetKeep m a (e.base.toNat + 8400) p ∨ Within (S0 e.state + BitVec.ofNat 64 152) 8 p ∨
+  SetKeep m a (e.base.toNat + 9648) p ∨ Within (S0 e.state + BitVec.ofNat 64 152) 8 p ∨
     Ssz.Layout.Within (a.branch + 8) 16 p ∨
     (P = 1 ∧ Ssz.Layout.Within (a.branch + 24 + 32 * (dN m a - n)) (32 * n) p)
 
@@ -143,9 +143,9 @@ theorem dW_val (he : entry m a) (A : Adm e m a) (h0 : index m a ≠ 0) : dW e.st
   rw [g, toNat_ofNat_lt (index_lt m a)] at d
   rw [dW, show ((0x003f#16 : BitVec 16).zeroExtend 64) = BitVec.ofNat 64 63 from rfl, ← d, g]
 
-/-- A frame byte at `SP + c` (`c + 8 ≤ 192`) is not in `Prot0`, but for the pass word. -/
+/-- A frame byte at `SP + c` (`c + 8 ≤ 208`) is not in `Prot0`, but for the pass word. -/
 theorem prot_frame (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
-    {P n : Nat} {M : Bytes} (hn : P = 1 → Head m a M) (hnD : n ≤ dN m a) {c : Nat} (hc : c + 8 ≤ 192)
+    {P n : Nat} {M : Bytes} (hn : P = 1 → Head m a M) (hnD : n ≤ dN m a) {c : Nat} (hc : c + 8 ≤ 208)
     (hc2 : c + 8 ≤ 152 ∨ 160 ≤ c) {p : BitVec 64}
     (hp : Within (S0 e.state + BitVec.ofNat 64 c) 8 p) : ¬Prot0 e m a P n p := by
   have ns := frame_within A hc hp

@@ -20,7 +20,7 @@ set_option maxHeartbeats 4000000
 
 /-- Label 65 onwards: composite elements. -/
 def JComp (e : Env) (m : Bytes) (a : Args) : Prop :=
-  ∀ (E c v : Nat) (u : State) (evs : List Event), At e m a u evs → u.pc = e.base + BitVec.ofNat 64 4392 →
+  ∀ (E c v : Nat) (u : State) (evs : List Event), At e m a u evs → u.pc = e.base + BitVec.ofNat 64 5640 →
     u.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr E) → u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c →
     u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 v →
     encBody (D m a) m (nodeIndex m a) (slotRef m a) = .elems E c v →
@@ -29,7 +29,7 @@ def JComp (e : Env) (m : Bytes) (a : Args) : Prop :=
 
 /-- Label 70 onwards: variable-size elements. -/
 def JVar (e : Env) (m : Bytes) (a : Args) : Prop :=
-  ∀ (E c v : Nat) (u : State) (evs : List Event), At e m a u evs → u.pc = e.base + BitVec.ofNat 64 4452 →
+  ∀ (E c v : Nat) (u : State) (evs : List Event), At e m a u evs → u.pc = e.base + BitVec.ofNat 64 5700 →
     u.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr E) → u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c →
     u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 v →
     encBody (D m a) m (nodeIndex m a) (slotRef m a) = .elems E c v →
@@ -82,8 +82,8 @@ theorem elems_done (he : EntryK m a) (A : Adm e m a) (jc : JComp e m a) (jv : JV
   obtain ⟨z, nz⟩ := label60 (ret := ret e) h.ctx pc rfl rfl x25 okS okK
   by_cases hs : (nodeRec (D m a) E).sszSize = 0
   · obtain ⟨u1, s1, c1, pc1, m1, r1⟩ := z (by rw [vS', hs])
-    have g1 : GoodE e m a [aev e.base 4320 (T0 e).sp false (BitVec.ofNat 64 ((D m a).nodeAddr E) + 24#64),
-        pev e.base 4324 (T0 e).sp] := by
+    have g1 : GoodE e m a [aev e.base 5568 (T0 e).sp false (BitVec.ofNat 64 ((D m a).nodeAddr E) + 24#64),
+        pev e.base 5572 (T0 e).sp] := by
       apply good_of_own
       simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
       exact ⟨ok_rd l fS, ok_pev l⟩
@@ -92,9 +92,9 @@ theorem elems_done (he : EntryK m a) (A : Adm e m a) (jc : JComp e m a) (jv : JV
       (by rw [r1 _ (by decide), x27]) hb hs hc64 (by rw [m1, hm]) (by simp; omega)
   · obtain ⟨u1, s1, c1, pc1, m1, x10, r1⟩ := nz (by rw [vS']; exact lt64 _ sz_lt 0 hs (by decide))
     rw [vK', toNat_ofNat_lt kd_lt] at pc1
-    have g1 : GoodE e m a [aev e.base 4320 (T0 e).sp false (BitVec.ofNat 64 ((D m a).nodeAddr E) + 24#64),
-        pev e.base 4324 (T0 e).sp, aev e.base 4328 (T0 e).sp false (BitVec.ofNat 64 ((D m a).nodeAddr E) + 0#64),
-        pev e.base 4332 (T0 e).sp, pev e.base 4336 (T0 e).sp] := by
+    have g1 : GoodE e m a [aev e.base 5568 (T0 e).sp false (BitVec.ofNat 64 ((D m a).nodeAddr E) + 24#64),
+        pev e.base 5572 (T0 e).sp, aev e.base 5576 (T0 e).sp false (BitVec.ofNat 64 ((D m a).nodeAddr E) + 0#64),
+        pev e.base 5580 (T0 e).sp, pev e.base 5584 (T0 e).sp] := by
       apply good_of_own
       simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
       exact ⟨ok_rd l fS, ok_pev l, ok_rd l fK, ok_pev l, ok_pev l⟩
@@ -122,9 +122,9 @@ theorem elems_done (he : EntryK m a) (A : Adm e m a) (jc : JComp e m a) (jv : JV
         (by rw [m1']; exact wr_M1 he.entry A) ((curS he.entry A).cur c1) (by rw [x27', nmul, nt]; exact so)
       rw [x27', nmul, nt] at s2
       rw [x27', nmul] at post
-      have g2 : GoodE e m a ([pev e.base 4340 (T0 e).sp, pev e.base 4344 (T0 e).sp] ++
-          copyTr e.base 4348 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 v) (Oc m a) (c * (nodeRec (D m a) E).sszSize)
-            (wrc m a) ++ [pev e.base 4388 (T0 e).sp]) := by
+      have g2 : GoodE e m a ([pev e.base 5588 (T0 e).sp, pev e.base 5592 (T0 e).sp] ++
+          copyTr e.base 5596 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 v) (Oc m a) (c * (nodeRec (D m a) E).sszSize)
+            (wrc m a) ++ [pev e.base 5636 (T0 e).sp]) := by
         apply good_of_own
         intro ev hev
         simp only [List.mem_append, List.mem_cons, List.mem_nil_iff, or_false, or_assoc] at hev
@@ -133,7 +133,7 @@ theorem elems_done (he : EntryK m a) (A : Adm e m a) (jc : JComp e m a) (jv : JV
           | exact ok_pev l
           | exact copyTr_ok l (cur_w he.entry) (ctxw_fp he.entry) (copy_fp he.entry sf sr hkk) ev hev
       have h2 := steps_ge he.entry
-      have h3 := copyTr_length e.base 4348 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 v) (Oc m a)
+      have h3 := copyTr_length e.base 5596 (T0 e).sp (Kc a) (Xc a) (BitVec.ofNat 64 v) (Oc m a)
         (c * (nodeRec (D m a) E).sszSize) (wrc m a)
       refine ⟨u2, _, done_copy he A h (s1.trans s2) c2 pc2 (g1.append g2) ?_
         (post.mem_eq (by rw [m1', hm])) hw sf sr⟩

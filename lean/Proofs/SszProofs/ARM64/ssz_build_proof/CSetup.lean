@@ -34,26 +34,26 @@ theorem big_size (he : entry m a) (big : ¬scratchSize m a.scratch < (rootNode m
 
 /-- `scratch` lies wholly below or above the stack grant. -/
 theorem scr_stack (he : entry m a) (A : Adm e m a) :
-    a.scratch + scratchSize m a.scratch ≤ e.state.sp.toNat - 4880 ∨ e.state.sp.toNat ≤ a.scratch := by
+    a.scratch + scratchSize m a.scratch ≤ e.state.sp.toNat - 6624 ∨ e.state.sp.toNat ≤ a.scratch := by
   obtain ⟨hf, h8, _⟩ := scr_fit he
   have r := room A
   by_contra hc
-  have q : (BitVec.ofNat 64 (max a.scratch (e.state.sp.toNat - 4880))).toNat = max a.scratch (e.state.sp.toNat - 4880) :=
+  have q : (BitVec.ofNat 64 (max a.scratch (e.state.sp.toNat - 6624))).toNat = max a.scratch (e.state.sp.toNat - 6624) :=
     toNat_ofNat_lt (by have := e.state.sp.isLt; omega)
-  have hw : writable m a (BitVec.ofNat 64 (max a.scratch (e.state.sp.toNat - 4880))) := by
+  have hw : writable m a (BitVec.ofNat 64 (max a.scratch (e.state.sp.toNat - 6624))) := by
     right; unfold scratchBytes Ssz.Layout.Within; rw [q]; omega
   apply notStack A (Or.inr hw)
   rw [stack_iff A, q]; omega
 
 /-- `branch` lies wholly below or above the stack grant. -/
 theorem br_stack (he : entry m a) (A : Adm e m a) :
-    a.branch + branchSize m a.branch ≤ e.state.sp.toNat - 4880 ∨ e.state.sp.toNat ≤ a.branch := by
+    a.branch + branchSize m a.branch ≤ e.state.sp.toNat - 6624 ∨ e.state.sp.toNat ≤ a.branch := by
   obtain ⟨hf, h8, _⟩ := br_fit he
   have r := room A
   by_contra hc
-  have q : (BitVec.ofNat 64 (max a.branch (e.state.sp.toNat - 4880))).toNat = max a.branch (e.state.sp.toNat - 4880) :=
+  have q : (BitVec.ofNat 64 (max a.branch (e.state.sp.toNat - 6624))).toNat = max a.branch (e.state.sp.toNat - 6624) :=
     toNat_ofNat_lt (by have := e.state.sp.isLt; omega)
-  have hw : writable m a (BitVec.ofNat 64 (max a.branch (e.state.sp.toNat - 4880))) := by
+  have hw : writable m a (BitVec.ofNat 64 (max a.branch (e.state.sp.toNat - 6624))) := by
     left; unfold Ssz.Layout.Within; rw [q]; omega
   apply notStack A (Or.inr hw)
   rw [stack_iff A, q]; omega
@@ -61,8 +61,8 @@ theorem br_stack (he : entry m a) (A : Adm e m a) :
 theorem rS_add (A : Adm e m a) (k : Nat) : rS e.state + BitVec.ofNat 64 k = BitVec.ofNat 64 (a.scratch + k) := by
   rw [reg3 A, ofNat_add64]
 
-theorem S0_add (A : Adm e m a) {k : Nat} (hk : k < 192) :
-    (S0 e.state + BitVec.ofNat 64 k).toNat = e.state.sp.toNat - 192 + k := by
+theorem S0_add (A : Adm e m a) {k : Nat} (hk : k < 208) :
+    (S0 e.state + BitVec.ofNat 64 k).toNat = e.state.sp.toNat - 208 + k := by
   have r := room A
   have := e.state.sp.isLt
   rw [BitVec.toNat_add, S0_toNat r.1, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : k < 2 ^ 64),
@@ -136,17 +136,17 @@ theorem fOff_val (he : entry m a) (A : Adm e m a) :
   have := dfacts he
   exact desc_val he A (k := 24) (by omega)
 
-theorem zA_toNat (A : Adm e m a) : (zA e.base).toNat = e.base.toNat + 8400 := by
+theorem zA_toNat (A : Adm e m a) : (zA e.base).toNat = e.base.toNat + 9648 := by
   have p := A.placed.1
-  have tb : textBytes = 10480 := rfl
-  rw [zA, BitVec.add_assoc, show BitVec.ofNat 64 2660 + 0x000000000000166c#64 = BitVec.ofNat 64 8400 from rfl,
+  have tb : textBytes = 11728 := rfl
+  rw [zA, BitVec.add_assoc, show BitVec.ofNat 64 3540 + 0x00000000000017dc#64 = BitVec.ofNat 64 9648 from rfl,
     BitVec.toNat_add, BitVec.toNat_ofNat]
   omega
 
 variable (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
 include he A big
 
-theorem ctxZero_c : ctxZero (mC e) (a.scratch + 96) = e.base.toNat + 8400 := by
+theorem ctxZero_c : ctxZero (mC e) (a.scratch + 96) = e.base.toNat + 9648 := by
   show u64At (mC e) (a.scratch + 96 + 40) = _
   rw [show a.scratch + 96 + 40 = a.scratch + 136 by omega, uC_scr he A big (k := 136) (by omega), rdS136,
     zA_toNat A]
@@ -169,7 +169,7 @@ theorem ctx_c : CtxFor (mC e) (a.scratch + 96) a.type := by
   have df := dfacts he
   have hD := descSame_of_agree he.1.1 ((agree_c he A big).mono fun p hp => Or.inl hp)
   have l : Linked e.base e.sha e.state.mem := A.linked
-  have tb : textBytes = 10480 := rfl
+  have tb : textBytes = 11728 := rfl
   have pl := A.placed.1
   refine ⟨by omega, by unfold Fits; omega, ?_, ?_, ?_, ?_, ?_⟩
   · show u64At (mC e) (a.scratch + 96) = _
@@ -189,7 +189,7 @@ theorem ctx_c : CtxFor (mC e) (a.scratch + 96) a.type := by
     apply mC_image he A big
     left
     unfold Ssz.Layout.Within
-    rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : 8400 + k < 2 ^ 64)]
+    rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : 9648 + k < 2 ^ 64)]
     rw [Nat.mod_eq_of_lt (by rw [tb] at pl; omega)]; rw [tb]; omega
   · left
     show u64At (mC e) (a.scratch + 96 + 16) = 0
@@ -197,9 +197,9 @@ theorem ctx_c : CtxFor (mC e) (a.scratch + 96) a.type := by
 
 /-- The zero table lies in the text, apart from every writable byte. -/
 theorem zero_apart {w n : Nat} (hw : w + n ≤ 2 ^ 64) (hn : 0 < n) (hW : ∀ p, Ssz.Layout.Within w n p → writable m a p) :
-    Ssz.Layout.Apart (e.base.toNat + 8400) (65 * 32) w n := by
+    Ssz.Layout.Apart (e.base.toNat + 9648) (65 * 32) w n := by
   have pl := A.placed.1
-  have tb : textBytes = 10480 := rfl
+  have tb : textBytes = 11728 := rfl
   apply MerkleRec.apart_of_disjoint (by rw [tb] at pl; omega) hw (by omega) hn
   intro p h1 h2
   apply A.dataApart p (hW p h2)

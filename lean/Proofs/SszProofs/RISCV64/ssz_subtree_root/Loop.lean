@@ -12,7 +12,6 @@ open Ssz.Reference (Frontier)
 open Ssz.RISCV64.MerkleRec
 open Ssz.RISCV64.Machine (Env Bytes Address)
 open Ssz.RISCV64.Seg (Seg)
-open Ssz.Proofs.Reference.CallSite.Bounds (leafSteps)
 
 local notation "ofN" => BitVec.ofNat 64
 
@@ -52,14 +51,14 @@ theorem mergeLoop (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (
       exact ⟨v, A, s, [], g, q, by omega, fun c hc => absurd hc List.not_mem_nil, h'⟩
 
 /-- The steps of one leaf turn. -/
-def turnSteps (m : Bytes) (a : Args) : Nat := leafSteps consts KK (lvS m a) + 64 * (14 + ssz_hash_pair.steps) + 27
+def turnSteps (KL : Nat) : Nat := KL + 64 * (14 + ssz_hash_pair.steps) + 27
 
 /-- **One leaf turn.** -/
 theorem turn (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (hlt : lo m a < cnt m a)
-    (eqL : LeafEq b m a) {r0 : Frontier × ByteArray} {k : Nat} {u : CPU} (h : AtL b e m a r0 k u)
+    {sbL : Bytes → Ssz.Contract.LevelLeaf.Args → Nat} {KL : Nat} (eqL : LeafEq sbL KL b m a) {r0 : Frontier × ByteArray} {k : Nat} {u : CPU} (h : AtL b e m a r0 k u)
     (hkm : k < mm m a) :
     ∃ v A s cs, Seg e.base e.cpu.mem u 0 v 0 A s cs ∧ (∀ x ∈ A, Q b e m a x) ∧
-      s ≤ turnSteps m a ∧ (∀ c ∈ cs, c ∈ spec.callees) ∧ AtL b e m a r0 (k + 1) v := by
+      s ≤ turnSteps KL ∧ (∀ c ∈ cs, c ∈ spec.callees) ∧ AtL b e m a r0 (k + 1) v := by
   obtain ⟨v, A, s, cs, g, q, hs, hc, h1⟩ := turnLeaf ent adm hb hlt eqL h hkm
   obtain ⟨w, A2, s2, cs2, g2, q2', hs2, hc2, h2⟩ := mergeLoop ent adm hb hlt 64 0 v rfl h1
   refine ⟨w, A ++ A2, s + s2, cs ++ cs2, g.trans g2, ?_, ?_, ?_, h2⟩
@@ -75,10 +74,10 @@ theorem turn (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (hlt :
 
 /-- **The leaf loop**, from leaf `k` to leaf `m`. -/
 theorem leafLoopRun (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (hlt : lo m a < cnt m a)
-    (eqL : LeafEq b m a) {r0 : Frontier × ByteArray} :
+    {sbL : Bytes → Ssz.Contract.LevelLeaf.Args → Nat} {KL : Nat} (eqL : LeafEq sbL KL b m a) {r0 : Frontier × ByteArray} :
     ∀ n k u, mm m a - k = n → AtL b e m a r0 k u →
       ∃ v A s cs, Seg e.base e.cpu.mem u 0 v 0 A s cs ∧ (∀ x ∈ A, Q b e m a x) ∧
-        s ≤ n * turnSteps m a ∧ (∀ c ∈ cs, c ∈ spec.callees) ∧ AtL b e m a r0 (mm m a) v := by
+        s ≤ n * turnSteps KL ∧ (∀ c ∈ cs, c ∈ spec.callees) ∧ AtL b e m a r0 (mm m a) v := by
   intro n
   induction n with
   | zero =>

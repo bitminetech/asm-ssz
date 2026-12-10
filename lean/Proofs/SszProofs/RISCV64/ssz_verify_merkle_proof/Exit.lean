@@ -39,15 +39,15 @@ structure Fin (e : Env) (u f : CPU) : Prop where
 
 /-- LEAVE 128 at label 90. -/
 theorem leave90 {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m a) {u : CPU}
-    (auth : Auth e.cpu.mem u.mem) (pc : u.pc = e.base + BitVec.ofNat 64 0xc36)
+    (auth : Auth e.cpu.mem u.mem) (pc : u.pc = e.base + BitVec.ofNat 64 0xff6)
     (r2 : u.reg 2 = fr (e.cpu.reg 2).toNat 0) (slots : Slots e u)
     (r8 : u.reg 8 = e.cpu.reg 8) (r27 : u.reg 27 = e.cpu.reg 27) :
-    ∃ f, Done e.base u f (leaveAcc e.base 0xc36 (e.cpu.reg 2)) 13 [] ∧ Fin e u f ∧ f.reg 10 = u.reg 10 := by
+    ∃ f, Done e.base u f (leaveAcc e.base 0xff6 (e.cpu.reg 2)) 13 [] ∧ Fin e u f ∧ f.reg 10 = u.reg 10 := by
   have F := facts ent adm
   have placed := adm.placed
   have sp := span
   have hS : 704 ≤ (e.cpu.reg 2).toNat := by have := F.spLo; omega
-  obtain ⟨f, gf, pf, r2f, rkf, rxf, mf⟩ := Ssz.RISCV64.FrameMacros.leave (N := 0xc36) (F := 224) (e.cpu.reg 2)
+  obtain ⟨f, gf, pf, r2f, rkf, rxf, mf⟩ := Ssz.RISCV64.FrameMacros.leave (N := 0xff6) (F := 224) (e.cpu.reg 2)
     placed auth pc (by omega) (by decide) (by decide) (by decide) (by omega) F.spA
     (by rw [r2, sp_fr (by omega)])
     (by
@@ -96,16 +96,16 @@ structure AtExit (e : Env) (u : CPU) : Prop where
 
 def exitAcc (base sp : Addr) (N : Nat) (jump : Bool) : List Access :=
   [.fetch (base + BitVec.ofNat 64 N) 2] ++
-    (if jump then [.fetch (base + BitVec.ofNat 64 (N + 2)) 2] else []) ++ leaveAcc base 0xc36 sp
+    (if jump then [.fetch (base + BitVec.ofNat 64 (N + 2)) 2] else []) ++ leaveAcc base 0xff6 sp
 
-/-- `li a0, code`, then `j 90f` when `N + 2 ≠ 0xc36`, then LEAVE. -/
+/-- `li a0, code`, then `j 90f` when `N + 2 ≠ 0xff6`, then LEAVE. -/
 theorem exitAt {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m a) {u : CPU}
     (x : AtExit e u) {N code : Nat} {jump : Bool} {rel : Addr}
-    (pc : u.pc = e.base + BitVec.ofNat 64 N) (hN : N + 2 ≤ 0xc36) (even : N % 2 = 0)
+    (pc : u.pc = e.base + BitVec.ofNat 64 N) (hN : N + 2 ≤ 0xff6) (even : N % 2 = 0)
     (li : localAt N = some (.base (.scalar ⟨.addi 10 0 (BitVec.ofNat 64 code), 2⟩)))
-    (hj : jump = decide (N + 2 ≠ 0xc36))
+    (hj : jump = decide (N + 2 ≠ 0xff6))
     (jl : jump = true → localAt (N + 2) = some (.base (.scalar ⟨.jump rel, 2⟩)))
-    (jt : BitVec.ofNat 64 (N + 2) + rel = BitVec.ofNat 64 0xc36) :
+    (jt : BitVec.ofNat 64 (N + 2) + rel = BitVec.ofNat 64 0xff6) :
     ∃ f, Done e.base u f (exitAcc e.base (e.cpu.reg 2) N jump) (if jump then 15 else 14) [] ∧
       Fin e u f ∧ f.reg 10 = BitVec.ofNat 64 code := by
   have placed := adm.placed
@@ -124,7 +124,7 @@ theorem exitAt {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m
       by rw [f10, r', v10]⟩
     simp [exitAcc]
   | false =>
-    have hN2 : N + 2 = 0xc36 := by simp at hj; omega
+    have hN2 : N + 2 = 0xff6 := by simp at hj; omega
     obtain ⟨f, gf, fin, f10⟩ := leave90 ent adm g.auth (by rw [p, hN2])
       (by rw [keep 2 (by decide), x.sp])
       (fun k hk => by rw [mm]; exact x.slots k hk) (by rw [keep 8 (by decide), x.r8])

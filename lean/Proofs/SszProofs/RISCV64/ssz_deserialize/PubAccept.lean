@@ -37,7 +37,7 @@ structure PublicWriteRun (base : Addr) (e callee : Env) (m : Bytes) (a : Args) (
   done : Done base s fin
     ((clearTrace base a P size ++ (writeReadyTrace base a P ++
       ([.fetch (base + BitVec.ofNat 64 (writeJump P)) 4] ++ Machine.accesses trace))) ++
-      (writePostTrace base a P ++ leaveAcc base 0x1c7c P.sp))
+      (writePostTrace base a P ++ leaveAcc base 0x203c P.sp))
     ((clearSteps a P size + ((14 + writeDispatchSteps P) + (1 + trace.length))) + (writePostSteps P + 13))
     ("ssz_decode_value" :: Machine.calls base trace)
 
@@ -48,7 +48,7 @@ variable {J : Nat} {xn : List (Addr × Addr)} {ca : Env} {out : CPU} {tr : List 
 theorem publicWriteRun (g : Good base e m a P) (hp : P.nScr ≤ P.scr)
     {W : List (Addr × Addr)} (eqW : W = xn) (hW : InFrame P.sp W) (hx : XN P xn)
     (O : Out base e m a P xn J out tr ca) {s : CPU} {st : DState} {size : Nat}
-    (state : St base out.mem 0x1ba2 (valueView (keepRegs e) a P size) (GateMem out.mem) s)
+    (state : St base out.mem 0x1f62 (valueView (keepRegs e) a P size) (GateMem out.mem) s)
     (h64 : size < 2 ^ 64) (hm : measureWalk m a = .ok (st, size))
     (room : (root m a).sszSize = 0 → size ≤ u64At m a.value)
     (hGo : P.nSsz ≠ 0 → FixGo P)

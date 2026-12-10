@@ -2,7 +2,7 @@ import SszProofs.RISCV64.ssz_build_proof.Passes
 import SszProofs.RISCV64.ssz_build_proof.Fin
 
 /-! `ssz_build_proof` on RISC-V: both passes (`runOk`), the step bound, the contract machine at the
-contract's stack bound (4944 bytes) and `equal`. -/
+contract's stack bound (6688 bytes) and `equal`. -/
 
 namespace Ssz.RISCV64.ssz_build_proof
 
@@ -49,7 +49,7 @@ theorem result_ok (ent : entry m a) (adm : Adm b e m a) {nodes : List ByteArray}
 
 set_option maxHeartbeats 4000000 in
 /-- The run when the index is at least 2 and the scratch check passes, to LEAVE. -/
-theorem runOk (ent : entry m a) (adm : Adm b e m a) (hb : 4944 ≤ b) (h0 : index m a ≠ 0) (h1 : index m a ≠ 1)
+theorem runOk (ent : entry m a) (adm : Adm b e m a) (hb : 6688 ≤ b) (h0 : index m a ≠ 0) (h1 : index m a ≠ 1)
     (hbig : ¬scr m a < nScr m a) :
     ∃ u A n cs st, Seg e.base e.cpu.mem e.cpu 0 u 0 A n cs ∧ (∀ x ∈ A, Q b e m a x) ∧
       n + 13 ≤ stepBound m a ∧ (∀ c ∈ cs, c ∈ spec.callees) ∧ st < 2 ^ 64 ∧ AtL b e m a st u := by
@@ -122,7 +122,7 @@ theorem close {e : Env} {m : Bytes} {a : Args} (adm : Adm bound e m a) {u : CPU}
     (hn : n + 13 ≤ stepBound m a) (hc : ∀ c ∈ cs, c ∈ spec.callees) (hst : st < 2 ^ 64) (hu : AtL bound e m a st u) :
     (∃ f run, machine.exec e f run) ∧ ∀ f run, machine.exec e f run →
       spec.Guarantees .riscv64 stepBound (machine.stack e) m a run ∧ machine.returned e f := by
-  have hb : 192 ≤ bound := by unfold bound; omega
+  have hb : 208 ≤ bound := by unfold bound; omega
   obtain ⟨t, d, qf, E, chg⟩ := finish adm hb hst hu
   exact ssz_hash_tree_root.equalAt_of_done' adm (g.done d)
     (fun x hx => (List.mem_append.mp hx).elim (q x) (qf x)) hn
@@ -135,12 +135,12 @@ the modeled call terminates, and every run returns `NOT_A_GINDEX` for index 0,
 the path refusal of pass 0, else `SSZ_OK` with `branch` holding `offset` 24, `count` and the nodes
 of the branch from the node up (`BuildProof.result`); it writes only `branch` and `scratch`, reads
 only readable or writable bytes (and image bytes, which the trace drops), changes nothing else
-outside its stack region, calls only the declared callees, stays in 4944 stack bytes and
+outside its stack region, calls only the declared callees, stays in 6688 stack bytes and
 `stepBound` instructions, and returns under the LP64D ABI. -/
 theorem equal : spec.Equal .riscv64 stepBound machine := by
   intro e m a ent adm
   have adm' : Adm bound e m a := adm
-  have hb : 192 ≤ bound := by unfold bound; omega
+  have hb : 208 ≤ bound := by unfold bound; omega
   have hSB : 100 ≤ stepBound m a := by unfold stepBound; omega
   by_cases h0 : index m a = 0
   · obtain ⟨u, A, g, q, hu⟩ := pathZero ent adm' hb h0

@@ -25,8 +25,8 @@ theorem Pr.exitP {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc₁ acc₂ : Li
     (h₁ : Cr bound e₁ m₁ a P lv w i s used acc₁ u₁) (h₂ : Cr bound e₂ m₂ a P lv w i s used acc₂ u₂) {N : Nat}
     (pc₁ : u₁.pc = e₁.base + ofN N) (pc₂ : u₂.pc = e₂.base + ofN N) {R₁ R₂ : Regs} {A₁ A₂ : List Access}
     {n : Nat}
-    (B₁ : RQ Tr e₁.base u₁ (Q bound e₁ m₁ a) N [] (viewK m₁ a e₁ lv w used) 0xa9c [] R₁ A₁ n)
-    (B₂ : RQ Tr e₂.base u₂ (Q bound e₂ m₂ a) N [] (viewK m₂ a e₂ lv w used) 0xa9c [] R₂ A₂ n)
+    (B₁ : RQ Tr e₁.base u₁ (Q bound e₁ m₁ a) N [] (viewK m₁ a e₁ lv w used) 0xe60 [] R₁ A₁ n)
+    (B₂ : RQ Tr e₂.base u₂ (Q bound e₂ m₂ a) N [] (viewK m₂ a e₂ lv w used) 0xe60 [] R₂ A₂ n)
     {c : Nat} (a₁ : R₁ 2 = some (sp1 e₁)) (b₁ : R₁ 10 = some (ofN c)) (a₂ : R₂ 2 = some (sp1 e₂))
     (b₂ : R₂ 10 = some (ofN c)) (hA : A₂ = A₁) :
     ∃ t₁ t₂, SegP e₁ e₂ u₁ t₁ u₂ t₂ A₁ n [] ∧ ExitSt bound e₁ m₁ a c t₁ ∧ ExitSt bound e₂ m₂ a c t₂ := by
@@ -38,8 +38,8 @@ theorem Pr.exitP {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc₁ acc₂ : Li
 /-- **A mixin level, index bit 1, bits below**: `PATH_INTO_MIXIN` in both runs. -/
 theorem Pr.caseMixErr {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc₁ acc₂ : List ByteArray} {u₁ u₂ : CPU}
     (hag : Ssz.Proofs.Reference.Frame.SlotAgree m₁ m₂ a.type i s)
-    (h₁ : Cr bound e₁ m₁ a P lv w i s used acc₁ u₁) (pc₁ : u₁.pc = e₁.base + ofN 0x94c)
-    (h₂ : Cr bound e₂ m₂ a P lv w i s used acc₂ u₂) (pc₂ : u₂.pc = e₂.base + ofN 0x94c)
+    (h₁ : Cr bound e₁ m₁ a P lv w i s used acc₁ u₁) (pc₁ : u₁.pc = e₁.base + ofN 0xbec)
+    (h₂ : Cr bound e₂ m₂ a P lv w i s used acc₂ u₂) (pc₂ : u₂.pc = e₂.base + ofN 0xbec)
     (hu : used < dD m₁ a) (hmx : (refL m₁ a i s).mixin ≠ 0) (hbit : bitM m₁ a used = 1)
     (hl1 : dD m₁ a - used - 1 ≠ 0) :
     ∃ t₁ t₂ A n cs, SegP e₁ e₂ u₁ t₁ u₂ t₂ A n cs ∧

@@ -40,7 +40,7 @@ theorem callV_step_eq (w : Cpu) (c : AtV e m a w) :
     X86.step callV w = {w with regs := w.regs.set .rsp (nv ((e.cpu.regs.get .rsp).toNat - 96)), mem := w.mem.writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 96)) (pcAt e.link 0xbb), rip := e.link.base + BitVec.ofNat 64 value_level.offset} := by
   have r := h.room
   have tgt := callV_target e.link
-  have st := call_step w c.live 0xfffffffffffff915 5 (by
+  have st := call_step w c.live 0xfffffffffffff6f5 5 (by
     rw [c.rip, tgt]; exact h.adm.valid.canonicalText _ (by decide +kernel))
   have r8 : w.regs.get .rsp - 8 = nv ((e.cpu.regs.get .rsp).toNat - 96) := by
     rw [c.rsp]; unfold SP; rw [← h.rsp_sub 88 (by omega), ← h.rsp_sub 96 (by omega)]; bv_omega

@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_decode_value.PubGF3
 
 /-! Group F for two calls, part 4: the blocks of labels 44 and 46 (after pass 1) with explicit access
-lists: `Good.j44pre` (0x14b8 → 0x14c4), `j44noneOk`, `j44noneBad`, `j46Ok`, `j46Bad`. -/
+lists: `Good.j44pre` (0x1878 → 0x1884), `j44noneOk`, `j44noneBad`, `j46Ok`, `j46Bad`. -/
 
 namespace Ssz.RISCV64.ssz_decode_value
 
@@ -31,7 +31,7 @@ include g
 /-- Label 44, no variable field, the scope is the bytes read: accept. -/
 theorem j44noneOk {st1 : DState} (hp64 : st1.pos < 2 ^ 64) (hle : pos C.m C.a ≤ st1.pos)
     (h0 : fv C (nd C).length = 0) (hsc : scope C.m C.a = st1.pos - pos C.m C.a) :
-    RunC C 0x14c4 (V44 C st1) (M41 C (nd C).length st1) 0x18a2 (viewOk C)
+    RunC C 0x1884 (V44 C st1) (M41 C (nd C).length st1) 0x1c62 (viewOk C)
       (fun mem => Frm C mem ∧ Cur C st1 mem) 3 := by
   have hs := span_ge
   have hsc64 : scope C.m C.a < 2 ^ 64 := MerkleRec.u64_lt _ _
@@ -40,7 +40,7 @@ theorem j44noneOk {st1 : DState} (hp64 : st1.pos < 2 ^ 64) (hle : pos C.m C.a �
     (M := M41 C (nd C).length st1) at_344 (by omega) (by decide) rfl rfl (by rw [h0]; decide)))
   have R6 := RunC.snoc R5 (RunC.f1 (ssz_encode_value.E.brF at_348 (by omega) (by decide) rfl rfl
     (by rw [tkF_ne hsc64 hrd64]; simp [hsc])))
-  have R7 := RunC.snoc R6 (RunC.f1 (ssz_encode_value.E.jump (T := 0x18a2) at_34c (by omega) (by decide)
+  have R7 := RunC.snoc R6 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1c62) at_34c (by omega) (by decide)
     (by decide)))
   refine R7.mono (fun _ _ h => h) (fun _ h => h) ?_ (fun mem H => ⟨H.1, H.2.1.1⟩)
   unfold viewOk keep
@@ -49,25 +49,25 @@ theorem j44noneOk {st1 : DState} (hp64 : st1.pos < 2 ^ 64) (hle : pos C.m C.a �
 /-- Label 44, no variable field, the scope is not the bytes read: refuse. -/
 theorem j44noneBad {st1 : DState} (hp64 : st1.pos < 2 ^ 64) (hle : pos C.m C.a ≤ st1.pos)
     (h0 : fv C (nd C).length = 0) (hsc : ¬scope C.m C.a = st1.pos - pos C.m C.a) :
-    RunC C 0x14c4 (V44 C st1) (M41 C (nd C).length st1) 0x18fe (viewErr C Status.SCOPE) (Frm C) 4 := by
+    RunC C 0x1884 (V44 C st1) (M41 C (nd C).length st1) 0x1cbe (viewErr C Status.SCOPE) (Frm C) 4 := by
   have hs := span_ge
   have hsc64 : scope C.m C.a < 2 ^ 64 := MerkleRec.u64_lt _ _
   have hrd64 : st1.pos - pos C.m C.a < 2 ^ 64 := by omega
   have R5 := RunC.zero (C := C) (RunC.f1 (ssz_encode_value.E.brF (R := Function.update (V44 C st1) 0 (some 0))
     (M := M41 C (nd C).length st1) at_344 (by omega) (by decide) rfl rfl (by rw [h0]; decide)))
-  have R6 := RunC.snoc R5 (RunC.f1 (ssz_encode_value.E.brT (T := 0x18c4) at_348 (by omega) (by decide) rfl rfl
+  have R6 := RunC.snoc R5 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1c84) at_348 (by omega) (by decide) rfl rfl
     (by rw [tkF_ne hsc64 hrd64]; simp [hsc]) (by decide)))
   have R7 := R6.trans (refuseC (C := C) at_744 at_746 (by omega) (by decide) (by decide)
     (by unfold keep; wkrF) (fun mem H => H.1))
   exact R7
 
-/-- Label 46, the first variable field `i0`, its offset is the bytes read: on to 0x14fc. -/
+/-- Label 46, the first variable field `i0`, its offset is the bytes read: on to 0x18bc. -/
 theorem j46Ok (h40 : Is40 C) {st1 : DState} (hle : pos C.m C.a ≤ st1.pos) (hp64 : st1.pos < 2 ^ 64)
     {i0 : Nat} (hi0 : i0 < (fRecs C).length) (hv0 : fieldVariable (fR C i0 hi0) = true)
     (hfv : fv C (nd C).length = fAddr C i0)
     (hq : pos C.m C.a + (fR C i0 hi0).sszOffset + 4 ≤ endAddr C.m C.a)
     (hfo : u32At C.m (pos C.m C.a + (fR C i0 hi0).sszOffset) = st1.pos - pos C.m C.a) :
-    RunC C 0x14c4 (V44 C st1) (M41 C (nd C).length st1) 0x14fc (V41 C i0) (M41 C (nd C).length st1) 20 := by
+    RunC C 0x1884 (V44 C st1) (M41 C (nd C).length st1) 0x18bc (V41 C i0) (M41 C (nd C).length st1) 20 := by
   have hs := span_ge
   have hkd := h40.kind
   have hi0n : i0 < (nd C).length := by rw [← fRecs_len]; exact hi0
@@ -78,7 +78,7 @@ theorem j46Ok (h40 : Is40 C) {st1 : DState} (hle : pos C.m C.a ≤ st1.pos) (hp6
     have := fAddr_fit g.ent hkd (k := i0 + 1) (by omega); rw [fAddr_succ] at this; omega
   have hrd64 : st1.pos - pos C.m C.a < 2 ^ 64 := by omega
   have R5 := RunC.zero (C := C) (RunC.f1 (ssz_encode_value.E.brT (R := Function.update (V44 C st1) 0 (some 0))
-    (M := M41 C (nd C).length st1) (T := 0x14ce) at_344 (by omega) (by decide) rfl rfl
+    (M := M41 C (nd C).length st1) (T := 0x188e) at_344 (by omega) (by decide) rfl rfl
     (by rw [show (0 : Addr) = ofN 0 from rfl, hfv, tkF_ne hfa64 (by decide)]; simp; omega) (by decide)))
   have R6 := RunC.snoc R5 (RunC.f2 (ssz_encode_value.E.ld (vb := ofN (fAddr C i0))
     (val := ofN (fR C i0 hi0).sszOffset) at_34e (by omega) (by decide) (by decide)
@@ -106,7 +106,7 @@ theorem j46Bad (h40 : Is40 C) {st1 : DState} (hle : pos C.m C.a ≤ st1.pos) (hp
     (hfv : fv C (nd C).length = fAddr C i0)
     (hq : pos C.m C.a + (fR C i0 hi0).sszOffset + 4 ≤ endAddr C.m C.a)
     (hfo : ¬u32At C.m (pos C.m C.a + (fR C i0 hi0).sszOffset) = st1.pos - pos C.m C.a) :
-    RunC C 0x14c4 (V44 C st1) (M41 C (nd C).length st1) 0x18fe (viewErr C Status.FIRST_OFFSET) (Frm C) 20 := by
+    RunC C 0x1884 (V44 C st1) (M41 C (nd C).length st1) 0x1cbe (viewErr C Status.FIRST_OFFSET) (Frm C) 20 := by
   have hs := span_ge
   have hkd := h40.kind
   have hi0n : i0 < (nd C).length := by rw [← fRecs_len]; exact hi0
@@ -117,7 +117,7 @@ theorem j46Bad (h40 : Is40 C) {st1 : DState} (hle : pos C.m C.a ≤ st1.pos) (hp
     have := fAddr_fit g.ent hkd (k := i0 + 1) (by omega); rw [fAddr_succ] at this; omega
   have hrd64 : st1.pos - pos C.m C.a < 2 ^ 64 := by omega
   have R5 := RunC.zero (C := C) (RunC.f1 (ssz_encode_value.E.brT (R := Function.update (V44 C st1) 0 (some 0))
-    (M := M41 C (nd C).length st1) (T := 0x14ce) at_344 (by omega) (by decide) rfl rfl
+    (M := M41 C (nd C).length st1) (T := 0x188e) at_344 (by omega) (by decide) rfl rfl
     (by rw [show (0 : Addr) = ofN 0 from rfl, hfv, tkF_ne hfa64 (by decide)]; simp; omega) (by decide)))
   have R6 := RunC.snoc R5 (RunC.f2 (ssz_encode_value.E.ld (vb := ofN (fAddr C i0))
     (val := ofN (fR C i0 hi0).sszOffset) at_34e (by omega) (by decide) (by decide)
@@ -131,7 +131,7 @@ theorem j46Bad (h40 : Is40 C) {st1 : DState} (hle : pos C.m C.a ≤ st1.pos) (hp
     (BitVec.ofNat_add _ _).symm (BitVec.ofNat_add _ _).symm (by omega) hq (fun mem H => H.1))
   have hu64 : u32At C.m (pos C.m C.a + (fR C i0 hi0).sszOffset) < 2 ^ 64 := by
     have := Ssz.Proofs.Reference.DecodeEntry2.u32_lt C.m (pos C.m C.a + (fR C i0 hi0).sszOffset); omega
-  have R18 := RunC.snoc R17 (RunC.f1 (ssz_encode_value.E.brT (T := 0x18ec) at_376 (by omega) (by decide) rfl rfl
+  have R18 := RunC.snoc R17 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1cac) at_376 (by omega) (by decide) rfl rfl
     (by unfold u32At at hfo hu64; rw [tkF_ne hu64 hrd64]; simp [hfo]) (by decide)))
   have R19 := R18.trans (refuseC (C := C) at_76c at_76e (by omega) (by decide) (by decide)
     (by unfold keep; wkrF) (fun mem H => H.1))

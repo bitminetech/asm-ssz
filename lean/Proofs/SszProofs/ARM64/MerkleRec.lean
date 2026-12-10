@@ -1,55 +1,47 @@
-import SszProofs.ARM64.ssz_level_root.Equal
+import SszProofs.ARM64.MerkleRecSteps
 
 /-!
-The joint induction of `ssz_level_root`, `ssz_subtree_root` and `ssz_level_leaf`.
+The joint induction of `ssz_level_root`, `ssz_progressive_root`, `ssz_subtree_root` and
+`ssz_level_leaf` (MerkleRec), at the tight stack bounds `tR`, `tP`, `tS`, `tL` of `MerkleRecDefs`.
 
-Statement `Joint n`: for each of the three, `EqualAt` (under the cumulative stack
-bound of `MerkleRecDefs`) at every entry, admissible environment and memory whose
-measure `CallSite.Measure.measure D node f` (3 × workNeed + rank) is below `n`.
-`joint` proves it for every `n` by induction, from one step per function; each step
-takes the `EqualAt` of its recursive callee at a smaller measure. `root_step` is
-proved; the steps of `ssz_subtree_root` and `ssz_level_leaf` are parameters here
-(`SubStep`, `LeafStep`) until their machine proofs land.
+Statement `Joint n`: for each of the four, `EqualAt` (under the tight stack bound of
+`MerkleRecDefs`) at every entry, admissible environment and memory whose measure
+`MeasureP.measure4 D node f` (4 × workNeed + rank) is below `n`. `joint` proves it for every `n`
+by induction from the four steps of `MerkleRecSteps`; each step takes the `EqualAt` of its
+recursive callees at a smaller measure.
 
-`equal_root_of` lifts to the contract's constant stack bound with `equalAt_lift`.
+`adm_lift` takes an entry admissible under the contract's stack bound to the tight one, and
+`equal_*_of` lift the result to the contracts' constant bound with `equalAt_lift`
+(MerkleRecBase). Callers with a grant between the tight and the contract bound use the tight
+form `joint` and `adm_lift` directly.
 -/
 
 namespace Ssz.ARM64.MerkleRec
 
-open Ssz.Contract Ssz.ARM64.Contract Ssz.Proofs.Reference.CallSite.Measure Ssz.Proofs.Reference.CallSite.Bounds
-
-/-- The step of `ssz_subtree_root`: from the leaf calls at a smaller measure. -/
-def SubStep : Prop :=
-  ∀ e m a, SubtreeRoot.entry m a → subM.admissible e m a →
-    (∀ e' m' a', LevelLeaf.entry m' a' →
-      measure (LevelLeaf.D m' a') a'.node .leaf < measure (SubtreeRoot.D m a) a.node .subtree →
-      leafM.admissible e' m' a' → EqualAt leafSpec stLeaf leafM e' m' a') →
-    EqualAt subSpec stSub subM e m a
-
-/-- The step of `ssz_level_leaf`: from the child root call at a smaller measure. -/
-def LeafStep : Prop :=
-  ∀ e m a, LevelLeaf.entry m a → leafM.admissible e m a →
-    (∀ e' m' a', LevelRoot.entry m' a' →
-      measure (LevelRoot.D m' a') a'.node .root < measure (LevelLeaf.D m a) a.node .leaf →
-      rootM.admissible e' m' a' → EqualAt rootSpec stRoot rootM e' m' a') →
-    EqualAt leafSpec stLeaf leafM e m a
+open Ssz.Contract Ssz.ARM64.Contract Ssz.Proofs.Reference.CallSite.MeasureP
 
 /-- The induction statement. -/
 def Joint (n : Nat) : Prop :=
-  (∀ e m a, LevelRoot.entry m a → measure (LevelRoot.D m a) a.node .root < n → rootM.admissible e m a →
+  (∀ e m a, LevelRoot.entry m a → measure4 (LevelRoot.D m a) a.node .root < n → rootM.admissible e m a →
     EqualAt rootSpec stRoot rootM e m a) ∧
-  (∀ e m a, SubtreeRoot.entry m a → measure (SubtreeRoot.D m a) a.node .subtree < n → subM.admissible e m a →
+  (∀ e m a, ProgressiveRoot.entry m a → measure4 (ProgressiveRoot.D m a) a.node .progressive < n →
+    progM.admissible e m a → EqualAt progSpec stProg progM e m a) ∧
+  (∀ e m a, SubtreeRoot.entry m a → measure4 (SubtreeRoot.D m a) a.node .subtree < n → subM.admissible e m a →
     EqualAt subSpec stSub subM e m a) ∧
-  (∀ e m a, LevelLeaf.entry m a → measure (LevelLeaf.D m a) a.node .leaf < n → leafM.admissible e m a →
+  (∀ e m a, LevelLeaf.entry m a → measure4 (LevelLeaf.D m a) a.node .leaf < n → leafM.admissible e m a →
     EqualAt leafSpec stLeaf leafM e m a)
 
-theorem joint (subStep : SubStep) (leafStep : LeafStep) : ∀ n, Joint n
+theorem joint (rootStep : RootStep) (progStep : ProgStep) (subStep : SubStep) (leafStep : LeafStep) :
+    ∀ n, Joint n
   | 0 => ⟨fun _ _ _ _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ _ h => absurd h (Nat.not_lt_zero _),
-      fun _ _ _ _ h => absurd h (Nat.not_lt_zero _)⟩
+      fun _ _ _ _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ _ h => absurd h (Nat.not_lt_zero _)⟩
   | n + 1 => by
-    obtain ⟨ihR, ihS, ihL⟩ := joint subStep leafStep n
-    refine ⟨fun e m a he hn adm => ?_, fun e m a he hn adm => ?_, fun e m a he hn adm => ?_⟩
-    · exact ssz_level_root.root_step he adm fun e' m' a' he' lt adm' => ihS e' m' a' he' (by omega) adm'
+    obtain ⟨ihR, ihP, ihS, ihL⟩ := joint rootStep progStep subStep leafStep n
+    refine ⟨fun e m a he hn adm => ?_, fun e m a he hn adm => ?_, fun e m a he hn adm => ?_,
+      fun e m a he hn adm => ?_⟩
+    · exact rootStep e m a he adm (fun e' m' a' he' lt adm' => ihS e' m' a' he' (by omega) adm')
+        (fun e' m' a' he' lt adm' => ihP e' m' a' he' (by omega) adm')
+    · exact progStep e m a he adm fun e' m' a' he' lt adm' => ihS e' m' a' he' (by omega) adm'
     · exact subStep e m a he adm fun e' m' a' he' lt adm' => ihL e' m' a' he' (by omega) adm'
     · exact leafStep e m a he adm fun e' m' a' he' lt adm' => ihR e' m' a' he' (by omega) adm'
 
@@ -68,15 +60,40 @@ theorem adm_lift {Args : Type} {spec : Spec Args} {B : Bytes → Args → Nat} {
           stackPerm := fun p hp => A.stackPerm p (sub p hp), readPerm := A.readPerm, writePerm := A.writePerm }
 
 theorem names_sub_root : ∀ c ∈ names, c ∈ LevelRoot.spec.callees := by decide
+theorem names_sub_prog : ∀ c ∈ names, c ∈ ProgressiveRoot.spec.callees := by decide
 theorem names_sub_sub : ∀ c ∈ names, c ∈ SubtreeRoot.spec.callees := by decide
 theorem names_sub_leaf : ∀ c ∈ names, c ∈ LevelLeaf.spec.callees := by decide
 
-/-- `ssz_level_root` against its contract, from the two other steps. -/
-theorem equal_root_of (subStep : SubStep) (leafStep : LeafStep) :
-    LevelRoot.spec.Equal .arm64 stRoot (machine LevelRoot.spec 1056 rootArgs) := by
+/-- `ssz_level_root` against its contract, from the four steps. -/
+theorem equal_root_of (rootStep : RootStep) (progStep : ProgStep) (subStep : SubStep) (leafStep : LeafStep) :
+    LevelRoot.spec.Equal .arm64 stRoot (machine LevelRoot.spec 1216 rootArgs) := by
   intro e m a he adm
-  have hB := (root_stack .arm64 he).2
-  exact equalAt_lift (B := fun m a => rootStack .arm64 (rootLv m a)) adm hB names_sub_root (Nat.le_refl _)
-    ((joint subStep leafStep _).1 _ m a he (Nat.lt_succ_self _) (adm_lift adm hB))
+  have hB := (root_stackT he).2
+  exact equalAt_lift (B := fun m a => tR (rootLv m a)) adm hB names_sub_root (Nat.le_refl _)
+    ((joint rootStep progStep subStep leafStep _).1 _ m a he (Nat.lt_succ_self _) (adm_lift adm hB))
+
+/-- `ssz_progressive_root` against its contract, from the four steps. -/
+theorem equal_prog_of (rootStep : RootStep) (progStep : ProgStep) (subStep : SubStep) (leafStep : LeafStep) :
+    ProgressiveRoot.spec.Equal .arm64 stProg (machine ProgressiveRoot.spec 1920 progArgs) := by
+  intro e m a he adm
+  have hB := (prog_stackT he).2
+  exact equalAt_lift (B := fun m a => tP (progLv m a)) adm hB names_sub_prog (Nat.le_refl _)
+    ((joint rootStep progStep subStep leafStep _).2.1 _ m a he (Nat.lt_succ_self _) (adm_lift adm hB))
+
+/-- `ssz_subtree_root` against its contract, from the four steps. -/
+theorem equal_sub_of (rootStep : RootStep) (progStep : ProgStep) (subStep : SubStep) (leafStep : LeafStep) :
+    SubtreeRoot.spec.Equal .arm64 stSub (machine SubtreeRoot.spec 1424 subArgs) := by
+  intro e m a he adm
+  have hB := (sub_stackT he).2
+  exact equalAt_lift (B := fun m a => tS (subLv m a)) adm hB names_sub_sub (Nat.le_refl _)
+    ((joint rootStep progStep subStep leafStep _).2.2.1 _ m a he (Nat.lt_succ_self _) (adm_lift adm hB))
+
+/-- `ssz_level_leaf` against its contract, from the four steps. -/
+theorem equal_leaf_of (rootStep : RootStep) (progStep : ProgStep) (subStep : SubStep) (leafStep : LeafStep) :
+    LevelLeaf.spec.Equal .arm64 stLeaf (machine LevelLeaf.spec 976 leafArgs) := by
+  intro e m a he adm
+  have hB := (leaf_stackT he).2
+  exact equalAt_lift (B := fun m a => tL (leafLv m a)) adm hB names_sub_leaf (Nat.le_refl _)
+    ((joint rootStep progStep subStep leafStep _).2.2.2 _ m a he (Nat.lt_succ_self _) (adm_lift adm hB))
 
 end Ssz.ARM64.MerkleRec

@@ -86,17 +86,17 @@ variable {a : Args}
 /-- The slot agreement of two memories that agree on `RdL`. -/
 theorem slotAgreeL {m₁ m₂ : Bytes} (ent : entry m₁ a) (ag : ∀ p, RdL m₁ a p → m₁ p = m₂ p) :
     SlotAgree m₁ m₂ a.desc a.node a.slot :=
-  ⟨ent.1.1, ent.2.1.1, fun p hp => (ag p (Or.inl hp)).symm,
-    fun p hp => (ag p (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hp)))))).symm⟩
+  ⟨ent.1.1, ent.2.1.1, fun p hp => (ag p (Or.inl (Or.inl hp))).symm,
+    fun p hp => (ag p (Or.inr (Or.inr (Or.inr hp)))).symm⟩
 
 theorem L_same {m₁ m₂ : Bytes} (ent : entry m₁ a) (ag : ∀ p, RdL m₁ a p → m₁ p = m₂ p) : L m₂ a = L m₁ a := by
   have lf : a.level + 96 ≤ 2 ^ 64 := ent.2.2.2.1
   exact Ssz.Proofs.Reference.Frame.levelAt_same (Ssz.Proofs.Reference.Frame.sameBytes_of_agree
-    (fun p hp => (ag p (Or.inr (Or.inr (Or.inr (Or.inl hp))))).symm) (by omega))
+    (fun p hp => (ag p (Or.inr (Or.inl hp))).symm) (by omega))
 
 theorem idx_same {m₁ m₂ : Bytes} (ent : entry m₁ a) (ag : ∀ p, RdL m₁ a p → m₁ p = m₂ p) : idx m₂ a = idx m₁ a :=
   Ssz.Proofs.Reference.Frame.u64At_same (Ssz.Proofs.Reference.Frame.sameBytes_of_agree
-    (fun p hp => (ag p (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hp)))))).symm) ent.2.2.2.2.2.1)
+    (fun p hp => (ag p (Or.inr (Or.inr (Or.inl hp)))).symm) ent.2.2.2.2.2.1)
 
 /-- The child's node and slot are the same. -/
 theorem childOf_same {m₁ m₂ : Bytes} (ent : entry m₁ a) (ag : ∀ p, RdL m₁ a p → m₁ p = m₂ p) :
@@ -116,16 +116,6 @@ theorem childLevel_same' {m₁ m₂ : Bytes} (ent : entry m₁ a) (ag : ∀ p, R
   rw [L_same ent ag, idx_same ent ag]
   exact Ssz.Proofs.Reference.Frame.childLevel_frame (slotAgreeL ent ag) ent.2.1 hm ent.2.2.2.2.2.2.1
 
-/-- `RdL` is the same set for two memories that agree on it. -/
-theorem rdL_eq {m₁ m₂ : Bytes} (ent : entry m₁ a) (ag : ∀ p, RdL m₁ a p → m₁ p = m₂ p) : RdL m₂ a = RdL m₁ a := by
-  have cF := ent.1.2.2.1
-  unfold Fits at cF
-  obtain ⟨h1, h2, h3⟩ := shared_same (ctx := a.ctx) ent.1.1 ent.2.1.1 cF (fun p hp => ag p (Or.inl hp))
-    (fun p hp => ag p (Or.inr (Or.inl hp))) (fun p hp => ag p (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hp))))))
-  funext p
-  unfold RdL
-  rw [h1, h2, h3]
-
 /-- The two `ssz_child_level` call memories agree on `RdC`. -/
 theorem rdC_agree {b : Nat} {e₁ e₂ : Env} {m₁ m₂ : Bytes} (ent₁ : entry m₁ a) (adm₁ : Adm b e₁ m₁ a)
     (adm₂ : Adm b e₂ m₂ a) (hb : 96 ≤ b) (ag : ∀ p, RdL m₁ a p → m₁ p = m₂ p) {s₁ s₂ : CPU}
@@ -141,21 +131,23 @@ theorem rdC_agree {b : Nat} {e₁ e₂ : Env} {m₁ m₂ : Bytes} (ent₁ : entr
     exact (keepR adm₂ hb hs₂ r₂).symm
   have cF := ent₁.1.2.2.1
   unfold Fits at cF
-  obtain ⟨h1, -, h3⟩ := shared_same (ctx := a.ctx) ent₁.1.1 ent₁.2.1.1 cF (fun p hp => ag1 p (Or.inl hp))
-    (fun p hp => ag1 p (Or.inr (Or.inl hp))) (fun p hp => ag1 p (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hp))))))
+  obtain ⟨h1, -, h3⟩ := shared_same (ctx := a.ctx) ent₁.1.1 ent₁.2.1.1 cF (fun p hp => ag1 p (Or.inl (Or.inl hp)))
+    (fun p hp => ag1 p (Or.inl (Or.inr (Or.inl hp)))) (fun p hp => ag1 p (Or.inr (Or.inr (Or.inr hp))))
   intro p hp
   rcases hp with hp | hp | hp | hp | hp
-  · exact off p (Or.inl (by rw [← h1]; exact hp))
+  · exact off p (Or.inl (Or.inl (by rw [← h1]; exact hp)))
+  · exact off p (Or.inl (Or.inr (Or.inl hp)))
   · exact off p (Or.inr (Or.inl hp))
-  · exact off p (Or.inr (Or.inr (Or.inr (Or.inl hp))))
-  · exact off p (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hp)))))
+  · exact off p (Or.inr (Or.inr (Or.inl hp)))
   · have hp' : slotSpan (descriptorAt (mcOf s₁) a.desc) (mcOf s₁) a.node a.slot p := hp
     rw [h3] at hp'
-    exact off p (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hp')))))
+    exact off p (Or.inr (Or.inr (Or.inr hp')))
 
+set_option maxHeartbeats 1600000 in
 /-- The two `ssz_level_root` call memories agree on `RdR`. -/
 theorem rdR_agree {m₁ m₂ mc₁ mc₂ : Bytes} (ent₁ : entry m₁ a) (ent₂ : entry m₂ a)
     (ag : ∀ p, RdL m₁ a p → m₁ p = m₂ p) (hm : (L m₁ a).mode ≠ modePacked)
+    (hg : Ssz.Reference.childGap (D m₁ a) (L m₁ a) (idx m₁ a) = false)
     (rs₁ : RootSetup m₁ mc₁ a) (rs₂ : RootSetup m₂ mc₂ a) :
     ∀ p, RdR mc₁ (rootArgs m₁ a) p → mc₁ p = mc₂ p := by
   have hv : DescriptorValid m₁ a.desc := ent₁.1.1
@@ -174,28 +166,29 @@ theorem rdR_agree {m₁ m₂ mc₁ mc₂ : Bytes} (ent₁ : entry m₁ a) (ent�
     intro p hp
     rw [dB hA₁] at hp
     have hp₂ : descriptorBytes m₂ a.desc p := by rw [dB hSA]; exact hp
-    rw [rs₁.agree.desc p hp, ag p (Or.inl hp), rs₂.agree.desc p hp₂]
+    rw [rs₁.agree.desc p hp, ag p (Or.inl (Or.inl hp)), rs₂.agree.desc p hp₂]
   -- the `Ctx`
-  have ctx : ∀ p, Within a.ctx 64 p → mc₁ p = mc₂ p := by
+  have ctx : ∀ p, ctxRd a.ctx p → mc₁ p = mc₂ p := by
     intro p hp
-    obtain ⟨i, hi, rfl⟩ := within_eq hp
-    rw [rs₁.agree.ctx i hi, ag _ (Or.inr (Or.inl hp)), rs₂.agree.ctx i hi]
+    obtain ⟨i, hi, rfl⟩ := within_eq hp.1
+    rw [rs₁.agree.ctx i (by omega), ag _ (Or.inl (Or.inr (Or.inl hp))), rs₂.agree.ctx i (by omega)]
   -- the zero roots
   have z₁ : Ssz.Layout.ctxZero mc₁ a.ctx = Ssz.Layout.ctxZero m₁ a.ctx :=
     (Ssz.Proofs.Reference.Frame.ctx_fields_frame rs₁.agree.ctx).2.2.2.2.2
   have z₂ : Ssz.Layout.ctxZero m₂ a.ctx = Ssz.Layout.ctxZero m₁ a.ctx :=
-    (Ssz.Proofs.Reference.Frame.ctx_fields_frame (Ssz.Proofs.Reference.Frame.sameBytes_of_agree
-      (fun p hp => (ag p (Or.inr (Or.inl hp))).symm) cF)).2.2.2.2.2
+    (shared_same (m₂ := m₂) (ctx := a.ctx) hv ent₁.2.1.1 cF
+      (fun p hp => ag p (Or.inl (Or.inl hp))) (fun p hp => ag p (Or.inl (Or.inr (Or.inl hp))))
+      (fun p hp => ag p (Or.inr (Or.inr (Or.inr hp))))).2.1
   have zero : ∀ p, Within (Ssz.Layout.ctxZero mc₁ a.ctx) (65 * 32) p → mc₁ p = mc₂ p := by
     intro p hp
     rw [z₁] at hp
     have hp₂ : Within (Ssz.Layout.ctxZero m₂ a.ctx) (65 * 32) p := by rw [z₂]; exact hp
-    rw [rs₁.agree.zero p hp, ag p (Or.inr (Or.inr (Or.inl hp))), rs₂.agree.zero p hp₂]
+    rw [rs₁.agree.zero p hp, ag p (Or.inl (Or.inr (Or.inr hp))), rs₂.agree.zero p hp₂]
   -- the parent's slot span
   have span : ∀ p, slotSpan (descriptorAt m₁ a.desc) m₁ a.node a.slot p → mc₁ p = mc₂ p := by
     intro p hp
     have hp₂ : slotSpan (descriptorAt m₂ a.desc) m₂ a.node a.slot p := by rw [hSA.slotSame.span]; exact hp
-    rw [rs₁.span p hp, ag p (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hp))))), rs₂.span p hp₂]
+    rw [rs₁.span p hp, ag p (Or.inr (Or.inr (Or.inr hp))), rs₂.span p hp₂]
   -- the child level
   have hold₁ := rs₁.child
   have hold₂ := rs₂.child
@@ -204,14 +197,14 @@ theorem rdR_agree {m₁ m₂ mc₁ mc₂ : Bytes} (ent₁ : entry m₁ a) (ent�
   rw [hl] at hold₂
   have lvb := holdsLevel_bytes hold₁ hold₂
   -- the child's slot span lies in the parent's
-  obtain ⟨_, hcv, hcs⟩ := Ssz.Proofs.Reference.ChildMain.child_slot m₁ a.desc a.node a.slot (L m₁ a) (idx m₁ a)
-    hv ent₁.2.1 hm hk
+  obtain ⟨_, hcv, hcs⟩ := Ssz.Proofs.Reference.ChildPositions.child_slot_any m₁ a.desc a.node a.slot (L m₁ a) (idx m₁ a)
+    hv ent₁.2.1 hm hk hg
   generalize hcj : Ssz.Proofs.Reference.ChildSlot.childSlot (descriptorAt m₁ a.desc) m₁ (L m₁ a) (idx m₁ a) = cj
     at hcv hcs
   have hC := hA₁.sub cj.1 cj.2 hcv hcs
   intro p hp
-  unfold RdR at hp
-  rcases hp with hp | hp | hp | hp | hp
+  unfold RdR pubShared at hp
+  rcases hp with (hp | hp | hp) | hp | hp
   · exact desc p hp
   · exact ctx p hp
   · exact zero p hp

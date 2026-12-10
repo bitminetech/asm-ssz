@@ -1,4 +1,5 @@
 import SszProofs.Reference.DecodeStruct
+import SszProofs.Reference.DecodeProgressive
 import SszReference.Reference.Decode
 import SszReference.Reference.DecodeValue
 
@@ -19,9 +20,10 @@ namespace Ssz.Proofs.Reference.Decode
 
 open EthLib.Serialization.Ssz Ssz.Reference Ssz.Proofs.Reference.DecodeHelpers
   Ssz.Proofs.Reference.DecodeBasic Ssz.Proofs.Reference.DecodeVector Ssz.Proofs.Reference.DecodeList
-  Ssz.Proofs.Reference.DecodeStruct
+  Ssz.Proofs.Reference.DecodeStruct Ssz.Proofs.Reference.DecodeProgressive
 
-/-- The types asm-ssz decodes: the nine kinds, with no empty vector. -/
+/-- The types asm-ssz decodes: the nine kinds and the three progressive ones (as their bounded
+forms), with no empty vector. -/
 inductive InScope : Desc → Prop
   | bool : InScope .bool
   | uint (w : Nat) : InScope (.uint w)
@@ -32,6 +34,10 @@ inductive InScope : Desc → Prop
   | vector (e : Desc) (n : Nat) : n ≠ 0 → InScope e → InScope (.vector e n)
   | list (e : Desc) (l : Nat) : InScope e → InScope (.list e l)
   | container (names : List String) (fs : List Desc) : (∀ f ∈ fs, InScope f) → InScope (.container names fs)
+  | progressiveBitList : InScope (.progressiveBitList none)
+  | progressiveList (e : Desc) : InScope e → InScope (.progressiveList e none)
+  | progressiveContainer (active : List Bool) (names : List String) (fs : List Desc) :
+      (∀ f ∈ fs, InScope f) → InScope (.progressiveContainer active names fs)
 
 /-- Every stream decode of a type in scope agrees with EthLib's slice decode. -/
 theorem deser_eqn {d : Desc} (hd : InScope d) :
@@ -56,6 +62,22 @@ theorem deser_eqn {d : Desc} (hd : InScope d) :
   | container names fs _ ih =>
     intro data small pos scope
     exact container_eqn names fs data small (fun f hf => ih f hf data small) pos scope
+  | progressiveBitList =>
+    intro data small pos scope
+    exact eqn_alias data small pos scope (deser_progressiveBitList _ data pos scope)
+      (fun b hb => deserialize_progressiveBitList b hb) (bitList_eqn _ data pos scope)
+  | progressiveList e _ ih =>
+    intro data small pos scope
+    refine eqn_alias data small pos scope (deser_progressiveList e _ data pos scope)
+      (fun b hb => deserialize_progressiveList e b hb) ?_
+    cases hw : e.fixedSize with
+    | some w => exact list_fixed_eqn e _ w hw data small (ih data small) pos scope
+    | none => exact list_var_eqn e _ hw data small (ih data small) pos scope
+  | progressiveContainer act names fs _ ih =>
+    intro data small pos scope
+    exact eqn_alias data small pos scope (deser_progressiveContainer act names fs data pos scope)
+      (fun b _ => deserialize_progressiveContainer act names fs b)
+      (container_eqn names fs data small (fun f hf => ih f hf data small) pos scope)
 
 theorem slice_whole (data : ByteArray) : slice data 0 data.size = data := by
   unfold slice
@@ -153,6 +175,69 @@ theorem decodeBytes_agrees {d : Desc} (hd : InScope d) (data : ByteArray) (small
       obtain ⟨v, p⟩ := vp
       rw [hv] at heq
       cases hx : deserialize (.container names fs) data with
+      | error _ => rw [hx] at heq; simp [Except.toOption] at heq
+      | ok w =>
+        rw [hx] at heq
+        simp only [Except.toOption, Option.map_some, Option.some.injEq, Prod.mk.injEq] at heq
+        obtain ⟨rfl, rfl⟩ := heq
+        simp [Except.toOption]
+  | progressiveBitList =>
+    have heq := deser_eqn (InScope.progressiveBitList) data small 0 data.size (Nat.zero_le _)
+    rw [if_pos (by omega), Nat.zero_add, slice_whole] at heq
+    unfold V010.decodeBytes
+    dsimp only
+    cases hv : V010.deser (.progressiveBitList none) data 0 data.size with
+    | error f =>
+      rw [hv] at heq
+      cases hx : deserialize (.progressiveBitList none) data with
+      | error _ => rfl
+      | ok v => rw [hx] at heq; simp [Except.toOption] at heq
+    | ok vp =>
+      obtain ⟨v, p⟩ := vp
+      rw [hv] at heq
+      cases hx : deserialize (.progressiveBitList none) data with
+      | error _ => rw [hx] at heq; simp [Except.toOption] at heq
+      | ok w =>
+        rw [hx] at heq
+        simp only [Except.toOption, Option.map_some, Option.some.injEq, Prod.mk.injEq] at heq
+        obtain ⟨rfl, rfl⟩ := heq
+        simp [Except.toOption]
+  | progressiveList e he =>
+    have heq := deser_eqn (InScope.progressiveList e he) data small 0 data.size (Nat.zero_le _)
+    rw [if_pos (by omega), Nat.zero_add, slice_whole] at heq
+    unfold V010.decodeBytes
+    dsimp only
+    cases hv : V010.deser (.progressiveList e none) data 0 data.size with
+    | error f =>
+      rw [hv] at heq
+      cases hx : deserialize (.progressiveList e none) data with
+      | error _ => rfl
+      | ok v => rw [hx] at heq; simp [Except.toOption] at heq
+    | ok vp =>
+      obtain ⟨v, p⟩ := vp
+      rw [hv] at heq
+      cases hx : deserialize (.progressiveList e none) data with
+      | error _ => rw [hx] at heq; simp [Except.toOption] at heq
+      | ok w =>
+        rw [hx] at heq
+        simp only [Except.toOption, Option.map_some, Option.some.injEq, Prod.mk.injEq] at heq
+        obtain ⟨rfl, rfl⟩ := heq
+        simp [Except.toOption]
+  | progressiveContainer act names fs hfs =>
+    have heq := deser_eqn (InScope.progressiveContainer act names fs hfs) data small 0 data.size (Nat.zero_le _)
+    rw [if_pos (by omega), Nat.zero_add, slice_whole] at heq
+    unfold V010.decodeBytes
+    dsimp only
+    cases hv : V010.deser (.progressiveContainer act names fs) data 0 data.size with
+    | error f =>
+      rw [hv] at heq
+      cases hx : deserialize (.progressiveContainer act names fs) data with
+      | error _ => rfl
+      | ok v => rw [hx] at heq; simp [Except.toOption] at heq
+    | ok vp =>
+      obtain ⟨v, p⟩ := vp
+      rw [hv] at heq
+      cases hx : deserialize (.progressiveContainer act names fs) data with
       | error _ => rw [hx] at heq; simp [Except.toOption] at heq
       | ok w =>
         rw [hx] at heq

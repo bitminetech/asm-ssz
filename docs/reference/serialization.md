@@ -31,6 +31,7 @@ SSZ types, encode and decode.
 - Document: [ssz-specs v0.1.0](https://github.com/ethereum/ssz-specs/tree/7bce07ff7d51b1a3c66ff4e2bd3233ac248ede70/src/ssz), the version that consensus-specs v1.7.0-beta.4 pins.
 - Section: the `serialize` and `deserialize` methods in `uint.py`, `boolean.py`, `byte_arrays.py`, `bitfields.py`, `collections.py` and `container.py`, with `offsets.py`.
 - Progressive types: a `ProgressiveList` encodes as a `List`, a `ProgressiveBitList` as a `BitList` and a `ProgressiveContainer` as a `Container` of its fields ([EIP-7916](https://github.com/ethereum/EIPs/blob/875fcf6d084c096195fec170310514444f537133/EIPS/eip-7916.md), [EIP-7495](https://github.com/ethereum/EIPs/blob/875fcf6d084c096195fec170310514444f537133/EIPS/eip-7495.md)). A progressive list or bit list has no limit.
+- Reference for progressive types: ssz-specs v0.1.0 has none, so the Lean reference extends it locally. `ProgressiveList` follows the `List` rule and `ProgressiveBitList` the `BitList` rule, both without a limit, and `ProgressiveContainer` the `Container` rule, as the two EIPs serialize them. Encoder: [V010Encode.lean](../../lean/Reference/SszReference/Reference/V010Encode.lean#L66). Decoder: [V010.lean](../../lean/Reference/SszReference/Reference/V010.lean#L87).
 - Data: every byte the functions read or write is public. No function handles secret data.
 
 ## Function `ssz_serialize`

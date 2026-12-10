@@ -37,7 +37,7 @@ theorem post {f : Cpu} (hf : Exit e f) :
       W.regs.get .rsp = e.cpu.regs.get .rsp ∧ (∀ g ∈ calleeSaved, W.regs.get g = e.cpu.regs.get g) ∧
       W.regs.get .rax = f.regs.get .rax ∧ W.mem = f.mem := by
   have room := h.room
-  have dsp : (e.cpu.regs.get .rsp + 8 - SP e).toNat ≤ 4256 := by rw [h.depth_sp]; omega
+  have dsp : (e.cpu.regs.get .rsp + 8 - SP e).toNat ≤ 5792 := by rw [h.depth_sp]; omega
   obtain ⟨lw, pw, rw', w15, w14, w13, w12, wbp, wbx, gw, mw⟩ := leave_final f hf.live 0x28 4
   have sl (k : Nat) (hk : k ≤ 5) : slot f 0x28 k = (M1 e).readSize .q (nv ((e.cpu.regs.get .rsp).toNat - 48 + 8 * k)) := by
     unfold slot
@@ -64,12 +64,12 @@ theorem post {f : Cpu} (hf : Exit e f) :
     · exact st' 24 (by omega) hj
     · exact st' 32 (by omega) hj
     · exact st' 40 (by omega) hj
-  have dep : ∀ x ∈ observe f (leaveCode 0x28 4), (e.cpu.regs.get .rsp + 8 - x.1.regs.get .rsp).toNat ≤ 4256 := by
+  have dep : ∀ x ∈ observe f (leaveCode 0x28 4), (e.cpu.regs.get .rsp + 8 - x.1.regs.get .rsp).toNat ≤ 5792 := by
     intro x hx
     have := List.mem_map_of_mem (f := fun x : Cpu × Instr => x.1.regs.get .rsp) hx
     rw [rsps] at this
     simp only [List.mem_cons, List.not_mem_nil, or_false] at this
-    have d (c : Nat) (hc : c ≤ 48) : (e.cpu.regs.get .rsp + 8 - (SP e + 0x28 + BitVec.ofNat 64 c)).toNat ≤ 4256 := by
+    have d (c : Nat) (hc : c ≤ 48) : (e.cpu.regs.get .rsp + 8 - (SP e + 0x28 + BitVec.ofNat 64 c)).toNat ≤ 5792 := by
       rw [h.slot_addr c hc]
       exact h.depth_le _ (48 - c) (by omega) (by rw [h.rsp_sub (48 - c) (by omega)]; exact congrArg nv (by omega))
     rcases this with c | c | c | c | c | c | c <;> rw [c]
@@ -80,7 +80,7 @@ theorem post {f : Cpu} (hf : Exit e f) :
     · exact d 24 (by omega)
     · exact d 32 (by omega)
     · exact d 40 (by omega)
-  obtain ⟨tr2, p2⟩ := block_piece (N := 4256) (Al := Allowed e m a) (C := CallOk) htr member 0xe6 (leaveCode 0x28 4)
+  obtain ⟨tr2, p2⟩ := block_piece (N := 5792) (Al := Allowed e m a) (C := CallOk) htr member 0xe6 (leaveCode 0x28 4)
     l_leave f hf.rip (leave_straight f hf.live _ _ _ hf.text) (leave_plain _ _) safe dep
   refine ⟨_, _, p2, lw, by rw [pw, hf.rip, pcOf_next], by rw [ssz_level_leaf.leave_df f hf.live, hf.df], ?_, ?_,
     gw .rax (by simp), mw⟩
@@ -114,9 +114,9 @@ theorem return_read {M : Mem} (sv : Saved e M) :
 theorem err {u : Cpu} (hu : Mid e m a 0xe1 u) :
     ∃ tr g, HPiece e m a u g tr 1 ∧ Exit e g ∧ g.regs.get .rax = 1 ∧ g.mem = M1 e := by
   have room := h.room
-  have dsp : (e.cpu.regs.get .rsp + 8 - SP e).toNat ≤ 4256 := by rw [h.depth_sp]; omega
+  have dsp : (e.cpu.regs.get .rsp + 8 - SP e).toNat ≤ 5792 := by rw [h.depth_sp]; omega
   have text : TextLoaded e.link u.mem := by rw [hu.mem]; exact h.keep0_text h.keep0_M1
-  have p := one_piece (N := 4256) (Al := Allowed e m a) (C := CallOk) htr member 0xe1 movE l_err u hu.rip hu.live text
+  have p := one_piece (N := 5792) (Al := Allowed e m a) (C := CallOk) htr member 0xe1 movE l_err u hu.rip hu.live text
     rfl rfl (by simp [movE, accessOf_movImmD, safeAcc_nil]) (by rw [hu.rsp]; exact dsp)
   have st : X86.step movE u = {u with regs := u.regs.set .rax ((1 : Val) &&& Size.d.mask &&& Size.d.mask), rip := u.rip + BitVec.ofNat 64 5} :=
     movImmD_step u hu.live 1 5

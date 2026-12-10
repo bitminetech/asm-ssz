@@ -24,10 +24,10 @@ set_option maxRecDepth 100000
 theorem afterSmall {base : Addr} {a : Args} {P : Pub} {len osz : Nat} {AM : List Access} {nM : Nat} {RS : Regs}
     (hRS : RS 2 = some (spc P))
     (HM : ∀ e m c0, Good base e m a P → P.nScr ≤ P.scr → MidPre e m a P len osz c0 →
-      RQ2 base e m a c0 0x1128 [] (viewM a P) 0x115c [] RS AM nM)
+      RQ2 base e m a c0 0x14e8 [] (viewM a P) 0x151c [] RS AM nM)
     {e : Env} {m : Bytes} (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (hosz : outSize m a = osz)
     {c0 : CPU} (O : AfterOne base e m a P len c0) :
-    ∃ t, Done base c0 t (AM ++ ([.fetch (base + ofN 0x115c) 2] ++ leaveAcc base 0x115e P.sp)) (nM + 14) ([] ++ []) ∧
+    ∃ t, Done base c0 t (AM ++ ([.fetch (base + ofN 0x151c) 2] ++ leaveAcc base 0x151e P.sp)) (nM + 14) ([] ++ []) ∧
       (∀ x ∈ AM, Q e m a x) ∧ Ends e t ∧ t.reg 10 = 1 ∧ t.mem = c0.mem := by
   have W := wordFacts g hp
   have F := facts g.ent g.adm

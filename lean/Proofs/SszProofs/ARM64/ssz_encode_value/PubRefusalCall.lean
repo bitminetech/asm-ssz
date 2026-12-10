@@ -18,9 +18,9 @@ theorem one_child_refusedW {e : Env} {m : Bytes} {a : Args} {u : State} {evs : L
     {o j : Nat} {off branch : BitVec 64} {t : SlotRef} {pre : ByteArray}
     (he : entry m a) (A : Adm e m a) (ih : IHyp m a)
     (at_ : AtW e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 o)
-    (ho : Plain o) (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 3632)
+    (ho : Plain o) (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 4880)
     (ho' : Plain (o + 4)) (code' : instrAt (o + 4) = some (.cbz .W64 true (.gpr 0#5) branch))
-    (tgt' : BitVec.ofNat 64 (o + 4) + branch = BitVec.ofNat 64 4572)
+    (tgt' : BitVec.ofNat 64 (o + 4) + branch = BitVec.ofNat 64 5820)
     (x0 : u.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
     (x1 : u.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m a).nodeAddr j))
     (x2 : u.readReg64 (.gpr 2#5) = slA e) (x3 : u.readReg64 (.gpr 3#5) = BitVec.ofNat 64 a.cursor)

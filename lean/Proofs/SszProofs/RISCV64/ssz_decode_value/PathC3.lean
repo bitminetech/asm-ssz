@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_decode_value.PathC2
 
-/-! **Group C** (`groupC : … → GroupCP`): label 20 from 0x1260. The loop by induction on the
+/-! **Group C** (`groupC : … → GroupCP`): label 20 from 0x1620. The loop by induction on the
 entries left (`c20Loop`), then the scope check and the run to the loop. -/
 
 namespace Ssz.RISCV64.ssz_decode_value

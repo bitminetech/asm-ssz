@@ -14,33 +14,33 @@ set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
 def chkFrontEv (base sp : BitVec 64) (pos k : Nat) : List Event :=
-  [pev base 6864 sp, pev base 6868 sp, bev base 6872 sp false (BitVec.ofNat 64 (pos + 4 * k)) 4,
-    pev base 6876 sp, pev base 6880 sp, pev base 6884 sp]
+  [pev base 8112 sp, pev base 8116 sp, bev base 8120 sp false (BitVec.ofNat 64 (pos + 4 * k)) 4,
+    pev base 8124 sp, pev base 8128 sp, pev base 8132 sp]
 
-def chkLastEv (base sp : BitVec 64) : List Event := [pev base 6908 sp, pev base 6912 sp]
+def chkLastEv (base sp : BitVec 64) : List Event := [pev base 8156 sp, pev base 8160 sp]
 
 def chkNextEv (base sp : BitVec 64) (pos k : Nat) : List Event :=
-  [bev base 6888 sp false (BitVec.ofNat 64 (pos + 4 * (k + 1))) 4, pev base 6892 sp, pev base 6896 sp]
+  [bev base 8136 sp false (BitVec.ofNat 64 (pos + 4 * (k + 1))) 4, pev base 8140 sp, pev base 8144 sp]
 
 /-- One offset-table check, with both its exact events and the next loop invariant. -/
 theorem chk_turn_trace {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A : Adm e m a)
     {r b : Nat} {stp : DState} {count k : Nat} (hes : (en m a).sszSize = 0)
     (hne : ¬((nd m a).kind ≠ Ssz.Layout.kindVector ∧ scope m a = 0))
     (htab : varTable m (nd m a) (scope m a) (endAddr m a) (pos m a) = .ok count) (hk : k < count)
-    {u : State} {evs : List Event} (core : Core e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 6864)
+    {u : State} {evs : List Event} (core : Core e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 8112)
     (pe : PEAt m a u r b stp) (x10 : u.readReg64 (.gpr 10#5) = BitVec.ofNat 64 k)
     (x27 : u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 count) (x11 : u.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (pos m a))
     (hpre : (List.range k).foldlM (chkF m (pos m a) (scope m a) count) () = .ok ()) :
     let sp := (T0 e).sp
     let L := chkFrontEv e.base sp (pos m a) k
     let turn := chkF m (pos m a) (scope m a) count () k
-    (count ≤ k + 1 ∧ turn = .error 9 ∧ ErrOut e m a u evs (L ++ chkLastEv e.base sp ++ [pev e.base 7200 sp, pev e.base 7204 sp]) 9) ∨
-    (count ≤ k + 1 ∧ turn = .ok () ∧ ∃ v, EHeadAt e m a u v evs (L ++ chkLastEv e.base sp) 6916 r b stp ∧
+    (count ≤ k + 1 ∧ turn = .error 9 ∧ ErrOut e m a u evs (L ++ chkLastEv e.base sp ++ [pev e.base 8448 sp, pev e.base 8452 sp]) 9) ∨
+    (count ≤ k + 1 ∧ turn = .ok () ∧ ∃ v, EHeadAt e m a u v evs (L ++ chkLastEv e.base sp) 8164 r b stp ∧
       checkOffsets m (pos m a) (scope m a) count = .ok () ∧
       v.readReg64 (.gpr 27#5) = BitVec.ofNat 64 count ∧ v.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (pos m a)) ∨
-    (¬ count ≤ k + 1 ∧ turn = .error 8 ∧ ErrOut e m a u evs (L ++ chkNextEv e.base sp (pos m a) k ++ [pev e.base 7208 sp]) 8) ∨
+    (¬ count ≤ k + 1 ∧ turn = .error 8 ∧ ErrOut e m a u evs (L ++ chkNextEv e.base sp (pos m a) k ++ [pev e.base 8456 sp]) 8) ∨
     (¬ count ≤ k + 1 ∧ turn = .ok () ∧ ∃ v, EHeadAt e m a u v evs (L ++ chkNextEv e.base sp (pos m a) k ++
-      [pev e.base 6900 sp, pev e.base 6904 sp]) 6864 r b stp ∧
+      [pev e.base 8148 sp, pev e.base 8152 sp]) 8112 r b stp ∧
       v.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (k + 1) ∧ v.readReg64 (.gpr 27#5) = BitVec.ofNat 64 count ∧
       v.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (pos m a) ∧
       (List.range (k + 1)).foldlM (chkF m (pos m a) (scope m a) count) () = .ok ()) := by
@@ -52,24 +52,24 @@ theorem chk_turn_trace {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A : Ad
   have k64 : k + 1 < 2 ^ 64 := by omega
   have c64 : count < 2 ^ 64 := by omega
   have s64 : scope m a < 2 ^ 64 := by omega
-  -- 6864, 6868
-  obtain ⟨u1, s1, c1, f1⟩ := step_cmp (ret := ret e) core.ctx pc (by decide) i6864
-  have core1 := acc.flagE s1 c1 (good_pev1 A 6864) f1
+  -- 8112, 8116
+  obtain ⟨u1, s1, c1, f1⟩ := step_cmp (ret := ret e) core.ctx pc (by decide) i8112
+  have core1 := acc.flagE s1 c1 (good_pev1 A 8112) f1
   have cs1 : ConditionHolds .CS u1.pstate = false := by
     rw [f1.pstate, cs_iff', x10, x27, BitVec.toNat_ofNat, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : k < 2 ^ 64),
       Nat.mod_eq_of_lt c64]
     exact decide_eq_false (by omega)
-  obtain ⟨u2, s2, c2, j2⟩ := step_bcond_next (ret := ret e) c1 f1.pc (by decide) i6868 cs1
-  have core2 := core1.jumpE s2 c2 (good_pev1 A 6868) j2
+  obtain ⟨u2, s2, c2, j2⟩ := step_bcond_next (ret := ret e) c1 f1.pc (by decide) i8116 cs1
+  have core2 := core1.jumpE s2 c2 (good_pev1 A 8116) j2
   have pe2 := (pe.keep (fun j _ => f1.regs j) f1.mem).keep (fun j _ => j2.regs j) j2.mem
   have x10b : u2.readReg64 (.gpr 10#5) = BitVec.ofNat 64 k := by rw [j2.regs, f1.regs, x10]
   have x11b : u2.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (pos m a) := by rw [j2.regs, f1.regs, x11]
   have x27b : u2.readReg64 (.gpr 27#5) = BitVec.ofNat 64 count := by rw [j2.regs, f1.regs, x27]
-  -- 6872: X12 = the offset of entry k
-  obtain ⟨rd3, vw3, g3⟩ := pe_word he A c2 (x := pos m a + 4 * k) (by omega) (by omega) 6872
+  -- 8120: X12 = the offset of entry k
+  obtain ⟨rd3, vw3, g3⟩ := pe_word he A c2 (x := pos m a + 4 * k) (by omega) (by omega) 8120
   have ad3 : u2.readReg64 (.gpr 11#5) + u2.readReg64 (.gpr 10#5) <<< 2 = BitVec.ofNat 64 (pos m a + 4 * k) := by
     rw [x11b, x10b]; exact pe_reg4 (by omega)
-  obtain ⟨u3, s3, c3, r3⟩ := step_ldrw_reg (ret := ret e) c2 j2.pc (by decide) i6872 rfl (by decide)
+  obtain ⟨u3, s3, c3, r3⟩ := step_ldrw_reg (ret := ret e) c2 j2.pc (by decide) i8120 rfl (by decide)
     (by rw [ad3]; exact rd3)
   rw [ad3] at s3 r3
   have core3 := core2.regE s3 c3 g3 r3
@@ -77,16 +77,16 @@ theorem chk_turn_trace {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A : Ad
   have v12 : u3.readReg64 (.gpr 12#5) = BitVec.ofNat 64 (u32At m (pos m a + 4 * k)) := by rw [r3.val]; exact vw3
   have ul := Ssz.Proofs.Reference.DecodeEntry2.u32_lt m (pos m a + 4 * k)
   have ul64 : u32At m (pos m a + 4 * k) < 2 ^ 64 := by omega
-  -- 6876: X13 = k + 1
-  obtain ⟨u4, s4, c4, r4⟩ := step_addi (ret := ret e) c3 r3.pc (by decide) i6876 rfl (by decide)
-  have core4 := core3.regE s4 c4 (good_pev1 A 6876) r4
+  -- 8124: X13 = k + 1
+  obtain ⟨u4, s4, c4, r4⟩ := step_addi (ret := ret e) c3 r3.pc (by decide) i8124 rfl (by decide)
+  have core4 := core3.regE s4 c4 (good_pev1 A 8124) r4
   have pe4 := pe3.keep (fun j hj => r4.other _ (pe_free hj (by decide))) r4.mem
   have v13 : u4.readReg64 (.gpr 13#5) = BitVec.ofNat 64 (k + 1) := by
     rw [r4.val, r3.other 10#5 (by decide), x10b, show ((1#12).zeroExtend 64 : BitVec 64) = BitVec.ofNat 64 1 from rfl,
       ofNat_add]
-  -- 6880, 6884
-  obtain ⟨u5, s5, c5, f5⟩ := step_cmp (ret := ret e) c4 r4.pc (by decide) i6880
-  have core5 := core4.flagE s5 c5 (good_pev1 A 6880) f5
+  -- 8128, 8132
+  obtain ⟨u5, s5, c5, f5⟩ := step_cmp (ret := ret e) c4 r4.pc (by decide) i8128
+  have core5 := core4.flagE s5 c5 (good_pev1 A 8128) f5
   have pe5 := pe4.keep (fun j _ => f5.regs j) f5.mem
   have cs5 : ConditionHolds .CS u5.pstate = decide (count ≤ k + 1) := by
     rw [f5.pstate, cs_iff', v13, r4.other 27#5 (by decide), r3.other 27#5 (by decide), x27b, BitVec.toNat_ofNat,
@@ -94,13 +94,13 @@ theorem chk_turn_trace {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A : Ad
   have x12c : u5.readReg64 (.gpr 12#5) = BitVec.ofNat 64 (u32At m (pos m a + 4 * k)) := by
     rw [f5.regs, r4.other 12#5 (by decide), v12]
   by_cases hlast : count ≤ k + 1
-  · -- 6908, 6912: the last offset against the scope
-    obtain ⟨u6, s6, c6, j6⟩ := step_bcond_taken (ret := ret e) (d := 6908) c5 f5.pc (by decide) i6884 (by decide)
+  · -- 8156, 8160: the last offset against the scope
+    obtain ⟨u6, s6, c6, j6⟩ := step_bcond_taken (ret := ret e) (d := 8156) c5 f5.pc (by decide) i8132 (by decide)
       (by rw [cs5]; exact decide_eq_true hlast)
-    have core6 := core5.jumpE s6 c6 (good_pev1 A 6884) j6
+    have core6 := core5.jumpE s6 c6 (good_pev1 A 8132) j6
     have pe6 := pe5.keep (fun j _ => j6.regs j) j6.mem
-    obtain ⟨u7, s7, c7, f7⟩ := step_cmp (ret := ret e) c6 j6.pc (by decide) i6908
-    have core7 := core6.flagE s7 c7 (good_pev1 A 6908) f7
+    obtain ⟨u7, s7, c7, f7⟩ := step_cmp (ret := ret e) c6 j6.pc (by decide) i8156
+    have core7 := core6.flagE s7 c7 (good_pev1 A 8156) f7
     have cc7 : ConditionHolds .CC u7.pstate = decide (scope m a < u32At m (pos m a + 4 * k)) := by
       rw [f7.pstate, cc_iff', pe6.regs.x25, j6.regs, x12c, BitVec.toNat_ofNat, BitVec.toNat_ofNat,
         Nat.mod_eq_of_lt s64, Nat.mod_eq_of_lt ul64]
@@ -108,15 +108,15 @@ theorem chk_turn_trace {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A : Ad
         if scope m a < u32At m (pos m a + 4 * k) then .error 9 else .ok () := by
       unfold chkF; rw [if_neg (by omega)]; rfl
     by_cases hps : scope m a < u32At m (pos m a + 4 * k)
-    · obtain ⟨u8, s8, c8, j8⟩ := step_bcond_taken (ret := ret e) (d := 7200) c7 f7.pc (by decide) i6912
+    · obtain ⟨u8, s8, c8, j8⟩ := step_bcond_taken (ret := ret e) (d := 8448) c7 f7.pc (by decide) i8160
         (by decide) (by rw [cc7]; exact decide_eq_true hps)
-      have core8 := core7.jumpE s8 c8 (good_pev1 A 6912) j8
+      have core8 := core7.jumpE s8 c8 (good_pev1 A 8160) j8
       refine Or.inl ⟨hlast, by rw [hf, if_pos hps], (done_err_ev A core8 j8.pc (c := 9) (by simp [refusals]) (pe_chk_err pe hes hne htab ?_)).of_eq
         (by simp [chkFrontEv, chkLastEv, sp_T0])⟩
       rw [chk_eq]; exact chk_err hk hpre (by rw [hf, if_pos hps])
-    · obtain ⟨u8, s8, c8, j8⟩ := step_bcond_next (ret := ret e) c7 f7.pc (by decide) i6912
+    · obtain ⟨u8, s8, c8, j8⟩ := step_bcond_next (ret := ret e) c7 f7.pc (by decide) i8160
         (by rw [cc7]; exact decide_eq_false hps)
-      have core8 := core7.jumpE s8 c8 (good_pev1 A 6912) j8
+      have core8 := core7.jumpE s8 c8 (good_pev1 A 8160) j8
       have hcnt : count = k + 1 := by omega
       refine Or.inr (Or.inl ⟨hlast, by rw [hf, if_neg hps], u8, ⟨Acc.of_eq (by simp [chkFrontEv, chkLastEv, sp_T0]) core8, j8.pc,
         (pe6.keep (fun j _ => f7.regs j) f7.mem).keep (fun j _ => j8.regs j) j8.mem⟩, ?_, ?_, ?_⟩)
@@ -124,12 +124,12 @@ theorem chk_turn_trace {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A : Ad
         rw [chk_eq, hr, chk_succ hpre, hf, if_neg hps]
       · rw [j8.regs, f7.regs, j6.regs, f5.regs, r4.other 27#5 (by decide), r3.other 27#5 (by decide), x27b]
       · rw [j8.regs, f7.regs, j6.regs, f5.regs, r4.other 11#5 (by decide), r3.other 11#5 (by decide), x11b]
-  -- 6888: X14 = the offset of entry k + 1
-  obtain ⟨u6, s6, c6, j6⟩ := step_bcond_next (ret := ret e) c5 f5.pc (by decide) i6884
+  -- 8136: X14 = the offset of entry k + 1
+  obtain ⟨u6, s6, c6, j6⟩ := step_bcond_next (ret := ret e) c5 f5.pc (by decide) i8132
     (by rw [cs5]; exact decide_eq_false hlast)
-  have core6 := core5.jumpE s6 c6 (good_pev1 A 6884) j6
+  have core6 := core5.jumpE s6 c6 (good_pev1 A 8132) j6
   have pe6 := pe5.keep (fun j _ => j6.regs j) j6.mem
-  obtain ⟨rd7, vw7, g7⟩ := pe_word he A c6 (x := pos m a + 4 * (k + 1)) (by omega) (by omega) 6888
+  obtain ⟨rd7, vw7, g7⟩ := pe_word he A c6 (x := pos m a + 4 * (k + 1)) (by omega) (by omega) 8136
   have ad7 : u6.readReg64 (.gpr 11#5) + u6.readReg64 (.gpr 13#5) <<< 2 =
       BitVec.ofNat 64 (pos m a + 4 * (k + 1)) := by
     have x11c : u6.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (pos m a) := by
@@ -137,15 +137,15 @@ theorem chk_turn_trace {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A : Ad
     have x13c : u6.readReg64 (.gpr 13#5) = BitVec.ofNat 64 (k + 1) := by rw [j6.regs, f5.regs, v13]
     rw [x11c, x13c]
     exact pe_reg4 (by omega)
-  obtain ⟨u7, s7, c7, r7⟩ := step_ldrw_reg (ret := ret e) c6 j6.pc (by decide) i6888 rfl (by decide)
+  obtain ⟨u7, s7, c7, r7⟩ := step_ldrw_reg (ret := ret e) c6 j6.pc (by decide) i8136 rfl (by decide)
     (by rw [ad7]; exact rd7)
   rw [ad7] at s7 r7
   have core7 := core6.regE s7 c7 g7 r7
   have pe7 := pe6.keep (fun j hj => r7.other _ (pe_free hj (by decide))) r7.mem
   have ul' := Ssz.Proofs.Reference.DecodeEntry2.u32_lt m (pos m a + 4 * (k + 1))
-  -- 6892, 6896: OFFSET_UNORDERED
-  obtain ⟨u8, s8, c8, f8⟩ := step_cmp (ret := ret e) c7 r7.pc (by decide) i6892
-  have core8 := core7.flagE s8 c8 (good_pev1 A 6892) f8
+  -- 8140, 8144: OFFSET_UNORDERED
+  obtain ⟨u8, s8, c8, f8⟩ := step_cmp (ret := ret e) c7 r7.pc (by decide) i8140
+  have core8 := core7.flagE s8 c8 (good_pev1 A 8140) f8
   have cc8 : ConditionHolds .CC u8.pstate =
       decide (u32At m (pos m a + 4 * (k + 1)) < u32At m (pos m a + 4 * k)) := by
     rw [f8.pstate, cc_iff', r7.val, vw7, r7.other 12#5 (by decide), j6.regs, x12c, BitVec.toNat_ofNat,
@@ -155,20 +155,20 @@ theorem chk_turn_trace {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A : Ad
       if u32At m (pos m a + 4 * (k + 1)) < u32At m (pos m a + 4 * k) then .error 8 else .ok () := by
     unfold chkF; rw [if_pos (by omega)]; rfl
   by_cases hun : u32At m (pos m a + 4 * (k + 1)) < u32At m (pos m a + 4 * k)
-  · obtain ⟨u9, s9, c9, j9⟩ := step_bcond_taken (ret := ret e) (d := 7208) c8 f8.pc (by decide) i6896
+  · obtain ⟨u9, s9, c9, j9⟩ := step_bcond_taken (ret := ret e) (d := 8456) c8 f8.pc (by decide) i8144
       (by decide) (by rw [cc8]; exact decide_eq_true hun)
-    have core9 := core8.jumpE s9 c9 (good_pev1 A 6896) j9
+    have core9 := core8.jumpE s9 c9 (good_pev1 A 8144) j9
     refine Or.inr (Or.inr (Or.inl ⟨hlast, by rw [hf, if_pos hun], (done_unordered_ev A core9 j9.pc (pe_chk_err pe hes hne htab ?_)).of_eq
       (by simp [chkFrontEv, chkNextEv, sp_T0])⟩))
     rw [chk_eq]; exact chk_err hk hpre (by rw [hf, if_pos hun])
-  obtain ⟨u9, s9, c9, j9⟩ := step_bcond_next (ret := ret e) c8 f8.pc (by decide) i6896
+  obtain ⟨u9, s9, c9, j9⟩ := step_bcond_next (ret := ret e) c8 f8.pc (by decide) i8144
     (by rw [cc8]; exact decide_eq_false hun)
-  have core9 := core8.jumpE s9 c9 (good_pev1 A 6896) j9
-  -- 6900: X10 = k + 1; 6904: back to 6864
-  obtain ⟨u10, s10, c10, r10⟩ := step_mov (ret := ret e) c9 j9.pc (by decide) i6900 rfl (by decide)
-  have core10 := core9.regE s10 c10 (good_pev1 A 6900) r10
-  obtain ⟨u11, s11, c11, j11⟩ := step_b (ret := ret e) (d := 6864) c10 r10.pc (by decide) i6904 (by decide)
-  have core11 := core10.jumpE s11 c11 (good_pev1 A 6904) j11
+  have core9 := core8.jumpE s9 c9 (good_pev1 A 8144) j9
+  -- 8148: X10 = k + 1; 8152: back to 8112
+  obtain ⟨u10, s10, c10, r10⟩ := step_mov (ret := ret e) c9 j9.pc (by decide) i8148 rfl (by decide)
+  have core10 := core9.regE s10 c10 (good_pev1 A 8148) r10
+  obtain ⟨u11, s11, c11, j11⟩ := step_b (ret := ret e) (d := 8112) c10 r10.pc (by decide) i8152 (by decide)
+  have core11 := core10.jumpE s11 c11 (good_pev1 A 8152) j11
   refine Or.inr (Or.inr (Or.inr ⟨hlast, by rw [hf, if_neg hun], u11, ⟨Acc.of_eq (by simp [chkFrontEv, chkNextEv, sp_T0]) core11, j11.pc,
     ((pe7.keep (fun j _ => f8.regs j) f8.mem).keep (fun j _ => j9.regs j) j9.mem).keep
       (fun j hj => r10.other _ (pe_free hj (by decide))) r10.mem |>.keep (fun j _ => j11.regs j) j11.mem⟩,
@@ -190,7 +190,7 @@ theorem chk_loop_pair {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args}
     (tab₂ : varTable m₂ (nd m₂ a) (scope m₂ a) (endAddr m₂ a) (pos m₂ a) = .ok count) :
     ∀ remaining k u₁ evs₁ u₂ evs₂, count - k = remaining → k ≤ count →
       Core e₁ m₁ a u₁ evs₁ → Core e₂ m₂ a u₂ evs₂ →
-      u₁.pc = e₁.base + BitVec.ofNat 64 6864 → u₂.pc = e₂.base + BitVec.ofNat 64 6864 →
+      u₁.pc = e₁.base + BitVec.ofNat 64 8112 → u₂.pc = e₂.base + BitVec.ofNat 64 8112 →
       PEAt m₁ a u₁ r b stp → PEAt m₂ a u₂ r b stp →
       u₁.readReg64 (.gpr 10#5) = BitVec.ofNat 64 k → u₂.readReg64 (.gpr 10#5) = BitVec.ofNat 64 k →
       u₁.readReg64 (.gpr 27#5) = BitVec.ofNat 64 count → u₂.readReg64 (.gpr 27#5) = BitVec.ofNat 64 count →
@@ -207,16 +207,16 @@ theorem chk_loop_pair {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args}
     intro k u₁ evs₁ u₂ evs₂ hn hle c₁ c₂ pc₁ pc₂ pe₁ pe₂ q₁ q₂ k₁ k₂ p₁ p₂ h₁ h₂
     have hk : k = count := by omega
     subst hk
-    obtain ⟨v₁, sg₁, cx₁, f₁⟩ := step_cmp (ret := ret e₁) c₁.ctx pc₁ (by decide) i6864
-    obtain ⟨v₂, sg₂, cx₂, f₂⟩ := step_cmp (ret := ret e₂) c₂.ctx pc₂ (by decide) i6864
-    have a₁ := (Acc.start c₁).flagE sg₁ cx₁ (good_pev1 pr.A₁ 6864) f₁
-    have a₂ := (Acc.start c₂).flagE sg₂ cx₂ (good_pev1 pr.A₂ 6864) f₂
+    obtain ⟨v₁, sg₁, cx₁, f₁⟩ := step_cmp (ret := ret e₁) c₁.ctx pc₁ (by decide) i8112
+    obtain ⟨v₂, sg₂, cx₂, f₂⟩ := step_cmp (ret := ret e₂) c₂.ctx pc₂ (by decide) i8112
+    have a₁ := (Acc.start c₁).flagE sg₁ cx₁ (good_pev1 pr.A₁ 8112) f₁
+    have a₂ := (Acc.start c₂).flagE sg₂ cx₂ (good_pev1 pr.A₂ 8112) f₂
     have z₁ : ConditionHolds .CS v₁.pstate = true := by rw [f₁.pstate, cs_iff', q₁, k₁]; exact decide_eq_true (le_refl _)
     have z₂ : ConditionHolds .CS v₂.pstate = true := by rw [f₂.pstate, cs_iff', q₂, k₂]; exact decide_eq_true (le_refl _)
-    obtain ⟨w₁, sw₁, cw₁, j₁⟩ := step_bcond_taken (ret := ret e₁) (d := 6916) cx₁ f₁.pc (by decide) i6868 (by decide) z₁
-    obtain ⟨w₂, sw₂, cw₂, j₂⟩ := step_bcond_taken (ret := ret e₂) (d := 6916) cx₂ f₂.pc (by decide) i6868 (by decide) z₂
-    have b₁ := a₁.jumpE sw₁ cw₁ (good_pev1 pr.A₁ 6868) j₁
-    have b₂ := a₂.jumpE sw₂ cw₂ (good_pev1 pr.A₂ 6868) j₂
+    obtain ⟨w₁, sw₁, cw₁, j₁⟩ := step_bcond_taken (ret := ret e₁) (d := 8164) cx₁ f₁.pc (by decide) i8116 (by decide) z₁
+    obtain ⟨w₂, sw₂, cw₂, j₂⟩ := step_bcond_taken (ret := ret e₂) (d := 8164) cx₂ f₂.pc (by decide) i8116 (by decide) z₂
+    have b₁ := a₁.jumpE sw₁ cw₁ (good_pev1 pr.A₁ 8116) j₁
+    have b₂ := a₂.jumpE sw₂ cw₂ (good_pev1 pr.A₂ 8116) j₂
     refine (two_of_pr b₁.seg b₂.seg (by rw [pr.base, hsp])).rest ?_
     exact pe6916_pair pr ihp J b₁.core b₂.core j₁.pc j₂.pc
       ((pe₁.keep (fun j _ => f₁.regs j) f₁.mem).keep (fun j _ => j₁.regs j) j₁.mem)

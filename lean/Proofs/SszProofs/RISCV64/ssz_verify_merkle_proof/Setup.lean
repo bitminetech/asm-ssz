@@ -37,9 +37,9 @@ theorem read64_out {e : Env} {m : Bytes} {c : CPU} (out : Out e m c) (mem : ∀ 
   rw [← BitVec.ofNat_add, out _ (notS i hi), mem]
 
 def acc1 (base sp : Addr) (gindex g : Nat) : List Access :=
-  preAcc0 base sp gindex ++ [.fetch (base + BitVec.ofNat 64 0xadc) 4] ++
-    [.fetch (base + BitVec.ofNat 64 0xae0) 2, .fetch (base + BitVec.ofNat 64 0xae2) 2] ++
-    (depthAcc base (Nat.log2 g + 1) ++ [.fetch (base + BitVec.ofNat 64 0xae4) 4])
+  preAcc0 base sp gindex ++ [.fetch (base + BitVec.ofNat 64 0xe9c) 4] ++
+    [.fetch (base + BitVec.ofNat 64 0xea0) 2, .fetch (base + BitVec.ofNat 64 0xea2) 2] ++
+    (depthAcc base (Nat.log2 g + 1) ++ [.fetch (base + BitVec.ofNat 64 0xea4) 4])
 
 def steps1 (g : Nat) : Nat := 13 + 1 + 2 + (4 * (Nat.log2 g + 1) + 1)
 
@@ -49,7 +49,7 @@ theorem stage1 {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m
     (hg0 : gindexAt m a.gindex ≠ 0) :
     ∃ c, Seg e.base e.cpu.mem e.cpu 0 c 0 (acc1 e.base (e.cpu.reg 2) a.gindex (gindexAt m a.gindex))
         (steps1 (gindexAt m a.gindex)) [] ∧
-      c.pc = e.base + BitVec.ofNat 64 0xaf0 ∧ c.reg 2 = fr (e.cpu.reg 2).toNat 0 ∧
+      c.pc = e.base + BitVec.ofNat 64 0xeb0 ∧ c.reg 2 = fr (e.cpu.reg 2).toNat 0 ∧
       c.reg 19 = BitVec.ofNat 64 (gindexAt m a.gindex) ∧
       c.reg 6 = BitVec.ofNat 64 (Nat.log2 (gindexAt m a.gindex)) ∧
       (∀ x, x ≠ 2 → x ≠ 5 → x ≠ 6 → x ≠ 19 → c.reg x = e.cpu.reg x) ∧ Slots e c ∧ Out e m c := by
@@ -57,11 +57,11 @@ theorem stage1 {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m
   have sp := span
   have hg : gindexAt m a.gindex < 2 ^ 64 := u64At_lt m a.gindex
   obtain ⟨c, g0, p0, r2, r19, rx, sl, out⟩ := pre0 ent adm
-  obtain ⟨t1, g1, p1, r1, m1⟩ := Ops2.br_f (N := 0xadc) 0 placed g0.auth p0 (by omega) (by decide)
+  obtain ⟨t1, g1, p1, r1, m1⟩ := Ops2.br_f (N := 0xe9c) 0 placed g0.auth p0 (by omega) (by decide)
     Listed.at_1c (by simp only [Branch.taken]; rw [r19]; simp only [CPU.reg]; exact beq_ofNat_zero hg hg0)
-  obtain ⟨t2, g2, p2, r_2, m2⟩ := Ssz.RISCV64.Ops.add (N := 0xae0) (k := 2) 0 placed g1.auth p1 (by omega)
+  obtain ⟨t2, g2, p2, r_2, m2⟩ := Ssz.RISCV64.Ops.add (N := 0xea0) (k := 2) 0 placed g1.auth p1 (by omega)
     (by decide) Listed.at_20
-  obtain ⟨t3, g3, p3, r_3, m3⟩ := Ssz.RISCV64.Ops.addi (N := 0xae2) (k := 2) 0 placed g2.auth
+  obtain ⟨t3, g3, p3, r_3, m3⟩ := Ssz.RISCV64.Ops.addi (N := 0xea2) (k := 2) 0 placed g2.auth
     (pcN p2 (by decide)) (by omega) (by decide) Listed.at_22
   have t5 : t3.reg 5 = BitVec.ofNat 64 (gindexAt m a.gindex) := by
     rw [regKeep r_3 5 (by decide), regSet (by decide) r_2]; simp only [r1, r19]; simp [CPU.reg]
@@ -82,7 +82,7 @@ theorem stage1 {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m
 /-! ## The refusals -/
 
 def acc81 (base sp : Addr) (gindex : Nat) : List Access :=
-  preAcc0 base sp gindex ++ [.fetch (base + BitVec.ofNat 64 0xadc) 4] ++ exitAcc base sp 0xc2c true
+  preAcc0 base sp gindex ++ [.fetch (base + BitVec.ofNat 64 0xe9c) 4] ++ exitAcc base sp 0xfec true
 
 theorem run81 {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m a)
     (hg0 : gindexAt m a.gindex = 0) :
@@ -91,9 +91,9 @@ theorem run81 {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m 
   have placed := adm.placed
   have sp := span
   obtain ⟨c, g0, p0, r2, r19, rx, sl, out⟩ := pre0 ent adm
-  obtain ⟨t1, g1, p1, r1, m1⟩ := Ops2.br_t (N := 0xadc) (M := 0xc2c) 0 placed g0.auth p0 (by omega)
+  obtain ⟨t1, g1, p1, r1, m1⟩ := Ops2.br_t (N := 0xe9c) (M := 0xfec) 0 placed g0.auth p0 (by omega)
     (by decide) Listed.at_1c (by decide) (by simp only [Branch.taken]; rw [r19, hg0]; simp [CPU.reg])
-  obtain ⟨f, gf, fin, f10⟩ := exitAt (N := 0xc2c) (code := 24) (jump := true) ent adm
+  obtain ⟨f, gf, fin, f10⟩ := exitAt (N := 0xfec) (code := 24) (jump := true) ent adm
     ⟨g1.auth, by rw [r1, r2], fun k hk => by rw [m1]; exact sl k hk,
       by rw [r1, rx 8 (by decide) (by decide)], by rw [r1, rx 27 (by decide) (by decide)]⟩
     p1 (by omega) (by decide) Listed.at_16c (by decide) (fun _ => Listed.at_16e) (by decide)
@@ -101,7 +101,7 @@ theorem run81 {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m 
   intro p hp; rw [fin.mem, m1]; exact out p hp
 
 def acc82 (base sp : Addr) (gindex g : Nat) : List Access :=
-  acc1 base sp gindex g ++ [.fetch (base + BitVec.ofNat 64 0xaf0) 4] ++ exitAcc base sp 0xc30 true
+  acc1 base sp gindex g ++ [.fetch (base + BitVec.ofNat 64 0xeb0) 4] ++ exitAcc base sp 0xff0 true
 
 theorem run82 {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m a)
     (hg1 : gindexAt m a.gindex = 1) :
@@ -111,9 +111,9 @@ theorem run82 {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m 
   have placed := adm.placed
   have sp := span
   obtain ⟨c, g0, p0, r2, r19, r6, rx, sl, out⟩ := stage1 ent adm (by omega)
-  obtain ⟨t1, g1, p1, r1, m1⟩ := Ops2.br_t (N := 0xaf0) (M := 0xc30) 0 placed g0.auth p0 (by omega)
+  obtain ⟨t1, g1, p1, r1, m1⟩ := Ops2.br_t (N := 0xeb0) (M := 0xff0) 0 placed g0.auth p0 (by omega)
     (by decide) Listed.at_30 (by decide) (by simp only [Branch.taken]; rw [r6, hg1, show Nat.log2 1 = 0 from rfl]; simp [CPU.reg])
-  obtain ⟨f, gf, fin, f10⟩ := exitAt (N := 0xc30) (code := 29) (jump := true) ent adm
+  obtain ⟨f, gf, fin, f10⟩ := exitAt (N := 0xff0) (code := 29) (jump := true) ent adm
     ⟨g1.auth, by rw [r1, r2], fun k hk => by rw [m1]; exact sl k hk,
       by rw [r1, rx 8 (by decide) (by decide) (by decide) (by decide)],
       by rw [r1, rx 27 (by decide) (by decide) (by decide) (by decide)]⟩
@@ -122,8 +122,8 @@ theorem run82 {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m 
   intro p hp; rw [fin.mem, m1]; exact out p hp
 
 def acc2 (base sp : Addr) (gindex g branch : Nat) : List Access :=
-  acc1 base sp gindex g ++ [.fetch (base + BitVec.ofNat 64 0xaf0) 4] ++
-    [.fetch (base + BitVec.ofNat 64 0xaf4) 4, .read (BitVec.ofNat 64 branch + 0x10) .double]
+  acc1 base sp gindex g ++ [.fetch (base + BitVec.ofNat 64 0xeb0) 4] ++
+    [.fetch (base + BitVec.ofNat 64 0xeb4) 4, .read (BitVec.ofNat 64 branch + 0x10) .double]
 
 set_option maxHeartbeats 1000000 in
 /-- Past `beqz t1, 82f` and `ld s2, SSZ_BYTES_COUNT(a1)`, for a generalized index of at least 2. -/
@@ -131,7 +131,7 @@ theorem stage2 {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m
     (hg2 : 2 ≤ gindexAt m a.gindex) :
     ∃ c, Seg e.base e.cpu.mem e.cpu 0 c 0 (acc2 e.base (e.cpu.reg 2) a.gindex (gindexAt m a.gindex) a.branch)
         (steps1 (gindexAt m a.gindex) + 2) [] ∧
-      c.pc = e.base + BitVec.ofNat 64 0xaf8 ∧ c.reg 2 = fr (e.cpu.reg 2).toNat 0 ∧
+      c.pc = e.base + BitVec.ofNat 64 0xeb8 ∧ c.reg 2 = fr (e.cpu.reg 2).toNat 0 ∧
       c.reg 19 = BitVec.ofNat 64 (gindexAt m a.gindex) ∧
       c.reg 6 = BitVec.ofNat 64 (Nat.log2 (gindexAt m a.gindex)) ∧
       c.reg 18 = BitVec.ofNat 64 (branchCount m a.branch) ∧
@@ -145,7 +145,7 @@ theorem stage2 {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m
   have l1 : Nat.log2 (gindexAt m a.gindex) ≠ 0 := by
     have := (Nat.le_log2 (show gindexAt m a.gindex ≠ 0 by omega) (k := 1)).mpr (by simpa using hg2)
     omega
-  obtain ⟨t1, g1, p1, r1, m1⟩ := Ops2.br_f (N := 0xaf0) 0 placed g0.auth p0 (by omega)
+  obtain ⟨t1, g1, p1, r1, m1⟩ := Ops2.br_f (N := 0xeb0) 0 placed g0.auth p0 (by omega)
     (by decide) Listed.at_30
     (by simp only [Branch.taken]; rw [r6]; simp only [CPU.reg]; exact beq_ofNat_zero (by have := log2_lt64 hg; omega) l1)
   have c11 : t1.reg 11 = BitVec.ofNat 64 a.branch := by
@@ -155,7 +155,7 @@ theorem stage2 {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m
   have sizeHi := F.sizeHi
   have b16 : (BitVec.ofNat 64 a.branch + 0x10).toNat = a.branch + 16 := by
     rw [show (0x10 : Addr) = BitVec.ofNat 64 16 from rfl, ← BitVec.ofNat_add, toNat_ofNat_of (by omega)]
-  obtain ⟨t2, g2, p2, r_2, m2⟩ := Ssz.RISCV64.Ops.ld (N := 0xaf4) (k := 4) 0 placed g1.auth p1 (by omega)
+  obtain ⟨t2, g2, p2, r_2, m2⟩ := Ssz.RISCV64.Ops.ld (N := 0xeb4) (k := 4) 0 placed g1.auth p1 (by omega)
     (by decide) Listed.at_34 (by rw [c11, b16]; have := F.bA; omega)
     (by
       rw [c11]

@@ -37,7 +37,7 @@ abbrev dArgsFor (m : Bytes) (a : Args) (s : State) (decoderRoom : Nat) : DecodeV
 abbrev dArgs (m : Bytes) (a : Args) (s : State) : DecodeValue.Args :=
   dArgsFor m a s 0
 
-theorem name5200 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 5200)).map (·.name)).getD "?" =
+theorem name5200 : ((functions.find? fun f => decide (BitVec.ofNat 64 f.offset = BitVec.ofNat 64 6448)).map (·.name)).getD "?" =
     "ssz_decode_value" := by decide +kernel
 
 /-- The bound of the callee's steps at a top call. -/
@@ -114,7 +114,7 @@ theorem call_adm_for {decoderRoom : Nat} (he : entry m a) (A : Adm e m a)
     (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
     {u t : State} {o : Nat} {off : BitVec 64} {M : Arm64.Memory}
     (c : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) t) (ac : AtCall e.base e.state u t o M)
-    (tgt : BitVec.ofNat 64 o + off = BitVec.ofNat 64 5200)
+    (tgt : BitVec.ofNat 64 o + off = BitVec.ofNat 64 6448)
     (rdC : ∀ p, DecodeValue.readable (fun p => t.mem.read8 p) (dArgsFor m a e.state decoderRoom) p →
       L0.sharedReads (fun p => t.mem.read8 p) (a.scratch + 96) a.type p ∨ Ssz.Layout.Within (slotN e.state) 32 p ∨
         Ssz.Layout.Within (curN e.state) 16 p ∨
@@ -122,7 +122,7 @@ theorem call_adm_for {decoderRoom : Nat} (he : entry m a) (A : Adm e m a)
     (wrC : ∀ p, DecodeValue.writable (fun p => t.mem.read8 p) (dArgsFor m a e.state decoderRoom) p →
       Ssz.Layout.Within (curN e.state) 16 p ∨ writable m a p)
     (shaC : ctxSha (fun p => t.mem.read8 p) (a.scratch + 96) = a.scratch + 8)
-    (zeroC : ctxZero (fun p => t.mem.read8 p) (a.scratch + 96) = e.base.toNat + 8400)
+    (zeroC : ctxZero (fun p => t.mem.read8 p) (a.scratch + 96) = e.base.toNat + 9648)
     (szC : (descriptorAt (fun p => t.mem.read8 p) a.type).size = (descriptorAt m a.type).size)
     (hBc : Ssz.ARM64.ssz_decode_value.levelStack (fun p => t.mem.read8 p) (dArgsFor m a e.state decoderRoom) ≤ 4224) :
     Ssz.ARM64.ssz_decode_value.bmachine.admissible
@@ -141,7 +141,7 @@ theorem call_adm_for {decoderRoom : Nat} (he : entry m a) (A : Adm e m a)
   have S0N := S0_toNat r.1
   have bl := bl_facts he
   have spu : t.sp = e.state.sp - BitVec.ofNat 64 160 := by rw [ac.sp, S0_eq]
-  have pcT : t.pc + off = e.base + BitVec.ofNat 64 5200 := by rw [ac.pc, BitVec.add_assoc, tgt]
+  have pcT : t.pc + off = e.base + BitVec.ofNat 64 6448 := by rw [ac.pc, BitVec.add_assoc, tgt]
   have keepT : Ssz.ARM64.ssz_verify_merkle_proof.Keep e.state.mem t.mem := (enter_keep _).trans c.keep
   have x0 : t.readReg64 (.gpr 0#5) = BitVec.ofNat 64 (a.scratch + 96) := by
     rw [ac.x0, cA, reg2 A, show ((0x060#12 : BitVec 12).zeroExtend 64) = BitVec.ofNat 64 96 from rfl, ofNat_add64]
@@ -156,11 +156,11 @@ theorem call_adm_for {decoderRoom : Nat} (he : entry m a) (A : Adm e m a)
       e.state.sp.toNat - 160 ≤ p.toNat ∧ p.toNat < e.state.sp.toNat := by
     intro p hp
     rcases hp with hp | hp <;> unfold Ssz.Layout.Within at hp <;> omega
-  have tb : textBytes = 10480 := rfl
+  have tb : textBytes = 11728 := rfl
   have pl := A.placed.1
   refine callee_admS (k := 160)
     (L := fun p => Ssz.Layout.Within (slotN e.state) 32 p ∨ Ssz.Layout.Within (curN e.state) 16 p)
-    (spec' := Ssz.ARM64.ssz_decode_value.bspec) (d := 5200) (argsF := Ssz.ARM64.ssz_decode_value.argList)
+    (spec' := Ssz.ARM64.ssz_decode_value.bspec) (d := 6448) (argsF := Ssz.ARM64.ssz_decode_value.argList)
     A keepT c.linked c.running (by omega) spu rfl (by omega) (by rw [ac.sp]; exact S0_aligned al r.1) pcT ?_
     (by simp [Ssz.ARM64.ssz_decode_value.argList]) ?_ hL ?_ ?_
   · exact args_of t _ _ _ _ x0 x1 x2 x3 _ rfl
@@ -192,7 +192,7 @@ theorem call_d_for {decoderRoom : Nat} (hD : DecodeEq) (he : entry m a) (A : Adm
     (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
     {u t : State} {o : Nat} {off : BitVec 64} {M : Arm64.Memory}
     (c : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) t) (ac : AtCall e.base e.state u t o M)
-    (ho : QPlain o) (code : instrAt o = some (.bl off)) (tgt : BitVec.ofNat 64 o + off = BitVec.ofNat 64 5200)
+    (ho : QPlain o) (code : instrAt o = some (.bl off)) (tgt : BitVec.ofNat 64 o + off = BitVec.ofNat 64 6448)
     (entC : DecodeValue.entry (fun p => t.mem.read8 p) (dArgsFor m a e.state decoderRoom))
     (rdC : ∀ p, DecodeValue.readable (fun p => t.mem.read8 p) (dArgsFor m a e.state decoderRoom) p →
       L0.sharedReads (fun p => t.mem.read8 p) (a.scratch + 96) a.type p ∨ Ssz.Layout.Within (slotN e.state) 32 p ∨
@@ -201,7 +201,7 @@ theorem call_d_for {decoderRoom : Nat} (hD : DecodeEq) (he : entry m a) (A : Adm
     (wrC : ∀ p, DecodeValue.writable (fun p => t.mem.read8 p) (dArgsFor m a e.state decoderRoom) p →
       Ssz.Layout.Within (curN e.state) 16 p ∨ writable m a p)
     (shaC : ctxSha (fun p => t.mem.read8 p) (a.scratch + 96) = a.scratch + 8)
-    (zeroC : ctxZero (fun p => t.mem.read8 p) (a.scratch + 96) = e.base.toNat + 8400)
+    (zeroC : ctxZero (fun p => t.mem.read8 p) (a.scratch + 96) = e.base.toNat + 9648)
     (szC : (descriptorAt (fun p => t.mem.read8 p) a.type).size = (descriptorAt m a.type).size)
     (hBc : Ssz.ARM64.ssz_decode_value.levelStack (fun p => t.mem.read8 p) (dArgsFor m a e.state decoderRoom) ≤ 4224) :
     ∃ f evs, Seg e.base e.sha ret t f (mkEvent e.sha (.bl off) t :: evs) ∧
@@ -221,9 +221,9 @@ theorem call_d_for {decoderRoom : Nat} (hD : DecodeEq) (he : entry m a) (A : Adm
   have S0N := S0_toNat r.1
   have bl := bl_facts he
   have spu : t.sp = e.state.sp - BitVec.ofNat 64 160 := by rw [ac.sp, S0_eq]
-  have pcT : t.pc + off = e.base + BitVec.ofNat 64 5200 := by rw [ac.pc, BitVec.add_assoc, tgt]
+  have pcT : t.pc + off = e.base + BitVec.ofNat 64 6448 := by rw [ac.pc, BitVec.add_assoc, tgt]
   have keepT : Ssz.ARM64.ssz_verify_merkle_proof.Keep e.state.mem t.mem := (enter_keep _).trans c.keep
-  have tb : textBytes = 10480 := rfl
+  have tb : textBytes = 11728 := rfl
   have pl := A.placed.1
   have admC := call_adm_for he A big c ac tgt rdC wrC shaC zeroC szC hBc
   have callee := equal_at hD entC admC
@@ -263,7 +263,7 @@ theorem call_d_for {decoderRoom : Nat} (hD : DecodeEq) (he : entry m a) (A : Adm
       · rw [spu]
         have h160 : (e.state.sp - (e.state.sp - BitVec.ofNat 64 160)).toNat = 160 := by bv_omega
         rw [h160]; omega
-      · rw [pcT, name_at 5200 _ name5200 (local_ne_sha (by decide) A.placed)]; simp [spec]
+      · rw [pcT, name_at 6448 _ name5200 (local_ne_sha (by decide) A.placed)]; simp [spec]
     have gc : Good e (readable m a) (writable m a) spec.callees 4384 evs := by
       refine good_of_calleeI (k := 160)
         (Bc := Ssz.ARM64.ssz_decode_value.levelStack (fun p => t.mem.read8 p) (dArgsFor m a e.state decoderRoom)) inner
@@ -313,7 +313,7 @@ theorem call_d (hD : DecodeEq) (he : entry m a) (A : Adm e m a)
     (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
     {u t : State} {o : Nat} {off : BitVec 64} {M : Arm64.Memory}
     (c : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) t) (ac : AtCall e.base e.state u t o M)
-    (ho : QPlain o) (code : instrAt o = some (.bl off)) (tgt : BitVec.ofNat 64 o + off = BitVec.ofNat 64 5200)
+    (ho : QPlain o) (code : instrAt o = some (.bl off)) (tgt : BitVec.ofNat 64 o + off = BitVec.ofNat 64 6448)
     (entC : DecodeValue.entry (fun p => t.mem.read8 p) (dArgs m a e.state))
     (rdC : ∀ p, DecodeValue.readable (fun p => t.mem.read8 p) (dArgs m a e.state) p →
       L0.sharedReads (fun p => t.mem.read8 p) (a.scratch + 96) a.type p ∨ Ssz.Layout.Within (slotN e.state) 32 p ∨
@@ -322,7 +322,7 @@ theorem call_d (hD : DecodeEq) (he : entry m a) (A : Adm e m a)
     (wrC : ∀ p, DecodeValue.writable (fun p => t.mem.read8 p) (dArgs m a e.state) p →
       Ssz.Layout.Within (curN e.state) 16 p)
     (shaC : ctxSha (fun p => t.mem.read8 p) (a.scratch + 96) = a.scratch + 8)
-    (zeroC : ctxZero (fun p => t.mem.read8 p) (a.scratch + 96) = e.base.toNat + 8400)
+    (zeroC : ctxZero (fun p => t.mem.read8 p) (a.scratch + 96) = e.base.toNat + 9648)
     (szC : (descriptorAt (fun p => t.mem.read8 p) a.type).size = (descriptorAt m a.type).size)
     (hBc : Ssz.ARM64.ssz_decode_value.levelStack (fun p => t.mem.read8 p) (dArgs m a e.state) ≤ 4224) :
     ∃ f evs, Seg e.base e.sha ret t f (mkEvent e.sha (.bl off) t :: evs) ∧

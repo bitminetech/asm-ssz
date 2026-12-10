@@ -1,7 +1,7 @@
 import SszProofs.X86_64.ssz_build_proof.PubSeg31
 import SszProofs.X86_64.ssz_level_leaf.PubAgree
 
-/-! The block after the `ssz_child_level` call (offsets 685 to 708) for both runs: `next_pt` (the exact
+/-! The block after the `ssz_child_level` call (offsets 867 to 890) for both runs: `next_pt` (the exact
 piece of `seg_next`) and `Pr.next`. -/
 namespace Ssz.X86_64.ssz_build_proof
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.BuildProof Ssz.Contract.L2 MerkleRec Ssz.Reference
@@ -17,14 +17,15 @@ include h
 
 theorem next_pt (hb : Big m a) {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArray} {q : Nat}
     {u f : Cpu} (hbig : P = 1 → 24 + 32 * dOf m a ≤ branchSize m a.branch)
-    (c : AtC e m a P lv w i s used acc q u) (hf : AfterC e m a P lv w i s used acc q u.mem f) :
+    (c : AtC e m a P lv w i s used acc q u) (hf : AfterC e m a P lv w i s used acc q 867 u.mem f)
+    (hg : childGap (descriptorAt m a.type) (levelAt (fun p => u.mem.read p) lv) q = false) :
     ∃ v tr,
       At31 e m a P (w + 8) (w + 104)
         (ChildSlot.childSlot (descriptorAt m a.type) m (levelAt (fun p => u.mem.read p) lv) q).1
         (ChildSlot.childSlot (descriptorAt m a.type) m (levelAt (fun p => u.mem.read p) lv) q).2 used acc v ∧
       HoldsLevel (fun p => v.mem.read p) (w + 8)
         (childLevel (descriptorAt m a.type) m (levelAt (fun p => u.mem.read p) lv) q).1 ∧
-      PT e f v tr (nextB.length + 1) (accessList (observe f nextB)) [] := by
+      PT e f v tr (b867.length + 1) (accessList (observe f b867)) [] := by
   obtain ⟨s256, sfit, s8⟩ := h.scr_big hb
   have r := h.room
   have cr := c.cr
@@ -32,8 +33,8 @@ theorem next_pt (hb : Big m a) {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc 
   obtain ⟨m0, c0, _, _, _, _, _⟩ := SubtreeContract.walkOf_same _ _ _ cr.st.level.2
   have hmode : (levelAt (fun p => u.mem.read p) lv).mode ≠ modePacked := by rw [m0]; exact c.mode
   have hq : q < (levelAt (fun p => u.mem.read p) lv).count := by rw [c0]; exact c.qlt
-  have wc := CallSite.BuildProofCall.work_child h.entry cr.st hmode hq
-  obtain ⟨_, hcv, _⟩ := ChildMain.child_slot m a.type i s _ q h.entry.1.1 cr.st.level hmode hq
+  have wc := CallSite.BuildProofCall.work_child h.entry cr.st hmode hq hg
+  obtain ⟨_, hcv, _⟩ := ChildPositions.child_slot_any m a.type i s _ q h.entry.1.1 cr.st.level hmode hq hg
   have cw72 := work_need_ge h.entry.1.1 hcv.1
   have wsl : workSize (fun p => u.mem.read p) w < 2 ^ 64 := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _
   have hw0 : f.mem.readSize .q (nv w) = nv (workSize (fun p => u.mem.read p) w) := by
@@ -47,11 +48,11 @@ theorem next_pt (hb : Big m a) {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc 
   have r13 : f.regs.get .r13 = nv w := hf.r13
   have a8 : f.regs.get .r13 + 8 + 0x60 = nv (w + 104) := by rw [r13, ofNat_add_lit, ofNat_add_lit]
   have wW : ∀ k < 8, writable m a (nv (w + 104 + k)) := fun k hk => h.scr_w _ (by omega) (by omega)
-  obtain ⟨t1, p1⟩ := pt_block e 685 nextB l_nextB f hf.rip
+  obtain ⟨t1, p1⟩ := pt_block e 867 b867 l_b867 f hf.rip
     (nextB_straight f hf.live e.link hf.text (by rw [a8]; exact h.textApart_writable _ (by omega) wW))
     (plain_of _ (by decide))
   obtain ⟨l1, rip1, mem1, df1, r12', r13', rest⟩ := nextB_facts f hf.live
-  generalize hs1 : runBlock nextB f = g1 at p1 l1 rip1 mem1 df1 r12' r13' rest
+  generalize hs1 : runBlock b867 f = g1 at p1 l1 rip1 mem1 df1 r12' r13' rest
   have vW : f.mem.readSize .q (f.regs.get .r13 + 0) - 0x68 = nv (workSize (fun p => u.mem.read p) w - 104) := by
     rw [add0, r13, hw0]
     apply BitVec.eq_of_toNat_eq
@@ -64,7 +65,7 @@ theorem next_pt (hb : Big m a) {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc 
     rw [M1eq]; exact hf.same.trans (h.store_scr _ (by omega) (by omega) _)
   have hold' : HoldsLevel (fun p => g1.mem.read p) (w + 8)
       (childLevel (descriptorAt m a.type) m (levelAt (fun p => u.mem.read p) lv) q).1 :=
-    holds_same hf.hold (by
+    holds_same (hf.hold hg) (by
       rw [M1eq]; intro j hj
       exact store_nat_outside _ _ (by omega) _ _ (by rw [toNat_ofNat_lt (by omega)]; omega))
   have work' : HoldsU64 (fun p => g1.mem.read p) (w + 104) (workSize (fun p => u.mem.read p) w - 104) := by
@@ -73,16 +74,16 @@ theorem next_pt (hb : Big m a) {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc 
       (w + 104) 0 (workSize (fun p => u.mem.read p) w - 104) (by simp; omega) (by omega)
       (by rw [add0]; exact load_store _ _ _)
     simpa using this
-  have stt := CallSite.BuildProofCall.nextState h.entry cr.st hmode hq hold' work'
+  have stt := CallSite.BuildProofCall.nextState h.entry cr.st hmode hq hg hold' work'
   have g1r (g : GPR) (n1 : g ≠ .rax) (n2 : g ≠ .rcx) (n3 : g ≠ .r12) (n4 : g ≠ .r13) : g1.regs.get g = f.regs.get g :=
     rest g n1 n2 n3 n4
   have inv1 : Inv e m a g1.mem := h.inv_frame hb cr.inv modS
-  have a1 : At e 708 g1 := ⟨l1, h.inv_text inv1, by rw [df1]; exact hf.df, by rw [rip1, hf.rip, pcOf_next],
+  have a1 : At e 890 g1 := ⟨l1, h.inv_text inv1, by rw [df1]; exact hf.df, by rw [rip1, hf.rip, pcOf_next],
     by rw [g1r _ (by decide) (by decide) (by decide) (by decide)]; exact hf.rsp, inv1.saved⟩
-  obtain ⟨t2, g2, p2, a2, rg2, mm2, fl2⟩ := h.jmp_piece l_jmp31 (jmp31_target e.link) (by decide) a1
-  have q2 := p2.pt ((pt_one e 708 jmp31 l_jmp31 g1 a1.rip a1.live a1.text rfl rfl).congr rfl rfl
-    (by simp [jmp31, accessOf_jmp] : accessOf jmp31 g1 = []) rfl)
-  have qq : PT e f g2 _ (nextB.length + 1) (accessList (observe f nextB)) [] :=
+  obtain ⟨t2, g2, p2, a2, rg2, mm2, fl2⟩ := h.jmp_piece l_j890 (j890_target e.link) (by decide) a1
+  have q2 := p2.pt ((pt_one e 890 j890 l_j890 g1 a1.rip a1.live a1.text rfl rfl).congr rfl rfl
+    (by simp [j890, accessOf_jmp] : accessOf j890 g1 = []) rfl)
+  have qq : PT e f g2 _ (b867.length + 1) (accessList (observe f b867)) [] :=
     (p1.append q2).congr rfl rfl (by simp) (by simp)
   obtain ⟨_, _, _, ⟨_, b24, bF⟩, _⟩ := h.entry
   unfold Fits at bF
@@ -119,7 +120,9 @@ theorem Pr.next {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc₁ acc₂ : Lis
     (hbig₁ : P = 1 → 24 + 32 * dOf m₁ a ≤ branchSize m₁ a.branch)
     (hbig₂ : P = 1 → 24 + 32 * dOf m₂ a ≤ branchSize m₂ a.branch)
     (c₁ : AtC e₁ m₁ a P lv w i s used acc₁ q u₁) (c₂ : AtC e₂ m₂ a P lv w i s used acc₂ q u₂)
-    (hf₁ : AfterC e₁ m₁ a P lv w i s used acc₁ q u₁.mem f₁) (hf₂ : AfterC e₂ m₂ a P lv w i s used acc₂ q u₂.mem f₂)
+    (hf₁ : AfterC e₁ m₁ a P lv w i s used acc₁ q 867 u₁.mem f₁) (hf₂ : AfterC e₂ m₂ a P lv w i s used acc₂ q 867 u₂.mem f₂)
+    (hg₁ : childGap (descriptorAt m₁ a.type) (levelAt (fun p => u₁.mem.read p) lv) q = false)
+    (hg₂ : childGap (descriptorAt m₂ a.type) (levelAt (fun p => u₂.mem.read p) lv) q = false)
     (sa : Frame.SlotAgree m₁ m₂ a.type i s) (lvb : LvB lv u₁ u₂) :
     ∃ v₁ v₂, BTwo e₁ e₂ m₁ m₂ a f₁ v₁ f₂ v₂ ∧
       At31 e₁ m₁ a P (w + 8) (w + 104)
@@ -129,8 +132,8 @@ theorem Pr.next {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc₁ acc₂ : Lis
         (ChildSlot.childSlot (descriptorAt m₂ a.type) m₂ (levelAt (fun p => u₂.mem.read p) lv) q).1
         (ChildSlot.childSlot (descriptorAt m₂ a.type) m₂ (levelAt (fun p => u₂.mem.read p) lv) q).2 used acc₂ v₂ ∧
       LvB (w + 8) v₁ v₂ := by
-  obtain ⟨v₁, x₁, A₁, H₁, X₁⟩ := pr.h₁.next_pt hb₁ hbig₁ c₁ hf₁
-  obtain ⟨v₂, x₂, A₂, H₂, X₂⟩ := pr.h₂.next_pt hb₂ hbig₂ c₂ hf₂
+  obtain ⟨v₁, x₁, A₁, H₁, X₁⟩ := pr.h₁.next_pt hb₁ hbig₁ c₁ hf₁ hg₁
+  obtain ⟨v₂, x₂, A₂, H₂, X₂⟩ := pr.h₂.next_pt hb₂ hbig₂ c₂ hf₂ hg₂
   have lvl : levelAt (fun p => u₂.mem.read p) lv = levelAt (fun p => u₁.mem.read p) lv :=
     Frame.levelAt_same (fun j hj => lvb j hj)
   have cr₁ := c₁.cr

@@ -35,9 +35,9 @@ theorem callV_agree_b (pr : Pr e₁ e₂ m₁ m₂ a) (big₁ : ¬scratchSize m�
   have hrd : ∀ p, readable m₁ a p → (memV t₁.mem e₁.state).read8 p = (memV t₂.mem e₂.state).read8 p := fun p hp => by
     rw [memV_readable pr.he₁ pr.A₁ big₁ h₁ hp, memV_readable pr.he₂ pr.A₂ big₂ h₂ (readable_two pr.he₁ pr.he₂ pr.ag hp)]
     exact pr.ag p hp
-  have hkp : ∀ p, SetKeepN m₁ a (e₁.base.toNat + 8400) p →
+  have hkp : ∀ p, SetKeepN m₁ a (e₁.base.toNat + 9648) p →
       (memV t₁.mem e₁.state).read8 p = (memV t₂.mem e₂.state).read8 p := fun p hp => by
-    have h2 : SetKeepN m₂ a (e₂.base.toNat + 8400) p := by
+    have h2 : SetKeepN m₂ a (e₂.base.toNat + 9648) p := by
       rw [← pr.base]; exact SetKeepN.of_two pr.he₁ pr.he₂ pr.ag hp
     rw [memV_keep pr.he₁ pr.A₁ big₁ t₁.mem hp.keep, memV_keep pr.he₂ pr.A₂ big₂ t₂.mem h2.keep]
     exact tmem_sameN pr big₁ big₂ h₁ h₂ hp
@@ -77,10 +77,10 @@ theorem Pr.callV (pr : Pr e₁ e₂ m₁ m₂ a) (big₁ : ¬scratchSize m₁ a.
   have V := pr.vals
   obtain ⟨f₁, evs₁, sg₁, vo₁, ent₁, adm₁, w₁⟩ := call_v_x (ret := ret e₁) pr.he₁ pr.A₁ big₁ h₁ c₁ vi₁
   obtain ⟨f₂, evs₂, sg₂, vo₂, ent₂, adm₂, w₂⟩ := call_v_x (ret := ret e₂) pr.he₂ pr.A₂ big₂ h₂ c₂ vi₂
-  have ne₁ : u₁.pc + 0xfffffffffffff5d4#64 ≠ e₁.sha := by
-    have h : u₁.pc + 0xfffffffffffff5d4#64 = e₁.base + BitVec.ofNat 64 128 := by rw [vi₁.pc]; bv_omega
+  have ne₁ : u₁.pc + 0xfffffffffffff264#64 ≠ e₁.sha := by
+    have h : u₁.pc + 0xfffffffffffff264#64 = e₁.base + BitVec.ofNat 64 128 := by rw [vi₁.pc]; bv_omega
     rw [h]; exact local_ne_sha (by decide) pr.A₁.placed
-  have hbl : mkEvent e₁.sha (.bl 0xfffffffffffff5d4#64) u₁ = mkEvent e₂.sha (.bl 0xfffffffffffff5d4#64) u₂ := by
+  have hbl : mkEvent e₁.sha (.bl 0xfffffffffffff264#64) u₁ = mkEvent e₂.sha (.bl 0xfffffffffffff264#64) u₂ := by
     rw [← pr.sha]
     exact mkEvent_bl_congr (by rw [vi₁.pc, vi₂.pc, pr.base]) (by rw [vi₁.sp, vi₂.sp, V.S0]) ne₁
   have hD := descSame_two pr.he₁ pr.ag

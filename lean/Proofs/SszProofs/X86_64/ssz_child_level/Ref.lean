@@ -1,4 +1,7 @@
 import SszProofs.X86_64.ssz_child_level.Head
+import SszProofs.Reference.MerkleWalkBounds2
+import SszProofs.Reference.ChildPositions
+import SszProofs.Reference.LevelBelow
 
 /-! The reference facts of `ssz_child_level` under its entry, and `Ready`: the state at
 label 9 with the child slot stored at `SP` and the walk fields of `level` as the
@@ -17,6 +20,7 @@ structure Ready (e : Env) (m : Bytes) (a : Args) (u : Cpu) : Prop where
   live : u.ms = none
   df : u.flags.df = false
   rip : u.rip = pcAt e.link 0x113
+  gap : childGap (D m a) (L m a) (idx m a) = false
   rsp : u.regs.get .rsp = SP e
   rbx : u.regs.get .rbx = nv a.ctx
   r14 : u.regs.get .r14 = nv a.child
@@ -62,6 +66,9 @@ theorem u64_congr (M M' : Mem) (B : Nat) (h : ∀ i < 8, M'.read (nv (B + i)) = 
 namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
 include h
+
+theorem gap_of_ne (hm : (L m a).mode ≠ modePositions) : childGap (D m a) (L m a) (idx m a) = false :=
+  MerkleBase.childGap_of_ne _ _ _ hm
 
 theorem hv : DescriptorValid m a.desc := h.entry.1.1
 theorem hL : LevelOf (D m a) m a.node a.slot (L m a) := h.entry.2.1

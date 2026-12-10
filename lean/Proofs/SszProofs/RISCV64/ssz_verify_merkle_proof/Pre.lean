@@ -17,7 +17,7 @@ open Ssz.RISCV64.FrameMacros (slot savedReg enterAcc enterWrites InTop)
 open Ssz.RISCV64.Copy32 (regKeep regSet pcN)
 open Ssz.RISCV64.Mem (writes)
 
-theorem span : 0x24c0 ≤ imageSpan := by unfold imageSpan Image.shaOffset; omega
+theorem span : 0x2880 ≤ imageSpan := by unfold imageSpan Image.shaOffset; omega
 
 theorem toNat_ofNat_of {x : Nat} (h : x < 2 ^ 64) : (BitVec.ofNat 64 x).toNat = x := by
   rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt h
@@ -56,13 +56,13 @@ def Out (e : Env) (m : Bytes) (c : CPU) : Prop := ∀ p, ¬Machine.stack bound e
 def Slots (e : Env) (c : CPU) : Prop := ∀ k, k < 11 → c.mem.read64 (slot (e.cpu.reg 2) k) = e.cpu.reg (savedReg k)
 
 def preAcc0 (base sp : Addr) (gindex : Nat) : List Access :=
-  enterAcc base 0xac0 sp ++ [.fetch (base + BitVec.ofNat 64 0xad8) 4, .read (BitVec.ofNat 64 gindex + 0x0) .double]
+  enterAcc base 0xe80 sp ++ [.fetch (base + BitVec.ofNat 64 0xe98) 4, .read (BitVec.ofNat 64 gindex + 0x0) .double]
 
 set_option maxHeartbeats 1000000 in
 /-- ENTER and `ld s3, 0(a2)`. -/
 theorem pre0 {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m a) :
     ∃ c, Seg e.base e.cpu.mem e.cpu 0 c 0 (preAcc0 e.base (e.cpu.reg 2) a.gindex) 13 [] ∧
-      c.pc = e.base + BitVec.ofNat 64 0xadc ∧ c.reg 2 = fr (e.cpu.reg 2).toNat 0 ∧
+      c.pc = e.base + BitVec.ofNat 64 0xe9c ∧ c.reg 2 = fr (e.cpu.reg 2).toNat 0 ∧
       c.reg 19 = BitVec.ofNat 64 (gindexAt m a.gindex) ∧
       (∀ x, x ≠ 2 → x ≠ 19 → c.reg x = e.cpu.reg x) ∧ Slots e c ∧ Out e m c := by
   have F := facts ent adm
@@ -70,7 +70,7 @@ theorem pre0 {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m a
   have auth := Ssz.RISCV64.Bytes.Auth.refl e.cpu.mem
   have sp := span
   have hS : 704 ≤ (e.cpu.reg 2).toNat := by have := F.spLo; omega
-  have pc0 : e.cpu.pc = e.base + BitVec.ofNat 64 0xac0 := adm.pc
+  have pc0 : e.cpu.pc = e.base + BitVec.ofNat 64 0xe80 := adm.pc
   obtain ⟨t1, g1, p1, r2_1, rx_1, m_1⟩ := Ssz.RISCV64.FrameMacros.enter (F := 224) 0 placed auth pc0
     (by omega) (by decide) (by decide) (by decide) (by omega) F.spA
     (by rw [Listed.at_0]; rfl)
@@ -93,7 +93,7 @@ theorem pre0 {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m a
   have gF := F.gF
   have gN : (BitVec.ofNat 64 a.gindex + 0x0).toNat = a.gindex := by
     rw [add0, toNat_ofNat_of (by omega)]
-  obtain ⟨t2, g2, p2, r_2, m_2⟩ := Ssz.RISCV64.Ops.ld (N := 0xad8) (k := 4) 0 placed g1.auth p1 (by omega)
+  obtain ⟨t2, g2, p2, r_2, m_2⟩ := Ssz.RISCV64.Ops.ld (N := 0xe98) (k := 4) 0 placed g1.auth p1 (by omega)
     (by decide) Listed.at_18 (by rw [c12, gN]; exact F.gA)
     (by
       rw [c12]

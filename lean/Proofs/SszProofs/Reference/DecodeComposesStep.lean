@@ -17,6 +17,7 @@ theorem form_place {D : Descriptor} {i : Nat} {s : SlotRef} (h : FormOk D i s) (
   · exact h
   · exact absurd h0 hs
 
+set_option maxHeartbeats 1600000 in
 theorem step_ok (hp : pos0 ≤ e) (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector)
     (hW : WalkOk D m e pos0 F) : WalkOk D m e pos0 (F + 1) := by
   intro i s scope rel g st d hi hF hform hd hw hpos hrel
@@ -86,6 +87,7 @@ theorem step_ok (hp : pos0 ≤ e) (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVec
   split at hd
   · -- bit list
     rename_i _ _ _ _ _ hk; cases hd
+    rw [DecodeProgressive.deser_bIte _ _ (fun hsp => (spine_len hv hn hsp).2 hk)]
     have hs := (node_bitList hv hn hk).1
     have hk' : n.kind ≠ kindContainer := by rw [hk]; decide
     by_cases hpl : s.form = formPlace
@@ -123,6 +125,8 @@ theorem step_ok (hp : pos0 ≤ e) (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVec
     rename_i _ _ _ _ _ _ _ hk
     simp only [Option.map_eq_some_iff] at hd
     obtain ⟨ed, hed, rfl⟩ := hd
+    rw [DecodeProgressive.deser_lIte _ _ _ (fun hsp => (spine_len hv hn hsp).1 hk)]
+    have hw := wf_lIte_list hw
     have hs := node_list hv hn hk
     have hk' : n.kind ≠ kindContainer := by rw [hk]; decide
     have hvf := var_vf24 hN i n hn hs (Or.inr (Or.inr (Or.inr hk)))
@@ -146,6 +150,8 @@ theorem step_ok (hp : pos0 ≤ e) (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVec
     rename_i _ _ _ _ _ _ _ _ hk
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hd
     obtain ⟨fs, hfs, ds, hds, rfl⟩ := hd
+    have hwc := wf_cIte_container hw
+    rw [DecodeProgressive.deser_cIte]
     by_cases hs : n.sszSize = 0
     · by_cases hpl : s.form = formPlace
       · -- in place: the value is nested at `cursor.next`, then its `PartRef`
@@ -154,6 +160,7 @@ theorem step_ok (hp : pos0 ≤ e) (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVec
           (by unfold needW at hF ⊢; dsimp only; rw [if_neg (show ¬formNested = formPlace by decide)]
               rw [if_pos hpl] at hF; omega)
           (Or.inr ⟨by rw [hnr]; exact hs, Or.inl rfl⟩) hd0 hw hpos hrel
+        rw [DecodeProgressive.deser_cIte] at hc
         cases hr : V010.deser (.container (fieldNames n.length) ds) (dat m pos0 e) rel scope with
         | error c => rw [hr] at hc; simp only [Res] at hc; rw [hc]; rfl
         | ok vp =>
@@ -173,11 +180,11 @@ theorem step_ok (hp : pos0 ≤ e) (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVec
           · exact himg
       · rw [if_pos hpl, if_pos hk]
         exact res_of_cres_nested hn hs hpl _ _
-          (fields_case hN hE hW hn hk hF' g fs hfs _ ds hds hw s.p scope rel _ (by simp [hpos]) hrel)
+          (fields_case hN hE hW hn hk hF' g fs hfs _ ds hds hwc s.p scope rel _ (by simp [hpos]) hrel)
     · have hpl := form_place hform (by rw [hnr]; exact hs)
       rw [finish_place s hpl, if_neg (fun h => h hpl), if_neg hs, if_pos hk]
       exact res_of_cres_fixed hn hs hpl _ _
-        (fields_case hN hE hW hn hk hF' g fs hfs _ ds hds hw s.p scope rel st hpos hrel)
+        (fields_case hN hE hW hn hk hF' g fs hfs _ ds hds hwc s.p scope rel st hpos hrel)
   · cases hd
 
 /-- The statement at every walk fuel. -/

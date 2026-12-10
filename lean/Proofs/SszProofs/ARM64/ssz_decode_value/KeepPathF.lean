@@ -42,8 +42,8 @@ theorem path47_keeping (en : ErrNZ) (cs : CallStores) :
   subst hii
   have pf0 : PosF (fsl m a) ((fsl m a)[i'] :: ((fsl m a).drop (i' + 1)).filter fieldVariable) i' 0 :=
     posF_first hfl hi hv (fun i0 _ hlt => hbf i0 hlt)
-  -- 6256: X28 = the first variable field's record
-  obtain ⟨u1, s1, c1, r1⟩ := step_mov (ret := ret e) core.ctx pc (by decide) i6256 rfl (by decide)
+  -- 7504: X28 = the first variable field's record
+  obtain ⟨u1, s1, c1, r1⟩ := step_mov (ret := ret e) core.ctx pc (by decide) i7504 rfl (by decide)
   have core1 := core.reg s1 c1 (good_pev1 A _) r1
   have x28 : u1.readReg64 (.gpr 28#5) = BitVec.ofNat 64 (fa m a i') := by rw [r1.val, x13]
   have p0 := LS.of_PS p

@@ -1,7 +1,7 @@
 import SszProofs.X86_64.ssz_build_proof.Loop1
 
-/-! Label 70 of `ssz_build_proof` (offsets 713 to 768): the end of a pass. Pass 1 goes on to
-the `SSZ_OK` exit (768). Pass 0 checks `branch.size ≥ 24 + 32 × D` (else 772,
+/-! Label 70 of `ssz_build_proof` (offsets 895 to 1240): the end of a pass. Pass 1 goes on to
+the `SSZ_OK` exit (1240). Pass 0 checks `branch.size ≥ 24 + 32 × D` (else 1244,
 `SSZ_BUFFER_TOO_SMALL`), writes `offset` := 24 and `count` := `D`, sets `pass` := 1 and goes
 back to label 30 (`At30 1`). -/
 namespace Ssz.X86_64.ssz_build_proof
@@ -10,11 +10,11 @@ open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.BuildProof Ssz.Contract.L2 M
 open Ssz.X86_64.ssz_level_root (nv nv_add M1 Keep0 Saved)
 open Ssz.X86_64.ssz_level_root (rip_add plain_of)
 
-/-- The state at label 70 (offset 713) of pass `P`, the nodes `acc` written in pass 1. -/
+/-- The state at label 70 (offset 895) of pass `P`, the nodes `acc` written in pass 1. -/
 structure At70 (e : Env) (m : Bytes) (a : Args) (P : Nat) (acc : List ByteArray) (u : Cpu) : Prop where
   live : u.ms = none
   df : u.flags.df = false
-  rip : u.rip = pcAt e.link 713
+  rip : u.rip = pcAt e.link 895
   rsp : u.regs.get .rsp = SP e
   rbx : u.regs.get .rbx = nv (a.scratch + 96)
   rbp : u.regs.get .rbp = nv (dOf m a)
@@ -26,13 +26,13 @@ structure At70 (e : Env) (m : Bytes) (a : Args) (P : Nat) (acc : List ByteArray)
   nodes : P = 1 → Written m a u.mem acc
 
 theorem Cr.at70 {e : Env} {m : Bytes} {a : Args} {P lv w i : Nat} {s : SlotRef} {used : Nat}
-    {acc : List ByteArray} {u : Cpu} (h : Cr e m a P lv w i s used acc u) (rip : u.rip = pcAt e.link 713) :
+    {acc : List ByteArray} {u : Cpu} (h : Cr e m a P lv w i s used acc u) (rip : u.rip = pcAt e.link 895) :
     At70 e m a P acc u :=
   ⟨h.live, h.df, rip, h.rsp, h.rbx, h.rbp, h.r15, h.inv, h.pass, h.head, h.nodes⟩
 
-/-- The pass 1 exit state at 768. -/
+/-- The pass 1 exit state at 841. -/
 structure Ok768 (e : Env) (m : Bytes) (a : Args) (acc : List ByteArray) (u : Cpu) : Prop where
-  frm : At e 768 u
+  frm : At e 1240 u
   inv : Inv e m a u.mem
   head : u.mem.readSize .q (nv (a.branch + 8)) = nv 24 ∧ u.mem.readSize .q (nv (a.branch + 16)) = nv (dOf m a)
   nodes : Written m a u.mem acc
@@ -42,14 +42,14 @@ variable (s : Cpu) (live : s.ms = none)
 include live
 
 theorem sizeE_facts :
-    (runBlock sizeE s).ms = none ∧ (runBlock sizeE s).rip = s.rip + BitVec.ofNat 64 19 ∧
-    (runBlock sizeE s).mem = s.mem ∧ (runBlock sizeE s).flags.df = s.flags.df ∧
-    (runBlock sizeE s).regs.get .rdx = s.mem.readSize .q (s.regs.get .rsp + 0x68) ∧
-    Cc.a.eval (runBlock sizeE s).flags =
+    (runBlock b907 s).ms = none ∧ (runBlock b907 s).rip = s.rip + BitVec.ofNat 64 19 ∧
+    (runBlock b907 s).mem = s.mem ∧ (runBlock b907 s).flags.df = s.flags.df ∧
+    (runBlock b907 s).regs.get .rdx = s.mem.readSize .q (s.regs.get .rsp + 0x68) ∧
+    Cc.a.eval (runBlock b907 s).flags =
       decide ((s.mem.readSize .q (s.mem.readSize .q (s.regs.get .rsp + 0x68) + 0)).toNat <
         (s.regs.get .rbp <<< 5 + 0x18).toNat) ∧
-    (∀ g, g ≠ .rax → g ≠ .rdx → (runBlock sizeE s).regs.get g = s.regs.get g) := by
-  simp only [runBlock, sizeE, List.foldl]
+    (∀ g, g ≠ .rax → g ≠ .rdx → (runBlock b907 s).regs.get g = s.regs.get g) := by
+  simp only [runBlock, b907, List.foldl]
   simp (config := {decide := true}) only [movLoad_step, movReg_step, shlRI_step, addRI_step,
     ssz_subtree_root.cmpRM_step', live]
   refine ⟨trivial, by simp [rip_add], trivial, by simp [df_sub, df_add, df_shift], ?_, ?_, ?_⟩
@@ -60,31 +60,31 @@ theorem sizeE_facts :
     simp only [Regs.get_set_ne _ _ _ _ (Ne.symm n1), Regs.get_set_ne _ _ _ _ (Ne.symm n2)]
 
 theorem headB_facts :
-    (runBlock headB s).ms = none ∧ (runBlock headB s).rip = s.rip + BitVec.ofNat 64 21 ∧
-    (runBlock headB s).mem = ((s.mem.writeSize .q (s.regs.get .rdx + 8) 0x18).writeSize .q (s.regs.get .rdx + 0x10)
+    (runBlock b932 s).ms = none ∧ (runBlock b932 s).rip = s.rip + BitVec.ofNat 64 21 ∧
+    (runBlock b932 s).mem = ((s.mem.writeSize .q (s.regs.get .rdx + 8) 0x18).writeSize .q (s.regs.get .rdx + 0x10)
       (s.regs.get .rbp)).writeSize .q (s.regs.get .rsp + 0x38) 1 ∧
-    (runBlock headB s).flags = s.flags ∧ (runBlock headB s).regs = s.regs := by
-  simp only [runBlock, headB, List.foldl]
+    (runBlock b932 s).flags = s.flags ∧ (runBlock b932 s).regs = s.regs := by
+  simp only [runBlock, b932, List.foldl]
   simp only [stImm_step, movStore_step, live]
   refine ⟨trivial, by simp [rip_add], ?_, ?_, ?_⟩ <;> first | trivial | rfl
 
 theorem headB_access :
-    accessList (observe s headB) = [⟨true, s.regs.get .rdx + 8, 8⟩, ⟨true, s.regs.get .rdx + 0x10, 8⟩,
+    accessList (observe s b932) = [⟨true, s.regs.get .rdx + 8, 8⟩, ⟨true, s.regs.get .rdx + 0x10, 8⟩,
       ⟨true, s.regs.get .rsp + 0x38, 8⟩] := by
-  simp only [observe, headB, accessList, List.flatMap_cons, List.flatMap_nil]
+  simp only [observe, b932, accessList, List.flatMap_cons, List.flatMap_nil]
   simp only [stImm_step, movStore_step, live]
   simp (config := {decide := true}) [accessOf, Crypto.X86_64.dataAccesses, Crypto.X86_64.operandAccess,
     Ea.addr, Ea.offset, Size.bytes]
 
-theorem headB_rsp : ∀ x ∈ observe s headB, x.1.regs.get .rsp = s.regs.get .rsp := by
-  simp only [observe, headB]
+theorem headB_rsp : ∀ x ∈ observe s b932, x.1.regs.get .rsp = s.regs.get .rsp := by
+  simp only [observe, b932]
   simp (config := {decide := true}) [stImm_step, movStore_step, live]
 
 theorem headB_straight (link : Link) (text : TextLoaded link s.mem) (t1 : TextApart link (s.regs.get .rdx + 8))
-    (t2 : TextApart link (s.regs.get .rdx + 0x10)) : Straight link headB s := by
+    (t2 : TextApart link (s.regs.get .rdx + 0x10)) : Straight link b932 s := by
   have t1' : TextApart link (s.regs.get .rdx + 8#64) := t1
   have t2' : TextApart link (s.regs.get .rdx + 16#64) := t2
-  simp only [Straight, headB]
+  simp only [Straight, b932]
   simp only [stImm_step, movStore_step, live]
   simp (config := {decide := true}) [text, textLoaded_store t1', textLoaded_store t2']
 
@@ -102,7 +102,7 @@ theorem inv_data (hb : Big m a) {X : Val → Prop}
   obtain ⟨s256, sfit, _⟩ := h.scr_big hb
   have r := h.room
   obtain ⟨sv, sb, ss, sr⟩ := inv.slots
-  have fw (k : Nat) (hk : k + 8 ≤ 184) : M'.readSize .q (SP e + BitVec.ofNat 64 k) = M.readSize .q (SP e + BitVec.ofNat 64 k) :=
+  have fw (k : Nat) (hk : k + 8 ≤ 200) : M'.readSize .q (SP e + BitVec.ofNat 64 k) = M.readSize .q (SP e + BitVec.ofNat 64 k) :=
     hs.word _ (fun j hj q => (hX _ q).2.2.2 (h.stk k j hk hj))
   refine ⟨fun p ns nw => ?_, fun p lo hi => ?_, ⟨?_, ?_, ?_, ?_⟩,
     inv.ctx.transfer (by omega) (fun p cb => hs p (fun q => (hX p q).2.2.1 cb)),

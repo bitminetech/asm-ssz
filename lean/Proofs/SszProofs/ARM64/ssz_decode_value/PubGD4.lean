@@ -4,10 +4,10 @@ import SszProofs.ARM64.ssz_decode_value.Equal
 /-!
 Public trace, group D: `pathDP : PathDP`, the label 30 piece for two runs.
 
-From both runs at label 30 (5572): a node that is not a container goes to label 31 (`J31P`) after
-5572 and 5576 in both runs (`d_notc`). A container in place (a variable-size container) takes the
-self call: 5572 to the BL (`d_pre`), the BL and the callee for both runs (`call_pair`: the callee
-entries are a `Pr` pair, `IHypP` gives the rest of both callee runs), then 5624 to label 280 when the
+From both runs at label 30 (6820): a node that is not a container goes to label 31 (`J31P`) after
+6820 and 6824 in both runs (`d_notc`). A container in place (a variable-size container) takes the
+self call: 6820 to the BL (`d_pre`), the BL and the callee for both runs (`call_pair`: the callee
+entries are a `Pr` pair, `IHypP` gives the rest of both callee runs), then 6872 to label 280 when the
 child refused (`d_post_err`, `tail_err_n`) or to label 288 when it accepted (`d_post_ok`, `J288P`).
 The two runs agree on the verdict of the child call (`kid_agree`), so both take the same branch.
 -/
@@ -36,7 +36,7 @@ theorem d_cont_pair (pr : Pr e₁ e₂ m₁ m₂ a) (ihp : IHypP m₁ a) (j288 :
     (hpl₁ : (slotRef m₁ a).form = Ssz.Layout.formPlace) (hs0₁ : (nd m₁ a).sszSize = 0)
     (hpl₂ : (slotRef m₂ a).form = Ssz.Layout.formPlace) (hs0₂ : (nd m₂ a).sszSize = 0)
     (core₁ : Core e₁ m₁ a u₁ evs₁) (core₂ : Core e₂ m₂ a u₂ evs₂)
-    (pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 5572) (pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 5572)
+    (pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 6820) (pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 6820)
     (pg₁ : PartRegs m₁ a u₁ (slotRef m₁ a).p (slotRef m₁ a).b)
     (pg₂ : PartRegs m₂ a u₂ (slotRef m₂ a).p (slotRef m₂ a).b)
     (cur₁ : CurAt m₁ a u₁ (st0 m₁ a)) (cur₂ : CurAt m₂ a u₂ (st0 m₂ a)) : RestTwo e₁ e₂ u₁ u₂ := by
@@ -64,7 +64,7 @@ theorem d_cont_pair (pr : Pr e₁ e₂ m₁ m₂ a) (ihp : IHypP m₁ a) (j288 :
     rw [← ra.node, ← ra.next hpl₁, ← ra.scope, ← e0]; exact h₂'
   obtain ⟨f₁, f₂, el₁, el₂, tw₂, co₁, co₂⟩ :=
     call_pair equalB pr ihp (j := nodeIndex m₁ a) (t := ⟨next m₁ a, next m₁ a, Ssz.Layout.formNested⟩)
-      (sc := scope m₁ a) (st' := st0 m₁ a) c₁ c₂ pcw₁ pcw₂ (by decide) i5620
+      (sc := scope m₁ a) (st' := st0 m₁ a) c₁ c₂ pcw₁ pcw₂ (by decide) i6868
       (by rw [pcw₁, BitVec.add_assoc]; rfl) (by rw [pcw₂, BitVec.add_assoc]; rfl)
       x0₁ x1₁ x2₁ x3₁ wp₁ wb₁ wf₁ ws₁
       x0₂ (by rw [x1₂, ra.node]) x2₂ x3₂ (by rw [wp₂, ra.next hpl₁]) (by rw [wb₂, ra.next hpl₁]) wf₂ (by rw [ws₂, ra.scope])

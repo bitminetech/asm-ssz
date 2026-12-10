@@ -84,8 +84,8 @@ theorem p2_child_refusal {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A : 
     rfl rfl rfl rfl rfl rfl rfl rfl rfl
     (by rw [r3 _ (by decide) (by decide) (by decide), x24]) at3.x19
     (by rw [r3 _ (by decide) (by decide) (by decide), c22]) okM okN okD
-  have g4 : GoodE e m a (nodeTr e.base 4248 (T0 e).sp
-      (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k))) (Xc a) ++ serTr e.base 4272 (T0 e).sp) := by
+  have g4 : GoodE e m a (nodeTr e.base 5496 (T0 e).sp
+      (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k))) (Xc a) ++ serTr e.base 5520 (T0 e).sp) := by
     refine Good.append ?_ (good_of_own (serTr_ok he A _))
     apply good_of_own
     intro ev hev
@@ -95,7 +95,7 @@ theorem p2_child_refusal {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A : 
   have keep3 (j : BitVec 5) (hj : j = 19#5 ∨ j = 20#5 ∨ j = 21#5) : KeptR j := by
     rcases hj with rfl | rfl | rfl <;> exact keptR_of (by decide)
   have at4 := at3.ext s4 c4 g4 (fun j hj => args.kept j (keep3 j hj))
-  have pc4 : u4.pc = e.base + BitVec.ofNat 64 4304 := args.pc
+  have pc4 : u4.pc = e.base + BitVec.ofNat 64 5552 := args.pc
   have hsl := slot_ser he A args.mem
   rw [hfP] at hsl
   obtain ⟨fFits, _⟩ := (Ssz.Proofs.Reference.CallSite.EncodeChild.fields_in he.1.1 (slotValid he) hb hk).2 hv
@@ -120,7 +120,7 @@ theorem p2_child_refusal {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A : 
     rw [prefix_size]
     exact cur_ser he A args.mem (by rw [m3]; exact cur2)
   obtain ⟨f, inner, cb, ok, call, cf, cr, callGood, callLen, refChild, _, room, status, _, unch, _⟩ :=
-    call_any_x he A ih c4 pc4 (by decide) i4304 (by rw [pc4]; exact tgt_bl _ 4304 _ (by decide))
+    call_any_x he A ih c4 pc4 (by decide) i5552 (by rw [pc4]; exact tgt_bl _ 5552 _ (by decide))
       (by rw [args.x0, at3.x19]) (by rw [args.x1, hfN]) args.x2 (by rw [args.x3, at3.x21])
       (by rw [hsl, toNat_ofNat_lt fFits', toNat_ofNat_lt vFits]; rfl) cur4 hcall
   cases ok with
@@ -132,7 +132,7 @@ theorem p2_child_refusal {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A : 
       refine saved_after A he (saved_after_child saved3 args.mem) ?_
       intro p hn hs
       exact unch p (fun hp => hn (Or.inl hp)) (fun hp => noWrite hp.1) hs
-    apply child_refusal he A atf cr.pc (by decide) i4308 (by decide) status
+    apply child_refusal he A atf cr.pc (by decide) i5556 (by decide) status
     · rw [← sp_T0]; exact savedf
     · have bound := inv.len
       have rs := Rs_le (fs := fsl m a) (k := k + 1)

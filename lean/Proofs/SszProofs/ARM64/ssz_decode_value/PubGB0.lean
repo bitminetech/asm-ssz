@@ -27,7 +27,7 @@ set_option maxHeartbeats 4000000
 structure DoneOkN (e : Env) (m : Bytes) (a : Args) (u : State) (evs : List Event) (st : DState) : Prop where
   seg : Seg e.base e.sha (ret e) (enterState e.state 192) u evs
   ctx : Ctx e.base e.sha (enterState e.state 192) F18 (Wset e (writable m a)) u
-  pc : u.pc = e.base + BitVec.ofNat 64 7088
+  pc : u.pc = e.base + BitVec.ofNat 64 8336
   good : Good e (readable m a) (writable m a) ["ssz_decode_value"] (levelStack m a) evs
   walk : wv m a = .ok st
   pos : Ssz.Layout.u64At (fun p => u.mem.read8 p) a.cursor = st.pos
@@ -38,7 +38,7 @@ structure DoneOkN (e : Env) (m : Bytes) (a : Args) (u : State) (evs : List Event
 structure DoneErrN (e : Env) (m : Bytes) (a : Args) (u : State) (evs : List Event) (c : Nat) : Prop where
   seg : Seg e.base e.sha (ret e) (enterState e.state 192) u evs
   ctx : Ctx e.base e.sha (enterState e.state 192) F18 (Wset e (writable m a)) u
-  pc : u.pc = e.base + BitVec.ofNat 64 7212
+  pc : u.pc = e.base + BitVec.ofNat 64 8460
   good : Good e (readable m a) (writable m a) ["ssz_decode_value"] (levelStack m a) evs
   walk : wv m a = .error c
   code : (u.readReg64 (x 0)).toNat = c
@@ -58,12 +58,12 @@ def TailErrN : Prop :=
 
 /-- The events of the tail at 7088. -/
 def tailOkEv (base S : BitVec 64) : List Event :=
-  pev base 7088 S :: pev base 7092 S :: leaveTrace base 7220 S 192
+  pev base 8336 S :: pev base 8340 S :: leaveTrace base 8468 S 192
 
 /-- The events of the tail at 7212. -/
 def tailErrEv (base S : BitVec 64) (cur : Nat) : List Event :=
-  pairEv base 7212 S false (S + 128#64) :: pairEv base 7216 S true (BitVec.ofNat 64 cur + 0#64) ::
-    leaveTrace base 7220 S 192
+  pairEv base 8460 S false (S + 128#64) :: pairEv base 8464 S true (BitVec.ofNat 64 cur + 0#64) ::
+    leaveTrace base 8468 S 192
 
 section
 variable {e : Env} {m : Bytes} {a : Args}
@@ -81,7 +81,7 @@ theorem tail_frames (A : Adm e m a) :
   · have h1 := A.spAligned; have h2 := Nat.le_trans stack192 A.stackRoom
     unfold S0; bv_omega
 
-/-- The walk of the tail at 7088: the events are fixed by the load base and the frame base. -/
+/-- The walk of the tail at 8336: the events are fixed by the load base and the frame base. -/
 theorem tail_ok_walk (A : Adm e m a) {u : State} {evs : List Event} {st : DState} (D : DoneOkN e m a u evs st) :
     ∃ fin, Walk e.base e.sha (ret e) u fin (tailOkEv e.base (S0 e.state)) := by
   obtain ⟨fo, fr, al⟩ := tail_frames A

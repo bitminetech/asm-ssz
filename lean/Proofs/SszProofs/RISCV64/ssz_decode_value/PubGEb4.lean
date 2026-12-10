@@ -35,8 +35,8 @@ theorem offsets68_same (gp : GoodPair C₁ C₂) {count k : Nat} (hk : k < count
 
 theorem pair_head68 (gp : GoodPair C₁ C₂) {count k : Nat} (cl : count < 2 ^ 62) (hk : k < count)
     (tf : pos C₁.m C₁.a + 4 * count ≤ endAddr C₁.m C₁.a) (st : DState) :
-    RunPair C₁ C₂ 0x1824 (W68 C₁ count k) (W68 C₂ count k) (M68 C₁ st) (M68 C₂ st)
-      0x187e (X68 C₁ count k) (X68 C₂ count k) (M68 C₁ st) (M68 C₂ st) := by
+    RunPair C₁ C₂ 0x1be4 (W68 C₁ count k) (W68 C₂ count k) (M68 C₁ st) (M68 C₂ st)
+      0x1c3e (X68 C₁ count k) (X68 C₂ count k) (M68 C₁ st) (M68 C₂ st) := by
   have g₁ := gp.g₁
   have g₂ := gp.g₂
   have h := gp.agree
@@ -67,7 +67,7 @@ theorem pair_call68 (gp : GoodPair C₁ C₂) {count k : Nat} (cl : count < 2 ^ 
     (hle : start68 C₁ k ≤ stop68 C₁ count k) (hst : stop68 C₁ count k < 2 ^ 64)
     (hw₁ : WalkStoresIn C₁.m C₁.a st) (hw₂ : WalkStoresIn C₂.m C₂.a st) :
     let v := g68 C₁ count st k
-    RunPair C₁ C₂ 0x1824 (W68 C₁ count k) (W68 C₂ count k) (M68 C₁ st) (M68 C₂ st) 0x189c
+    RunPair C₁ C₂ 0x1be4 (W68 C₁ count k) (W68 C₂ count k) (M68 C₁ st) (M68 C₂ st) 0x1c5c
       (A68 C₁ count k (codeOf v)) (A68 C₂ count k (codeOf v))
       (AfterM C₁ v (LocW C₁ (L68 C₁))) (AfterM C₂ v (LocW C₂ (L68 C₂))) := by
   have g₁ := gp.g₁
@@ -94,8 +94,8 @@ theorem pair_call68 (gp : GoodPair C₁ C₂) {count k : Nat} (cl : count < 2 ^ 
     ht hpos hfp (locWF (L68_fit C₁)) (locWF (L68_fit C₂))
     (R₁ := Rc68 C₁ count k) (R₂ := Rc68 C₂ count k) rfl rfl rfl rfl rfl rfl rfl r11₂ rfl rfl
   rw [childOfAgree g₁ h hcall₁] at S
-  have R' : RunPair C₁ C₂ 0x187e (X68 C₁ count k) (X68 C₂ count k) (M68 C₁ st) (M68 C₂ st)
-      0x1898 (Rc68 C₁ count k) (Rc68 C₂ count k)
+  have R' : RunPair C₁ C₂ 0x1c3e (X68 C₁ count k) (X68 C₂ count k) (M68 C₁ st) (M68 C₂ st)
+      0x1c58 (Rc68 C₁ count k) (Rc68 C₂ count k)
       (CallM C₁ (sl68 st) (stop68 C₁ count k - start68 C₁ k) st (LocW C₁ (L68 C₁)))
       (CallM C₂ (sl68 st) (stop68 C₁ count k - start68 C₁ k) st (LocW C₂ (L68 C₂))) :=
     R.mono (fun _ _ h => h) (fun _ _ h => h) (fun _ h => h) (fun _ h => h)
@@ -113,8 +113,8 @@ theorem pair_call68 (gp : GoodPair C₁ C₂) {count k : Nat} (cl : count < 2 ^ 
     exact u₂.known x w (callView_A68 C₂ count k _ x w hw)
 
 theorem pair_err68 (gp : GoodPair C₁ C₂) {count k x : Nat} (hx0 : x ≠ 0) (hx64 : x < 2 ^ 64) :
-    RunPair C₁ C₂ 0x189c (A68 C₁ count k x) (A68 C₂ count k x) (AfterM C₁ (.error x) (LocW C₁ (L68 C₁)))
-      (AfterM C₂ (.error x) (LocW C₂ (L68 C₂))) 0x18fe (viewErr C₁ x) (viewErr C₂ x) (Frm C₁) (Frm C₂) := by
+    RunPair C₁ C₂ 0x1c5c (A68 C₁ count k x) (A68 C₂ count k x) (AfterM C₁ (.error x) (LocW C₁ (L68 C₁)))
+      (AfterM C₂ (.error x) (LocW C₂ (L68 C₂))) 0x1cbe (viewErr C₁ x) (viewErr C₂ x) (Frm C₁) (Frm C₂) := by
   have r₁ := err68_acc gp.g₁ (count := count) (k := k) hx0 hx64
   have r₂ := err68_acc gp.g₂ (count := count) (k := k) hx0 hx64
   have eqA : err68_acc_A (C := C₂) = err68_acc_A (C := C₁) := by unfold err68_acc_A; rw [gp.agree.base]
@@ -122,8 +122,8 @@ theorem pair_err68 (gp : GoodPair C₁ C₂) {count k x : Nat} (hx0 : x ≠ 0) (
   exact RunPair.ofRun r₁.2.1 r₂.2.1 r₁.2.2.2 r₂.2.2.2
 
 theorem pair_ok68 (gp : GoodPair C₁ C₂) {count k : Nat} (st : DState) :
-    RunPair C₁ C₂ 0x189c (A68 C₁ count k 0) (A68 C₂ count k 0) (AfterM C₁ (.ok st) (LocW C₁ (L68 C₁)))
-      (AfterM C₂ (.ok st) (LocW C₂ (L68 C₂))) 0x1824 (W68 C₁ count (k + 1)) (W68 C₂ count (k + 1))
+    RunPair C₁ C₂ 0x1c5c (A68 C₁ count k 0) (A68 C₂ count k 0) (AfterM C₁ (.ok st) (LocW C₁ (L68 C₁)))
+      (AfterM C₂ (.ok st) (LocW C₂ (L68 C₂))) 0x1be4 (W68 C₁ count (k + 1)) (W68 C₂ count (k + 1))
       (AfterM C₁ (.ok st) (LocW C₁ (L68 C₁))) (AfterM C₂ (.ok st) (LocW C₂ (L68 C₂))) := by
   have r₁ := ok68_acc gp.g₁ (count := count) (k := k) (st2 := st)
   have r₂ := ok68_acc gp.g₂ (count := count) (k := k) (st2 := st)

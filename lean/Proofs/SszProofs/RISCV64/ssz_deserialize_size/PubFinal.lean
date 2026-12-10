@@ -53,7 +53,7 @@ theorem fixedPublicPair (g₁ : Good base e₁ m₁ a P) (g₂ : Good base e₂ 
     rw [show slN P + 40 = (P.sp - ofN 120).toNat by rw [slN_eq g C]; bv_omega,
       w_nextF C, nrM g, Nat.mod_eq_of_lt (pub_lt g).2.2.2]
   have pre := callPrefixPair g₁ g₂ hp agree (fixW_eq P) (xn_fix P) forms next
-    (J := 0x1a0e) (rel := 0xfffffffffffff772) at_de (by imgS) (by decide) (by decide) (fixRun base a P hp h0 hg)
+    (J := 0x1dce) (rel := 0xfffffffffffff772) at_de (by imgS) (by decide) (by decide) (fixRun base a P hp h0 hg)
   have hs := topWalk_same g₁ g₂ hp agree
   refine joinPostPair g₁ g₂ hs ?_ pre
   cases hw : topWalk m₁ a with
@@ -86,7 +86,7 @@ theorem variablePublicPair (g₁ : Good base e₁ m₁ a P) (g₂ : Good base e�
     rw [nrZ g] at h
     exact absurd h (fun h => h h0)
   have pre := callPrefixPair g₁ g₂ hp agree (varW_eq P) (xn_var P) forms next
-    (J := 0x1a26) (rel := 0xfffffffffffff75a) at_f6 (by imgS) (by decide) (by decide) (varRun base a P hp h0)
+    (J := 0x1de6) (rel := 0xfffffffffffff75a) at_f6 (by imgS) (by decide) (by decide) (varRun base a P hp h0)
   have hs := topWalk_same g₁ g₂ hp agree
   refine joinPostPair g₁ g₂ hs ?_ pre
   cases hw : topWalk m₁ a with

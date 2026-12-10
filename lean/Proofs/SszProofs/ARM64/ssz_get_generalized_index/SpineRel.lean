@@ -52,7 +52,8 @@ theorem spLoop_eq : ∀ (n rem d : Nat), d ≤ 64 → d % 2 = 0 → (64 - d) / 2
           exact bv_sub_nat rem (2 ^ d) h2 hr
         have hadd : BitVec.ofNat 64 d + 2#64 = BitVec.ofNat 64 (d + 2) := bv_add d 2
         rw [hsub, hadd]
-        have ih := spLoop_eq n (rem - 2 ^ d) (d + 2) (by omega) (by omega) (by omega) (by omega)
+        have ih := spLoop_eq n (rem - 2 ^ d) (d + 2) (by omega) (by omega) (by omega)
+          (Nat.lt_of_le_of_lt (Nat.sub_le _ _) hr)
         rw [spineWalk, if_pos ⟨h1, h2⟩]
         exact ih
       · rw [if_neg h2]
@@ -267,11 +268,10 @@ theorem spVal_rel (st : GState) (A : Nat) (hA : 1 ≤ A) (hrel : Rel st.index st
       have hV : 0 < A * 2 * 2 ^ (64 / 2 + 1) + (2 ^ (64 / 2) - 1) * 2 := by
         have h1 : 0 < A * 2 := by omega
         have h2 := Nat.mul_pos h1 (Nat.two_pow_pos (64 / 2 + 1))
-        omega
+        exact Nat.lt_of_lt_of_le h2 (Nat.le_add_right _ _)
       have hbig : 2 ^ 64 ≤ spineIndex A c := by
         rw [hI]
-        have := Nat.le_mul_of_pos_left (2 ^ 64) hV
-        omega
+        exact Nat.le_trans (Nat.le_mul_of_pos_left (2 ^ 64) hV) (Nat.le_add_right _ _)
       have hovt : (spineTurn st c next pk).over = true := by
         rw [hov, rel_o r3, decide_eq_true hbig]
       refine ⟨?_, fun hf => ?_⟩

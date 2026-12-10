@@ -2,8 +2,8 @@ import SszProofs.RISCV64.ssz_build_proof.Ld
 import SszProofs.Reference.CallSiteBuildProof3
 
 /-! `ssz_build_proof`: a call of `ssz_subtree_root` in pass 1 (`callS`), at either call site
-(the right turn at a mixin level, 0x9ae, and a turn down the tree, 0xa16). The callee runs at
-the tight bound `Tight.subT 12 = 4752 = 4944 − 192`. The node of turn `k` gets the subtree root
+(the right turn at a mixin level, 0xc6a, and a turn down the tree, 0xcee). The callee runs at
+the tight bound `Tight.subT 12 = 6480 = 6688 − 208`. The node of turn `k` gets the subtree root
 of the range at `sp + 0x20`, the level state and the other nodes are kept. -/
 
 namespace Ssz.RISCV64.ssz_build_proof
@@ -22,22 +22,22 @@ open Ssz.RISCV64.Seg (Seg)
 open Ssz.RISCV64.Mem (writes)
 open Ssz.RISCV64.SailRun (Placed imageSpan)
 open Ssz.Proofs.Reference.CallSite.BuildProofCall (Setup ctxOf LevelState stArgs RangeOut subtreeRoot_call)
-open Ssz.Proofs.Reference.CallSite.Bounds (subSteps leafSteps StepConsts)
+open Ssz.Proofs.Reference.CallSite.ProgressiveBounds (subStepsP progStepsP leafStepsP StepConstsP subBody subBody_mono leafStepsP_mono)
 
 local notation "ofN" => BitVec.ofNat 64
 
-/-- The step bound of one `ssz_subtree_root` call at nesting at most 12. -/
-def sub12 : Nat := subSteps consts KK 12
+/-- The step bound of one callee call (`ssz_subtree_root`, `ssz_progressive_root` or
+`ssz_active_fields_word`) at nesting at most 12. -/
+def sub12 : Nat := subStepsP cst KK 12 + progStepsP cst KK 12 + afBound
 
-theorem leafSteps_le (c : StepConsts) (K : Nat) : ∀ d l, l + d = 12 → leafSteps c K l ≤ leafSteps c K 12
+theorem leafStepsP_le (c : StepConstsP) (K : Nat) : ∀ d l, l + d = 12 → leafStepsP c K l ≤ leafStepsP c K 12
   | 0, l, h => by rw [show l = 12 by omega]
-  | d + 1, l, h => (Ssz.Proofs.Reference.CallSite.Bounds.leafSteps_mono c K l).trans
-      (leafSteps_le c K d (l + 1) (by omega))
+  | d + 1, l, h => (leafStepsP_mono c K l).trans (leafStepsP_le c K d (l + 1) (by omega))
 
 theorem sbSub_le {mc : Bytes} {ac : Ssz.Contract.SubtreeRoot.Args} (h : lvS mc ac ≤ 12) : sbSub mc ac ≤ sub12 := by
-  unfold sbSub sub12 subSteps
-  have := leafSteps_le consts KK (12 - lvS mc ac) (lvS mc ac) (by omega)
-  have := Nat.mul_le_mul_left KK (Nat.add_le_add_right this consts.loop)
+  unfold sbSub sub12 subStepsP
+  have := leafStepsP_le cst KK (12 - lvS mc ac) (lvS mc ac) (by omega)
+  have := subBody_mono cst KK this
   omega
 
 theorem name_sub (base : Addr) :

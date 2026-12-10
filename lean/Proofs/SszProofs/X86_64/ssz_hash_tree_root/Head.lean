@@ -85,7 +85,7 @@ theorem enter_piece : ∃ tr, HPiece e m a e.cpu (runBlock (enterCode 0x28 4) e.
     · exact st 32 (by omega) hj
     · exact st 40 (by omega) hj
     · exact st 48 (by omega) hj
-  have dep : ∀ x ∈ observe e.cpu (enterCode 0x28 4), (e.cpu.regs.get .rsp + 8 - x.1.regs.get .rsp).toNat ≤ 4256 := by
+  have dep : ∀ x ∈ observe e.cpu (enterCode 0x28 4), (e.cpu.regs.get .rsp + 8 - x.1.regs.get .rsp).toNat ≤ 5792 := by
     intro x hx
     have := List.mem_map_of_mem (f := fun x : Cpu × Instr => x.1.regs.get .rsp) hx
     rw [rsps] at this
@@ -121,7 +121,7 @@ theorem head : ∃ tr u, HPiece e m a e.cpu u tr 17 ∧
   have t1 : TextLoaded e.link s1.mem := h.keep0_text k1
   have pc1 : s1.rip = pcAt e.link 0x0e := by
     rw [rip1, h.adm.pc]; exact pcOf_next htr e.link 0 14
-  have dsp : (e.cpu.regs.get .rsp + 8 - SP e).toNat ≤ 4256 := by rw [h.depth_sp]; omega
+  have dsp : (e.cpu.regs.get .rsp + 8 - SP e).toNat ≤ 5792 := by rw [h.depth_sp]; omega
   obtain ⟨l2, rip2, mem2, r14, r15, rbp, r12, rax, rsp2, rdi2, rbx2, r132, cf2, df2⟩ := pre_facts s1 l1
   -- the words the pre block reads
   obtain ⟨d8, fit, n48, rA, rE, nE, _⟩ := h.desc_facts
@@ -157,7 +157,7 @@ theorem head : ∃ tr u, HPiece e m a e.cpu u tr 17 ∧
     have e1 : rootAddr m a + 64 = a.type + (rootAddr m a + 64 - a.type) := by omega
     rw [e1]
     exact h.desc_u64 k1 _ (by omega)
-  obtain ⟨tr2, p2⟩ := block_piece (N := 4256) (Al := Allowed e m a) (C := CallOk) htr member 0x0e preB l_pre s1 pc1
+  obtain ⟨tr2, p2⟩ := block_piece (N := 5792) (Al := Allowed e m a) (C := CallOk) htr member 0x0e preB l_pre s1 pc1
     (pre_straight s1 l1 e.link t1) pre_plain (by
       have addj (X j : Nat) (hj : j < 8) : nv X + BitVec.ofNat 64 j = nv (X + j) := by
         rw [nv_add, toNat_ofNat_lt (by omega)]
@@ -182,7 +182,7 @@ theorem head : ∃ tr u, HPiece e m a e.cpu u tr 17 ∧
   have pc2 : s2.rip = pcAt e.link 0x2f := by rw [rip2, pc1, pcOf_next]
   have t2 : TextLoaded e.link s2.mem := by rw [mem2]; exact t1
   have sp2 : s2.regs.get .rsp = SP e := by rw [rsp2, sp1]
-  have p3 := one_piece (N := 4256) (Al := Allowed e m a) (C := CallOk) htr member 0x2f jbI l_jb s2 pc2 l2 t2
+  have p3 := one_piece (N := 5792) (Al := Allowed e m a) (C := CallOk) htr member 0x2f jbI l_jb s2 pc2 l2 t2
     rfl rfl (by simp [jbI, accessOf_jcc, safeAcc_nil]) (by rw [sp2]; exact dsp)
   have sl : scratchSize m a.scratch < 2 ^ 64 := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _
   have nl : (rootNode m a.type).scratch < 2 ^ 64 := by

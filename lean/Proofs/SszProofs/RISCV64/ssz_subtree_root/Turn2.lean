@@ -19,7 +19,6 @@ open Ssz.RISCV64.Seg (Seg)
 open Ssz.RISCV64.SailRun (Placed imageSpan)
 open Ssz.RISCV64.Mem (writes)
 open Ssz.RISCV64.FrameMacros (slot savedReg)
-open Ssz.Proofs.Reference.CallSite.Bounds (leafSteps)
 open Ssz.Proofs.Reference.Frame (within_addr)
 
 local notation "ofN" => BitVec.ofNat 64
@@ -77,13 +76,13 @@ theorem cvk_holds {u : CPU} {k : Nat} (h : Regs9 e m a u) (hk : u.reg 24 = ofN k
 
 theorem toLeafCall (adm : Adm b e m a) (hb : 128 ≤ b) {u : CPU} {k : Nat} (hkm : k < mm m a)
     (M : MemOk b e m a u.mem) (hmm : mm m a < 2 ^ 64) :
-    ∃ A, RQ Tr e.base u (Q b e m a) 0x4a0 [] (regsOf (cv e m a ++ [(24, ofN k)])) 0x4b4
+    ∃ A, RQ Tr e.base u (Q b e m a) 0x550 [] (regsOf (cv e m a ++ [(24, ofN k)])) 0x564
       [(sp1 e + 0x0, ofN (lo m a) + ofN k)] (viewC e m a k) A 8 := by
   have big : 128 ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
   have spA := adm.spAligned
   have hf : ∀ ad k, Q b e m a (.fetch ad k) := fun ad k => Footprint.ok_fetch ad k
-  have B : RQ Tr e.base u (Q b e m a) 0x4a0 [] (regsOf (cv e m a ++ [(24, ofN k)])) 0x4a4 []
-      (regsOf (cv e m a ++ [(24, ofN k)])) [.fetch (e.base + ofN 0x4a0) 4] 1 :=
+  have B : RQ Tr e.base u (Q b e m a) 0x550 [] (regsOf (cv e m a ++ [(24, ofN k)])) 0x554 []
+      (regsOf (cv e m a ++ [(24, ofN k)])) [.fetch (e.base + ofN 0x550) 4] 1 :=
     q1 hf (brF (c := .geu) (vx := ofN k) (vy := ofN (mm m a)) at_a0 (by imgS) (by decide) rfl rfl
       (by rw [tk_geu (by omega) hmm]; exact decide_eq_false (by omega)))
   have rv : (writes u.mem [(sp1 e + 0x0, ofN (lo m a) + ofN k)]).read64 (sp1 e + 0x10) = ofN (lw m a) := by

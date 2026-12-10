@@ -11,21 +11,21 @@ set_option linter.constructorNameAsVariable false
 
 /-- The byte-tail loop's fetches and write addresses, in execution order. -/
 def zeroByteEvents (base sp : BitVec 64) : Nat → Nat → List Event
-  | _, 0 => [pev base 8112 sp, pev base 8116 sp]
+  | _, 0 => [pev base 9360 sp, pev base 9364 sp]
   | a, n + 1 =>
-    [pev base 8112 sp, pev base 8116 sp, bev base 8120 sp true (BitVec.ofNat 64 a) 1,
-      pev base 8124 sp] ++ zeroByteEvents base sp (a + 1) n
+    [pev base 9360 sp, pev base 9364 sp, bev base 9368 sp true (BitVec.ofNat 64 a) 1,
+      pev base 9372 sp] ++ zeroByteEvents base sp (a + 1) n
 
 /-- The word loop's fetches and write addresses, in execution order. -/
 def zeroWordEvents (base sp : BitVec 64) : Nat → Nat → List Event
-  | _, 0 => [pev base 8092 sp, pev base 8096 sp, pev base 8100 sp]
+  | _, 0 => [pev base 9340 sp, pev base 9344 sp, pev base 9348 sp]
   | a, n + 1 =>
-    [pev base 8092 sp, pev base 8096 sp, pev base 8100 sp, aev base 8104 sp true (BitVec.ofNat 64 a),
-      pev base 8108 sp] ++ zeroWordEvents base sp (a + 8) n
+    [pev base 9340 sp, pev base 9344 sp, pev base 9348 sp, aev base 9352 sp true (BitVec.ofNat 64 a),
+      pev base 9356 sp] ++ zeroWordEvents base sp (a + 8) n
 
 def clearEvents (base sp : BitVec 64) (a v N : Nat) : List Event :=
   let n := v + N - a
-  ([pev base 8088 sp] ++ zeroWordEvents base sp a (n / 8)) ++
+  ([pev base 9336 sp] ++ zeroWordEvents base sp a (n / 8)) ++
     zeroByteEvents base sp (a + 8 * (n / 8)) (n % 8)
 
 variable {base sha ret : BitVec 64} {s : State} {W : BitVec 64 → Prop} {P : Event → Prop}
@@ -33,21 +33,21 @@ variable {base sha ret : BitVec 64} {s : State} {W : BitVec 64 → Prop} {P : Ev
 /-- The byte loop. -/
 theorem zero1_trace (hp : ∀ o, P (pev base o (S0 s))) :
     ∀ (n : Nat) (u : State) (a : Nat), a + n < 2 ^ 64 →
-    Ctx base sha (s0 s) F18 W u → u.pc = base + BitVec.ofNat 64 8112 →
+    Ctx base sha (s0 s) F18 W u → u.pc = base + BitVec.ofNat 64 9360 →
     u.readReg64 (.gpr 11#5) = BitVec.ofNat 64 a → u.readReg64 (.gpr 12#5) = BitVec.ofNat 64 (a + n) →
-    (∀ x, a ≤ x → x < a + n → P (bev base 8120 (S0 s) true (BitVec.ofNat 64 x) 1)) →
+    (∀ x, a ≤ x → x < a + n → P (bev base 9368 (S0 s) true (BitVec.ofNat 64 x) 1)) →
     (∀ x, a ≤ x → x < a + n → W (BitVec.ofNat 64 x)) →
     (∀ x, a ≤ x → x < a + n → (s0 s).mem.canWrite (BitVec.ofNat 64 x) 1 = true) →
     ∃ t, PcTrace base sha ret P (4 * n + 2) u t (zeroByteEvents base (S0 s) a n) ∧ Ctx base sha (s0 s) F18 W t ∧
-      t.pc = base + BitVec.ofNat 64 8128 ∧ t.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (a + n) ∧
+      t.pc = base + BitVec.ofNat 64 9376 ∧ t.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (a + n) ∧
       t.readReg64 (.gpr 12#5) = BitVec.ofNat 64 (a + n) ∧
       (∀ j : BitVec 5, j ≠ 11#5 → t.readReg64 (.gpr j) = u.readReg64 (.gpr j)) ∧ ZF u.mem t.mem a n := by
   intro n
   induction n with
   | zero =>
     intro u a hlt c pc x11 x12 _ _ _
-    obtain ⟨u1, s1, c1, f1⟩ := qstep_cmp (ret := ret) c pc (by decide) i8112
-    obtain ⟨u2, s2, c2, j2⟩ := qstep_bcond_taken (ret := ret) (d := 8128) c1 f1.pc (by decide) i8116 (by decide)
+    obtain ⟨u1, s1, c1, f1⟩ := qstep_cmp (ret := ret) c pc (by decide) i9360
+    obtain ⟨u2, s2, c2, j2⟩ := qstep_bcond_taken (ret := ret) (d := 9376) c1 f1.pc (by decide) i9364 (by decide)
       (by
         rw [f1.pstate, cs_sub, x11, x12, toNat_ofNat_lt (by omega), toNat_ofNat_lt (by omega)]
         simp)
@@ -58,18 +58,18 @@ theorem zero1_trace (hp : ∀ o, P (pev base o (S0 s))) :
     · rw [j2.mem, f1.mem]; simpa using ZF.refl u.mem a
   | succ n ih =>
     intro u a hlt c pc x11 x12 hP hW hcw
-    obtain ⟨u1, s1, c1, f1⟩ := qstep_cmp (ret := ret) c pc (by decide) i8112
-    obtain ⟨u2, s2, c2, j2⟩ := qstep_bcond_next (ret := ret) c1 f1.pc (by decide) i8116
+    obtain ⟨u1, s1, c1, f1⟩ := qstep_cmp (ret := ret) c pc (by decide) i9360
+    obtain ⟨u2, s2, c2, j2⟩ := qstep_bcond_next (ret := ret) c1 f1.pc (by decide) i9364
       (by
         rw [f1.pstate, cs_sub, x11, x12, toNat_ofNat_lt (by omega), toNat_ofNat_lt (by omega)]
         simp)
     have x11_2 : u2.readReg64 (.gpr 11#5) = BitVec.ofNat 64 a := by rw [j2.regs, f1.regs, x11]
     have cw : u2.mem.canWrite (u2.readReg64 (.gpr 11#5)) 1 = true := by
       rw [x11_2, (c2.keep _).2]; exact hcw a (by omega) (by omega)
-    obtain ⟨u3, s3, c3, m3, pc3, x11_3, g3, ps3⟩ := qstep_strb_post_r (ret := ret) c2 j2.pc (by decide) i8120
+    obtain ⟨u3, s3, c3, m3, pc3, x11_3, g3, ps3⟩ := qstep_strb_post_r (ret := ret) c2 j2.pc (by decide) i9368
       (by decide) (by decide) cw (by rw [x11_2]; exact hW a (by omega) (by omega))
     rw [x11_2] at s3 m3 x11_3
-    obtain ⟨u4, s4, c4, j4⟩ := qstep_b (ret := ret) (d := 8112) c3 pc3 (by decide) i8124 (by decide)
+    obtain ⟨u4, s4, c4, j4⟩ := qstep_b (ret := ret) (d := 9360) c3 pc3 (by decide) i9372 (by decide)
     have x11_4 : u4.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (a + 1) := by
       rw [j4.regs, x11_3, ← BitVec.ofNat_add]
     have x12_4 : u4.readReg64 (.gpr 12#5) = BitVec.ofNat 64 ((a + 1) + n) := by
@@ -93,13 +93,13 @@ theorem zero1_trace (hp : ∀ o, P (pev base o (S0 s))) :
 /-- The 64-bit loop. -/
 theorem zero8_trace (hp : ∀ o, P (pev base o (S0 s))) :
     ∀ (m : Nat) (u : State) (a r : Nat), a + 8 * m + r < 2 ^ 64 → r < 8 →
-    Ctx base sha (s0 s) F18 W u → u.pc = base + BitVec.ofNat 64 8092 →
+    Ctx base sha (s0 s) F18 W u → u.pc = base + BitVec.ofNat 64 9340 →
     u.readReg64 (.gpr 11#5) = BitVec.ofNat 64 a → u.readReg64 (.gpr 12#5) = BitVec.ofNat 64 (a + 8 * m + r) →
-    (∀ x, a ≤ x → x + 8 ≤ a + 8 * m → P (aev base 8104 (S0 s) true (BitVec.ofNat 64 x))) →
+    (∀ x, a ≤ x → x + 8 ≤ a + 8 * m → P (aev base 9352 (S0 s) true (BitVec.ofNat 64 x))) →
     (∀ x, a ≤ x → x < a + 8 * m → W (BitVec.ofNat 64 x)) →
     (∀ x, a ≤ x → x < a + 8 * m → (s0 s).mem.canWrite (BitVec.ofNat 64 x) 1 = true) →
     ∃ t, PcTrace base sha ret P (5 * m + 3) u t (zeroWordEvents base (S0 s) a m) ∧ Ctx base sha (s0 s) F18 W t ∧
-      t.pc = base + BitVec.ofNat 64 8112 ∧ t.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (a + 8 * m) ∧
+      t.pc = base + BitVec.ofNat 64 9360 ∧ t.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (a + 8 * m) ∧
       t.readReg64 (.gpr 12#5) = BitVec.ofNat 64 (a + 8 * m + r) ∧
       (∀ j : BitVec 5, j ≠ 11#5 → j ≠ 13#5 → t.readReg64 (.gpr j) = u.readReg64 (.gpr j)) ∧
       ZF u.mem t.mem a (8 * m) := by
@@ -107,12 +107,12 @@ theorem zero8_trace (hp : ∀ o, P (pev base o (S0 s))) :
   induction m with
   | zero =>
     intro u a r hlt hr c pc x11 x12 _ _ _
-    obtain ⟨u1, s1, c1, r1⟩ := qstep_subr (ret := ret) c pc (by decide) i8092 (by decide) (by decide)
-    obtain ⟨u2, s2, c2, f2⟩ := qstep_cmpi (ret := ret) c1 r1.pc (by decide) i8096
+    obtain ⟨u1, s1, c1, r1⟩ := qstep_subr (ret := ret) c pc (by decide) i9340 (by decide) (by decide)
+    obtain ⟨u2, s2, c2, f2⟩ := qstep_cmpi (ret := ret) c1 r1.pc (by decide) i9344
     have x13 : u1.readReg64 (.gpr 13#5) = BitVec.ofNat 64 r := by
       rw [r1.val, x11, x12, ofNat_sub_nat (by omega) (by omega)]
       congr 1; omega
-    obtain ⟨u3, s3, c3, j3⟩ := qstep_bcond_taken (ret := ret) (d := 8112) c2 f2.pc (by decide) i8100 (by decide)
+    obtain ⟨u3, s3, c3, j3⟩ := qstep_bcond_taken (ret := ret) (d := 9360) c2 f2.pc (by decide) i9348 (by decide)
       (by
         rw [f2.pstate, cc_sub, x13, eight_imm, toNat_ofNat_lt (by omega)]
         simp; omega)
@@ -124,12 +124,12 @@ theorem zero8_trace (hp : ∀ o, P (pev base o (S0 s))) :
     · rw [j3.mem, f2.mem, r1.mem]; simpa using ZF.refl u.mem a
   | succ m ih =>
     intro u a r hlt hr c pc x11 x12 hP hW hcw
-    obtain ⟨u1, s1, c1, r1⟩ := qstep_subr (ret := ret) c pc (by decide) i8092 (by decide) (by decide)
-    obtain ⟨u2, s2, c2, f2⟩ := qstep_cmpi (ret := ret) c1 r1.pc (by decide) i8096
+    obtain ⟨u1, s1, c1, r1⟩ := qstep_subr (ret := ret) c pc (by decide) i9340 (by decide) (by decide)
+    obtain ⟨u2, s2, c2, f2⟩ := qstep_cmpi (ret := ret) c1 r1.pc (by decide) i9344
     have x13 : u1.readReg64 (.gpr 13#5) = BitVec.ofNat 64 (8 * (m + 1) + r) := by
       rw [r1.val, x11, x12, ofNat_sub_nat (by omega) (by omega)]
       congr 1; omega
-    obtain ⟨u3, s3, c3, j3⟩ := qstep_bcond_next (ret := ret) c2 f2.pc (by decide) i8100
+    obtain ⟨u3, s3, c3, j3⟩ := qstep_bcond_next (ret := ret) c2 f2.pc (by decide) i9348
       (by
         rw [f2.pstate, cc_sub, x13, eight_imm, toNat_ofNat_lt (by omega)]
         simp; omega)
@@ -140,10 +140,10 @@ theorem zero8_trace (hp : ∀ o, P (pev base o (S0 s))) :
       apply cw8 _ _ (by omega)
       intro k hk
       rw [(c3.keep _).2]; exact hcw (a + k) (by omega) (by omega)
-    obtain ⟨u4, s4, c4, m4, pc4, x11_4, g4, ps4⟩ := qstep_str_post64 (ret := ret) c3 j3.pc (by decide) i8104
+    obtain ⟨u4, s4, c4, m4, pc4, x11_4, g4, ps4⟩ := qstep_str_post64 (ret := ret) c3 j3.pc (by decide) i9352
       (by decide) (by decide) cw (by rw [x11_3]; exact region8 (by omega) (fun x h1 h2 => hW x (by omega) (by omega)))
     rw [x11_3] at s4 m4 x11_4
-    obtain ⟨u5, s5, c5, j5⟩ := qstep_b (ret := ret) (d := 8092) c4 pc4 (by decide) i8108 (by decide)
+    obtain ⟨u5, s5, c5, j5⟩ := qstep_b (ret := ret) (d := 9340) c4 pc4 (by decide) i9356 (by decide)
     have x11_5 : u5.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (a + 8) := by
       rw [j5.regs, x11_4, ← BitVec.ofNat_add]
     have x12_5 : u5.readReg64 (.gpr 12#5) = BitVec.ofNat 64 ((a + 8) + 8 * m + r) := by
@@ -166,20 +166,20 @@ theorem zero8_trace (hp : ∀ o, P (pev base o (S0 s))) :
     · have := z5.trans tz
       rwa [show 8 + 8 * m = 8 * (m + 1) by omega] at this
 
-/-- The whole fill, 8088 to 8128: `x11 = a`, `x22 = v`, `x26 = N`, `a ≤ v + N`: `[a, v + N)` becomes 0. -/
+/-- The whole fill, 9336 to 9376: `x11 = a`, `x22 = v`, `x26 = N`, `a ≤ v + N`: `[a, v + N)` becomes 0. -/
 theorem zero_all_trace (hp : ∀ o, P (pev base o (S0 s))) (u : State) (a v N : Nat) (hlt : v + N < 2 ^ 64)
-    (hav : a ≤ v + N) (c : Ctx base sha (s0 s) F18 W u) (pc : u.pc = base + BitVec.ofNat 64 8088)
+    (hav : a ≤ v + N) (c : Ctx base sha (s0 s) F18 W u) (pc : u.pc = base + BitVec.ofNat 64 9336)
     (x11 : u.readReg64 (.gpr 11#5) = BitVec.ofNat 64 a) (x22 : u.readReg64 (.gpr 22#5) = BitVec.ofNat 64 v)
     (x26 : u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 N)
-    (hP8 : ∀ x, a ≤ x → x + 8 ≤ v + N → P (aev base 8104 (S0 s) true (BitVec.ofNat 64 x)))
-    (hP1 : ∀ x, a ≤ x → x < v + N → P (bev base 8120 (S0 s) true (BitVec.ofNat 64 x) 1))
+    (hP8 : ∀ x, a ≤ x → x + 8 ≤ v + N → P (aev base 9352 (S0 s) true (BitVec.ofNat 64 x)))
+    (hP1 : ∀ x, a ≤ x → x < v + N → P (bev base 9368 (S0 s) true (BitVec.ofNat 64 x) 1))
     (hW : ∀ x, a ≤ x → x < v + N → W (BitVec.ofNat 64 x))
     (hcw : ∀ x, a ≤ x → x < v + N → (s0 s).mem.canWrite (BitVec.ofNat 64 x) 1 = true) :
     ∃ t, PcTrace base sha ret P (v + N - a + 27) u t (clearEvents base (S0 s) a v N) ∧ Ctx base sha (s0 s) F18 W t ∧
-      t.pc = base + BitVec.ofNat 64 8128 ∧
+      t.pc = base + BitVec.ofNat 64 9376 ∧
       (∀ j : BitVec 5, j ≠ 11#5 → j ≠ 12#5 → j ≠ 13#5 → t.readReg64 (.gpr j) = u.readReg64 (.gpr j)) ∧
       ZF u.mem t.mem a (v + N - a) := by
-  obtain ⟨u1, s1, c1, r1⟩ := qstep_addr (ret := ret) c pc (by decide) i8088 (by decide) (by decide)
+  obtain ⟨u1, s1, c1, r1⟩ := qstep_addr (ret := ret) c pc (by decide) i9336 (by decide) (by decide)
   have x12 : u1.readReg64 (.gpr 12#5) = BitVec.ofNat 64 (v + N) := by
     rw [r1.val, x22, x26, ← BitVec.ofNat_add]
   have x11_1 : u1.readReg64 (.gpr 11#5) = BitVec.ofNat 64 a := by rw [r1.other 11#5 (by decide), x11]

@@ -25,4 +25,7 @@ example : Ssz.Contract.BuildProof.spec.PublicTrace machine :=
 example : ∃ e m a, Ssz.Contract.BuildProof.spec.entry m a ∧ machine.admissible e m a :=
   Ssz.ARM64.ssz_build_proof.Witness.nonvacuous
 
+/-- A fact that ties the machine to the built image. -/
+example : (Ssz.ARM64.findFunction? "ssz_build_proof").map (·.offset) = some 3376 := by decide
+
 end SszRegistered.ARM64.ssz_build_proof

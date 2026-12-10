@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_serialize.Ok2
 
 /-! The run when the measuring call refuses (`RANGE`): the branch after the call jumps to
-LEAVE (linked 0x115e) and the function returns the status with the memory as the call left it. -/
+LEAVE (linked 0x151e) and the function returns the status with the memory as the call left it. -/
 
 namespace Ssz.RISCV64.ssz_serialize
 
@@ -32,16 +32,16 @@ theorem mc_keep {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Go
 
 /-- Through the first call that the reference refuses, the branch and LEAVE. -/
 theorem toRefuse (hEq : EncEq) {base : Addr} {a : Args} {P : Pub} {A1 : List Access} {n1 : Nat}
-    (H1 : ∀ e m, Good base e m a P → RQ base e m a 0x1080 [] (view0 a e.cpu) 0x1122 (WL base e a P) (viewJ a P) A1 n1)
+    (H1 : ∀ e m, Good base e m a P → RQ base e m a 0x1440 [] (view0 a e.cpu) 0x14e2 (WL base e a P) (viewJ a P) A1 n1)
     {e : Env} {m : Bytes} (g : Good base e m a P) (hp : P.nScr ≤ P.scr) {bytes : ByteArray}
     {ok : Bool} (CF : CalleeFacts m a P (mcOf base e a P) bytes ok) (hok : ok = false) :
     ∃ (e1 : Env) (c0 t : CPU) (tr : List Event),
       Done base e.cpu t
-        (((A1 ++ Access.fetch (base + ofN 0x1122) 4 :: Machine.accesses tr) ++ [Access.fetch (base + ofN 0x1126) 2]) ++
-          leaveAcc base 0x115e P.sp)
+        (((A1 ++ Access.fetch (base + ofN 0x14e2) 4 :: Machine.accesses tr) ++ [Access.fetch (base + ofN 0x14e6) 2]) ++
+          leaveAcc base 0x151e P.sp)
         (n1 + (1 + tr.length) + 1 + 13) ((([] ++ "ssz_encode_value" :: Machine.calls base tr) ++ []) ++ []) ∧
-      (∀ x ∈ ((A1 ++ Access.fetch (base + ofN 0x1122) 4 :: Machine.accesses tr) ++
-          [Access.fetch (base + ofN 0x1126) 2]) ++ leaveAcc base 0x115e P.sp, Q e m a x) ∧
+      (∀ x ∈ ((A1 ++ Access.fetch (base + ofN 0x14e2) 4 :: Machine.accesses tr) ++
+          [Access.fetch (base + ofN 0x14e6) 2]) ++ leaveAcc base 0x151e P.sp, Q e m a x) ∧
       tr.length ≤ ssz_encode_value.stepsFor bytes.size (lvTop m a) ∧
       (∀ c ∈ Machine.calls base tr, c = "ssz_encode_value") ∧
       e1.base = base ∧ e1.cpu.reg 2 = spc P ∧
@@ -65,7 +65,7 @@ theorem toRefuse (hEq : EncEq) {base : Addr} {a : Args} {P : Pub} {A1 : List Acc
     · rw [zero_eq g W] at h; exact Or.inr (Or.inr (Or.inr (Or.inl h)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h))))
-  have J : AtJal base e m a P (mcOf base e a P) 0x1122 s :=
+  have J : AtJal base e m a P (mcOf base e a P) 0x14e2 s :=
     ⟨stJ.auth, fun p => by rw [stJ.mem]; rfl, stJ.pc, stJ.known 2 _ rfl, stJ.known 10 _ rfl, stJ.known 11 _ rfl,
       stJ.known 12 _ rfl, stJ.known 13 _ rfl,
       fun p hi => mc_eq g W p (fun hs => (adm.stackApart p hs).1 hi) (fun hc =>
@@ -73,7 +73,7 @@ theorem toRefuse (hEq : EncEq) {base : Addr} {a : Args} {P : Pub} {A1 : List Acc
           have := W.C.sF; have := W.C.big; unfold scr at *; unfold Within scratchSize; omega)) hi)⟩
   obtain ⟨lvE, lvL⟩ := lv_of g W (setup g W hp).desc
   obtain ⟨e1, out, tr, he1c, he1b, adm1, hrun, segC, Qc, hlen, hcalls, hres, opc, osp, osaved, opl, ounch⟩ :=
-    callStep g W hEq (N := 0x1122) (rel := 0xfffffffffffffb2e) (by decide) (by decide) (by decide) Listed.at_a2
+    callStep g W hEq (N := 0x14e2) (rel := 0xfffffffffffffb2e) (by decide) (by decide) (by decide) Listed.at_a2
       hfoot J (by rw [lvE]; exact lvL)
   have big := spBig W
   have sl := slN_eq g W
@@ -88,7 +88,7 @@ theorem toRefuse (hEq : EncEq) {base : Addr} {a : Args} {P : Pub} {A1 : List Acc
     · rfl
     · unfold Within slot; rw [sl]; generalize P.sp = sp at *; bv_omega
     · unfold Deep slot; generalize P.sp = sp at *; bv_omega
-  have hpc : out.pc = base + ofN 0x1126 := opc
+  have hpc : out.pc = base + ofN 0x14e6 := opc
   have hs0 : (out.reg 10).toNat = Status.RANGE := (CF.result _ _ hres).2 hok
   have h10 : out.reg 10 ≠ 0 := fun h => by rw [h] at hs0; exact absurd hs0 (by decide)
   obtain ⟨u, gB, upc, ur, um⟩ := bneTaken placed segC.auth hpc h10
@@ -118,7 +118,7 @@ theorem toRefuse (hEq : EncEq) {base : Addr} {a : Args} {P : Pub} {A1 : List Acc
           · exact Qc x h
       · simp only [List.mem_cons, List.not_mem_nil, or_false] at h
         subst h; exact Footprint.ok_fetch _ _
-    · exact fin_q g W 0x115e [] (by intro x hx; cases hx) x (by simpa using h)
+    · exact fin_q g W 0x151e [] (by intro x hx; cases hx) x (by simpa using h)
   · rw [he1c, jalR_reg' _ s (by decide) (by decide)]; exact stJ.known 2 _ rfl
   · rw [tpc, slotOut 0 (by omega)]; exact aligned_ret _ adm.raEven
   · refine saved_regs (by have := F.sp; unfold bound at this; omega) (fun k hk => by rw [tk k hk, V.1])

@@ -76,7 +76,7 @@ theorem result_iff_walk (m : Memory) (a : Args) (status : Nat) (m' : Memory) (he
       exact MerkleLinks.hashTreeRoot_composes m a.type a.value desc v hv hval hd
     rw [hr]
     dsimp only
-    rw [ValueLevelWalk.valueLevelWalk_eq _ hk]
+    rw [ValueLevelWalk.valueLevelWalk_eq _ hk (ValueLevelWalk.spineOk m a.type hv)]
     rfl
 
 end Ssz.Proofs.Reference.HashTreeRootWalk.HashTreeRoot

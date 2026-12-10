@@ -57,6 +57,8 @@
       "ssz_child_level": "SszReference.Contract.ssz_child_level",
       "ssz_level_leaf": "SszReference.Contract.ssz_level_leaf",
       "ssz_subtree_root": "SszReference.Contract.ssz_subtree_root",
+      "ssz_progressive_root": "SszReference.Contract.ssz_progressive_root",
+      "ssz_active_fields_word": "SszReference.Contract.ssz_active_fields_word",
       "ssz_level_root": "SszReference.Contract.ssz_level_root",
       "ssz_hash_tree_root": "SszReference.Contract.ssz_hash_tree_root",
       "ssz_build_proof": "SszReference.Contract.ssz_build_proof",
@@ -437,6 +439,9 @@
             "SszProofs.ARM64.ssz_encode_value.PubFinal",
             "SszProofs.ARM64.ssz_encode_value.Witness"
           ],
+          "facts": [
+            "(Ssz.ARM64.findFunction? \"ssz_encode_value\").map (·.offset) = some 4880"
+          ],
           "non_vacuity": "Ssz.ARM64.ssz_encode_value.Witness.nonvacuous"
         },
         "riscv64": {
@@ -473,6 +478,9 @@
           "modules": [
             "SszProofs.ARM64.ssz_serialize.Closing",
             "SszProofs.ARM64.ssz_serialize.Witness"
+          ],
+          "facts": [
+            "(Ssz.ARM64.findFunction? \"ssz_serialize\").map (·.offset) = some 6128"
           ],
           "non_vacuity": "Ssz.ARM64.ssz_serialize.Witness.nonvacuous"
         },
@@ -511,6 +519,9 @@
           "modules": [
             "SszProofs.ARM64.ssz_serialize_size.Closing",
             "SszProofs.ARM64.ssz_serialize_size.Witness"
+          ],
+          "facts": [
+            "(Ssz.ARM64.findFunction? \"ssz_serialize_size\").map (·.offset) = some 5856"
           ],
           "non_vacuity": "Ssz.ARM64.ssz_serialize_size.Witness.nonvacuous"
         },
@@ -551,6 +562,9 @@
             "SszProofs.ARM64.ssz_decode_value.Pub",
             "SszProofs.ARM64.ssz_decode_value.Witness"
           ],
+          "facts": [
+            "(Ssz.ARM64.findFunction? \"ssz_decode_value\").map (·.offset) = some 6448"
+          ],
           "non_vacuity": "Ssz.ARM64.ssz_decode_value.Witness.nonvacuous"
         },
         "riscv64": {
@@ -590,6 +604,9 @@
             "SszProofs.ARM64.ssz_deserialize.PubComplete",
             "SszProofs.ARM64.ssz_deserialize.Witness"
           ],
+          "facts": [
+            "(Ssz.ARM64.findFunction? \"ssz_deserialize\").map (·.offset) = some 8928"
+          ],
           "non_vacuity": "Ssz.ARM64.ssz_deserialize.Witness.nonvacuous"
         },
         "riscv64": {
@@ -627,6 +644,9 @@
             "SszProofs.ARM64.ssz_deserialize_size.Closing",
             "SszProofs.ARM64.ssz_deserialize_size.Pub",
             "SszProofs.ARM64.ssz_deserialize_size.Witness"
+          ],
+          "facts": [
+            "(Ssz.ARM64.findFunction? \"ssz_deserialize_size\").map (·.offset) = some 8496"
           ],
           "non_vacuity": "Ssz.ARM64.ssz_deserialize_size.Witness.nonvacuous"
         },
@@ -741,7 +761,7 @@
         "arm64": {
           "theorem": "Ssz.ARM64.ssz_child_level.equal",
           "step_bound": "Ssz.ARM64.ssz_child_level.stepBound",
-          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.ChildLevel.spec 544 (fun (a : Ssz.Contract.ChildLevel.Args) => [a.ctx, a.level, a.index, a.child])",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.ChildLevel.spec 624 (fun (a : Ssz.Contract.ChildLevel.Args) => [a.ctx, a.level, a.index, a.child])",
           "public_trace": "Ssz.ARM64.ssz_child_level.public_trace",
           "modules": [
             "SszProofs.ARM64.ssz_child_level.Equal",
@@ -749,7 +769,7 @@
             "SszProofs.ARM64.ssz_child_level.Example"
           ],
           "facts": [
-            "(Ssz.ARM64.findFunction? \"ssz_child_level\").map (·.offset) = some 544"
+            "(Ssz.ARM64.findFunction? \"ssz_child_level\").map (·.offset) = some 624"
           ],
           "non_vacuity": "Ssz.ARM64.ssz_child_level.Example.nonvacuous"
         },
@@ -769,11 +789,11 @@
         "contract": "Ssz.Contract.LevelLeaf",
         "x86_64": {
           "theorem": "Ssz.X86_64.ssz_level_leaf.equal",
-          "step_bound": "Ssz.X86_64.MerkleRec.sbL",
+          "step_bound": "Ssz.X86_64.MerkleRec.stLeaf",
           "machine": "Ssz.X86_64.MerkleRec.Leaf.machineAt (Ssz.Contract.LevelLeaf.spec.stackBound .x86_64)",
           "public_trace": "Ssz.X86_64.ssz_level_leaf.publicTrace",
           "modules": [
-            "SszProofs.X86_64.MerkleRec",
+            "SszProofs.X86_64.MerkleRecMain",
             "SszProofs.X86_64.MerkleRecPubMain",
             "SszProofs.X86_64.ssz_level_leaf.Witness"
           ],
@@ -782,7 +802,7 @@
         "arm64": {
           "theorem": "Ssz.ARM64.ssz_level_leaf.equal",
           "step_bound": "Ssz.ARM64.MerkleRec.stLeaf",
-          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.LevelLeaf.spec 832 Ssz.ARM64.MerkleRec.leafArgs",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.LevelLeaf.spec 976 Ssz.ARM64.MerkleRec.leafArgs",
           "public_trace": "Ssz.ARM64.ssz_level_leaf.publicTrace",
           "modules": [
             "SszProofs.ARM64.MerkleRecMain",
@@ -790,7 +810,7 @@
             "SszProofs.ARM64.ssz_level_leaf.Witness"
           ],
           "facts": [
-            "(Ssz.ARM64.findFunction? \"ssz_level_leaf\").map (·.offset) = some 832"
+            "(Ssz.ARM64.findFunction? \"ssz_level_leaf\").map (·.offset) = some 976"
           ],
           "non_vacuity": "Ssz.ARM64.ssz_level_leaf.Witness.nonvacuous"
         },
@@ -800,7 +820,7 @@
           "machine": "Ssz.RISCV64.MerkleRec.Leaf.machine (Ssz.Contract.L0.recursiveStack .riscv64)",
           "public_trace": "Ssz.RISCV64.ssz_level_leaf.publicTrace",
           "modules": [
-            "SszProofs.RISCV64.ssz_subtree_root.Main",
+            "SszProofs.RISCV64.MerkleRecMain",
             "SszProofs.RISCV64.MerkleRecPubMain",
             "SszProofs.RISCV64.ssz_level_leaf.Witness"
           ],
@@ -811,11 +831,11 @@
         "contract": "Ssz.Contract.LevelRoot",
         "x86_64": {
           "theorem": "Ssz.X86_64.ssz_level_root.equal",
-          "step_bound": "Ssz.X86_64.MerkleRec.sbR",
+          "step_bound": "Ssz.X86_64.MerkleRec.stRoot",
           "machine": "Ssz.X86_64.MerkleRec.Root.machineAt (Ssz.Contract.LevelRoot.spec.stackBound .x86_64)",
           "public_trace": "Ssz.X86_64.ssz_level_root.publicTrace",
           "modules": [
-            "SszProofs.X86_64.MerkleRec",
+            "SszProofs.X86_64.MerkleRecMain",
             "SszProofs.X86_64.MerkleRecPubMain",
             "SszProofs.X86_64.ssz_level_root.Witness"
           ],
@@ -824,7 +844,7 @@
         "arm64": {
           "theorem": "Ssz.ARM64.ssz_level_root.equal",
           "step_bound": "Ssz.ARM64.MerkleRec.stRoot",
-          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.LevelRoot.spec 1056 Ssz.ARM64.MerkleRec.rootArgs",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.LevelRoot.spec 1216 Ssz.ARM64.MerkleRec.rootArgs",
           "public_trace": "Ssz.ARM64.ssz_level_root.publicTrace",
           "modules": [
             "SszProofs.ARM64.MerkleRecMain",
@@ -832,7 +852,7 @@
             "SszProofs.ARM64.ssz_level_root.Witness"
           ],
           "facts": [
-            "(Ssz.ARM64.findFunction? \"ssz_level_root\").map (·.offset) = some 1056"
+            "(Ssz.ARM64.findFunction? \"ssz_level_root\").map (·.offset) = some 1216"
           ],
           "non_vacuity": "Ssz.ARM64.ssz_level_root.Witness.nonvacuous"
         },
@@ -842,7 +862,7 @@
           "machine": "Ssz.RISCV64.MerkleRec.Root.machine (Ssz.Contract.L0.recursiveStack .riscv64)",
           "public_trace": "Ssz.RISCV64.ssz_level_root.publicTrace",
           "modules": [
-            "SszProofs.RISCV64.ssz_subtree_root.Main",
+            "SszProofs.RISCV64.MerkleRecMain",
             "SszProofs.RISCV64.MerkleRecPubMain",
             "SszProofs.RISCV64.ssz_level_root.Witness"
           ],
@@ -853,11 +873,11 @@
         "contract": "Ssz.Contract.SubtreeRoot",
         "x86_64": {
           "theorem": "Ssz.X86_64.ssz_subtree_root.equal",
-          "step_bound": "Ssz.X86_64.MerkleRec.sbS",
+          "step_bound": "Ssz.X86_64.MerkleRec.stSub",
           "machine": "Ssz.X86_64.MerkleRec.Sub.machineAt (Ssz.Contract.SubtreeRoot.spec.stackBound .x86_64)",
           "public_trace": "Ssz.X86_64.ssz_subtree_root.publicTrace",
           "modules": [
-            "SszProofs.X86_64.MerkleRec",
+            "SszProofs.X86_64.MerkleRecMain",
             "SszProofs.X86_64.MerkleRecPubMain",
             "SszProofs.X86_64.ssz_subtree_root.Witness"
           ],
@@ -866,7 +886,7 @@
         "arm64": {
           "theorem": "Ssz.ARM64.ssz_subtree_root.equal",
           "step_bound": "Ssz.ARM64.MerkleRec.stSub",
-          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.SubtreeRoot.spec 1216 Ssz.ARM64.MerkleRec.subArgs",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.SubtreeRoot.spec 1424 Ssz.ARM64.MerkleRec.subArgs",
           "public_trace": "Ssz.ARM64.ssz_subtree_root.publicTrace",
           "modules": [
             "SszProofs.ARM64.MerkleRecMain",
@@ -874,7 +894,7 @@
             "SszProofs.ARM64.ssz_subtree_root.Witness"
           ],
           "facts": [
-            "(Ssz.ARM64.findFunction? \"ssz_subtree_root\").map (·.offset) = some 1216"
+            "(Ssz.ARM64.findFunction? \"ssz_subtree_root\").map (·.offset) = some 1424"
           ],
           "non_vacuity": "Ssz.ARM64.ssz_subtree_root.Witness.nonvacuous"
         },
@@ -884,11 +904,53 @@
           "machine": "Ssz.RISCV64.MerkleRec.Sub.machine (Ssz.Contract.L0.recursiveStack .riscv64)",
           "public_trace": "Ssz.RISCV64.ssz_subtree_root.publicTrace",
           "modules": [
-            "SszProofs.RISCV64.ssz_subtree_root.Main",
+            "SszProofs.RISCV64.MerkleRecMain",
             "SszProofs.RISCV64.MerkleRecPubMain",
             "SszProofs.RISCV64.ssz_subtree_root.Witness"
           ],
           "non_vacuity": "Ssz.RISCV64.ssz_subtree_root.Witness.nonvacuous"
+        }
+      },
+      "ssz_progressive_root": {
+        "contract": "Ssz.Contract.ProgressiveRoot",
+        "x86_64": {
+          "theorem": "Ssz.X86_64.ssz_progressive_root.equal",
+          "step_bound": "Ssz.X86_64.MerkleRec.stProg",
+          "machine": "Ssz.X86_64.MerkleRec.Prog.machineAt (Ssz.Contract.ProgressiveRoot.spec.stackBound .x86_64)",
+          "public_trace": "Ssz.X86_64.ssz_progressive_root.publicTrace",
+          "modules": [
+            "SszProofs.X86_64.MerkleRecMain",
+            "SszProofs.X86_64.MerkleRecPubMain",
+            "SszProofs.X86_64.ssz_progressive_root.Witness"
+          ],
+          "non_vacuity": "Ssz.X86_64.ssz_progressive_root.Witness.nonvacuous"
+        },
+        "arm64": {
+          "theorem": "Ssz.ARM64.ssz_progressive_root.equal",
+          "step_bound": "Ssz.ARM64.MerkleRec.stProg",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.ProgressiveRoot.spec 1920 Ssz.ARM64.MerkleRec.progArgs",
+          "public_trace": "Ssz.ARM64.ssz_progressive_root.publicTrace",
+          "modules": [
+            "SszProofs.ARM64.MerkleRecMain",
+            "SszProofs.ARM64.MerkleRecPubMain",
+            "SszProofs.ARM64.ssz_progressive_root.Witness"
+          ],
+          "facts": [
+            "(Ssz.ARM64.findFunction? \"ssz_progressive_root\").map (·.offset) = some 1920"
+          ],
+          "non_vacuity": "Ssz.ARM64.ssz_progressive_root.Witness.nonvacuous"
+        },
+        "riscv64": {
+          "theorem": "Ssz.RISCV64.ssz_progressive_root.equal",
+          "step_bound": "Ssz.RISCV64.MerkleRec.sbProg",
+          "machine": "Ssz.RISCV64.MerkleRec.Prog.machine (Ssz.Contract.L0.recursiveStack .riscv64)",
+          "public_trace": "Ssz.RISCV64.ssz_progressive_root.publicTrace",
+          "modules": [
+            "SszProofs.RISCV64.MerkleRecMain",
+            "SszProofs.RISCV64.MerkleRecPubMain",
+            "SszProofs.RISCV64.ssz_progressive_root.Witness"
+          ],
+          "non_vacuity": "Ssz.RISCV64.ssz_progressive_root.Witness.nonvacuous"
         }
       },
       "ssz_active_fields_word": {
@@ -941,7 +1003,7 @@
           "public_trace": "Ssz.X86_64.ssz_hash_tree_root.publicTrace",
           "modules": [
             "SszProofs.X86_64.ssz_hash_tree_root.Equal",
-            "SszProofs.X86_64.ssz_hash_tree_root.Pub",
+            "SszProofs.X86_64.ssz_hash_tree_root.PubFinal",
             "SszProofs.X86_64.ssz_hash_tree_root.Witness"
           ],
           "non_vacuity": "Ssz.X86_64.ssz_hash_tree_root.Witness.nonvacuous"
@@ -952,8 +1014,8 @@
           "machine": "Ssz.ARM64.ssz_hash_tree_root.machineA",
           "public_trace": "Ssz.ARM64.ssz_hash_tree_root.publicTrace",
           "modules": [
-            "SszProofs.ARM64.ssz_hash_tree_root.Equal",
-            "SszProofs.ARM64.ssz_hash_tree_root.Pub",
+            "SszProofs.ARM64.ssz_hash_tree_root.Final",
+            "SszProofs.ARM64.ssz_hash_tree_root.PubFinal",
             "SszProofs.ARM64.ssz_hash_tree_root.Witness"
           ],
           "non_vacuity": "Ssz.ARM64.ssz_hash_tree_root.Witness.nonvacuous"
@@ -964,8 +1026,8 @@
           "machine": "Ssz.RISCV64.ssz_hash_tree_root.machine",
           "public_trace": "Ssz.RISCV64.ssz_hash_tree_root.publicTrace",
           "modules": [
-            "SszProofs.RISCV64.ssz_hash_tree_root.Main",
-            "SszProofs.RISCV64.ssz_hash_tree_root.PubH",
+            "SszProofs.RISCV64.ssz_hash_tree_root.Final",
+            "SszProofs.RISCV64.ssz_hash_tree_root.PubFinal",
             "SszProofs.RISCV64.ssz_hash_tree_root.Witness"
           ],
           "non_vacuity": "Ssz.RISCV64.ssz_hash_tree_root.Witness.nonvacuous"
@@ -988,7 +1050,7 @@
         "arm64": {
           "theorem": "Ssz.ARM64.ssz_get_generalized_index.equal",
           "step_bound": "Ssz.ARM64.ssz_get_generalized_index.stepBound",
-          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.GetGeneralizedIndex.spec 2000 (fun (a : Ssz.Contract.GetGeneralizedIndex.Args) => [a.type, a.path, a.gindex])",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.GetGeneralizedIndex.spec 2544 (fun (a : Ssz.Contract.GetGeneralizedIndex.Args) => [a.type, a.path, a.gindex])",
           "public_trace": "Ssz.ARM64.ssz_get_generalized_index.public_trace",
           "modules": [
             "SszProofs.ARM64.ssz_get_generalized_index.Equal",
@@ -996,7 +1058,7 @@
             "SszProofs.ARM64.ssz_get_generalized_index.Example"
           ],
           "facts": [
-            "(Ssz.ARM64.findFunction? \"ssz_get_generalized_index\").map (·.offset) = some 2000"
+            "(Ssz.ARM64.findFunction? \"ssz_get_generalized_index\").map (·.offset) = some 2544"
           ],
           "non_vacuity": "Ssz.ARM64.ssz_get_generalized_index.Example.nonvacuous"
         },
@@ -1037,6 +1099,9 @@
             "SszProofs.ARM64.ssz_build_proof.PubLevels",
             "SszProofs.ARM64.ssz_build_proof.Witness"
           ],
+          "facts": [
+            "(Ssz.ARM64.findFunction? \"ssz_build_proof\").map (·.offset) = some 3376"
+          ],
           "non_vacuity": "Ssz.ARM64.ssz_build_proof.Witness.nonvacuous"
         },
         "riscv64": {
@@ -1046,8 +1111,8 @@
           "public_trace": "Ssz.RISCV64.ssz_build_proof.publicTrace",
           "modules": [
             "SszProofs.RISCV64.ssz_build_proof.Main",
-            "SszProofs.RISCV64.ssz_build_proof.PubSubX4",
-            "SszProofs.RISCV64.ssz_build_proof.Witness"
+            "SszProofs.RISCV64.ssz_build_proof.Witness",
+            "SszProofs.RISCV64.ssz_build_proof.PubLevels"
           ],
           "non_vacuity": "Ssz.RISCV64.ssz_build_proof.Witness.nonvacuous"
         }
@@ -1068,7 +1133,7 @@
         "arm64": {
           "theorem": "Ssz.ARM64.ssz_verify_merkle_proof.equal",
           "step_bound": "Ssz.ARM64.ssz_verify_merkle_proof.stepBound",
-          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.VerifyMerkleProof.spec 3264 (fun (a : Ssz.Contract.VerifyMerkleProof.Args) => [a.leaf, a.branch, a.gindex, a.root, a.valid])",
+          "machine": "Ssz.ARM64.Contract.machine Ssz.Contract.VerifyMerkleProof.spec 4512 (fun (a : Ssz.Contract.VerifyMerkleProof.Args) => [a.leaf, a.branch, a.gindex, a.root, a.valid])",
           "public_trace": "Ssz.ARM64.ssz_verify_merkle_proof.public_trace",
           "modules": [
             "SszProofs.ARM64.ssz_verify_merkle_proof.Equal",
@@ -1076,7 +1141,7 @@
             "SszProofs.ARM64.ssz_verify_merkle_proof.Example"
           ],
           "facts": [
-            "(Ssz.ARM64.findFunction? \"ssz_verify_merkle_proof\").map (·.offset) = some 3264"
+            "(Ssz.ARM64.findFunction? \"ssz_verify_merkle_proof\").map (·.offset) = some 4512"
           ],
           "non_vacuity": "Ssz.ARM64.ssz_verify_merkle_proof.Example.nonvacuous"
         },

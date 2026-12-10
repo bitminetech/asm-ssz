@@ -23,9 +23,9 @@ theorem var_child_refusalW {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A 
     ∃ u3 f finish inner, RefusedW e m a finish
       ((((evs ++ elementTestTrace e) ++
         offTr e.base (T0 e).sp (Xc a) (Kc a) (Oc m a) (BitVec.ofNat 64 k) 0#64) ++
-        serTr e.base 4504 (T0 e).sp) ++
-        (mkEvent e.sha (.bl bl904) u3 :: inner) ++ [pev e.base 4540 (T0 e).sp]) ∧
-      u3.pc = e.base + BitVec.ofNat 64 4536 ∧ u3.sp = (T0 e).sp ∧
+        serTr e.base 5752 (T0 e).sp) ++
+        (mkEvent e.sha (.bl bl904) u3 :: inner) ++ [pev e.base 5788 (T0 e).sp]) ∧
+      u3.pc = e.base + BitVec.ofNat 64 5784 ∧ u3.sp = (T0 e).sp ∧
       Ctx e.base e.sha (T0 e) F18 (WS e m a) u3 ∧
       slotAt (cm u3) (slA e).toNat = nestSlot m v k ∧
       HoldsU64 (cm u3) a.cursor (out m a + (nB m a E c v k).size) ∧
@@ -77,14 +77,14 @@ theorem var_child_refusalW {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A 
   have cur3 : HoldsU64 (fun p => u3.mem.read8 p) a.cursor (out m a + (nP m a E c v k).size) := by
     rw [nP_size hk]
     exact cur_ser he A args.mem (by rw [m2]; exact cur1)
-  have pc3 : u3.pc = e.base + BitVec.ofNat 64 4536 := args.pc
+  have pc3 : u3.pc = e.base + BitVec.ofNat 64 5784 := args.pc
   have slot3 : slotAt (cm u3) (slA e).toNat = nestSlot m v k := by
     unfold cm
     rw [sl, toNat_ofNat_lt fit]
     rfl
   obtain ⟨f, finish, inner, run, walk, en, adm, lt⟩ :=
-    one_child_refusedW he A ih at3 pc3 (by decide) i4536 (by rw [pc3]; exact tgt_bl _ 4536 _ (by decide))
-      (by decide) i4540 (by decide) (by rw [args.x0, at2.x19]) (by rw [args.x1, r25])
+    one_child_refusedW he A ih at3 pc3 (by decide) i5784 (by rw [pc3]; exact tgt_bl _ 5784 _ (by decide))
+      (by decide) i5788 (by decide) (by rw [args.x0, at2.x19]) (by rw [args.x1, r25])
       args.x2 (by rw [args.x3, at2.x21]) slot3 cur3 hcall badChild
   exact ⟨u3, f, finish, inner, run, pc3, c3.sp, c3, slot3,
     by rw [nP_size hk] at cur3; exact cur3, walk, en, adm, lt⟩

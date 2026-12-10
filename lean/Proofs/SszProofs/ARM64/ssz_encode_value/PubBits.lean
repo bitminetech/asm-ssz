@@ -21,15 +21,15 @@ set_option maxHeartbeats 4000000
 
 /-- The events of the `BitList` path from 280. -/
 def bitsPTr (base sp : BitVec 64) (a : Args) (src cnt O wr : BitVec 64) : List Event :=
-  [pev base 3920 sp, pev base 3924 sp, pev base 3928 sp] ++
-    copyTr base 3932 sp (Kc a) (Xc a) src O ((cnt + 7#64) >>> 3).toNat wr ++
+  [pev base 5168 sp, pev base 5172 sp, pev base 5176 sp] ++
+    copyTr base 5180 sp (Kc a) (Xc a) src O ((cnt + 7#64) >>> 3).toNat wr ++
     bitsTr base sp (Kc a) (Xc a) (O + (cnt + 7#64) >>> 3) wr (cnt &&& 7#64)
 
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
 theorem bits_x (he : EntryK m a) (A : Adm e m a) {r b : Nat} {u : State} {evs : List Event} (h : AtW e m a u evs)
-    (pc : u.pc = e.base + BitVec.ofNat 64 3920)
+    (pc : u.pc = e.base + BitVec.ofNat 64 5168)
     (x26 : u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (partCount m r))
     (x27 : u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (b + partOffset m r))
     (hrb : PartAt (slotRef m a) (nd m a) r b) (hk : (nd m a).kind = kindBitList) (hm : u.mem = M1 e m a) :

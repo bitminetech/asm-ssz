@@ -1,12 +1,12 @@
 import SszProofs.ARM64.ssz_decode_value.PathB5
 
 /-!
-Group (b), the head of a `BitList` part (5800 to 5856): `TRUNCATED`, `EMPTY_ENCODING`
+Group (b), the head of a `BitList` part (7048 to 7104): `TRUNCATED`, `EMPTY_ENCODING`
 (scope 0), the last byte; when it is 0, the zero scan (label 34) refuses with
 `NO_DELIMITER` (every byte 0) or `TRAILING_ZEROS`.
 
 - `bits_part`: the walk of a `BitList` part is `decBitList`.
-- `JDelim`: the continuation at 5860 (label 35, the last byte is not 0).
+- `JDelim`: the continuation at 7108 (label 35, the last byte is not 0).
 - `zscan`: the zero scan loop.
 - `bits_head`: `JDelim → JBits`.
 -/
@@ -33,9 +33,9 @@ theorem bits_part {m : Bytes} {a : Args} {r b : Nat} {stp : DState}
   unfold decPart
   rw [if_neg (by rw [hk]; decide), if_neg (by rw [hk]; decide), if_pos hk]
 
-/-- 5860 (label 35): the last byte `X14` of the encoding is not 0. -/
+/-- 7108 (label 35): the last byte `X14` of the encoding is not 0. -/
 def JDelim (stB : Bytes → Args → Nat) (e : Env) (m : Bytes) (a : Args) : Prop :=
-  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 90 → u.pc = e.base + BitVec.ofNat 64 5860 →
+  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 90 → u.pc = e.base + BitVec.ofNat 64 7108 →
     PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp →
     (nd m a).kind = Ssz.Layout.kindBitList → PartRegs m a u r b → CurAt m a u stp →
     stp.pos + scope m a ≤ endAddr m a → scope m a ≠ 0 →

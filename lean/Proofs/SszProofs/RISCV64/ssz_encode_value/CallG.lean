@@ -59,7 +59,7 @@ def afterM (C : Call) (W : ByteArray) (H : Nat → Prop) (j : Nat) (t : SlotRef)
     (okOf C j t = false → Inv C e m' W H mem)
 
 theorem callG {C : Call} (IH : IHyp C) (hBl : frameBytes * levels C.m C.a ≤ C.B) (hBb : C.B ≤ bound)
-    {N : Nat} {rel : Addr} (l8 : localAt N = some (.base (.jal 1 rel))) (htg : ofN N + rel = ofN 0xc50)
+    {N : Nat} {rel : Addr} (l8 : localAt N = some (.base (.jal 1 rel))) (htg : ofN N + rel = ofN 0x1010)
     (hev : N % 2 = 0) (hNs : N + 4 ≤ imageSpan)
     {R R' : V} {W : ByteArray} {H : Nat → Prop} {t : SlotRef} {j : Nat}
     (hc : ParentCall C.m C.a j t W) (ht : t.p < 2 ^ 64 ∧ t.b < 2 ^ 64 ∧ t.form < 2 ^ 64)

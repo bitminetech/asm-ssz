@@ -25,11 +25,11 @@ set_option maxRecDepth 100000
 
 /-- The accesses of a run whose check passes. -/
 def okAcc (e : Env) (m : Bytes) (a : Args) (tr₁ tr₂ : List Event) : List Access :=
-  pre_acc_A (e := e) (m := m) (a := a) ++ [.fetch (e.base + ofN 0x60a) 4] ++ ctxA_acc_A (e := e) (a := a) ++
+  pre_acc_A (e := e) (m := m) (a := a) ++ [.fetch (e.base + ofN 0x7da) 4] ++ ctxA_acc_A (e := e) (a := a) ++
     ctxB_acc_A (e := e) (a := a) ++ ctxC_acc_A (e := e) (m := m) (a := a) ++
-    ([.fetch (e.base + ofN 0x674) 4] ++ Machine.accesses tr₁) ++ mid_acc_A (e := e) (a := a) ++
-    ([.fetch (e.base + ofN 0x690) 4] ++ Machine.accesses tr₂) ++
-    ([] ++ [.fetch (e.base + ofN 0x694) 2] ++ [.fetch (e.base + ofN (0x694 + 2)) 2]) ++ finAcc e.base (e.cpu.reg 2)
+    ([.fetch (e.base + ofN 0x844) 4] ++ Machine.accesses tr₁) ++ mid_acc_A (e := e) (a := a) ++
+    ([.fetch (e.base + ofN 0x860) 4] ++ Machine.accesses tr₂) ++
+    ([] ++ [.fetch (e.base + ofN 0x864) 2] ++ [.fetch (e.base + ofN (0x864 + 2)) 2]) ++ finAcc e.base (e.cpu.reg 2)
 
 /-- The calls of a run whose check passes. -/
 def okCalls (e : Env) (tr₁ tr₂ : List Event) : List String :=
@@ -38,7 +38,7 @@ def okCalls (e : Env) (tr₁ tr₂ : List Event) : List String :=
 
 /-- The accesses of a run whose check fails. -/
 def smallAcc (e : Env) (m : Bytes) (a : Args) : List Access :=
-  pre_acc_A (e := e) (m := m) (a := a) ++ [.fetch (e.base + ofN 0x60a) 4] ++ [.fetch (e.base + ofN 0x698) 2] ++
+  pre_acc_A (e := e) (m := m) (a := a) ++ [.fetch (e.base + ofN 0x7da) 4] ++ [.fetch (e.base + ofN 0x868) 2] ++
     finAcc e.base (e.cpu.reg 2)
 
 section
@@ -52,7 +52,8 @@ theorem runSmallT (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hsm : 
   exact ⟨tf, g.done d⟩
 
 /-- The run when the check passes, with exact accesses and the two callee runs. -/
-theorem runOkT (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hb1 : 4896 + 128 ≤ b) (hb2 : b ≤ 4992 + 128)
+theorem runOkT (rootS : RootStep) (progS : ProgStep) (subS : SubStep) (leafS : LeafStep)
+    (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hb1 : 6624 + 128 ≤ b) (hb2 : b ≤ 6720 + 128)
     (hbig : ¬scr m a < nScr m a) :
     ∃ (s out t out2 tf : CPU) (ec₁ ec₂ : Env) (tr₁ tr₂ : List Event), After1 b e m a s out ∧
       ec₁.base = e.base ∧ ec₁.cpu.reg 2 = sp1 e ∧
@@ -74,7 +75,7 @@ theorem runOkT (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hb1 : 489
   have h : After1 b e m a s out := ⟨st, P, hl⟩
   have R2 := mid_acc ent adm hb hbig h
   obtain ⟨t, g2, st2⟩ := R2.1 P.placed out (st1 h)
-  obtain ⟨out2, ec₂, tr₂, heb₂, hsp₂, admc₂, hE₂, hrun₂, g3, P2, -, hres⟩ := call2T ent adm hb1 hb2 hbig h st2
+  obtain ⟨out2, ec₂, tr₂, heb₂, hsp₂, admc₂, hE₂, hrun₂, g3, P2, -, hres⟩ := call2T rootS progS subS leafS ent adm hb1 hb2 hbig h st2
   obtain ⟨u, g4, -, hu⟩ := pathOkT ent adm hb hbig h st2 P2 hres
   obtain ⟨tf, d, -, -, -⟩ := finish adm hb (by decide) hu
   rw [st.pc] at g1

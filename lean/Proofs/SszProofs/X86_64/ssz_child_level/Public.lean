@@ -40,6 +40,11 @@ theorem trTop_agreeS {m' : Bytes} (agree : ∀ p, sharedReads m a.ctx a.desc p �
   have eE := nd 16 (by decide)
   have eX : u64At m a.ctx = u64At m' a.ctx :=
     ssz_hash_pair.readLE_congr m m' _ 8 (fun j hj => agree _ (h.shared_ctx j (by omega)))
+  have eX8 : u64At m (a.ctx + 8) = u64At m' (a.ctx + 8) :=
+    ssz_hash_pair.readLE_congr m m' _ 8 (fun j hj => agree _ (by rw [Nat.add_assoc]; exact h.shared_ctx (8 + j) (by omega)))
+  have e8 := nd 8 (by decide)
+  have tl : trL40 (u64At m) a.level a.node a.ctx sp = trL40 (u64At m') a.level a.node a.ctx sp := by
+    simp only [trL40, flagsN, eC, e8, eE, eX8]
   by_cases k78 : K m a = 7 ∨ K m a = 8
   · have ef := h.elem_facts k78
     have en : ∀ k, k + 8 ≤ 72 → u64At m ((D m a).nodeAddr (u64At m (a.node + 16)) + k) =
@@ -53,16 +58,16 @@ theorem trTop_agreeS {m' : Bytes} (agree : ∀ p, sharedReads m a.ctx a.desc p �
     have t30 : tr30 (u64At m) a.level (u64At m (a.node + 16) * 72 + u64At m a.ctx) sp =
         tr30 (u64At m') a.level (u64At m' (a.node + 16) * 72 + u64At m' a.ctx) sp := by
       rw [tr30_congr _ _ _ _ _ e24 e0, eE, eX]
-    apply trTop_congr _ _ _ _ _ _ _ eF eP eK eC eS _ (fun _ => t30)
-    unfold trPart; rw [t30, eK]
+    apply trTop_congr _ _ _ _ _ _ _ eF eP eK eC eS _ tl (fun _ => t30)
+    unfold trPart; rw [tl, t30, eK]
   · have kk : ∀ x : Nat, x = u64At m a.node → x ≠ 7 ∧ x ≠ 8 := fun x hx => by
       subst hx; exact ⟨fun c => k78 (Or.inl c), fun c => k78 (Or.inr c)⟩
     have k7 := (kk _ rfl).1
     by_cases kp : K m a = 4 ∨ K m a = 6 ∨ K m a = 9
     · have k' : u64At m' a.node = 4 ∨ u64At m' a.node = 6 ∨ u64At m' a.node = 9 := by rw [← eK]; exact kp
-      apply trTop_congr _ _ _ _ _ _ _ eF eP eK eC eS _ (fun c => absurd c k7)
+      apply trTop_congr _ _ _ _ _ _ _ eF eP eK eC eS _ tl (fun c => absurd c k7)
       unfold trPart; rw [eK]
-      rcases k' with k | k | k <;> simp [k]
+      rcases k' with k | k | k <;> simp [k, tl]
     · have hF : F m a = 0 := by
         by_contra hF
         by_cases k9 : K m a = 9
@@ -115,6 +120,43 @@ theorem mode_frame {m₁ m₂ : Bytes} {a : Args} (he : entry m₁ a) (ha : Fram
     · simp only [f, v, if_false, and_true]
       have fk : fieldK m₂ a = fieldK m₁ a := by unfold fieldK; rw [hD.node, hi]
       rw [fk, Frame.nodeAddr_same hD, Frame.fieldAddr_same hD]
+
+theorem accScan_frame {m₁ m₂ : Bytes} {a : Args} (hD : Frame.DescSame (D m₁ a) (D m₂ a)) (n : TypeNode) :
+    ∀ k t, accScan m₂ a n t k = accScan m₁ a n t k
+  | 0, _ => rfl
+  | k + 1, t => by
+    simp only [accScan]
+    rw [Frame.fieldAddr_same hD, accScan_frame hD n k (t + 1)]
+
+theorem posOf_frame {m₁ m₂ : Bytes} {a : Args} (hD : Frame.DescSame (D m₁ a) (D m₂ a)) (n : TypeNode) (j : Nat) :
+    posOf m₂ a n j = posOf m₁ a n j := by
+  unfold posOf; rw [hD.field]
+
+/-- The mode path's accesses and length agree between two memories that agree on the readable bytes. -/
+theorem modeAcc_frame {m₁ m₂ : Bytes} {a : Args} (he : entry m₁ a) (ha : Frame.AgreeOn (readable m₁ a) m₁ m₂) (S : Val)
+    {A₁ A₂ : List DataAccess} {k₁ k₂ : Nat} (h₁ : ModeAcc S m₁ a A₁ k₁) (h₂ : ModeAcc S m₂ a A₂ k₂) :
+    A₂ = A₁ ∧ k₂ = k₁ := by
+  obtain ⟨hD, hL, hi⟩ := Frame.ChildLevelFrame.args_frame he ha
+  rcases h₁ with ⟨n₁, e₁, f₁⟩ | ⟨p₁, n₁, r₁, hn₁, hr₁, hp₁, hb₁, e₁, f₁⟩ <;>
+    rcases h₂ with ⟨n₂, e₂, f₂⟩ | ⟨p₂, n₂', r₂, hn₂, hr₂, hp₂, hb₂, e₂, f₂⟩
+  · have mf := mode_frame he ha S
+    rw [e₁, e₂, f₁, f₂]; exact mf
+  · exact absurd (by rw [← hL]; exact p₂) n₁
+  · exact absurd (by rw [hL]; exact p₁) n₂
+  · have hn₂' : (D m₁ a).node? a.node = some n₂' := by rw [← hD.node]; exact hn₂
+    rw [hn₁] at hn₂'
+    cases hn₂'
+    have hp₂' : posOf m₁ a n₁ r₂ = idx m₁ a := by rw [← posOf_frame hD, hp₂, hi]
+    have hb₂' : ∀ j, j < r₂ → posOf m₁ a n₁ j ≠ idx m₁ a := fun j hj => by
+      rw [← posOf_frame hD, ← hi]; exact hb₂ j hj
+    have : r₂ = r₁ := by
+      rcases Nat.lt_trichotomy r₂ r₁ with c | c | c
+      · exact absurd hp₂' (hb₁ _ c)
+      · exact c
+      · exact absurd hp₁ (hb₂' _ c)
+    subst this
+    refine ⟨?_, by rw [f₁, f₂]⟩
+    rw [e₁, e₂, accScan_frame hD, Frame.nodeAddr_same hD, Frame.fieldAddr_same hD]
 
 namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
@@ -195,19 +237,40 @@ theorem publicTrace : spec.PublicTrace machine := by
   have h₂ := setup_of entry₂ adm₂
   have ha : Frame.AgreeOn (readable m₁ a) m₁ m₂ := fun p hp => (agree p hp id).symm
   obtain ⟨hl, hb, -, hr, -, -⟩ := same
-  obtain ⟨T₁, fin₁, s₁, run₁, cl₁, c₁, acc₁, len₁, calls₁⟩ := h₁.chainT
-  obtain ⟨T₂, fin₂, s₂, run₂, cl₂, c₂, acc₂, len₂, calls₂⟩ := h₂.chainT
   obtain ⟨t₁', run₁', cl₁', rfl⟩ := ex₁
   obtain ⟨t₂', run₂', cl₂', rfl⟩ := ex₂
-  obtain ⟨rfl, rfl⟩ := finished_unique run₁' cl₁' run₁ cl₁
-  obtain ⟨rfl, rfl⟩ := finished_unique run₂' cl₂' run₂ cl₂
   have hS : SP e₁ = SP e₂ := by unfold SP; rw [hr]
-  obtain ⟨mA, mN⟩ := mode_frame h₁.entry ha (SP e₁)
-  have cal := callee_same h₁ h₂ ha hr c₁ c₂
-  have acc : accessList (observe e₁.cpu (t₁'.map Prod.snd)) = accessList (observe e₂.cpu (t₂'.map Prod.snd)) := by
-    rw [acc₁, acc₂, cal, ← hS, mA, hr]
-  refine ⟨dataBytes_congr hl hr hb acc false, dataBytes_congr hl hr hb acc true, ?_, ?_⟩
-  · show Machine.calls e₁.link _ = Machine.calls e₂.link _; rw [calls₁, calls₂]
-  · show t₁'.length = t₂'.length; rw [len₁, len₂, cal, mN]
+  obtain ⟨hD, hL, hi⟩ := Frame.ChildLevelFrame.args_frame h₁.entry ha
+  have hg : childGap (D m₂ a) (L m₂ a) (idx m₂ a) = childGap (D m₁ a) (L m₁ a) (idx m₁ a) := by
+    rw [hL, hi]; exact Frame.childGap_same hD _ _
+  by_cases g : childGap (D m₁ a) (L m₁ a) (idx m₁ a) = true
+  · have g2 : childGap (D m₂ a) (L m₂ a) (idx m₂ a) = true := by rw [hg]; exact g
+    have hm : (L m₁ a).mode = modePositions := (by by_contra c; have := h₁.gap_of_ne c; rw [this] at g; exact absurd g (by decide))
+    have hm2 : (L m₂ a).mode = modePositions := (by by_contra c; have := h₂.gap_of_ne c; rw [this] at g2; exact absurd g2 (by decide))
+    obtain ⟨T₁, fin₁, n₁, run₁, cl₁, hn₁, hb₁, acc₁, len₁, calls₁⟩ := h₁.chainG hm g
+    obtain ⟨T₂, fin₂, n₂, run₂, cl₂, hn₂, hb₂, acc₂, len₂, calls₂⟩ := h₂.chainG hm2 g2
+    obtain ⟨rfl, rfl⟩ := finished_unique run₁' cl₁' run₁ cl₁
+    obtain ⟨rfl, rfl⟩ := finished_unique run₂' cl₂' run₂ cl₂
+    have hn₂' : (D m₁ a).node? a.node = some n₂ := by rw [← hD.node]; exact hn₂
+    rw [hn₁] at hn₂'
+    cases hn₂'
+    have acc : accessList (observe e₁.cpu (t₁'.map Prod.snd)) = accessList (observe e₂.cpu (t₂'.map Prod.snd)) := by
+      rw [acc₁, acc₂, ← hS, accScan_frame hD, Frame.nodeAddr_same hD, hr]
+    refine ⟨dataBytes_congr hl hr hb acc false, dataBytes_congr hl hr hb acc true, ?_, ?_⟩
+    · show Machine.calls e₁.link _ = Machine.calls e₂.link _; rw [calls₁, calls₂]
+    · show t₁'.length = t₂'.length; rw [len₁, len₂]
+  · have g' : childGap (D m₁ a) (L m₁ a) (idx m₁ a) = false := by simpa using g
+    have g2 : childGap (D m₂ a) (L m₂ a) (idx m₂ a) = false := by rw [hg]; exact g'
+    obtain ⟨T₁, fin₁, s₁, A₁, k₁, run₁, cl₁, c₁, ma₁, acc₁, len₁, calls₁⟩ := h₁.chainT g'
+    obtain ⟨T₂, fin₂, s₂, A₂, k₂, run₂, cl₂, c₂, ma₂, acc₂, len₂, calls₂⟩ := h₂.chainT g2
+    obtain ⟨rfl, rfl⟩ := finished_unique run₁' cl₁' run₁ cl₁
+    obtain ⟨rfl, rfl⟩ := finished_unique run₂' cl₂' run₂ cl₂
+    obtain ⟨mA, mN⟩ := modeAcc_frame h₁.entry ha (SP e₁) ma₁ (hS ▸ ma₂)
+    have cal := callee_same h₁ h₂ ha hr c₁ c₂
+    have acc : accessList (observe e₁.cpu (t₁'.map Prod.snd)) = accessList (observe e₂.cpu (t₂'.map Prod.snd)) := by
+      rw [acc₁, acc₂, cal, ← hS, mA, hr]
+    refine ⟨dataBytes_congr hl hr hb acc false, dataBytes_congr hl hr hb acc true, ?_, ?_⟩
+    · show Machine.calls e₁.link _ = Machine.calls e₂.link _; rw [calls₁, calls₂]
+    · show t₁'.length = t₂'.length; rw [len₁, len₂, cal, mN]
 
 end Ssz.X86_64.ssz_child_level

@@ -3,7 +3,7 @@ import SszProofs.ARM64.ssz_serialize_size.SEntry
 /-!
 `ssz_serialize_size` after the scratch check passed: SETUP_CTX, the call of
 `ssz_encode_value` (`call1`), CBNZ X0 (a refusal of the measure pass goes to LEAVE with the
-status of the call), else `size := cursor + 24` (4816 to 4824), MOV X0, #0, B 90 and LEAVE
+status of the call), else `size := cursor + 24` (6064 to 6072), MOV X0, #0, B 90 and LEAVE
 (`ok_path`). Also the frame facts both functions use after a call: the cursor word
 (`cur_read`) and the frame permissions (`cr_frame`, `cw_frame`).
 -/
@@ -75,12 +75,12 @@ open Ssz.Contract.SerializeSize
 variable {e : Env} {m : Bytes} {a : Args}
 
 theorem ok_path (hEnc : EncEqual) (he : entry m a)
-    (A : Adm 4608 a.type a.value a.scratch a.size (readable m a) (writable m a) e m)
+    (A : Adm 5856 a.type a.value a.scratch a.size (readable m a) (writable m a) e m)
     (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
-    {u : State} (c0 : Ctx e.base e.sha (s0 e.state) F18 (W0 e) u) (ho : HeadOut 4608 e.base e.state u) :
+    {u : State} (c0 : Ctx e.base e.sha (s0 e.state) F18 (W0 e) u) (ho : HeadOut 5856 e.base e.state u) :
     ∃ fn Lst, Fin e (readable m a) (writable m a) m (49 + encSteps (encLen m a.type a.value)) u fn Lst ∧
       result m a (fn.readReg64 (x 0)).toNat (fun p => fn.mem.read8 p) := by
-  have h : Off 4608 := Or.inl rfl
+  have h : Off 5856 := Or.inl rfl
   have L := sIn he
   have sF := size_fit he
   have r := room A
@@ -88,7 +88,7 @@ theorem ok_path (hEnc : EncEqual) (he : entry m a)
   obtain ⟨u2, s2, c2, so⟩ := to_call h L A big c0 ho
   obtain ⟨bytes, ok, f, evs, hb, hwalk, hwc, hlt, sg, co, steps, hok, hbad, kept⟩ :=
     call1 hEnc h L A big c2 so (out := a.size) (outN := 8) sF (by omega) (fun p hp => Or.inl hp)
-  have pcf : f.pc = e.base + BitVec.ofNat 64 4812 := co.pc
+  have pcf : f.pc = e.base + BitVec.ofNat 64 6060 := co.pc
   have spf : f.sp = S0 e.state := co.sp
   have encl : encLen m a.type a.value = bytes.size := encLen_eq hwalk
   cases ok
@@ -96,13 +96,13 @@ theorem ok_path (hEnc : EncEqual) (he : entry m a)
     have x0 := hbad rfl
     have nz : f.readReg64 (.gpr 0#5) ≠ 0#64 := by
       intro h0; rw [h0] at x0; revert x0; decide
-    obtain ⟨u3, s3, c3, j3⟩ := zstep_cbnz_taken (ret := ret e) (d := 4840) co.ctx pcf (by decide) i4812 (by decide) nz
+    obtain ⟨u3, s3, c3, j3⟩ := zstep_cbnz_taken (ret := ret e) (d := 6088) co.ctx pcf (by decide) i6060 (by decide) nz
     obtain ⟨fn, w, out⟩ := tail_end h c3 (by rw [j3.pc]; rfl) al (frame_out A (fun p hp => notStack A (Or.inr hp)))
       (frame_perm A)
     refine ⟨fn, _, ⟨s2.walk (sg.walk (s3.walk w)), ?_, ?_,
       ⟨out.pc, out.sp, fun k h1 h2 => out.regs k h1 (by omega), out.x18⟩, ?_⟩, ?_⟩
-    · exact (good_pev1 A (4608 + 72)).append ((good_set L A big).append (co.good.append
-        ((good_pev1 A 4812).append (good_leave A))))
+    · exact (good_pev1 A (5856 + 72)).append ((good_set L A big).append (co.good.append
+        ((good_pev1 A 6060).append (good_leave A))))
     · simp only [List.length_append, List.length_cons, List.length_nil, setTr, leaveTrace]
       rw [encl]
       omega
@@ -124,28 +124,28 @@ theorem ok_path (hEnc : EncEqual) (he : entry m a)
     obtain ⟨x0, hcur⟩ := hok rfl
     have z : f.readReg64 (.gpr 0#5) = 0#64 := by
       apply BitVec.eq_of_toNat_eq; rw [x0]; rfl
-    obtain ⟨ua, sa, ca, ja⟩ := zstep_cbnz_next (ret := ret e) co.ctx pcf (by decide) i4812 z
+    obtain ⟨ua, sa, ca, ja⟩ := zstep_cbnz_next (ret := ret e) co.ctx pcf (by decide) i6060 z
     have spa : ua.sp = S0 e.state := ca.sp
-    -- 4816: x9 := cursor
-    obtain ⟨u3, s3, c3, r3⟩ := zstep_ldr_sp (ret := ret e) ca ja.pc (by decide) i4816 (by decide) (by decide)
+    -- 6064: x9 := cursor
+    obtain ⟨u3, s3, c3, r3⟩ := zstep_ldr_sp (ret := ret e) ca ja.pc (by decide) i6064 (by decide) (by decide)
       (by rw [spa]; exact al) (by rw [spa]; exact cr_frame A ca (j := 128) (by omega))
     rw [spa] at s3 r3
     have x9_3 : u3.readReg64 (.gpr 9#5) = BitVec.ofNat 64 bytes.size := by rw [r3.val, ja.mem, cur_read hcur]
-    -- 4820: x9 += 24
-    obtain ⟨u4, s4, c4, r4⟩ := zstep_addi (ret := ret e) c3 r3.pc (by decide) i4820 (by decide) (by decide)
+    -- 6068: x9 += 24
+    obtain ⟨u4, s4, c4, r4⟩ := zstep_addi (ret := ret e) c3 r3.pc (by decide) i6068 (by decide) (by decide)
     have x22_4 : u4.readReg64 (.gpr 22#5) = BitVec.ofNat 64 a.size := by
       rw [r4.other _ (by decide), r3.other _ (by decide), ja.regs,
         co.regs _ (Or.inr ⟨by decide, by decide⟩), so.x22, reg3 A]
-    -- 4824: size := x9
-    obtain ⟨u5, s5, c5, pc5, m5, g5, _⟩ := zstep_str (ret := ret e) c4 r4.pc (by decide) i4824
+    -- 6072: size := x9
+    obtain ⟨u5, s5, c5, pc5, m5, g5, _⟩ := zstep_str (ret := ret e) c4 r4.pc (by decide) i6072
       (by rw [x22_4]; exact cw_out A c4 (j := 0) sF (by omega) (fun p hp => Or.inl hp))
       (fun p hp => by
         rw [x22_4, BitVec.add_zero] at hp
         exact Or.inl (Or.inl ((within_nat_iff sF p).mp hp)))
     rw [x22_4] at s5 m5
-    -- 4828, 4832: x0 := 0, B 90
-    obtain ⟨u6, s6, c6, r6⟩ := zstep_movz (ret := ret e) c5 pc5 (by decide) i4828 (by decide) (by decide)
-    obtain ⟨u7, s7, c7, j7⟩ := zstep_b (ret := ret e) (d := 4840) c6 r6.pc (by decide) i4832 rfl
+    -- 6076, 6080: x0 := 0, B 90
+    obtain ⟨u6, s6, c6, r6⟩ := zstep_movz (ret := ret e) c5 pc5 (by decide) i6076 (by decide) (by decide)
+    obtain ⟨u7, s7, c7, j7⟩ := zstep_b (ret := ret e) (d := 6088) c6 r6.pc (by decide) i6080 rfl
     obtain ⟨fn, w, out⟩ := tail_end h c7 (by rw [j7.pc]; rfl) al (frame_out A (fun p hp => notStack A (Or.inr hp)))
       (frame_perm A)
     have hv : u4.readReg64 (.gpr 9#5) = BitVec.ofNat 64 (bytes.size + 24) := by
@@ -154,8 +154,8 @@ theorem ok_path (hEnc : EncEqual) (he : entry m a)
       rw [out.mem, j7.mem, r6.mem, m5, r4.mem, r3.mem, ja.mem, hv]
     refine ⟨fn, _, ⟨s2.walk (sg.walk (sa.walk (s3.walk (s4.walk (s5.walk (s6.walk (s7.walk w))))))), ?_, ?_,
       ⟨out.pc, out.sp, fun k h1 h2 => out.regs k h1 (by omega), out.x18⟩, ?_⟩, ?_⟩
-    · refine (good_pev1 A (4608 + 72)).append ((good_set L A big).append (co.good.append
-        ((good_pev1 A 4812).append ?_)))
+    · refine (good_pev1 A (5856 + 72)).append ((good_set L A big).append (co.good.append
+        ((good_pev1 A 6060).append ?_)))
       refine Good.append ?_ ((good_pev1 A _).append (Good.append ?_ ((good_pev1 A _).append
         ((good_pev1 A _).append (good_leave A)))))
       · apply good_of_own; intro ev hev

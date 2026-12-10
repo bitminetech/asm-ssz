@@ -11,11 +11,6 @@ open Crypto.ARM64.Imported (DataAccess)
 abbrev calleeTr (mc : Bytes) (b : Ssz.Contract.ValueLevel.Args) (sp : Val) : Nat × List DataAccess :=
   ssz_value_level.trTop (u64At mc) b.ctx b.node b.slot b.level sp
 
-/-- The pops of LEAVE; `S` is the frame base. -/
-def accPost (S : Val) : List DataAccess :=
-  [⟨false, S + 0x28, 8⟩, ⟨false, S + 0x28 + 8, 8⟩, ⟨false, S + 0x28 + 16, 8⟩, ⟨false, S + 0x28 + 24, 8⟩,
-    ⟨false, S + 0x28 + 32, 8⟩, ⟨false, S + 0x28 + 40, 8⟩]
-
 namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
 include h

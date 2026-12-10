@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_deserialize_size.Paths6
 
 /-!
 `ssz_deserialize_size` on ARM64 against its contract `Ssz.Contract.DeserializeSize.spec`
-under the shared machine at text offset 7248 (`machine`).
+under the shared machine at text offset 8496 (`machine`).
 
 The proof takes `ssz_decode_value`'s `Equal` under the stack grant by frames (`bspec`, the
 bounded form) as a hypothesis, `DecodeEq`, and the fact that a refusal code of the decode
@@ -82,7 +82,7 @@ theorem equal_at (hD : DecodeEq) (hE : DecErrNZ) (he : spec.entry m a) (adm : ma
 end
 
 /-- **`ssz_deserialize_size` meets its contract on ARM64** on the shared machine at text
-offset 7248, given that `ssz_decode_value` meets its contract under the stack grant by
+offset 8496, given that `ssz_decode_value` meets its contract under the stack grant by
 frames (`DecodeEq`) and that a refusal code of its walk is not 0 (`DecErrNZ`). -/
 theorem equal_of (hD : DecodeEq) (hE : DecErrNZ) : spec.Equal .arm64 stepBound machine :=
   fun _ _ _ he adm => equal_at hD hE he adm

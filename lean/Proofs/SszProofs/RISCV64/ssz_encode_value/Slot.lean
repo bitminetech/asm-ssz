@@ -29,7 +29,7 @@ structure CallAt (N : Nat) (rp rb rn : Reg) (fm rel : Addr) : Prop where
   l6 : localAt (N + 12) = some (.base (.scalar ⟨.add 12 0 2, 2⟩))
   l7 : localAt (N + 14) = some (.base (.scalar ⟨.add 13 0 19, 2⟩))
   l8 : localAt (N + 16) = some (.base (.jal 1 rel))
-  target : ofN (N + 16) + rel = ofN 0xc50
+  target : ofN (N + 16) + rel = ofN 0x1010
   span : N + 20 ≤ imageSpan
   even : N % 2 = 0
   small : N + 20 < 2 ^ 32

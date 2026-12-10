@@ -1,16 +1,16 @@
 import SszProofs.X86_64.ssz_level_root.Entry
 
-/-! ENTER and the pre block of `ssz_level_root`: from the entry to the `call` of
-`ssz_subtree_root` at offset 0x3b, with the `Range` (0, depth) at `SP`. -/
+/-! ENTER and the pre block of `ssz_level_root`: from the entry to the depth compare
+at offset 0x3b, with the `Range` (0, depth) at `SP`. -/
 namespace Ssz.X86_64.ssz_level_root
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.LevelRoot Ssz.Contract.L0 MerkleRec
 open Crypto.ARM64.Imported (DataAccess)
 
-/-- The state at the `call` of `ssz_subtree_root`. -/
-structure AtS (e : Env) (m : Bytes) (a : Args) (u : Cpu) : Prop where
+/-- The state at offset `j` (0x3b, 0x43, 0x4a, 0x53): the callee arguments in registers, the `Range` (0, `d`) at `SP`. -/
+structure AtS (e : Env) (m : Bytes) (a : Args) (u : Cpu) (j d : Nat) : Prop where
   live : u.ms = none
   df : u.flags.df = false
-  rip : u.rip = pcAt e.link 0x3b
+  rip : u.rip = pcAt e.link j
   rsp : u.regs.get .rsp = SP e
   rbx : u.regs.get .rbx = nv a.ctx
   r12 : u.regs.get .r12 = nv a.level
@@ -24,7 +24,7 @@ structure AtS (e : Env) (m : Bytes) (a : Args) (u : Cpu) : Prop where
   keep : Keep0 e u.mem
   saved : Saved e u.mem
   lo : u.mem.readSize .q (SP e) = 0
-  depth : u.mem.readSize .q (nv ((e.cpu.regs.get .rsp).toNat - 96)) = nv (L m a).depth
+  depth : u.mem.readSize .q (nv ((e.cpu.regs.get .rsp).toNat - 96)) = nv d
 
 namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} {N : Nat} (h : Setup e m a N)
@@ -89,7 +89,7 @@ theorem depth_sp : (e.cpu.regs.get .rsp + 8 - SP e).toNat = 112 := by
   have := (e.cpu.regs.get .rsp).isLt
   omega
 
-theorem head : ∃ tr u, RPiece e m a N e.cpu u tr 19 ∧ AtS e m a u := by
+theorem head : ∃ tr u, RPiece e m a N e.cpu u tr 19 ∧ AtS e m a u 0x3b (L m a).depth := by
   have r := h.room
   have := h.big
   have live := h.adm.live

@@ -1,8 +1,8 @@
 import SszProofs.RISCV64.ssz_serialize.Pre
 import SszProofs.RISCV64.ssz_serialize_size.Fin
 
-/-! The two ends of `ssz_serialize`: `BUFFER_TOO_SMALL` (linked 0x115c) and `SSZ_OK` after
-the second call (0x1158), both through LEAVE 48. -/
+/-! The two ends of `ssz_serialize`: `BUFFER_TOO_SMALL` (linked 0x151c) and `SSZ_OK` after
+the second call (0x1518), both through LEAVE 48. -/
 
 namespace Ssz.RISCV64.ssz_serialize
 
@@ -16,7 +16,7 @@ open Ssz.RISCV64.FrameMacros (slot savedReg leaveAcc)
 
 local notation "ofN" => BitVec.ofNat 64
 
-theorem listed_leave : ∀ k, k < 11 → localAt (0x115e + 2 * k) =
+theorem listed_leave : ∀ k, k < 11 → localAt (0x151e + 2 * k) =
     some (.base (.scalar ⟨.load .double (savedReg k) 2 (BitVec.ofNat 64 (144 - 96 + 8 * k)), 2⟩)) := by
   intro k hk
   match k, hk with
@@ -34,9 +34,9 @@ theorem listed_leave : ∀ k, k < 11 → localAt (0x115e + 2 * k) =
 
 /-- The `BUFFER_TOO_SMALL` end: `li a0, 1` and LEAVE. -/
 theorem finSmall {base : Addr} {m0 : Memory} (placed : Placed base m0) {u : CPU} (auth : Auth m0 u.mem)
-    (pc : u.pc = base + ofN 0x115c) (sp : Addr) (spNow : u.reg 2 = sp + -(ofN 144)) (big : 144 ≤ sp.toNat)
+    (pc : u.pc = base + ofN 0x151c) (sp : Addr) (spNow : u.reg 2 = sp + -(ofN 144)) (big : 144 ≤ sp.toNat)
     (spA : sp.toNat % 16 = 0) (canR : ∀ j, 0 < j → j ≤ 96 → m0.canRead (sp - BitVec.ofNat 64 j) 1 = true) :
-    ∃ t, Done base u t ([.fetch (base + ofN 0x115c) 2] ++ leaveAcc base 0x115e sp) 14 [] ∧
+    ∃ t, Done base u t ([.fetch (base + ofN 0x151c) 2] ++ leaveAcc base 0x151e sp) 14 [] ∧
       t.pc = u.mem.read64 (slot sp 0) &&& ~~~(1 : Addr) ∧
       t.reg 2 = sp ∧ (∀ k, k < 11 → t.reg (savedReg k) = u.mem.read64 (slot sp k)) ∧ t.reg 10 = 1 ∧
       (∀ x, x ≠ 2 → x ≠ 10 → (∀ k, k < 11 → x ≠ savedReg k) → t.reg x = u.reg x) ∧ t.mem = u.mem := by
@@ -57,14 +57,14 @@ theorem finSmall {base : Addr} {m0 : Memory} (placed : Placed base m0) {u : CPU}
 
 /-- The `SSZ_OK` end after the second call: `li a0, 0`, the jump and LEAVE. -/
 theorem finOk {base : Addr} {m0 : Memory} (placed : Placed base m0) {u : CPU} (auth : Auth m0 u.mem)
-    (pc : u.pc = base + ofN 0x1158) (sp : Addr) (spNow : u.reg 2 = sp + -(ofN 144)) (big : 144 ≤ sp.toNat)
+    (pc : u.pc = base + ofN 0x1518) (sp : Addr) (spNow : u.reg 2 = sp + -(ofN 144)) (big : 144 ≤ sp.toNat)
     (spA : sp.toNat % 16 = 0) (canR : ∀ j, 0 < j → j ≤ 96 → m0.canRead (sp - BitVec.ofNat 64 j) 1 = true) :
-    ∃ t, Done base u t ([.fetch (base + ofN 0x1158) 2, .fetch (base + ofN 0x115a) 2] ++ leaveAcc base 0x115e sp) 15 [] ∧
+    ∃ t, Done base u t ([.fetch (base + ofN 0x1518) 2, .fetch (base + ofN 0x151a) 2] ++ leaveAcc base 0x151e sp) 15 [] ∧
       t.pc = u.mem.read64 (slot sp 0) &&& ~~~(1 : Addr) ∧
       t.reg 2 = sp ∧ (∀ k, k < 11 → t.reg (savedReg k) = u.mem.read64 (slot sp k)) ∧ t.reg 10 = 0 ∧
       (∀ x, x ≠ 2 → x ≠ 10 → (∀ k, k < 11 → x ≠ savedReg k) → t.reg x = u.reg x) ∧ t.mem = u.mem := by
   obtain ⟨u1, g1, p1, r1, m1⟩ := Ssz.RISCV64.Ops.addi 0 placed auth pc (by imgT) (by decide) at_d8
-  obtain ⟨u2, g2, p2, r2, m2⟩ := ssz_serialize_size.jmp (T := 0x115e) placed g1.auth p1 (by imgT) (by decide) at_da
+  obtain ⟨u2, g2, p2, r2, m2⟩ := ssz_serialize_size.jmp (T := 0x151e) placed g1.auth p1 (by imgT) (by decide) at_da
     (by decide)
   have u2_2 : u2.reg 2 = u.reg 2 := by rw [r2, r1]; rfl
   obtain ⟨t, g, pt, t2, tk, tx, tm⟩ := Ssz.RISCV64.FrameMacros.leave (F := 144) sp placed g2.auth p2 (by imgT)
@@ -80,15 +80,15 @@ theorem finOk {base : Addr} {m0 : Memory} (placed : Placed base m0) {u : CPU} (a
     · next z => subst z; simp [CPU.reg]
     · rfl
 
-/-- `bnez a0, LEAVE` at 0x1126 with `a0 = 0`: falls through to the block between the calls (0x1128). -/
+/-- `bnez a0, LEAVE` at 0x14e6 with `a0 = 0`: falls through to the block between the calls (0x14e8). -/
 theorem bneFall {base : Addr} {m0 : Memory} (placed : Placed base m0) {u : CPU} (auth : Auth m0 u.mem)
-    (pc : u.pc = base + ofN 0x1126) (h0 : u.reg 10 = 0) :
-    ∃ t, Seg base m0 u 0 t 0 [.fetch (base + ofN 0x1126) 2] 1 [] ∧ t.pc = base + ofN 0x1128 ∧
+    (pc : u.pc = base + ofN 0x14e6) (h0 : u.reg 10 = 0) :
+    ∃ t, Seg base m0 u 0 t 0 [.fetch (base + ofN 0x14e6) 2] 1 [] ∧ t.pc = base + ofN 0x14e8 ∧
       (∀ x, t.reg x = u.reg x) ∧ t.mem = u.mem := by
   have e : (Ssz.RISCV64.Op.base (.scalar ⟨.branch .ne 10 0 0x38, 2⟩)).accesses u = [.fetch u.pc 2] := rfl
   have g := Seg.plain (base := base) 0 auth (by
     rw [pc, Ssz.RISCV64.Ops.off_toNat base (by have := Ssz.RISCV64.Ops.span_small placed; omega)]; exact at_a6)
-    (by rw [e, pc]; simp [Ssz.RISCV64.Ops.fetch_ok placed (N := 0x1126) (w := 2) (by imgT) (by decide)]) rfl
+    (by rw [e, pc]; simp [Ssz.RISCV64.Ops.fetch_ok placed (N := 0x14e6) (w := 2) (by imgT) (by decide)]) rfl
   rw [e, pc] at g
   have st : (Ssz.RISCV64.Op.base (.scalar ⟨.branch .ne 10 0 0x38, 2⟩)).step u = u.advance 2 := by
     show (if Branch.taken .ne (u.reg 10) (u.reg 0) then _ else _) = _
@@ -99,15 +99,15 @@ theorem bneFall {base : Addr} {m0 : Memory} (placed : Placed base m0) {u : CPU} 
   · rw [st] <;> rfl
   · rw [st] <;> rfl
 
-/-- `bnez a0, LEAVE` at 0x1126 with `a0 ≠ 0`: jumps to LEAVE (0x115e). -/
+/-- `bnez a0, LEAVE` at 0x14e6 with `a0 ≠ 0`: jumps to LEAVE (0x151e). -/
 theorem bneTaken {base : Addr} {m0 : Memory} (placed : Placed base m0) {u : CPU} (auth : Auth m0 u.mem)
-    (pc : u.pc = base + ofN 0x1126) (h0 : u.reg 10 ≠ 0) :
-    ∃ t, Seg base m0 u 0 t 0 [.fetch (base + ofN 0x1126) 2] 1 [] ∧ t.pc = base + ofN 0x115e ∧
+    (pc : u.pc = base + ofN 0x14e6) (h0 : u.reg 10 ≠ 0) :
+    ∃ t, Seg base m0 u 0 t 0 [.fetch (base + ofN 0x14e6) 2] 1 [] ∧ t.pc = base + ofN 0x151e ∧
       (∀ x, t.reg x = u.reg x) ∧ t.mem = u.mem := by
   have e : (Ssz.RISCV64.Op.base (.scalar ⟨.branch .ne 10 0 0x38, 2⟩)).accesses u = [.fetch u.pc 2] := rfl
   have g := Seg.plain (base := base) 0 auth (by
     rw [pc, Ssz.RISCV64.Ops.off_toNat base (by have := Ssz.RISCV64.Ops.span_small placed; omega)]; exact at_a6)
-    (by rw [e, pc]; simp [Ssz.RISCV64.Ops.fetch_ok placed (N := 0x1126) (w := 2) (by imgT) (by decide)]) rfl
+    (by rw [e, pc]; simp [Ssz.RISCV64.Ops.fetch_ok placed (N := 0x14e6) (w := 2) (by imgT) (by decide)]) rfl
   rw [e, pc] at g
   have st : (Ssz.RISCV64.Op.base (.scalar ⟨.branch .ne 10 0 0x38, 2⟩)).step u = { u with pc := u.pc + 0x38 } := by
     show (if Branch.taken .ne (u.reg 10) (u.reg 0) then _ else _) = _
@@ -118,11 +118,11 @@ theorem bneTaken {base : Addr} {m0 : Memory} (placed : Placed base m0) {u : CPU}
   · rw [st] <;> rfl
   · rw [st] <;> rfl
 
-/-- The refusal end: LEAVE at 0x115e with `a0` and the memory as they are. -/
+/-- The refusal end: LEAVE at 0x151e with `a0` and the memory as they are. -/
 theorem finLeave {base : Addr} {m0 : Memory} (placed : Placed base m0) {u : CPU} (auth : Auth m0 u.mem)
-    (pc : u.pc = base + ofN 0x115e) (sp : Addr) (spNow : u.reg 2 = sp + -(ofN 144)) (big : 144 ≤ sp.toNat)
+    (pc : u.pc = base + ofN 0x151e) (sp : Addr) (spNow : u.reg 2 = sp + -(ofN 144)) (big : 144 ≤ sp.toNat)
     (spA : sp.toNat % 16 = 0) (canR : ∀ j, 0 < j → j ≤ 96 → m0.canRead (sp - BitVec.ofNat 64 j) 1 = true) :
-    ∃ t, Done base u t (leaveAcc base 0x115e sp) 13 [] ∧
+    ∃ t, Done base u t (leaveAcc base 0x151e sp) 13 [] ∧
       t.pc = u.mem.read64 (slot sp 0) &&& ~~~(1 : Addr) ∧
       t.reg 2 = sp ∧ (∀ k, k < 11 → t.reg (savedReg k) = u.mem.read64 (slot sp k)) ∧ t.reg 10 = u.reg 10 ∧
       (∀ x, x ≠ 2 → (∀ k, k < 11 → x ≠ savedReg k) → t.reg x = u.reg x) ∧ t.mem = u.mem := by

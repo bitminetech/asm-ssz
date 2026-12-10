@@ -52,7 +52,7 @@ theorem known0 : ∀ x v, view0 C e m' x = some v → e.cpu.reg x = v := by
   simpa using this
 
 /-- The accesses of LEAVE: fetches and reads of the frame. -/
-theorem finQ : ∀ x ∈ leaveAcc C.base 0xf8c C.sp, Q C e m' x := by
+theorem finQ : ∀ x ∈ leaveAcc C.base 0x134c C.sp, Q C e m' x := by
   have big := g.big
   have hB := g.hB
   intro x hx
@@ -74,7 +74,7 @@ variable {C : Call} (IH : IHyp C) (hBl : frameBytes * levels C.m C.a ≤ C.B) (h
   (href : entry C.m C.a)
 include IH hBl hBb href
 
-theorem wholeG : RunO C (OkTop C) 0xc50 (view0 C) mem0 0xf80 (viewEnd C)
+theorem wholeG : RunO C (OkTop C) 0x1010 (view0 C) mem0 0x1340 (viewEnd C)
     (fun e m' => Inv C e m' (Wfin C) (fun _ => False)) (12 + 10 + stepsBody C) :=
   RunO.cons ((enterG C).trans (headG C href)) (bodyG IH hBl hBb href)
 
@@ -90,9 +90,9 @@ theorem doneG : ∃ A n cs, n ≤ 37 + stepsBody C ∧ (∀ x ∈ cs, x = "ssz_e
   have W := wholeG IH hBl hBb href
   by_cases hok : OkTop C
   · obtain ⟨A, n, cs, hn, hcs, H⟩ := (W.1 hok).trans okExit
-    refine ⟨A ++ leaveAcc C.base 0xf8c C.sp, n + 13, cs ++ [], by omega, by simpa using hcs, fun e m' g => ?_⟩
+    refine ⟨A ++ leaveAcc C.base 0x134c C.sp, n + 13, cs ++ [], by omega, by simpa using hcs, fun e m' g => ?_⟩
     have pl : Placed C.base e.cpu.mem := g.base ▸ g.adm.placed
-    have st0 : E.St C.base e.cpu.mem 0xc50 (view0 C e m') (mem0 e m') e.cpu :=
+    have st0 : E.St C.base e.cpu.mem 0x1010 (view0 C e m') (mem0 e m') e.cpu :=
       ⟨by rw [g.adm.pc, g.base]; rfl, Ssz.RISCV64.Bytes.Auth.refl _, known0 g, rfl⟩
     obtain ⟨R, Qa⟩ := H e m' g
     obtain ⟨s, sg, st⟩ := R pl e.cpu st0
@@ -104,9 +104,9 @@ theorem doneG : ∃ A n cs, n ≤ 37 + stepsBody C ∧ (∀ x ∈ cs, x = "ssz_e
     · rw [t10]; rfl
     · rw [tm]; exact st.mem
   · obtain ⟨A, n, cs, hn, hcs, H⟩ := W.2 hok
-    refine ⟨A ++ leaveAcc C.base 0xf8c C.sp, n + 13, cs ++ [], by omega, by simpa using hcs, fun e m' g => ?_⟩
+    refine ⟨A ++ leaveAcc C.base 0x134c C.sp, n + 13, cs ++ [], by omega, by simpa using hcs, fun e m' g => ?_⟩
     have pl : Placed C.base e.cpu.mem := g.base ▸ g.adm.placed
-    have st0 : E.St C.base e.cpu.mem 0xc50 (view0 C e m') (mem0 e m') e.cpu :=
+    have st0 : E.St C.base e.cpu.mem 0x1010 (view0 C e m') (mem0 e m') e.cpu :=
       ⟨by rw [g.adm.pc, g.base]; rfl, Ssz.RISCV64.Bytes.Auth.refl _, known0 g, rfl⟩
     obtain ⟨R, Qa⟩ := H e m' g
     obtain ⟨s, sg, st⟩ := R pl e.cpu st0

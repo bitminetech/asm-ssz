@@ -25,7 +25,7 @@ set_option maxHeartbeats 4000000
 /-- The head of label 65 after `k` elements, without the footprint. -/
 structure CInvW (e : Env) (m : Bytes) (a : Args) (E c v k : Nat) (u : State) (evs : List Event) : Prop where
   at_ : AtW e m a u evs
-  pc : u.pc = e.base + BitVec.ofNat 64 4392
+  pc : u.pc = e.base + BitVec.ofNat 64 5640
   x25 : u.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr E)
   x26 : u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (c - k)
   x27 : u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (v + k * (nodeRec (D m a) E).memSize)
@@ -34,8 +34,8 @@ structure CInvW (e : Env) (m : Bytes) (a : Args) (E c v k : Nat) (u : State) (ev
 
 /-- The events of one element of label 65. -/
 def compTr (base sp sha : BitVec 64) (N : BitVec 64) (u1 : State) (evs : List Event) : List Event :=
-  [pev base 4392 sp] ++ serTr base 4396 sp ++ (mkEvent sha (.bl bl796) u1 :: evs) ++
-    [pev base 4432 sp, aev base 4436 sp false (N + 32#64), pev base 4440 sp, pev base 4444 sp, pev base 4448 sp]
+  [pev base 5640 sp] ++ serTr base 5644 sp ++ (mkEvent sha (.bl bl796) u1 :: evs) ++
+    [pev base 5680 sp, aev base 5684 sp false (N + 32#64), pev base 5688 sp, pev base 5692 sp, pev base 5696 sp]
 
 section
 variable {e : Env} {m : Bytes} {a : Args}
@@ -46,7 +46,7 @@ theorem comp_step_x (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) {E c v k :
     (inv : CInvW e m a E c v k u evs) (hk : k < c) :
     ∃ u1 f evs' t', CInvW e m a E c v (k + 1) t'
         (evs ++ compTr e.base (T0 e).sp e.sha (BitVec.ofNat 64 ((D m a).nodeAddr E)) u1 evs') ∧
-      u1.pc = e.base + BitVec.ofNat 64 4428 ∧ u1.sp = (T0 e).sp ∧
+      u1.pc = e.base + BitVec.ofNat 64 5676 ∧ u1.sp = (T0 e).sp ∧
       Ctx e.base e.sha (T0 e) F18 (WS e m a) u1 ∧
       slotAt (cm u1) (slA e).toNat = elemSlot (descriptorAt m a.desc) E v k ∧
       HoldsU64 (cm u1) a.cursor (out m a + (ePre m a E v k).size) ∧
@@ -75,15 +75,15 @@ theorem comp_step_x (he : EntryK m a) (A : Adm e m a) (ih : IHyp m a) {E c v k :
       DWalk e.base e.sha 0 (cE e bl796 u' E m a).state f evs' ∧ entry (cm u') (cA m a e E) ∧
       Adm (cE e bl796 u' E m a) (cm u') (cA m a e E) ∧ encMeasure (cm u') (cA m a e E) < encMeasure m a)
     (fun u1 c1 at1 => by
-      have pc1 : u1.pc = e.base + BitVec.ofNat 64 4428 := at1.pc
+      have pc1 : u1.pc = e.base + BitVec.ofNat 64 5676 := at1.pc
       have hsl := slot_ser he.entry A at1.mem
       rw [inv.x27] at hsl
       have hsl' : slotAt (fun p => u1.mem.read8 p) (slA e).toNat = elemSlot (descriptorAt m a.desc) E v k := by
         rw [hsl, toNat_ofNat_lt (by omega)]; rfl
       have cu1 := cur_ser he.entry A at1.mem inv.cur
       obtain ⟨f, evs1, cb, sg, cf, cr, _, _, hcb, hw, _, cur', _, _, walk, Cent, adm, hlt1⟩ :=
-        call_x (o := 4428) (j := E) (t := elemSlot (descriptorAt m a.desc) E v k) (pre := ePre m a E v k)
-          he.entry A ih c1 pc1 (by decide) i4428 (by rw [pc1]; exact tgt_bl _ 4428 _ (by decide))
+        call_x (o := 5676) (j := E) (t := elemSlot (descriptorAt m a.desc) E v k) (pre := ePre m a E v k)
+          he.entry A ih c1 pc1 (by decide) i5676 (by rw [pc1]; exact tgt_bl _ 5676 _ (by decide))
           (by rw [at1.x0, inv.at_.x19]) at1.x1 at1.x2 (by rw [at1.x3, inv.at_.x21]) hsl' cu1 hpre (child_accept he.entry hpre (Or.inl hs))
       have hcs : cb.size = (nodeRec (D m a) E).sszSize := by
         obtain ⟨en, hen⟩ := Ssz.Proofs.Reference.MerkleLinks.node_some _ E hE

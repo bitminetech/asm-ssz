@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_decode_value.PubGEb0
 
-/-! Group E for two calls, loops part 1: the straight blocks before the two self calls (0x169a to the
-`jal` at 0x16b4, and 0x187e to the `jal` at 0x1898) as `RunC` lemmas that end in a `regsOf` list view
+/-! Group E for two calls, loops part 1: the straight blocks before the two self calls (0x1a5a to the
+`jal` at 0x1a74, and 0x1c3e to the `jal` at 0x1c58) as `RunC` lemmas that end in a `regsOf` list view
 (`Rc52`, `Rc68`: a0 the context, a1 the element node, a2 `sp`, a3 the cursor), their unfolded forms and
 the extracted access lists. -/
 
@@ -26,13 +26,13 @@ local notation "ofN" => BitVec.ofNat 64
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
-/-- The view at the `jal` of loop 52 (0x16b4), entry `k`. -/
+/-- The view at the `jal` of loop 52 (0x1a74), entry `k`. -/
 def Rc52 (C : Call) (k : Nat) : Regs := MerkleRec.regsOf (keep C ++
   [(10, ofN C.a.ctx), (11, ofN (eAddr C)), (12, sp1 C), (13, cur C), (18, ofN C.a.node), (20, ofN (rA C)),
     (21, ofN (bA C)), (22, ofN (en C).sszSize), (23, ofN (scope C.m C.a)), (24, ofN (eAddr C)),
     (25, ofN (cnt C - k)), (26, ofN ((stA C).next + k * (en C).memSize))])
 
-/-- The view at the `jal` of loop 68 (0x1898), entry `k`. -/
+/-- The view at the `jal` of loop 68 (0x1c58), entry `k`. -/
 def Rc68 (C : Call) (count k : Nat) : Regs := MerkleRec.regsOf (keep C ++
   [(10, ofN C.a.ctx), (11, ofN (eAddr C)), (12, sp1 C), (13, cur C), (18, ofN C.a.node), (20, ofN (rA C)),
     (21, ofN (bA C)), (22, ofN k), (23, ofN (scope C.m C.a)), (24, ofN (eAddr C)), (25, ofN count)])
@@ -41,10 +41,10 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-/-- 0x169a → 0x16b4 (the `jal`) for entry `k`: the slot words and the arguments. -/
+/-- 0x1a5a → 0x1a74 (the `jal`) for entry `k`: the slot words and the arguments. -/
 theorem pre52 (h30 : Is30 C) (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList)
     {k : Nat} (hk : k < cnt C) {st : DState} :
-    RunC C 0x169a (W52 C k) (M52 C st) 0x16b4 (Rc52 C k)
+    RunC C 0x1a5a (W52 C k) (M52 C st) 0x1a74 (Rc52 C k)
       (CallM C (sl52 C k) (en C).sszSize st (fun _ => True)) 11 := by
   have sp := span_ge
   have hel := Good.elemLtE g hs
@@ -98,10 +98,10 @@ theorem pre52 (h30 : Is30 C) (hs : (nd C).kind = kindVector ∨ (nd C).kind = ki
   unfold Rc52 keep
   wkrF
 
-/-- 0x187e → 0x1898 (the `jal`) for entry `k`: the span, the slot words and the arguments. -/
+/-- 0x1c3e → 0x1c58 (the `jal`) for entry `k`: the span, the slot words and the arguments. -/
 theorem pre68 {count k : Nat} {st : DState} (hle : start68 C k ≤ stop68 C count k)
     (hst : stop68 C count k < 2 ^ 64) :
-    RunC C 0x187e (X68 C count k) (M68 C st) 0x1898 (Rc68 C count k)
+    RunC C 0x1c3e (X68 C count k) (M68 C st) 0x1c58 (Rc68 C count k)
       (CallM C (sl68 st) (stop68 C count k - start68 C k) st (LocW C (L68 C))) 11 := by
   have sp := span_ge
   have T1 := RunC.f1 (C := C) (ssz_encode_value.E.sub (R := X68 C count k) (M := M68 C st)
@@ -157,12 +157,12 @@ variable {C : Call}
 
 theorem pre52_u (g : Good C) (h30 : Is30 C) (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList)
     {k : Nat} (hk : k < cnt C) {st : DState} :
-    RunCU C 0x169a (W52 C k) (M52 C st) 0x16b4 (Rc52 C k)
+    RunCU C 0x1a5a (W52 C k) (M52 C st) 0x1a74 (Rc52 C k)
       (CallM C (sl52 C k) (en C).sszSize st (fun _ => True)) 11 := pre52 g h30 hs hk
 
 theorem pre68_u (g : Good C) {count k : Nat} {st : DState} (hle : start68 C k ≤ stop68 C count k)
     (hst : stop68 C count k < 2 ^ 64) :
-    RunCU C 0x187e (X68 C count k) (M68 C st) 0x1898 (Rc68 C count k)
+    RunCU C 0x1c3e (X68 C count k) (M68 C st) 0x1c58 (Rc68 C count k)
       (CallM C (sl68 st) (stop68 C count k - start68 C k) st (LocW C (L68 C))) 11 := pre68 g hle hst
 
 end

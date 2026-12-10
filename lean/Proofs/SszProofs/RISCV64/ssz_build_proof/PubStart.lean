@@ -24,12 +24,12 @@ local notation "ofN" => BitVec.ofNat 64
 
 /-- The accesses of one turn of the shift loop. -/
 def logTurnA (base : Addr) : List Access :=
-  [.fetch (base + ofN 0x90c) 4, .fetch (base + ofN 0x910) 4, .fetch (base + ofN 0x914) 2,
-    .fetch (base + ofN 0x916) 2]
+  [.fetch (base + ofN 0xbac) 4, .fetch (base + ofN 0xbb0) 4, .fetch (base + ofN 0xbb4) 2,
+    .fetch (base + ofN 0xbb6) 2]
 
 /-- The accesses of the shift loop with `d` turns left. -/
 def logAcc (base : Addr) : Nat → List Access
-  | 0 => [.fetch (base + ofN 0x90c) 4]
+  | 0 => [.fetch (base + ofN 0xbac) 4]
   | d + 1 => logTurnA base ++ logAcc base d
 
 section
@@ -37,7 +37,7 @@ variable {b : Nat} {e : Env} {m : Bytes} {a : Args} {W : List (Addr × Addr)}
 
 /-- The shift loop with its exact accesses. -/
 theorem logLoopT (h0 : index m a ≠ 0) : ∀ d k, k + d = dD m a + 1 →
-    RQ Tr e.base e.cpu (Q b e m a) 0x90c W (viewL m a e k) 0x918 W (viewL m a e (dD m a + 1)) (logAcc e.base d)
+    RQ Tr e.base e.cpu (Q b e m a) 0xbac W (viewL m a e k) 0xbb8 W (viewL m a e (dD m a + 1)) (logAcc e.base d)
       (4 * d + 1) := by
   intro d
   induction d with
@@ -56,9 +56,9 @@ theorem logLoopT (h0 : index m a ≠ 0) : ∀ d k, k + d = dD m a + 1 →
 
 set_option maxRecDepth 100000 in
 /-- `toL30` with the exact accesses of the shift loop. -/
-theorem toL30T (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (h0 : index m a ≠ 0) (h1 : index m a ≠ 1)
+theorem toL30T (ent : entry m a) (adm : Adm b e m a) (hb : 208 ≤ b) (h0 : index m a ≠ 0) (h1 : index m a ≠ 1)
     (hbig : ¬scr m a < nScr m a) :
-    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x870 [] (view0 a e.cpu) 0x91a (W0 e m a) (view30 m a e) A
+    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0xb10 [] (view0 a e.cpu) 0xbba (W0 e m a) (view30 m a e) A
       (4 * dD m a + 57) := by
   have R0 := toCheck_acc ent adm hb h0 h1
   have R1 := ctxA_acc ent adm hb hbig
@@ -75,7 +75,7 @@ theorem toL30T (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (h0 : inde
 extract_lists toL30T as toL30T_acc
 
 /-- `start` with the exact accesses. -/
-theorem startT (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (h0 : index m a ≠ 0) (h1 : index m a ≠ 1)
+theorem startT (ent : entry m a) (adm : Adm b e m a) (hb : 208 ≤ b) (h0 : index m a ≠ 0) (h1 : index m a ≠ 1)
     (hbig : ¬scr m a < nScr m a) :
     ∃ u, Seg e.base e.cpu.mem e.cpu 0 u 0 (toL30T_acc_A (e := e) (m := m) (a := a)) (4 * dD m a + 57) [] ∧ At30 b e m a 0 u := by
   have F := facts ent adm

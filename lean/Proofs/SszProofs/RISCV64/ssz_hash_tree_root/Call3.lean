@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_hash_tree_root.Call2
 
-/-! `ssz_hash_tree_root`: the call of `ssz_level_root` at 0x690 as one segment (`call2`). The
-callee runs at stack bound `b − 128` (4896 for the contract's 5024), which the tight joint
+/-! `ssz_hash_tree_root`: the call of `ssz_level_root` at 0x860 as one segment (`call2`). The
+callee runs at stack bound `b − 128` (6624 for the contract's 6752), which the tight joint
 induction covers for the root's nesting (at most 12). -/
 
 namespace Ssz.RISCV64.ssz_hash_tree_root
@@ -21,12 +21,22 @@ open Ssz.RISCV64.SailRun (Placed imageSpan)
 open Ssz.Proofs.Reference.Frame (AgreeOn)
 open Ssz.Proofs.Reference.CallSite.HashTreeRootCall (Setup ctxOf vlArgs lrArgs topLevel levelRoot_call)
 open Ssz.Proofs.Reference.CallSite.Measure (levelsOf)
-open Ssz.Proofs.Reference.CallSite.Bounds (rootSteps)
+open Ssz.Proofs.Reference.CallSite.ProgressiveBounds (rootStepsP rootStepsP_mono)
 
 local notation "ofN" => BitVec.ofNat 64
 
 /-- The steps of the second call: one `ssz_level_root` at nesting at most 12. -/
-def lrSteps : Nat := rootSteps consts KK 12
+def lrSteps : Nat := rootStepsP cst KK 12
+
+theorem rootStepsP_le {l n : Nat} (h : l ≤ n) : rootStepsP cst KK l ≤ rootStepsP cst KK n := by
+  induction n with
+  | zero => have : l = 0 := by omega
+            subst this; exact Nat.le_refl _
+  | succ n ih =>
+    rcases Nat.lt_or_ge l (n + 1) with h' | h'
+    · exact Nat.le_trans (ih (by omega)) (rootStepsP_mono cst KK n)
+    · have : l = n + 1 := by omega
+      subst this; exact Nat.le_refl _
 
 section
 variable {b : Nat} {e : Env} {m : Bytes} {a : Args} {s out t : CPU}
@@ -41,9 +51,10 @@ theorem viewK_known (h : ∀ x v, viewK m a e x = some v → t.reg x = v) :
   ⟨h 2 _ rfl, h 10 _ rfl, h 11 _ rfl, h 12 _ rfl, h 13 _ rfl⟩
 
 /-- The call of `ssz_level_root`, as one segment. -/
-theorem call2 (ent : entry m a) (adm : Adm b e m a) (hb1 : 4896 + 128 ≤ b) (hb2 : b ≤ 4992 + 128)
+theorem call2 (rootS : RootStep) (progS : ProgStep) (subS : SubStep) (leafS : LeafStep)
+    (ent : entry m a) (adm : Adm b e m a) (hb1 : 6624 + 128 ≤ b) (hb2 : b ≤ 6720 + 128)
     (hbig : ¬scr m a < nScr m a) (h : After1 b e m a s out)
-    (st : St Tr e.base out 0x690 (W2 m a) (viewK m a e) t) :
+    (st : St Tr e.base out 0x860 (W2 m a) (viewK m a e) t) :
     ∃ out2 A n cs, Seg e.base e.cpu.mem t 0 out2 0 A n cs ∧ (∀ x ∈ A, Q b e m a x) ∧
       n ≤ 1 + lrSteps ∧ (∀ c ∈ cs, c ∈ spec.callees) ∧
       Post Ssz.Contract.LevelRoot.spec b e (writable m a) m 128 (b - 128) (mc2 m a out) (lrArgs m a) t out2 ∧
@@ -65,9 +76,12 @@ theorem call2 (ent : entry m a) (adm : Adm b e m a) (hb1 : 4896 + 128 ≤ b) (hb
   have eqR : EqualAt Ssz.Contract.LevelRoot.spec .riscv64 sbRoot
       (MachineL.machine Image.ssz_level_root Root.args (b - 128) Ssz.Contract.LevelRoot.spec.readable
         Ssz.Contract.LevelRoot.spec.writable) (mc2 m a out) (lrArgs m a) :=
-    Tight.rootT_equal hE (by unfold Tight.rootT; omega) (by
+    root_tight rootS progS subS leafS hE (by
+      have := levels_le hv
+      have h12 : lvR (mc2 m a out) (lrArgs m a) ≤ 12 := hlv
+      unfold tR; omega) (by
       show b - 128 ≤ Ssz.Contract.L0.recursiveStack .riscv64
-      have : Ssz.Contract.L0.recursiveStack .riscv64 = 4992 := rfl
+      have : Ssz.Contract.L0.recursiveStack .riscv64 = 6720 := rfl
       omega)
   have K := viewK_known st.known
   have hz : ctxZero (mc2 m a out) (ctxOf a) = (zv e.base).toNat := by
@@ -105,7 +119,7 @@ theorem call2 (ent : entry m a) (adm : Adm b e m a) (hb1 : 4896 + 128 ≤ b) (hb
     hWr
   have R := hres _ _ P2.res
   refine ⟨out2, A, n, cs, seg, ok, ?_, ?_, P2, R.1, ?_⟩
-  · have := rootSteps_mono' consts KK hlv
+  · have := rootStepsP_le hlv
     unfold lrSteps; unfold sbRoot at hn; omega
   · intro c hcs
     rcases hc c hcs with h' | h'

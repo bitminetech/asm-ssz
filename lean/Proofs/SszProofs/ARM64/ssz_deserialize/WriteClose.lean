@@ -88,7 +88,7 @@ theorem write_tail_of_keep (hD : DecodeEq) (keep : DecoderKeep) : WriteTail := b
       omega
     apply BitVec.eq_of_toNat_eq
     rw [afterPos, pos, afterEnd, beforeEnd, toNat_ofNat_lt endN]
-  have pReturn : f.pc = e.base + BitVec.ofNat 64 (if (rootNode m a.type).sszSize = 0 then 8308 else 8268) := by
+  have pReturn : f.pc = e.base + BitVec.ofNat 64 (if (rootNode m a.type).sszSize = 0 then 9556 else 9516) := by
     rw [out.pc]
     unfold writeCallPC
     split <;> rfl

@@ -9,15 +9,15 @@ open Ssz.Contract.LevelLeaf
 
 theorem leaf_slotAgreeN {m m' : Ssz.RISCV64.Machine.Bytes} {a : Args} (he : entry m a) (ha : AgreeOn (RdL m a) m m') :
     SlotAgree m m' a.desc a.node a.slot :=
-  ⟨he.1.1, he.2.1.1, ha.mono fun p hp => Or.inl hp, ha.mono fun p hp => Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hp))))⟩
+  ⟨he.1.1, he.2.1.1, ha.mono fun p hp => Or.inl (Or.inl hp), ha.mono fun p hp => Or.inr (Or.inr (Or.inr hp))⟩
 
 theorem leaf_args_frameN {m m' : Ssz.RISCV64.Machine.Bytes} {a : Args} (he : entry m a) (ha : AgreeOn (RdL m a) m m') :
     DescSame (D m a) (D m' a) ∧ L m' a = L m a ∧ idx m' a = idx m a := by
   have hS := (leaf_slotAgreeN he ha).same
   obtain ⟨_, _, _, hlf, _, hif, _⟩ := he
   refine ⟨hS, levelAt_same ?_, u64At_same ?_⟩
-  · exact sameBytes_of_agree (ha.mono fun p hp => Or.inr (Or.inr (Or.inr (Or.inl hp)))) (by have := hlf; unfold Fits levelSize at this; omega)
-  · exact sameBytes_of_agree (ha.mono fun p hp => Or.inr (Or.inr (Or.inr (Or.inr (Or.inl hp))))) hif
+  · exact sameBytes_of_agree (ha.mono fun p hp => Or.inr (Or.inl hp)) (by have := hlf; unfold Fits levelSize at this; omega)
+  · exact sameBytes_of_agree (ha.mono fun p hp => Or.inr (Or.inr (Or.inl hp))) hif
 
 /-- A leaf result stated at `m'` gives the references computed at `m`. -/
 theorem leaf_result_frameN {m m' m'' : Ssz.RISCV64.Machine.Bytes} {a : Args} {st : Nat} (he : entry m a) (ha : AgreeOn (RdL m a) m m')

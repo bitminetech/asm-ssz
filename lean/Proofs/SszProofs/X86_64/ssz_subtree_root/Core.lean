@@ -41,7 +41,7 @@ include h
 /-- A level that is not packed has a leaf work of at least 8 bytes (with a leaf below `count`). -/
 theorem lws_ge (hm : (L m a).mode ≠ modePacked) (hk : lo0 m a < cnt m a) : 104 ≤ lws m a := by
   have w7 := (Ssz.Proofs.Reference.SubtreeContract.SubtreeRoot.subtree_work m a h.entry).2.2.2.2.2.2
-  have cw := Ssz.Proofs.Reference.ChildShape.child_work m a.desc a.node a.slot (L m a) (lo0 m a) h.entry.1.1
+  have cw := Ssz.Proofs.Reference.ChildShape.leaf_room m a.desc a.node a.slot (L m a) (lo0 m a) h.entry.1.1
     h.entry.2.1 hm hk
   have : leafWorkNeed (D m a) a.node ≤ lws m a := w7
   unfold levelSize at cw

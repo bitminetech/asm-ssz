@@ -160,7 +160,7 @@ theorem part_kid {r j p q g cap : Nat} {x : Value} {dd : Desc}
   have hl := ChildRead.part_lift D m r (valueFuel D) j _ cap (2 ^ 64 - (q + partOffset m p)) _ x
     (by rw [valueFuel_eq]; omega) hcap hr
   have hsv : Contract.L0.slotValue D m j ⟨p, q, formPlace⟩ = some x := by
-    simp [Contract.L0.slotValue, hc, hcs, hl]
+    simpa [Contract.L0.slotValue, hc, hcs] using hl
   have hcs' : (nodeRec D j).sszSize = 0 := by rw [EncodeComposes.nodeRec_of hc]; exact hcs
   have hf : fuelC D = (fuelC D - 1) + 1 := by unfold fuelC; omega
   refine ⟨cb, ok, ?_, fun o => ?_, fun o => ?_, ?_⟩

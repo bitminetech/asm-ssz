@@ -139,6 +139,8 @@ ssz_build_proof(type, value, gindex, scratch, branch) -> status
 - Writes the sibling of each node on the path, from the node up to the root.
 - Reads each sibling with v0.1.0 `node_root`.
 - On a progressive spine, turns left into the subtree of the current spine level and right to the next spine level.
+- Gives a sibling range whose first leaf is past 2^64 − 1 the zero root of its depth, without a call.
+- Treats the rest of the spine after a level of depth 64 as 32 zero bytes, since that level has no next level.
 - Refuses with `SSZ_PATH_PAST_SPINE` a path that turns again at a spine level whose first leaf is at or after the leaf count.
 - Refuses with `SSZ_PATH_INTO_GAP` a path into a layout position of a progressive container that holds no field.
 - Uses `ssz_progressive_root` for a sibling that is the rest of a spine, and `ssz_active_fields_word` for the word a progressive container mixes in.

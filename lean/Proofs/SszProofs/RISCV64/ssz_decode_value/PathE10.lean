@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_decode_value.PathE9
 
-/-! Group E, labels 64 to 66 (0x1790 → 0x17fe): the offset checks of the table (`checkOffsets`:
+/-! Group E, labels 64 to 66 (0x1b50 → 0x1bbe): the offset checks of the table (`checkOffsets`:
 `OFFSET_UNORDERED` 215, `OFFSET_PAST_SCOPE` 214), a loop over the entries. The rest is the
 continuation `E67` (label 67: `WRITE_PARTREF`, `cursor.pos`, loop 68 with its calls). -/
 
@@ -50,11 +50,11 @@ def VK (C : Call) (count k : Nat) : Regs := MerkleRec.regsOf (keep C ++
   [(18, ofN C.a.node), (20, ofN (rA C)), (21, ofN (bA C)), (22, ofN (nd C).kind), (23, ofN (scope C.m C.a)),
     (24, ofN (eAddr C)), (25, ofN count), (7, ofN (pos C.m C.a)), (6, ofN k)])
 
-/-- **Label 67** (0x17fe): after the checks. -/
+/-- **Label 67** (0x1bbe): after the checks. -/
 def E67 (C : Call) : Prop :=
   ∀ count, (en C).sszSize = 0 → varTable C.m (nd C) (scope C.m C.a) (endAddr C.m C.a) (pos C.m C.a) = .ok count →
     count < 2 ^ 62 → checkOffsets C.m (pos C.m C.a) (scope C.m C.a) count = .ok () →
-    OutcomeP C 0x17fe (VT C count) (ME C) (tabV C count) (kL C - 2 ^ 70)
+    OutcomeP C 0x1bbe (VT C count) (ME C) (tabV C count) (kL C - 2 ^ 70)
 
 theorem tab_fit {m : Crypto.Baseline.Memory} {n : TypeNode} {scope e t count : Nat}
     (h : varTable m n scope e t = .ok count) : t + 4 * count ≤ e := by
@@ -84,7 +84,7 @@ theorem Good.kL70E : 2 ^ 71 ≤ kL C := by
 theorem chkLoop (H67 : E67 C) {count : Nat} (hes : (en C).sszSize = 0)
     (vt : varTable C.m (nd C) (scope C.m C.a) (endAddr C.m C.a) (pos C.m C.a) = .ok count) (cl : count < 2 ^ 62) :
     ∀ j k, k + j = count → (List.range k).foldlM (F65 C.m (pos C.m C.a) (scope C.m C.a) count) () = .ok () →
-      OutcomeP C 0x1792 (VK C count k) (ME C) (tabV C count) (40 * j + 10 + (kL C - 2 ^ 70)) := by
+      OutcomeP C 0x1b52 (VK C count k) (ME C) (tabV C count) (40 * j + 10 + (kL C - 2 ^ 70)) := by
   have sp := span_ge
   have hk70 := Good.kL70E g
   have hM : ∀ mem, ME C mem → Frm C mem := fun _ h => h.1
@@ -96,7 +96,7 @@ theorem chkLoop (H67 : E67 C) {count : Nat} (hes : (en C).sszSize = 0)
   | zero =>
     intro k hk hp
     simp only [Nat.add_zero] at hk; subst hk
-    have S1 := RunC.f1 (C := C) (ssz_encode_value.E.brT (R := VK C k k) (M := ME C) (T := 0x17fe) at_612 (by omega)
+    have S1 := RunC.f1 (C := C) (ssz_encode_value.E.brT (R := VK C k k) (M := ME C) (T := 0x1bbe) at_612 (by omega)
       (by decide) rfl rfl (by rw [tk_geu] <;> first | omega | simp) (by decide))
     have hc : checkOffsets C.m (pos C.m C.a) (scope C.m C.a) k = .ok () := by rw [chk_eq]; exact hp
     have H := H67 k hes vt cl hc
@@ -123,13 +123,13 @@ theorem chkLoop (H67 : E67 C) {count : Nat} (hes : (en C).sszSize = 0)
       have := Ssz.Proofs.Reference.DecodeEntry2.u32_lt C.m x; unfold u32At at this; omega
     by_cases hl : count ≤ k + 1
     · -- the last entry: label 66
-      have S7 := RunC.snoc S6 (RunC.f1 (ssz_encode_value.E.brT (T := 0x17fa) at_644 (by omega) (by decide) rfl rfl
+      have S7 := RunC.snoc S6 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1bba) at_644 (by omega) (by decide) rfl rfl
         (by rw [tk_geu] <;> first | omega | simpa using hl) (by decide)))
       have fk : F65 C.m (pos C.m C.a) (scope C.m C.a) count () k =
           if scope C.m C.a < u32At C.m (pos C.m C.a + 4 * k) then .error Status.OFFSET_PAST_SCOPE else .ok () := by
         unfold F65; rw [if_neg (by omega)]
       by_cases h214 : scope C.m C.a < u32At C.m (pos C.m C.a + 4 * k)
-      · have S8 := RunC.snoc S7 (RunC.f1 (ssz_encode_value.E.brT (T := 0x18f8) at_67a (by omega) (by decide) rfl rfl
+      · have S8 := RunC.snoc S7 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1cb8) at_67a (by omega) (by decide) rfl rfl
           (by rw [tk_ltu scl (ul _)] <;> first | omega | simpa [u32At] using h214) (by decide)))
         have hc : checkOffsets C.m (pos C.m C.a) (scope C.m C.a) count = .error Status.OFFSET_PAST_SCOPE := by
           rw [chk_eq]; exact fold_err _ kc hp (by rw [fk, if_pos h214])
@@ -160,7 +160,7 @@ theorem chkLoop (H67 : E67 C) {count : Nat} (hes : (en C).sszSize = 0)
           then .error Status.OFFSET_UNORDERED else .ok () := by
         unfold F65; rw [if_pos (by omega)]
       by_cases h215 : u32At C.m (pos C.m C.a + 4 * (k + 1)) < u32At C.m (pos C.m C.a + 4 * k)
-      · have S12 := RunC.snoc S11 (RunC.f1 (ssz_encode_value.E.brT (T := 0x18fc) at_672 (by omega) (by decide) rfl
+      · have S12 := RunC.snoc S11 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1cbc) at_672 (by omega) (by decide) rfl
           rfl (by rw [tk_ltu] <;> first | exact ul _ | simpa [u32At] using h215) (by decide)))
         have hc : checkOffsets C.m (pos C.m C.a) (scope C.m C.a) count = .error Status.OFFSET_UNORDERED := by
           rw [chk_eq]; exact fold_err _ kc hp (by rw [fk, if_pos h215])
@@ -168,7 +168,7 @@ theorem chkLoop (H67 : E67 C) {count : Nat} (hes : (en C).sszSize = 0)
       · have S12 := RunC.snoc S11 (RunC.f1 (ssz_encode_value.E.brF at_672 (by omega) (by decide) rfl rfl
           (by rw [tk_ltu] <;> first | exact ul _ | simpa [u32At] using h215)))
         have S13 := RunC.snoc S12 (RunC.f1 (ssz_encode_value.E.mv at_676 (by omega) (by decide) (by decide) rfl))
-        have S14 := RunC.snoc S13 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1792) at_678 (by omega) (by decide)
+        have S14 := RunC.snoc S13 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1b52) at_678 (by omega) (by decide)
           (by decide)))
         have hp' := fold_succ _ k hp (by rw [fk, if_neg h215])
         have H := ih (k + 1) (by omega) hp'

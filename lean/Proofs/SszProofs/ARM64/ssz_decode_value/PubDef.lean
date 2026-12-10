@@ -1,3 +1,4 @@
+import SszProofs.ARM64.Bridge
 import SszProofs.ARM64.ssz_decode_value.PubFootprint
 import SszProofs.ARM64.ssz_decode_value.Paths
 import SszProofs.ARM64.ssz_decode_value.Bound
@@ -110,10 +111,10 @@ def RefAgreeP : Prop := ∀ {e₁ e₂ m₁ m₂ a}, Pr e₁ e₂ m₁ m₂ a �
 section at_labels
 variable (e : Env) (m : Bytes) (a : Args) (u : State) (evs : List Event)
 
-/-- 5276, after the prologue. -/
+/-- 6524, after the prologue. -/
 structure At5276 : Prop where
   core : Core e m a u evs
-  pc : u.pc = e.base + BitVec.ofNat 64 5276
+  pc : u.pc = e.base + BitVec.ofNat 64 6524
   x22 : u.readReg64 (.gpr 22#5) = BitVec.ofNat 64 (slotRef m a).p
   x23 : u.readReg64 (.gpr 23#5) = BitVec.ofNat 64 (slotRef m a).b
   x9 : u.readReg64 (.gpr 9#5) = BitVec.ofNat 64 (slotRef m a).form
@@ -121,34 +122,34 @@ structure At5276 : Prop where
   x24 : u.readReg64 (.gpr 24#5) = BitVec.ofNat 64 (nd m a).kind
   cur : CurAt m a u (st0 m a)
 
-/-- 5472 (label 20), a fixed size vector in place. -/
+/-- 6720 (label 20), a fixed size vector in place. -/
 structure At20 : Prop where
   core : Core e m a u evs
-  pc : u.pc = e.base + BitVec.ofNat 64 5472
+  pc : u.pc = e.base + BitVec.ofNat 64 6720
   regs : PartRegs m a u (slotRef m a).p (slotRef m a).b
   x10 : u.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (nd m a).sszSize
   cur : CurAt m a u (st0 m a)
 
-/-- A part at label `pc` (30: 5572, 31: 5656, 50: 6516): `PartRef` at `r`, offsets from `b`, state `stp`. -/
+/-- A part at label `pc` (30: 6820, 31: 6904, 50: 7764): `PartRef` at `r`, offsets from `b`, state `stp`. -/
 structure AtPart (pc : Nat) (r b : Nat) (stp : DState) : Prop where
   core : Core e m a u evs
   pc : u.pc = e.base + BitVec.ofNat 64 pc
   regs : PartRegs m a u r b
   cur : CurAt m a u stp
 
-/-- 6028 (label 40), a container at `v` with state `stf`. -/
+/-- 7276 (label 40), a container at `v` with state `stf`. -/
 structure At40 (v : Nat) (stf : DState) : Prop where
   core : Core e m a u evs
-  pc : u.pc = e.base + BitVec.ofNat 64 6028
+  pc : u.pc = e.base + BitVec.ofNat 64 7276
   x22 : u.readReg64 (.gpr 22#5) = BitVec.ofNat 64 v
   x24 : u.readReg64 (.gpr 24#5) = BitVec.ofNat 64 (nd m a).kind
   x25 : u.readReg64 (.gpr 25#5) = BitVec.ofNat 64 (scope m a)
   cur : CurAt m a u stf
 
-/-- 7052 (label 288), accepted with state `st`. -/
+/-- 8300 (label 288), accepted with state `st`. -/
 structure At288 (st : DState) : Prop where
   core : Core e m a u evs
-  pc : u.pc = e.base + BitVec.ofNat 64 7052
+  pc : u.pc = e.base + BitVec.ofNat 64 8300
   cur : CurAt m a u st
 
 end at_labels
@@ -158,47 +159,47 @@ end at_labels
 section labels
 variable (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args)
 
-/-- 5276: from both runs at the label, the rest of both runs. -/
+/-- 6524: from both runs at the label, the rest of both runs. -/
 def J5276P : Prop :=
   ∀ u₁ evs₁ u₂ evs₂, At5276 e₁ m₁ a u₁ evs₁ → At5276 e₂ m₂ a u₂ evs₂ → RestTwo e₁ e₂ u₁ u₂
 
-/-- 5472 (label 20). -/
+/-- 6720 (label 20). -/
 def J20P : Prop :=
   (slotRef m₁ a).form = Ssz.Layout.formPlace → (nd m₁ a).sszSize ≠ 0 → (nd m₁ a).kind = Ssz.Layout.kindVector →
   ∀ u₁ evs₁ u₂ evs₂, At20 e₁ m₁ a u₁ evs₁ → At20 e₂ m₂ a u₂ evs₂ → RestTwo e₁ e₂ u₁ u₂
 
-/-- 5572 (label 30). -/
+/-- 6820 (label 30). -/
 def J30P : Prop :=
   ∀ u₁ evs₁ u₂ evs₂ r b stp,
     PartAt (D m₁ a) (nodeIndex m₁ a) (slotRef m₁ a) (st0 m₁ a) r b stp →
     PartAt (D m₂ a) (nodeIndex m₂ a) (slotRef m₂ a) (st0 m₂ a) r b stp →
-    AtPart e₁ m₁ a u₁ evs₁ 5572 r b stp → AtPart e₂ m₂ a u₂ evs₂ 5572 r b stp → RestTwo e₁ e₂ u₁ u₂
+    AtPart e₁ m₁ a u₁ evs₁ 6820 r b stp → AtPart e₂ m₂ a u₂ evs₂ 6820 r b stp → RestTwo e₁ e₂ u₁ u₂
 
-/-- 5656 (label 31), a part that is not a container. -/
+/-- 6904 (label 31), a part that is not a container. -/
 def J31P : Prop :=
   ∀ u₁ evs₁ u₂ evs₂ r b stp,
     PartAt (D m₁ a) (nodeIndex m₁ a) (slotRef m₁ a) (st0 m₁ a) r b stp →
     PartAt (D m₂ a) (nodeIndex m₂ a) (slotRef m₂ a) (st0 m₂ a) r b stp →
     (nd m₁ a).kind ≠ Ssz.Layout.kindContainer →
-    AtPart e₁ m₁ a u₁ evs₁ 5656 r b stp → AtPart e₂ m₂ a u₂ evs₂ 5656 r b stp → RestTwo e₁ e₂ u₁ u₂
+    AtPart e₁ m₁ a u₁ evs₁ 6904 r b stp → AtPart e₂ m₂ a u₂ evs₂ 6904 r b stp → RestTwo e₁ e₂ u₁ u₂
 
-/-- 6516 (label 50), a vector or list part. -/
+/-- 7764 (label 50), a vector or list part. -/
 def J50P : Prop :=
   ∀ u₁ evs₁ u₂ evs₂ r b stp,
     PartAt (D m₁ a) (nodeIndex m₁ a) (slotRef m₁ a) (st0 m₁ a) r b stp →
     PartAt (D m₂ a) (nodeIndex m₂ a) (slotRef m₂ a) (st0 m₂ a) r b stp →
     (nd m₁ a).kind ≠ Ssz.Layout.kindContainer → (nd m₁ a).kind ≠ Ssz.Layout.kindByteList →
     (nd m₁ a).kind ≠ Ssz.Layout.kindBitList →
-    AtPart e₁ m₁ a u₁ evs₁ 6516 r b stp → AtPart e₂ m₂ a u₂ evs₂ 6516 r b stp → RestTwo e₁ e₂ u₁ u₂
+    AtPart e₁ m₁ a u₁ evs₁ 7764 r b stp → AtPart e₂ m₂ a u₂ evs₂ 7764 r b stp → RestTwo e₁ e₂ u₁ u₂
 
-/-- 6028 (label 40), a container. -/
+/-- 7276 (label 40), a container. -/
 def J40P : Prop :=
   ∀ u₁ evs₁ u₂ evs₂ v stf,
     FieldsAt (D m₁ a) (nodeIndex m₁ a) (slotRef m₁ a) (st0 m₁ a) v stf →
     FieldsAt (D m₂ a) (nodeIndex m₂ a) (slotRef m₂ a) (st0 m₂ a) v stf →
     At40 e₁ m₁ a u₁ evs₁ v stf → At40 e₂ m₂ a u₂ evs₂ v stf → RestTwo e₁ e₂ u₁ u₂
 
-/-- 7052 (label 288), accepted. -/
+/-- 8300 (label 288), accepted. -/
 def J288P : Prop :=
   ∀ u₁ evs₁ u₂ evs₂ st,
     decStep (D m₁ a) m₁ (kid m₁ a) (endAddr m₁ a) (nodeIndex m₁ a) (slotRef m₁ a) (scope m₁ a) (st0 m₁ a) =
@@ -209,13 +210,13 @@ end labels
 
 /-! ## The ends of the body for two runs -/
 
-/-- Label 289 (7088), accepted with state `st`, to the RET: both runs end alike (LEAVE, RET and
+/-- Label 289 (8336), accepted with state `st`, to the RET: both runs end alike (LEAVE, RET and
 the events of the nested size store depend on `S0`, `base` and the same stores). -/
 def TailOkP : Prop :=
   ∀ e₁ e₂ m₁ m₂ a, Pr e₁ e₂ m₁ m₂ a → ∀ u₁ evs₁ u₂ evs₂ st,
     DoneOk e₁ m₁ a stB u₁ evs₁ st → DoneOk e₂ m₂ a stB u₂ evs₂ st → RestTwo e₁ e₂ u₁ u₂
 
-/-- Label 280 (7212), refused with status `c`, to the RET. -/
+/-- Label 280 (8460), refused with status `c`, to the RET. -/
 def TailErrP : Prop :=
   ∀ e₁ e₂ m₁ m₂ a, Pr e₁ e₂ m₁ m₂ a → ∀ u₁ evs₁ u₂ evs₂ c,
     DoneErr e₁ m₁ a stB u₁ evs₁ c → DoneErr e₂ m₂ a stB u₂ evs₂ c → RestTwo e₁ e₂ u₁ u₂
@@ -226,11 +227,11 @@ def TailErrP : Prop :=
 def IHypP (m : Bytes) (a : Args) : Prop :=
   ∀ e₁ e₂ m₁ m₂ a', rank m₁ a' < rank m a → Pr e₁ e₂ m₁ m₂ a' → RestTwo e₁ e₂ e₁.state e₂.state
 
-/-- ENTER and the prologue (5200 to 5272) to the state at 5276. -/
+/-- ENTER and the prologue (6448 to 6520) to the state at 5276. -/
 def PathProP : Prop :=
   ∀ e₁ e₂ m₁ m₂ a, Pr e₁ e₂ m₁ m₂ a → J5276P e₁ e₂ m₁ m₂ a → RestTwo e₁ e₂ e₁.state e₂.state
 
-/-- (a) The dispatch at 5276 and the fixed size leaf. -/
+/-- (a) The dispatch at 6524 and the fixed size leaf. -/
 def PathAP : Prop :=
   ∀ e₁ e₂ m₁ m₂ a, Pr e₁ e₂ m₁ m₂ a →
     J20P e₁ e₂ m₁ m₂ a → J30P e₁ e₂ m₁ m₂ a → J40P e₁ e₂ m₁ m₂ a → J288P e₁ e₂ m₁ m₂ a → J5276P e₁ e₂ m₁ m₂ a

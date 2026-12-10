@@ -62,7 +62,7 @@ include he A big
 
 /-- The `Ctx` fields and the descriptor size in a call memory that agrees off the stack. -/
 theorem ctx_mc {mc : Bytes} (hag : ∀ p, ¬stack e p → mc p = mF e p) :
-    ctxSha mc (a.scratch + 96) = a.scratch + 8 ∧ ctxZero mc (a.scratch + 96) = e.base.toNat + 8400 ∧
+    ctxSha mc (a.scratch + 96) = a.scratch + 8 ∧ ctxZero mc (a.scratch + 96) = e.base.toNat + 9648 ∧
       ctxWrite mc (a.scratch + 96) = 0 ∧ (descriptorAt mc a.type).size = (descriptorAt m a.type).size := by
   have hf := (scr_fit he).1
   have b := big_size he big

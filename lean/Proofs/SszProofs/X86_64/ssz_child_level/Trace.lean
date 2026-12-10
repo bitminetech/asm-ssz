@@ -43,6 +43,10 @@ theorem run_unique {link : Link} {s a b : Cpu} {x y : List (Val × Instr)}
   · have hz : z = [] := List.eq_nil_of_length_eq_zero (by rw [List.length_append] at h; omega)
     subst hz; cases rz; simp
 
+theorem PA.toPT {e : Env} {m : Bytes} {a : Args} {s t : Cpu} {tr : List (Val × Instr)} {n : Nat}
+    {A : List DataAccess} (p : PA e m a s t tr n A) : PT e s t tr n A [] :=
+  ⟨p.piece.run, p.piece.len, p.piece.closes, p.acc, p.calls⟩
+
 /-- A `Piece` and a `PT` of one length from one state end in one state. -/
 theorem PT.same {e : Env} {m : Bytes} {a : Args} {s t u : Cpu} {tr tr' : List (Val × Instr)} {n : Nat}
     {A : List DataAccess} {C : List String} (p : Piece e m a s t tr n) (q : PT e s u tr' n A C) :
@@ -81,7 +85,7 @@ theorem one_pt (e : Env) (j : Nat) (i : Instr) (ok : listed cl j [i] = true) (s 
   subst hx; exact c
 
 theorem jcc_pt_taken (e : Env) (j : Nat) (c : Cc) (d : Val) (len : Nat)
-    (ok : listed cl j [jc c d len] = true) (T : Nat) (hT : T < 245)
+    (ok : listed cl j [jc c d len] = true) (T : Nat) (hT : T < 306)
     (target : BitVec.ofNat 64 (cl.offset + j) + BitVec.ofNat 64 len + d = BitVec.ofNat 64 (cl.offset + T))
     (s : Cpu) (pc : s.rip = pcAt e.link j) (live : s.ms = none) (text : TextLoaded e.link s.mem)
     (holds : c.eval s.flags = true) (valid : e.link.Valid) :
@@ -105,7 +109,7 @@ theorem jcc_pt_fall (e : Env) (j : Nat) (c : Cc) (d : Val) (len : Nat)
   exact p.congr rfl rfl (by simp [jc, accessOf_jcc]) rfl
 
 theorem jmp_pt (e : Env) (j : Nat) (d : Val) (len : Nat)
-    (ok : listed cl j [jm d len] = true) (T : Nat) (hT : T < 245)
+    (ok : listed cl j [jm d len] = true) (T : Nat) (hT : T < 306)
     (target : BitVec.ofNat 64 (cl.offset + j) + BitVec.ofNat 64 len + d = BitVec.ofNat 64 (cl.offset + T))
     (s : Cpu) (pc : s.rip = pcAt e.link j) (live : s.ms = none) (text : TextLoaded e.link s.mem)
     (valid : e.link.Valid) :

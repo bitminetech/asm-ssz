@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_subtree_root.CallL
 
-/-! `ssz_subtree_root` from its entry to the test `lo < count` (offsets 0x400 to the `bltu` at
-0x42c): ENTER 32, the argument moves, the loads of `range.lo`, `range.depth`, `level.count`. -/
+/-! `ssz_subtree_root` from its entry to the test `lo < count` (offsets 0x4b0 to the `bltu` at
+0x4dc): ENTER 32, the argument moves, the loads of `range.lo`, `range.depth`, `level.count`. -/
 
 namespace Ssz.RISCV64.ssz_subtree_root
 
@@ -30,7 +30,7 @@ def view0 (a : Args) (c : CPU) : Regs :=
     (22, c.reg 22), (23, c.reg 23), (24, c.reg 24), (25, c.reg 25), (26, c.reg 26),
     (10, ofN a.ctx), (11, ofN a.level), (12, ofN a.range), (13, ofN a.work), (14, ofN a.out)]
 
-theorem listed_enter : ∀ k, k < 11 → localAt (0x400 + 2 + 2 * k) =
+theorem listed_enter : ∀ k, k < 11 → localAt (0x4b0 + 2 + 2 * k) =
     some (.base (.scalar ⟨.store .double (savedReg k) 2 (BitVec.ofNat 64 (128 - 96 + 8 * k)), 2⟩)) := by
   intro k hk
   match k, hk with
@@ -109,15 +109,15 @@ theorem al8 {x : Nat} (h : x % 8 = 0) (hx : x < 2 ^ 64) : (ofN x).toNat % 8 = 0 
 
 /-- ENTER to the test. -/
 theorem pre (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) :
-    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x400 [] (view0 a e.cpu) 0x42c (enterWrites e.cpu) (viewB e m a) A 19 := by
+    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x4b0 [] (view0 a e.cpu) 0x4dc (enterWrites e.cpu) (viewB e m a) A 19 := by
   have F := facts ent adm
   have big : b ≤ (e.cpu.reg 2).toNat := by have := F.sp; omega
   have hf : ∀ ad k, Q b e m a (.fetch ad k) := fun ad k => Footprint.ok_fetch ad k
   have canW : ∀ j, 0 < j → j ≤ 96 → e.cpu.mem.canWrite (e.cpu.reg 2 - BitVec.ofNat 64 j) 1 = true := by
     intro j h0 hj
     exact (adm.stackPerm _ (stack_below j h0 (by omega) big rfl)).2
-  have E : RQ Tr e.base e.cpu (Q b e m a) 0x400 [] (view0 a e.cpu) 0x418 (enterWrites e.cpu)
-      (Function.update (view0 a e.cpu) 2 (some (e.cpu.reg 2 + -(ofN 128)))) (enterAcc e.base 0x400 (e.cpu.reg 2)) 12 := by
+  have E : RQ Tr e.base e.cpu (Q b e m a) 0x4b0 [] (view0 a e.cpu) 0x4c8 (enterWrites e.cpu)
+      (Function.update (view0 a e.cpu) 2 (some (e.cpu.reg 2 + -(ofN 128)))) (enterAcc e.base 0x4b0 (e.cpu.reg 2)) 12 := by
     refine ⟨enterRun (F := 128) (hsv0 a e.cpu) rfl rfl (by imgS) (by decide) (by decide) (by decide) (by omega) F.spA
       at_0 listed_enter canW, ?_⟩
     intro x hx

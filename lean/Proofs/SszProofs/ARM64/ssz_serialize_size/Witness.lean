@@ -23,7 +23,7 @@ set_option maxHeartbeats 8000000
 
 def a0 : Args := ⟨desc, value, work, out⟩
 
-def e0 : Env := envOf 4608 desc value work out 0 1872
+def e0 : Env := envOf 5856 desc value work out 0 1872
 
 /-- The value ends far below address 2^56. -/
 theorem value_end : value + valueExtent m desc value ≤ 2 ^ 56 := by decide +kernel
@@ -69,8 +69,8 @@ theorem data_range (p : Address) (hp : readable m a0 p ∨ writable m a0 p) :
       omega
 
 theorem admW : machine.admissible e0 m a0 := by
-  show Admissible 4608 (argList a0) 1872 (readable m a0) (writable m a0) e0 m
-  refine adm_gen 4608 desc value work out 0 _ _ _ _ (by decide) rfl ?_ ?_ (fun p hp => data_range p hp)
+  show Admissible 5856 (argList a0) 1872 (readable m a0) (writable m a0) e0 m
+  refine adm_gen 5856 desc value work out 0 _ _ _ _ (by decide) rfl ?_ ?_ (fun p hp => data_range p hp)
   · intro i hi
     simp only [argList, a0, List.length_cons, List.length_nil] at hi
     interval_cases i <;> rfl

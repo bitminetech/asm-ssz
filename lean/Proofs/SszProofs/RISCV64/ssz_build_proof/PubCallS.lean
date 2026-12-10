@@ -34,13 +34,13 @@ variable {b : Nat} {e : Env} {m : Bytes} {a : Args} {lv w i : Nat} {s : SlotRef}
 set_option maxHeartbeats 4000000 in
 /-- The call of `ssz_subtree_root` with the callee's trace (`callST`). The accesses are the call
 instruction's fetch and the callee's accesses. -/
-theorem callST (ent : entry m a) (adm : Adm b e m a) (hb : 4944 ≤ b) (hbig : ¬scr m a < nScr m a)
+theorem callST (ent : entry m a) (adm : Adm b e m a) (hb : 6688 ≤ b) (hbig : ¬scr m a < nScr m a)
     (h : AtS b e m a lv w i s k acc lo dp N v) {rel : Addr}
     (listed : localAt N = some (.base (.jal 1 rel))) (hN : N + 4 ≤ imageSpan) (even : N % 2 = 0)
     (target : ofN N + rel = ofN Image.ssz_subtree_root.offset) :
     ∃ (out : CPU) (ec : Env) (trace : List Ssz.RISCV64.Event), ec.base = e.base ∧ ec.cpu.reg 2 = sp1 e ∧
       Ssz.RISCV64.MachineL.Admissible Image.ssz_subtree_root (Sub.args (stArgs a lv w ((sp1 e).toNat + 32) (nodeAt m a k) i s))
-        4752 (Ssz.Contract.SubtreeRoot.spec.readable (fun p => v.mem.read8 p) (stArgs a lv w ((sp1 e).toNat + 32) (nodeAt m a k) i s))
+        6480 (Ssz.Contract.SubtreeRoot.spec.readable (fun p => v.mem.read8 p) (stArgs a lv w ((sp1 e).toNat + 32) (nodeAt m a k) i s))
         (Ssz.Contract.SubtreeRoot.spec.writable (fun p => v.mem.read8 p) (stArgs a lv w ((sp1 e).toNat + 32) (nodeAt m a k) i s))
         ec (fun p => v.mem.read8 p) ∧
       Ssz.Contract.SubtreeRoot.entry (fun p => v.mem.read8 p) (stArgs a lv w ((sp1 e).toNat + 32) (nodeAt m a k) i s) ∧
@@ -50,7 +50,7 @@ theorem callST (ent : entry m a) (adm : Adm b e m a) (hb : 4944 ≤ b) (hbig : �
         (calleeName e.base (routineBase e.base Image.ssz_subtree_root) :: Machine.calls e.base trace) ∧
       out.pc = v.pc + 4#64 ∧
       Cr b e m a 1 lv w i s (k + 1) (acc ++ [sibR m a i s lo dp]) out ∧
-      (∀ j, j + 8 ≤ 192 → out.mem.read64 (sp1 e + ofN j) = v.mem.read64 (sp1 e + ofN j)) := by
+      (∀ j, j + 8 ≤ 208 → out.mem.read64 (sp1 e + ofN j) = v.mem.read64 (sp1 e + ofN j)) := by
   have F := facts ent adm
   have hv := ent.1.1
   have hs := big_scr hv hbig
@@ -74,7 +74,7 @@ theorem callST (ent : entry m a) (adm : Adm b e m a) (hb : 4944 ≤ b) (hbig : �
   obtain ⟨d1, d2, d3, -, -⟩ := lvF C.st
   have dpl : (refL m a i s).depth < 2 ^ 64 := (refL_lt C.st).1
   have RO : RangeOut m (fun p => v.mem.read8 p) a lv ((sp1 e).toNat + 32) (nodeAt m a k) lo dp := by
-    refine ⟨by rw [h1]; omega, by unfold Fits; rw [h1]; omega, ?_, ?_, ⟨h.lo64, ?_⟩, ⟨by omega, ?_⟩, ?_, h.loA,
+    refine ⟨by rw [h1]; omega, by unfold Fits; rw [h1]; omega, ?_, ?_, ⟨h.lo64, ?_⟩, ⟨by omega, ?_⟩, ?_, (by show Ssz.Contract.L0.RangeStart (u64At _ (lv + 40)) lo dp; rw [d3]; exact h.loA),
       o8, o1, o2⟩
     · apply apart_of_disj (by omega) (by omega) (by rw [h1]; omega) sF
       intro p h1' h2'
@@ -99,12 +99,12 @@ theorem callST (ent : entry m a) (adm : Adm b e m a) (hb : 4944 ≤ b) (hbig : �
     show levelsOf (descriptorAt (fun p => v.mem.read8 p) a.type) i ≤ 12
     rw [levelsOf_agree hv dAg]; exact C.st.lev
   have eqS : EqualAt Ssz.Contract.SubtreeRoot.spec .riscv64 sbSub
-      (MachineL.machine Image.ssz_subtree_root Sub.args 4752 Ssz.Contract.SubtreeRoot.spec.readable
+      (MachineL.machine Image.ssz_subtree_root Sub.args 6480 Ssz.Contract.SubtreeRoot.spec.readable
         Ssz.Contract.SubtreeRoot.spec.writable) (fun p => v.mem.read8 p)
       (stArgs a lv w ((sp1 e).toNat + 32) (nodeAt m a k) i s) :=
-    ssz_hash_tree_root.Tight.subT_equal hE (by unfold ssz_hash_tree_root.Tight.subT; omega) (by
-      show 4752 ≤ Ssz.Contract.L0.recursiveStack .riscv64
-      have : Ssz.Contract.L0.recursiveStack .riscv64 = 4992 := rfl
+    MerkleRecMain.sub_tight hE (by unfold MerkleRec.tS; omega) (by
+      show 6480 ≤ Ssz.Contract.L0.recursiveStack .riscv64
+      have : Ssz.Contract.L0.recursiveStack .riscv64 = 6720 := by decide
       omega)
   have nF : nodeAt m a k < 2 ^ 64 := by unfold nodeAt at o2 ⊢; omega
   obtain ⟨out, ec, trace, hecb, hecsp, admc, hrun, seg, P, inv', hch⟩ := callBT eqS ent adm (by omega) (by omega)

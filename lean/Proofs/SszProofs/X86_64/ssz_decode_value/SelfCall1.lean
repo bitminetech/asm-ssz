@@ -45,8 +45,8 @@ theorem calleeName_dv (link : Link) (valid : link.Valid) :
     unfold pcOf at c
     rw [offset_eq] at c
     have h0 := congrArg BitVec.toNat c
-    rw [BitVec.toNat_add, show (BitVec.ofNat 64 (0x1480 + 0)).toNat = 0x1480 from rfl] at h0
-    have ts : textSize = 0x2990 := rfl
+    rw [BitVec.toNat_add, show (BitVec.ofNat 64 (0x1930 + 0)).toNat = 0x1930 from rfl] at h0
+    have ts : textSize = 0x2e40 := rfl
     have is : Crypto.X86_64.image.size = 1200 := ssz_hash_pair.Witness.image_size
     have := (link.base).isLt
     rw [Nat.mod_eq_of_lt (by omega)] at h0

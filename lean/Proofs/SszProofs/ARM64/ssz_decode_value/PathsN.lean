@@ -4,10 +4,10 @@ import SszProofs.ARM64.ssz_decode_value.Paths
 `Paths` with the event bounds of labels 30 and 31 made consistent (the change request of
 group D), and the bounded contract `bspec` from the path groups.
 
-- The chain of events: the prologue reaches 5276 with at most 16 events (`J5276`); the
-  dispatch reaches label 30 (5572) after at most 9 more (5276 to 5316, or 5276 to 5308);
-  label 30 adds 2 (5572, 5576) before label 31 (5656); label 31 adds 4 (5656, 5660, 5792,
-  5796) before label 50 (6516). `Paths` gives labels 30, 31 and 50 the same bound 64, so
+- The chain of events: the prologue reaches 6524 with at most 16 events (`J5276`); the
+  dispatch reaches label 30 (6820) after at most 9 more (6524 to 6564, or 6524 to 6556);
+  label 30 adds 2 (6820, 6824) before label 31 (6904); label 31 adds 4 (6904, 6908, 7040,
+  7044) before label 50 (7764). `Paths` gives labels 30, 31 and 50 the same bound 64, so
   neither `PathD` (64 + 2 > 64 at label 31) nor `PathB` (64 + 4 > 64 at label 50) can hold
   as stated.
 - `J30N`: label 30 with at most 32 events (the same statement as `J30n` of PathD3.lean).
@@ -29,22 +29,22 @@ open Ssz.Proofs.Reference.CallSite.DecodeRel (FieldsAt PartAt)
 section
 variable (stB : Bytes → Args → Nat) (e : Env) (m : Bytes) (a : Args)
 
-/-- 5572 (label 30), a part, with at most 32 events. -/
+/-- 6820 (label 30), a part, with at most 32 events. -/
 def J30N : Prop :=
-  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 32 → u.pc = e.base + BitVec.ofNat 64 5572 →
+  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 32 → u.pc = e.base + BitVec.ofNat 64 6820 →
     PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp →
     PartRegs m a u r b → CurAt m a u stp → Done e m a stB
 
-/-- 5656 (label 31), a part that is not a container, with at most 48 events. -/
+/-- 6904 (label 31), a part that is not a container, with at most 48 events. -/
 def J31N : Prop :=
-  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 48 → u.pc = e.base + BitVec.ofNat 64 5656 →
+  ∀ u evs r b stp, Core e m a u evs → evs.length ≤ 48 → u.pc = e.base + BitVec.ofNat 64 6904 →
     PartAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) r b stp →
     (nd m a).kind ≠ Ssz.Layout.kindContainer →
     PartRegs m a u r b → CurAt m a u stp → Done e m a stB
 
 end
 
-/-- (a) The dispatch at 5276 and the fixed size leaf, label 30 with `J30N`. -/
+/-- (a) The dispatch at 6524 and the fixed size leaf, label 30 with `J30N`. -/
 def PathAN (stB : Bytes → Args → Nat) : Prop :=
   ∀ e m a, entry m a → bmachine.admissible e m a →
     J20 stB e m a → J30N stB e m a → J40 stB e m a → J288 stB e m a → J5276 stB e m a

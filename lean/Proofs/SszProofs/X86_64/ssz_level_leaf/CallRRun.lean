@@ -1,6 +1,6 @@
 import SszProofs.X86_64.ssz_level_leaf.CallRAdm
 
-/-! The `call` of `ssz_level_root` at 0x9a as a piece, from the callee's `EqualAt`
+/-! The `call` of `ssz_level_root` at 0xc0 as a piece, from the callee's `EqualAt`
 (contract `withBC`, bound `bR`) at every call memory `RootSetup` allows (`RootOk`), to
 label 90 with the leaf's result. -/
 namespace Ssz.X86_64.ssz_level_leaf
@@ -12,7 +12,7 @@ open Crypto.ARM64.Imported (DataAccess)
 
 /-- What the joint induction gives for the `ssz_level_root` call of a leaf that is a value. -/
 def RootOk (m : Bytes) (a : Args) (N T : Nat) (bR sbR : Bytes → Ssz.Contract.LevelRoot.Args → Nat) : Prop :=
-  ∀ mc, RootSetup m mc a →
+  ∀ mc, childGap (D m a) (L m a) (idx m a) = false → RootSetup m mc a →
     LocalCall.EqualAt (withBC Ssz.Contract.LevelRoot.spec bR) .x86_64 sbR (Root.machineAt bR) mc (la m a) ∧
     bR mc (la m a) + 64 ≤ N ∧ sbR mc (la m a) ≤ T
 
@@ -24,8 +24,8 @@ theorem calleeName_lr (link : Link) (valid : link.Valid) :
     have t := valid.text
     have ap := valid.apart
     have := congrArg BitVec.toNat c
-    rw [BitVec.toNat_add, show (BitVec.ofNat 64 level_root.offset).toNat = 0x3c0 from rfl] at this
-    have ts : textSize = 0x2990 := rfl
+    rw [BitVec.toNat_add, show (BitVec.ofNat 64 level_root.offset).toNat = 0x470 from rfl] at this
+    have ts : textSize = 0x2e40 := rfl
     have is : Crypto.X86_64.image.size = 1200 := ssz_hash_pair.Witness.image_size
     rw [Nat.mod_eq_of_lt (by omega)] at this
     omega
@@ -47,6 +47,7 @@ include h
 theorem level_not_rootW (u : Cpu) (c : AtR e m a u) (hm : (L m a).mode ≠ modePacked) (p : Val)
     (hp : Within a.level 96 p) : ¬Ssz.Contract.LevelRoot.writable (mcR u) (la m a) p := by
   obtain ⟨wr1, wr2⟩ := h.work_room hm
+  have wr176 := work_big h.entry hm c.ng
   obtain ⟨_, _, wl, _, _, _⟩ := h.work_imp hm
   have lS : ApartFromShared m a.ctx a.desc a.level levelSize := h.entry.2.2.2.2.2.2.2.2.2.2.2.2.1
   have ol := h.out_level
@@ -71,6 +72,7 @@ theorem level_not_rootW (u : Cpu) (c : AtR e m a u) (hm : (L m a).mode ≠ modeP
 theorem work_not_rootW (u : Cpu) (c : AtR e m a u) (hm : (L m a).mode ≠ modePacked) (p : Val)
     (hp : Within a.work 8 p) : ¬Ssz.Contract.LevelRoot.writable (mcR u) (la m a) p := by
   obtain ⟨wr1, wr2⟩ := h.work_room hm
+  have wr176 := work_big h.entry hm c.ng
   obtain ⟨_, wo, _, _, wS, _⟩ := h.work_imp hm
   have rs := h.root_setup u c hm
   have ws : workSize (mcR u) (leafChildWorkAt a.work) = workSize m a.work - 104 := rs.childWork.2
@@ -89,7 +91,8 @@ theorem work_not_rootW (u : Cpu) (c : AtR e m a u) (hm : (L m a).mode ≠ modePa
   · have w' : shaInput (mcR u) a.ctx p := w
     rw [sh] at w'; unfold shaInput Within at w'; omega
 
-theorem call_root (u : Cpu) (c : AtR e m a u) (hm : (L m a).mode ≠ modePacked) (T : Nat)
+theorem call_root (u : Cpu) (c : AtR e m a u) (hm : (L m a).mode ≠ modePacked)
+    (hg : childGap (D m a) (L m a) (idx m a) = false) (T : Nat)
     (bR sbR : Bytes → Ssz.Contract.LevelRoot.Args → Nat) (hR : RootOk m a N T bR sbR) :
     ∃ tr g k, k ≤ T ∧ LPiece e m a N u g tr (1 + k) ∧ Exit e g ∧
       (∀ p, ¬stack e p → ¬writable m a p → g.mem.read p = m p) ∧ result m a Status.OK g.mem.read ∧
@@ -99,19 +102,20 @@ theorem call_root (u : Cpu) (c : AtR e m a u) (hm : (L m a).mode ≠ modePacked)
   have lf := h.levelFits
   have st := h.callR_step_eq u c
   have rs := h.root_setup u c hm
-  obtain ⟨eqR, hb, hT⟩ := hR _ rs
-  obtain ⟨ent, res, incl, inclW⟩ := levelRoot_call h.entry hm rs
+  obtain ⟨eqR, hb, hT⟩ := hR _ hg rs
+  obtain ⟨ent, res, incl, inclW⟩ := levelRoot_call h.entry hm hg rs
   obtain ⟨wr1, wr2⟩ := h.work_room hm
+  have wr176 := work_big h.entry hm c.ng
   set b := bR (mcR u) (la m a) with hbdef
   have adm := h.adm_root u c hm b hb incl inclW
-  have fetched := fetch_listed ll member e.link 0x9a callR l_callR u c.rip c.live c.text
-  have ra : (cenvR e u b).cpu.mem.readSize .q ((cenvR e u b).cpu.regs.get .rsp) = pcAt e.link 0x9f := by
+  have fetched := fetch_listed ll member e.link 0xc0 callR l_callR u c.rip c.live c.text
+  have ra : (cenvR e u b).cpu.mem.readSize .q ((cenvR e u b).cpu.regs.get .rsp) = pcAt e.link 0xc5 := by
     show (X86.step callR u).mem.readSize .q ((X86.step callR u).regs.get .rsp) = _
     rw [st]; simp only [Regs.get_set_same]; exact load_store _ _ _
   have notRet : ∀ t : Cpu, t.rip = (cenvR e u b).cpu.mem.readSize .q ((cenvR e u b).cpu.regs.get .rsp) →
       TextLoaded e.link t.mem → ∀ j, fetchLinked e.link t = some j → Crypto.X86_64.isReturn j = false := by
     intro t tr tt j fj
-    have f2 := fetch_listed ll member e.link 0x9f zeroD l_zero {t with ms := none} (tr.trans ra) rfl tt
+    have f2 := fetch_listed ll member e.link 0xc5 zeroD l_zero {t with ms := none} (tr.trans ra) rfl tt
     have e2 : fetchLinked e.link t = fetchLinked e.link {t with ms := none} := rfl
     rw [e2, f2] at fj
     cases fj; rfl
@@ -147,6 +151,7 @@ theorem call_root (u : Cpu) (c : AtR e m a u) (hm : (L m a).mode ≠ modePacked)
   have wk : ∀ i < 8, f.mem.read (addr (a.work + i)) = m (addr (a.work + i)) := by
     intro i hi
     obtain ⟨wr1, wr2⟩ := h.work_room hm
+    have wr176 := work_big h.entry hm c.ng
     obtain ⟨_, _, wl, _, _, _⟩ := h.work_imp hm
     unfold Apart levelSize at wl
     have hw : Within a.work 8 (addr (a.work + i)) := by unfold Within; rw [toNat_ofNat_lt (by omega)]; omega

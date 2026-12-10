@@ -1,7 +1,7 @@
 import SszProofs.X86_64.ssz_level_root.CallSAdm
 import SszProofs.X86_64.ssz_child_level.CallRun
 
-/-! The `call` of `ssz_subtree_root` at offset 0x3b through `LocalCall.call`, with the
+/-! The `call` of `ssz_subtree_root` at offset 0x43 through `LocalCall.call`, with the
 callee's `EqualAt` (contract `withBC`, bound `bS`) and `DfClear` as hypotheses: a piece from
 the `call` to the instruction after it, and the state there (`AfterS`). -/
 namespace Ssz.X86_64.ssz_level_root
@@ -14,7 +14,7 @@ structure AfterS (e : Env) (m : Bytes) (a : Args) (f : Cpu) : Prop where
   live : f.ms = none
   text : TextLoaded e.link f.mem
   df : f.flags.df = false
-  rip : f.rip = pcAt e.link 0x40
+  rip : f.rip = pcAt e.link 0x48
   rsp : f.regs.get .rsp = SP e
   rbx : f.regs.get .rbx = nv a.ctx
   r12 : f.regs.get .r12 = nv a.level
@@ -22,8 +22,9 @@ structure AfterS (e : Env) (m : Bytes) (a : Args) (f : Cpu) : Prop where
   r14 : f.regs.get .r14 = nv a.out
   saved : Saved e f.mem
   keep : ∀ p, ¬stack e p → ¬writable m a p → f.mem.read p = m p
-  out : rootAt f.mem.read a.out = subtreeRoot (D m a) m (valueFuel (D m a)) (L m a) 0 (L m a).depth
+  out : rootAt f.mem.read a.out = dataRoot (D m a) m (valueFuel (D m a)) (L m a)
   walk : WalkOf m (valueLevel (D m a) m a.node a.slot) (levelAt f.mem.read a.level)
+  work : workSize f.mem.read a.work = workSize m a.work
   noMix : (L m a).mixin = 0 → result m a Status.OK f.mem.read
 
 theorem calleeName_st (link : Link) (valid : link.Valid) :
@@ -34,8 +35,8 @@ theorem calleeName_st (link : Link) (valid : link.Valid) :
     have t := valid.text
     have ap := valid.apart
     have := congrArg BitVec.toNat c
-    rw [BitVec.toNat_add, show (BitVec.ofNat 64 subtree_root.offset).toNat = 0x460 from rfl] at this
-    have ts : textSize = 0x2990 := rfl
+    rw [BitVec.toNat_add, show (BitVec.ofNat 64 subtree_root.offset).toNat = 0x540 from rfl] at this
+    have ts : textSize = 0x2e40 := rfl
     have is : Crypto.X86_64.image.size = 1200 := ssz_hash_pair.Witness.image_size
     rw [Nat.mod_eq_of_lt (by omega)] at this
     omega
@@ -53,7 +54,7 @@ namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} {N : Nat} (h : Setup e m a N)
 include h
 
-theorem call_run (u : Cpu) (c : AtS e m a u) (bS : Bytes → Ssz.Contract.SubtreeRoot.Args → Nat)
+theorem call_run (u : Cpu) (c : AtS e m a u 0x43 (L m a).depth) (hnsp : (L m a).depth ≠ depthSpine) (bS : Bytes → Ssz.Contract.SubtreeRoot.Args → Nat)
     (sbS : Bytes → Ssz.Contract.SubtreeRoot.Args → Nat) (T : Nat)
     (hS : LocalCall.EqualAt (withBC Ssz.Contract.SubtreeRoot.spec bS) .x86_64 sbS (Sub.machineAt bS) (mcS u)
       (stArgs a (rS e)))
@@ -63,18 +64,18 @@ theorem call_run (u : Cpu) (c : AtS e m a u) (bS : Bytes → Ssz.Contract.Subtre
   have := h.big
   have lf := h.levelFits
   have st := h.call_step_eq u c
-  obtain ⟨ent, res, incl, inclW⟩ := subtreeRoot_call h.entry (h.range_setup u c)
+  obtain ⟨ent, res, incl, inclW⟩ := subtreeRoot_call h.entry (h.range_setup u c) hnsp
   set b := bS (mcS u) (stArgs a (rS e)) with hbdef
   have adm := h.call_admissible u c b hb incl inclW
   have text0 : TextLoaded e.link u.mem := h.keep0_text c.keep
-  have fetched := fetch_listed lr member e.link 0x3b callS l_callS u c.rip c.live text0
-  have ra : (cenvS e u b).cpu.mem.readSize .q ((cenvS e u b).cpu.regs.get .rsp) = pcAt e.link 0x40 := by
+  have fetched := fetch_listed lr member e.link 0x43 callS l_callS u c.rip c.live text0
+  have ra : (cenvS e u b).cpu.mem.readSize .q ((cenvS e u b).cpu.regs.get .rsp) = pcAt e.link 0x48 := by
     show (X86.step callS u).mem.readSize .q ((X86.step callS u).regs.get .rsp) = _
     rw [st]; simp only [Regs.get_set_same]; exact load_store _ _ _
   have notRet : ∀ t : Cpu, t.rip = (cenvS e u b).cpu.mem.readSize .q ((cenvS e u b).cpu.regs.get .rsp) →
       TextLoaded e.link t.mem → ∀ j, fetchLinked e.link t = some j → Crypto.X86_64.isReturn j = false := by
     intro t tr tt j fj
-    have f2 := fetch_listed lr member e.link 0x40 (cmpMI .r12 0x30 0 6) l_cmp {t with ms := none}
+    have f2 := fetch_listed lr member e.link 0x48 ⟨.jmp (.rel 0xe), 2⟩ l_jmp1 {t with ms := none}
       (tr.trans ra) rfl tt
     have e2 : fetchLinked e.link t = fetchLinked e.link {t with ms := none} := rfl
     rw [e2, f2] at fj
@@ -161,7 +162,7 @@ theorem call_run (u : Cpu) (c : AtS e m a u) (bS : Bytes → Ssz.Contract.Subtre
       rw [st]; simp [Regs.get_set_ne _ _ _ _ (Ne.symm this), hv]
     refine ⟨fl, ft, dff, by rw [R.1, ra], ?_, g .rbx (by simp [calleeSaved]) _ c.rbx,
       g .r12 (by simp [calleeSaved]) _ c.r12, g .r13 (by simp [calleeSaved]) _ c.r13,
-      g .r14 (by simp [calleeSaved]) _ c.r14, ?_, ?_, ?_, ?_, ?_⟩
+      g .r14 (by simp [calleeSaved]) _ c.r14, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rw [R.2.1, h.cenvS_rsp u c b]; unfold SP; rw [nv_add]
       exact congrArg nv (by show (e.cpu.regs.get .rsp).toNat - 112 + 8 = _; omega)
     · intro p lo hi
@@ -174,6 +175,7 @@ theorem call_run (u : Cpu) (c : AtS e m a u) (bS : Bytes → Ssz.Contract.Subtre
       exact h.mc_off u c p ns
     · exact hout
     · exact hwalk
+    · exact gr.2.2.2.trans (Ssz.Proofs.Reference.Frame.u64At_same (h.range_setup u c).work)
     · exact hnm
 
 end Setup

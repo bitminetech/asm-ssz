@@ -16,31 +16,33 @@ open Crypto.Baseline Ssz.Layout Ssz.Reference EthLib.Serialization.Ssz
 theorem db_cond (dd : Desc) (data : ByteArray) (val : Value) (h : V010.decodeBytes dd data = .ok val)
     (hshape : (∃ w, dd = .uint w) ∨ dd = .bool ∨ (∃ l, dd = .byteVector l) ∨ (∃ l, dd = .byteList l) ∨
       (∃ l, dd = .bitVector l) ∨ (∃ l, dd = .bitList l) ∨ (∃ e l, dd = .vector e l) ∨ (∃ e l, dd = .list e l) ∨
-      (∃ ns fs, dd = .container ns fs)) :
-    ∀ w, dd.fixedSize = some w → (∃ e k, dd = .vector e k) ∨ (∃ ns fs, dd = .container ns fs) ∨ w = data.size := by
+      (∃ ns fs, dd = .container ns fs) ∨ dd = .progressiveBitList none ∨
+      (∃ e, dd = .progressiveList e none) ∨ (∃ a ns fs, dd = .progressiveContainer a ns fs)) :
+    ∀ w, dd.fixedSize = some w → (∃ e k, dd = .vector e k) ∨ (∃ ns fs, dd = .container ns fs) ∨
+      (∃ a ns fs, dd = .progressiveContainer a ns fs) ∨ w = data.size := by
   intro w hw
   rcases hshape with ⟨x, rfl⟩ | rfl | ⟨x, rfl⟩ | ⟨x, rfl⟩ | ⟨x, rfl⟩ | ⟨x, rfl⟩ | ⟨e, x, rfl⟩ | ⟨e, x, rfl⟩ |
-    ⟨ns, fs, rfl⟩
+    ⟨ns, fs, rfl⟩ | rfl | ⟨e, rfl⟩ | ⟨a, ns, fs, rfl⟩
   · simp only [Desc.fixedSize, Option.some.injEq] at hw
     subst hw
     unfold V010.decodeBytes at h
     dsimp only at h
     by_cases hc : data.size = x
-    · right; right; omega
+    · right; right; right; omega
     · rw [if_pos hc] at h; cases h
   · simp only [Desc.fixedSize, Option.some.injEq] at hw
     subst hw
     unfold V010.decodeBytes V010.boolBytes at h
     dsimp only at h
     by_cases hc : data.size = 1
-    · right; right; omega
+    · right; right; right; omega
     · rw [if_pos hc] at h; cases h
   · simp only [Desc.fixedSize, Option.some.injEq] at hw
     subst hw
     unfold V010.decodeBytes at h
     dsimp only at h
     by_cases hc : data.size = x
-    · right; right; omega
+    · right; right; right; omega
     · rw [if_pos hc] at h; cases h
   · simp [Desc.fixedSize] at hw
   · simp only [Desc.fixedSize, Option.some.injEq] at hw
@@ -48,15 +50,19 @@ theorem db_cond (dd : Desc) (data : ByteArray) (val : Value) (h : V010.decodeByt
     unfold V010.decodeBytes at h
     dsimp only at h
     by_cases hc : data.size = (x + 7) / 8
-    · right; right; omega
+    · right; right; right; omega
     · rw [if_pos hc] at h; cases h
   · simp [Desc.fixedSize] at hw
   · exact Or.inl ⟨e, x, rfl⟩
   · simp [Desc.fixedSize] at hw
   · exact Or.inr (Or.inl ⟨ns, fs, rfl⟩)
+  · simp [Desc.fixedSize] at hw
+  · simp [Desc.fixedSize] at hw
+  · exact Or.inr (Or.inr (Or.inl ⟨a, ns, fs, rfl⟩))
 
 theorem deser_of_decode (dd : Desc) (data : ByteArray) (val : Value) (h : V010.decodeBytes dd data = .ok val)
-    (hc : ∀ w, dd.fixedSize = some w → (∃ e k, dd = .vector e k) ∨ (∃ ns fs, dd = .container ns fs) ∨ w = data.size) :
+    (hc : ∀ w, dd.fixedSize = some w → (∃ e k, dd = .vector e k) ∨ (∃ ns fs, dd = .container ns fs) ∨
+      (∃ a ns fs, dd = .progressiveContainer a ns fs) ∨ w = data.size) :
     ∃ p, V010.deser dd data 0 data.size = .ok (val, p) := by
   rw [db_eq dd data hc] at h
   unfold dbTail at h
@@ -100,8 +106,10 @@ theorem top_stores (m : Memory) (d v start count : Nat) (hv : DescriptorValid m 
   have shape := dd_shape D D.nodesCount _ dd hd2
   have hshape : (∃ w, dd = .uint w) ∨ dd = .bool ∨ (∃ l, dd = .byteVector l) ∨ (∃ l, dd = .byteList l) ∨
       (∃ l, dd = .bitVector l) ∨ (∃ l, dd = .bitList l) ∨ (∃ e l, dd = .vector e l) ∨ (∃ e l, dd = .list e l) ∨
-      (∃ ns fs, dd = .container ns fs) := by
-    rcases shape with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, e, h⟩ | ⟨_, e, h⟩ | ⟨_, ns, fs, h⟩
+      (∃ ns fs, dd = .container ns fs) ∨ dd = .progressiveBitList none ∨
+      (∃ e, dd = .progressiveList e none) ∨ (∃ a ns fs, dd = .progressiveContainer a ns fs) := by
+    rcases shape with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, e, h⟩ | ⟨_, e, h⟩ | ⟨_, ns, fs, h⟩ |
+      ⟨_, h⟩ | ⟨_, e, h⟩ | ⟨_, a, ns, fs, h⟩
     · exact Or.inl ⟨_, h⟩
     · exact Or.inr (Or.inl h)
     · exact Or.inr (Or.inr (Or.inl ⟨_, h⟩))
@@ -110,7 +118,10 @@ theorem top_stores (m : Memory) (d v start count : Nat) (hv : DescriptorValid m 
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, h⟩)))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, h⟩))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, h⟩)))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, h⟩)))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, h⟩))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, h⟩))))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, _, h⟩))))))))))
   unfold Reference.decode at hdec
   rw [hdd] at hdec
   simp only at hdec

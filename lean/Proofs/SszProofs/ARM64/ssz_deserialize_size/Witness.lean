@@ -26,7 +26,7 @@ set_option maxHeartbeats 8000000
 
 def a0 : Args := ⟨desc, desc, work, out⟩
 
-def e0 : Env := envOf 7248 desc desc work out 0 4384
+def e0 : Env := envOf 8496 desc desc work out 0 4384
 
 theorem bl_size : byteListSize m desc = 224 := by decide +kernel
 theorem bl_off : byteListOffset m desc = 48 := by decide +kernel
@@ -77,8 +77,8 @@ theorem data_range (p : Address) (hp : readable m a0 p ∨ writable m a0 p) :
       omega
 
 theorem admW : machine.admissible e0 m a0 := by
-  show Admissible 7248 (argList a0) 4384 (readable m a0) (writable m a0) e0 m
-  refine adm_gen 7248 desc desc work out 0 _ _ _ _ (by decide) rfl ?_ ?_ (fun p hp => data_range p hp)
+  show Admissible 8496 (argList a0) 4384 (readable m a0) (writable m a0) e0 m
+  refine adm_gen 8496 desc desc work out 0 _ _ _ _ (by decide) rfl ?_ ?_ (fun p hp => data_range p hp)
   · intro i hi
     simp only [argList, a0, List.length_cons, List.length_nil] at hi
     interval_cases i <;> rfl

@@ -122,7 +122,7 @@ theorem fixed (hm : (L m a).mode = modeFixed) {u0 : Cpu} (hd : Head e m a u0) (m
     rw [show u1.mem = M1 e from mem0]; exact h.saved_M1
   obtain ⟨k2, s2, sP, sB, sF, other⟩ := h.slot_stores u1.mem k0 sv1 (fixP u1) (fixP u1) 0
   rw [← mem2'] at k2 s2 sP sB sF other
-  have isn := ChildShape.child_isNodeAddr m a.desc a.node a.slot (L m a) (idx m a) h.hv h.hL h.hmode h.hk
+  have isn := ChildShape.child_isNodeAddr_any m a.desc a.node a.slot (L m a) (idx m a) h.hv h.hL h.hmode h.hk (h.gap_of_ne (by rw [hm]; decide))
   have p3 := jmp_piece e m a 0x49 0xc5 5 l73 0x113 (by decide) (by decide +kernel) {u2 with rip := pcAt e.link 0x49}
     rfl l2 (h.keep_text (keep_of0 k2)) (by
       show (e.cpu.regs.get .rsp + 8 - u2.regs.get .rsp).toNat ≤ 104
@@ -134,7 +134,7 @@ theorem fixed (hm : (L m a).mode = modeFixed) {u0 : Cpu} (hd : Head e m a u0) (m
   rw [← e2] at p3
   have G (g : GPR) (n1 : g ≠ .rsi) (n2 : g ≠ .rax) : u2.regs.get g = u0.regs.get g := by
     rw [regs2, Regs.get_set_ne _ _ _ _ (Ne.symm n1), Regs.get_set_ne _ _ _ _ (Ne.symm n2)]
-  refine ⟨_ ++ _ ++ _, _, (p1.append p2).append p3, ⟨l2, ?_, rfl, ?_, ?_, ?_, ?_, ?_, ?_, keep_of0 k2, s2,
+  refine ⟨_ ++ _ ++ _, _, (p1.append p2).append p3, ⟨l2, ?_, rfl, h.gap_of_ne (by rw [hm]; decide), ?_, ?_, ?_, ?_, ?_, ?_, keep_of0 k2, s2,
     ?_, ?_, ?_, ?_, ?_⟩⟩
   · show u2.flags.df = false; rw [df2]; exact hd.df
   · show u2.regs.get .rsp = _; rw [G _ (by decide) (by decide)]; exact hd.rsp

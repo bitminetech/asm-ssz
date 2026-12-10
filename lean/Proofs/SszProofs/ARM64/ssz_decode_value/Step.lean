@@ -22,7 +22,7 @@ open Ssz.ARM64.ssz_value_level (Ctx pev aev plain_event ctx_write ne_of_free exe
 set_option maxRecDepth 100000
 
 /-- A word of `ssz_decode_value`: none is a relocation. -/
-def Plain (o : Nat) : Prop := 5200 ≤ o ∧ o < 7248 ∧ o % 4 = 0
+def Plain (o : Nat) : Prop := 6448 ≤ o ∧ o < 8496 ∧ o % 4 = 0
 
 instance (o : Nat) : Decidable (Plain o) := by unfold Plain; infer_instance
 
@@ -31,7 +31,7 @@ variable {base sha ret : BitVec 64} {s : State} {F : Nat → Bool} {W : BitVec 6
 theorem plain_facts {o : Nat} (ho : Plain o) :
     o % 4 = 0 ∧ o < textBytes ∧ relocations.any (·.offset == o) = false := by
   obtain ⟨h1, h2, h3⟩ := ho
-  exact ⟨h3, by have : textBytes = 10480 := rfl; omega, plain_at o h1 h2 h3⟩
+  exact ⟨h3, by have : textBytes = 11728 := rfl; omega, plain_at o h1 h2 h3⟩
 
 theorem fetch_at {t : State} {o : Nat} {i : Instr} (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 o)
     (ho : Plain o) (code : instrAt o = some i) : (program base sha).fetchMem t.mem t.pc = some i := by

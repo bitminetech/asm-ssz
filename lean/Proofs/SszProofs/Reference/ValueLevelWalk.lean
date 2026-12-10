@@ -90,9 +90,9 @@ theorem vlContainer_eq (D : Descriptor) (hs : SpineOk D) (i addr : Nat) :
     simp only [Option.getD_some]
     by_cases hc : n.chunks = chunksSpine
     · have hd : depthFor n.chunks = depthSpine := (hs i n hn).2 hc
-      rw [if_pos hd, if_pos hc]; rfl
+      simp only [vlPrologue, hd, ↓reduceIte]; simp only [hc, ↓reduceIte]; rfl
     · have hd : ¬ depthFor n.chunks = depthSpine := fun h => hc ((hs i n hn).1 h)
-      rw [if_neg hd, if_neg hc]; rfl
+      simp only [vlPrologue, hd, ↓reduceIte]; simp only [hc, ↓reduceIte]; rfl
 
 theorem vlElements_eq (D : Descriptor) (hk : NoKindZero D) (depth e start count mixin length : Nat) :
     vlElements D ⟨0, 0, 0, 0, 0, depth, mixin, length, 0, 0⟩ e start count =

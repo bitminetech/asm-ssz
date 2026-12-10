@@ -1,6 +1,6 @@
 import SszProofs.X86_64.ssz_child_level.Desc
 
-/-! The fields mode path of `ssz_child_level`: offsets 0x22 to 0xd3 (label 5). -/
+/-! The fields mode path of `ssz_child_level`: offsets 0x22 to 0x113 (labels 2, 5, 6). -/
 namespace Ssz.X86_64.ssz_child_level
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.ChildLevel Ssz.Contract.L0 Ssz.Reference
   Ssz.Proofs.Reference
@@ -49,7 +49,7 @@ theorem fieldAddr_in (k : Nat) (hk : k < (D m a).fieldsCount) :
 theorem fields (hm : (L m a).mode = modeFields) {u0 : Cpu} (hd : Head e m a u0) (mem0 : u0.mem = M1 e)
     (pc0 : u0.rip = pcAt e.link 0x22) (rax0 : u0.regs.get .rax = nv (L m a).mode)
     (ne0 : Cc.ne.eval u0.flags = !decide (nv (L m a).mode = 1)) :
-    ∃ tr u, Piece e m a u0 u tr 17 ∧ Ready e m a u := by
+    ∃ tr u, Piece e m a u0 u tr 19 ∧ Ready e m a u := by
   have r := h.room
   have lf := h.levelFits
   have lay := h.layout
@@ -64,7 +64,22 @@ theorem fields (hm : (L m a).mode = modeFields) {u0 : Cpu} (hd : Head e m a u0) 
     intro c; have := (h.mode_eq 2 (by decide)).mp c; rw [hm] at this; exact absurd this (by decide)
   have p3 := jcc_piece_taken e m a 0x52 .ne 0x46 2 l82 0x9a (by decide) (by decide +kernel) u2 rfl hd.live t0 hne
     (by show _ ≤ _; rw [show u2.regs.get .rsp = SP e from hd.rsp]; exact dsp) h.adm.valid
-  set s : Cpu := {u2 with rip := pcAt e.link 0x9a}
+  set s2 : Cpu := {u2 with rip := pcAt e.link 0x9a}
+  have p4a := one_piece e m a 0x9a (cmpI .rax 4) l154 s2 rfl hd.live t0 rfl rfl
+    (by simp [cmpI, accessOf_cmpRI, safeAcc_nil]) (by show _ ≤ _; rw [show s2.regs.get .rsp = SP e from hd.rsp]; exact dsp)
+  have st4 : X86.step (cmpI .rax 4) s2 = {s2 with rip := pcAt e.link 0x9e, flags := Flags.sub .q (nv (L m a).mode) 4 s2.flags} := by
+    rw [cmpI, cmpRegImm_step s2 hd.live]
+    show ({s2 with rip := pcAt e.link 0x9a + BitVec.ofNat 64 4, flags := Flags.sub .q (u0.regs.get .rax) 4 s2.flags} : Cpu) = _
+    rw [pc_next, rax0]
+  rw [st4] at p4a
+  set s3 : Cpu := {s2 with rip := pcAt e.link 0x9e, flags := Flags.sub .q (nv (L m a).mode) 4 s2.flags}
+  have hne3 : Cc.ne.eval s3.flags = true := by
+    show Cc.ne.eval (Flags.sub .q (nv (L m a).mode) 4 s2.flags) = true
+    rw [ne_sub]; simp only [Bool.not_eq_true', decide_eq_false_iff_not]
+    intro c; have := (h.mode_eq 4 (by decide)).mp c; rw [hm] at this; exact absurd this (by decide)
+  have p4b := jcc_piece_taken e m a 0x9e .ne 0x37 2 l158 0xd7 (by decide) (by decide +kernel) s3 rfl hd.live t0 hne3
+    (by show _ ≤ _; rw [show s3.regs.get .rsp = SP e from hd.rsp]; exact dsp) h.adm.valid
+  set s : Cpu := {s3 with rip := pcAt e.link 0xd7}
   have ls : s.ms = none := hd.live
   have rsp : s.regs.get .rsp = SP e := hd.rsp
   have r12 : s.regs.get .r12 = nv a.level := hd.r12
@@ -87,8 +102,8 @@ theorem fields (hm : (L m a).mode = modeFields) {u0 : Cpu} (hd : Head e m a u0) 
     rw [← hkdef, hfield]; rfl
   have cw_eq : cw m a = ((L m a).walkI, (L m a).walkV) := by
     show (childLevel (D m a) m (L m a) (idx m a)).2 = _
-    unfold childLevel; rw [if_neg (by rw [hm]; decide), if_neg (by rw [hm]; decide)]
-  have isn := ChildShape.child_isNodeAddr m a.desc a.node a.slot (L m a) (idx m a) h.hv h.hL h.hmode h.hk
+    unfold childLevel; rw [if_neg (by rw [hm]; decide), if_neg (by rw [hm]; decide), if_neg (by rw [hm]; decide)]
+  have isn := ChildShape.child_isNodeAddr_any m a.desc a.node a.slot (L m a) (idx m a) h.hv h.hL h.hmode h.hk (h.gap_of_ne (by rw [hm]; decide))
   have fnode : f.node < (D m a).nodesCount := by
     obtain ⟨⟨i, hi, he⟩, _⟩ := isn
     have c1 : (cs m a).1 = f.node := by rw [cs_eq]
@@ -138,7 +153,7 @@ theorem fields (hm : (L m a).mode = modeFields) {u0 : Cpu} (hd : Head e m a u0) 
     · exact Or.inr (Or.inr (h.desc_safe _ _ fin.1 (by simp; omega) j hj))
     · exact Or.inr (Or.inr (h.ctx_safe _ (by decide) j hj))
   obtain ⟨l4, rip4, regs4, mem4, df4⟩ := fld_facts s ls
-  obtain ⟨tr4, p4⟩ := block_piece e m a 0x9a fldB l_fld s rfl
+  obtain ⟨tr4, p4⟩ := block_piece e m a 0xd7 fldB l_fld s rfl
     (fld_straight s ls e.link t0 (fun d hdm => by
       rw [rsp]
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hdm
@@ -166,10 +181,10 @@ theorem fields (hm : (L m a).mode = modeFields) {u0 : Cpu} (hd : Head e m a u0) 
     show (runBlock fldB s).regs.get g = _
     rw [regs4, Regs.get_set_ne _ _ _ _ (Ne.symm n4), Regs.get_set_ne _ _ _ _ (Ne.symm n3),
       Regs.get_set_ne _ _ _ _ (Ne.symm n2), Regs.get_set_ne _ _ _ _ (Ne.symm n1)]
-  refine ⟨_ ++ _ ++ _, u, (p12.append p3).append p4, ⟨l4, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, keep_of0 k5, s5,
+  refine ⟨_ ++ _ ++ _ ++ _ ++ _, u, (((p12.append p3).append p4a).append p4b).append p4, ⟨l4, ?_, ?_, h.gap_of_ne (by rw [hm]; decide), ?_, ?_, ?_, ?_, ?_, ?_, keep_of0 k5, s5,
     ?_, ?_, ?_, ?_, ?_⟩⟩
   · rw [df4]; exact hd.df
-  · rw [rip4, show s.rip = pcAt e.link 0x9a from rfl, pc_next]
+  · rw [rip4, show s.rip = pcAt e.link 0xd7 from rfl, pc_next]
   · rw [G _ (by decide) (by decide) (by decide) (by decide)]; exact hd.rsp
   · rw [G _ (by decide) (by decide) (by decide) (by decide)]; exact hd.rbx
   · rw [G _ (by decide) (by decide) (by decide) (by decide)]; exact hd.r14

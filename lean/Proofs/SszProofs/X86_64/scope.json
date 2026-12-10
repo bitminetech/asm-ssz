@@ -203,7 +203,7 @@
       "theorem": "Ssz.X86_64.ssz_build_proof.equal",
       "expected_statement": "Ssz.Contract.BuildProof.spec.Equal .x86_64 Ssz.X86_64.ssz_build_proof.stepBound Ssz.X86_64.ssz_build_proof.machine",
       "status": "proved",
-      "machine": "Ssz.X86_64.ssz_build_proof.machine = Aligned.alignedMachine (the machine of ssz_hash_tree_root): the shared Machine.machine with admissible extended by link.base % 8 = 0 (SETUP_CTX points ctx.zero at link.base + 0x2170; the ssz_subtree_root entry asks ctxZero % 8 = 0; the shared Admissible has no alignment of link.base; the assembly puts .p2align 3 before the zero table)",
+      "machine": "Ssz.X86_64.ssz_build_proof.machine = Aligned.alignedMachine (the machine of ssz_hash_tree_root): the shared Machine.machine with admissible extended by link.base % 8 = 0 (SETUP_CTX points ctx.zero at link.base + 0x21b0; the ssz_subtree_root entry asks ctxZero % 8 = 0; the shared Admissible has no alignment of link.base; the assembly puts .p2align 3 before the zero table)",
       "non_vacuity": "Ssz.X86_64.ssz_build_proof.Witness.nonvacuous",
       "descriptor_end": "type + fieldsOffset < 2^64 from the contract entry (Setup.fields_fit)",
       "callee_calls": "ssz_value_level and ssz_child_level through their equal; ssz_subtree_root through MerkleTight.sub (bound l*304+400 at most 12 levels, 4048)",

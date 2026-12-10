@@ -29,7 +29,7 @@ include h
 theorem header_ok (hm : (L m a).mode = modeVariable) (j : Nat) (hj : j < (L m a).count) (t : Nat) (ht : t < 8) :
     walkFrom m j (L m a).b + t < 2 ^ 64 ∧ readable m a (nv (walkFrom m j (L m a).b + t)) ∧
       ¬walkBytes a.level (nv (walkFrom m j (L m a).b + t)) := by
-  obtain ⟨_, hv, hsub⟩ := ChildMain.child_slot m a.desc a.node a.slot (L m a) j h.hv h.hL h.hmode hj
+  obtain ⟨_, hv, hsub⟩ := ChildMain.child_slot m a.desc a.node a.slot (L m a) j h.hv h.hL h.hmode (by rw [hm]; decide) hj
   rw [ChildSlot.childSlot_var _ _ _ _ hm] at hv hsub
   simp only at hv hsub
   obtain ⟨h8, hfit, hspan, _⟩ := Frame.nested_header (descriptorAt m a.desc) h.allValid m _ _

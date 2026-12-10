@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_decode_value.PathE14
 
-/-! Group E, **label 67** (0x17fe → 0x1824): `WRITE_PARTREF (next, count)`, `cursor.pos := t +
+/-! Group E, **label 67** (0x1bbe → 0x1be4): `WRITE_PARTREF (next, count)`, `cursor.pos := t +
 4·count`, the table address `t` to `72(sp)`, `s6 := 0`. The walk state is `nestedStart`
 (`nst`). Also the loop state names of loop 68 (`W68`, `M68`, `g68`) and the facts of the
 offsets that `checkOffsets` gives (`chk_at`, `start_le_stop`). -/
@@ -33,7 +33,7 @@ def nst (C : Call) (count : Nat) : DState := nestedStart (rA C) (bA C) (stA C) c
 def g68 (C : Call) (count : Nat) : DState → Nat → Except Nat DState :=
   nestedStep C.m (childOf C) (nd C).element (pos C.m C.a) (scope C.m C.a) count
 
-/-- The view at 0x1824 (loop 68) after `k` entries: s6 the entry index. -/
+/-- The view at 0x1be4 (loop 68) after `k` entries: s6 the entry index. -/
 def W68 (C : Call) (count k : Nat) : Regs := MerkleRec.regsOf (keep C ++
   [(18, ofN C.a.node), (20, ofN (rA C)), (21, ofN (bA C)), (22, ofN k), (23, ofN (scope C.m C.a)),
     (24, ofN (eAddr C)), (25, ofN count)])
@@ -41,7 +41,7 @@ def W68 (C : Call) (count k : Nat) : Regs := MerkleRec.regsOf (keep C ++
 /-- The frame word of loop 68: the table address at `72(sp)`. -/
 def L68 (C : Call) : List (Nat × Addr) := [(72, ofN (pos C.m C.a))]
 
-/-- The memory at 0x1824. -/
+/-- The memory at 0x1be4. -/
 def M68 (C : Call) (st : DState) (mem : Memory) : Prop := Frm C mem ∧ CurF C st mem ∧ LocW C (L68 C) mem
 
 theorem nst_writes (C : Call) (count : Nat) :
@@ -92,11 +92,11 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-/-- 0x1816 → 0x1824: `cursor.pos`, `72(sp)`, `s6 := 0`. -/
+/-- 0x1bd6 → 0x1be4: `cursor.pos`, `72(sp)`, `s6 := 0`. -/
 theorem tail67 (hP : PartW C) {count : Nat} (cl : count < 2 ^ 62) :
-    RunC C 0x1816 (VT C count)
+    RunC C 0x1bd6 (VT C count)
       (fun mem => Frm C mem ∧ Cur C ((stA C).store (partRefWrite (rA C) (stA C).next (bA C) count)) mem)
-      0x1824 (W68 C count 0) (M68 C (nst C count)) 5 := by
+      0x1be4 (W68 C count 0) (M68 C (nst C count)) 5 := by
   have sp := span_ge
   have hW0 : WalkStoresIn C.m C.a ((stA C).store (partRefWrite (rA C) (stA C).next (bA C) count)) :=
     wsPR g hP _ _ (stApr_writes C count)
@@ -125,9 +125,9 @@ theorem tail67 (hP : PartW C) {count : Nat} (cl : count < 2 ^ 62) :
   have T5 := RunC.snoc T4 (RunC.f1 (ssz_encode_value.E.li at_6a2 (by omega) (by decide) (by decide)))
   exact T5.mono (fun _ _ h => h) (fun _ h => h) (by unfold W68 keep; wkrF) (fun _ h => h)
 
-/-- **Label 67** (0x17fe → 0x1824). -/
+/-- **Label 67** (0x1bbe → 0x1be4). -/
 theorem pre67 (hP : PartW C) {count : Nat} (cl : count < 2 ^ 62) :
-    RunC C 0x17fe (VT C count) (ME C) 0x1824 (W68 C count 0) (M68 C (nst C count)) 12 := by
+    RunC C 0x1bbe (VT C count) (ME C) 0x1be4 (W68 C count 0) (M68 C (nst C count)) 12 := by
   have sp := span_ge
   have hM : ∀ mem, ME C mem → Frm C mem := fun _ h => h.1
   have S1 := ldCur g (R := VT C count) (M := ME C) (k := 8) (val := ofN (stA C).next) at_67e (by omega) (by decide)
@@ -142,7 +142,7 @@ theorem pre67 (hP : PartW C) {count : Nat} (cl : count < 2 ^ 62) :
       cases e : writes C.m C.a
       · rfl
       · rw [g.writes_iff, h0] at e; exact absurd e (by decide)
-    have S3 := RunC.snoc S2 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x1816) (vy := ofN 0) at_686 (by omega)
+    have S3 := RunC.snoc S2 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x1bd6) (vy := ofN 0) at_686 (by omega)
       (by decide) rfl rfl (by rw [cw, tk_eq cwl (by decide)] <;> first | omega | simpa using h0) (by decide))))
     have S3' := S3.mono (R0 := VT C count) (fun _ _ h => h) (fun _ h => h) (by unfold VT keep; wkrF)
       (M0 := fun mem => Frm C mem ∧ Cur C ((stA C).store (partRefWrite (rA C) (stA C).next (bA C) count)) mem)

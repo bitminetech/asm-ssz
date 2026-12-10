@@ -11,7 +11,7 @@ Everything is in the namespace `Ssz.ARM64.ssz_decode_value.Pub.PF` (no clash wit
 - `Acc e m a u₀ evs₀ u L`: `Core` at `u` with the events `evs₀ ++ L`, and the segment `u₀ → u` with the
   events `L` (`Acc.ext` is `Core.ext` that keeps the segment). The block lemmas of group F are stated with
   their events written out; the pair lemmas then compare the two runs' lists.
-- `ErrOut`, `done_err_ev`, `done_here_ev`: the refusal ends (`DoneErrN` at 7212).
+- `ErrOut`, `done_err_ev`, `done_here_ev`: the refusal ends (`DoneErrN` at 8460).
 - `AtOut`: the end at 7052.
 - `err_pair`, `ok_pair`: the pair endings (`tail_err_n`, `J288P`).
 - the reference side of run 2: `fsl_same`, `fa_same`, `fv_same`, `kid_same`.
@@ -96,11 +96,11 @@ end
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
-/-- A refusal at 7212 reached by a segment with the events `L` from `u₀`. -/
+/-- A refusal at 8460 reached by a segment with the events `L` from `u₀`. -/
 def ErrOut (e : Env) (m : Bytes) (a : Args) (u₀ : State) (evs₀ L : List Event) (c : Nat) : Prop :=
   ∃ v, Seg e.base e.sha (ret e) u₀ v L ∧ DoneErrN e m a v (evs₀ ++ L) c
 
-/-- The state at 7052 with the walk state `st`, reached by a segment with the events `L` from `u₀`. -/
+/-- The state at 8300 with the walk state `st`, reached by a segment with the events `L` from `u₀`. -/
 def AtOut (e : Env) (m : Bytes) (a : Args) (u₀ : State) (evs₀ L : List Event) (st : DState) : Prop :=
   ∃ v, Seg e.base e.sha (ret e) u₀ v L ∧ At288 e m a v (evs₀ ++ L) st
 
@@ -119,15 +119,15 @@ theorem done_err_ev {u₀ u : State} {evs₀ L : List Event} {o c : Nat} (A : Ad
   rw [← List.append_assoc]
   exact ⟨core'.seg, core'.ctx, pv, core'.good, hw, x0v, core'.x21, core'.saved⟩
 
-/-- At 7212 with X0 the refusal code. -/
+/-- At 8460 with X0 the refusal code. -/
 theorem done_here_ev {u₀ u : State} {evs₀ L : List Event} {c : Nat} (core : Acc e m a u₀ evs₀ u L)
-    (pc : u.pc = e.base + BitVec.ofNat 64 7212) (h0 : (u.readReg64 (x 0)).toNat = c) (hw : wv m a = .error c) :
+    (pc : u.pc = e.base + BitVec.ofNat 64 8460) (h0 : (u.readReg64 (x 0)).toNat = c) (hw : wv m a = .error c) :
     ErrOut e m a u₀ evs₀ L c :=
   ⟨u, core.seg, core.core.seg, core.ctx, pc, core.core.good, hw, h0, core.x21, core.core.saved⟩
 
 /-- The state at 7052. -/
 theorem at288_ev {u₀ u : State} {evs₀ L : List Event} {st : DState} (core : Acc e m a u₀ evs₀ u L)
-    (pc : u.pc = e.base + BitVec.ofNat 64 7052) (cur : CurAt m a u st) : AtOut e m a u₀ evs₀ L st :=
+    (pc : u.pc = e.base + BitVec.ofNat 64 8300) (cur : CurAt m a u st) : AtOut e m a u₀ evs₀ L st :=
   ⟨u, core.seg, core.core, pc, cur⟩
 
 end
@@ -152,7 +152,7 @@ theorem err_pair (p : Pr e₁ e₂ m₁ m₂ a) {u₁ u₂ : State} {evs₁ evs�
   have s₂' : Seg e₂.base e₂.sha (ret e₂) u₂ v₂ L₂ := s₂
   exact (Two.of_eq s₁ s₂').rest (tail_err_n e₁ e₂ m₁ m₂ a p v₁ _ v₂ _ c d₁ d₂)
 
-/-- Two states at 7052 with the same events: the rest of both runs (`J288P`). -/
+/-- Two states at 8300 with the same events: the rest of both runs (`J288P`). -/
 theorem ok_pair (p : Pr e₁ e₂ m₁ m₂ a) (j288 : J288P e₁ e₂ m₁ m₂ a) {u₁ u₂ : State} {evs₁ evs₂ L₁ L₂ : List Event}
     {st : DState}
     (hstep : decStep (D m₁ a) m₁ (kid m₁ a) (endAddr m₁ a) (nodeIndex m₁ a) (slotRef m₁ a) (scope m₁ a)

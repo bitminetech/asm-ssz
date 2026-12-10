@@ -13,13 +13,13 @@ set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
 def eEmptyEv (base sp : BitVec 64) (ctx cursor r : Nat) (w : Bool) : List Event :=
-  [aev base 6684 sp false (BitVec.ofNat 64 cursor + 8#64)] ++ prEv base sp 6688 ctx r w ++
-    [pev base 6708 sp]
+  [aev base 7932 sp false (BitVec.ofNat 64 cursor + 8#64)] ++ prEv base sp 7936 ctx r w ++
+    [pev base 7956 sp]
 
 /-- Write the empty part reference then take the common successful return. -/
 theorem e_empty_trace {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A : Adm e m a)
     {u : State} {evs : List Event} {r b : Nat} {stp : DState} (core : Core e m a u evs)
-    (pc : u.pc = e.base + BitVec.ofNat 64 6684) (pe : PEAt m a u r b stp)
+    (pc : u.pc = e.base + BitVec.ofNat 64 7932) (pe : PEAt m a u r b stp)
     (hdec : decElems (D m a) m (kid m a) (nd m a) r b (scope m a) (endAddr m a) stp =
       .ok (stp.store (partRefWrite r stp.next b 0))) :
     let L := eEmptyEv e.base (T0 e).sp a.ctx a.cursor r (writes m a)
@@ -45,16 +45,16 @@ theorem e_empty_trace {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A : Adm
     obtain ⟨w, hw', h1, h2⟩ := Ssz.Proofs.Reference.DecodeRequests.lastStore_mem stp.writes q y hl
     exact (pe_stores he hw hwv (hsub w (List.mem_append_left _ hw'))).1 q h1 h2
   have nlt : stp.next < 2 ^ 64 := part_next_lt he pe.part
-  -- 6684: X28 = next
-  obtain ⟨u1, s1, c1, r1, g1⟩ := pe_curN he A acc.core pe.cur pc (by decide) i6684 rfl (by decide)
+  -- 7932: X28 = next
+  obtain ⟨u1, s1, c1, r1, g1⟩ := pe_curN he A acc.core pe.cur pc (by decide) i7932 rfl (by decide)
   have core1 := acc.regE s1 c1 g1 r1
   have pe1 := pe.keep (fun j hj => r1.other _ (pe_free hj (by decide))) r1.mem
   -- 6688..6704: the `PartRef`
   obtain ⟨v, core', pcv, _, bytes, keep⟩ := partref_reg_ev he A peCode6688 (by decide) core1 r1.pc
     pe1.regs.x22 pe1.regs.x23 r1.val (fun t _ => rfl) (fun hw => pe_base partBase he hw pe.part) nlt (by decide) hr
-  -- 6708: to 7052
-  obtain ⟨u2, s2, c2, j2⟩ := step_b (ret := ret e) (d := 7052) core'.ctx pcv (by decide) i6708 (by decide)
-  have core2 := core'.jumpE s2 c2 (good_pev1 A 6708) j2
+  -- 7956: to 8300
+  obtain ⟨u2, s2, c2, j2⟩ := step_b (ret := ret e) (d := 8300) core'.ctx pcv (by decide) i7956 (by decide)
+  have core2 := core'.jumpE s2 c2 (good_pev1 A 7956) j2
   have both : Acc e m a u evs u2 (eEmptyEv e.base (T0 e).sp a.ctx a.cursor r (writes m a)) :=
     Acc.of_eq (by simp [eEmptyEv, sp_T0]) core2
   exact ⟨u2, both.seg, ⟨both.core, j2.pc, (pe_cur_store he A hsz pe1.cur hr hlt bytes keep).mem_eq j2.mem⟩, hstep⟩
@@ -63,7 +63,7 @@ theorem e_empty_pair {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args}
     (pr : Pr e₁ e₂ m₁ m₂ a) (J : J288P e₁ e₂ m₁ m₂ a)
     (u₁ : State) (evs₁ : List Event) (u₂ : State) (evs₂ : List Event) (r b : Nat) (stp : DState)
     (core₁ : Core e₁ m₁ a u₁ evs₁) (core₂ : Core e₂ m₂ a u₂ evs₂)
-    (pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 6684) (pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 6684)
+    (pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 7932) (pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 7932)
     (pe₁ : PEAt m₁ a u₁ r b stp) (pe₂ : PEAt m₂ a u₂ r b stp)
     (ok₁ : decElems (D m₁ a) m₁ (kid m₁ a) (nd m₁ a) r b (scope m₁ a) (endAddr m₁ a) stp =
       .ok (stp.store (partRefWrite r stp.next b 0)))

@@ -94,7 +94,7 @@ theorem fixCall (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (h0 : P.nSsz ≠
         (nodeRec (descriptorAt m a.type) (descriptorAt m a.type).root).memSize := fun _ => by
     rw [show slN P + 40 = (P.sp - ofN 120).toNat by rw [sl]; bv_omega, w_nextF C, nrM g, Nat.mod_eq_of_lt PL.2.2.2]
   obtain ⟨e', out, trace, A, n, hn, QA, Qtr, seg, O⟩ := callTo hD g hp (fixW_eq P) hx hform hnx
-    (J := 0x1a0e) (rel := 0xfffffffffffff772) at_de (by imgS) (by decide) (by decide) (fixRun base a P hp h0 hg)
+    (J := 0x1dce) (rel := 0xfffffffffffff772) at_de (by imgS) (by decide) (by decide) (fixRun base a P hp h0 hg)
   have CF := O.CF
   have Rv := CF.result _ _ O.G.result
   rw [hsl, hst] at Rv
@@ -110,7 +110,7 @@ theorem fixCall (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (h0 : P.nSsz ≠
     unfold Verdict at Rv'
     have hne : c' ≠ 0 := Ssz.Proofs.Reference.DecodeRequests2.walk_err_ne0 _ _ _ _ _ _ _ _ _ (by unfold fixWalk at hW; exact hW)
     have hc' : c ≠ 0 := by rw [Rv']; exact hne
-    have post : ∃ AA nn, nn ≤ 2 ∧ RF base out (Q e m a) (0x1a0e + 4) [] (viewA a P c) 0x1a5c [] (viewF P c) AA nn := by
+    have post : ∃ AA nn, nn ≤ 2 ∧ RF base out (Q e m a) (0x1dce + 4) [] (viewA a P c) 0x1e1c [] (viewF P c) AA nn := by
       obtain ⟨AA, h⟩ := postErr (u := out) (Qf := Q e m a) hf (a := a) (P := P) at_e2 (by imgS) (by decide) (by decide)
         (c := c) hc' c64
       exact ⟨AA, 2, le_refl _, h.weaken (by unfold viewF viewA; wk)⟩
@@ -151,7 +151,7 @@ theorem fixCall (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (h0 : P.nSsz ≠
       obtain ⟨A1, n1, hn1, h1⟩ := post87ok (u := out) (Qf := Q e m a) hf (a := a) (P := P) alP crP rvP qP alE crE rvE qE
         hpos64 (hcs_of g) (R := Function.update (viewA a P 0) 23 (some (ofN P.nMem))) hR (v := ofN P.nMem)
         (by simp) (by rw [hpe, eqE]) alS cwS qS
-      have post : ∃ AA nn, nn ≤ 12 ∧ RF base out (Q e m a) (0x1a0e + 4) [] (viewA a P 0) 0x1a5c
+      have post : ∃ AA nn, nn ≤ 12 ∧ RF base out (Q e m a) (0x1dce + 4) [] (viewA a P 0) 0x1e1c
           [(ofN a.size + 0x0, ofN P.nMem)] (viewF P 0) AA nn :=
         ⟨A0 ++ A1, 3 + n1, by omega, F0.trans h1⟩
       obtain ⟨t, AF, nF, hnF, D, QF, E, h10', tm⟩ := finishOut g hp hx O h10 (c' := 0) (k := 12)
@@ -164,7 +164,7 @@ theorem fixCall (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (h0 : P.nSsz ≠
     · -- trailing bytes: refusal 6
       obtain ⟨A1, n1, hn1, h1⟩ := post87err (u := out) (Qf := Q e m a) hf (a := a) (P := P) alP crP rvP qP alE crE rvE qE
         hpos64 (hcs_of g) (R := Function.update (viewA a P 0) 23 (some (ofN P.nMem))) hR (by rw [eqE]; exact hpe)
-      have post : ∃ AA nn, nn ≤ 8 ∧ RF base out (Q e m a) (0x1a0e + 4) [] (viewA a P 0) 0x1a5c [] (viewF P 6) AA nn :=
+      have post : ∃ AA nn, nn ≤ 8 ∧ RF base out (Q e m a) (0x1dce + 4) [] (viewA a P 0) 0x1e1c [] (viewF P 6) AA nn :=
         ⟨A0 ++ A1, 3 + n1, by omega, F0.trans h1⟩
       obtain ⟨t, AF, nF, hnF, D, QF, E, h10', tm⟩ := finishOut g hp hx O h10 (c' := 6) (k := 8) (W' := [])
         (fun w hw => by simp at hw) post

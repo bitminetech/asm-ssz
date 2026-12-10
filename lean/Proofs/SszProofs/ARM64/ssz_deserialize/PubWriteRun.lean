@@ -17,7 +17,7 @@ def writeZeroEvents (e : Env) (m : Bytes) (a : Args) (size : Nat) : List Event :
 
 def writeEndEvents (e : Env) (m : Bytes) (a : Args) : List Event :=
   writeReturnEvents e.base (S0 e.state) (cA e.state) (nodeA e.state) (kindW e.state) (rootNode m a.type).sszSize ++
-  leaveTrace e.base 8368 (S0 e.state) 160
+  leaveTrace e.base 9616 (S0 e.state) 160
 
 def writeTrace (e : Env) (m : Bytes) (a : Args) (size : Nat) (s : State) (L : List Event) : List Event :=
   writeZeroEvents e m a size ++ (writePrepEvents e.base e.state (rootNode m a.type).sszSize ++

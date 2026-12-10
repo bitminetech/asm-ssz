@@ -16,12 +16,12 @@ set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
 private def doneTest (base : Addr) : List Access :=
-  [.fetch (base + ofN 0x1b9e) 2, .fetch (base + ofN 0x1ba0) 2]
+  [.fetch (base + ofN 0x1f5e) 2, .fetch (base + ofN 0x1f60) 2]
 
 def resumeAccess (base : Addr) (a : Args) (P : Pub) (needTest pass : Bool) : List Access :=
   let lead := if P.nSsz = 0 then variableMeasureTrace base a P else fixedMeasureTrace base a P
   if needTest then lead ++ (measureTrailingTrace base (spc P) (ofN (a.scratch + 96)) ++
-    if pass then doneTest base else [.fetch (base + ofN 0x1ba0) 2])
+    if pass then doneTest base else [.fetch (base + ofN 0x1f60) 2])
   else lead ++ doneTest base
 
 def resumeSteps (P : Pub) (needTest pass : Bool) : Nat :=
@@ -34,7 +34,7 @@ variable {J : Nat} {xn : List (Addr × Addr)} {ca : Env} {out : CPU} {tr : List 
 
 private theorem doneTest_ok {R : Regs} (hf : ∀ ad k, Q e m a (.fetch ad k))
     (hR : ∀ x w, viewA a P 0 x = some w → R x = some w) {size : Nat} (h23 : R 23 = some (ofN size)) :
-    RF base out (Q e m a) 0x1b9e [] R 0x1ba2 [] (viewG a P (ofN size)) (doneTest base) 2 := by
+    RF base out (Q e m a) 0x1f5e [] R 0x1f62 [] (viewG a P (ofN size)) (doneTest base) 2 := by
   have post := t88Exact (base := base) (u := out) hf (W := []) (R := R) (hR 0 _ rfl)
   refine post.weaken ?_
   unfold viewG
@@ -53,10 +53,10 @@ private theorem trailingResume
     {size : Nat} (h23 : R 23 = some (ofN size)) :
     let A := measureTrailingTrace base (spc P) (ofN (a.scratch + 96))
     (st.pos = startOf m a + countOf m a →
-      RF base out (Q e m a) 0x1b92 [] R 0x1ba2 [] (viewG a P (ofN size)) (A ++ doneTest base) 6) ∧
+      RF base out (Q e m a) 0x1f52 [] R 0x1f62 [] (viewG a P (ofN size)) (A ++ doneTest base) 6) ∧
     (st.pos ≠ startOf m a + countOf m a →
-      RF base out (Q e m a) 0x1b92 [] R 0x1c7c [] (viewF P 6)
-        (A ++ [.fetch (base + ofN 0x1ba0) 2]) 5) := by
+      RF base out (Q e m a) 0x1f52 [] R 0x203c [] (viewF P 6)
+        (A ++ [.fetch (base + ofN 0x1f60) 2]) 5) := by
   dsimp only
   have C := callFacts g hp
   have hf : ∀ ad k, Q e m a (.fetch ad k) := fun _ _ => Footprint.ok_fetch _ _
@@ -100,15 +100,15 @@ private theorem fixedEnd_known {x : Reg} {w : Addr} (hx : viewA a P 0 x = some w
 def ResumePath (base : Addr) (out : CPU) (e : Env) (m : Bytes) (a : Args) (P : Pub)
     (J : Nat) (size : Nat) (needTest pass : Bool) : Prop :=
   if needTest && !pass then
-    RF base out (Q e m a) (J + 4) [] (viewA a P 0) 0x1c7c [] (viewF P 6)
+    RF base out (Q e m a) (J + 4) [] (viewA a P 0) 0x203c [] (viewF P 6)
       (resumeAccess base a P needTest pass) (resumeSteps P needTest pass)
   else
-    RF base out (Q e m a) (J + 4) [] (viewA a P 0) 0x1ba2 [] (viewG a P (ofN size))
+    RF base out (Q e m a) (J + 4) [] (viewA a P 0) 0x1f62 [] (viewG a P (ofN size))
       (resumeAccess base a P needTest pass) (resumeSteps P needTest pass)
 
 theorem fixedResume (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (hz : P.nSsz ≠ 0)
-    (O : Out base e m a P (fixN P) 0x1b5e out tr ca) {st : DState} (hw : rawMeasure m a = .ok st) :
-    ResumePath base out e m a P 0x1b5e P.nMem true (decide (st.pos = startOf m a + countOf m a)) := by
+    (O : Out base e m a P (fixN P) 0x1f1e out tr ca) {st : DState} (hw : rawMeasure m a = .ok st) :
+    ResumePath base out e m a P 0x1f1e P.nMem true (decide (st.pos = startOf m a + countOf m a)) := by
   have C := callFacts g hp
   have hx := xn_fix P
   have hf : ∀ ad k, Q e m a (.fetch ad k) := fun _ _ => Footprint.ok_fetch _ _
@@ -128,8 +128,8 @@ theorem fixedResume (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (hz : P.nSsz
   · simpa [ResumePath, resumeAccess, resumeSteps, hz, h] using init.trans (fail h)
 
 theorem variableResume (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (hz : P.nSsz = 0)
-    (O : Out base e m a P (varN P) 0x1b76 out tr ca) {st : DState} (hw : rawMeasure m a = .ok st) :
-    ResumePath base out e m a P 0x1b76 st.next (decide (P.nKind ≠ 4 ∧ P.nKind ≠ 6))
+    (O : Out base e m a P (varN P) 0x1f36 out tr ca) {st : DState} (hw : rawMeasure m a = .ok st) :
+    ResumePath base out e m a P 0x1f36 st.next (decide (P.nKind ≠ 4 ∧ P.nKind ≠ 6))
       (decide (st.pos = startOf m a + countOf m a)) := by
   have C := callFacts g hp
   have hx := xn_var P

@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_subtree_root.Pre
 
-/-! `ssz_subtree_root` at offset 0x5ae: `li a0, SSZ_OK` and LEAVE 32 (`finish`). -/
+/-! `ssz_subtree_root` at offset 0x65e: `li a0, SSZ_OK` and LEAVE 32 (`finish`). -/
 
 namespace Ssz.RISCV64.ssz_subtree_root
 
@@ -19,7 +19,7 @@ open Ssz.RISCV64.ssz_level_root (stack_below ok_read_stack)
 
 local notation "ofN" => BitVec.ofNat 64
 
-theorem listed_leave : ∀ k, k < 11 → localAt (0x5b0 + 2 * k) =
+theorem listed_leave : ∀ k, k < 11 → localAt (0x660 + 2 * k) =
     some (.base (.scalar ⟨.load .double (savedReg k) 2 (BitVec.ofNat 64 (128 - 96 + 8 * k)), 2⟩)) := by
   intro k hk
   match k, hk with
@@ -37,10 +37,10 @@ theorem listed_leave : ∀ k, k < 11 → localAt (0x5b0 + 2 * k) =
 
 /-- The accesses of the end. -/
 def finAcc (base : Addr) (sp : Addr) : List Access :=
-  [.fetch (base + ofN 0x5ae) 2] ++ leaveAcc base 0x5b0 sp
+  [.fetch (base + ofN 0x65e) 2] ++ leaveAcc base 0x660 sp
 
 theorem fin {base : Addr} {m0 : Memory} (placed : Placed base m0) {u : CPU} (auth : Auth m0 u.mem)
-    (pc : u.pc = base + ofN 0x5ae) (sp : Addr) (spNow : u.reg 2 = sp + -(ofN 128)) (big : 128 ≤ sp.toNat)
+    (pc : u.pc = base + ofN 0x65e) (sp : Addr) (spNow : u.reg 2 = sp + -(ofN 128)) (big : 128 ≤ sp.toNat)
     (spA : sp.toNat % 16 = 0) (canR : ∀ j, 0 < j → j ≤ 96 → m0.canRead (sp - BitVec.ofNat 64 j) 1 = true) :
     ∃ t, Done base u t (finAcc base sp) 14 [] ∧ t.pc = u.mem.read64 (slot sp 0) &&& ~~~(1 : Addr) ∧
       t.reg 2 = sp ∧ (∀ k, k < 11 → t.reg (savedReg k) = u.mem.read64 (slot sp k)) ∧ t.reg 10 = 0 ∧
@@ -63,9 +63,9 @@ theorem fin {base : Addr} {m0 : Memory} (placed : Placed base m0) {u : CPU} (aut
 section
 variable {b : Nat} {e : Env} {m : Bytes} {a : Args}
 
-/-- The state at 0x5ae. -/
+/-- The state at 0x65e. -/
 structure AtFin (b : Nat) (e : Env) (m : Bytes) (a : Args) (u : CPU) : Prop where
-  pc : u.pc = e.base + ofN 0x5ae
+  pc : u.pc = e.base + ofN 0x65e
   sp : u.reg 2 = sp1 e
   r8 : u.reg 8 = e.cpu.reg 8
   r27 : u.reg 27 = e.cpu.reg 27
@@ -83,14 +83,14 @@ structure Ends (e : Env) (m : Bytes) (a : Args) (t : CPU) : Prop where
 
 theorem finish (adm : Adm b e m a) (hb : 128 ≤ b) {u : CPU} (h : AtFin b e m a u) :
     ∃ t, Done e.base u t (finAcc e.base (e.cpu.reg 2)) 14 [] ∧ (∀ x ∈ finAcc e.base (e.cpu.reg 2), Q b e m a x) ∧
-      Ends e m a t ∧ Chg b e (writable m a) m t.mem := by
+      Ends e m a t ∧ Chg b e (writable m a) m t.mem ∧ t.mem = u.mem := by
   have big : b ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
   have canR : ∀ j, 0 < j → j ≤ 96 → e.cpu.mem.canRead (e.cpu.reg 2 - BitVec.ofNat 64 j) 1 = true :=
     fun j h0 hj => (adm.stackPerm _ (stack_below j h0 (by omega) big rfl)).1
   have placed := placed_of_chg adm h.auth h.chg
   obtain ⟨t, d, tpc, t2, tk, t10, tx, tm⟩ := fin (base := e.base) adm.placed h.auth h.pc (e.cpu.reg 2) h.sp (by omega)
     adm.spAligned canR
-  refine ⟨t, d, ?_, ⟨?_, t2, ?_, ?_⟩, by rw [tm]; exact h.chg⟩
+  refine ⟨t, d, ?_, ⟨?_, t2, ?_, ?_⟩, by rw [tm]; exact h.chg, tm⟩
   · intro x hx
     simp only [finAcc, leaveAcc, List.mem_append, List.mem_cons, List.mem_flatMap, List.mem_range'_1,
       List.not_mem_nil, or_false] at hx

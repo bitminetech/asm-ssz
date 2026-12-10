@@ -73,11 +73,11 @@ theorem after_call (he : entry m a) (A : Adm e m a)
       vi.mem]
     unfold memV
     rw [read8_write64_out _ _ _ _ n112, read8_write64_out _ _ _ _ n104, read8_write64_out _ _ _ _ n96]
-  have slotNS : ∀ p, ¬stack e p → ∀ c, c + 8 ≤ 192 → ¬Within (S0 e.state + BitVec.ofNat 64 c) 8 p :=
+  have slotNS : ∀ p, ¬stack e p → ∀ c, c + 8 ≤ 208 → ¬Within (S0 e.state + BitVec.ofNat 64 c) 8 p :=
     fun p ns c hc hw => ns (frame_within A hc hw)
   have scrNS : ∀ p, a.scratch ≤ p.toNat → p.toNat < a.scratch + scratchSize m a.scratch → ¬stack e p :=
     fun p h1 h2 => notStack A (Or.inr (Or.inr (by unfold scratchBytes Ssz.Layout.Within; omega)))
-  have chainK : ∀ p, SetKeep m a (e.base.toNat + 8400) p → g.mem.read8 p = t.mem.read8 p := by
+  have chainK : ∀ p, SetKeep m a (e.base.toNat + 9648) p → g.mem.read8 p = t.mem.read8 p := by
     intro p hp
     have q := setKeep_scr he A hp
     have ns := setKeep_ns he A big hp
@@ -101,7 +101,7 @@ theorem after_call (he : entry m a) (A : Adm e m a)
       apply u64At_same
       intro i hi
       have hw : Ssz.Layout.Within a.scratch 8 (addr (a.scratch + i)) := within_addr _ _ _ hi (by omega)
-      have hk : SetKeep m a (e.base.toNat + 8400) (addr (a.scratch + i)) :=
+      have hk : SetKeep m a (e.base.toNat + 9648) (addr (a.scratch + i)) :=
         Or.inl (Or.inr (Or.inr (Or.inr (Or.inl hw))))
       have ns := setKeep_ns he A big hk
       show f.mem.read8 _ = m _
@@ -177,7 +177,7 @@ theorem after_call (he : entry m a) (A : Adm e m a)
     rw [q]; exact h16.2
 
 
-/-- The slot block (2684 to 2728): exact events `slotTr`. -/
+/-- The slot block (3564 to 3608): exact events `slotTr`. -/
 theorem slot_all (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
     {P : Nat} {t : State} (h : At30 e m a P t) :
     ∃ u, Seg e.base e.sha (ret e) t u (slotTr e.base e.state) ∧
@@ -187,7 +187,7 @@ theorem slot_all (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scrat
   exact slot_steps (ret := ret e) h.ctx h.pc h.x19 h.x21 h.x23 h.x25 (al0 A)
     (fun k hk => by
       have e1 : S0 e.state + 96#64 + BitVec.ofNat 64 k =
-          e.state.sp + (0 - BitVec.ofNat 64 192) + BitVec.ofNat 64 (96 + k) := by
+          e.state.sp + (0 - BitVec.ofNat 64 208) + BitVec.ofNat 64 (96 + k) := by
         rw [S0_eq', BitVec.ofNat_add, ← BitVec.add_assoc]
       unfold m0; rw [m0_eq, enter_canWrite, e1]
       exact (A.stackPerm _ (frame_byte A (by omega))).2)

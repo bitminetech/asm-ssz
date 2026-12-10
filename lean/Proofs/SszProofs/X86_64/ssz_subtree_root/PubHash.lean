@@ -100,7 +100,7 @@ theorem hash_two {e₁ e₂ : Env} {m₁ m₂ : Bytes} {N₁ N₂ : Nat} (h₁ :
     have e2 : (X86.step (call d) u₂).mem.read (addr (a.ctx + (p.toNat - a.ctx))) = m₂ (addr (a.ctx + (p.toNat - a.ctx))) :=
       la₂.ctx _ (by omega)
     rw [pe, e1, e2, ← pe]
-    exact ag p (Or.inl (Or.inr (Or.inl ⟨by omega, by omega⟩)))
+    exact ag p (Or.inl (Or.inr (Or.inl ⟨⟨by omega, by omega⟩, by unfold Within; omega⟩)))
   have SH := ssz_hash_pair.publicTrace_ctx en₁ en₂ ad₁ ad₂ spC agc X₁ X₂
   have sp : SP e₂ = SP e₁ := by unfold SP; rw [E.rsp]
   have S := call_same_run (s₁ := u₁) (s₂ := u₂) (i₁ := call d) (i₂ := call d) SH spC E rfl rfl

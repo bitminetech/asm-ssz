@@ -2,7 +2,7 @@ import SszProofs.RISCV64.ssz_build_proof.Call
 import SszProofs.RISCV64.ssz_value_level.Main
 import SszProofs.Reference.CallSiteBuildProof2
 
-/-! `ssz_build_proof`: the call of `ssz_value_level` at 0x936 (each pass), from the state that
+/-! `ssz_build_proof`: the call of `ssz_value_level` at 0xbd6 (each pass), from the state that
 `slotRun` reaches, as one segment (`call1`). -/
 
 namespace Ssz.RISCV64.ssz_build_proof
@@ -57,7 +57,7 @@ theorem nd_lt (hv : DescriptorValid m a.type) : nd m a < 2 ^ 64 := by
   unfold nd; omega
 
 /-- The slot that TOP_SLOT wrote at `sp`. -/
-theorem slotTop (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (M : Memory) :
+theorem slotTop (ent : entry m a) (adm : Adm b e m a) (hb : 208 ≤ b) (M : Memory) :
     slotAt (fun p => (writes M (slotWB e m a)).read8 p) (sp1 e).toNat = topSlotRef m a.type a.value := by
   have F := facts ent adm
   have hv := ent.1.1
@@ -118,11 +118,11 @@ theorem zero_image (adm : Adm b e m a) {M : Memory} (inv : Inv b e m a M) {p : A
   exact ssz_hash_tree_root.zt_image adm h
 
 /-- The call of `ssz_value_level`, as one segment. -/
-theorem call1 (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hbig : ¬scr m a < nScr m a) {P : Nat}
-    {u s : CPU} (h : At30 b e m a P u) (st : St Tr e.base u 0x936 (slotWB e m a) (viewV m a e) s) :
+theorem call1 (ent : entry m a) (adm : Adm b e m a) (hb : 208 ≤ b) (hbig : ¬scr m a < nScr m a) {P : Nat}
+    {u s : CPU} (h : At30 b e m a P u) (st : St Tr e.base u 0xbd6 (slotWB e m a) (viewV m a e) s) :
     ∃ out A n cs, Seg e.base e.cpu.mem s 0 out 0 A n cs ∧ (∀ x ∈ A, Q b e m a x) ∧
       n ≤ 1 + 320 ∧ (∀ c ∈ cs, c ∈ spec.callees) ∧
-      Post Ssz.Contract.ValueLevel.spec b e (writable m a) m 192 0 (fun p => s.mem.read8 p)
+      Post Ssz.Contract.ValueLevel.spec b e (writable m a) m 208 0 (fun p => s.mem.read8 p)
         (vlArgs m a (sp1 e).toNat) s out ∧ Inv b e m a out.mem ∧
       (∀ p, out.mem.read8 p ≠ s.mem.read8 p → Within (a.scratch + 160) 96 p) ∧
       HoldsLevel (fun p => out.mem.read8 p) (a.scratch + scrLevel)

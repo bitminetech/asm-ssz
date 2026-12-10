@@ -41,7 +41,7 @@ theorem kid52 (g : Good C₁) (h30 : Is30 C₁) (hs : (nd C₁).kind = kindVecto
 
 theorem pair_pre52 (gp : GoodPair C₁ C₂) (h30 : Is30 C₁)
     (hs : (nd C₁).kind = kindVector ∨ (nd C₁).kind = kindList) {k : Nat} (hk : k < cnt C₁) (st : DState) :
-    RunPair C₁ C₂ 0x169a (W52 C₁ k) (W52 C₂ k) (M52 C₁ st) (M52 C₂ st) 0x16b4 (Rc52 C₁ k) (Rc52 C₂ k)
+    RunPair C₁ C₂ 0x1a5a (W52 C₁ k) (W52 C₂ k) (M52 C₁ st) (M52 C₂ st) 0x1a74 (Rc52 C₁ k) (Rc52 C₂ k)
       (CallM C₁ (sl52 C₁ k) (en C₁).sszSize st (fun _ => True))
       (CallM C₂ (sl52 C₁ k) (en C₁).sszSize st (fun _ => True)) := by
   have g₁ := gp.g₁
@@ -67,8 +67,8 @@ theorem pair_call52 (gp : GoodPair C₁ C₂) (h30 : Is30 C₁)
     (hcall₂ : TopCall C₂.m C₂.a (nd C₁).element (sl52 C₁ k) (en C₁).sszSize st)
     (hw₁ : WalkStoresIn C₁.m C₁.a st) (hw₂ : WalkStoresIn C₂.m C₂.a st) :
     let v := f52 C₁ st k
-    RunPair C₁ C₂ 0x169a (W52 C₁ k) (W52 C₂ k) (M52 C₁ st) (M52 C₂ st)
-      0x16b8 (A52 C₁ k (codeOf v)) (A52 C₂ k (codeOf v))
+    RunPair C₁ C₂ 0x1a5a (W52 C₁ k) (W52 C₂ k) (M52 C₁ st) (M52 C₂ st)
+      0x1a78 (A52 C₁ k (codeOf v)) (A52 C₂ k (codeOf v))
       (AfterM C₁ v (fun _ => True)) (AfterM C₂ v (fun _ => True)) := by
   have g₁ := gp.g₁
   have g₂ := gp.g₂
@@ -89,8 +89,8 @@ theorem pair_call52 (gp : GoodPair C₁ C₂) (h30 : Is30 C₁)
     (by unfold A52 keep; wkrF) (by unfold A52 keep; wkrF) (fun _ h => h) (fun _ h => h))
 
 theorem pair_err52 (gp : GoodPair C₁ C₂) {k x : Nat} (hx0 : x ≠ 0) (hx64 : x < 2 ^ 64) :
-    RunPair C₁ C₂ 0x16b8 (A52 C₁ k x) (A52 C₂ k x) (AfterM C₁ (.error x) (fun _ => True))
-      (AfterM C₂ (.error x) (fun _ => True)) 0x18fe (viewErr C₁ x) (viewErr C₂ x) (Frm C₁) (Frm C₂) := by
+    RunPair C₁ C₂ 0x1a78 (A52 C₁ k x) (A52 C₂ k x) (AfterM C₁ (.error x) (fun _ => True))
+      (AfterM C₂ (.error x) (fun _ => True)) 0x1cbe (viewErr C₁ x) (viewErr C₂ x) (Frm C₁) (Frm C₂) := by
   have r₁ := err52_acc gp.g₁ (k := k) hx0 hx64
   have r₂ := err52_acc gp.g₂ (k := k) hx0 hx64
   have eqA : err52_acc_A (C := C₂) = err52_acc_A (C := C₁) := by unfold err52_acc_A; rw [gp.agree.base]
@@ -99,8 +99,8 @@ theorem pair_err52 (gp : GoodPair C₁ C₂) {k x : Nat} (hx0 : x ≠ 0) (hx64 :
 
 theorem pair_ok52 (gp : GoodPair C₁ C₂) (h30 : Is30 C₁)
     (hs : (nd C₁).kind = kindVector ∨ (nd C₁).kind = kindList) {k : Nat} (hk : k < cnt C₁) (st : DState) :
-    RunPair C₁ C₂ 0x16b8 (A52 C₁ k 0) (A52 C₂ k 0) (AfterM C₁ (.ok st) (fun _ => True))
-      (AfterM C₂ (.ok st) (fun _ => True)) 0x169a (W52 C₁ (k + 1)) (W52 C₂ (k + 1))
+    RunPair C₁ C₂ 0x1a78 (A52 C₁ k 0) (A52 C₂ k 0) (AfterM C₁ (.ok st) (fun _ => True))
+      (AfterM C₂ (.ok st) (fun _ => True)) 0x1a5a (W52 C₁ (k + 1)) (W52 C₂ (k + 1))
       (AfterM C₁ (.ok st) (fun _ => True)) (AfterM C₂ (.ok st) (fun _ => True)) := by
   have g₁ := gp.g₁
   have g₂ := gp.g₂

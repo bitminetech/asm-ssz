@@ -3,6 +3,7 @@ import SszProofs.Reference.FrameContractLevel
 import SszProofs.Reference.ChildShape
 import SszProofs.Reference.MerkleWalkBounds2
 import SszProofs.Reference.LevelBelow
+import SszProofs.Reference.ChildPositions
 
 /-! The only file of `ssz_child_level` that imports the Merkle chain. It gives, for the child slot
 `csOf` of every mode (FIXED, VARIABLE, FIELDS and POSITIONS), the three facts of
@@ -11,8 +12,7 @@ lie inside the parent's bytes), `ApartFromValue` for the child, and the frame le
 `ssz_value_level` (a copy of `Frame.calleeFrame` with `csOf`).
 
 For POSITIONS mode the old `child_slot` does not apply (the level's `count` is the last position
-plus 1, not the field count); the lemma `child_slot_pos` proves it for the record that
-`findPosition` returns. -/
+plus 1, not the field count); the shared lemma `ChildPositions.child_slot_any` covers it. -/
 
 namespace Ssz.RISCV64.ssz_child_level
 
@@ -20,28 +20,12 @@ open Crypto.Baseline Ssz.Layout Ssz.Reference EthLib.Serialization.Ssz Ssz.Contr
 open Ssz.Proofs.Reference
 open Ssz.Proofs.Reference.ChildSlot (childSlot)
 
-theorem csOf_ne_pos (D : Descriptor) (m : Memory) (L : Level) (k : Nat) (h : L.mode ≠ modePositions) :
+theorem csOf_eq_childSlot (D : Descriptor) (m : Memory) (L : Level) (k : Nat) :
     csOf D m L k = childSlot D m L k := by
   unfold csOf childSlot
-  by_cases h1 : L.mode = modeFixed
-  · rw [if_pos h1, if_pos h1]
-  by_cases h2 : L.mode = modeVariable
-  · rw [if_neg h1, if_pos h2, if_neg h1, if_pos h2]
-  · rw [if_neg h1, if_neg h2, if_neg h1, if_neg h2, if_neg h]
+  rfl
 
-/-- POSITIONS mode: the child slot of a position that holds a field is valid, its level is the
-child level, and its bytes lie in the parent's. TO PROVE (see NOTES.md, isa-rv-afw REQUEST). -/
-theorem child_slot_pos (m : Memory) (d i : Nat) (s : SlotRef) (L : Level) (k : Nat) (hv : DescriptorValid m d)
-    (hL : LevelOf (descriptorAt m d) m i s L) (hm : L.mode = modePositions)
-    (hng : childGap (descriptorAt m d) L k = false) :
-    (childLevel (descriptorAt m d) m L k).1 =
-        valueLevel (descriptorAt m d) m (csOf (descriptorAt m d) m L k).1 (csOf (descriptorAt m d) m L k).2 ∧
-      SlotValid (descriptorAt m d) m (csOf (descriptorAt m d) m L k).1 (csOf (descriptorAt m d) m L k).2 ∧
-      ∀ p, slotSpan (descriptorAt m d) m (csOf (descriptorAt m d) m L k).1 (csOf (descriptorAt m d) m L k).2 p →
-        slotSpan (descriptorAt m d) m i s p := by
-  sorry
-
-/-- The child slot lemma in every mode, for a leaf that is not a gap. -/
+/-- The child slot lemma in every mode, for a leaf that is not a gap (shared `ChildPositions`). -/
 theorem child_slot_all (m : Memory) (d i : Nat) (s : SlotRef) (L : Level) (k : Nat) (hv : DescriptorValid m d)
     (hL : LevelOf (descriptorAt m d) m i s L) (hmode : L.mode ≠ modePacked) (hk : k < L.count)
     (hng : childGap (descriptorAt m d) L k = false) :
@@ -50,10 +34,8 @@ theorem child_slot_all (m : Memory) (d i : Nat) (s : SlotRef) (L : Level) (k : N
       SlotValid (descriptorAt m d) m (csOf (descriptorAt m d) m L k).1 (csOf (descriptorAt m d) m L k).2 ∧
       ∀ p, slotSpan (descriptorAt m d) m (csOf (descriptorAt m d) m L k).1 (csOf (descriptorAt m d) m L k).2 p →
         slotSpan (descriptorAt m d) m i s p := by
-  by_cases hm : L.mode = modePositions
-  · exact child_slot_pos m d i s L k hv hL hm hng
-  · rw [csOf_ne_pos _ _ _ _ hm]
-    exact ChildMain.child_slot m d i s L k hv hL hmode hk
+  rw [csOf_eq_childSlot]
+  exact Ssz.Proofs.Reference.ChildPositions.child_slot_any m d i s L k hv hL hmode hk hng
 
 theorem child_apart_all (m : Memory) (d i : Nat) (s : SlotRef) (L : Level) (k : Nat) (hv : DescriptorValid m d)
     (hL : LevelOf (descriptorAt m d) m i s L) (hmode : L.mode ≠ modePacked) (hk : k < L.count)
@@ -111,7 +93,7 @@ theorem calleeFrameC : CalleeFrameC := by
   have hS := hA.same
   have hni : (descriptorAt mc a.desc).nodeIndex ((descriptorAt m a.desc).nodeAddr
       (csOf (descriptorAt m a.desc) m L k).1) = (csOf (descriptorAt m a.desc) m L k).1 := by
-    rw [Frame.nodeIndex_same hS, nodeIndex_addr]
+    rw [Frame.nodeIndex_same hS, Ssz.Proofs.Reference.ChildPositions.nodeIndex_addr]
   have hni' : Ssz.Contract.ValueLevel.nodeIndex mc (Frame.calleeArgs a ((descriptorAt m a.desc).nodeAddr
       (csOf (descriptorAt m a.desc) m L k).1) slot) = (csOf (descriptorAt m a.desc) m L k).1 := hni
   have hsr : Ssz.Contract.ValueLevel.slotRef mc (Frame.calleeArgs a ((descriptorAt m a.desc).nodeAddr

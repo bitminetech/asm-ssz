@@ -1,12 +1,12 @@
 import SszProofs.ARM64.ssz_decode_value.PathF47E
 
 /-!
-Group (f), label 49: the bodies loop (6360 to 6512).
+Group (f), label 49: the bodies loop (7608 to 7760).
 
 - `stopOf_lt64`, `bud_d`: the end of a span is below 2^64; the step budget of one iteration.
 - `LS.call`: `LS` after a child call.
 - `dc6460`: the `DE_CHILD` words of label 49.
-- `bodies_loop`: from 6360 at the variable field `i` (number `k`) to `Done`.
+- `bodies_loop`: from 7608 at the variable field `i` (number `k`) to `Done`.
 -/
 
 namespace Ssz.ARM64.ssz_decode_value
@@ -50,8 +50,8 @@ theorem loc_in128 {c : Nat} (h1 : 128 ≤ c) (h2 : c + 8 ≤ 192) (k : Nat) (hk 
   unfold Within; bv_omega
 
 /-- The `DE_CHILD` words of label 49. -/
-theorem dc6460 : DeCode 6460 10#5 22#5 0#16 27#5 24#5 :=
-  ⟨i6460, i6464, i6468, i6472, i6476, i6480, i6484, i6488, i6492⟩
+theorem dc6460 : DeCode 7708 10#5 22#5 0#16 27#5 24#5 :=
+  ⟨i7708, i7712, i7716, i7720, i7724, i7728, i7732, i7736, i7740⟩
 
 section
 variable {e : Env} {m : Bytes} {a : Args}

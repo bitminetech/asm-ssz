@@ -40,7 +40,7 @@ theorem desc_exists (D : Descriptor) (hN : AllValid D) : ∀ g i, i < D.nodesCou
     have hlow : ∀ j, i < j → D.nodesCount - j ≤ g := fun j hj => by omega
     have hn : D.node? i = some (nodeRec D i) := by unfold Descriptor.node?; rw [if_pos hi]; rfl
     generalize nodeRec D i = n at hn
-    obtain ⟨n', x, hn', hx, _, _, _, _, _, _, hseq, hcont⟩ := hN i hi
+    obtain ⟨n', x, hn', hx, _, _, _, _, _, _, hseq, hcont, _, _, _⟩ := hN i hi
     rw [hn] at hn'; cases hn'
     rw [desc_succ D g i n hn]
     by_cases k1 : n.kind = kindUint
@@ -59,7 +59,7 @@ theorem desc_exists (D : Descriptor) (hN : AllValid D) : ∀ g i, i < D.nodesCou
     · exact ⟨.bitVector n.length, by rw [if_pos k5]⟩
     rw [if_neg k5]
     by_cases k6 : n.kind = kindBitList
-    · exact ⟨.bitList n.length, by rw [if_pos k6]⟩
+    · exact ⟨if n.chunks = chunksSpine then .progressiveBitList none else .bitList n.length, by rw [if_pos k6]⟩
     rw [if_neg k6]
     by_cases k7 : n.kind = kindVector
     · obtain ⟨hlt, hlt2⟩ := hseq (Or.inl k7)
@@ -69,7 +69,7 @@ theorem desc_exists (D : Descriptor) (hN : AllValid D) : ∀ g i, i < D.nodesCou
     by_cases k8 : n.kind = kindList
     · obtain ⟨hlt, hlt2⟩ := hseq (Or.inr k8)
       obtain ⟨e, he⟩ := ih n.element hlt2 (hlow _ hlt)
-      exact ⟨.list e n.length, by rw [if_pos k8, he, Option.map_some]⟩
+      exact ⟨if n.chunks = chunksSpine then .progressiveList e none else .list e n.length, by rw [if_pos k8, he, Option.map_some]⟩
     rw [if_neg k8]
     by_cases k9 : n.kind = kindContainer
     · obtain ⟨_, fs, hfs, hlt, _⟩ := hcont k9
@@ -79,7 +79,9 @@ theorem desc_exists (D : Descriptor) (hN : AllValid D) : ∀ g i, i < D.nodesCou
         have h2 : f.node < D.nodesCount := (hlt f hf).2
         exact ih f.node h2 (hlow _ h1)
       obtain ⟨ds, hds⟩ := mapM_some (fun f => D.desc g f.node) fs hall
-      exact ⟨.container (fieldNames n.length) ds, by rw [if_pos k9, hfs, Option.bind_some, hds, Option.map_some]⟩
+      exact ⟨if n.chunks = chunksSpine then
+        .progressiveContainer (activeBits (fs.map TypeField.position)) (fieldNames n.length) ds
+        else .container (fieldNames n.length) ds, by rw [if_pos k9, hfs, Option.bind_some, hds, Option.map_some]⟩
     · exfalso
       have hx' : Builder.info D (D.nodesCount + 1) i = some x := hx
       rw [info_succ D _ i n hn] at hx'

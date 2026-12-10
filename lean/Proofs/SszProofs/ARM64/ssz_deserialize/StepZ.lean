@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_deserialize.Paths6
 
 /-!
-`ssz_deserialize`: the steps of the zero fill (8092 to 8124) that no earlier file had:
+`ssz_deserialize`: the steps of the zero fill (9340 to 9372) that no earlier file had:
 `str xzr, [x11], #8` (a 64-bit store with post index) and `strb wzr, [x11], #1`, both for any
 source register `rt` (the zero register), with their events and `Ctx` after.
 -/

@@ -18,12 +18,12 @@ theorem r15_ne {u : Cpu} (hu : Hd e m a 88 u) (i2 : 2 ≤ index m a) : u.regs.ge
   have := congrArg BitVec.toNat c; rw [toNat_ofNat_lt il] at this; simp at this; omega
 
 theorem ctx_pt {u : Cpu} (hu : Hd e m a 88 u) (hb : Big m a) (i2 : 2 ≤ index m a) :
-    ∃ v tr, At30 e m a 0 v ∧ PT e u v tr 18 (accessList (observe u ctxB)) [] := by
+    ∃ v tr, At30 e m a 0 v ∧ PT e u v tr 18 (accessList (observe u b88)) [] := by
   obtain ⟨s256, sfit, s8⟩ := h.scr_big hb
   have r := h.room
   have text : TextLoaded e.link u.mem := h.keep0_text hu.keep
   have nz := h.r15_ne hu i2
-  have a38 : u.regs.get .rsp + 0x38 = nv ((e.cpu.regs.get .rsp).toNat - 184 + 56) := by
+  have a38 : u.regs.get .rsp + 0x38 = nv ((e.cpu.regs.get .rsp).toNat - 200 + 56) := by
     rw [hu.rsp]; exact h.sp_add 56 (by omega)
   have tw (k : Nat) (hk : k ∈ [8, 16, 24, 96, 104, 112, 120, 128, 136]) :
       TextApart e.link (u.regs.get .rcx + BitVec.ofNat 64 k) := by
@@ -33,7 +33,7 @@ theorem ctx_pt {u : Cpu} (hu : Hd e m a 88 u) (hb : Big m a) (i2 : 2 ≤ index m
   have tp : TextApart e.link (u.regs.get .rsp + 0x38) := by
     rw [a38]; exact h.textApart_stack _ (by omega) (by omega)
   obtain ⟨tr, v, p, A⟩ := h.ctx_part hu hb i2
-  obtain ⟨tr', X⟩ := pt_block e 88 ctxB l_ctxB u hu.rip (ctxB_straight u hu.live nz e.link text tw tp) ctxB_plain
+  obtain ⟨tr', X⟩ := pt_block e 88 b88 l_b88 u hu.rip (ctxB_straight u hu.live nz e.link text tw tp) ctxB_plain
   exact ⟨v, tr, A, p.pt (X.congr rfl (by decide) rfl rfl)⟩
 
 end Setup

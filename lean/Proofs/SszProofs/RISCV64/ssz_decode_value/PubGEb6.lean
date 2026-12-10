@@ -19,7 +19,7 @@ variable {C : Call} (g : Good C)
 include g
 
 theorem pre67_u (hP : PartW C) {count : Nat} (cl : count < 2 ^ 62) :
-    RunCU C 0x17fe (VT C count) (ME C) 0x1824 (W68 C count 0) (M68 C (nst C count)) 12 := by
+    RunCU C 0x1bbe (VT C count) (ME C) 0x1be4 (W68 C count 0) (M68 C (nst C count)) 12 := by
   have sp := span_ge
   have hM : ∀ mem, ME C mem → Frm C mem := fun _ h => h.1
   have S1 := ldCurX g (R := VT C count) (M := ME C) (k := 8) (val := ofN (stA C).next) at_67e (by omega) (by decide)
@@ -34,7 +34,7 @@ theorem pre67_u (hP : PartW C) {count : Nat} (cl : count < 2 ^ 62) :
       cases e : writes C.m C.a
       · rfl
       · rw [g.writes_iff, h0] at e; exact absurd e (by decide)
-    have S3 := RunC.snoc S2 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x1816) (vy := ofN 0) at_686 (by omega)
+    have S3 := RunC.snoc S2 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x1bd6) (vy := ofN 0) at_686 (by omega)
       (by decide) rfl rfl (by rw [cw, tk_eq cwl (by decide)] <;> first | omega | simpa using h0) (by decide))))
     have S3' := S3.mono (R0 := VT C count) (fun _ _ h => h) (fun _ h => h) (by unfold VT keep; wkrF)
       (M0 := fun mem => Frm C mem ∧ Cur C ((stA C).store (partRefWrite (rA C) (stA C).next (bA C) count)) mem)
@@ -84,7 +84,7 @@ section
 variable {C₁ C₂ : Call}
 
 theorem pair_pre67 (gp : GoodPair C₁ C₂) (hP₁ : PartW C₁) (hP₂ : PartW C₂) {count : Nat} (cl : count < 2 ^ 62) :
-    RunPair C₁ C₂ 0x17fe (VT C₁ count) (VT C₂ count) (ME C₁) (ME C₂) 0x1824 (W68 C₁ count 0) (W68 C₂ count 0)
+    RunPair C₁ C₂ 0x1bbe (VT C₁ count) (VT C₂ count) (ME C₁) (ME C₂) 0x1be4 (W68 C₁ count 0) (W68 C₂ count 0)
       (M68 C₁ (nst C₁ count)) (M68 C₂ (nst C₁ count)) := by
   have g₁ := gp.g₁
   have g₂ := gp.g₂

@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_decode_value.Done
 
 /-!
 `equalAt_of_done`: `EqualAt` of the induction contract `bspec` at an admissible entry
-from `Done` (label 289 or label 280): ENTER (5200 to 5224), the body, the tail, LEAVE and
+from `Done` (label 289 or label 280): ENTER (6448 to 6472), the body, the tail, LEAVE and
 RET.
 
 - `equalAt_of_walk`: `EqualAt` from one walk to the return address with its guarantees.

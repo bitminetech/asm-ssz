@@ -70,8 +70,14 @@ theorem public_trace : spec.PublicTrace machine := by
   obtain ⟨rfl, rfl⟩ := exec_unique h₁ w₁
   obtain ⟨rfl, rfl⟩ := exec_unique h₂ w₂
   have ht := trAF_same he₁ adm₁ adm₂ pub same'
-  rw [project_reads, project_reads, project_writes, project_writes, project_calls, project_calls,
-    project_steps, project_steps, ht, dataBytes_congr pub false, dataBytes_congr pub true, calls_congr pub]
-  exact ⟨rfl, rfl, rfl, rfl⟩
+  have key : ∀ (T₁ T₂ : List Event) (g₁ g₂ : Arm64.State), T₁ = T₂ →
+      (project e₁ g₁ T₁).reads = (project e₂ g₂ T₂).reads ∧
+      (project e₁ g₁ T₁).writes = (project e₂ g₂ T₂).writes ∧
+      (project e₁ g₁ T₁).calls = (project e₂ g₂ T₂).calls ∧
+      (project e₁ g₁ T₁).steps = (project e₂ g₂ T₂).steps := by
+    intro T₁ T₂ g₁ g₂ h
+    subst h
+    exact ⟨dataBytes_congr pub false _, dataBytes_congr pub true _, calls_congr pub _, rfl⟩
+  exact key _ _ _ _ ht
 
 end Ssz.ARM64.ssz_active_fields_word

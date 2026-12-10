@@ -6,7 +6,7 @@ import SszProofs.ARM64.MerkleRecLeave
 import SszProofs.ARM64.Bridge
 
 /-!
-Entry facts of `ssz_level_leaf` (text 832, ENTER 0: a 96-byte frame, the frame
+Entry facts of `ssz_level_leaf` (text 976, ENTER 0: a 96-byte frame, the frame
 record only) under the cumulative stack bound `leafStack`: the argument registers,
 the stack grant, the frame's addresses, the bytes the loads read.
 
@@ -21,11 +21,11 @@ open Ssz.Contract Ssz.Proofs.Reference.CallSite.Measure Ssz.Proofs.Reference.Cal
 
 set_option maxRecDepth 100000
 
-abbrev Bnd (m : Bytes) (a : LevelLeaf.Args) : Nat := leafStack .arm64 (leafLv m a)
+abbrev Bnd (m : Bytes) (a : LevelLeaf.Args) : Nat := tL (leafLv m a)
 
 /-- The admissible entry of the induction's `ssz_level_leaf`. -/
 abbrev Adm (e : Env) (m : Bytes) (a : LevelLeaf.Args) : Prop :=
-  Admissible 832 (leafArgs a) (Bnd m a) (LevelLeaf.readable m a) (LevelLeaf.writable m a) e m
+  Admissible 976 (leafArgs a) (Bnd m a) (LevelLeaf.readable m a) (LevelLeaf.writable m a) e m
 
 abbrev Wall (e : Env) (m : Bytes) (a : LevelLeaf.Args) : BitVec 64 → Prop :=
   Wl e.state (LevelLeaf.writable m a) (Bnd m a)
@@ -51,8 +51,8 @@ theorem lv_pos (he : LevelLeaf.entry m a) : 1 ≤ leafLv m a := (leaf_stack .arm
 /-- The grant holds the frame and the child level call. -/
 theorem bound (he : LevelLeaf.entry m a) : 96 + 128 ≤ Bnd m a ∧ 96 ≤ Bnd m a := by
   have h := lv_pos he
-  have h1 := stack_leaf_child (isa := .arm64) h
-  have h2 := stack_leaf_own (isa := .arm64) h
+  have h1 := stackT_leaf_child h
+  have h2 := stackT_leaf_own h
   exact ⟨h1, h2⟩
 
 theorem room (he : LevelLeaf.entry m a) (A : Adm e m a) : 96 ≤ e.state.sp.toNat ∧ Bnd m a ≤ e.state.sp.toNat := by

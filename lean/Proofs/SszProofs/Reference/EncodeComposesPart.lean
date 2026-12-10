@@ -143,8 +143,8 @@ theorem part_step (D : Descriptor) (m : Memory) (hN : AllValid D) (hne : D.NoEmp
     · rename_i hc0
       cases hr
       rw [if_neg hbl, if_neg hbt, if_pos hk] at hd; cases hd
-      refine ⟨rfl, packBitsDelimited (bitsOf (bytesAt m a ((cnt + 7) / 8)) cnt), true, ?_, ?_, ?_⟩
-      · exact enc_bitList _ _ (by rw [bitsOf, unpack_size]; exact hc0.1)
+      refine ⟨isFixed_bIte _ _, packBitsDelimited (bitsOf (bytesAt m a ((cnt + 7) / 8)) cnt), true, ?_, ?_, ?_⟩
+      · exact enc_bIte _ _ _ (by rw [bitsOf, unpack_size]; exact hc0.1)
       · rw [packBitsDelimited_size, bitsOf, unpack_size]; have := hc0.2.1; omega
       intro f _ ref b out ha hc
       have hmd := markDelimiter_eq out _ cnt (bytesAt_size m a ((cnt + 7) / 8)) hc0.2.2
@@ -158,7 +158,7 @@ theorem part_step (D : Descriptor) (m : Memory) (hN : AllValid D) (hne : D.NoEmp
     have hco : n.kind ≠ kindContainer := by rcases hk with h | h <;> rw [h] <;> decide
     rw [if_neg hbl, if_neg hbt, if_neg hbt'] at hd
     have hdd : ∃ ed, D.desc g n.element = some ed ∧
-        ((n.kind = kindList ∧ d = .list ed n.length) ∨ (n.kind = kindVector ∧ d = .vector ed n.length)) := by
+        ((n.kind = kindList ∧ d = (if n.chunks = chunksSpine then .progressiveList ed none else .list ed n.length)) ∨ (n.kind = kindVector ∧ d = .vector ed n.length)) := by
       rcases hk with h | h
       · rw [if_neg (by rw [h]; decide), if_pos h, Option.map_eq_some_iff] at hd
         obtain ⟨ed, hed, rfl⟩ := hd
@@ -169,7 +169,7 @@ theorem part_step (D : Descriptor) (m : Memory) (hN : AllValid D) (hne : D.NoEmp
     obtain ⟨ed, hed, hdk⟩ := hdd
     have hfx : d.isFixed = if n.kind = kindVector then ed.isFixed else false := by
       rcases hdk with ⟨h, rfl⟩ | ⟨h, rfl⟩
-      · rw [if_neg (by rw [h]; decide)]; rfl
+      · rw [if_neg (show ¬ n.kind = kindVector by rw [h]; decide)]; exact isFixed_lIte _ _ _
       · rw [if_pos h, isFixed_vector]
     cases hen : D.node? n.element with
     | none => rw [hen] at hr; cases hr
@@ -200,9 +200,11 @@ theorem part_step (D : Descriptor) (m : Memory) (hN : AllValid D) (hne : D.NoEmp
             oks.all id) (seqLayout ed.isFixed parts) := by
       intro vs parts oks hvl hpl hol hk'
       rcases hdk with ⟨hkl, rfl⟩ | ⟨hkv, rfl⟩
-      · exact enc_list ed n.length vs parts oks (by
+      · exact enc_lIte _ ed n.length vs _ _ (by
           have : cnt ≤ n.length := Classical.byContradiction fun hc => hlim ⟨hkl, hc⟩
-          omega) hpl hol hk'
+          omega) (enc_list ed n.length vs parts oks (by
+          have : cnt ≤ n.length := Classical.byContradiction fun hc => hlim ⟨hkl, hc⟩
+          omega) hpl hol hk')
       · exact enc_vector ed n.length vs parts oks (by
           have : cnt = n.length := Classical.byContradiction fun hc => hvlen ⟨hkv, hc⟩
           omega) hpl hol hk'

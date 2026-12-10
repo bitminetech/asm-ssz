@@ -47,14 +47,15 @@ import SszProofs.RISCV64.ssz_level_leaf.Pub
 import SszProofs.RISCV64.MerkleRecPubMain
 import SszProofs.RISCV64.ssz_hash_tree_root.Main
 import SszProofs.RISCV64.ssz_hash_tree_root.Witness
-import SszProofs.RISCV64.ssz_hash_tree_root.PubNJoint
 import SszProofs.RISCV64.ssz_hash_tree_root.PubB
 import SszProofs.RISCV64.ssz_hash_tree_root.PubH
+import SszProofs.RISCV64.ssz_hash_tree_root.Final
+import SszProofs.RISCV64.ssz_hash_tree_root.PubFinal
 import SszProofs.RISCV64.ssz_encode_value.Main
 import SszProofs.RISCV64.ssz_serialize_size.Equal
 import SszProofs.RISCV64.ssz_build_proof.Main
 import SszProofs.RISCV64.ssz_build_proof.Witness
-import SszProofs.RISCV64.ssz_build_proof.PubSubX4
+import SszProofs.RISCV64.ssz_build_proof.PubLevels
 import SszProofs.RISCV64.ssz_serialize.Equal
 import SszProofs.RISCV64.ssz_serialize.PubTrace
 import SszProofs.RISCV64.ssz_serialize_size.PubMain
@@ -68,6 +69,11 @@ import SszProofs.RISCV64.ssz_deserialize_size.PubFinal
 import SszProofs.RISCV64.ssz_deserialize_size.Witness
 import SszProofs.RISCV64.ssz_deserialize.PubFinal
 import SszProofs.RISCV64.ssz_deserialize.Witness
+import SszProofs.RISCV64.MerkleRecMain
+import SszProofs.RISCV64.MerkleRecPubMain
+import SszProofs.RISCV64.ssz_progressive_root.Witness
+import SszProofs.RISCV64.ssz_active_fields_word.Main
+import SszProofs.RISCV64.ssz_active_fields_word.Example
 
 #print axioms Ssz.RISCV64.SailPort.retireSsz_of_retireScalar
 #print axioms Ssz.RISCV64.SailPort.ssz_retires
@@ -189,7 +195,6 @@ import SszProofs.RISCV64.ssz_deserialize.Witness
 #print axioms Ssz.RISCV64.ssz_serialize_size.equal_of
 #print axioms Ssz.RISCV64.ssz_serialize_size.runOk
 #print axioms Ssz.RISCV64.ssz_serialize_size.callee_adm
-#print axioms Ssz.RISCV64.MerkleRec.subStep
 #print axioms Ssz.RISCV64.ssz_level_leaf.equal
 #print axioms Ssz.RISCV64.ssz_subtree_root.equal
 #print axioms Ssz.RISCV64.ssz_level_root.equal
@@ -198,7 +203,6 @@ import SszProofs.RISCV64.ssz_deserialize.Witness
 #print axioms Ssz.RISCV64.ssz_level_leaf.Witness.nonvacuous
 #print axioms Ssz.RISCV64.MerkleRec.callTrace
 #print axioms Ssz.RISCV64.ssz_hash_pair.hash_same
-#print axioms Ssz.RISCV64.MerkleRec.root_pub
 #print axioms Ssz.RISCV64.ssz_child_level.pubN
 #print axioms Ssz.RISCV64.MerkleRec.leaf_pub
 #print axioms Ssz.RISCV64.MerkleRec.publicTrace_root_of
@@ -209,10 +213,7 @@ import SszProofs.RISCV64.ssz_deserialize.Witness
 #print axioms Ssz.RISCV64.ssz_subtree_root.publicTrace
 #print axioms Ssz.RISCV64.ssz_level_leaf.publicTrace
 #print axioms Ssz.RISCV64.ssz_hash_tree_root.equal
-#print axioms Ssz.RISCV64.ssz_hash_tree_root.Tight.subStepT
-#print axioms Ssz.RISCV64.ssz_hash_tree_root.Tight.rootT_equal
 #print axioms Ssz.RISCV64.ssz_hash_tree_root.Witness.nonvacuous
-#print axioms Ssz.RISCV64.ssz_hash_tree_root.PubT.rootPubT
 #print axioms Ssz.RISCV64.ssz_hash_tree_root.call1T
 #print axioms Ssz.RISCV64.ssz_hash_tree_root.call2T
 #print axioms Ssz.RISCV64.ssz_hash_tree_root.publicTrace
@@ -241,3 +242,11 @@ import SszProofs.RISCV64.ssz_deserialize.Witness
 #print axioms Ssz.RISCV64.ssz_deserialize.equal
 #print axioms Ssz.RISCV64.ssz_deserialize.publicTrace
 #print axioms Ssz.RISCV64.ssz_deserialize.Witness.nonvacuous
+
+-- ssz_progressive_root and ssz_active_fields_word
+#print axioms Ssz.RISCV64.ssz_progressive_root.equal
+#print axioms Ssz.RISCV64.ssz_progressive_root.publicTrace
+#print axioms Ssz.RISCV64.ssz_progressive_root.Witness.nonvacuous
+#print axioms Ssz.RISCV64.ssz_active_fields_word.equal
+#print axioms Ssz.RISCV64.ssz_active_fields_word.public_trace
+#print axioms Ssz.RISCV64.ssz_active_fields_word.Example.nonvacuous

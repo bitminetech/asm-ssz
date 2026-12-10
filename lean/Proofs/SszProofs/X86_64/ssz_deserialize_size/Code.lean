@@ -1,7 +1,7 @@
 import SszProofs.X86_64.ssz_hash_tree_root.Steps
 
 /-! The code of `ssz_deserialize_size` and `ssz_deserialize` on x86-64 (hardened image:
-`ssz_deserialize_size` at 0x1d00, 408 bytes; `ssz_deserialize` at 0x1ea0, 720 bytes).
+`ssz_deserialize_size` at 0x21b0, 408 bytes; `ssz_deserialize` at 0x2350, 720 bytes).
 
 Both routines start alike: ENTER 72 (six pushes and `sub $0x48, %rsp`), the arguments
 (`serialized` in R13, `size` or `value` in R14, `scratch` in RBP), ROOT_NODE, the scratch size

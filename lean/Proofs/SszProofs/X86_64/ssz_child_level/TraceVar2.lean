@@ -126,7 +126,7 @@ theorem varModeT (hm : (L m a).mode = modeVariable) {u0 : Cpu} (hd : Head e m a 
   have eC : wC = {wC with rip := pcAt e.link 0x98} := by
     rw [show pcAt e.link 0x98 = wC.rip by rw [ripC, pcW, pc_next]]
   rw [← eC] at pD
-  have isn := ChildShape.child_isNodeAddr m a.desc a.node a.slot (L m a) (idx m a) h.hv h.hL h.hmode h.hk
+  have isn := ChildShape.child_isNodeAddr_any m a.desc a.node a.slot (L m a) (idx m a) h.hv h.hL h.hmode h.hk (h.gap_of_ne (by rw [hm]; decide))
   have cs_eq : cs m a = ((D m a).nodeIndex (L m a).a, ⟨V, V, formNested⟩) := ChildSlot.childSlot_var _ _ _ _ hm
   have cw_eq : cw m a = (idx m a, V) :=
     LevelBounds.childLevel_walkV _ _ _ _ hm (h.var_start hm)
@@ -134,7 +134,7 @@ theorem varModeT (hm : (L m a).mode = modeVariable) {u0 : Cpu} (hd : Head e m a 
     rw [regsC, Regs.get_set_ne _ _ _ _ (Ne.symm n1)]
   have PT6 := (((((p12.append p3).append pA).append pS).append pL).append pC).append pD
   refine ⟨_, {wC with rip := pcAt e.link 0x113}, PT6.congr rfl ?_ ?_ rfl,
-    ⟨lC, by show wC.flags.df = false; rw [flC]; exact hdW.df, rfl, ?_, ?_, ?_, ?_, ?_, ?_, kC, sC,
+    ⟨lC, by show wC.flags.df = false; rw [flC]; exact hdW.df, rfl, h.gap_of_ne (by rw [hm]; decide), ?_, ?_, ?_, ?_, ?_, ?_, kC, sC,
     ?_, ?_, ?_, ?_, ?_⟩⟩
   · simp only [varA, varC, List.length_cons, List.length_nil, nVar]; omega
   · simp only [accVar, List.nil_append, List.append_nil, List.append_assoc, List.cons_append]

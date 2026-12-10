@@ -21,11 +21,28 @@ theorem posPath_lands (h : St C 2720 r p s) (L : Linked C.base C.sha C.mem) {K :
     Lands C r s (posPath K rd x4 x5 l) := by
   have hl' := hl
   obtain ⟨l1, l3, l11, l14, l15⟩ := hl
-  have a56 := ok.at 2720 (l.x11 + 56#64) (by simp [posPath, pre, R])
-  have a8 := ok.at 2752 (l.x11 + 8#64) (by simp [posPath, pre, R])
+  have a56 := ok.at 2720 (l.x11 + 56#64) (by unfold posPath; split <;> simp [pre, R])
   obtain ⟨t1, g1, h1⟩ := step_ldrOff h L c2720 (by decide) (by decide) (by rw [l11]; exact a56.2)
   simp only [l11, ← a56.1] at g1 h1
-  obtain ⟨t2, g2, h2⟩ := step_subsImm h1 L c2732 (by decide) (by decide)
+  obtain ⟨t1a, g1a, h1a⟩ := step_cmnImm h1 L c2724 (by decide)
+  rva at h1a
+  by_cases ch : (rd (l.x11 + 56#64)).toNat = 2 ^ 64 - 1
+  · obtain ⟨t1b, g1b, h1b⟩ := step_bcond_yes (o' := 3004) h1a L c2728
+      (by rw [imm_ext 1 (by decide), cond_eq_add1]; simpa using ch) (by decide)
+    unfold posPath at ok ⊢
+    rw [if_pos ch] at ok ⊢
+    obtain ⟨r1, h1b, er1⟩ := h1b.gen
+    have hl1 : Live r1 l := by refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> (rw [er1]; rv; assumption)
+    have k1 : Keep r r1 := by rw [er1]; exact (Keeps.refl _ r).upd 6#5 (by decide) _
+    have hk1 : KOk r1 K := hk.keep k1
+    have e4 : r1 4#5 = x4 := by rw [er1]; rv; exact h4
+    have e5 : r1 5#5 = x5 := by rw [er1]; rv; exact h5
+    have sp := spinePath_lands h1b L hl1 hk1 (by rw [e4, e5]; exact ok.right)
+    rw [e4, e5] at sp
+    exact Lands.pre (e := [R 2720 (l.x11 + 56#64), P 2724, P 2728]) (g1.trans (g1a.trans g1b)) k1 sp
+  obtain ⟨t1b, g1b, h1b⟩ := step_bcond_no h1a L c2728
+    (by rw [imm_ext 1 (by decide), cond_eq_add1]; simpa using ch)
+  obtain ⟨t2, g2, h2⟩ := step_subsImm h1b L c2732 (by decide) (by decide)
   rva at h2
   obtain ⟨t3, g3, h3⟩ := step_csel h2 L c2736 (by decide) (by decide)
   rva at h3
@@ -34,6 +51,7 @@ theorem posPath_lands (h : St C 2720 r p s) (L : Linked C.base C.sha C.mem) {K :
   obtain ⟨t5, g5, h5'⟩ := step_movz h4' L c2744 (by decide)
   obtain ⟨t6, g6, h6⟩ := step_subReg h5' L c2748 (by decide) (by decide) (by decide)
   rva at h6
+  have a8 := ok.at 2752 (l.x11 + 8#64) (by unfold posPath; rw [if_neg ch]; simp [pre, R])
   obtain ⟨t7, g7, h7⟩ := step_ldrOff h6 L c2752 (by decide) (by decide) (by rv; rw [l11]; exact a8.2)
   rva at g7 h7; simp only [l11, ← a8.1] at g7 h7
   obtain ⟨t8, g8, h8⟩ := step_cmpImm h7 L c2756 (by decide)
@@ -57,8 +75,9 @@ theorem posPath_lands (h : St C 2720 r p s) (L : Linked C.base C.sha C.mem) {K :
     · have z' : ¬(rd (l.x11 + 56#64)).toNat < 1 := by simpa using z
       simp [z, z']
   have e7 : r8 7#5 = rd (l.x11 + 8#64) := by rw [er]; rv
-  have g8' := g1.trans (g2.trans (g3.trans (g4.trans (g5.trans (g6.trans (g7.trans g8))))))
+  have g8' := g1.trans (g1a.trans (g1b.trans (g2.trans (g3.trans (g4.trans (g5.trans (g6.trans (g7.trans g8))))))))
   simp only [posPath] at ok ⊢
+  rw [if_neg ch] at ok ⊢
   by_cases c9 : x5 = 9#64
   · obtain ⟨t9, g9, h9⟩ := step_bcond_no h8 L c2760 (by rw [cond_ne, h5, c9]; decide)
     rw [if_pos c9] at ok ⊢
@@ -122,13 +141,26 @@ theorem iter_lands (h : St C 2600 r p s) (L : Linked C.base C.sha C.mem) {K : Kc
     · obtain ⟨t9, g9, h9⟩ := step_bcond_no h8 L c2632 (by rw [imm_ext 1 (by decide), cond_ne_add1]; simpa using len)
       rw [if_pos len] at ok ⊢
       exact Lands.pre (g8'.trans g9) k8 (lenPath_lands h9 L e5 hl8 hk8)
-    · obtain ⟨t9, g9, h9⟩ := step_bcond_yes (o' := 2720) h8 L c2632 (by rw [imm_ext 1 (by decide), cond_ne_add1]; simpa using len)
+    · obtain ⟨t9, g9, h9⟩ := step_bcond_yes (o' := 2688) h8 L c2632 (by rw [imm_ext 1 (by decide), cond_ne_add1]; simpa using len)
         (by decide)
       rw [if_neg len] at ok ⊢
-      exact Lands.pre (g8'.trans g9) k8 (posPath_lands h9 L hl8 hk8 e4 e5 ok.right)
+      obtain ⟨t10, g10, h10⟩ := step_cmnImm h9 L c2688 (by decide)
+      rw [pre_pre]
+      by_cases act : (rd (K.x12 + (l.x14 <<< 3))).toNat = 2 ^ 64 - 2
+      · obtain ⟨t11, g11, h11⟩ := step_bcond_no h10 L c2692
+          (by rw [e4, imm_ext 2 (by decide), cond_ne_add2]; simpa using act)
+        rw [if_pos act] at ok ⊢
+        have f := actPath_lands h11 L hl8 hk8 (by rw [e5]; exact ok.right.right)
+        rw [e5] at f
+        exact Lands.pre (g8'.trans (g9.trans (g10.trans g11))) k8 f
+      · obtain ⟨t11, g11, h11⟩ := step_bcond_yes (o' := 2720) h10 L c2692
+          (by rw [e4, imm_ext 2 (by decide), cond_ne_add2]; simpa using act) (by decide)
+        rw [if_neg act] at ok ⊢
+        exact Lands.pre (g8'.trans (g9.trans (g10.trans g11))) k8 (posPath_lands h11 L hl8 hk8 e4 e5 ok.right.right)
   · simp only [z3, ite_false]
     obtain ⟨t4, g4, h4⟩ := step_cbz_yes (o' := 3320) h3 L c2612 (by decide) (by rv; rw [l3]; simpa using z3)
       (by decide)
     exact Lands.fail (g1.trans (g2.trans (g3.trans g4))) ((Keeps.refl _ r).upd 4#5 (by decide) _) h4
 
 end Ssz.ARM64.ssz_get_generalized_index
+

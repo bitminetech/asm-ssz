@@ -20,27 +20,27 @@ open Ssz.Proofs.Reference.CallSite.EncodeChild (encBody)
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
-def el0Tr (base sp N : BitVec 64) : List Event := [aev base 4320 sp false (N + 24#64), pev base 4324 sp]
+def el0Tr (base sp N : BitVec 64) : List Event := [aev base 5568 sp false (N + 24#64), pev base 5572 sp]
 
 def el1Tr (base sp N : BitVec 64) : List Event :=
-  [aev base 4320 sp false (N + 24#64), pev base 4324 sp, aev base 4328 sp false (N + 0#64), pev base 4332 sp,
-    pev base 4336 sp]
+  [aev base 5568 sp false (N + 24#64), pev base 5572 sp, aev base 5576 sp false (N + 0#64), pev base 5580 sp,
+    pev base 5584 sp]
 
 def packTr (base sp N : BitVec 64) (a : Args) (v O : BitVec 64) (n : Nat) (wr : BitVec 64) : List Event :=
-  el1Tr base sp N ++ ([pev base 4340 sp, pev base 4344 sp] ++ copyTr base 4348 sp (Kc a) (Xc a) v O n wr ++
-    [pev base 4388 sp])
+  el1Tr base sp N ++ ([pev base 5588 sp, pev base 5592 sp] ++ copyTr base 5596 sp (Kc a) (Xc a) v O n wr ++
+    [pev base 5636 sp])
 
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
 theorem elems_x (he : entry m a) (A : Adm e m a) {E c v : Nat} {u : State} {evs : List Event} (h : AtW e m a u evs)
-    (pc : u.pc = e.base + BitVec.ofNat 64 4320)
+    (pc : u.pc = e.base + BitVec.ofNat 64 5568)
     (x25 : u.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr E))
     (x26 : u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c) (x27 : u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 v)
     (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .elems E c v) (hc64 : c < 2 ^ 64)
     (hm : u.mem = M1 e m a) :
     ((nodeRec (D m a) E).sszSize = 0 → ∃ u', AtW e m a u' (evs ++ el0Tr e.base (T0 e).sp
-        (BitVec.ofNat 64 ((D m a).nodeAddr E))) ∧ u'.pc = e.base + BitVec.ofNat 64 4452 ∧
+        (BitVec.ofNat 64 ((D m a).nodeAddr E))) ∧ u'.pc = e.base + BitVec.ofNat 64 5700 ∧
       u'.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr E) ∧
       u'.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c ∧ u'.readReg64 (.gpr 27#5) = BitVec.ofNat 64 v ∧
       u'.mem = M1 e m a) ∧
@@ -49,7 +49,7 @@ theorem elems_x (he : entry m a) (A : Adm e m a) {E c v : Nat} {u : State} {evs 
         (BitVec.ofNat 64 v) (Oc m a) (c * (nodeRec (D m a) E).sszSize) (wrc m a))) ∧
     ((nodeRec (D m a) E).sszSize ≠ 0 → ¬(nodeRec (D m a) E).kind ≤ kindBoolean →
       ∃ u', AtW e m a u' (evs ++ el1Tr e.base (T0 e).sp (BitVec.ofNat 64 ((D m a).nodeAddr E))) ∧
-      u'.pc = e.base + BitVec.ofNat 64 4392 ∧
+      u'.pc = e.base + BitVec.ofNat 64 5640 ∧
       u'.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr E) ∧
       u'.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c ∧ u'.readReg64 (.gpr 27#5) = BitVec.ofNat 64 v ∧
       u'.mem = M1 e m a) := by

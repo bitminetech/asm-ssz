@@ -164,8 +164,10 @@ theorem topImageSize_of_decodeBytes (m : Memory) (d start count : Nat) (hv : Des
   have shape := dd_shape D D.nodesCount _ dd hd2
   have hshape : (∃ w, dd = .uint w) ∨ dd = .bool ∨ (∃ l, dd = .byteVector l) ∨ (∃ l, dd = .byteList l) ∨
       (∃ l, dd = .bitVector l) ∨ (∃ l, dd = .bitList l) ∨ (∃ e l, dd = .vector e l) ∨ (∃ e l, dd = .list e l) ∨
-      (∃ ns fs, dd = .container ns fs) := by
-    rcases shape with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, e, h⟩ | ⟨_, e, h⟩ | ⟨_, ns, fs, h⟩
+      (∃ ns fs, dd = .container ns fs) ∨ dd = .progressiveBitList none ∨
+      (∃ e, dd = .progressiveList e none) ∨ (∃ a ns fs, dd = .progressiveContainer a ns fs) := by
+    rcases shape with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, e, h⟩ | ⟨_, e, h⟩ | ⟨_, ns, fs, h⟩ |
+      ⟨_, h⟩ | ⟨_, e, h⟩ | ⟨_, a, ns, fs, h⟩
     · exact Or.inl ⟨_, h⟩
     · exact Or.inr (Or.inl h)
     · exact Or.inr (Or.inr (Or.inl ⟨_, h⟩))
@@ -174,7 +176,10 @@ theorem topImageSize_of_decodeBytes (m : Memory) (d start count : Nat) (hv : Des
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, h⟩)))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, h⟩))))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, h⟩)))))))
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, h⟩)))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, _, h⟩))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h)))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨_, h⟩))))))))))
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨_, _, _, h⟩))))))))))
   obtain ⟨p, hds⟩ := deser_of_decode dd _ val hdb (db_cond dd _ val hdb hshape)
   rw [bytesAt_size] at hds
   have hdat : dat m start (start + count) = bytesAt m start count := by

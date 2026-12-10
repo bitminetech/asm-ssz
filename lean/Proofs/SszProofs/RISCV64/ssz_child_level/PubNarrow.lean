@@ -16,11 +16,20 @@ open Ssz.RISCV64.Machine (Env)
 
 local notation "ofN" => BitVec.ofNat 64
 
-set_option maxHeartbeats 1000000
+set_option maxHeartbeats 8000000
+
+/-- The `Ctx` bytes the trace reads: offsets below 48 except the word at 24 (the child level reads 0 and 8). -/
+def ctxRd (c : Nat) (p : Address) : Prop := Within c 48 p ∧ ¬Within (c + 24) 8 p
+
+theorem ctxRd_of_16 {c : Nat} {p : Address} (hc : c + 64 ≤ 2 ^ 64) (h : Within c 16 p) : ctxRd c p := by
+  unfold ctxRd Within at *
+  refine ⟨by omega, ?_⟩
+  intro h2
+  omega
 
 /-- The bytes the trace depends on. -/
 def RdC (m : Bytes) (a : Args) (p : Address) : Prop :=
-  descriptorBytes m a.desc p ∨ Within a.ctx 64 p ∨ Within a.level 80 p ∨ Within a.index 8 p ∨
+  descriptorBytes m a.desc p ∨ ctxRd a.ctx p ∨ Within a.level 80 p ∨ Within a.index 8 p ∨
     slotSpan (D m a) m a.node a.slot p
 
 /-- The eight bytes of a word lie in `RdC`. -/
@@ -36,10 +45,11 @@ theorem rdW_desc {m : Bytes} {a : Args} (he : entry m a) {x : Nat} (hB : a.desc 
   unfold Fits at hF
   exact rdW_bytes hB hn hF fun p hp => Or.inl hp
 
-theorem rdW_ctx {m : Bytes} {a : Args} (he : entry m a) {k : Nat} (hk : k ≤ 56) : RdW m a (a.ctx + k) := by
+theorem rdW_ctx {m : Bytes} {a : Args} (he : entry m a) {k : Nat} (hk : k ≤ 8) : RdW m a (a.ctx + k) := by
   obtain ⟨cA, cF, -⟩ := he.1.2
   unfold Fits at cF
-  exact rdW_bytes (by omega) (by omega) cF fun p hp => Or.inr (Or.inl hp)
+  exact rdW_bytes (B := a.ctx) (n := 16) (by omega) (by omega) (by omega)
+    fun p hp => Or.inr (Or.inl (ctxRd_of_16 cF hp))
 
 theorem rdW_level {m : Bytes} {a : Args} (ent : entry m a) {k : Nat} (hk : k ≤ 72) : RdW m a (a.level + k) := by
   obtain ⟨-, -, lA, lF, -⟩ := ent
@@ -63,7 +73,7 @@ theorem rdW_walk {m : Bytes} {a : Args} (he : entry m a) (hm : (L m a).mode = mo
   generalize walkFrom m j (L m a).b = w at hsv hsp ⊢
   dsimp only at hsv hsp
   obtain ⟨hi, hsome, hal, hfits⟩ := hsv
-  obtain ⟨c, hc⟩ : ∃ c, (descriptorAt m a.desc).node? _ = some c := by unfold Descriptor.node?; simp [hi]
+  obtain ⟨c, hc⟩ : ∃ c, (descriptorAt m a.desc).node? ((descriptorAt m a.desc).nodeIndex (L m a).a) = some c := by unfold Descriptor.node?; simp [hi]
   generalize (descriptorAt m a.desc).nodeIndex (L m a).a = i at hc hsome hal hfits hsp
   have hne : formNested ≠ formPlace := by decide
   unfold SlotFits at hfits
@@ -86,30 +96,52 @@ theorem rdW_walk {m : Bytes} {a : Args} (he : entry m a) (hm : (L m a).mode = mo
     · simp at hsome
   · simp at hsome
 
+theorem rdW_rec {m : Bytes} {a : Args} (he : entry m a) {k t : Nat} (hk : k < (D m a).fieldsCount) (ht : t ≤ 24) :
+    RdW m a (a.desc + (D m a).fieldsOffset + 32 * k + t) := by
+  obtain ⟨dA, dF, -, noA, h1, foA, h2, -⟩ := he.1.1
+  simp only [nodeStride, fieldStride] at h1 h2
+  have : 32 * k + 32 ≤ 32 * (D m a).fieldsCount := by omega
+  have hDs : (D m a).size = (descriptorAt m a.desc).size := rfl
+  have hDo : (D m a).fieldsOffset = (descriptorAt m a.desc).fieldsOffset := rfl
+  have hDc : (D m a).fieldsCount = (descriptorAt m a.desc).fieldsCount := rfl
+  exact rdW_desc he (by omega) (by omega)
+
+/-- A word of the node record of the level's node (fields and positions modes). -/
+theorem rdW_node {m : Bytes} {a : Args} (he : entry m a) (m1 : (L m a).mode ≠ modeFixed)
+    (m2 : (L m a).mode ≠ modeVariable) {k : Nat} (hk : k ≤ 16) : RdW m a ((L m a).a + k) := by
+  obtain ⟨n, hn, h⟩ := lv_shape he
+  have hi : a.node < (D m a).nodesCount := he.2.1.1.1
+  have ha : (L m a).a = (D m a).nodeAddr a.node := by
+    rcases h with h | h | h | h | h
+    · exact absurd h he.2.2.2.2.2.2.1
+    · exact absurd h.1 m1
+    · exact absurd h.1 m2
+    · exact h.2.2.2.1
+    · exact h.2.2.2.1
+  rw [ha]
+  unfold Descriptor.nodeAddr nodeStride
+  have hb : (D m a).base = a.desc := rfl
+  obtain ⟨dA, dF, -, noA, h1, foA, h2, -⟩ := he.1.1
+  simp only [nodeStride, fieldStride] at h1 h2
+  have : 72 * a.node + 72 ≤ 72 * (D m a).nodesCount := by omega
+  have hDs : (D m a).size = (descriptorAt m a.desc).size := rfl
+  exact rdW_desc he (by rw [hb]; unfold D at *; omega) (by rw [hb]; unfold D at *; omega)
+
 theorem rdW_field {e : Env} {m : Bytes} {a : Args} (he : entry m a) (h1 : (L m a).mode ≠ modeFixed)
-    (h2 : (L m a).mode ≠ modeVariable) {k : Nat} (hk : k ≤ 24) (hk8 : k % 8 = 0) :
-    RdW m a ((pubOf e m a).flds + 32 * ((pubOf e m a).elem + (pubOf e m a).idx) + k) := by
-  have hlv : lvOf m a = L m a := lvOf_eq m a
-  have hix : idxOf m a = idx m a := idxOf_eq m a
-  obtain ⟨n, -, ha, hcnt, -, -, hnat, hfc⟩ := fields_facts he h1 h2
-  have hkc : idx m a < (L m a).count := he.2.2.2.2.2.2.2.1
-  have hF : IsF m a := ⟨by rw [hlv]; exact h1, by rw [hlv]; exact h2⟩
-  have hel : elemOf m a = n.element := by
-    unfold elemOf; rw [if_pos hF, hlv, ha, hnat]; rfl
-  have hfr : (pubOf e m a).flds + 32 * ((pubOf e m a).elem + (pubOf e m a).idx) =
-      a.desc + (D m a).fieldsOffset + 32 * (n.element + idx m a) := by
-    show fldsOf m a + 32 * (elemOf m a + idxOf m a) = _
-    unfold fldsOf; rw [if_pos hF, hel, hix, he.1.2.2.2.2.1]; rfl
-  rw [hfr]
-  obtain ⟨dA, dF, -, noA, h1', foA, h2', -⟩ := he.1.1
-  simp only [nodeStride, fieldStride] at h1' h2'
-  unfold D at *
-  exact rdW_desc he (by omega) (by show _ ≤ a.desc + (descriptorAt m a.desc).size; omega)
+    (h2 : (L m a).mode ≠ modeVariable) (hng : ¬IsGap m a) {k : Nat} (hk : k ≤ 24) :
+    RdW m a ((pubOf e m a).flds + 32 * ((pubOf e m a).elem + (pubOf e m a).ridx) + k) := by
+  obtain ⟨n, -, -, -, -, -, hel, hr, hf, hfl, -⟩ := rec_vals he h1 h2 hng
+  have hP : (pubOf e m a).flds + 32 * ((pubOf e m a).elem + (pubOf e m a).ridx) =
+      a.desc + (D m a).fieldsOffset + 32 * (n.element + ridxOf m a) := by
+    show fldsOf m a + 32 * (elemOf m a + ridxOf m a) = _
+    rw [hfl, hel]
+  rw [hP]
+  exact rdW_rec he (by omega) hk
 
 /-- The words `vpOf` reads, in `RdC` (`VpShared`). -/
 structure VpN (m : Bytes) (a : Args) (nd form : Nat) : Prop where
   node : ∀ k, k ≤ 64 → k % 8 = 0 → RdW m a (nd + k)
-  ctx : RdW m a a.ctx
+  ctx : ∀ k, k ≤ 8 → k % 8 = 0 → RdW m a (a.ctx + k)
   elem : ssz_value_level.usesElem form (u64At m nd) (u64At m (nd + 24)) → ∀ k, k ≤ 32 → k % 8 = 0 →
     RdW m a (ssz_value_level.eAddr (ctxNodes m a.ctx) (u64At m (nd + 16)) + k)
 
@@ -146,9 +178,8 @@ theorem vpN {base : Crypto.RISCV64.Addr} {e : Env} {m : Bytes} {a : Args} {P : P
       unfold Descriptor.nodeAddr nodeStride <;> rw [hb] <;> unfold D at * <;> omega
   refine ⟨?_, ?_, ?_⟩
   · rw [hn]; exact nodeW c.1 hi
-  · have cF := hctx.2.1
-    unfold Fits at cF
-    exact rdW_bytes (le_refl _) (by omega) cF fun p hp => Or.inr (Or.inl hp)
+  · intro k hk hk8
+    exact rdW_ctx g.ent hk
   · intro hu k hk hk8
     have hform : P.sform = c.2.form := by rw [← hP] at *; exact hf
     rw [hn, hform] at hu
@@ -184,15 +215,17 @@ theorem vpOf_congrN {m1 m2 : Bytes} {a : Args} {nd p form : Nat} (hs : VpN m1 a 
   have h16 := agree (nd + 16) (hs.node 16 (by omega) rfl)
   have h24 := agree (nd + 24) (hs.node 24 (by omega) rfl)
   have h56 := agree (nd + 56) (hs.node 56 (by omega) rfl)
-  have hc := agree a.ctx hs.ctx
+  have hc := agree a.ctx (by simpa using hs.ctx 0 (by omega) rfl)
+  have hc8 := agree (a.ctx + 8) (hs.ctx 8 (by omega) rfl)
+  have h8 := agree (nd + 8) (hs.node 8 (by omega) rfl)
   unfold vpOf ctxNodes
   by_cases hu : ssz_value_level.usesElem form (u64At m1 nd) (u64At m1 (nd + 24))
   · have e0 := agree _ (by simpa using hs.elem hu 0 (by omega) rfl)
     have e24 := agree _ (hs.elem hu 24 (by omega) rfl)
     unfold ctxNodes at e0 e24
-    simp only [h0, h16, h24, h56, hc] at hu e0 e24 ⊢
+    simp only [h0, h16, h24, h56, hc, hc8, h8] at hu e0 e24 ⊢
     simp only [hu, if_true, e0, e24]
-  · simp only [h0, h16, h24, h56, hc] at hu ⊢
+  · simp only [h0, h16, h24, h56, hc, hc8, h8] at hu ⊢
     simp only [hu, if_false]
 
 /-- `pub_agree` with agreement on `RdC` only. -/
@@ -242,44 +275,74 @@ theorem pub_agreeN {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} (ent : entry
       apply U
       have m1 : (L m₁ a).mode ≠ modeFixed := by rw [← hlv1]; exact h.1
       have m2 : (L m₁ a).mode ≠ modeVariable := by rw [← hlv1]; exact h.2
-      obtain ⟨n, -, ha, hcnt, -, hi, -, -⟩ := fields_facts ent m1 m2
-      rw [hlv1, ha]
-      unfold Descriptor.nodeAddr nodeStride
-      have hb : (D m₁ a).base = a.desc := rfl
-      obtain ⟨dA, dF, -, noA, h1, foA, h2, -⟩ := ent.1.1
-      simp only [nodeStride, fieldStride] at h1 h2
-      have : 72 * a.node + 72 ≤ 72 * (D m₁ a).nodesCount := by omega
-      exact rdW_desc ent (by rw [hb]; unfold D at *; omega) (by rw [hb]; unfold D at *; omega)
+      have := rdW_node ent m1 m2 (k := 16) (by omega)
+      rw [hlv1]; exact this
     · rw [if_neg h, if_neg (fun h' => h (hF.mpr h'))]
   have hfl : fldsOf m₁ a = fldsOf m₂ a := by
     unfold fldsOf
     by_cases h : IsF m₁ a
     · rw [if_pos h, if_pos (hF.mp h)]; exact U _ (rdW_ctx ent (k := 8) (by decide))
     · rw [if_neg h, if_neg (fun h' => h (hF.mpr h'))]
+  have hlen : lenOf m₁ a = lenOf m₂ a := by
+    unfold lenOf
+    by_cases h : (lvOf m₁ a).mode = modePositions
+    · have h2 : (lvOf m₂ a).mode = modePositions := by rw [← hlv]; exact h
+      simp only [h, h2, ↓reduceIte]
+      rw [← hlv]
+      have h' : (L m₁ a).mode = modePositions := by rw [← hlv1]; exact h
+      have := rdW_node ent (by rw [h']; decide) (by rw [h']; decide) (k := 8) (by omega)
+      rw [hlv1]; exact U _ this
+    · have h2 : ¬(lvOf m₂ a).mode = modePositions := by rw [← hlv]; exact h
+      simp only [h, h2, ↓reduceIte]
+  have hB : fldsOf m₁ a + 32 * elemOf m₁ a = fldsOf m₂ a + 32 * elemOf m₂ a := by rw [hfl, hel]
+  have hhit : hitOf m₁ a = hitOf m₂ a ∧ psOf m₁ a = psOf m₂ a := by
+    unfold hitOf psOf
+    by_cases h : (lvOf m₁ a).mode = modePositions
+    · have h2 : (lvOf m₂ a).mode = modePositions := by rw [← hlv]; exact h
+      simp only [h, h2, ↓reduceIte]
+      rw [← hB, ← hlen, ← hix]
+      have hps1 : psOf m₁ a = posAddrs m₁ (fldsOf m₁ a + 32 * elemOf m₁ a) (lenOf m₁ a) (idxOf m₁ a) 0 := by
+        unfold psOf; simp only [h, ↓reduceIte]
+      have h' : (L m₁ a).mode = modePositions := by rw [← hlv1]; exact h
+      obtain ⟨n, -, -, -, -, -, -, -, hfc, -, -, -, -, -, -, hps⟩ := pos_vals ent h'
+      exact posScan_congr m₁ m₂ _ _ _ _ 0 rfl fun r hr => by
+        obtain ⟨j, hj, rfl⟩ := hps r (by show r ∈ psOf m₁ a; rw [hps1]; exact hr)
+        exact U _ (rdW_rec ent (k := n.element + j) (t := 24) (by omega) (by omega))
+    · have h2 : ¬(lvOf m₂ a).mode = modePositions := by rw [← hlv]; exact h
+      simp only [h, h2, ↓reduceIte, and_self]
+  have hridx : ridxOf m₁ a = ridxOf m₂ a := by
+    unfold ridxOf
+    by_cases h : (lvOf m₁ a).mode = modePositions
+    · have h2 : (lvOf m₂ a).mode = modePositions := by rw [← hlv]; exact h
+      simp only [h, h2, ↓reduceIte]; exact hhit.1
+    · have h2 : ¬(lvOf m₂ a).mode = modePositions := by rw [← hlv]; exact h
+      simp only [h, h2, ↓reduceIte]; exact hix
+  have hG : IsGap m₁ a ↔ IsGap m₂ a := by unfold IsGap; rw [hlv, hhit.1, hlen]
+  have hH : HasRec m₁ a ↔ HasRec m₂ a := by unfold HasRec; rw [hF, hG]
   have hno : nodesOf m₁ a = nodesOf m₂ a := by
     unfold nodesOf
-    by_cases h : IsF m₁ a
-    · rw [if_pos h, if_pos (hF.mp h)]; exact U _ (by simpa using rdW_ctx ent (k := 0) (by decide))
-    · rw [if_neg h, if_neg (fun h' => h (hF.mpr h'))]
-  have hfr : frOf m₁ a = frOf m₂ a := by unfold frOf; rw [hfl, hel, hix]
-  have hfr1 : frOf m₁ a = (pubOf e₁ m₁ a).flds + 32 * ((pubOf e₁ m₁ a).elem + (pubOf e₁ m₁ a).idx) := by
+    by_cases h : HasRec m₁ a
+    · rw [if_pos h, if_pos (hH.mp h)]; exact U _ (by simpa using rdW_ctx ent (k := 0) (by decide))
+    · rw [if_neg h, if_neg (fun h' => h (hH.mpr h'))]
+  have hfr : frOf m₁ a = frOf m₂ a := by unfold frOf; rw [hfl, hel, hridx]
+  have hfr1 : frOf m₁ a = (pubOf e₁ m₁ a).flds + 32 * ((pubOf e₁ m₁ a).elem + (pubOf e₁ m₁ a).ridx) := by
     unfold frOf; rfl
   have hmo : moOf m₁ a = moOf m₂ a := by
     unfold moOf
-    by_cases h : IsF m₁ a
-    · rw [if_pos h, if_pos (hF.mp h), ← hfr, hfr1]
-      exact U _ (rdW_field (e := e₁) (k := 8) ent (by rw [← hlv1]; exact h.1) (by rw [← hlv1]; exact h.2)
-        (by decide) (by decide))
-    · rw [if_neg h, if_neg (fun h' => h (hF.mpr h'))]
+    by_cases h : HasRec m₁ a
+    · rw [if_pos h, if_pos (hH.mp h), ← hfr, hfr1]
+      exact U _ (rdW_field (e := e₁) (k := 8) ent (by rw [← hlv1]; exact h.1.1) (by rw [← hlv1]; exact h.1.2)
+        h.2 (by decide))
+    · rw [if_neg h, if_neg (fun h' => h (hH.mpr h'))]
   have hfn : fnodeOf m₁ a = fnodeOf m₂ a := by
     unfold fnodeOf
-    by_cases h : IsF m₁ a
-    · rw [if_pos h, if_pos (hF.mp h), ← hfr, hfr1]
-      have W0 := rdW_field (e := e₁) (k := 0) ent (by rw [← hlv1]; exact h.1)
-        (by rw [← hlv1]; exact h.2) (by decide) (by decide)
+    by_cases h : HasRec m₁ a
+    · rw [if_pos h, if_pos (hH.mp h), ← hfr, hfr1]
+      have W0 := rdW_field (e := e₁) (k := 0) ent (by rw [← hlv1]; exact h.1.1)
+        (by rw [← hlv1]; exact h.1.2) h.2 (by decide)
       rw [Nat.add_zero] at W0
       exact U _ W0
-    · rw [if_neg h, if_neg (fun h' => h (hF.mpr h'))]
+    · rw [if_neg h, if_neg (fun h' => h (hH.mpr h'))]
   have hnd : nodeOf m₁ a = nodeOf m₂ a := by
     unfold nodeOf
     by_cases h : IsF m₁ a
@@ -300,11 +363,15 @@ theorem pub_agreeN {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} (ent : entry
       · rw [if_neg h1, if_pos h2, ← hlv, if_neg h1, if_pos h2]; exact (hwalk h2).2
       · rw [if_neg h1, if_neg h2, ← hlv, if_neg h1, if_neg h2]
   have hsf : sformOf m₁ a = sformOf m₂ a := by unfold sformOf; rw [hlv]
-  have hvp : vpOf m₁ a.ctx (nodeOf m₁ a) (sp0Of m₁ a % 2 ^ 64) (sformOf m₁ a) =
-      vpOf m₂ a.ctx (nodeOf m₁ a) (sp0Of m₁ a % 2 ^ 64) (sformOf m₁ a) :=
-    vpOf_congrN (vpN g₁) U
   unfold pubOf
-  rw [hvp, hsp, hix, hlv, hi0, hv0, hvsE, hel, hfl, hno, hmo, hfn, hnd, hs0, hsb, hsf]
+  by_cases hg : IsGap m₁ a
+  · rw [if_pos hg, if_pos (hG.mp hg)]
+    rw [hsp, hix, hlv, hi0, hv0, hvsE, hlen, hhit.1, hhit.2, hridx, hel, hfl, hno, hmo, hfn, hnd, hs0, hsb, hsf]
+  · have hvp : vpOf m₁ a.ctx (nodeOf m₁ a) (sp0Of m₁ a % 2 ^ 64) (sformOf m₁ a) =
+        vpOf m₂ a.ctx (nodeOf m₁ a) (sp0Of m₁ a % 2 ^ 64) (sformOf m₁ a) :=
+      vpOf_congrN (vpN g₁ hg) U
+    rw [if_neg hg, if_neg (fun h' => hg (hG.mpr h')), hvp]
+    rw [hsp, hix, hlv, hi0, hv0, hvsE, hlen, hhit.1, hhit.2, hridx, hel, hfl, hno, hmo, hfn, hnd, hs0, hsb, hsf]
 
 /-- **Raw trace of `ssz_child_level` from `RdC`.** Two finished runs from admissible entries with
 the same base and `sp`, at memories that agree on `RdC`, have the same accesses, calls and
@@ -317,21 +384,36 @@ theorem pubN {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} (ent₁ : entry m�
     Machine.accesses t₁ = Machine.accesses t₂ ∧ Machine.calls e₁.base t₁ = Machine.calls e₁.base t₂ ∧
       t₁.length = t₂.length := by
   have hP : pubOf e₁ m₁ a = pubOf e₂ m₂ a := pub_agreeN ent₁ adm₁ agree hsp
-  obtain ⟨A, n, -, H⟩ := whole e₁.base a (pubOf e₁ m₁ a)
   have g₂ : Good e₁.base e₂ m₂ a (pubOf e₁ m₁ a) := by
     rw [hP, hb]; exact good_of ent₂ adm₂
-  obtain ⟨-, c₁, ⟨evs₁, run₁, acc₁, len₁, calls₁⟩, -⟩ := H e₁ m₁ (good_of ent₁ adm₁)
-  obtain ⟨-, c₂, ⟨evs₂, run₂, acc₂, len₂, calls₂⟩, -⟩ := H e₂ m₂ g₂
-  rw [← hb] at h₂
-  have u₁ := Ssz.RISCV64.runWith_unique run₁ h₁
-  have u₂ := Ssz.RISCV64.runWith_unique run₂ h₂
-  simp only [Prod.mk.injEq] at u₁ u₂
-  obtain ⟨-, rfl⟩ := u₁
-  obtain ⟨-, rfl⟩ := u₂
-  refine ⟨?_, ?_, ?_⟩
-  · show evs₁.flatMap (·.1) = evs₂.flatMap (·.1)
-    rw [acc₁, acc₂]
-  · rw [calls₁, calls₂]
-  · rw [len₁, len₂]
+  by_cases hg : IsGap m₁ a
+  · obtain ⟨A, n, -, H⟩ := wholeGap e₁.base a (pubOf e₁ m₁ a) hg.1 hg.2
+    obtain ⟨-, c₁, ⟨evs₁, run₁, acc₁, len₁, calls₁⟩, -⟩ := H e₁ m₁ (good_of ent₁ adm₁)
+    obtain ⟨-, c₂, ⟨evs₂, run₂, acc₂, len₂, calls₂⟩, -⟩ := H e₂ m₂ g₂
+    rw [← hb] at h₂
+    have u₁ := Ssz.RISCV64.runWith_unique run₁ h₁
+    have u₂ := Ssz.RISCV64.runWith_unique run₂ h₂
+    simp only [Prod.mk.injEq] at u₁ u₂
+    obtain ⟨-, rfl⟩ := u₁
+    obtain ⟨-, rfl⟩ := u₂
+    refine ⟨?_, ?_, ?_⟩
+    · show evs₁.flatMap (·.1) = evs₂.flatMap (·.1)
+      rw [acc₁, acc₂]
+    · rw [calls₁, calls₂]
+    · rw [len₁, len₂]
+  · obtain ⟨A, n, -, H⟩ := whole e₁.base a (pubOf e₁ m₁ a) (hok_of ent₁ hg)
+    obtain ⟨-, c₁, ⟨evs₁, run₁, acc₁, len₁, calls₁⟩, -⟩ := H e₁ m₁ (good_of ent₁ adm₁)
+    obtain ⟨-, c₂, ⟨evs₂, run₂, acc₂, len₂, calls₂⟩, -⟩ := H e₂ m₂ g₂
+    rw [← hb] at h₂
+    have u₁ := Ssz.RISCV64.runWith_unique run₁ h₁
+    have u₂ := Ssz.RISCV64.runWith_unique run₂ h₂
+    simp only [Prod.mk.injEq] at u₁ u₂
+    obtain ⟨-, rfl⟩ := u₁
+    obtain ⟨-, rfl⟩ := u₂
+    refine ⟨?_, ?_, ?_⟩
+    · show evs₁.flatMap (·.1) = evs₂.flatMap (·.1)
+      rw [acc₁, acc₂]
+    · rw [calls₁, calls₂]
+    · rw [len₁, len₂]
 
 end Ssz.RISCV64.ssz_child_level

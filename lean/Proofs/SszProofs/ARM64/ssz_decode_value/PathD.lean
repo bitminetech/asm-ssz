@@ -3,9 +3,9 @@ import SszProofs.ARM64.ssz_decode_value.PathG
 import SszProofs.ARM64.ssz_decode_value.PathB2
 
 /-!
-Group (d), label 30 (5572 to 5652): a part. Not a container: to label 31 (`J31`). A
+Group (d), label 30 (6820 to 6900): a part. Not a container: to label 31 (`J31`). A
 container (a variable-size container in place): the self call as a nested value at
-`cursor.next` (`DE_CHILD` 5584 to 5620), a refusal to 280, else `WRITE_PARTREF` (the
+`cursor.next` (`DE_CHILD` 6832 to 6868), a refusal to 280, else `WRITE_PARTREF` (the
 `PartRef` `(next − b, 1)` at `r` in write mode) and label 288 (`J288`).
 
 - `BaseLe` (defined in PathB2; proved by `baseLeI`, IntFacts): `slot.b ≤ cursor.next` for a

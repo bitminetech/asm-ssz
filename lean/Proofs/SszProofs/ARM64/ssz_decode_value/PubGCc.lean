@@ -28,12 +28,12 @@ theorem child_pr_g (p : Pr e₁ e₂ m₁ m₂ a)
     {u₁ u₂ : State} {evs₁ evs₂ : List Event}
     (core₁ : Core e₁ m₁ a u₁ evs₁) (core₂ : Core e₂ m₂ a u₂ evs₂)
     {off : BitVec 64} {j sl room : Nat} {t0 : SlotRef} {sc : Nat} {st0 : DState}
-    (tgt₁ : u₁.pc + off = e₁.base + BitVec.ofNat 64 5200)
+    (tgt₁ : u₁.pc + off = e₁.base + BitVec.ofNat 64 6448)
     (x0₁ : u₁.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
     (x1₁ : u₁.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m₁ a).nodeAddr j))
     (x2₁ : u₁.readReg64 (.gpr 2#5) = BitVec.ofNat 64 sl)
     (x3₁ : u₁.readReg64 (.gpr 3#5) = BitVec.ofNat 64 a.cursor)
-    (tgt₂ : u₂.pc + off = e₂.base + BitVec.ofNat 64 5200)
+    (tgt₂ : u₂.pc + off = e₂.base + BitVec.ofNat 64 6448)
     (x0₂ : u₂.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
     (x1₂ : u₂.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m₂ a).nodeAddr j))
     (x2₂ : u₂.readReg64 (.gpr 2#5) = BitVec.ofNat 64 sl)
@@ -81,7 +81,7 @@ theorem c_call_two (pr : Pr e₁ e₂ m₁ m₂ a) (ihp : IHypP m₁ a)
   have hpc : v₂.pc = v₁.pc := by rw [c₁.pc, c₂.pc, pr.base]
   have hne : v₁.pc + off ≠ e₁.sha := by
     rw [c₁.tgt]
-    exact Ssz.ARM64.MerkleRec.local_ne_sha (by have ts : textBytes = 10480 := rfl; omega) pr.A₁.placed
+    exact Ssz.ARM64.MerkleRec.local_ne_sha (by have ts : textBytes = 11728 := rfl; omega) pr.A₁.placed
   have hev : mkEvent e₂.sha (.bl off) v₂ = mkEvent e₁.sha (.bl off) v₁ := by
     rw [← pr.sha]
     exact Ssz.ARM64.MerkleRec.mkEvent_bl_congr hpc hsp (by rw [hpc]; exact hne)

@@ -25,4 +25,7 @@ example : Ssz.Contract.EncodeValue.spec.PublicTrace machine :=
 example : ∃ e m a, Ssz.Contract.EncodeValue.spec.entry m a ∧ machine.admissible e m a :=
   Ssz.ARM64.ssz_encode_value.Witness.nonvacuous
 
+/-- A fact that ties the machine to the built image. -/
+example : (Ssz.ARM64.findFunction? "ssz_encode_value").map (·.offset) = some 4880 := by decide
+
 end SszRegistered.ARM64.ssz_encode_value

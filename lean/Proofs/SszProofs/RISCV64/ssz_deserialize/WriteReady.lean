@@ -12,13 +12,13 @@ local notation "ofN" => BitVec.ofNat 64
 set_option maxRecDepth 100000
 
 /-- The fixed and variable write passes reach their respective native decoder call. -/
-def writeJump (P : Pub) : Nat := if P.nSsz = 0 then 0x1c4e else 0x1c36
+def writeJump (P : Pub) : Nat := if P.nSsz = 0 then 0x200e else 0x1ff6
 
 def writeStores (a : Args) (P : Pub) : List (Addr × Addr) :=
   if P.nSsz = 0 then writeVarW a P else writeFixedW a P
 
 def writeDispatchTrace (base : Addr) (a : Args) (P : Pub) : List Access :=
-  if P.nSsz = 0 then [.fetch (base + ofN 0x1c04) 4] ++ writeArgsVarTrace base P
+  if P.nSsz = 0 then [.fetch (base + ofN 0x1fc4) 4] ++ writeArgsVarTrace base P
   else dispatchWriteFixedTrace base P ++ writeArgsFixedTrace base a P
 
 def writeDispatchSteps (P : Pub) : Nat := if P.nSsz = 0 then 7 else dispatchWriteFixedSteps P + 8
@@ -34,7 +34,7 @@ variable (hx : XN P xn) (O : Out base e m a P xn J out tr ec)
 include g C hx O
 
 theorem writeReadyExact {u : CPU} {init : Memory}
-    (hz : St base out.mem 0x1bda
+    (hz : St base out.mem 0x1f9a
       (zeroView (valueView (keepRegs e) a P size) (a.value + size) (a.value + size))
       (ZeroPrefix out.mem (zeroStart a P) (a.value + size)) u)
     (heq : u.mem = init)
@@ -48,12 +48,12 @@ theorem writeReadyExact {u : CPU} {init : Memory}
   obtain ⟨q0, mode⟩ := writeModeExact (base := base) (initial := init) (keep := keepRegs e) (size := size)
     hf (writeCtxPerm g C O.auth (Or.inl rfl)).1 (writeCtxPerm g C O.auth (Or.inl rfl)).2.1
     (writeCtxPerm g C O.auth (Or.inl rfl)).2.2
-  have r0 : St base out.mem 0x1bda (zeroView (valueView (keepRegs e) a P size) (a.value + size) (a.value + size))
+  have r0 : St base out.mem 0x1f9a (zeroView (valueView (keepRegs e) a P size) (a.value + size) (a.value + size))
       (storeView init []) u := ⟨hz.pc, hz.auth, hz.known, heq⟩
   obtain ⟨q1, pfix⟩ := writePrefixExact (base := base) (keep := keepRegs e) (size := size)
     hf (writePrefixData g C hx O hzero hsize)
   have path : (∀ x ∈ writeDispatchTrace base a P, Q e m a x) ∧
-      Run base out.mem 0x1c04 (writeDispatchView (keepRegs e) a P size) (storeView init (callStartW a P))
+      Run base out.mem 0x1fc4 (writeDispatchView (keepRegs e) a P size) (storeView init (callStartW a P))
         (writeJump P) (writeArgView (keepRegs e) a P size) (storeView init (writeStores a P)) (writeDispatchTrace base a P) (writeDispatchSteps P) [] := by
     obtain ⟨al, can, q⟩ := writeFramePerm g C O.auth (k := 16) (by decide) (by decide)
     by_cases h0 : P.nSsz = 0
@@ -90,7 +90,7 @@ theorem writeReadyExact {u : CPU} {init : Memory}
   exact (List.mem_append.mp h).elim (fun h => (List.mem_append.mp h).elim (q0 x) (q1 x)) (q2 x)
 
 theorem writeReady {u : CPU} {init : Memory}
-    (hz : St base out.mem 0x1bda
+    (hz : St base out.mem 0x1f9a
       (zeroView (valueView (keepRegs e) a P size) (a.value + size) (a.value + size))
       (ZeroPrefix out.mem (zeroStart a P) (a.value + size)) u)
     (heq : u.mem = init)

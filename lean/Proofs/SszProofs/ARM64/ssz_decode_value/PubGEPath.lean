@@ -32,7 +32,7 @@ private theorem table_same (pr : Pr e₁ e₂ m₁ m₂ a) :
 private theorem chk_start_pair (pr : Pr e₁ e₂ m₁ m₂ a) (ihp : IHypP m₁ a) (J : J288P e₁ e₂ m₁ m₂ a)
     {r b count : Nat} {stp : DState} {u₁ u₂ : State} {evs₁ evs₂ : List Event}
     (c₁ : Core e₁ m₁ a u₁ evs₁) (c₂ : Core e₂ m₂ a u₂ evs₂)
-    (pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 6860) (pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 6860)
+    (pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 8108) (pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 8108)
     (pe₁ : PEAt m₁ a u₁ r b stp) (pe₂ : PEAt m₂ a u₂ r b stp)
     (hes₁ : (en m₁ a).sszSize = 0) (hes₂ : (en m₂ a).sszSize = 0)
     (hne₁ : ¬((nd m₁ a).kind ≠ Ssz.Layout.kindVector ∧ scope m₁ a = 0))
@@ -44,10 +44,10 @@ private theorem chk_start_pair (pr : Pr e₁ e₂ m₁ m₂ a) (ihp : IHypP m₁
     (x11₁ : u₁.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (pos m₁ a))
     (x11₂ : u₂.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (pos m₂ a)) :
     RestTwo e₁ e₂ u₁ u₂ := by
-  obtain ⟨v₁, sg₁, cx₁, r₁⟩ := step_movz (ret := ret e₁) c₁.ctx pc₁ (by decide) i6860 rfl (by decide)
-  obtain ⟨v₂, sg₂, cx₂, r₂⟩ := step_movz (ret := ret e₂) c₂.ctx pc₂ (by decide) i6860 rfl (by decide)
-  have ac₁ := (Acc.start c₁).regE sg₁ cx₁ (good_pev1 pr.A₁ 6860) r₁
-  have ac₂ := (Acc.start c₂).regE sg₂ cx₂ (good_pev1 pr.A₂ 6860) r₂
+  obtain ⟨v₁, sg₁, cx₁, r₁⟩ := step_movz (ret := ret e₁) c₁.ctx pc₁ (by decide) i8108 rfl (by decide)
+  obtain ⟨v₂, sg₂, cx₂, r₂⟩ := step_movz (ret := ret e₂) c₂.ctx pc₂ (by decide) i8108 rfl (by decide)
+  have ac₁ := (Acc.start c₁).regE sg₁ cx₁ (good_pev1 pr.A₁ 8108) r₁
+  have ac₂ := (Acc.start c₂).regE sg₂ cx₂ (good_pev1 pr.A₂ 8108) r₂
   refine (two_of_pr sg₁ sg₂ (by rw [pr.base, pge_T0 pr])).rest ?_
   exact chk_loop_pair pr ihp J hes₁ hes₂ hne₁ hne₂ tab₁ tab₂ count 0 v₁ _ v₂ _ (Nat.sub_zero _)
     (Nat.zero_le _) ac₁.core ac₂.core r₁.pc r₂.pc
@@ -60,7 +60,7 @@ private theorem chk_start_pair (pr : Pr e₁ e₂ m₁ m₂ a) (ihp : IHypP m₁
 private theorem vec_pair (pr : Pr e₁ e₂ m₁ m₂ a) (ihp : IHypP m₁ a) (J : J288P e₁ e₂ m₁ m₂ a)
     {r b : Nat} {stp : DState} {u₁ u₂ : State} {evs₁ evs₂ : List Event}
     (c₁ : Core e₁ m₁ a u₁ evs₁) (c₂ : Core e₂ m₂ a u₂ evs₂)
-    (pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 6720) (pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 6720)
+    (pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 7968) (pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 7968)
     (pe₁ : PEAt m₁ a u₁ r b stp) (pe₂ : PEAt m₂ a u₂ r b stp)
     (hes₁ : (en m₁ a).sszSize = 0) (hes₂ : (en m₂ a).sszSize = 0)
     (hk₁ : (nd m₁ a).kind = Ssz.Layout.kindVector) (hk₂ : (nd m₂ a).kind = Ssz.Layout.kindVector) :
@@ -86,7 +86,7 @@ private theorem vec_pair (pr : Pr e₁ e₂ m₁ m₂ a) (ihp : IHypP m₁ a) (J
 private theorem list_pair (pr : Pr e₁ e₂ m₁ m₂ a) (ihp : IHypP m₁ a) (J : J288P e₁ e₂ m₁ m₂ a)
     {r b : Nat} {stp : DState} {u₁ u₂ : State} {evs₁ evs₂ : List Event}
     (c₁ : Core e₁ m₁ a u₁ evs₁) (c₂ : Core e₂ m₂ a u₂ evs₂)
-    (pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 6772) (pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 6772)
+    (pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 8020) (pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 8020)
     (pe₁ : PEAt m₁ a u₁ r b stp) (pe₂ : PEAt m₂ a u₂ r b stp)
     (hes₁ : (en m₁ a).sszSize = 0) (hes₂ : (en m₂ a).sszSize = 0)
     (hk₁ : (nd m₁ a).kind ≠ Ssz.Layout.kindVector) (hk₂ : (nd m₂ a).kind ≠ Ssz.Layout.kindVector) :
@@ -129,16 +129,16 @@ private theorem list_pair (pr : Pr e₁ e₂ m₁ m₂ a) (ihp : IHypP m₁ a) (
 private theorem var_pair (pr : Pr e₁ e₂ m₁ m₂ a) (ihp : IHypP m₁ a) (J : J288P e₁ e₂ m₁ m₂ a)
     (u₁ : State) (evs₁ : List Event) (u₂ : State) (evs₂ : List Event) (r b : Nat) (stp : DState)
     (core₁ : Core e₁ m₁ a u₁ evs₁) (core₂ : Core e₂ m₂ a u₂ evs₂)
-    (pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 6712) (pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 6712)
+    (pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 7960) (pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 7960)
     (pe₁ : PEAt m₁ a u₁ r b stp) (pe₂ : PEAt m₂ a u₂ r b stp) (hes₁ : (en m₁ a).sszSize = 0) :
     RestTwo e₁ e₂ u₁ u₂ := by
   have ra := refAgree_of_pr pr
   obtain ⟨_, heq, _, _, _⟩ := sameE_of_pr pr pe₁.seq
   have hes₂ : (en m₂ a).sszSize = 0 := by rw [heq]; exact hes₁
-  obtain ⟨v₁, s₁, c₁, f₁⟩ := step_cmpi (ret := ret e₁) core₁.ctx pc₁ (by decide) i6712
-  obtain ⟨v₂, s₂, c₂, f₂⟩ := step_cmpi (ret := ret e₂) core₂.ctx pc₂ (by decide) i6712
-  have a₁ := (Acc.start core₁).flagE s₁ c₁ (good_pev1 pr.A₁ 6712) f₁
-  have a₂ := (Acc.start core₂).flagE s₂ c₂ (good_pev1 pr.A₂ 6712) f₂
+  obtain ⟨v₁, s₁, c₁, f₁⟩ := step_cmpi (ret := ret e₁) core₁.ctx pc₁ (by decide) i7960
+  obtain ⟨v₂, s₂, c₂, f₂⟩ := step_cmpi (ret := ret e₂) core₂.ctx pc₂ (by decide) i7960
+  have a₁ := (Acc.start core₁).flagE s₁ c₁ (good_pev1 pr.A₁ 7960) f₁
+  have a₂ := (Acc.start core₂).flagE s₂ c₂ (good_pev1 pr.A₂ 7960) f₂
   have ne₁ : ConditionHolds .NE v₁.pstate = !decide ((nd m₁ a).kind = Ssz.Layout.kindVector) := by
     rw [f₁.pstate, ne_iff', pe₁.regs.x24, show ((7#12).zeroExtend 64 : BitVec 64) = BitVec.ofNat 64 7 from rfl]
     congr 1
@@ -150,19 +150,19 @@ private theorem var_pair (pr : Pr e₁ e₂ m₁ m₂ a) (ihp : IHypP m₁ a) (J
   have t₁ := pe₁.keep (fun j _ => f₁.regs j) f₁.mem
   have t₂ := pe₂.keep (fun j _ => f₂.regs j) f₂.mem
   by_cases hk : (nd m₁ a).kind = Ssz.Layout.kindVector
-  · obtain ⟨w₁, sw₁, cx₁, j₁⟩ := step_bcond_next (ret := ret e₁) c₁ f₁.pc (by decide) i6716 (by rw [ne₁]; simp [hk])
-    obtain ⟨w₂, sw₂, cx₂, j₂⟩ := step_bcond_next (ret := ret e₂) c₂ f₂.pc (by decide) i6716 (by rw [ne₂]; simp [hk])
-    have b₁ := a₁.jumpE sw₁ cx₁ (good_pev1 pr.A₁ 6716) j₁
-    have b₂ := a₂.jumpE sw₂ cx₂ (good_pev1 pr.A₂ 6716) j₂
+  · obtain ⟨w₁, sw₁, cx₁, j₁⟩ := step_bcond_next (ret := ret e₁) c₁ f₁.pc (by decide) i7964 (by rw [ne₁]; simp [hk])
+    obtain ⟨w₂, sw₂, cx₂, j₂⟩ := step_bcond_next (ret := ret e₂) c₂ f₂.pc (by decide) i7964 (by rw [ne₂]; simp [hk])
+    have b₁ := a₁.jumpE sw₁ cx₁ (good_pev1 pr.A₁ 7964) j₁
+    have b₂ := a₂.jumpE sw₂ cx₂ (good_pev1 pr.A₂ 7964) j₂
     exact (two_of_pr b₁.seg b₂.seg (by rw [pr.base, pge_T0 pr])).rest
       (vec_pair pr ihp J b₁.core b₂.core j₁.pc j₂.pc (t₁.keep (fun j _ => j₁.regs j) j₁.mem)
         (t₂.keep (fun j _ => j₂.regs j) j₂.mem) hes₁ hes₂ hk (by rw [ra.nd]; exact hk))
-  · obtain ⟨w₁, sw₁, cx₁, j₁⟩ := step_bcond_taken (ret := ret e₁) (d := 6772) c₁ f₁.pc (by decide) i6716 (by decide)
+  · obtain ⟨w₁, sw₁, cx₁, j₁⟩ := step_bcond_taken (ret := ret e₁) (d := 8020) c₁ f₁.pc (by decide) i7964 (by decide)
       (by rw [ne₁]; simp [hk])
-    obtain ⟨w₂, sw₂, cx₂, j₂⟩ := step_bcond_taken (ret := ret e₂) (d := 6772) c₂ f₂.pc (by decide) i6716 (by decide)
+    obtain ⟨w₂, sw₂, cx₂, j₂⟩ := step_bcond_taken (ret := ret e₂) (d := 8020) c₂ f₂.pc (by decide) i7964 (by decide)
       (by rw [ne₂]; simp [hk])
-    have b₁ := a₁.jumpE sw₁ cx₁ (good_pev1 pr.A₁ 6716) j₁
-    have b₂ := a₂.jumpE sw₂ cx₂ (good_pev1 pr.A₂ 6716) j₂
+    have b₁ := a₁.jumpE sw₁ cx₁ (good_pev1 pr.A₁ 7964) j₁
+    have b₂ := a₂.jumpE sw₂ cx₂ (good_pev1 pr.A₂ 7964) j₂
     exact (two_of_pr b₁.seg b₂.seg (by rw [pr.base, pge_T0 pr])).rest
       (list_pair pr ihp J b₁.core b₂.core j₁.pc j₂.pc (t₁.keep (fun j _ => j₁.regs j) j₁.mem)
         (t₂.keep (fun j _ => j₂.regs j) j₂.mem) hes₁ hes₂ hk (by rw [ra.nd]; exact hk))

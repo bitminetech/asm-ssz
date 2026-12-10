@@ -86,7 +86,7 @@ theorem uC_same {k : Nat} (hk : (8 ≤ k ∧ k < 32 ∨ 96 ≤ k ∧ k < 144) �
   · rw [rdS24, rdS24]
 
 /-- At label 30 of pass 0 the two runs agree on `SetKeepN`. -/
-theorem mC_sameN {p : BitVec 64} (h : SetKeepN m₁ a (e₁.base.toNat + 8400) p) : mC e₁ p = mC e₂ p := by
+theorem mC_sameN {p : BitVec 64} (h : SetKeepN m₁ a (e₁.base.toNat + 9648) p) : mC e₁ p = mC e₂ p := by
   have V := pr.vals
   rcases h with h | h | h | h
   · rw [mC_readable pr.he₁ pr.A₁ big₁ h, mC_readable pr.he₂ pr.A₂ big₂ (readable_two pr.he₁ pr.he₂ pr.ag h)]
@@ -104,14 +104,14 @@ theorem mC_sameN {p : BitVec 64} (h : SetKeepN m₁ a (e₁.base.toNat + 8400) p
     rw [e1]
     exact byte_of_u64 hu.symm (by omega)
   · have pl := pr.A₁.placed.1
-    have tb : textBytes = 10480 := rfl
+    have tb : textBytes = 11728 := rfl
     have him₁ : image e₁ p := Or.inl (by unfold Ssz.Layout.Within at *; rw [tb]; omega)
     have him₂ : image e₂ p := by
       have : Ssz.Layout.Within e₂.base.toNat textBytes p := by
         rw [← pr.base]; unfold Ssz.Layout.Within at *; rw [tb]; omega
       exact Or.inl this
     rw [mC_image pr.he₁ pr.A₁ big₁ him₁, mC_image pr.he₂ pr.A₂ big₂ him₂]
-    obtain ⟨k, hk, rfl⟩ : ∃ k, k < 10480 ∧ p = e₁.base + BitVec.ofNat 64 k := by
+    obtain ⟨k, hk, rfl⟩ : ∃ k, k < 11728 ∧ p = e₁.base + BitVec.ofNat 64 k := by
       refine ⟨p.toNat - e₁.base.toNat, by unfold Ssz.Layout.Within at *; omega, ?_⟩
       apply BitVec.eq_of_toNat_eq
       rw [BitVec.toNat_add, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by unfold Ssz.Layout.Within at *; omega)]
@@ -123,9 +123,9 @@ theorem mC_sameN {p : BitVec 64} (h : SetKeepN m₁ a (e₁.base.toNat + 8400) p
 
 /-- The label-30 memories of the two runs agree on `SetKeepN`. -/
 theorem tmem_sameN {P : Nat} {t₁ t₂ : State} (h₁ : At30 e₁ m₁ a P t₁) (h₂ : At30 e₂ m₂ a P t₂) {p : BitVec 64}
-    (h : SetKeepN m₁ a (e₁.base.toNat + 8400) p) : t₁.mem.read8 p = t₂.mem.read8 p := by
+    (h : SetKeepN m₁ a (e₁.base.toNat + 9648) p) : t₁.mem.read8 p = t₂.mem.read8 p := by
   have k₁ := h₁.keep p h.keep
-  have h2 : SetKeepN m₂ a (e₂.base.toNat + 8400) p := by
+  have h2 : SetKeepN m₂ a (e₂.base.toNat + 9648) p := by
     rw [← pr.base]; exact SetKeepN.of_two pr.he₁ pr.he₂ pr.ag h
   have k₂ := h₂.keep p h2.keep
   exact k₁.trans ((mC_sameN pr big₁ big₂ h).trans k₂.symm)

@@ -32,13 +32,13 @@ theorem gbPre {N N1 : Nat} {R₁ R₂ R₁1 R₂1 : Regs} {M₁ M₂ M₁1 M₂1
 
 theorem gbErr {N : Nat} {R₁ R₂ : Regs} {M₁ M₂ : Memory → Prop} {v₁ v₂ : Except Nat DState} {c : Nat}
     (hv : v₁ = v₂) (h₁ : v₁ = .error c)
-    (h : RunPair C₁ C₂ N R₁ R₂ M₁ M₂ 0x18fe (viewErr C₁ c) (viewErr C₂ c) (Frm C₁) (Frm C₂)) :
+    (h : RunPair C₁ C₂ N R₁ R₂ M₁ M₂ 0x1cbe (viewErr C₁ c) (viewErr C₂ c) (Frm C₁) (Frm C₂)) :
     OutcomePair C₁ C₂ N R₁ R₂ M₁ M₂ v₁ v₂ :=
   ⟨hv, fun st e => (by rw [h₁] at e; cases e), fun c' e => (by rw [h₁] at e; cases e; exact h)⟩
 
 theorem gbOk {N : Nat} {R₁ R₂ : Regs} {M₁ M₂ : Memory → Prop} {v₁ v₂ : Except Nat DState} {st : DState}
     (hv : v₁ = v₂) (h₁ : v₁ = .ok st)
-    (h : RunPair C₁ C₂ N R₁ R₂ M₁ M₂ 0x18a2 (viewOk C₁) (viewOk C₂)
+    (h : RunPair C₁ C₂ N R₁ R₂ M₁ M₂ 0x1c62 (viewOk C₁) (viewOk C₂)
       (fun mem => Frm C₁ mem ∧ Cur C₁ st mem) (fun mem => Frm C₂ mem ∧ Cur C₂ st mem)) :
     OutcomePair C₁ C₂ N R₁ R₂ M₁ M₂ v₁ v₂ :=
   ⟨hv, fun st' e => (by rw [h₁] at e; cases e; exact h), fun c e => (by rw [h₁] at e; cases e)⟩
@@ -83,8 +83,8 @@ theorem blFacts (h30 : Is30 C) (hk : (nd C).kind = kindByteList) (hL : ¬(nd C).
 
 end
 
-/-- The `COPY_IN` instructions at 0x1322. -/
-theorem blL : CopyIn 0x1322 24 23 := ⟨at_1a2, at_1a6, at_1aa, at_1ac, at_1ae, at_1b0, at_1b4, at_1b8, at_1bc,
+/-- The `COPY_IN` instructions at 0x16e2. -/
+theorem blL : CopyIn 0x16e2 24 23 := ⟨at_1a2, at_1a6, at_1aa, at_1ac, at_1ae, at_1b0, at_1b4, at_1b8, at_1bc,
   at_1be, at_1c0, at_1c2, by have := span_ge; omega, by decide, by decide⟩
 
 section
@@ -105,7 +105,7 @@ theorem outBLPair (g : GoodPair C₁ C₂) (h30 : Is30 C₁) (hk : (nd C₁).kin
     exact this
   unfold Out30Pair
   rw [stA_eq C₁, stA_eq C₂]
-  show OutcomePair C₁ C₂ 0x12a8 (V30 C₁) (V30 C₂) (MA C₁) (MA C₂) (v30 C₁) (v30 C₂)
+  show OutcomePair C₁ C₂ 0x1668 (V30 C₁) (V30 C₂) (MA C₁) (MA C₂) (v30 C₁) (v30 C₂)
   have head := (bHead_pair g₁ g₂ ha hk9 hk9₂).trans (blK_pair g₁ g₂ ha hk hk₂)
   have hS := Agree2.scope g₁ ha
   have hnd := Agree2.nd g₁ ha
@@ -126,7 +126,7 @@ theorem outBLPair (g : GoodPair C₁ C₂) (h30 : Is30 C₁) (hk : (nd C₁).kin
   have h2₂ : ¬endAddr C₂.m C₂.a < (sB C₂).pos + scope C₂.m C₂.a := by rw [hE, hB, hS]; exact h2
   obtain ⟨hv₁, hS56, hpr₁, hcp₁, hws₁⟩ := blFacts g₁ h30 hk hL h2
   obtain ⟨hv₂, hS56₂, hpr₂, hcp₂, hws₂⟩ := blFacts g₂ h30₂ hk₂ hL₂ h2₂
-  have mid : RunPair C₁ C₂ 0x12fe (B6 C₁) (B6 C₂) (MA C₁) (MA C₂) 0x1322 (VB C₁) (VB C₂)
+  have mid : RunPair C₁ C₂ 0x16be (B6 C₁) (B6 C₂) (MA C₁) (MA C₂) 0x16e2 (VB C₁) (VB C₂)
       (fun mem => Frm C₁ mem ∧ Cur C₁ (bl1 C₁) mem) (fun mem => Frm C₂ mem ∧ Cur C₂ (bl1 C₂) mem) := by
     have A := blMidA_pair g₁ g₂ ha h2 h2₂
     cases hw : writes C₁.m C₁.a
@@ -142,8 +142,8 @@ theorem outBLPair (g : GoodPair C₁ C₂) (h30 : Is30 C₁) (hk : (nd C₁).kin
     have := hcp₂ hw
     rw [hB, hS] at this
     exact this
-  have cp : RunPair C₁ C₂ 0x1322 (VB C₁) (VB C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ (bl1 C₁) mem)
-      (fun mem => Frm C₂ mem ∧ Cur C₂ (bl1 C₂) mem) (0x1322 + 0x22) (VB C₁) (VB C₂)
+  have cp : RunPair C₁ C₂ 0x16e2 (VB C₁) (VB C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ (bl1 C₁) mem)
+      (fun mem => Frm C₂ mem ∧ Cur C₂ (bl1 C₂) mem) (0x16e2 + 0x22) (VB C₁) (VB C₂)
       (cpM C₁ (bl1 C₁) (sB C₁).next (sB C₁).pos (scope C₁.m C₁.a))
       (cpM C₂ (bl1 C₂) (sB C₂).next (sB C₂).pos (scope C₂.m C₂.a)) := by
     have c1 := cpInPair g₁ g₂ ha blL (R₁ := VB C₁) (R₂ := VB C₂) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl

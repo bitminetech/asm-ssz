@@ -83,7 +83,7 @@ theorem part_elem_kids {r g i a cap cnt : Nat} {n : TypeNode} {x : Value} {d : D
   split at hr; · cases hr
   try (rw [if_neg kbl, if_neg kbtl, if_pos hk] at hr)
   rw [desc_succ D g i n hn, if_neg ku, if_neg kb, if_neg kbv, if_neg kbl, if_neg kbt, if_neg kbtl] at hd
-  have hdd : ∃ ed, D.desc g n.element = some ed ∧ (d = .list ed n.length ∨ d = .vector ed n.length) := by
+  have hdd : ∃ ed, D.desc g n.element = some ed ∧ (d = (if n.chunks = chunksSpine then .progressiveList ed none else .list ed n.length) ∨ d = .vector ed n.length) := by
     rcases hk with h | h
     · rw [if_neg (by rw [h]; decide), if_pos h, Option.map_eq_some_iff] at hd
       obtain ⟨ed, hed, rfl⟩ := hd

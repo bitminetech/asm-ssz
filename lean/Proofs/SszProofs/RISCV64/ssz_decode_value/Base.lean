@@ -11,14 +11,14 @@ A proof of one call fixes `C : Call`: the stack bound `B`, the entry memory `m`,
 arguments `a` and the entry environment `e`. `Good C` holds the entry conditions, the
 admissibility, the stack bounds and the induction hypothesis (`DecBelow` of the rank).
 
-The run (image offsets; `ssz_decode_value` starts at 0x1180):
-- 0x1180..0x1198 ENTER 96 (frame 192 bytes at `sp1 = sp − 192`);
-- 0x1198..0x11c2 the setup (`Head`): s1 ctx, s2 node, s3 cursor, the cursor words at
+The run (image offsets; `ssz_decode_value` starts at 0x1540):
+- 0x1540..0x1558 ENTER 96 (frame 192 bytes at `sp1 = sp − 192`);
+- 0x1558..0x1582 the setup (`Head`): s1 ctx, s2 node, s3 cursor, the cursor words at
   sp1+32 and sp1+40, s4 p, s5 b, t0 form, s7 scope, p at sp1+48, form at sp1+56, s6 kind;
-- 0x11c2..: the body, one path per kind; it ends at 0x18a2 (label 288, accepted) or at
-  0x18fe (label 280, refused, status in a0);
-- 0x18a2..0x190a: label 288 (`decFinish`), 0x18fe..0x190a: label 280 (cursor restored);
-- 0x190a..0x1924: LEAVE 96 and `ret`.
+- 0x1582..: the body, one path per kind; it ends at 0x1c62 (label 288, accepted) or at
+  0x1cbe (label 280, refused, status in a0);
+- 0x1c62..0x1cca: label 288 (`decFinish`), 0x1cbe..0x1cca: label 280 (cursor restored);
+- 0x1cca..0x1ce4: LEAVE 96 and `ret`.
 
 The walk of the call (`walkOf`) is `decFinish slot (inner C)`; the body proves the
 `inner` verdict (`Body`). -/
@@ -146,17 +146,17 @@ s3 cursor. -/
 def keep (C : Call) : List (Nat × Addr) :=
   [(2, sp1 C), (8, C.e.cpu.reg 8), (27, C.e.cpu.reg 27), (9, ofN C.a.ctx), (19, cur C)]
 
-/-- The view at 0x11c2, after the setup. -/
+/-- The view at 0x1582, after the setup. -/
 def view0 (C : Call) : Regs := MerkleRec.regsOf (keep C ++
   [(18, ofN C.a.node), (20, C.e.cpu.mem.read64 (ofN C.a.slot)), (21, C.e.cpu.mem.read64 (ofN C.a.slot + ofN 8)),
     (5, C.e.cpu.mem.read64 (ofN C.a.slot + ofN 16)), (6, C.e.cpu.mem.read64 (cur C + ofN 8)),
     (23, C.e.cpu.mem.read64 (ofN C.a.slot + ofN 24)),
     (22, C.e.cpu.mem.read64 (ofN C.a.node))])
 
-/-- The view at label 288 (0x18a2). -/
+/-- The view at label 288 (0x1c62). -/
 def viewOk (C : Call) : Regs := MerkleRec.regsOf (keep C)
 
-/-- The view at label 280 (0x18fe): the status in a0. -/
+/-- The view at label 280 (0x1cbe): the status in a0. -/
 def viewErr (C : Call) (c : Nat) : Regs := MerkleRec.regsOf (keep C ++ [(10, ofN c)])
 
 /-- A run of the body from `N` to `N'` of at most `k` instructions: its accesses pass the
@@ -172,10 +172,10 @@ refusal code (below 2^64: each path loads a literal code or a child's status), i
 instructions. Each path of the routine proves one case. -/
 def Body (C : Call) (k : Nat) : Prop :=
   (∀ st, inner C = .ok st →
-    RunC C 0x11c2 (view0 C) (fun mem => Frm C mem ∧ Cur C (st0 C) mem) 0x18a2 (viewOk C)
+    RunC C 0x1582 (view0 C) (fun mem => Frm C mem ∧ Cur C (st0 C) mem) 0x1c62 (viewOk C)
       (fun mem => Frm C mem ∧ Cur C st mem) k) ∧
   (∀ c, inner C = .error c → c < 2 ^ 64 ∧
-    RunC C 0x11c2 (view0 C) (fun mem => Frm C mem ∧ Cur C (st0 C) mem) 0x18fe (viewErr C c) (Frm C) k)
+    RunC C 0x1582 (view0 C) (fun mem => Frm C mem ∧ Cur C (st0 C) mem) 0x1cbe (viewErr C c) (Frm C) k)
 
 namespace RunC
 variable {C : Call}

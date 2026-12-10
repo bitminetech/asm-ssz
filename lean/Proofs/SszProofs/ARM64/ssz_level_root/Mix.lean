@@ -1,4 +1,5 @@
-import SszProofs.ARM64.ssz_level_root.MixSteps
+import SszProofs.ARM64.ssz_level_root.Af
+import SszProofs.ARM64.ssz_hash_pair.Equal
 
 /-!
 `ssz_level_root`: the BL to `ssz_hash_pair` (1176) and the whole callee, from
@@ -44,11 +45,6 @@ theorem hp_len (a : LevelRoot.Args) (xN : Nat) : (ssz_hash_pair.argList (LevelRo
 section
 variable {e : Env} {m : Bytes} {a : LevelRoot.Args} {ret : BitVec 64}
 
-abbrev xA (s : State) : Nat := (S0 s + 112#64).toNat
-
-theorem xA_toNat {s : State} (h : 144 ≤ s.sp.toNat) : xA s = s.sp.toNat - 144 + 112 :=
-  frame_toNat h (c := 112) (by omega)
-
 /-- The length bytes and the stores before the BL are stack bytes. -/
 theorem mix_byte (he : LevelRoot.entry m a) (A : Adm e m a) (M : Arm64.Memory) (v : BitVec 64) {p : BitVec 64}
     (h : ¬stack e p) : (mixMem M (S0 e.state) v).read8 p = M.read8 p := by
@@ -61,38 +57,45 @@ theorem mix_byte (he : LevelRoot.entry m a) (A : Adm e m a) (M : Arm64.Memory) (
     read8_write64_out _ _ _ _ (st 128 (by omega)), read8_write64_out _ _ _ _ (st 120 (by omega)),
     read8_write64_out _ _ _ _ (st 112 (by omega))]
 
-theorem mix_setup (he : LevelRoot.entry m a) (A : Adm e m a) {f : State}
-    (kept0 : ∀ p, ¬LevelRoot.writable m a p → ¬stack e p → f.mem.read8 p = m p)
-    (out : rootAt (fun p => f.mem.read8 p) a.out =
-      subtreeRoot (LevelRoot.D m a) m (valueFuel (LevelRoot.D m a)) (LevelRoot.L m a) 0 (LevelRoot.L m a).depth) :
-    LevelRootCall.MixSetup m (fun p => (mixMem f.mem (S0 e.state)
-      (BitVec.ofNat 64 (LevelRoot.L m a).length)).read8 p) a (xA e.state) := by
+theorem mix_setup_gen (he : LevelRoot.entry m a) (A : Adm e m a) {M : Bytes}
+    (kept0 : ∀ p, ¬LevelRoot.writable m a p → ¬stack e p → M p = m p)
+    (hx : rootAt M (xA e.state) = LevelRootCall.mixWordOf (LevelRoot.D m a) (LevelRoot.L m a))
+    (hout : rootAt M a.out = dataRoot (LevelRoot.D m a) m (valueFuel (LevelRoot.D m a)) (LevelRoot.L m a)) :
+    LevelRootCall.MixSetup m M a (xA e.state) := by
   have r := room he A
-  have hx := xA_toNat r.1
+  have hxN := xA_toNat r.1
   have al := A.spAligned
   have shF : ctxSha m a.ctx + 88 ≤ 2 ^ 64 := he.1.2.2.2.2.2.1.2.1
   have ctxF : a.ctx + 64 ≤ 2 ^ 64 := he.1.2.2.1
   have notR : ∀ p, Ssz.Layout.Within (xA e.state) 32 p → stack e p := fun p hp => by
-    unfold Ssz.Layout.Within at hp; rw [stack_iff A]; have := (bound he).2; omega
-  have rd : ∀ p, LevelRoot.readable m a p → ¬LevelRoot.writable m a p →
-      (mixMem f.mem (S0 e.state) (BitVec.ofNat 64 (LevelRoot.L m a).length)).read8 p = m p := fun p hr hw => by
-    have ns := notStack A (Or.inl hr)
-    rw [mix_byte he A _ _ ns, kept0 p hw ns]
-  refine ⟨fun i hi => ?_, fun i hi => ?_, ⟨?_, ?_⟩, ?_, ?_, ?_⟩
+    unfold Ssz.Layout.Within at hp; rw [stack_iff A]; have := (bound he).2.1; omega
+  have rd : ∀ p, LevelRoot.readable m a p → ¬LevelRoot.writable m a p → M p = m p := fun p hr hw =>
+    kept0 p hw (notStack A (Or.inl hr))
+  refine ⟨fun i hi => ?_, fun i hi => ?_, ⟨?_, ?_⟩, ?_, hx, hout⟩
   · have hp : Ssz.Layout.Within a.ctx 64 (addr (a.ctx + i)) := by
       unfold Ssz.Layout.Within addr; rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; omega
-    exact rd _ (Or.inl (Or.inr (Or.inl hp))) (shared_notW he (Or.inl hp))
+    exact (rd _ (Or.inl (Or.inr (Or.inl hp))) (shared_notW he (Or.inl hp)))
   · have hp : Ssz.Layout.Within (ctxSha m a.ctx) 24 (addr (ctxSha m a.ctx + i)) := by
       unfold Ssz.Layout.Within addr; rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; omega
     have hp' : Ssz.Layout.Within (ctxSha m a.ctx) 88 (addr (ctxSha m a.ctx + i)) := by
       unfold Ssz.Layout.Within at hp ⊢; omega
-    exact rd _ (Or.inl (Or.inr (Or.inr (Or.inl hp')))) (shared_notW he (Or.inr hp))
-  · rw [hx]; omega
-  · unfold Fits; rw [hx]; have := e.state.sp.isLt; omega
-  · apply MerkleRec.apart_of_disjoint (by rw [hx]; have := e.state.sp.isLt; omega) shF (by omega) (by omega)
+    exact (rd _ (Or.inl (Or.inr (Or.inr (Or.inl hp')))) (shared_notW he (Or.inr hp)))
+  · rw [hxN]; omega
+  · unfold Fits; rw [hxN]; have := e.state.sp.isLt; omega
+  · apply MerkleRec.apart_of_disjoint (by rw [hxN]; have := e.state.sp.isLt; omega) shF (by omega) (by omega)
     intro p h1 h2
     exact notStack A (Or.inl (Or.inl (Or.inr (Or.inr (Or.inl h2))))) (notR p h1)
-  · rw [mixMem_eq]
+
+/-- The call memory of the hash call when the length was written (mixin 1). -/
+theorem mix_setup (he : LevelRoot.entry m a) (A : Adm e m a) (hm1 : (LevelRoot.L m a).mixin = 1) {f : State}
+    (kept0 : ∀ p, ¬LevelRoot.writable m a p → ¬stack e p → f.mem.read8 p = m p)
+    (out : rootAt (fun p => f.mem.read8 p) a.out =
+      dataRoot (LevelRoot.D m a) m (valueFuel (LevelRoot.D m a)) (LevelRoot.L m a)) :
+    LevelRootCall.MixSetup m (fun p => (mixMem f.mem (S0 e.state)
+      (BitVec.ofNat 64 (LevelRoot.L m a).length)).read8 p) a (xA e.state) := by
+  refine mix_setup_gen he A (fun p hw hs => by rw [mix_byte he A _ _ hs, kept0 p hw hs]) ?_ ?_
+  · unfold LevelRootCall.mixWordOf
+    rw [if_pos hm1, mixMem_eq]
     exact rootAt_mixin _ _ _ (Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt m (a.level + 56))
   · rw [← out]
     apply rootAt_congr

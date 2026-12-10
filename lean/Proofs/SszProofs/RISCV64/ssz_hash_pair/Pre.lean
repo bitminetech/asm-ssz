@@ -28,7 +28,7 @@ def preAcc (base sp : Addr) (ctx left right sha : Nat) : List Access :=
   [.fetch (base + BitVec.ofNat 64 0x64) 2, .fetch (base + BitVec.ofNat 64 0x66) 2,
    .fetch (base + BitVec.ofNat 64 0x68) 4]
 
-theorem span : 0x2820 ≤ imageSpan := by unfold imageSpan Image.shaOffset; omega
+theorem span : 0x2880 ≤ imageSpan := by unfold imageSpan Image.shaOffset; omega
 
 theorem toNat_ofNat_of {x : Nat} (h : x < 2 ^ 64) : (BitVec.ofNat 64 x).toNat = x := by
   rw [BitVec.toNat_ofNat]; exact Nat.mod_eq_of_lt h
@@ -48,14 +48,14 @@ theorem stack_sub (e : Env) {j : Nat} (h0 : 0 < j) (h1 : j ≤ 576) (big : 576 �
   unfold Machine.stack bound; bv_omega
 
 theorem calls_sha (base : Addr) :
-    Machine.calleeName base (base + BitVec.ofNat 64 0x68 + 0x27b8) = "crypto_sha256" := by
+    Machine.calleeName base (base + BitVec.ofNat 64 0x68 + 0x2818) = "crypto_sha256" := by
   unfold Machine.calleeName
   rw [if_pos]
   unfold shaBase Image.shaOffset
   rw [BitVec.add_assoc]
   rfl
 
-theorem pc_sha (base : Addr) : base + BitVec.ofNat 64 0x68 + 0x27b8 = shaBase base := by
+theorem pc_sha (base : Addr) : base + BitVec.ofNat 64 0x68 + 0x2818 = shaBase base := by
   unfold shaBase Image.shaOffset
   rw [BitVec.add_assoc]
   rfl

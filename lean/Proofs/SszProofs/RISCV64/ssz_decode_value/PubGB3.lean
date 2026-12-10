@@ -32,7 +32,7 @@ include g
 /-- The scan, one zero byte at `j`: on to byte `j + 1`. -/
 theorem scanZ (hPS : (sB C).pos + scope C.m C.a ≤ endAddr C.m C.a) (j : Nat) (hjS : j < scope C.m C.a)
     (hb : (C.m (ofN ((sB C).pos + j))).toNat = 0) :
-    RunC C 0x137c (bY C j) (MA C) 0x137c (bY C (j + 1)) (MA C) 4 := by
+    RunC C 0x173c (bY C j) (MA C) 0x173c (bY C (j + 1)) (MA C) 4 := by
   have hsp := span_ge
   have hP := sB_pos C
   have hPL := g.posLtB (by omega)
@@ -50,7 +50,7 @@ theorem scanZ (hPS : (sB C).pos + scope C.m C.a ≤ endAddr C.m C.a) (j : Nat) (
     (val := ofN ((sB C).pos + (j + 1))) at_204 (by omega) (by decide) (by decide) rfl
     (by rw [← Nat.add_assoc]; exact addN _ 1)))
   have hb8 := (C.m (ofN ((sB C).pos + j))).isLt
-  have R4 := RunC.snoc R3 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x137c)
+  have R4 := RunC.snoc R3 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x173c)
     (vx := (C.m (ofN ((sB C).pos + j))).zeroExtend 64) (vy := 0) at_206 (by omega) (by decide)
     (by simp) (by simp) (by rw [ze_ofN, hb]; decide) (by decide))))
   exact R4.mono (fun _ _ h => h) (fun _ h => h) (fun x v h => by
@@ -68,7 +68,7 @@ theorem scanZ (hPS : (sB C).pos + scope C.m C.a ≤ endAddr C.m C.a) (j : Nat) (
 /-- The scan, a byte that is not 0 at `j`: TRAILING_ZEROS. -/
 theorem scanNZ (hPS : (sB C).pos + scope C.m C.a ≤ endAddr C.m C.a) (j : Nat) (hjS : j < scope C.m C.a)
     (hb : ¬(C.m (ofN ((sB C).pos + j))).toNat = 0) :
-    RunC C 0x137c (bY C j) (MA C) 0x18fe (viewErr C 14) (Frm C) 7 := by
+    RunC C 0x173c (bY C j) (MA C) 0x1cbe (viewErr C 14) (Frm C) 7 := by
   have hsp := span_ge
   have hP := sB_pos C
   have hPL := g.posLtB (by omega)
@@ -91,27 +91,27 @@ theorem scanNZ (hPS : (sB C).pos + scope C.m C.a ≤ endAddr C.m C.a) (j : Nat) 
     (by simp) (by simp)
     (by rw [ze_ofN]; simp only [Branch.taken, beq_eq_false_iff_ne, ne_eq]
         exact fun e => hb (ofN_inj (by omega) (by decide) (e.trans o0))))))
-  have R5 := RunC.snoc R4 (RunC.f1 (ssz_encode_value.E.jump (T := 0x18e0) at_20a (by omega) (by decide)
+  have R5 := RunC.snoc R4 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1ca0) at_20a (by omega) (by decide)
     (pcAdd (k := 0x556) rfl)))
-  exact (R5.trans (refuse (N := 0x18e0) (c := 14) at_760 at_762 (pcAdd (k := 0x1c) rfl) (by omega) (by decide)
+  exact (R5.trans (refuse (N := 0x1ca0) (c := 14) at_760 at_762 (pcAdd (k := 0x1c) rfl) (by omega) (by decide)
     (by unfold viewOk keep; wkrB) (fun mem h => h.1))).le (by omega)
 
 /-- The scan, past the last byte: NO_DELIMITER. -/
 theorem scanEnd (hPS : (sB C).pos + scope C.m C.a ≤ endAddr C.m C.a) :
-    RunC C 0x137c (bY C (scope C.m C.a)) (MA C) 0x18fe (viewErr C 13) (Frm C) 3 := by
+    RunC C 0x173c (bY C (scope C.m C.a)) (MA C) 0x1cbe (viewErr C 13) (Frm C) 3 := by
   have hsp := span_ge
   have hP := sB_pos C
   have hPL := g.posLtB (by omega)
-  have R1 := RunC.f1 (C := C) (ssz_encode_value.E.brT (R := bY C (scope C.m C.a)) (M := MA C) (T := 0x18dc)
+  have R1 := RunC.f1 (C := C) (ssz_encode_value.E.brT (R := bY C (scope C.m C.a)) (M := MA C) (T := 0x1c9c)
     (vx := ofN ((sB C).pos + scope C.m C.a)) (vy := ofN ((sB C).pos + scope C.m C.a)) at_1fc
     (by omega) (by decide) rfl rfl
     (by rw [tk_geu hPL hPL]; simp) (pcAdd (k := 0x560) rfl))
-  exact (R1.trans (refuse (N := 0x18dc) (c := 13) at_75c at_75e (pcAdd (k := 0x20) rfl) (by omega) (by decide)
+  exact (R1.trans (refuse (N := 0x1c9c) (c := 13) at_75c at_75e (pcAdd (k := 0x20) rfl) (by omega) (by decide)
     (keepY g _) (fun mem h => h.1)))
 
 /-- The log2 loop, one turn at shift `i < d`. -/
 theorem logStep (hl : (lastB C).toNat ≠ 0) (i : Nat) (hid : i < dB C) :
-    RunC C 0x138e (bZ C i) (MA C) 0x138e (bZ C (i + 1)) (MA C) 4 := by
+    RunC C 0x174e (bZ C i) (MA C) 0x174e (bZ C (i + 1)) (MA C) 4 := by
   have hsp := span_ge
   have h256 := lastLt C
   have hnz : (lastB C).toNat >>> (i + 1) ≠ 0 := shr_ne hl (by unfold dB at hid; omega)
@@ -127,7 +127,7 @@ theorem logStep (hl : (lastB C).toNat ≠ 0) (i : Nat) (hid : i < dB C) :
         exact fun e => hnz (ofN_inj hlt (by decide) (e.trans o0))))))
   have R3 := RunC.snoc R2 (RunC.f1 (ssz_encode_value.E.addi (v := ofN i) (val := ofN (i + 1)) at_216 (by omega)
     (by decide) (by decide) rfl (addN _ 1)))
-  have R4 := RunC.snoc R3 (RunC.f1 (ssz_encode_value.E.jump (T := 0x138e) at_218 (by omega) (by decide)
+  have R4 := RunC.snoc R3 (RunC.f1 (ssz_encode_value.E.jump (T := 0x174e) at_218 (by omega) (by decide)
     (by decide)))
   refine R4.mono (fun _ _ h => h) (fun _ h => h) (fun x v h => ?_) (fun _ h => h)
   unfold bZ at h ⊢
@@ -143,9 +143,9 @@ theorem logStep (hl : (lastB C).toNat ≠ 0) (i : Nat) (hid : i < dB C) :
     Function.update_of_ne e30, Function.update_of_ne e30, Function.update_of_ne e22]
   exact h
 
-/-- The log2 loop, the last turn (shift `d`): out to 0x139a. -/
+/-- The log2 loop, the last turn (shift `d`): out to 0x175a. -/
 theorem logEnd (hl : (lastB C).toNat ≠ 0) :
-    RunC C 0x138e (bZ C (dB C)) (MA C) 0x139a (bZE C) (MA C) 2 := by
+    RunC C 0x174e (bZ C (dB C)) (MA C) 0x175a (bZE C) (MA C) 2 := by
   have hsp := span_ge
   have h256 := lastLt C
   have hz : (lastB C).toNat >>> (dB C + 1) = 0 := (shr_log2 hl (le_refl _)).mpr rfl
@@ -153,7 +153,7 @@ theorem logEnd (hl : (lastB C).toNat ≠ 0) :
     (vx := ofN ((lastB C).toNat >>> dB C)) (val := ofN ((lastB C).toNat >>> (dB C + 1))) at_20e (by omega)
     (by decide) (by decide) rfl
     (by rw [shr1 (by have := Nat.shiftRight_le (lastB C).toNat (dB C); omega), Nat.shiftRight_add]))
-  have R2 := RunC.snoc R1 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x139a)
+  have R2 := RunC.snoc R1 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x175a)
     (vx := ofN ((lastB C).toNat >>> (dB C + 1))) (vy := 0) at_212 (by omega) (by decide) (by simp) (by simp)
     (by rw [hz]; decide) (pcAdd (k := 0x8) rfl))))
   exact R2.mono (fun _ _ h => h) (fun _ h => h) (fun x v h => by
@@ -168,20 +168,20 @@ variable {C : Call}
 
 theorem scanZ_u (g : Good C) (hPS : (sB C).pos + scope C.m C.a ≤ endAddr C.m C.a) (j : Nat)
     (hjS : j < scope C.m C.a) (hb : (C.m (ofN ((sB C).pos + j))).toNat = 0) :
-    RunCU C 0x137c (bY C j) (MA C) 0x137c (bY C (j + 1)) (MA C) 4 := scanZ g hPS j hjS hb
+    RunCU C 0x173c (bY C j) (MA C) 0x173c (bY C (j + 1)) (MA C) 4 := scanZ g hPS j hjS hb
 
 theorem scanNZ_u (g : Good C) (hPS : (sB C).pos + scope C.m C.a ≤ endAddr C.m C.a) (j : Nat)
     (hjS : j < scope C.m C.a) (hb : ¬(C.m (ofN ((sB C).pos + j))).toNat = 0) :
-    RunCU C 0x137c (bY C j) (MA C) 0x18fe (viewErr C 14) (Frm C) 7 := scanNZ g hPS j hjS hb
+    RunCU C 0x173c (bY C j) (MA C) 0x1cbe (viewErr C 14) (Frm C) 7 := scanNZ g hPS j hjS hb
 
 theorem scanEnd_u (g : Good C) (hPS : (sB C).pos + scope C.m C.a ≤ endAddr C.m C.a) :
-    RunCU C 0x137c (bY C (scope C.m C.a)) (MA C) 0x18fe (viewErr C 13) (Frm C) 3 := scanEnd g hPS
+    RunCU C 0x173c (bY C (scope C.m C.a)) (MA C) 0x1cbe (viewErr C 13) (Frm C) 3 := scanEnd g hPS
 
 theorem logStep_u (g : Good C) (hl : (lastB C).toNat ≠ 0) (i : Nat) (hid : i < dB C) :
-    RunCU C 0x138e (bZ C i) (MA C) 0x138e (bZ C (i + 1)) (MA C) 4 := logStep g hl i hid
+    RunCU C 0x174e (bZ C i) (MA C) 0x174e (bZ C (i + 1)) (MA C) 4 := logStep g hl i hid
 
 theorem logEnd_u (g : Good C) (hl : (lastB C).toNat ≠ 0) :
-    RunCU C 0x138e (bZ C (dB C)) (MA C) 0x139a (bZE C) (MA C) 2 := logEnd g hl
+    RunCU C 0x174e (bZ C (dB C)) (MA C) 0x175a (bZE C) (MA C) 2 := logEnd g hl
 
 end
 

@@ -22,11 +22,11 @@ open Ssz.ARM64.ssz_decode_value
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
-/-- The state at label 280 (7212) of one refused call, X0 the refusal code `c` (`DoneErr` without `len`). -/
+/-- The state at label 280 (8460) of one refused call, X0 the refusal code `c` (`DoneErr` without `len`). -/
 structure DoneErrA (e : Env) (m : Bytes) (a : Args) (u : State) (evs : List Event) (c : Nat) : Prop where
   seg : Seg e.base e.sha (ret e) (enterState e.state 192) u evs
   ctx : Ctx e.base e.sha (enterState e.state 192) F18 (Wset e (writable m a)) u
-  pc : u.pc = e.base + BitVec.ofNat 64 7212
+  pc : u.pc = e.base + BitVec.ofNat 64 8460
   good : Good e (readable m a) (writable m a) ["ssz_decode_value"] (levelStack m a) evs
   walk : wv m a = .error c
   code : (u.readReg64 (x 0)).toNat = c

@@ -27,7 +27,7 @@ variable (g : Good C)
 include g
 
 theorem pre50X (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList) :
-    RunC C 0x12a8 (V30 C) (ME C) 0x1652 (V50 C) (ME C) 12 := by
+    RunC C 0x1668 (V30 C) (ME C) 0x1a12 (V50 C) (ME C) 12 := by
   have sp := span_ge
   have k9 : (nd C).kind ≠ 9 := by rcases hs with h | h <;> rw [h] <;> decide
   have k4 : (nd C).kind ≠ 4 := by rcases hs with h | h <;> rw [h] <;> decide
@@ -36,13 +36,13 @@ theorem pre50X (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList) :
   have hM : ∀ mem, ME C mem → Frm C mem := fun _ h => h.1
   have S1 := RunC.f1 (C := C) (ssz_encode_value.E.li (R := V30 C) (M := ME C) (imm := ofN 9) at_128 (by omega)
     (by decide) (by decide))
-  have S2 := RunC.snoc S1 (RunC.f1 (ssz_encode_value.E.brT (T := 0x12e4) at_12a (by omega) (by decide) rfl rfl
+  have S2 := RunC.snoc S1 (RunC.f1 (ssz_encode_value.E.brT (T := 0x16a4) at_12a (by omega) (by decide) rfl rfl
     (by rw [tk_ne kl (by decide)]; simpa using k9) (by decide)))
   have S3 := RunC.snoc S2 (RunC.f1 (ssz_encode_value.E.li (imm := ofN 4) at_164 (by omega) (by decide) (by decide)))
-  have S4 := RunC.snoc S3 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1354) at_166 (by omega) (by decide) rfl rfl
+  have S4 := RunC.snoc S3 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1714) at_166 (by omega) (by decide) rfl rfl
     (by rw [tk_ne kl (by decide)]; simpa using k4) (by decide)))
   have S5 := RunC.snoc S4 (RunC.f1 (ssz_encode_value.E.li (imm := ofN 6) at_1d4 (by omega) (by decide) (by decide)))
-  have S6 := RunC.snoc S5 (RunC.f1 (ssz_encode_value.E.brT (T := 0x163c) at_1d6 (by omega) (by decide) rfl rfl
+  have S6 := RunC.snoc S5 (RunC.f1 (ssz_encode_value.E.brT (T := 0x19fc) at_1d6 (by omega) (by decide) rfl rfl
     (by rw [tk_ne kl (by decide)]; simpa using k6) (by decide)))
   have S7 := RunC.snoc S6 (ldArgX g (k := 16) at_4bc (by omega) (by decide) (by decide) rfl rfl (by decide)
     (by decide) hM)
@@ -66,29 +66,29 @@ theorem pre50X (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList) :
 end
 
 theorem pre50_u (g : Good C) (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList) :
-    RunCU C 0x12a8 (V30 C) (ME C) 0x1652 (V50 C) (ME C) 12 := pre50X g hs
+    RunCU C 0x1668 (V30 C) (ME C) 0x1a12 (V50 C) (ME C) 12 := pre50X g hs
 
 theorem r202_u {R : Regs} {M : Memory → Prop} (hR : KP C R) (hM : ∀ mem, M mem → Frm C mem) :
-    RunCU C 0x18c8 R M 0x18fe (viewErr C Status.TRUNCATED) (Frm C) 2 := r202 hR hM
+    RunCU C 0x1c88 R M 0x1cbe (viewErr C Status.TRUNCATED) (Frm C) 2 := r202 hR hM
 theorem r205_u {R : Regs} {M : Memory → Prop} (hR : KP C R) (hM : ∀ mem, M mem → Frm C mem) :
-    RunCU C 0x18d4 R M 0x18fe (viewErr C Status.LIMIT) (Frm C) 2 := r205 hR hM
+    RunCU C 0x1c94 R M 0x1cbe (viewErr C Status.LIMIT) (Frm C) 2 := r205 hR hM
 theorem r209_u {R : Regs} {M : Memory → Prop} (hR : KP C R) (hM : ∀ mem, M mem → Frm C mem) :
-    RunCU C 0x18e4 R M 0x18fe (viewErr C Status.SCOPE_UNDIVIDED) (Frm C) 2 := r209 hR hM
+    RunCU C 0x1ca4 R M 0x1cbe (viewErr C Status.SCOPE_UNDIVIDED) (Frm C) 2 := r209 hR hM
 theorem r210_u {R : Regs} {M : Memory → Prop} (hR : KP C R) (hM : ∀ mem, M mem → Frm C mem) :
-    RunCU C 0x18e8 R M 0x18fe (viewErr C Status.SCOPE_TOO_SMALL) (Frm C) 2 := r210 hR hM
+    RunCU C 0x1ca8 R M 0x1cbe (viewErr C Status.SCOPE_TOO_SMALL) (Frm C) 2 := r210 hR hM
 theorem r211_u {R : Regs} {M : Memory → Prop} (hR : KP C R) (hM : ∀ mem, M mem → Frm C mem) :
-    RunCU C 0x18ec R M 0x18fe (viewErr C Status.FIRST_OFFSET) (Frm C) 2 := r211 hR hM
+    RunCU C 0x1cac R M 0x1cbe (viewErr C Status.FIRST_OFFSET) (Frm C) 2 := r211 hR hM
 theorem r212_u {R : Regs} {M : Memory → Prop} (hR : KP C R) (hM : ∀ mem, M mem → Frm C mem) :
-    RunCU C 0x18f0 R M 0x18fe (viewErr C Status.OFFSET_BELOW_TABLE) (Frm C) 2 := r212 hR hM
+    RunCU C 0x1cb0 R M 0x1cbe (viewErr C Status.OFFSET_BELOW_TABLE) (Frm C) 2 := r212 hR hM
 theorem r213_u {R : Regs} {M : Memory → Prop} (hR : KP C R) (hM : ∀ mem, M mem → Frm C mem) :
-    RunCU C 0x18f4 R M 0x18fe (viewErr C Status.OFFSET_UNALIGNED) (Frm C) 2 := r213 hR hM
+    RunCU C 0x1cb4 R M 0x1cbe (viewErr C Status.OFFSET_UNALIGNED) (Frm C) 2 := r213 hR hM
 theorem r214_u {R : Regs} {M : Memory → Prop} (hR : KP C R) (hM : ∀ mem, M mem → Frm C mem) :
-    RunCU C 0x18f8 R M 0x18fe (viewErr C Status.OFFSET_PAST_SCOPE) (Frm C) 2 := r214 hR hM
+    RunCU C 0x1cb8 R M 0x1cbe (viewErr C Status.OFFSET_PAST_SCOPE) (Frm C) 2 := r214 hR hM
 theorem r215_u {R : Regs} {M : Memory → Prop} (hR : KP C R) (hM : ∀ mem, M mem → Frm C mem) :
-    RunCU C 0x18fc R M 0x18fe (viewErr C Status.OFFSET_UNORDERED) (Frm C) 1 := r215 hR hM
+    RunCU C 0x1cbc R M 0x1cbe (viewErr C Status.OFFSET_UNORDERED) (Frm C) 1 := r215 hR hM
 
 theorem err52_u (g : Good C) {k x : Nat} (hx0 : x ≠ 0) (hx64 : x < 2 ^ 64) :
-    RunCU C 0x16b8 (A52 C k x) (AfterM C (.error x) (fun _ => True)) 0x18fe (viewErr C x) (Frm C) 1 :=
+    RunCU C 0x1a78 (A52 C k x) (AfterM C (.error x) (fun _ => True)) 0x1cbe (viewErr C x) (Frm C) 1 :=
   err52 g hx0 hx64
 
 section
@@ -97,7 +97,7 @@ include g
 
 theorem ok52X (h30 : Is30 C) (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList) {k : Nat} (hk : k < cnt C)
     {st2 : DState} :
-    RunC C 0x16b8 (A52 C k 0) (AfterM C (.ok st2) (fun _ => True)) 0x169a (W52 C (k + 1))
+    RunC C 0x1a78 (A52 C k 0) (AfterM C (.ok st2) (fun _ => True)) 0x1a5a (W52 C (k + 1))
       (AfterM C (.ok st2) (fun _ => True)) 5 := by
   have sp := span_ge
   have hel := Good.elemLtE g hs
@@ -117,7 +117,7 @@ theorem ok52X (h30 : Is30 C) (hs : (nd C).kind = kindVector ∨ (nd C).kind = ki
   have B4 := RunC.snoc B3 (RunC.f1 (ssz_encode_value.E.addi (val := ofN (cnt C - (k + 1))) at_542 (by omega)
     (by decide) (by decide) rfl
     (by rw [decE (by omega) (by omega), Nat.sub_sub])))
-  have B5 := RunC.snoc B4 (RunC.f1 (ssz_encode_value.E.jump (T := 0x169a) at_544 (by omega) (by decide)
+  have B5 := RunC.snoc B4 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1a5a) at_544 (by omega) (by decide)
     (by decide)))
   exact B5.mono (fun _ _ h => h) (fun _ h => h) (by unfold W52 keep; wkrF) (fun _ h => h)
 
@@ -125,7 +125,7 @@ end
 
 theorem ok52_u (g : Good C) (h30 : Is30 C) (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList) {k : Nat}
     (hk : k < cnt C) {st2 : DState} :
-    RunCU C 0x16b8 (A52 C k 0) (AfterM C (.ok st2) (fun _ => True)) 0x169a (W52 C (k + 1))
+    RunCU C 0x1a78 (A52 C k 0) (AfterM C (.ok st2) (fun _ => True)) 0x1a5a (W52 C (k + 1))
       (AfterM C (.ok st2) (fun _ => True)) 5 := ok52X g h30 hs hk
 
 section
@@ -134,7 +134,7 @@ include g
 
 theorem head68X {count k : Nat} (cl : count < 2 ^ 62) (hk : k < count)
     (tf : pos C.m C.a + 4 * count ≤ endAddr C.m C.a) {st : DState} :
-    RunC C 0x1824 (W68 C count k) (M68 C st) 0x187e (X68 C count k) (M68 C st) 30 := by
+    RunC C 0x1be4 (W68 C count k) (M68 C st) 0x1c3e (X68 C count k) (M68 C st) 30 := by
   have sp := span_ge
   have hM : ∀ mem, M68 C st mem → Frm C mem := fun _ h => h.1
   obtain ⟨hpe, he63, hlt⟩ := Good.encFitE g
@@ -169,7 +169,7 @@ theorem head68X {count k : Nat} (cl : count < 2 ^ 62) (hk : k < count)
     unfold X68 keep start68
     rw [e]
     wkrF
-  · have S8 := RunC.snoc S7 (RunC.f1 (ssz_encode_value.E.brT (T := 0x187e) at_6d8 (by omega) (by decide) rfl rfl
+  · have S8 := RunC.snoc S7 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1c3e) at_6d8 (by omega) (by decide) rfl rfl
       (by rw [tk_geu (by omega) (by omega)]; simp only [decide_eq_true_eq]; omega) (by decide)))
     have e : stop68 C count k = scope C.m C.a := by
       unfold stop68 nestedStop; rw [if_neg hl]
@@ -182,14 +182,14 @@ end
 
 theorem head68_u (g : Good C) {count k : Nat} (cl : count < 2 ^ 62) (hk : k < count)
     (tf : pos C.m C.a + 4 * count ≤ endAddr C.m C.a) {st : DState} :
-    RunCU C 0x1824 (W68 C count k) (M68 C st) 0x187e (X68 C count k) (M68 C st) 30 := head68X g cl hk tf
+    RunCU C 0x1be4 (W68 C count k) (M68 C st) 0x1c3e (X68 C count k) (M68 C st) 30 := head68X g cl hk tf
 
 theorem err68_u (g : Good C) {count k x : Nat} (hx0 : x ≠ 0) (hx64 : x < 2 ^ 64) :
-    RunCU C 0x189c (A68 C count k x) (AfterM C (.error x) (LocW C (L68 C))) 0x18fe (viewErr C x) (Frm C) 1 :=
+    RunCU C 0x1c5c (A68 C count k x) (AfterM C (.error x) (LocW C (L68 C))) 0x1cbe (viewErr C x) (Frm C) 1 :=
   err68 g hx0 hx64
 
 theorem ok68_u (g : Good C) {count k : Nat} {st2 : DState} :
-    RunCU C 0x189c (A68 C count k 0) (AfterM C (.ok st2) (LocW C (L68 C))) 0x1824 (W68 C count (k + 1))
+    RunCU C 0x1c5c (A68 C count k 0) (AfterM C (.ok st2) (LocW C (L68 C))) 0x1be4 (W68 C count (k + 1))
       (AfterM C (.ok st2) (LocW C (L68 C))) 3 := ok68 g
 
 end

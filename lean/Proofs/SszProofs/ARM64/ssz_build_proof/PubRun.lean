@@ -37,8 +37,8 @@ theorem Pr.rest (pr : Pr e₁ e₂ m₁ m₂ a) (L : ∀ P f, LevelsPair e₁ e�
       (Ssz.Layout.valueFuel (descriptorAt m₁ a.type)) (topL m₁ a) (index m₁ a) (dN m₁ a) with
   | error c =>
     rw [hr] at O
-    obtain ⟨cg₁, cg₂, ra₁, ra₂⟩ := O
-    exact pr.refuse_two cg₁ cg₂ ra₁ ra₂
+    obtain ⟨cg₁, cg₂, ra⟩ := O
+    exact pr.refuse_two cg₁ cg₂ ra
   | ok nodes =>
     rw [hr] at O
     obtain ⟨⟨lv₁, w₁, i₁, s₁, c₁, pc₁⟩, ⟨lv₂, w₂, i₂, s₂, c₂, pc₂⟩⟩ := O

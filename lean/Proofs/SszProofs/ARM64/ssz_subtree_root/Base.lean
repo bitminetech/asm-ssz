@@ -36,11 +36,11 @@ def F18 (n : Nat) : Bool := n == 18
 def Ws (s : State) (Wc : BitVec 64 → Prop) (B : Nat) (p : BitVec 64) : Prop :=
   Wc p ∨ (s.sp.toNat - B ≤ p.toNat ∧ p.toNat < (S0 s).toNat) ∨ Within (S0 s + 96#64) 32 p
 
-abbrev Bnd (m : Bytes) (a : SubtreeRoot.Args) : Nat := subStack .arm64 (subLv m a)
+abbrev Bnd (m : Bytes) (a : SubtreeRoot.Args) : Nat := tS (subLv m a)
 
 /-- The admissible entry of the induction's `ssz_subtree_root`. -/
 abbrev Adm (e : Env) (m : Bytes) (a : SubtreeRoot.Args) : Prop :=
-  Admissible 1216 (subArgs a) (Bnd m a) (SubtreeRoot.readable m a) (SubtreeRoot.writable m a) e m
+  Admissible 1424 (subArgs a) (Bnd m a) (SubtreeRoot.readable m a) (SubtreeRoot.writable m a) e m
 
 abbrev Wall (e : Env) (m : Bytes) (a : SubtreeRoot.Args) : BitVec 64 → Prop :=
   Ws e.state (SubtreeRoot.writable m a) (Bnd m a)
@@ -99,9 +99,9 @@ theorem lv_pos (he : SubtreeRoot.entry m a) : 1 ≤ subLv m a := (sub_stack .arm
 
 /-- The grant holds the frame and the deeper of the two callees. -/
 theorem bound (he : SubtreeRoot.entry m a) :
-    128 + leafStack .arm64 (subLv m a) ≤ Bnd m a ∧ 128 + 512 ≤ Bnd m a := by
+    128 + tL (subLv m a) ≤ Bnd m a ∧ 128 + 512 ≤ Bnd m a := by
   have h := lv_pos he
-  exact ⟨stack_sub_leaf .arm64 h, stack_sub_hash .arm64 h⟩
+  exact ⟨stackT_sub_leaf h, stackT_sub_hash h⟩
 
 theorem room (he : SubtreeRoot.entry m a) (A : Adm e m a) : 128 ≤ e.state.sp.toNat ∧ Bnd m a ≤ e.state.sp.toNat := by
   have := (bound he).2

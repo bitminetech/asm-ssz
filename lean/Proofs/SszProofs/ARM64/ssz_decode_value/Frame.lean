@@ -4,10 +4,10 @@ import SszProofs.ARM64.TraceMacros
 import SszProofs.ARM64.MerkleRecGood
 
 /-!
-The frame of `ssz_decode_value`: `ENTER 96` (a 192-byte frame, text offset 5200 to
-5224), `LEAVE 96` and RET (7220 to 7244), and the pair steps it uses (`ldp x9, x10`
-from the cursor at 5240 and from `sp + 128` at 7212, `stp x9, x10` to `sp + 128` at
-5244 and to the cursor at 7216).
+The frame of `ssz_decode_value`: `ENTER 96` (a 192-byte frame, text offset 6448 to
+6472), `LEAVE 96` and RET (8468 to 8492), and the pair steps it uses (`ldp x9, x10`
+from the cursor at 6488 and from `sp + 128` at 8460, `stp x9, x10` to `sp + 128` at
+6492 and to the cursor at 8464).
 
 - `F18`: the registers `Ctx` fixes: X18 only.
 - `S0 s0`: the frame base after ENTER (`s0.sp − 192`). Saved registers at
@@ -29,7 +29,7 @@ open Ssz.ARM64.MerkleRec (pairEv)
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
-theorem enter_code : EnterCode 5200 192 where
+theorem enter_code : EnterCode 6448 192 where
   aligned := by decide
   inText := by decide
   plain := by decide +kernel
@@ -41,7 +41,7 @@ theorem enter_code : EnterCode 5200 192 where
   i5 := by decide +kernel
   i6 := by decide +kernel
 
-theorem leave_code : LeaveCode 7220 192 where
+theorem leave_code : LeaveCode 8468 192 where
   aligned := by decide
   inText := by decide
   plain := by decide +kernel
@@ -64,11 +64,11 @@ def Wset (e : Env) (W0 : BitVec 64 → Prop) (p : BitVec 64) : Prop :=
 
 variable {base sha ret : BitVec 64} {s : State} {F : Nat → Bool} {W : BitVec 64 → Prop}
 
-/-- ENTER: the segment to 5228 and `Ctx` at the state after ENTER. -/
-theorem enter {s0 : State} {W : BitVec 64 → Prop} (ready : EnterReady base sha 5200 192 s0) :
-    Seg base sha ret s0 (enterState s0 192) (enterTrace base 5200 s0.sp 192) ∧
+/-- ENTER: the segment to 6476 and `Ctx` at the state after ENTER. -/
+theorem enter {s0 : State} {W : BitVec 64 → Prop} (ready : EnterReady base sha 6448 192 s0) :
+    Seg base sha ret s0 (enterState s0 192) (enterTrace base 6448 s0.sp 192) ∧
       Ctx base sha (enterState s0 192) F18 W (enterState s0 192) ∧
-      (enterState s0 192).pc = base + BitVec.ofNat 64 5228 := by
+      (enterState s0 192).pc = base + BitVec.ofNat 64 6476 := by
   obtain ⟨_, l7, st7⟩ := enter_run enter_code ready
   obtain ⟨_, pc7, _⟩ := enter_regs s0 192
   refine ⟨enter_seg enter_code ready, Ssz.ARM64.ssz_value_level.Ctx.start l7 st7, ?_⟩

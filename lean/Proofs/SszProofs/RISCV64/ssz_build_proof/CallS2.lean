@@ -1,5 +1,5 @@
 import SszProofs.RISCV64.ssz_build_proof.CallS
-import SszProofs.RISCV64.ssz_hash_tree_root.Tight
+import SszProofs.RISCV64.MerkleRecMain
 
 /-! `ssz_build_proof`: the call of `ssz_subtree_root` in pass 1 as one segment (`callS`). -/
 
@@ -39,7 +39,7 @@ structure AtS (b : Nat) (e : Env) (m : Bytes) (a : Args) (lv w i : Nat) (s : Slo
   dpW : v.mem.read64 (sp1 e + 0x28) = ofN dp
   lo64 : lo < 2 ^ 64
   dpLe : dp ≤ (refL m a i s).depth
-  loA : lo % 2 ^ dp = 0
+  loA : Ssz.Contract.L0.RangeStart (refL m a i s).depth lo dp
   alen : acc.length = k
 
 /-- The subtree root of the range `(lo, dp)` of node `i` in slot `s`. -/
@@ -50,19 +50,19 @@ section
 variable {b : Nat} {e : Env} {m : Bytes} {a : Args} {lv w i : Nat} {s : SlotRef} {k : Nat}
   {acc : List ByteArray} {lo dp N : Nat} {v : CPU}
 
-theorem sp20 (big : 192 ≤ (e.cpu.reg 2).toNat) {j : Nat} (hj : j ≤ 192) : ofN ((sp1 e).toNat + j) = sp1 e + ofN j := by
+theorem sp20 (big : 208 ≤ (e.cpu.reg 2).toNat) {j : Nat} (hj : j ≤ 208) : ofN ((sp1 e).toNat + j) = sp1 e + ofN j := by
   rw [BitVec.ofNat_add, BitVec.ofNat_toNat, BitVec.setWidth_eq]
 
 set_option maxHeartbeats 2000000 in
 /-- The call of `ssz_subtree_root`, as one segment. -/
-theorem callS (ent : entry m a) (adm : Adm b e m a) (hb : 4944 ≤ b) (hbig : ¬scr m a < nScr m a)
+theorem callS (ent : entry m a) (adm : Adm b e m a) (hb : 6688 ≤ b) (hbig : ¬scr m a < nScr m a)
     (h : AtS b e m a lv w i s k acc lo dp N v) {rel : Addr}
     (listed : localAt N = some (.base (.jal 1 rel))) (hN : N + 4 ≤ imageSpan) (even : N % 2 = 0)
     (target : ofN N + rel = ofN Image.ssz_subtree_root.offset) :
     ∃ out A n cs, Seg e.base e.cpu.mem v 0 out 0 A n cs ∧ (∀ x ∈ A, Q b e m a x) ∧ n ≤ 1 + sub12 ∧
       (∀ c ∈ cs, c ∈ spec.callees) ∧ out.pc = v.pc + 4#64 ∧
       Cr b e m a 1 lv w i s (k + 1) (acc ++ [sibR m a i s lo dp]) out ∧
-      (∀ j, j + 8 ≤ 192 → out.mem.read64 (sp1 e + ofN j) = v.mem.read64 (sp1 e + ofN j)) := by
+      (∀ j, j + 8 ≤ 208 → out.mem.read64 (sp1 e + ofN j) = v.mem.read64 (sp1 e + ofN j)) := by
   have F := facts ent adm
   have hv := ent.1.1
   have hs := big_scr hv hbig
@@ -86,7 +86,7 @@ theorem callS (ent : entry m a) (adm : Adm b e m a) (hb : 4944 ≤ b) (hbig : ¬
   obtain ⟨d1, d2, d3, -, -⟩ := lvF C.st
   have dpl : (refL m a i s).depth < 2 ^ 64 := (refL_lt C.st).1
   have RO : RangeOut m (fun p => v.mem.read8 p) a lv ((sp1 e).toNat + 32) (nodeAt m a k) lo dp := by
-    refine ⟨by rw [h1]; omega, by unfold Fits; rw [h1]; omega, ?_, ?_, ⟨h.lo64, ?_⟩, ⟨by omega, ?_⟩, ?_, h.loA,
+    refine ⟨by rw [h1]; omega, by unfold Fits; rw [h1]; omega, ?_, ?_, ⟨h.lo64, ?_⟩, ⟨by omega, ?_⟩, ?_, (by show Ssz.Contract.L0.RangeStart (u64At _ (lv + 40)) lo dp; rw [d3]; exact h.loA),
       o8, o1, o2⟩
     · apply apart_of_disj (by omega) (by omega) (by rw [h1]; omega) sF
       intro p h1' h2'
@@ -111,12 +111,12 @@ theorem callS (ent : entry m a) (adm : Adm b e m a) (hb : 4944 ≤ b) (hbig : ¬
     show levelsOf (descriptorAt (fun p => v.mem.read8 p) a.type) i ≤ 12
     rw [levelsOf_agree hv dAg]; exact C.st.lev
   have eqS : EqualAt Ssz.Contract.SubtreeRoot.spec .riscv64 sbSub
-      (MachineL.machine Image.ssz_subtree_root Sub.args 4752 Ssz.Contract.SubtreeRoot.spec.readable
+      (MachineL.machine Image.ssz_subtree_root Sub.args 6480 Ssz.Contract.SubtreeRoot.spec.readable
         Ssz.Contract.SubtreeRoot.spec.writable) (fun p => v.mem.read8 p)
       (stArgs a lv w ((sp1 e).toNat + 32) (nodeAt m a k) i s) :=
-    ssz_hash_tree_root.Tight.subT_equal hE (by unfold ssz_hash_tree_root.Tight.subT; omega) (by
-      show 4752 ≤ Ssz.Contract.L0.recursiveStack .riscv64
-      have : Ssz.Contract.L0.recursiveStack .riscv64 = 4992 := rfl
+    MerkleRecMain.sub_tight hE (by unfold MerkleRec.tS; omega) (by
+      show 6480 ≤ Ssz.Contract.L0.recursiveStack .riscv64
+      have : Ssz.Contract.L0.recursiveStack .riscv64 = 6720 := by decide
       omega)
   have nF : nodeAt m a k < 2 ^ 64 := by unfold nodeAt at o2 ⊢; omega
   obtain ⟨out, A, n, cs, seg, ok, hn, hc, P, inv', hch⟩ := callB eqS ent adm (by omega) (by omega)

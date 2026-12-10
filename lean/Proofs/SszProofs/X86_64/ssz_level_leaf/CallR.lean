@@ -1,6 +1,6 @@
 import SszProofs.X86_64.ssz_level_leaf.CallCRun
 
-/-! The root block of `ssz_level_leaf` (offsets 0x83 to 0x9a): the child work size
+/-! The root block of `ssz_level_leaf` (offsets 0xa9 to 0xc0): the child work size
 `work.size − 104` stored at `work + 104`, the arguments of `ssz_level_root`; the state at
 the `call` (`AtR`). -/
 namespace Ssz.X86_64.ssz_level_leaf
@@ -23,12 +23,12 @@ theorem holdsLevel_same {M M' : Bytes} {A : Nat} {l : Level} (h : HoldsLevel M A
     holdsU64_same h5 (t 40 (by omega)), holdsU64_same h6 (t 48 (by omega)), holdsU64_same h7 (t 56 (by omega)),
     holdsU64_same h8 (t 64 (by omega)), holdsU64_same h9 (t 72 (by omega))⟩
 
-/-- The state at the call of `ssz_level_root` (offset 0x9a). -/
+/-- The state at the call of `ssz_level_root` (offset 0xc0). -/
 structure AtR (e : Env) (m : Bytes) (a : Args) (u : Cpu) : Prop where
   live : u.ms = none
   text : TextLoaded e.link u.mem
   df : u.flags.df = false
-  rip : u.rip = pcAt e.link 0x9a
+  rip : u.rip = pcAt e.link 0xc0
   rsp : u.regs.get .rsp = SP e
   rbx : u.regs.get .rbx = nv a.ctx
   rbp : u.regs.get .rbp = nv (a.work + 8)
@@ -46,6 +46,7 @@ structure AtR (e : Env) (m : Bytes) (a : Args) (u : Cpu) : Prop where
   walkI : HoldsU64 u.mem.read (a.level + 64) (childLevel (D m a) m (L m a) (idx m a)).2.1
   walkV : HoldsU64 u.mem.read (a.level + 72) (childLevel (D m a) m (L m a) (idx m a)).2.2
   cw : HoldsU64 u.mem.read (a.work + 104) (workSize m a.work - 104)
+  ng : childGap (D m a) (L m a) (idx m a) = false
 
 namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} {N : Nat} (h : Setup e m a N)
@@ -62,11 +63,12 @@ theorem work_imp (hm : (L m a).mode ≠ modePacked) :
 theorem work_writable (hm : (L m a).mode ≠ modePacked) (p : Val) (hp : Within a.work (workSize m a.work) p) :
     writable m a p := Or.inr (Or.inl ⟨hm, hp⟩)
 
-/-- The root block, from `AfterC` at 0x83 to `AtR` at 0x9a: 7 instructions. -/
-theorem root_block {f : Cpu} (hf : AfterC e m a f) (hm : (L m a).mode ≠ modePacked) :
+/-- The root block, from `AtB` at 0xa9 to `AtR` at 0xc0: 7 instructions. -/
+theorem root_block {f : Cpu} (hf : AtB e m a f) (hm : (L m a).mode ≠ modePacked) :
     ∃ tr u, LPiece e m a N f u tr 7 ∧ AtR e m a u := by
   have dsp : (e.cpu.regs.get .rsp + 8 - SP e).toNat ≤ N := by rw [h.depth_sp]; have := h.big; omega
   obtain ⟨wr1, wr2⟩ := h.work_room hm
+  have wr176 := work_big h.entry hm hf.ng
   have lf := h.levelFits
   obtain ⟨_, _, wl, _, _, _⟩ := h.work_imp hm
   unfold Apart levelSize at wl
@@ -92,7 +94,7 @@ theorem root_block {f : Cpu} (hf : AfterC e m a f) (hm : (L m a).mode ≠ modePa
     intro p lo hi c
     exact h.adm.dataApart p (h.work_writable hm p ⟨by omega, by omega⟩) c
   have ta : TextApart e.link (f.regs.get .rbp + 0x60 + 0) := by rw [r8]; exact ta0
-  obtain ⟨tr, p⟩ := block_piece (N := N) (Al := Allowed m a) (C := CallOk) ll member 0x83 rootB l_root f hf.rip
+  obtain ⟨tr, p⟩ := block_piece (N := N) (Al := Allowed m a) (C := CallOk) ll member 0xa9 rootB l_root f hf.rip
     (root_straight f hf.live e.link hf.text ta) root_plain safe
     (fun x hx => by rw [root_rsp f hf.live x hx, hf.rsp]; exact dsp)
   obtain ⟨l, rip, mem, df, rdi, rsi, rdx, rcx, oth⟩ := root_facts f hf.live
@@ -129,7 +131,7 @@ theorem root_block {f : Cpu} (hf : AfterC e m a f) (hm : (L m a).mode ≠ modePa
     g .r15 (by decide) (by decide) (by decide) (by decide) (by decide) _ hf.r15,
     by rw [rdi, hf.rbx], by rw [rsi, hf.rbp], by rw [rdx, hf.rbp, nv_add]; rfl, by rw [rcx, hf.r15],
     fun p lo hi => by rw [out_st p (frame_out p (h.stack_frame p (by omega) hi))]; exact hf.saved p lo hi, ?_,
-    ?_, ?_, ?_, ?_⟩⟩
+    ?_, ?_, ?_, ?_, hf.ng⟩⟩
   · rw [mem']; exact (textLoaded_store ta0).mpr hf.text
   · intro p ns n1 n2
     rw [out_st p (fun w => n1 ⟨by unfold Within at w; omega, by unfold Within at w; omega⟩)]

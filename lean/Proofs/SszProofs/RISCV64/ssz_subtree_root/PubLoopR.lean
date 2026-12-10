@@ -95,7 +95,7 @@ abbrev PubLeaf (b : Nat) (m : Bytes) (a : Args) : Prop :=
     ac.node = a.node → AgreeOn (descriptorBytes m a.desc) m mc → PubL (b - 128) mc ac
 
 /-- **One leaf turn in the two runs.** -/
-theorem turnTwo (P : PC b e₁ e₂ m₁ m₂ a) (hlt : lo m₁ a < cnt m₁ a) (eqL₁ : LeafEq b m₁ a) (eqL₂ : LeafEq b m₂ a)
+theorem turnTwo (P : PC b e₁ e₂ m₁ m₂ a) (hlt : lo m₁ a < cnt m₁ a) {sbL : Bytes → Ssz.Contract.LevelLeaf.Args → Nat} {KL : Nat} (eqL₁ : LeafEq sbL KL b m₁ a) (eqL₂ : LeafEq sbL KL b m₂ a)
     (pubL : PubLeaf b m₁ a) {r0₁ r0₂ : Frontier × ByteArray} {k : Nat} {u₁ u₂ : CPU}
     (h₁ : AtL b e₁ m₁ a r0₁ k u₁) (h₂ : AtL b e₂ m₂ a r0₂ k u₂) (lv : LvEq a u₁ u₂) (hk : k < mm m₁ a) :
     ∃ v₁ v₂, Two e₁ e₂ u₁ v₁ u₂ v₂ ∧ AtL b e₁ m₁ a r0₁ (k + 1) v₁ ∧ AtL b e₂ m₂ a r0₂ (k + 1) v₂ ∧
@@ -122,22 +122,23 @@ theorem turnTwo (P : PC b e₁ e₂ m₁ m₂ a) (hlt : lo m₁ a < cnt m₁ a) 
   exact ⟨w₁', w₂', T.trans T', L₁, L₂, lw⟩
 
 /-- **The leaf loop in the two runs.** -/
-theorem leafTwo (P : PC b e₁ e₂ m₁ m₂ a) (hlt : lo m₁ a < cnt m₁ a) (eqL₁ : LeafEq b m₁ a) (eqL₂ : LeafEq b m₂ a)
+theorem leafTwo (P : PC b e₁ e₂ m₁ m₂ a) (hlt : lo m₁ a < cnt m₁ a) {sbL : Bytes → Ssz.Contract.LevelLeaf.Args → Nat} {KL : Nat} (eqL₁ : LeafEq sbL KL b m₁ a) (eqL₂ : LeafEq sbL KL b m₂ a)
     (pubL : PubLeaf b m₁ a) {r0₁ r0₂ : Frontier × ByteArray} :
     ∀ n k u₁ u₂, mm m₁ a - k = n → AtL b e₁ m₁ a r0₁ k u₁ → AtL b e₂ m₂ a r0₂ k u₂ → LvEq a u₁ u₂ →
-      ∃ v₁ v₂, Two e₁ e₂ u₁ v₁ u₂ v₂ ∧ AtL b e₁ m₁ a r0₁ (mm m₁ a) v₁ ∧ AtL b e₂ m₂ a r0₂ (mm m₂ a) v₂ := by
+      ∃ v₁ v₂, Two e₁ e₂ u₁ v₁ u₂ v₂ ∧ AtL b e₁ m₁ a r0₁ (mm m₁ a) v₁ ∧ AtL b e₂ m₂ a r0₂ (mm m₂ a) v₂ ∧
+        LvEq a v₁ v₂ := by
   intro n
   induction n with
   | zero =>
     intro k u₁ u₂ hn h₁ h₂ lv
     have hk : k = mm m₁ a := by have := h₁.hk; omega
     subst hk
-    exact ⟨u₁, u₂, Two.refl h₁.mem.auth h₂.mem.auth, h₁, by rw [P.mm_eq]; exact h₂⟩
+    exact ⟨u₁, u₂, Two.refl h₁.mem.auth h₂.mem.auth, h₁, by rw [P.mm_eq]; exact h₂, lv⟩
   | succ n ih =>
     intro k u₁ u₂ hn h₁ h₂ lv
     obtain ⟨v₁, v₂, T, h₁', h₂', lv'⟩ := turnTwo P hlt eqL₁ eqL₂ pubL h₁ h₂ lv (by omega)
-    obtain ⟨w₁, w₂, T', L₁, L₂⟩ := ih (k + 1) v₁ v₂ (by omega) h₁' h₂' lv'
-    exact ⟨w₁, w₂, T.trans T', L₁, L₂⟩
+    obtain ⟨w₁, w₂, T', L₁, L₂, lw⟩ := ih (k + 1) v₁ v₂ (by omega) h₁' h₂' lv'
+    exact ⟨w₁, w₂, T.trans T', L₁, L₂, lw⟩
 
 end
 

@@ -275,23 +275,23 @@ label 288 with the target of each call, a refusal to label 280. -/
 def OutcomePair (C₁ C₂ : Call) (N : Nat) (R₁ R₂ : Regs) (M₁ M₂ : Memory → Prop)
     (v₁ v₂ : Except Nat DState) : Prop :=
   v₁ = v₂ ∧
-  (∀ st, v₁ = .ok st → RunPair C₁ C₂ N R₁ R₂ M₁ M₂ 0x18a2 (viewOk C₁) (viewOk C₂)
+  (∀ st, v₁ = .ok st → RunPair C₁ C₂ N R₁ R₂ M₁ M₂ 0x1c62 (viewOk C₁) (viewOk C₂)
       (fun mem => Frm C₁ mem ∧ Cur C₁ st mem) (fun mem => Frm C₂ mem ∧ Cur C₂ st mem)) ∧
-  (∀ c, v₁ = .error c → RunPair C₁ C₂ N R₁ R₂ M₁ M₂ 0x18fe (viewErr C₁ c) (viewErr C₂ c) (Frm C₁) (Frm C₂))
+  (∀ c, v₁ = .error c → RunPair C₁ C₂ N R₁ R₂ M₁ M₂ 0x1cbe (viewErr C₁ c) (viewErr C₂ c) (Frm C₁) (Frm C₂))
 
-/-- The body of both calls, from 0x11c2. -/
+/-- The body of both calls, from 0x1582. -/
 def BodyPair (C₁ C₂ : Call) : Prop :=
-  OutcomePair C₁ C₂ 0x11c2 (view0 C₁) (view0 C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ (st0 C₁) mem)
+  OutcomePair C₁ C₂ 0x1582 (view0 C₁) (view0 C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ (st0 C₁) mem)
     (fun mem => Frm C₂ mem ∧ Cur C₂ (st0 C₂) mem) (inner C₁) (inner C₂)
 
 /-- Label 20 (a vector of fixed size in place). -/
 def Out20Pair (C₁ C₂ : Call) : Prop :=
-  OutcomePair C₁ C₂ 0x1260 (V20 C₁) (V20 C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ (st0 C₁) mem)
+  OutcomePair C₁ C₂ 0x1620 (V20 C₁) (V20 C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ (st0 C₁) mem)
     (fun mem => Frm C₂ mem ∧ Cur C₂ (st0 C₂) mem) (vec20 C₁) (vec20 C₂)
 
 /-- Label 30 (a variable-size value in place, or a value not in place that is no container). -/
 def Out30Pair (C₁ C₂ : Call) : Prop :=
-  OutcomePair C₁ C₂ 0x12a8 (V30 C₁) (V30 C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ (stA C₁) mem)
+  OutcomePair C₁ C₂ 0x1668 (V30 C₁) (V30 C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ (stA C₁) mem)
     (fun mem => Frm C₂ mem ∧ Cur C₂ (stA C₂) mem)
     (decPart (D C₁.m C₁.a) C₁.m (childOf C₁) (nodeIndex C₁.m C₁.a) (nd C₁) (rA C₁) (bA C₁) (scope C₁.m C₁.a)
       (endAddr C₁.m C₁.a) (stA C₁))
@@ -300,7 +300,7 @@ def Out30Pair (C₁ C₂ : Call) : Prop :=
 
 /-- Label 40 (a container). -/
 def Out40Pair (C₁ C₂ : Call) : Prop :=
-  OutcomePair C₁ C₂ 0x1428 (V40 C₁) (V40 C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ (stA C₁) mem)
+  OutcomePair C₁ C₂ 0x17e8 (V40 C₁) (V40 C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ (stA C₁) mem)
     (fun mem => Frm C₂ mem ∧ Cur C₂ (stA C₂) mem) (verdF C₁) (verdF C₂)
 
 /-! ## The path groups for two calls -/
@@ -331,21 +331,21 @@ def GroupFT : Prop := ∀ C₁ C₂, GoodPair C₁ C₂ → Is40 C₁ → Out40P
 
 /-! ## The head, the tails and the self call for two calls -/
 
-/-- ENTER and the setup, 0x1180 to 0x11c2. -/
+/-- ENTER and the setup, 0x1540 to 0x1582. -/
 def HeadPair : Prop := ∀ C₁ C₂, GoodPair C₁ C₂ →
-  RunPair C₁ C₂ 0x1180 (viewIn C₁) (viewIn C₂) (fun mem => mem = C₁.e.cpu.mem) (fun mem => mem = C₂.e.cpu.mem)
-    0x11c2 (view0 C₁) (view0 C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ (st0 C₁) mem)
+  RunPair C₁ C₂ 0x1540 (viewIn C₁) (viewIn C₂) (fun mem => mem = C₁.e.cpu.mem) (fun mem => mem = C₂.e.cpu.mem)
+    0x1582 (view0 C₁) (view0 C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ (st0 C₁) mem)
     (fun mem => Frm C₂ mem ∧ Cur C₂ (st0 C₂) mem)
 
-/-- Label 288 (accepted) to 0x190a. -/
+/-- Label 288 (accepted) to 0x1cca. -/
 def Tail288Pair : Prop := ∀ C₁ C₂, GoodPair C₁ C₂ → ∀ st, SizeOk C₁ st → SizeOk C₂ st →
-  RunPair C₁ C₂ 0x18a2 (viewOk C₁) (viewOk C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ st mem)
-    (fun mem => Frm C₂ mem ∧ Cur C₂ st mem) 0x190a (viewEnd C₁ 0) (viewEnd C₂ 0)
+  RunPair C₁ C₂ 0x1c62 (viewOk C₁) (viewOk C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ st mem)
+    (fun mem => Frm C₂ mem ∧ Cur C₂ st mem) 0x1cca (viewEnd C₁ 0) (viewEnd C₂ 0)
     (fun mem => Frm C₁ mem ∧ Cur C₁ (finOf C₁ st) mem) (fun mem => Frm C₂ mem ∧ Cur C₂ (finOf C₂ st) mem)
 
-/-- Label 280 (refused) to 0x190a. -/
+/-- Label 280 (refused) to 0x1cca. -/
 def Tail280Pair : Prop := ∀ C₁ C₂, GoodPair C₁ C₂ → ∀ c,
-  RunPair C₁ C₂ 0x18fe (viewErr C₁ c) (viewErr C₂ c) (Frm C₁) (Frm C₂) 0x190a (viewEnd C₁ c) (viewEnd C₂ c)
+  RunPair C₁ C₂ 0x1cbe (viewErr C₁ c) (viewErr C₂ c) (Frm C₁) (Frm C₂) 0x1cca (viewEnd C₁ c) (viewEnd C₂ c)
     (Rst C₁) (Rst C₂)
 
 /-! ## The body from the groups -/

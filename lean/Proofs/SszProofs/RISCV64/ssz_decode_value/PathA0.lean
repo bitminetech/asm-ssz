@@ -132,7 +132,7 @@ theorem Good.endRd {mem : Memory} (F : Frm C mem) :
 theorem Good.wrRd {mem : Memory} (F : Frm C mem) :
     mem.read64 (ofN C.a.ctx + ofN 16) = ofN (ctxWrite C.m C.a.ctx) := g.ctxRd F (k := 16) (by decide)
 
-/-! The view words at 0x11c2. -/
+/-! The view words at 0x1582. -/
 
 theorem Good.vP' : C.e.cpu.mem.read64 (ofN C.a.slot) = ofN (sl C).p := g.vPEq
 theorem Good.vB' : C.e.cpu.mem.read64 (ofN C.a.slot + ofN 8) = ofN (sl C).b := by

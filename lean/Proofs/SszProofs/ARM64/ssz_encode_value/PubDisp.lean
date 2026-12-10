@@ -21,24 +21,24 @@ set_option maxHeartbeats 4000000
 
 def dPlace0 (base sp : BitVec 64) (a : Args) : List Event :=
   proTr base sp (BitVec.ofNat 64 a.node) (BitVec.ofNat 64 a.slot) (BitVec.ofNat 64 a.cursor) ++
-    [pev base 3696 sp, aev base 3720 sp false (BitVec.ofNat 64 a.node + 24#64), pev base 3724 sp]
+    [pev base 4944 sp, aev base 4968 sp false (BitVec.ofNat 64 a.node + 24#64), pev base 4972 sp]
 
 def dPlaceC (base sp : BitVec 64) (a : Args) : List Event :=
   proTr base sp (BitVec.ofNat 64 a.node) (BitVec.ofNat 64 a.slot) (BitVec.ofNat 64 a.cursor) ++
-    [pev base 3696 sp, aev base 3720 sp false (BitVec.ofNat 64 a.node + 24#64), pev base 3724 sp, pev base 3728 sp,
-      pev base 3732 sp]
+    [pev base 4944 sp, aev base 4968 sp false (BitVec.ofNat 64 a.node + 24#64), pev base 4972 sp, pev base 4976 sp,
+      pev base 4980 sp]
 
 def dVec (base sp : BitVec 64) (a : Args) : List Event :=
-  dPlaceC base sp a ++ [pev base 3736 sp, pev base 3740 sp] ++
-    [aev base 3796 sp false (BitVec.ofNat 64 a.node + 16#64), aev base 3800 sp false (Xc a + 0#64), pev base 3804 sp,
-      pev base 3808 sp, aev base 3812 sp false (BitVec.ofNat 64 a.node + 8#64), pev base 3816 sp, pev base 3820 sp]
+  dPlaceC base sp a ++ [pev base 4984 sp, pev base 4988 sp] ++
+    [aev base 5044 sp false (BitVec.ofNat 64 a.node + 16#64), aev base 5048 sp false (Xc a + 0#64), pev base 5052 sp,
+      pev base 5056 sp, aev base 5060 sp false (BitVec.ofNat 64 a.node + 8#64), pev base 5064 sp, pev base 5068 sp]
 
 def dTopC (base sp : BitVec 64) (a : Args) : List Event :=
-  proTr base sp (BitVec.ofNat 64 a.node) (BitVec.ofNat 64 a.slot) (BitVec.ofNat 64 a.cursor) ++ [pev base 3696 sp, pev base 3700 sp, pev base 3704 sp]
+  proTr base sp (BitVec.ofNat 64 a.node) (BitVec.ofNat 64 a.slot) (BitVec.ofNat 64 a.cursor) ++ [pev base 4944 sp, pev base 4948 sp, pev base 4952 sp]
 
 def dTopP (base sp : BitVec 64) (a : Args) : List Event :=
   proTr base sp (BitVec.ofNat 64 a.node) (BitVec.ofNat 64 a.slot) (BitVec.ofNat 64 a.cursor) ++
-    [pev base 3696 sp, pev base 3700 sp, pev base 3704 sp, pev base 3708 sp, pev base 3712 sp, pev base 3716 sp]
+    [pev base 4944 sp, pev base 4948 sp, pev base 4952 sp, pev base 4956 sp, pev base 4960 sp, pev base 4964 sp]
 
 section
 variable {e : Env} {m : Bytes} {a : Args}
@@ -46,24 +46,24 @@ variable {e : Env} {m : Bytes} {a : Args}
 /-- The dispatch with exact events. -/
 theorem disp_x (he : entry m a) (A : Adm e m a) :
     ((slotRef m a).form = formPlace → (nd m a).sszSize = 0 →
-      ∃ u, AtW e m a u (dPlace0 e.base (T0 e).sp a) ∧ u.pc = e.base + BitVec.ofNat 64 3824 ∧
+      ∃ u, AtW e m a u (dPlace0 e.base (T0 e).sp a) ∧ u.pc = e.base + BitVec.ofNat 64 5072 ∧
         u.readReg64 (.gpr 22#5) = BitVec.ofNat 64 (slotRef m a).p ∧
         u.readReg64 (.gpr 23#5) = BitVec.ofNat 64 (slotRef m a).b ∧
         u.readReg64 (.gpr 24#5) = BitVec.ofNat 64 (nd m a).kind ∧ u.mem = M1 e m a) ∧
     ((slotRef m a).form = formPlace → (nd m a).sszSize ≠ 0 → (nd m a).kind = kindContainer →
-      ∃ u, AtW e m a u (dPlaceC e.base (T0 e).sp a) ∧ u.pc = e.base + BitVec.ofNat 64 4060 ∧
+      ∃ u, AtW e m a u (dPlaceC e.base (T0 e).sp a) ∧ u.pc = e.base + BitVec.ofNat 64 5308 ∧
         u.readReg64 (.gpr 22#5) = BitVec.ofNat 64 (slotRef m a).p ∧ u.mem = M1 e m a) ∧
     ((slotRef m a).form = formPlace → (nd m a).sszSize ≠ 0 → (nd m a).kind ≠ kindContainer →
       (nd m a).kind = kindVector →
-      ∃ u, AtW e m a u (dVec e.base (T0 e).sp a) ∧ u.pc = e.base + BitVec.ofNat 64 4320 ∧
+      ∃ u, AtW e m a u (dVec e.base (T0 e).sp a) ∧ u.pc = e.base + BitVec.ofNat 64 5568 ∧
         u.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr (nd m a).element) ∧
         u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (nd m a).length ∧
         u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (slotRef m a).p ∧ u.mem = M1 e m a) ∧
     ((slotRef m a).form ≠ formPlace → (nd m a).kind = kindContainer →
-      ∃ u, AtW e m a u (dTopC e.base (T0 e).sp a) ∧ u.pc = e.base + BitVec.ofNat 64 4060 ∧
+      ∃ u, AtW e m a u (dTopC e.base (T0 e).sp a) ∧ u.pc = e.base + BitVec.ofNat 64 5308 ∧
         u.readReg64 (.gpr 22#5) = BitVec.ofNat 64 (slotRef m a).p ∧ u.mem = M1 e m a) ∧
     ((slotRef m a).form ≠ formPlace → (nd m a).kind ≠ kindContainer →
-      ∃ u, AtW e m a u (dTopP e.base (T0 e).sp a) ∧ u.pc = e.base + BitVec.ofNat 64 3824 ∧
+      ∃ u, AtW e m a u (dTopP e.base (T0 e).sp a) ∧ u.pc = e.base + BitVec.ofNat 64 5072 ∧
         u.readReg64 (.gpr 22#5) = BitVec.ofNat 64 ((slotRef m a).p + 8) ∧
         u.readReg64 (.gpr 23#5) = BitVec.ofNat 64 (slotRef m a).p ∧
         u.readReg64 (.gpr 24#5) = BitVec.ofNat 64 (nd m a).kind ∧ u.mem = M1 e m a) := by
@@ -92,7 +92,7 @@ theorem disp_x (he : entry m a) (A : Adm e m a) :
     have h1 := h0.ext s1 c1 (fun j hj => r1 j (by rcases hj with rfl | rfl | rfl <;> decide))
     rw [if_neg (by rw [x24]; exact lt64 _ n_lt_k 9 hc (by decide))] at pc1
     obtain ⟨u2, s2, c2, t2⟩ := at96 (ret := ret e) c1 pc1
-    have pc2 : u2.pc = e.base + BitVec.ofNat 64 3796 := by
+    have pc2 : u2.pc = e.base + BitVec.ofNat 64 5044 := by
       have := t2.pc; rwa [if_pos (by rw [r1 _ (by decide), x24, hv]; rfl)] at this
     have h2 := h1.ext s2 c2 (fun j _ => t2.regs j)
     obtain ⟨okE, vE, fE⟩ := nfld he A 16 (by omega)

@@ -3,7 +3,7 @@ import SszProofs.X86_64.ssz_child_level.CallEntry
 import SszProofs.Reference.CallSiteLevelRoot
 import SszProofs.Reference.SubtreeContract
 
-/-! The `call` of `ssz_subtree_root` at offset 0x3b: the state after the `call`, the
+/-! The `call` of `ssz_subtree_root` at offset 0x43: the state after the `call`, the
 callee's contract memory `mc`, the call-site setup `RangeSetup` (so
 `CallSite.LevelRootCall.subtreeRoot_call` gives the callee's entry), and the callee's
 admissible entry at a callee stack bound `b` with `b + 112 ≤ N`. -/
@@ -51,18 +51,18 @@ theorem work_not_stack (p : Val) (hp : Within a.work (workSize m a.work) p) : ¬
 theorem out_not_stack (p : Val) (hp : Within a.out 32 p) : ¬stack e p :=
   h.writable_not_stack (Or.inl hp)
 
-theorem call_step_eq (u : Cpu) (c : AtS e m a u) :
-    X86.step callS u = {u with regs := u.regs.set .rsp (nv ((e.cpu.regs.get .rsp).toNat - 112)), mem := u.mem.writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 112)) (pcAt e.link 0x40), rip := e.link.base + BitVec.ofNat 64 subtree_root.offset} := by
+theorem call_step_eq (u : Cpu) (c : AtS e m a u 0x43 (L m a).depth) :
+    X86.step callS u = {u with regs := u.regs.set .rsp (nv ((e.cpu.regs.get .rsp).toNat - 112)), mem := u.mem.writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 112)) (pcAt e.link 0x48), rip := e.link.base + BitVec.ofNat 64 subtree_root.offset} := by
   have r := h.room; have := h.big
   have tgt := callS_target e.link
-  have st := call_step u c.live 0x60 5 (by
+  have st := call_step u c.live 0x88 5 (by
     rw [c.rip, tgt]; exact h.adm.valid.canonicalText _ (by decide +kernel))
   have r8 : u.regs.get .rsp - 8 = nv ((e.cpu.regs.get .rsp).toNat - 112) := by
     rw [c.rsp]; unfold SP; rw [← h.rsp_sub 104 (by omega), ← h.rsp_sub 112 (by omega)]; bv_omega
   rw [callS, st, r8, c.rip, tgt, pcOf_next]
 
 /-- The call memory equals the memory at the `call` off `[R - 112, R - 104)`. -/
-theorem mc_eq (u : Cpu) (c : AtS e m a u) (p : Val)
+theorem mc_eq (u : Cpu) (c : AtS e m a u 0x43 (L m a).depth) (p : Val)
     (hp : p.toNat < (e.cpu.regs.get .rsp).toNat - 112 ∨ (e.cpu.regs.get .rsp).toNat - 104 ≤ p.toNat) :
     mcS u p = u.mem.read p := by
   have r := h.room; have := h.big
@@ -71,12 +71,12 @@ theorem mc_eq (u : Cpu) (c : AtS e m a u) (p : Val)
   exact store_nat_outside _ _ (by omega) _ _ (by omega)
 
 /-- Off the stack the call memory is the entry memory. -/
-theorem mc_off (u : Cpu) (c : AtS e m a u) (p : Val) (ns : ¬stack e p) : mcS u p = m p := by
+theorem mc_off (u : Cpu) (c : AtS e m a u 0x43 (L m a).depth) (p : Val) (ns : ¬stack e p) : mcS u p = m p := by
   have r := h.room; have := h.big
   have hp := (h.stack_iff p).not.mp ns
   rw [h.mc_eq u c p (by omega), c.keep p ns, h.adm.memory]
 
-theorem range_setup (u : Cpu) (c : AtS e m a u) : RangeSetup m (mcS u) a (rS e) := by
+theorem range_setup (u : Cpu) (c : AtS e m a u 0x43 (L m a).depth) : RangeSetup m (mcS u) a (rS e) := by
   unfold rS
   have r := h.room; have := h.big
   have al := h.aligned

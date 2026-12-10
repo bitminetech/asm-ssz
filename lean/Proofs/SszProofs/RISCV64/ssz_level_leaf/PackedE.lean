@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_level_leaf.PackedD
 import SszProofs.RISCV64.MerkleRecBytes
 
-/-! `ssz_level_leaf` on a packed level: the whole path from the mode test to 0x35a. -/
+/-! `ssz_level_leaf` on a packed level: the whole path from the mode test to 0x3ee. -/
 
 namespace Ssz.RISCV64.ssz_level_leaf
 
@@ -51,7 +51,7 @@ theorem zl_out {o : Nat} (oF : o + 32 ≤ 2 ^ 64) {w : Addr × Addr} (hw : w ∈
 
 /-- The packed path, from the mode test. -/
 theorem pathPacked (ent : entry m a) (adm : Adm b e m a) (hb : 96 ≤ b) (hp : (L m a).mode = Ssz.Layout.modePacked)
-    {s0 : CPU} (st0 : St Tr e.base e.cpu 0x2e6 (enterWrites e.cpu) (viewM a (sp1 e) (L m a).mode) s0) :
+    {s0 : CPU} (st0 : St Tr e.base e.cpu 0x366 (enterWrites e.cpu) (viewM a (sp1 e) (L m a).mode) s0) :
     ∃ u A n, Seg e.base e.cpu.mem s0 0 u 0 A n [] ∧ (∀ x ∈ A, Q b e m a x) ∧ n ≤ 242 ∧ AtFin b e m a u := by
   have big : b ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
   have oF : a.out + 32 ≤ 2 ^ 64 := ent.2.2.2.2.2.2.2.2.1.2

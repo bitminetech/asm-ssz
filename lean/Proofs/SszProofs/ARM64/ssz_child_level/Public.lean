@@ -16,7 +16,7 @@ namespace Ssz.ARM64.ssz_child_level
 open Arm64 Ssz.ARM64 Ssz.ARM64.Contract Ssz.ARM64.Bridge Crypto.ARM64.Imported
 open Ssz.Contract.ChildLevel Ssz.Contract.L0
 open Ssz.Layout (u64At Fits modeVariable descriptorAt descriptorBytes)
-open Ssz.Reference (walkFrom valueLevel childLevel)
+open Ssz.Reference (walkFrom valueLevel childLevel childGap)
 open Ssz.Proofs.Reference
 open Ssz.ARM64.ssz_value_level (Rd8)
 open Ssz.Proofs.Reference.ChildSlot (childSlot)
@@ -63,7 +63,7 @@ theorem contTr_congr (base S L C I : BitVec 64) (m1 m2 : Memory) (h16 : m1.read6
       m2.read64 (C + 8#64) + ((m2.read64 (cN m2 L + 16#64) + I) <<< 5)
     rw [hF, hE, eN]
   refine ⟨?_, eR⟩
-  unfold contTr; rw [eN, eR]
+  unfold contTr contHead; rw [eN, eR]
 
 /-- The events of POSITIONS mode depend on the loads of the scan. -/
 theorem scan_congr (S : BitVec 64) (base : BitVec 64) (m1 m2 : Memory) (I : BitVec 64) :
@@ -94,12 +94,28 @@ theorem posTr_congr (base S L C I : BitVec 64) (m1 m2 : Memory) (h16 : m1.read64
     show m1.read64 (C + 8#64) + (m1.read64 (cN m1 L + 16#64) <<< 5) =
       m2.read64 (C + 8#64) + (m2.read64 (cN m2 L + 16#64) <<< 5)
     rw [hF, hE, eN]
-  have en : m1.read64 (cN m1 L + 8#64) = m2.read64 (cN m2 L + 8#64) := by rw [← eN]; exact hn
+  have en : m1.read64 (cN m2 L + 8#64) = m2.read64 (cN m2 L + 8#64) := by rw [← eN]; exact hn
   obtain ⟨c1, c2⟩ := scan_congr S base m1 m2 I (m1.read64 (cN m1 L + 8#64)).toNat (r0Of m1 L C) hs
   refine ⟨?_, ?_⟩
   · unfold posTr posPre contHead
     rw [c1, c2, eN, eR, en]
   · unfold posIdxOf; rw [c2, eN, eR, en]
+
+theorem scanSh_get (m : Crypto.Baseline.Memory) (a : Args) :
+    ∀ n P, ScanSh m a n P → ∀ j, j < n → ∀ p, Within (P + BitVec.ofNat 64 (32 * j) + 24#64) 8 p →
+      DescCtx m a p
+  | 0, _, _, j, hj => absurd hj (by omega)
+  | n + 1, P, h, j, hj => by
+    rcases j with _ | j
+    · intro p hp
+      have : P + BitVec.ofNat 64 (32 * 0) + 24#64 = P + 24#64 := by simp
+      rw [this] at hp
+      exact h.1 p hp
+    · intro p hp
+      have e : P + BitVec.ofNat 64 (32 * (j + 1)) = P + 32#64 + BitVec.ofNat 64 (32 * j) := by
+        rw [BitVec.add_assoc, ← BitVec.ofNat_add]; congr 2; omega
+      rw [e] at hp
+      exact scanSh_get m a n (P + 32#64) h.2 j (by omega) p hp
 
 /-- The callee's events depend on its argument registers, SP and the bytes it loads. -/
 theorem trOf_eq {base : BitVec 64} {s1 s2 : State} {P : BitVec 64 → Prop}
@@ -169,8 +185,8 @@ theorem rdR (he : entry m₁ a) (adm : Adm e₁ m₁ a) (j : Nat) (hj : j + 8 �
   exact nat8 (by omega) fun p hp => Or.inr (Or.inl (by
     unfold Ssz.Layout.Within at *; unfold Ssz.Layout.levelSize; omega))
 
-/-- The values of the two calls. -/
-structure ValsSame (s₁ s₂ : State) : Prop where
+/-- The values of the two calls that do not depend on the child slot. -/
+structure ValsBase (s₁ s₂ : State) : Prop where
   sp : s₂.sp = s₁.sp
   S : S0 s₂ = S0 s₁
   C : cC s₂ = cC s₁
@@ -179,32 +195,52 @@ structure ValsSame (s₁ s₂ : State) : Prop where
   H : cH s₂ = cH s₁
   M : cM s₂ = cM s₁
   I : cI s₂ = cI s₁
+  V : cM s₁ = 2#64 → varV (m0 s₂) (cL s₂) (cI s₂) = varV (m0 s₁) (cL s₁) (cI s₁)
+
+/-- The values of the two calls. -/
+structure ValsSame (s₁ s₂ : State) extends ValsBase s₁ s₂ : Prop where
   P : slotP s₂ = slotP s₁
   B : slotB s₂ = slotB s₁
   F : slotF s₂ = slotF s₁
   A : argA s₂ = argA s₁
-  V : cM s₁ = 2#64 → varV (m0 s₂) (cL s₂) (cI s₂) = varV (m0 s₁) (cL s₁) (cI s₁)
 
-theorem vals_same (he₁ : entry m₁ a) (he₂ : entry m₂ a) (adm₁ : Adm e₁ m₁ a) (adm₂ : Adm e₂ m₂ a)
-    (pub : SamePublic e₁ e₂) (same : ∀ p, readable m₁ a p → m₁ p = m₂ p) : ValsSame e₁.state e₂.state := by
+theorem vals_base (he₁ : entry m₁ a) (he₂ : entry m₂ a) (adm₁ : Adm e₁ m₁ a) (adm₂ : Adm e₂ m₂ a)
+    (pub : SamePublic e₁ e₂) (same : ∀ p, readable m₁ a p → m₁ p = m₂ p) : ValsBase e₁.state e₂.state := by
   have ag : Frame.AgreeOn (readable m₁ a) m₁ m₂ := fun p h => (same p h).symm
   obtain ⟨hD, hL, hk⟩ := Frame.ChildLevelFrame.args_frame he₁ ag
   have hA := Frame.ChildLevelFrame.slotAgree he₁ ag
-  have hcs : Ref.cs m₂ a = Ref.cs m₁ a := by
-    show childSlot (D m₂ a) m₂ (L m₂ a) (idx m₂ a) = childSlot (D m₁ a) m₁ (L m₁ a) (idx m₁ a)
-    rw [hL, hk]
-    exact Frame.childSlot_frame hA he₁.2.1 he₁.2.2.2.2.2.2.2.1
   have hsp : e₂.state.sp = e₁.state.sp := pub.2.2.2.2.1.symm
-  obtain ⟨p1, b1, f1, a1⟩ := slot_vals he₁ adm₁
-  obtain ⟨p2, b2, f2, a2⟩ := slot_vals he₂ adm₂
   refine ⟨hsp, by rw [S0_eq, S0_eq, hsp], by rw [cC_eq adm₂, cC_eq adm₁], by rw [cL_eq adm₂, cL_eq adm₁],
     by rw [cX_eq adm₂, cX_eq adm₁], by rw [cH_eq adm₂, cH_eq adm₁], by rw [cM_eq he₂ adm₂, cM_eq he₁ adm₁, hL],
-    by rw [cI_eq he₂ adm₂, cI_eq he₁ adm₁, hk], by rw [p2, p1, hcs], by rw [b2, b1, hcs], by rw [f2, f1, hcs],
-    by rw [a2, a1, hcs, Frame.nodeAddr_same hD], fun h2 => ?_⟩
+    by rw [cI_eq he₂ adm₂, cI_eq he₁ adm₁, hk], fun h2 => ?_⟩
   have hm := (var_iff he₁ adm₁).mp h2
   have hm2 : (L m₂ a).mode = modeVariable := by rw [hL]; exact hm
   rw [varV_eq he₂ adm₂ hm2, varV_eq he₁ adm₁ hm, hL, hk,
     Frame.walk_frame_level hA he₁.2.1 hm _ (Nat.le_of_lt he₁.2.2.2.2.2.2.2.1)]
+
+theorem vals_same (he₁ : entry m₁ a) (he₂ : entry m₂ a) (adm₁ : Adm e₁ m₁ a) (adm₂ : Adm e₂ m₂ a)
+    (hg : childGap (D m₁ a) (L m₁ a) (idx m₁ a) = false) (pub : SamePublic e₁ e₂) (same : ∀ p, readable m₁ a p → m₁ p = m₂ p) :
+    ValsSame e₁.state e₂.state := by
+  have ag : Frame.AgreeOn (readable m₁ a) m₁ m₂ := fun p h => (same p h).symm
+  obtain ⟨hD, hL, hk⟩ := Frame.ChildLevelFrame.args_frame he₁ ag
+  have hA := Frame.ChildLevelFrame.slotAgree he₁ ag
+  have hg₂ : childGap (D m₂ a) (L m₂ a) (idx m₂ a) = false := by
+    rw [hL, hk, Frame.childGap_same hD]; exact hg
+  have hcs : Ref.cs m₂ a = Ref.cs m₁ a := by
+    show childSlot (D m₂ a) m₂ (L m₂ a) (idx m₂ a) = childSlot (D m₁ a) m₁ (L m₁ a) (idx m₁ a)
+    rw [hL, hk]
+    by_cases hp : (L m₁ a).mode = Ssz.Layout.modePositions
+    · obtain ⟨f, hf⟩ := ChildSlot.positionField_of_not_gap _ _ _ hp hg
+      have hf2 : (D m₂ a).positionField (((D m₂ a).node? ((D m₂ a).nodeIndex (L m₁ a).a)).getD default)
+          (idx m₁ a) = some f := by
+        simp only [Frame.positionField_same hD, hD.node, Frame.nodeIndex_same hD]
+        exact hf
+      rw [ChildSlot.childSlot_pos _ m₁ _ _ hp f hf, ChildSlot.childSlot_pos _ m₂ _ _ hp f hf2]
+    · exact Frame.childSlot_frame hA he₁.2.1 he₁.2.2.2.2.2.2.2.1
+  obtain ⟨p1, b1, f1, a1⟩ := slot_vals he₁ adm₁ hg
+  obtain ⟨p2, b2, f2, a2⟩ := slot_vals he₂ adm₂ hg₂
+  exact ⟨vals_base he₁ he₂ adm₁ adm₂ pub same, by rw [p2, p1, hcs], by rw [b2, b1, hcs], by rw [f2, f1, hcs],
+    by rw [a2, a1, hcs, Frame.nodeAddr_same hD]⟩
 
 end
 
@@ -212,45 +248,59 @@ section
 
 variable {e₁ e₂ : Env} {m₁ m₂ : Crypto.Baseline.Memory} {a : Args}
 
-theorem preTr_same {base : BitVec 64} (he₁ : entry m₁ a) (he₂ : entry m₂ a) (adm₁ : Adm e₁ m₁ a)
+theorem modeTr_same {base : BitVec 64} (he₁ : entry m₁ a) (he₂ : entry m₂ a) (adm₁ : Adm e₁ m₁ a)
     (adm₂ : Adm e₂ m₂ a) (pub : SamePublic e₁ e₂) (same : ∀ p, readable m₁ a p → m₁ p = m₂ p) :
-    preTr base e₁.state = preTr base e₂.state := by
-  have V := vals_same he₁ he₂ adm₁ adm₂ pub same
+    modeTr base e₁.state = modeTr base e₂.state := by
+  have V := vals_base he₁ he₂ adm₁ adm₂ pub same
   have rq := fun {A : BitVec 64} (h : Rd8 (readable m₁ a) A) => rdEq adm₁ adm₂ pub same h
-  have mt : modeTr base e₁.state = modeTr base e₂.state := by
-    unfold modeTr
-    rw [V.M, V.S, V.L, V.I, V.C]
-    by_cases h1 : cM e₁.state = 1#64
-    · rw [if_pos h1, if_pos h1]; unfold fieldsTrace; rfl
-    rw [if_neg h1, if_neg h1]
-    by_cases h2 : cM e₁.state = 2#64
-    · rw [if_pos h2, if_pos h2]
-      have hm := (var_iff he₁ adm₁).mp h2
-      rw [(varTr_congr base (S0 e₁.state) (cL e₁.state) (cI e₁.state) (m0 e₁.state) (m0 e₂.state)
-        (rq (rdR he₁ adm₁ 64 (by omega))) (rq (rdR he₁ adm₁ 72 (by omega)))
-        (rq (rdR he₁ adm₁ 24 (by omega))) ?_).1]
-      intro k hk
-      obtain ⟨i0, hi0, hn, hv⟩ := var_start he₁ adm₁ hm
-      rw [hn] at hk
-      apply rq
-      rw [hv, var_scan he₁ adm₁ hm i0 hi0 k (by omega), show (0#64 : BitVec 64) = BitVec.ofNat 64 0 from rfl]
-      have hc := he₁.2.2.2.2.2.2.2.1
-      obtain ⟨hf, hs⟩ := Ref.var_header he₁ hm (i0 + k) (by omega)
-      exact nat8 (A := walkFrom m₁ (i0 + k) (L m₁ a).b) (c := 0) (by omega)
-        fun p hp => Or.inr (Or.inr (Or.inr (hs p hp)))
-    · rw [if_neg h2, if_neg h2]
+  unfold modeTr
+  rw [V.M, V.S, V.L, V.I, V.C]
+  by_cases h1 : cM e₁.state = 1#64
+  · rw [if_pos h1, if_pos h1]; unfold fieldsTrace; rfl
+  rw [if_neg h1, if_neg h1]
+  by_cases h2 : cM e₁.state = 2#64
+  · rw [if_pos h2, if_pos h2]
+    have hm := (var_iff he₁ adm₁).mp h2
+    rw [(varTr_congr base (S0 e₁.state) (cL e₁.state) (cI e₁.state) (m0 e₁.state) (m0 e₂.state)
+      (rq (rdR he₁ adm₁ 64 (by omega))) (rq (rdR he₁ adm₁ 72 (by omega)))
+      (rq (rdR he₁ adm₁ 24 (by omega))) ?_).1]
+    intro k hk
+    obtain ⟨i0, hi0, hn, hv⟩ := var_start he₁ adm₁ hm
+    rw [hn] at hk
+    apply rq
+    rw [hv, var_scan he₁ adm₁ hm i0 hi0 k (by omega), show (0#64 : BitVec 64) = BitVec.ofNat 64 0 from rfl]
+    have hc := he₁.2.2.2.2.2.2.2.1
+    obtain ⟨hf, hs⟩ := Ref.var_header he₁ hm (i0 + k) (by omega)
+    exact nat8 (A := walkFrom m₁ (i0 + k) (L m₁ a).b) (c := 0) (by omega)
+      fun p hp => Or.inr (Or.inr (Or.inr (hs p hp)))
+  · rw [if_neg h2, if_neg h2]
+    by_cases h4 : cM e₁.state = 4#64
+    · rw [if_pos h4, if_pos h4]
+      have pv := pos_vals he₁ adm₁ ((pos_iff he₁ adm₁).mp h4)
+      rw [(posTr_congr base (S0 e₁.state) (cL e₁.state) (cC e₁.state) (cI e₁.state) (m0 e₁.state) (m0 e₂.state)
+        (rq (rdR he₁ adm₁ 16 (by omega)))
+        (rq fun p hp => Or.inl (pv.sEl p hp).shared) (rq fun p hp => Or.inl (pv.sFb p hp).shared)
+        (rq fun p hp => Or.inl (pv.sLn p hp).shared)
+        (fun j hj => rq fun p hp => Or.inl (scanSh_get m₁ a _ _ pv.sScan j hj p hp).shared)).1]
+    · rw [if_neg h4, if_neg h4]
       have cv := cont_vals he₁ adm₁ (fun h => h1 ((fixed_iff he₁ adm₁).mpr h))
-        (fun h => h2 ((var_iff he₁ adm₁).mpr h))
+        (fun h => h2 ((var_iff he₁ adm₁).mpr h)) (fun h => h4 ((pos_iff he₁ adm₁).mpr h))
       rw [(contTr_congr base (S0 e₁.state) (cL e₁.state) (cC e₁.state) (cI e₁.state) (m0 e₁.state) (m0 e₂.state)
         (rq (rdR he₁ adm₁ 16 (by omega)))
         (rq fun p hp => Or.inl (cv.sE p hp)) (rq fun p hp => Or.inl (cv.sF p hp))).1]
+
+theorem preTr_same {base : BitVec 64} (he₁ : entry m₁ a) (he₂ : entry m₂ a) (adm₁ : Adm e₁ m₁ a)
+    (adm₂ : Adm e₂ m₂ a) (pub : SamePublic e₁ e₂) (same : ∀ p, readable m₁ a p → m₁ p = m₂ p) :
+    preTr base e₁.state = preTr base e₂.state := by
+  have V := vals_base he₁ he₂ adm₁ adm₂ pub same
+  have mt := modeTr_same (base := base) he₁ he₂ adm₁ adm₂ pub same
   unfold preTr
   rw [mt, V.S, V.L, V.X, V.sp]
 
 theorem memW_same (he₁ : entry m₁ a) (he₂ : entry m₂ a) (adm₁ : Adm e₁ m₁ a) (adm₂ : Adm e₂ m₂ a)
     (pub : SamePublic e₁ e₂) (same : ∀ p, readable m₁ a p → m₁ p = m₂ p) {q : BitVec 64}
     (hr : readable m₁ a q) : (memW e₁.state).read8 q = (memW e₂.state).read8 q := by
-  have V := vals_same he₁ he₂ adm₁ adm₂ pub same
+  have V := vals_base he₁ he₂ adm₁ adm₂ pub same
   have h0 := m0_same adm₁ adm₂ pub same hr
   unfold memW
   rw [V.M]
@@ -263,10 +313,10 @@ theorem memW_same (he₁ : entry m₁ a) (he₂ : entry m₂ a) (adm₁ : Adm e�
   · rw [if_neg h2, if_neg h2]; exact h0
 
 theorem memBl_same (he₁ : entry m₁ a) (he₂ : entry m₂ a) (adm₁ : Adm e₁ m₁ a) (adm₂ : Adm e₂ m₂ a)
-    (pub : SamePublic e₁ e₂) (same : ∀ p, readable m₁ a p → m₁ p = m₂ p) {q : BitVec 64}
+    (hg : childGap (D m₁ a) (L m₁ a) (idx m₁ a) = false) (pub : SamePublic e₁ e₂) (same : ∀ p, readable m₁ a p → m₁ p = m₂ p) {q : BitVec 64}
     (h : (readable m₁ a q ∧ ¬stack e₁ q) ∨ Within (S0 e₁.state + 96#64) 24 q) :
     (memBl e₁.state).read8 q = (memBl e₂.state).read8 q := by
-  have V := vals_same he₁ he₂ adm₁ adm₂ pub same
+  have V := vals_same he₁ he₂ adm₁ adm₂ hg pub same
   unfold memBl
   rw [V.S, V.P, V.B, V.F]
   rcases h with ⟨hr, _⟩ | hs
@@ -275,12 +325,13 @@ theorem memBl_same (he₁ : entry m₁ a) (he₂ : entry m₂ a) (adm₁ : Adm e
   · exact slot3_congr _ _ _ _ _ _ _ hs
 
 theorem callee_same {base : BitVec 64} {u₁ u₂ : State} (he₁ : entry m₁ a) (he₂ : entry m₂ a)
-    (adm₁ : Adm e₁ m₁ a) (adm₂ : Adm e₂ m₂ a) (pub : SamePublic e₁ e₂)
+    (adm₁ : Adm e₁ m₁ a) (adm₂ : Adm e₂ m₂ a) (hg : childGap (D m₁ a) (L m₁ a) (idx m₁ a) = false)
+    (pub : SamePublic e₁ e₂)
     (same : ∀ p, readable m₁ a p → m₁ p = m₂ p) (at₁ : AtCall e₁ u₁) (at₂ : AtCall e₂ u₂) :
     Ssz.ARM64.ssz_value_level.trOf base (callState u₁ blOff) =
       Ssz.ARM64.ssz_value_level.trOf base (callState u₂ blOff) := by
-  have V := vals_same he₁ he₂ adm₁ adm₂ pub same
-  have ok := Ssz.ARM64.ssz_value_level.okR24 (callee_frame he₁ adm₁).1 (callee_adm he₁ adm₁ at₁)
+  have V := vals_same he₁ he₂ adm₁ adm₂ hg pub same
+  have ok := Ssz.ARM64.ssz_value_level.okR24 (callee_frame he₁ adm₁ hg).1 (callee_adm he₁ adm₁ hg at₁)
   have sp : ∀ {u : State}, (callState u blOff).sp = u.sp := by
     intro u; simp only [callState, setPC_sp]; rw [sp_writeReg64_gpr]
   refine trOf_eq ok ?_ ?_ ?_ ?_ ?_ ?_
@@ -298,7 +349,7 @@ theorem callee_same {base : BitVec 64} {u₁ u₂ : State} (he₁ : entry m₁ a
     show (callState u₁ blOff).mem.read64 A = (callState u₂ blOff).mem.read64 A
     rw [cs_mem, cs_mem, at₁.mem, at₂.mem]
     refine (read64_congr fun i hi => ?_).symm
-    exact (memBl_same he₁ he₂ adm₁ adm₂ pub same (p24_class he₁ adm₁ (hA _ (within_offset A i 8 hi (by omega))))).symm
+    exact (memBl_same he₁ he₂ adm₁ adm₂ hg pub same (p24_class he₁ adm₁ hg (hA _ (within_offset A i 8 hi (by omega))))).symm
 
 end
 
@@ -307,18 +358,47 @@ theorem public_trace : spec.PublicTrace machine := by
   have adm₁ := adm_of adm₁'
   have adm₂ := adm_of adm₂'
   have same' : ∀ p, readable m₁ a p → m₁ p = m₂ p := fun p hp => same p hp (fun h => h)
-  obtain ⟨u₁, -, g₁, at₁, w₁, -⟩ := run_of he₁ adm₁
-  obtain ⟨u₂, -, g₂, at₂, w₂, -⟩ := run_of he₂ adm₂
-  obtain ⟨rfl, rfl⟩ := exec_unique h₁ w₁
-  obtain ⟨rfl, rfl⟩ := exec_unique h₂ w₂
-  have V := vals_same he₁ he₂ adm₁ adm₂ pub same'
   have hb : e₁.base = e₂.base := pub.1
-  have ht : trC e₁.base e₁.state u₁ = trC e₂.base e₂.state u₂ := by
-    unfold trC
-    rw [preTr_same (base := e₁.base) he₁ he₂ adm₁ adm₂ pub same',
-      callee_same (base := e₁.base) he₁ he₂ adm₁ adm₂ pub same' at₁ at₂, V.S, hb]
-  exact ⟨(dataBytes_congr pub false _).trans (congrArg (dataBytes e₂ false) ht),
-    (dataBytes_congr pub true _).trans (congrArg (dataBytes e₂ true) ht),
-    (calls_congr pub _).trans (congrArg (calls e₂) ht), congrArg List.length ht⟩
+  by_cases hg : childGap (D m₁ a) (L m₁ a) (idx m₁ a) = true
+  · have hm := childGap_mode hg
+    have h4₁ : cM e₁.state = 4#64 := (pos_iff he₁ adm₁).mpr hm
+    have hn₁ := (pos_vals he₁ adm₁ hm).gap.mpr hg
+    have ag : Frame.AgreeOn (readable m₁ a) m₁ m₂ := fun p h => (same' p h).symm
+    obtain ⟨hD, hL, hk⟩ := Frame.ChildLevelFrame.args_frame he₁ ag
+    have hg₂ : childGap (D m₂ a) (L m₂ a) (idx m₂ a) = true := by
+      rw [hL, hk, Frame.childGap_same hD]; exact hg
+    have hm₂ := childGap_mode hg₂
+    have h4₂ : cM e₂.state = 4#64 := (pos_iff he₂ adm₂).mpr hm₂
+    have hn₂ := (pos_vals he₂ adm₂ hm₂).gap.mpr hg₂
+    obtain ⟨g₁, w₁, -⟩ := run_gap he₁ adm₁ h4₁ hn₁
+    obtain ⟨g₂, w₂, -⟩ := run_gap he₂ adm₂ h4₂ hn₂
+    obtain ⟨rfl, rfl⟩ := exec_unique h₁ w₁
+    obtain ⟨rfl, rfl⟩ := exec_unique h₂ w₂
+    have V := vals_base he₁ he₂ adm₁ adm₂ pub same'
+    have mt := modeTr_same (base := e₁.base) he₁ he₂ adm₁ adm₂ pub same'
+    have ht : gapTr e₁.base e₁.state ++ leaveTrace e₁.base 940 (S0 e₁.state) 128 =
+        gapTr e₂.base e₂.state ++ leaveTrace e₂.base 940 (S0 e₂.state) 128 := by
+      unfold gapTr
+      rw [mt, V.S, V.L, V.X, V.sp, hb]
+    exact ⟨(dataBytes_congr pub false _).trans (congrArg (dataBytes e₂ false) ht),
+      (dataBytes_congr pub true _).trans (congrArg (dataBytes e₂ true) ht),
+      (calls_congr pub _).trans (congrArg (calls e₂) ht), congrArg List.length ht⟩
+  · have hg' : childGap (D m₁ a) (L m₁ a) (idx m₁ a) = false := by simpa using hg
+    have ag : Frame.AgreeOn (readable m₁ a) m₁ m₂ := fun p h => (same' p h).symm
+    obtain ⟨hD, hL, hk⟩ := Frame.ChildLevelFrame.args_frame he₁ ag
+    have hg₂ : childGap (D m₂ a) (L m₂ a) (idx m₂ a) = false := by
+      rw [hL, hk, Frame.childGap_same hD]; exact hg'
+    obtain ⟨u₁, -, g₁, at₁, w₁, -⟩ := run_of he₁ adm₁ hg' (found_of he₁ adm₁ hg')
+    obtain ⟨u₂, -, g₂, at₂, w₂, -⟩ := run_of he₂ adm₂ hg₂ (found_of he₂ adm₂ hg₂)
+    obtain ⟨rfl, rfl⟩ := exec_unique h₁ w₁
+    obtain ⟨rfl, rfl⟩ := exec_unique h₂ w₂
+    have V := vals_same he₁ he₂ adm₁ adm₂ hg' pub same'
+    have ht : trC e₁.base e₁.state u₁ = trC e₂.base e₂.state u₂ := by
+      unfold trC
+      rw [preTr_same (base := e₁.base) he₁ he₂ adm₁ adm₂ pub same',
+        callee_same (base := e₁.base) he₁ he₂ adm₁ adm₂ hg' pub same' at₁ at₂, V.S, hb]
+    exact ⟨(dataBytes_congr pub false _).trans (congrArg (dataBytes e₂ false) ht),
+      (dataBytes_congr pub true _).trans (congrArg (dataBytes e₂ true) ht),
+      (calls_congr pub _).trans (congrArg (calls e₂) ht), congrArg List.length ht⟩
 
 end Ssz.ARM64.ssz_child_level

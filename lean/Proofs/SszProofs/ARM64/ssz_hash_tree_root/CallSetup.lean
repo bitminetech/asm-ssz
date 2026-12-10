@@ -45,13 +45,13 @@ theorem big_size (he : entry m a) (big : ¬scratchSize m a.scratch < (rootNode m
 
 /-- `scratch` lies wholly below or above the stack grant. -/
 theorem scr_stack (he : entry m a) (A : Adm e m a) :
-    a.scratch + scratchSize m a.scratch ≤ e.state.sp.toNat - 4960 ∨ e.state.sp.toNat ≤ a.scratch := by
+    a.scratch + scratchSize m a.scratch ≤ e.state.sp.toNat - 6688 ∨ e.state.sp.toNat ≤ a.scratch := by
   obtain ⟨hf, h8, _⟩ := scr_fit he
   have r := room A
   by_contra hc
-  have q : (BitVec.ofNat 64 (max a.scratch (e.state.sp.toNat - 4960))).toNat = max a.scratch (e.state.sp.toNat - 4960) :=
+  have q : (BitVec.ofNat 64 (max a.scratch (e.state.sp.toNat - 6688))).toNat = max a.scratch (e.state.sp.toNat - 6688) :=
     toNat_ofNat_lt (by have := e.state.sp.isLt; omega)
-  have hw : writable m a (BitVec.ofNat 64 (max a.scratch (e.state.sp.toNat - 4960))) := by
+  have hw : writable m a (BitVec.ofNat 64 (max a.scratch (e.state.sp.toNat - 6688))) := by
     right; unfold scratchBytes Ssz.Layout.Within; rw [q]; omega
   apply notStack A (Or.inr hw)
   rw [stack_iff A, q]; omega

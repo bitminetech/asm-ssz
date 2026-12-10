@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_verify_merkle_proof.LoopHead
 
 /-!
 The bit test and the two copies of one level of `ssz_verify_merkle_proof`:
-from offset 3420 to the address setup of the call at 3492. With bit `k` of
+from offset 4668 to the address setup of the call at 3492. With bit `k` of
 `g` set, the branch node goes left (`frameOf S + 120`) and the node right
 (`frameOf S + 152`); with it clear, the other way round.
 -/
@@ -70,7 +70,7 @@ theorem node_bytes {k : Nat} {t : State} (E : MEntry base sha s) (c : Ctx base s
 
 /-- The state at the call setup of level `k`. -/
 structure AtSetup (base : BitVec 64) (s : State) (k : Nat) (t u : State) : Prop where
-  pc : u.pc = base + BitVec.ofNat 64 3492
+  pc : u.pc = base + BitVec.ofNat 64 4740
   saved : ∀ j : BitVec 5, 19 ≤ j.toNat → u.readReg64 (.gpr j) = t.readReg64 (.gpr j)
   header : ∀ p, Within (fpOf s + BitVec.ofNat 64 96) 24 p → u.mem.read8 p = t.mem.read8 p
   pair : memBytes u.mem (fpOf s + BitVec.ofNat 64 120) 64 =
@@ -93,15 +93,15 @@ theorem iter_copies {k : Nat} {t u : State} (E : MEntry base sha s) (inv : LoopI
     (hk : k < (cntOf s).toNat) (hn : (cntOf s).toNat < 64) (cu : Ctx base sha s (fun _ => False) u)
     (at3420 : AtTest base s k t u) :
     ∃ w, Seg base sha (s.readReg64 (x 30)) u w
-        (plainEv base 3420 s.sp ::
+        (plainEv base 4668 s.sp ::
           ((if (gOf s).toNat.testBit k then
-            copyTrace base 3424 (frameOf s.sp) (nodeAddr s k) (frameOf s.sp + BitVec.ofNat 64 120) ++
-            copyTrace base 3440 (frameOf s.sp) (frameOf s.sp + BitVec.ofNat 64 184)
-              (frameOf s.sp + BitVec.ofNat 64 152) ++ [plainEv base 3456 s.sp]
+            copyTrace base 4672 (frameOf s.sp) (nodeAddr s k) (frameOf s.sp + BitVec.ofNat 64 120) ++
+            copyTrace base 4688 (frameOf s.sp) (frameOf s.sp + BitVec.ofNat 64 184)
+              (frameOf s.sp + BitVec.ofNat 64 152) ++ [plainEv base 4704 s.sp]
           else
-            copyTrace base 3460 (frameOf s.sp) (frameOf s.sp + BitVec.ofNat 64 184)
+            copyTrace base 4708 (frameOf s.sp) (frameOf s.sp + BitVec.ofNat 64 184)
               (frameOf s.sp + BitVec.ofNat 64 120) ++
-            copyTrace base 3476 (frameOf s.sp) (nodeAddr s k) (frameOf s.sp + BitVec.ofNat 64 152)))) ∧
+            copyTrace base 4724 (frameOf s.sp) (nodeAddr s k) (frameOf s.sp + BitVec.ofNat 64 152)))) ∧
       Ctx base sha s (fun _ => False) w ∧ AtSetup base s k t w := by
   have room := E.frame.room
   obtain ⟨-, -, -, -, -, -, c6, c7, -, -, -, -, -⟩ := loop_code
@@ -136,8 +136,8 @@ theorem iter_copies {k : Nat} {t u : State} (E : MEntry base sha s) (inv : LoopI
     · rw [window_iff room 120 32 (by omega)] at w; omega
     · rw [window_iff room 152 32 (by omega)] at w; omega
   cases hb : (gOf s).toNat.testBit k
-  · -- bit clear: tbz jumps to 3460
-    obtain ⟨u1, s1, k1, j1⟩ := step_tbz_taken (ret := s.readReg64 (x 30)) (d := 3460) cu at3420.pc
+  · -- bit clear: tbz jumps to 4708
+    obtain ⟨u1, s1, k1, j1⟩ := step_tbz_taken (ret := s.readReg64 (x 30)) (d := 4708) cu at3420.pc
       (by decide) c6 (by decide) (by rw [bit, hb])
     have x11 : u1.readReg64 (.gpr 11#5) = fpOf s + BitVec.ofNat 64 184 := by rw [j1.regs]; exact x11u
     have x9 : u1.readReg64 (.gpr 9#5) = fpOf s + BitVec.ofNat 64 120 := by rw [j1.regs]; exact x9u
@@ -178,7 +178,7 @@ theorem iter_copies {k : Nat} {t u : State} (E : MEntry base sha s) (inv : LoopI
           (fun i hi w => node_apart E hk 120 (by omega) _ ⟨w, within_offset _ i 32 hi (by omega)⟩),
           node_bytes E inv.ctx hk]
       rw [if_neg (by rw [hb]; decide), halves, e1, e2]
-  · -- bit set: tbz falls through to 3424
+  · -- bit set: tbz falls through to 4672
     obtain ⟨u1, s1, k1, j1⟩ := step_tbz_next (ret := s.readReg64 (x 30)) cu at3420.pc
       (by decide) c6 (by rw [bit, hb])
     have x19 : u1.readReg64 (.gpr 19#5) = nodeAddr s k := by rw [j1.regs]; exact x19u
@@ -197,7 +197,7 @@ theorem iter_copies {k : Nat} {t u : State} (E : MEntry base sha s) (inv : LoopI
       (by intro i hi; rw [x10]; exact winW u2 k2 152 i (by omega) hi)
       (by rw [x11, x10]; exact window_apart room 152 32 184 32 (by omega) (by omega) (by omega))
       (by intro p hp; rw [x10] at hp; exact window_region room 152 32 (by omega) (by omega) hp)
-    obtain ⟨u4, s4, k4, j4⟩ := step_b (d := 3492) k3 pc3 (by decide) c7 (by decide)
+    obtain ⟨u4, s4, k4, j4⟩ := step_b (d := 4740) k3 pc3 (by decide) c7 (by decide)
     refine ⟨u4, ?_, k4, j4.pc, ?_, ?_, ?_⟩
     · have h := ((s1.trans s2).trans s3).trans s4
       rw [x19, x9, x11, x10] at h

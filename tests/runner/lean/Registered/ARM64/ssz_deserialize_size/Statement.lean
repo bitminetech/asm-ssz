@@ -25,4 +25,7 @@ example : Ssz.Contract.DeserializeSize.spec.PublicTrace machine :=
 example : ∃ e m a, Ssz.Contract.DeserializeSize.spec.entry m a ∧ machine.admissible e m a :=
   Ssz.ARM64.ssz_deserialize_size.Witness.nonvacuous
 
+/-- A fact that ties the machine to the built image. -/
+example : (Ssz.ARM64.findFunction? "ssz_deserialize_size").map (·.offset) = some 8496 := by decide
+
 end SszRegistered.ARM64.ssz_deserialize_size

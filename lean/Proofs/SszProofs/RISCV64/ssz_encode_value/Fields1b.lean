@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_encode_value.Fields1
 
-/-! Pass 1 of label 40: one field (prefix 0xdd0 to 0xde4, the hole of a variable field,
-the call of a fixed field, the join at 0xe24). -/
+/-! Pass 1 of label 40: one field (prefix 0x1190 to 0x11a4, the hole of a variable field,
+the call of a fixed field, the join at 0x11e4). -/
 
 namespace Ssz.RISCV64.ssz_encode_value
 
@@ -32,7 +32,7 @@ def viewP1a (C : Call) (v n k : Nat) : V :=
     6 fun _ _ => ofN ((fld C k).flags % 2)
 
 /-- The `SER_CHILD` of pass 1. -/
-theorem call1b6 : CallAt 0xe0c 6 20 28 (ofN formPlace) 0xfffffffffffffe34 where
+theorem call1b6 : CallAt 0x11cc 6 20 28 (ofN formPlace) 0xfffffffffffffe34 where
   l0 := at_1bc
   l1 := at_1be
   l2 := at_1c0
@@ -66,7 +66,7 @@ theorem fields_facts : (fsOf C).length = (nodeRec (D C.m C.a) (nodeIndex C.m C.a
 /-- The prefix of field `k`: its record and its flag. -/
 theorem p1pre {k : Nat} (hk : k < (fsOf C).length) {M : Mp}
     (hM : ∀ e m' mem, M e m' mem → ∃ W H, Inv C e m' W H mem) :
-    RunG C 0xdd0 (viewP1 C v (fsOf C).length k) M 0xde4 (viewP1a C v (fsOf C).length k) M 5 := by
+    RunG C 0x1190 (viewP1 C v (fsOf C).length k) M 0x11a4 (viewP1a C v (fsOf C).length k) M 5 := by
   obtain ⟨hlen, hcount, h59⟩ := fields_facts IH hBl hBb href hb
   have sp := span_ge
   have hj : (nodeRec (D C.m C.a) (nodeIndex C.m C.a)).element + k < (D C.m C.a).fieldsCount := by omega
@@ -94,7 +94,7 @@ theorem p1pre {k : Nat} (hk : k < (fsOf C).length) {M : Mp}
     (G.ldp at_18c (by omega) (by decide) (by decide) (vb := ofN (fa0 C + 32 * k)) (x := fa0 C + 32 * k + 24)
       (fun _ _ _ => by simp [upd]) (by addrEq) (by omega) (by omega) hpub hM)).trans
     (G.andi at_190 (by omega) (by decide) (by decide) (vx := fun _ _ => ofN (u64At C.m (fa0 C + 32 * k + 24)))
-      (val := fun _ _ => ofN ((fld C k).flags % 2)) (N' := 0xde4) (fun _ _ _ => by simp [upd])
+      (val := fun _ _ => ofN ((fld C k).flags % 2)) (N' := 0x11a4) (fun _ _ _ => by simp [upd])
       (fun _ _ _ => by rw [andi1 _ (ssz_child_level.u64_lt _ _), hflag]))
   refine RunG.mono S (fun _ _ _ _ _ h => h) (fun _ _ _ _ h => h) ?_ (fun _ _ _ _ h => h)
   intro e m' _ x w hx

@@ -41,7 +41,7 @@ theorem body_seg {base sha ret : BitVec 64} {s : State} {buf : BitVec 64} (e : E
     ∃ t, (∀ u evs, RetSeg base sha t u evs → Seg base sha ret s u (bodyTrace base sha s.sp (s.readReg64 (x 0))
         (s.readReg64 (x 1)) (s.readReg64 (x 2)) (s.readReg64 (x 3)) buf ++ evs)) ∧ AtCall base sha s buf t ∧
       t.readReg64 (x 18) = s.readReg64 (x 18) := by
-  have ts : textBytes = 11664 := rfl
+  have ts : textBytes = 11728 := rfl
   have ready : EnterReady base sha 0 96 s :=
     ⟨e.linked, e.running, e.pc, e.spAligned, by decide, by decide, by have := e.spRoom; omega, e.frameWrite⟩
   obtain ⟨run7, l7, st7⟩ := enter_run enter_code ready

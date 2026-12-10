@@ -171,7 +171,7 @@ theorem wsum_eq (hN : MerkleSeq.AllValid D) : ∀ (fs : List TypeField) (infos :
 theorem var_vf19 (hN : MerkleSeq.AllValid D) (i : Nat) (n : TypeNode) (hn : D.node? i = some n)
     (hk : n.kind = kindContainer) (hs : n.sszSize = 0) (fs : List TypeField) (hfs : D.fieldsOf n = some fs) :
     n.valueFixed ≤ 19 * (fs.map (EncodeComposes.fw D)).sum := by
-  obtain ⟨n', x, hn', hx, hs', _, _, hvf, _, _, _, hcont⟩ := hN i (MerkleReaders.node_lt hn)
+  obtain ⟨n', x, hn', hx, hs', _, _, hvf, _, _, _, hcont, _, _, _⟩ := hN i (MerkleReaders.node_lt hn)
   rw [hn] at hn'; cases hn'
   obtain ⟨_, fs', hfs', hlt, _⟩ := hcont hk
   rw [hfs] at hfs'; cases hfs'

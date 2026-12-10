@@ -30,6 +30,7 @@ structure AtCall (e : Env) (m : Bytes) (a : Args) (s : Cpu) : Prop where
   live : s.ms = none
   df : s.flags.df = false
   rip : s.rip = pcAt e.link 0x11c
+  gap : childGap (D m a) (L m a) (idx m a) = false
   rsp : s.regs.get .rsp = SP e
   rdi : s.regs.get .rdi = nv a.ctx
   rsi : s.regs.get .rsi = nv ((D m a).nodeAddr (cs m a).1)
@@ -51,7 +52,7 @@ theorem call_step_eq (s : Cpu) (c : AtCall e m a s) :
     X86.step callI s = {s with regs := s.regs.set .rsp (nv ((e.cpu.regs.get .rsp).toNat - 96)), mem := s.mem.writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 96)) (pcAt e.link 0x121), rip := e.link.base + BitVec.ofNat 64 ssz_value_level.vl.offset} := by
   have r := h.room
   have tgt := call_target e.link
-  have st := call_step s c.live 0xfffffffffffffd8c 5 (by
+  have st := call_step s c.live 0xfffffffffffffd0f 5 (by
     rw [c.rip, tgt]; exact h.adm.valid.canonicalText _ (by decide +kernel))
   have r8 : s.regs.get .rsp - 8 = nv ((e.cpu.regs.get .rsp).toNat - 96) := by
     rw [c.rsp]; unfold SP; rw [← h.rsp_sub 88 (by omega), ← h.rsp_sub 96 (by omega)]; bv_omega
@@ -105,7 +106,7 @@ theorem call_frame (s : Cpu) (c : AtCall e m a s) :
     show (⟨u64At mc _, u64At mc _, u64At mc _⟩ : SlotRef) = _
     rw [p0, slot_u 8 (by omega), slot_u 16 (by omega), c.slotP, c.slotB, c.slotF]
   have F := Frame.calleeFrame m mc a ((e.cpu.regs.get .rsp).toNat - 88) (fun p => stack e p ∨ walkBytes a.level p)
-    h.entry (fun p hc => h.changed_ok p hc) (fun p hc => unch p (fun s => hc (Or.inl s)) (fun w => hc (Or.inr w)))
+    h.entry c.gap (fun p hc => h.changed_ok p hc) (fun p hc => unch p (fun s => hc (Or.inl s)) (fun w => hc (Or.inr w)))
     (fun p hp => Or.inl (by rw [h.stack_iff]; unfold Within at hp; omega)) h.slot_mod (by unfold Fits; omega) hslot
   exact ⟨F.1, F.2.1, F.2.2, unch⟩
 

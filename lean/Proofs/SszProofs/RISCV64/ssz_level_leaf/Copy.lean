@@ -1,8 +1,8 @@
 import SszProofs.RISCV64.ssz_level_leaf.OpsB
 import SszProofs.RISCV64.ssz_level_leaf.Listed
 
-/-! The byte copy loop of a packed leaf (offsets 0x31a to 0x32c): `t4` bytes from `t1` to
-`t6`, one `lbu`/`sb` pair per byte, exit to 0x35a when `t4` is 0. -/
+/-! The byte copy loop of a packed leaf (offsets 0x39a to 0x3ac): `t4` bytes from `t1` to
+`t6`, one `lbu`/`sb` pair per byte, exit to 0x3ee when `t4` is 0. -/
 
 namespace Ssz.RISCV64.ssz_level_leaf
 
@@ -23,10 +23,10 @@ def cpy (M : Memory) (src dst : Addr) : Nat → Memory
 
 /-- The accesses of `r` turns from byte `j`, and the exit. -/
 def cpyAcc (base src dst : Addr) : Nat → Nat → List Access
-  | _, 0 => [.fetch (base + ofN 0x31a) 4]
-  | j, r + 1 => [.fetch (base + ofN 0x31a) 4, .fetch (base + ofN 0x31e) 4, .read (src + ofN j) .byte,
-      .fetch (base + ofN 0x322) 4, .write (dst + ofN j) .byte, .fetch (base + ofN 0x326) 2,
-      .fetch (base + ofN 0x328) 2, .fetch (base + ofN 0x32a) 2, .fetch (base + ofN 0x32c) 2] ++
+  | _, 0 => [.fetch (base + ofN 0x39a) 4]
+  | j, r + 1 => [.fetch (base + ofN 0x39a) 4, .fetch (base + ofN 0x39e) 4, .read (src + ofN j) .byte,
+      .fetch (base + ofN 0x3a2) 4, .write (dst + ofN j) .byte, .fetch (base + ofN 0x3a6) 2,
+      .fetch (base + ofN 0x3a8) 2, .fetch (base + ofN 0x3aa) 2, .fetch (base + ofN 0x3ac) 2] ++
       cpyAcc base src dst (j + 1) r
 
 theorem toNat_of' {x : Nat} (h : x < 2 ^ 64) : (BitVec.ofNat 64 x).toNat = x := by
@@ -67,16 +67,16 @@ theorem copyLoop {base : Addr} {m0 : Memory} (placed : Placed base m0) (M : Memo
     (canR : ∀ i, i < total → m0.canRead (src + ofN i) 1 = true)
     (canW : ∀ i, i < total → m0.canWrite (dst + ofN i) 1 = true)
     (disj : ∀ i, i < total → ∀ i', i' < total → src + ofN i ≠ dst + ofN i') :
-    ∀ r j (t : CPU), r + j = total → t.pc = base + ofN 0x31a → t.reg 29 = ofN r → t.reg 6 = src + ofN j →
+    ∀ r j (t : CPU), r + j = total → t.pc = base + ofN 0x39a → t.reg 29 = ofN r → t.reg 6 = src + ofN j →
       t.reg 31 = dst + ofN j → t.mem = cpy M src dst j → Auth m0 t.mem →
-      ∃ u, Seg base m0 t 0 u 0 (cpyAcc base src dst j r) (7 * r + 1) [] ∧ u.pc = base + ofN 0x35a ∧
+      ∃ u, Seg base m0 t 0 u 0 (cpyAcc base src dst j r) (7 * r + 1) [] ∧ u.pc = base + ofN 0x3ee ∧
         u.mem = cpy M src dst total ∧ (∀ x, x ≠ 6 → x ≠ 29 → x ≠ 30 → x ≠ 31 → u.reg x = t.reg x) := by
   have sg := span_ge'
   intro r
   induction r with
   | zero =>
     intro j t hj pc r29 _ _ tm au
-    obtain ⟨u, g, up, ur, um⟩ := br_t (test := .eq) 0 placed au pc (by omega) (by decide) at_5a (M := 0x35a)
+    obtain ⟨u, g, up, ur, um⟩ := br_t (test := .eq) 0 placed au pc (by omega) (by decide) at_5a (M := 0x3ee)
       (by decide) (by rw [r29]; simp [Branch.taken, CPU.reg])
     refine ⟨u, g, up, by rw [um, tm]; congr; omega, fun x _ _ _ _ => ur x⟩
   | succ r ih =>
@@ -95,7 +95,7 @@ theorem copyLoop {base : Addr} {m0 : Memory} (placed : Placed base m0) (M : Memo
     obtain ⟨t4, g4, p4, rr4, m4⟩ := Ssz.RISCV64.Ops.addi 0 placed g3.auth p3 (by omega) (by decide) at_66
     obtain ⟨t5, g5, p5, rr5, m5⟩ := Ssz.RISCV64.Ops.addi 0 placed g4.auth p4 (by omega) (by decide) at_68
     obtain ⟨t6, g6, p6, rr6, m6⟩ := Ssz.RISCV64.Ops.addi 0 placed g5.auth p5 (by omega) (by decide) at_6a
-    obtain ⟨t7, g7, p7, rr7, m7⟩ := jump 0 placed g6.auth p6 (by omega) (by decide) at_6c (M := 0x31a) (by decide)
+    obtain ⟨t7, g7, p7, rr7, m7⟩ := jump 0 placed g6.auth p6 (by omega) (by decide) at_6c (M := 0x39a) (by decide)
     -- registers after the turn
     have e6 : t7.reg 6 = src + ofN (j + 1) := by
       rw [rr7, rr6, if_neg (by decide), if_neg (by decide), rr5, if_neg (by decide), if_neg (by decide),

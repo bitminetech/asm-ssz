@@ -30,6 +30,7 @@ theorem form_nt {D : Descriptor} {i : Nat} {s : SlotRef} (h : FormOk D i s) (hpl
   · exact absurd h hpl
   · exact h
 
+set_option maxHeartbeats 1600000 in
 theorem sOk_step (hp : pos0 ≤ e) (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector)
     (hS : SOk D m e pos0 F) : SOk D m e pos0 (F + 1) := by
   intro i s scope rel g st d hi hF hform hd hw hpos hrel hpart v rel' st' hv hwk
@@ -103,6 +104,7 @@ theorem sOk_step (hp : pos0 ≤ e) (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVe
   split at hd
   · -- bit list
     rename_i _ _ _ _ _ hk; cases hd
+    rw [DecodeProgressive.deser_bIte _ _ (fun hsp => (spine_len hvn hn hsp).2 hk)] at hv
     have hs := (node_bitList hvn hn hk).1
     have hk' : n.kind ≠ kindContainer := by rw [hk]; decide
     by_cases hpl : s.form = formPlace
@@ -151,6 +153,8 @@ theorem sOk_step (hp : pos0 ≤ e) (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVe
     rename_i _ _ _ _ _ _ _ hk
     simp only [Option.map_eq_some_iff] at hd
     obtain ⟨ed, hed, rfl⟩ := hd
+    rw [DecodeProgressive.deser_lIte _ _ _ (fun hsp => (spine_len hvn hn hsp).1 hk)] at hv
+    have hw := wf_lIte_list hw
     have hs := node_list hvn hn hk
     have hk' : n.kind ≠ kindContainer := by rw [hk]; decide
     have hvf := var_vf24 hN i n hn hs (Or.inr (Or.inr (Or.inr hk)))
@@ -180,6 +184,9 @@ theorem sOk_step (hp : pos0 ≤ e) (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVe
     rename_i _ _ _ _ _ _ _ _ hk
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hd
     obtain ⟨fs, hfs, ds, hds, rfl⟩ := hd
+    have hwc := wf_cIte_container hw
+    have hv' := hv
+    rw [DecodeProgressive.deser_cIte] at hv'
     by_cases hs : n.sszSize = 0
     · by_cases hpl : s.form = formPlace
       · -- in place: the value nested at `cursor.next`, then its `PartRef`
@@ -206,14 +213,14 @@ theorem sOk_step (hp : pos0 ≤ e) (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVe
         | error c => rw [hdf, finish_error] at hwk; cases hwk
         | ok st1 =>
           rw [hdf] at hwk
-          obtain ⟨ws, hws, _, hvar⟩ := stores_container hN hE hW hS hn hk hF' g fs hfs _ ds hds hw hpos0 hrel
-            (fun _ => rfl) hv hdf
+          obtain ⟨ws, hws, _, hvar⟩ := stores_container hN hE hW hS hn hk hF' g fs hfs _ ds hds hwc hpos0 hrel
+            (fun _ => rfl) hv' hdf
           obtain ⟨body, hg, h8, hsz, _, hvan, himg, hR⟩ := hvar hs
           exact wrap_nested ws body hg h8 hsz hvan hR himg (form_nt hform hpl) hwk hws
     · have hpl := form_place hform (by rw [hnr]; exact hs)
       rw [finish_place s hpl, if_neg (fun h => h hpl), if_neg hs, if_pos hk] at hwk
-      obtain ⟨ws, hws, hfix, _⟩ := stores_container hN hE hW hS hn hk hF' g fs hfs _ ds hds hw hpos hrel
-        (fun h => absurd h hs) hv hwk
+      obtain ⟨ws, hws, hfix, _⟩ := stores_container hN hE hW hS hn hk hF' g fs hfs _ ds hds hwc hpos hrel
+        (fun h => absurd h hs) hv' hwk
       refine ⟨ws, hws, ?_⟩
       unfold SRes
       rw [if_pos hpl, if_pos (by rw [hnr]; exact hs)]

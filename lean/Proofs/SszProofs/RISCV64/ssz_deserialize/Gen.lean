@@ -31,18 +31,18 @@ theorem Seg.reauth {base : Addr} {m0 m0' : Memory} {s t : CPU} {d d' : Nat} {acc
     {cs : List String} (h : Seg base m0 s d t d' acc n cs) (a : Auth m0' t.mem) : Seg base m0' s d t d' acc n cs :=
   ⟨h.run, a⟩
 
-theorem off_ne (base : Addr) {o : Nat} (ho : o < 2 ^ 64) (hne : o ≠ 0x1180) :
-    (base + ofN o = base + ofN 0x1180) = False := by
+theorem off_ne (base : Addr) {o : Nat} (ho : o < 2 ^ 64) (hne : o ≠ 0x1540) :
+    (base + ofN o = base + ofN 0x1540) = False := by
   rw [Ssz.RISCV64.Bytes.addr_eq_iff base ho (by decide)]; simp [hne]
 
-theorem callee_name (base : Addr) : Machine.calleeName base (base + ofN 0x1180) = "ssz_decode_value" := by
+theorem callee_name (base : Addr) : Machine.calleeName base (base + ofN 0x1540) = "ssz_decode_value" := by
   unfold Machine.calleeName
   rw [if_neg (by
     unfold Ssz.RISCV64.shaBase Image.shaOffset
     rw [Ssz.RISCV64.Bytes.addr_eq_iff base (by decide) (by decide)]; decide)]
   have nv : Image.ssz_decode_value.name = "ssz_decode_value" := rfl
-  simp only [Image.functions, List.find?_cons, routineBase, show Image.ssz_hash_pair.offset = 0x0 from rfl, show Image.ssz_value_level.offset = 0x90 from rfl, show Image.ssz_child_level.offset = 0x1e0 from rfl, show Image.ssz_level_leaf.offset = 0x2c0 from rfl, show Image.ssz_level_root.offset = 0x380 from rfl, show Image.ssz_subtree_root.offset = 0x400 from rfl, show Image.ssz_hash_tree_root.offset = 0x5d0 from rfl, show Image.ssz_get_generalized_index.offset = 0x6c0 from rfl, show Image.ssz_build_proof.offset = 0x870 from rfl, show Image.ssz_verify_merkle_proof.offset = 0xac0 from rfl, show Image.ssz_encode_value.offset = 0xc50 from rfl, show Image.ssz_serialize_size.offset = 0xfb0 from rfl, show Image.ssz_serialize.offset = 0x1080 from rfl, show Image.ssz_decode_value.offset = 0x1180 from rfl, show Image.ssz_deserialize.offset = 0x1a80 from rfl, show Image.ssz_deserialize.offset = 0x1a80 from rfl,
-    off_ne base (o := 0x0) (by decide) (by decide), off_ne base (o := 0x90) (by decide) (by decide), off_ne base (o := 0x1e0) (by decide) (by decide), off_ne base (o := 0x2c0) (by decide) (by decide), off_ne base (o := 0x380) (by decide) (by decide), off_ne base (o := 0x400) (by decide) (by decide), off_ne base (o := 0x5d0) (by decide) (by decide), off_ne base (o := 0x6c0) (by decide) (by decide), off_ne base (o := 0x870) (by decide) (by decide), off_ne base (o := 0xac0) (by decide) (by decide), off_ne base (o := 0xc50) (by decide) (by decide), off_ne base (o := 0xfb0) (by decide) (by decide), off_ne base (o := 0x1080) (by decide) (by decide), off_ne base (o := 0x1a80) (by decide) (by decide), off_ne base (o := 0x1a80) (by decide) (by decide),
+  simp only [Image.functions, List.find?_cons, routineBase, show Image.ssz_hash_pair.offset = 0x0 from rfl, show Image.ssz_value_level.offset = 0x90 from rfl, show Image.ssz_child_level.offset = 0x220 from rfl, show Image.ssz_level_leaf.offset = 0x340 from rfl, show Image.ssz_level_root.offset = 0x410 from rfl, show Image.ssz_subtree_root.offset = 0x4b0 from rfl, show Image.ssz_progressive_root.offset = 0x680 from rfl, show Image.ssz_active_fields_word.offset = 0x740 from rfl, show Image.ssz_hash_tree_root.offset = 0x7a0 from rfl, show Image.ssz_get_generalized_index.offset = 0x890 from rfl, show Image.ssz_build_proof.offset = 0xb10 from rfl, show Image.ssz_verify_merkle_proof.offset = 0xe80 from rfl, show Image.ssz_encode_value.offset = 0x1010 from rfl, show Image.ssz_serialize_size.offset = 0x1370 from rfl, show Image.ssz_serialize.offset = 0x1440 from rfl, show Image.ssz_decode_value.offset = 0x1540 from rfl, show Image.ssz_deserialize_size.offset = 0x1cf0 from rfl, show Image.ssz_deserialize.offset = 0x1e40 from rfl,
+    off_ne base (o := 0x0) (by decide) (by decide), off_ne base (o := 0x90) (by decide) (by decide), off_ne base (o := 0x220) (by decide) (by decide), off_ne base (o := 0x340) (by decide) (by decide), off_ne base (o := 0x410) (by decide) (by decide), off_ne base (o := 0x4b0) (by decide) (by decide), off_ne base (o := 0x680) (by decide) (by decide), off_ne base (o := 0x740) (by decide) (by decide), off_ne base (o := 0x7a0) (by decide) (by decide), off_ne base (o := 0x890) (by decide) (by decide), off_ne base (o := 0xb10) (by decide) (by decide), off_ne base (o := 0xe80) (by decide) (by decide), off_ne base (o := 0x1010) (by decide) (by decide), off_ne base (o := 0x1370) (by decide) (by decide), off_ne base (o := 0x1440) (by decide) (by decide), off_ne base (o := 0x1cf0) (by decide) (by decide), off_ne base (o := 0x1e40) (by decide) (by decide),
     decide_false, decide_true, Option.map_some, nv, Option.getD_some]
 
 theorem scrN_addr (base : Addr) (a : Args) (P : Pub) :
@@ -121,8 +121,8 @@ theorem callTo (hD : ssz_decode_value.DecAll) {base : Addr} {e : Env} {m : Bytes
       u64At (mcOf base e a P xn) (slN P + 40) =
         (Ssz.Reference.nodeRec (descriptorAt m a.type) (descriptorAt m a.type).root).memSize)
     {J : Nat} {rel : Addr} (listed : localAt J = some (jalOp rel)) (hJ : J + 4 ≤ imageSpan) (hJ2 : J % 2 = 0)
-    (hrel : ofN J + rel = ofN 0x1180) {L1 : Nat}
-    (pre : RunG base a P 0x1a80 (fun _ _ => []) (fun e _ => view0 a e.cpu) J (Wx base a P x) (fun _ _ => viewJ a P) L1) :
+    (hrel : ofN J + rel = ofN 0x1540) {L1 : Nat}
+    (pre : RunG base a P 0x1e40 (fun _ _ => []) (fun e _ => view0 a e.cpu) J (Wx base a P x) (fun _ _ => viewJ a P) L1) :
     ∃ (e' : Env) (out : CPU) (trace : List Event) (A : List Access) (n : Nat),
       n ≤ L1 ∧ (∀ y ∈ A, Q e m a y) ∧ (∀ y ∈ Machine.accesses trace, Q e m a y) ∧
       Seg base e.cpu.mem e.cpu 0 out 0 (A ++ [Access.fetch (base + ofN J) 4] ++ Machine.accesses trace)
@@ -142,7 +142,7 @@ theorem callTo (hD : ssz_decode_value.DecAll) {base : Addr} {e : Env} {m : Bytes
   have jacc : (jalOp rel).accesses s = [Access.fetch (base + ofN J) 4] := by
     show [Access.fetch s.pc 4] = _; rw [hpcs]
   have nm : Machine.calleeName base ((jalOp rel).step s).pc = "ssz_decode_value" := by
-    have : ((jalOp rel).step s).pc = base + ofN 0x1180 := by
+    have : ((jalOp rel).step s).pc = base + ofN 0x1540 := by
       rw [show ((jalOp rel).step s).pc = s.pc + rel from jal_pc1 rel s, hpcs, BitVec.add_assoc, hrel]
     rw [this]; exact callee_name base
   have big := spBig C

@@ -74,7 +74,7 @@ theorem partBody_facts (a : Nat) (part : Image) (count : Nat) (hg : Good part) (
       (partBody part count).size = 24 + roundUp8 part.size ∧
       Vanish (imgT a (partBody part count)) a (a + 8) ∧ Realizes ws (imgT a (partBody part count)) := by
   have hle : 8 + (partRefBytes 24 count).size ≤ (Image.zeros 24).size := by
-    rw [DecodeComposes.partRefBytes_size, DecodeComposes.zeros_size]; decide
+    rw [DecodeComposes.partRefBytes_size, DecodeComposes.zeros_size]
   have hg0 : Good ((Image.zeros 24).place 8 (partRefBytes 24 count)) := good_place _ _ _ (good_zeros _) hle
   have hs0 : ((Image.zeros 24).place 8 (partRefBytes 24 count)).size = 24 := by
     rw [size_place _ _ _ hle, DecodeComposes.zeros_size]

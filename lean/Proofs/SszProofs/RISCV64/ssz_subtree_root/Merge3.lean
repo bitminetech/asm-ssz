@@ -87,11 +87,11 @@ theorem frv (ent : entry m a) {j : Nat} (hjd : j ≤ dp m a) :
 theorem toStore (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) {u : CPU} {k j : Nat} (M : MemOk b e m a u.mem)
     (hjs : u.mem.read64 (sp1 e + 0x18) = ofN j) (hk : k < 2 ^ 64) (hj64 : j < 64) (hjd : j ≤ dp m a)
     (hbit : k / 2 ^ j % 2 = 0) :
-    ∃ A, RQ Tr e.base u (Q b e m a) 0x4c4 [] (viewT e m a k j) 0x4e8 [] (viewS e m a k j) A 4 := by
+    ∃ A, RQ Tr e.base u (Q b e m a) 0x574 [] (viewT e m a k j) 0x598 [] (viewS e m a k j) A 4 := by
   have big : 128 ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
   have hf : ∀ ad k, Q b e m a (.fetch ad k) := fun ad k => Footprint.ok_fetch ad k
-  have B : RQ Tr e.base u (Q b e m a) 0x4c4 [] (viewT e m a k j) 0x4e2 [] (viewT e m a k j)
-      [.fetch (e.base + ofN 0x4c4) 4] 1 :=
+  have B : RQ Tr e.base u (Q b e m a) 0x574 [] (viewT e m a k j) 0x592 [] (viewT e m a k j)
+      [.fetch (e.base + ofN 0x574) 4] 1 :=
     q1 hf (brT (c := .eq) (vx := Alu.eval .srl (ofN k) (ofN j) &&& 0x1) (vy := 0) at_c4 (by imgS) (by decide) rfl rfl
       (by rw [bitv hk hj64, tk_eq0 (bit_lt k j)]; exact decide_eq_true hbit) (by decide))
   have C := ((B.trans (q2 hf (load at_e2 (by imgS) (by decide) rfl (by decide) rfl

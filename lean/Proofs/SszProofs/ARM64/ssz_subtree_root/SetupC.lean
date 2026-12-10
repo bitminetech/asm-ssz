@@ -1,8 +1,8 @@
 import SszProofs.ARM64.ssz_subtree_root.SetupB
 
 /-!
-`ssz_subtree_root` when `lo < count`, from the `cbz` on `level.mode` (1360) to the leaf
-loop (1384), and the whole setup from the `b.lo` (`setup`).
+`ssz_subtree_root` when `lo < count`, from the `cbz` on `level.mode` (1568) to the leaf
+loop (1592), and the whole setup from the `b.lo` (`setup`).
 -/
 
 namespace Ssz.ARM64.ssz_subtree_root
@@ -87,9 +87,9 @@ theorem setup_c (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < cnt 
     rw [fmem, read64_write64_same]
   by_cases hp : (SubtreeRoot.L m a).mode = modePacked
   · -- packed: no size word
-    obtain ⟨u1, s1, c1, j1⟩ := step_cbz_taken (ret := e.state.readReg64 (x 30)) (d := 1380) c bo.pc (by decide) i1360
+    obtain ⟨u1, s1, c1, j1⟩ := step_cbz_taken (ret := e.state.readReg64 (x 30)) (d := 1588) c bo.pc (by decide) i1568
       (by decide) (by rw [bo.x13, hp]; rfl)
-    obtain ⟨g, s2, c2, r2⟩ := step_movz (ret := e.state.readReg64 (x 30)) c1 j1.pc (by decide) i1380 (by decide)
+    obtain ⟨g, s2, c2, r2⟩ := step_movz (ret := e.state.readReg64 (x 30)) c1 j1.pc (by decide) i1588 (by decide)
       (by decide)
     have gm : g.mem = f.mem := by rw [r2.mem, j1.mem]
     have gr : ∀ j : BitVec 5, j ≠ 26#5 → g.readReg64 (.gpr j) = f.readReg64 (.gpr j) := fun j h => by
@@ -120,8 +120,8 @@ theorem setup_c (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < cnt 
       have := congrArg BitVec.toNat h
       rw [toNat_ofNat_lt (by rw [hmode]; exact hmF)] at this
       exact hp this
-    obtain ⟨u1, s1, c1, j1⟩ := step_cbz_next (ret := e.state.readReg64 (x 30)) c bo.pc (by decide) i1360 nz
-    obtain ⟨u2, s2, c2, r2⟩ := step_subr (ret := e.state.readReg64 (x 30)) c1 j1.pc (by decide) i1364 (by decide)
+    obtain ⟨u1, s1, c1, j1⟩ := step_cbz_next (ret := e.state.readReg64 (x 30)) c bo.pc (by decide) i1568 nz
+    obtain ⟨u2, s2, c2, r2⟩ := step_subr (ret := e.state.readReg64 (x 30)) c1 j1.pc (by decide) i1572 (by decide)
       (by decide)
     have x11 : u2.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (lw m a - a.work) := by
       rw [r2.val, j1.regs, j1.regs, bo.x10, f23, sub_ofNat lwF (by omega)]
@@ -135,11 +135,11 @@ theorem setup_c (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < cnt 
       exact rdok_wr A (by omega) hwk (fun p hp hw => notStack A (Or.inr (hwk p hp)) (w0_stack he A hw))
     have u23 : u2.readReg64 (.gpr 23#5) = rK e.state := by
       rw [r2.other _ (by decide), j1.regs, f23]; exact (reg3 A).symm
-    obtain ⟨u3, s3, c3, r3⟩ := step_ld (ret := e.state.readReg64 (x 30)) c2 r2.pc (by decide) i1368 (by decide)
+    obtain ⟨u3, s3, c3, r3⟩ := step_ld (ret := e.state.readReg64 (x 30)) c2 r2.pc (by decide) i1576 (by decide)
       (by decide) u23 okW
     have v3 : (s0 e.state).mem.read64 (rK e.state + 0#64) = BitVec.ofNat 64 (sz m a) := by
       rw [rK0, rd0 he A (by omega) (fun p hp => Or.inr (hwk p hp)), Nat.add_zero]; rfl
-    obtain ⟨u4, s4, c4, r4⟩ := step_subr (ret := e.state.readReg64 (x 30)) c3 r3.pc (by decide) i1372 (by decide)
+    obtain ⟨u4, s4, c4, r4⟩ := step_subr (ret := e.state.readReg64 (x 30)) c3 r3.pc (by decide) i1580 (by decide)
       (by decide)
     have x12 : u4.readReg64 (.gpr 12#5) = BitVec.ofNat 64 (lws m a) := by
       rw [r4.val, r3.val, v3, r3.other _ (by decide), x11, sub_ofNat (by omega) (by omega)]; rfl
@@ -149,12 +149,12 @@ theorem setup_c (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < cnt 
     have k4 : Keep e.state.mem u4.mem := (enter_keep _).trans c4.keep
     have lwW := lw_writable he hz hp
     obtain ⟨u5, s5, c5, p5, m5, o5, _⟩ := step_str (ret := e.state.readReg64 (x 30))
-      (c4.widen (fun p h => w0_wall (Bnd m a) (SubtreeRoot.writable m a) h)) r4.pc (by decide) i1376
+      (c4.widen (fun p h => w0_wall (Bnd m a) (SubtreeRoot.writable m a) h)) r4.pc (by decide) i1584
       (by rw [x10, BitVec.add_zero]; exact wr8 A k4 (by omega) lwW)
       (fun p hp => by rw [x10, BitVec.add_zero, within_nat_iff (by omega)] at hp; exact Or.inl (lwW p hp))
     rw [x10, BitVec.add_zero, x12, m4] at m5
     rw [x10, BitVec.add_zero] at s5
-    obtain ⟨g, s6, c6, r6⟩ := step_movz (ret := e.state.readReg64 (x 30)) c5 p5 (by decide) i1380 (by decide)
+    obtain ⟨g, s6, c6, r6⟩ := step_movz (ret := e.state.readReg64 (x 30)) c5 p5 (by decide) i1588 (by decide)
       (by decide)
     have gm : g.mem = f.mem.write64 (BitVec.ofNat 64 (lw m a)) (BitVec.ofNat 64 (lws m a)) := by rw [r6.mem, m5]
     have gr : ∀ j : BitVec 5, j ≠ 26#5 → j ≠ 11#5 → j ≠ 12#5 → g.readReg64 (.gpr j) = f.readReg64 (.gpr j) :=

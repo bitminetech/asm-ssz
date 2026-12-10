@@ -195,8 +195,9 @@ theorem var_step (D : Descriptor) (m : Memory) (hN : AllValid D) (hne : D.NoEmpt
     have hser := enc_container (fieldNames n.length) ds vs parts oks (by omega) (by omega) (by omega)
       (fun k h₀ h₁ h₂ h₃ => (hpk k (by omega) h₁ h₀ h₂ h₃).1)
     rw [hsl] at hser
-    refine ⟨?_, _, _, hser, ?_, ?_⟩
-    · apply isFixed_container_false
+    refine ⟨?_, _, _, enc_cIte _ _ _ _ _ _ _ hser, ?_, ?_⟩
+    · rw [isFixed_cIte]
+      apply isFixed_container_false
       obtain ⟨k, hk, h0⟩ := hsome
       refine ⟨ds[k]'(by omega), List.getElem_mem _, ?_⟩
       rw [(hfield k hk (by omega) (by omega)).1, h0]; rfl

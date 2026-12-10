@@ -3,7 +3,7 @@ import SszReference.Contract.ssz_serialize_size
 import SszProofs.Reference.EncodeComposes
 
 /-!
-`ssz_serialize_size` on ARM64: its machine (the shared ARM64 machine at text offset 4608),
+`ssz_serialize_size` on ARM64: its machine (the shared ARM64 machine at text offset 5856),
 and its contract entry as the shared facts `L2In` and `Adm`.
 -/
 
@@ -18,13 +18,13 @@ set_option maxRecDepth 100000
 def argList (a : Args) : List Nat := [a.type, a.value, a.scratch, a.size]
 
 /-- The machine of `ssz_serialize_size`: the shared ARM64 machine at text offset 4608. -/
-def machine : Ssz.Contract.Machine Args := Ssz.ARM64.Contract.machine spec 4608 argList
+def machine : Ssz.Contract.Machine Args := Ssz.ARM64.Contract.machine spec 5856 argList
 
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
 theorem sAdm (adm : machine.admissible e m a) :
-    Adm 4608 a.type a.value a.scratch a.size (readable m a) (writable m a) e m := adm
+    Adm 5856 a.type a.value a.scratch a.size (readable m a) (writable m a) e m := adm
 
 theorem sIn (he : entry m a) : L2In m a.type a.value a.scratch (readable m a) (writable m a) := by
   obtain ⟨tv, sb, _, _, _, ⟨hS1, hS2⟩, ⟨hC1, hC2⟩, dend, ve⟩ := id he

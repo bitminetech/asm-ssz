@@ -79,7 +79,7 @@ theorem base_fit {r : Routine} {args : List Nat} {b : Nat} {R W : Address → Pr
     (adm : MachineL.Admissible r args b R W e m) : e.base.toNat + imageSpan ≤ 0x100000000 :=
   adm.placed.window.2
 
-theorem zv_toNat {base : Addr} (h : base.toNat + imageSpan ≤ 0x100000000) : (zv base).toNat = base.toNat + 0x1c98 := by
+theorem zv_toNat {base : Addr} (h : base.toNat + imageSpan ≤ 0x100000000) : (zv base).toNat = base.toNat + 0x2058 := by
   have := span_ge; unfold zv; bv_omega
 
 theorem zv_al {r : Routine} {args : List Nat} {b : Nat} {R W : Address → Prop} {e : Env} {m : Bytes}

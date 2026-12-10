@@ -3,9 +3,11 @@ import SszProofs.RISCV64.ssz_child_level.Main
 import SszProofs.Reference.CallSiteLeaf
 
 /-! `ssz_level_leaf` on a level that is not packed: from the mode test to the call of
-`ssz_child_level` at 0x33a, and that call through its `equal`. -/
+`ssz_child_level` at 0x3ba, and that call through its `equal`. -/
 
 namespace Ssz.RISCV64.ssz_level_leaf
+
+set_option maxHeartbeats 1600000
 
 open Crypto.RISCV64
 open Ssz.Contract.LevelLeaf
@@ -47,7 +49,7 @@ theorem enter_stack (adm : Adm b e m a) (hb : 96 ≤ b) : ∀ w ∈ enterWrites 
 
 /-- From the mode test to the first call. -/
 theorem toChild (ent : entry m a) (hm : (L m a).mode ≠ Ssz.Layout.modePacked) :
-    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x2e6 (enterWrites e.cpu) (viewM a (sp1 e) (L m a).mode) 0x33a
+    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x366 (enterWrites e.cpu) (viewM a (sp1 e) (L m a).mode) 0x3ba
       (enterWrites e.cpu) (viewC a (sp1 e)) A 6 := by
   have hf : ∀ ad k, Q b e m a (.fetch ad k) := fun _ _ => Footprint.ok_fetch _ _
   have mx : (ofN (L m a).mode : Addr) ≠ 0 := by
@@ -56,10 +58,10 @@ theorem toChild (ent : entry m a) (hm : (L m a).mode ≠ Ssz.Layout.modePacked) 
     have hl : (L m a).mode < 2 ^ 64 := u64_lt m _
     rw [toNat_of hl] at this
     exact hm this
-  have B : RQ Tr e.base e.cpu (Q b e m a) 0x2e6 (enterWrites e.cpu) (viewM a (sp1 e) (L m a).mode) 0x32e
-      (enterWrites e.cpu) (viewM a (sp1 e) (L m a).mode) [.fetch (e.base + ofN 0x2e6) 4] 1 :=
+  have B : RQ Tr e.base e.cpu (Q b e m a) 0x366 (enterWrites e.cpu) (viewM a (sp1 e) (L m a).mode) 0x3ae
+      (enterWrites e.cpu) (viewM a (sp1 e) (L m a).mode) [.fetch (e.base + ofN 0x366) 4] 1 :=
     q1 hf (brT (c := .ne) (vx := ofN (L m a).mode) (vy := 0) at_26 (by imgL) (by decide) rfl rfl
-      (by simp [Branch.taken]; exact mx) (T := 0x32e) (by decide))
+      (by simp [Branch.taken]; exact mx) (T := 0x3ae) (by decide))
   have C := (((B.trans
     (q1 hf (addiR at_6e (by imgL) (by decide) rfl (by decide) rfl))).trans
     (q1 hf (mvR at_72 (by imgL) (by decide) rfl (by decide) rfl))).trans
@@ -91,7 +93,7 @@ theorem keepW (adm : Adm b e m a) (hb : 96 ≤ b) {s : CPU} (hs : s.mem = writes
 
 /-- The call of `ssz_child_level`. -/
 theorem callChild (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 96 ≤ b) (hm : (L m a).mode ≠ Ssz.Layout.modePacked)
-    {s : CPU} (st : St Tr e.base e.cpu 0x33a (enterWrites e.cpu) (viewC a (sp1 e)) s) :
+    {s : CPU} (st : St Tr e.base e.cpu 0x3ba (enterWrites e.cpu) (viewC a (sp1 e)) s) :
     ∃ out A n cs, Seg e.base e.cpu.mem s 0 out 0 A n cs ∧ (∀ x ∈ A, Q b e m a x) ∧
       n ≤ 1 + ssz_child_level.stepBound (mcOf s) (clArgs a) ∧ (∀ c ∈ cs, c ∈ spec.callees) ∧
       Post Ssz.Contract.ChildLevel.spec b e (writable m a) m 96 128 (mcOf s) (clArgs a) s out ∧
@@ -105,7 +107,7 @@ theorem callChild (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 96 ≤ b) (h
   have F := facts ent adm
   have cF := ent.1.2.2.1
   unfold Fits at cF
-  obtain ⟨c0, e2, c8, w8, wE, wF, _⟩ := Ssz.Proofs.Reference.CallSite.LeafCall.work_facts ent hm
+  obtain ⟨c0, e2, c8, w8, wE, wF⟩ := Ssz.Proofs.Reference.CallSite.LeafCall.work_facts ent hm
   have k10 : s.reg 10 = ofN a.ctx := st.known 10 _ rfl
   have k11 : s.reg 11 = ofN a.level := st.known 11 _ rfl
   have k12 : s.reg 12 = ofN a.index := st.known 12 _ rfl

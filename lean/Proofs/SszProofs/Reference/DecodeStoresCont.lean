@@ -178,7 +178,7 @@ theorem stores_container (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hW 
           obtain ⟨ws2, hws2, hbG, hreal2⟩ := bodies_stores hW hS i g hF v n.valueFixed
             (varSpans m st.pos scope (f0 :: rest)) (pickVar slots ds)
             (all2_varSpans m st.pos scope i g _ _ hpk hvall) h16 q st1 st' bodies q' hp1 hq
-            (by rw [hn1, hnx]; exact Nat.le_refl _) hrb hwk
+            (by rw [hn1, hnx]) hrb hwk
           rw [varSpans_fst, ← hfl] at hbG hreal2
           obtain ⟨vf8, vfge⟩ := varContainer_vf hN i n hn hk hs
           -- the image fold
@@ -186,7 +186,7 @@ theorem stores_container (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hW 
           rw [← hfl] at hb
           obtain ⟨body, hbody, hbsz⟩ := var_fold i n.valueFixed fs slots bodies (Image.zeros n.valueFixed)
             hplace' hsl hb (fun f hf => (hmem f hf).2.2) (by rw [DecodeComposes.zeros_size]; exact vf8)
-            (by rw [DecodeComposes.zeros_size]; exact Nat.le_refl _)
+            (by rw [DecodeComposes.zeros_size])
           rw [DecodeComposes.zeros_size] at hbsz
           have hI := imgV_cont_eq i n hn hk hs fs hfs _ body hbody
           have h8 : ∀ k (hk1 : k < fs.length), 8 ≤ fs[k].memOffset := hlay2 hs
@@ -195,7 +195,7 @@ theorem stores_container (hN : MerkleSeq.AllValid D) (hE : D.NoEmptyVector) (hW 
           have hmap := var_fold_map (D := D) v n.valueFixed (2 * (D.nodesCount - i)) i fs slots bodies
             (Image.zeros n.valueFixed) body noneM noneM 8 hslG hbG hplace' (fun f hf => (hmem f hf).2.2) hG
             (seq_of fs 8 hlay1 (fun h => h8 0 h)) (good_zeros _) (by rw [DecodeComposes.zeros_size]; exact vf8)
-            (by rw [DecodeComposes.zeros_size]; exact Nat.le_refl _)
+            (by rw [DecodeComposes.zeros_size])
             (fun p => by rw [imgT_zeros]; rfl) (fun p _ _ => rfl) (fun p _ _ => rfl) (hbody _ (Nat.le_refl _))
           rw [DecodeComposes.zeros_size] at hmap
           have hst'n : st'.next = v + n.valueFixed + bodiesNext D (fs.filter fieldVariable) bodies := by

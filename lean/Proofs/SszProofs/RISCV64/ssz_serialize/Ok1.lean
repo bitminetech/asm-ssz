@@ -2,7 +2,7 @@ import SszProofs.RISCV64.ssz_serialize.Setup2b
 import SszProofs.RISCV64.ssz_serialize.Small
 
 /-! From the entry through the first (measuring) call of `ssz_encode_value`, to linked
-0x1128: the state after the call (`AfterOne`), the callee's trace and its facts. The code
+0x14e8: the state after the call (`AfterOne`), the callee's trace and its facts. The code
 before the call enters as uniform data (`H1`, from `okRun`). -/
 
 namespace Ssz.RISCV64.ssz_serialize
@@ -27,7 +27,7 @@ set_option maxRecDepth 100000
 
 /-- The state after the first call. -/
 structure AfterOne (base : Addr) (e : Env) (m : Bytes) (a : Args) (P : Pub) (len : Nat) (c0 : CPU) : Prop where
-  pc : c0.pc = base + ofN 0x1128
+  pc : c0.pc = base + ofN 0x14e8
   known : ∀ x v, viewM a P x = some v → c0.reg x = v
   s0 : c0.reg 8 = e.cpu.reg 8
   s11 : c0.reg 27 = e.cpu.reg 27
@@ -64,12 +64,12 @@ end
 
 /-- Through the first call and the branch that falls through (the callee returned 0). -/
 theorem toMid (hEq : EncEq) {base : Addr} {a : Args} {P : Pub} {A1 : List Access} {n1 : Nat}
-    (H1 : ∀ e m, Good base e m a P → RQ base e m a 0x1080 [] (view0 a e.cpu) 0x1122 (WL base e a P) (viewJ a P) A1 n1)
+    (H1 : ∀ e m, Good base e m a P → RQ base e m a 0x1440 [] (view0 a e.cpu) 0x14e2 (WL base e a P) (viewJ a P) A1 n1)
     {e : Env} {m : Bytes} (g : Good base e m a P) (hp : P.nScr ≤ P.scr) {bytes : ByteArray}
     {ok : Bool} (CF : CalleeFacts m a P (mcOf base e a P) bytes ok) (hok : ok = true) :
     ∃ (e1 : Env) (c0 out : CPU) (tr : List Event),
       Seg base e.cpu.mem e.cpu 0 c0 0
-        ((A1 ++ Access.fetch (base + ofN 0x1122) 4 :: Machine.accesses tr) ++ [Access.fetch (base + ofN 0x1126) 2])
+        ((A1 ++ Access.fetch (base + ofN 0x14e2) 4 :: Machine.accesses tr) ++ [Access.fetch (base + ofN 0x14e6) 2])
         (n1 + (1 + tr.length) + 1) (([] ++ "ssz_encode_value" :: Machine.calls base tr) ++ []) ∧
       AfterOne base e m a P bytes.size c0 ∧
       (∀ x ∈ Machine.accesses tr, Q e m a x) ∧ tr.length ≤ ssz_encode_value.stepsFor bytes.size (lvTop m a) ∧
@@ -93,7 +93,7 @@ theorem toMid (hEq : EncEq) {base : Addr} {a : Args} {P : Pub} {A1 : List Access
     · rw [zero_eq g W] at h; exact Or.inr (Or.inr (Or.inr (Or.inl h)))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr h))))
-  have J : AtJal base e m a P (mcOf base e a P) 0x1122 s :=
+  have J : AtJal base e m a P (mcOf base e a P) 0x14e2 s :=
     ⟨stJ.auth, fun p => by rw [stJ.mem]; rfl, stJ.pc, stJ.known 2 _ rfl, stJ.known 10 _ rfl, stJ.known 11 _ rfl,
       stJ.known 12 _ rfl, stJ.known 13 _ rfl,
       fun p hi => mc_eq g W p (fun hs => (adm.stackApart p hs).1 hi) (fun hc =>
@@ -101,7 +101,7 @@ theorem toMid (hEq : EncEq) {base : Addr} {a : Args} {P : Pub} {A1 : List Access
           have := W.C.sF; have := W.C.big; unfold scr at *; unfold Within scratchSize; omega)) hi)⟩
   obtain ⟨lvE, lvL⟩ := lv_of g W (setup g W hp).desc
   obtain ⟨e1, out, tr, he1c, he1b, adm1, hrun, segC, Qc, hlen, hcalls, hres, opc, osp, osaved, opl, ounch⟩ :=
-    callStep g W hEq (N := 0x1122) (rel := 0xfffffffffffffb2e) (by decide) (by decide) (by decide) Listed.at_a2
+    callStep g W hEq (N := 0x14e2) (rel := 0xfffffffffffffb2e) (by decide) (by decide) (by decide) Listed.at_a2
       hfoot J (by rw [lvE]; exact lvL)
   have big := spBig W
   have sl := slN_eq g W
@@ -147,7 +147,7 @@ theorem toMid (hEq : EncEq) {base : Addr} {a : Args} {P : Pub} {A1 : List Access
   have hsb : ssz_encode_value.stepBound (mcOf base e a P) (calleeA m a P) =
       ssz_encode_value.stepsFor bytes.size (lvTop m a) := by
     unfold ssz_encode_value.stepBound; rw [CF.len, lvE]
-  have hpc : out.pc = base + ofN 0x1126 := opc
+  have hpc : out.pc = base + ofN 0x14e6 := opc
   have hs0 : (out.reg 10).toNat = 0 := ((CF.result _ _ hres).1 hok).1
   have h10 : out.reg 10 = 0 := BitVec.eq_of_toNat_eq (by rw [hs0]; rfl)
   obtain ⟨u, gB, upc, ur, um⟩ := bneFall placed segC.auth hpc h10

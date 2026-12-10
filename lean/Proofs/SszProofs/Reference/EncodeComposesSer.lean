@@ -69,6 +69,25 @@ theorem ser_list (ed : Desc) (N : Nat) (vs : List Value) (bytes : ByteArray)
   · exact ser_seq_parts ed vs bytes h
   · cases h
 
+theorem ser_progList (ed : Desc) (vs : List Value) (bytes : ByteArray)
+    (h : EthLib.Serialization.Ssz.serialize (.progressiveList ed none) (.seq vs) = .ok bytes) :
+    ∃ parts, serializeEach ed vs = .ok parts ∧ assembleSequence ed parts = .ok bytes := by
+  rw [EthLib.Serialization.Ssz.serialize] at h
+  simp only [boundCheck, bind, Except.bind] at h
+  cases hp : serializeEach ed vs with
+  | error _ => rw [hp] at h; cases h
+  | ok parts => rw [hp] at h; exact ⟨parts, rfl, h⟩
+
+theorem ser_progContainer (active : List Bool) (names : List String) (ds : List Desc) (vs : List Value)
+    (bytes : ByteArray)
+    (h : EthLib.Serialization.Ssz.serialize (.progressiveContainer active names ds) (.seq vs) = .ok bytes) :
+    ∃ parts, serializeFields ds vs = .ok parts ∧ assembleStruct ds parts = .ok bytes := by
+  rw [EthLib.Serialization.Ssz.serialize] at h
+  simp only [bind, Except.bind] at h
+  cases hp : serializeFields ds vs with
+  | error _ => rw [hp] at h; cases h
+  | ok parts => rw [hp] at h; exact ⟨parts, rfl, h⟩
+
 theorem ser_container (names : List String) (ds : List Desc) (vs : List Value) (bytes : ByteArray)
     (h : EthLib.Serialization.Ssz.serialize (.container names ds) (.seq vs) = .ok bytes) :
     ∃ parts, serializeFields ds vs = .ok parts ∧ assembleStruct ds parts = .ok bytes := by
@@ -189,6 +208,21 @@ theorem vser_bitList (len : Nat) (bits : Array Bool) (h : bits.size ≤ len) :
     V010Encode.serialize (.bitList len) (.bits bits) = .ok (packBitsDelimited bits) := by
   simp [V010Encode.serialize, h]
 
+theorem vser_progressiveBitList (l : Option Nat) (bits : Array Bool) :
+    V010Encode.serialize (.progressiveBitList l) (.bits bits) = .ok (packBitsDelimited bits) := by
+  simp [V010Encode.serialize]
+
+/-- A progressive list whose elements have the verdicts `oks` and the bytes `parts`. -/
+theorem vser_progressiveList (ed : Desc) (l : Option Nat) (vs : List Value) (parts : List ByteArray)
+    (oks : List Bool) (hpl : parts.length = vs.length) (hol : oks.length = vs.length)
+    (hk : ∀ k (h₁ : k < vs.length) (h₂ : k < parts.length) (h₃ : k < oks.length),
+      V010Encode.serialize ed vs[k] = verdict oks[k] parts[k]) :
+    V010Encode.serialize (.progressiveList ed l) (.seq vs) =
+      verdict (offsetsOk (headWidth (parts.map fun p => (ed.isFixed, p))) (parts.map fun p => (ed.isFixed, p)) &&
+        oks.all id) (seqLayout ed.isFixed parts) := by
+  rw [V010Encode.serialize, serializeEach_verdict ed vs parts oks hpl hol hk]
+  exact seq_verdict ed parts oks
+
 /-- A vector whose elements have the verdicts `oks` and the bytes `parts`. -/
 theorem vser_vector (ed : Desc) (N : Nat) (vs : List Value) (parts : List ByteArray) (oks : List Bool)
     (hN : vs.length = N) (hpl : parts.length = vs.length) (hol : oks.length = vs.length)
@@ -218,6 +252,25 @@ theorem vser_container (names : List String) (ds : List Desc) (vs : List Value) 
     (hk : ∀ k (h₀ : k < ds.length) (h₁ : k < vs.length) (h₂ : k < parts.length) (h₃ : k < oks.length),
       V010Encode.serialize ds[k] vs[k] = verdict oks[k] parts[k]) :
     V010Encode.serialize (.container names ds) (.seq vs) =
+      verdict (offsetsOk (headWidth (List.zipWith Prod.mk (ds.map Desc.isFixed) parts))
+          (List.zipWith Prod.mk (ds.map Desc.isFixed) parts) && oks.all id)
+        (headZ (List.zipWith Prod.mk (ds.map Desc.isFixed) parts).length
+            (headWidth (List.zipWith Prod.mk (ds.map Desc.isFixed) parts))
+            (List.zipWith Prod.mk (ds.map Desc.isFixed) parts) ++
+          bodiesOfFrom (List.zipWith Prod.mk (ds.map Desc.isFixed) parts) .empty) := by
+  rw [V010Encode.serialize, serializeFields_verdict ds vs parts oks hdl hpl hol hk]
+  cases h : oks.all id
+  · simp [verdict]
+  · simp only [if_true, Bool.and_true]
+    exact layout_eq _ _
+
+/-- A container whose fields have the verdicts `oks` and the bytes `parts`. -/
+theorem vser_progressiveContainer (active : List Bool) (names : List String) (ds : List Desc) (vs : List Value) (parts : List ByteArray)
+    (oks : List Bool) (hdl : ds.length = vs.length) (hpl : parts.length = vs.length)
+    (hol : oks.length = vs.length)
+    (hk : ∀ k (h₀ : k < ds.length) (h₁ : k < vs.length) (h₂ : k < parts.length) (h₃ : k < oks.length),
+      V010Encode.serialize ds[k] vs[k] = verdict oks[k] parts[k]) :
+    V010Encode.serialize (.progressiveContainer active names ds) (.seq vs) =
       verdict (offsetsOk (headWidth (List.zipWith Prod.mk (ds.map Desc.isFixed) parts))
           (List.zipWith Prod.mk (ds.map Desc.isFixed) parts) && oks.all id)
         (headZ (List.zipWith Prod.mk (ds.map Desc.isFixed) parts).length
@@ -260,6 +313,19 @@ def raw : Desc → Value → Option ByteArray
       | none => none
     else none
   | .container _ fields, .seq values =>
+    match rawFields fields values with
+    | some parts =>
+      some (headZ (List.zipWith Prod.mk (fields.map Desc.isFixed) parts).length
+          (headWidth (List.zipWith Prod.mk (fields.map Desc.isFixed) parts))
+          (List.zipWith Prod.mk (fields.map Desc.isFixed) parts) ++
+        bodiesOfFrom (List.zipWith Prod.mk (fields.map Desc.isFixed) parts) .empty)
+    | none => none
+  | .progressiveBitList _, .bits data => some (packBitsDelimited data)
+  | .progressiveList element _, .seq elements =>
+    match rawEach element elements with
+    | some parts => some (seqLayout element.isFixed parts)
+    | none => none
+  | .progressiveContainer _ _ fields, .seq values =>
     match rawFields fields values with
     | some parts =>
       some (headZ (List.zipWith Prod.mk (fields.map Desc.isFixed) parts).length
@@ -389,5 +455,71 @@ theorem enc_container (names : List String) (ds : List Desc) (vs : List Value) (
           bodiesOfFrom (List.zipWith Prod.mk (ds.map Desc.isFixed) parts) .empty) := by
   refine ⟨vser_container names ds vs parts oks hdl hpl hol (fun k h₀ h₁ h₂ h₃ => (hk k h₀ h₁ h₂ h₃).1), ?_⟩
   rw [raw, rawFields_ok ds vs parts hdl hpl (fun k h₀ h₁ h₂ => (hk k h₀ h₁ h₂ (by omega)).2)]
+
+/-! ## The progressive twins of the bounded types -/
+
+theorem isFixed_progContainer (a : List Bool) (names : List String) (ds : List Desc) :
+    (Desc.progressiveContainer a names ds).isFixed = (Desc.container names ds).isFixed := rfl
+
+theorem isFixed_progList (e : Desc) (l : Option Nat) (N : Nat) :
+    (Desc.progressiveList e l).isFixed = (Desc.list e N).isFixed := rfl
+
+theorem fixedSize_progContainer (a : List Bool) (names : List String) (ds : List Desc) :
+    (Desc.progressiveContainer a names ds).fixedSize = (Desc.container names ds).fixedSize := rfl
+
+theorem enc_progContainer_of (a : List Bool) (names : List String) (ds : List Desc) (v : Value) (ok : Bool)
+    (b : ByteArray) (h : Enc (.container names ds) v ok b) : Enc (.progressiveContainer a names ds) v ok b := by
+  obtain ⟨h1, h2⟩ := h
+  unfold Enc
+  cases v <;> simp only [V010Encode.serialize, raw, reduceCtorEq] at h1 h2 ⊢ <;> exact ⟨h1, h2⟩
+
+theorem enc_progList_of (e : Desc) (l : Option Nat) (N : Nat) (vs : List Value) (ok : Bool) (b : ByteArray)
+    (hN : vs.length ≤ N) (h : Enc (.list e N) (.seq vs) ok b) : Enc (.progressiveList e l) (.seq vs) ok b := by
+  obtain ⟨h1, h2⟩ := h
+  unfold Enc
+  simp only [V010Encode.serialize, raw, hN, if_true] at h1 h2 ⊢
+  exact ⟨h1, h2⟩
+
+theorem enc_progBitList_of (l : Option Nat) (N : Nat) (bits : Array Bool) (h : bits.size ≤ N) :
+    Enc (.progressiveBitList l) (.bits bits) true (packBitsDelimited bits) :=
+  ⟨by simp [V010Encode.serialize, verdict], by simp [raw]⟩
+
+theorem isFixed_cIte (s : Prop) [Decidable s] (a : List Bool) (names : List String) (ds : List Desc) :
+    (if s then Desc.progressiveContainer a names ds else Desc.container names ds).isFixed =
+      (Desc.container names ds).isFixed := by
+  split <;> rfl
+
+theorem fixedSize_cIte (s : Prop) [Decidable s] (a : List Bool) (names : List String) (ds : List Desc) :
+    (if s then Desc.progressiveContainer a names ds else Desc.container names ds).fixedSize =
+      (Desc.container names ds).fixedSize := by
+  split <;> rfl
+
+theorem enc_cIte (s : Prop) [Decidable s] (a : List Bool) (names : List String) (ds : List Desc) (v : Value)
+    (ok : Bool) (b : ByteArray) (h : Enc (.container names ds) v ok b) :
+    Enc (if s then Desc.progressiveContainer a names ds else Desc.container names ds) v ok b := by
+  split
+  · exact enc_progContainer_of a names ds v ok b h
+  · exact h
+
+theorem isFixed_lIte (s : Prop) [Decidable s] (e : Desc) (N : Nat) :
+    (if s then Desc.progressiveList e none else Desc.list e N).isFixed = (Desc.list e N).isFixed := by
+  split <;> rfl
+
+theorem enc_lIte (s : Prop) [Decidable s] (e : Desc) (N : Nat) (vs : List Value) (ok : Bool) (b : ByteArray)
+    (hN : vs.length ≤ N) (h : Enc (.list e N) (.seq vs) ok b) :
+    Enc (if s then Desc.progressiveList e none else Desc.list e N) (.seq vs) ok b := by
+  split
+  · exact enc_progList_of e none N vs ok b hN h
+  · exact h
+
+theorem enc_bIte (s : Prop) [Decidable s] (N : Nat) (bits : Array Bool) (h : bits.size ≤ N) :
+    Enc (if s then Desc.progressiveBitList none else Desc.bitList N) (.bits bits) true (packBitsDelimited bits) := by
+  split
+  · exact enc_progBitList_of none N bits h
+  · exact enc_bitList N bits h
+
+theorem isFixed_bIte (s : Prop) [Decidable s] (N : Nat) :
+    (if s then Desc.progressiveBitList none else Desc.bitList N).isFixed = false := by
+  split <;> rfl
 
 end Ssz.Proofs.Reference.EncodeComposes

@@ -2,8 +2,8 @@ import SszProofs.RISCV64.ssz_decode_value.PathF5
 import SszProofs.RISCV64.ssz_decode_value.PathF10
 import SszProofs.RISCV64.ssz_decode_value.SelfCall3
 
-/-! Group F, pass 1, a fixed field `k` (0x144c → 0x147c → 0x14aa, `DE_CHILD`, 0x14b2 → 0x144c, or
-the child's refusal at 0x18fe): the field decodes in place at `v + mem_offset`, offsets from
+/-! Group F, pass 1, a fixed field `k` (0x180c → 0x183c → 0x186a, `DE_CHILD`, 0x1872 → 0x180c, or
+the child's refusal at 0x1cbe): the field decodes in place at `v + mem_offset`, offsets from
 `v`, scope its `ssz_size`.
 
 - `KidFit` (hypothesis, reference request RC4 = group E `CallFit`): the numbers of a child
@@ -13,7 +13,7 @@ the child's refusal at 0x18fe): the field decodes in place at `v + mem_offset`, 
   `WalkStoresIn`.
 - `WJ C s10 j`: the view at a `jal` of label 40 (s4, s7, s10, the arguments a0 to a3).
 - `locW_frame`, `callView_keep`.
-- `pre41F`: 0x144c → 0x14aa (22 instructions) into the call state.
+- `pre41F`: 0x180c → 0x186a (22 instructions) into the call state.
 - `iter41F`: the loop state after `k + 1` fields gives the one after `k`.
 -/
 
@@ -71,10 +71,10 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-/-- Pass 1, a fixed field `k`: 0x144c → the `jal` at 0x14aa, the child slot at `sp`. -/
+/-- Pass 1, a fixed field `k`: 0x180c → the `jal` at 0x186a, the child slot at `sp`. -/
 theorem pre41F (h40 : Is40 C) {k : Nat} (hk : k < (fRecs C).length)
     (hv : fieldVariable (fR C k hk) = false) (st : DState) :
-    RunC C 0x144c (V41 C k) (M41 C k st) 0x14aa (WJ C (ofN (fAddr C k)) (fR C k hk).node)
+    RunC C 0x180c (V41 C k) (M41 C k st) 0x186a (WJ C (ofN (fAddr C k)) (fR C k hk).node)
       (CallM C ⟨(sl C).p + (fR C k hk).memOffset, (sl C).p, formPlace⟩
         (nodeRec (D C.m C.a) (fR C k hk).node).sszSize st (LocW C (loc41 C k))) 22 := by
   have hs := span_ge
@@ -106,7 +106,7 @@ theorem pre41F (h40 : Is40 C) {k : Nat} (hk : k < (fRecs C).length)
   have R3 := RunC.snoc R2 (RunC.f2 (ssz_encode_value.E.ld (val := ofN (u64At C.m (fAddr C k + 24))) at_2d2
     (by omega) (by decide) (by decide) rfl alF (g.roR roF) (fun mem H => (g.roKeep64 H.1 roF).trans vF)) (g.roQ roF))
   have R4 := RunC.snoc R3 (RunC.f1 (ssz_encode_value.E.andi at_2d6 (by omega) (by decide) (by decide) rfl vFl))
-  have R5 := RunC.snoc R4 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x147c) at_2da (by omega) (by decide) rfl rfl
+  have R5 := RunC.snoc R4 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x183c) at_2da (by omega) (by decide) rfl rfl
     (by decide) (by decide))))
   have R6 := RunC.snoc R5 (RunC.f2 (ssz_encode_value.E.ld (val := ofN (fR C k hk).memOffset) at_2fc
     (by omega) (by decide) (by decide) rfl alM (g.roR roM)
@@ -178,7 +178,7 @@ theorem pre41F (h40 : Is40 C) {k : Nat} (hk : k < (fRecs C).length)
       g.locR H.2.2 (j := 24) (v := ofN (nodeRec (D C.m C.a) (fR C k hk).node).sszSize) (.head _),
       fun jv hj => H.2.2 jv (.tail _ (.tail _ (.tail _ (.tail _ hj))))⟩
 
-/-- One fixed field of pass 1: the self call at 0x14aa. -/
+/-- One fixed field of pass 1: the self call at 0x186a. -/
 theorem iter41F (hHR : HoldsOfResult) (hEP : CallErrPos) (hKW : KidWriteW) (hKF : KidFit)
     (h40 : Is40 C) {k b : Nat} (hk : k < (fRecs C).length) (hv : fieldVariable (fR C k hk) = false)
     (hJ : J41 C (k + 1) b) : J41 C k (callBudF C + b) := by
@@ -205,7 +205,7 @@ theorem iter41F (hHR : HoldsOfResult) (hEP : CallErrPos) (hKW : KidWriteW) (hKF 
     have B1 := RunC.zero (C := C) (RunC.f1 (ssz_encode_value.E.brT
       (R := Function.update (callView (WJ C (ofN (fAddr C k)) (fR C k hk).node) (codeOf (.error x))) 0 (some 0)) (vx := ofN x)
       (M := AfterMW C (.error x) (LocW C (loc41 C k)))
-      (T := 0x18fe) at_32e (by omega) (by decide) rfl rfl
+      (T := 0x1cbe) at_32e (by omega) (by decide) rfl rfl
       (by rw [show (0 : Addr) = ofN 0 from rfl, tkF_ne hx64 (by decide)]; simp [hx0]) (by decide)))
     have hv' : verdF C = .error x := by
       unfold verdF
@@ -223,7 +223,7 @@ theorem iter41F (hHR : HoldsOfResult) (hEP : CallErrPos) (hKW : KidWriteW) (hKF 
       at_32e (by omega) (by decide) rfl rfl (by decide)))
     have B2 := RunC.snoc B1 (RunC.f1 (ssz_encode_value.E.addi (val := ofN (fAddr C (k + 1))) at_332 (by omega)
       (by decide) (by decide) rfl (by rw [hfa1, BitVec.ofNat_add]; rfl)))
-    have B3 := RunC.snoc B2 (RunC.f1 (ssz_encode_value.E.jump (T := 0x144c) at_336 (by omega) (by decide) (by decide)))
+    have B3 := RunC.snoc B2 (RunC.f1 (ssz_encode_value.E.jump (T := 0x180c) at_336 (by omega) (by decide) (by decide)))
     have hpre2 : decFixedPass (D C.m C.a) (childOf C) (sl C).p (endAddr C.m C.a) ((fRecs C).take (k + 1)) (stA C) =
         .ok st2 := by rw [hsucc, hres]
     have O := hJ st2 hpre2 hSI2

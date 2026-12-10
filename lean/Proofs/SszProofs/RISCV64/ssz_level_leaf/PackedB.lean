@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_level_leaf.PackedA
 import SszProofs.RISCV64.ssz_level_leaf.ChildA
 
-/-! `ssz_level_leaf` on a packed level: from the mode test to the copy loop (0x2e6 to 0x31a):
+/-! `ssz_level_leaf` on a packed level: from the mode test to the copy loop (0x366 to 0x39a):
 `out` zeroed, the source `a + 32 × index`, the count `min(b − 32 × index, 32)`, the target `out`. -/
 
 namespace Ssz.RISCV64.ssz_level_leaf
@@ -81,7 +81,7 @@ theorem sub_run {Tr : Reg → Bool} {base : Addr} {c0 : CPU} {N : Nat} {W : List
 
 /-- From the mode test to the copy loop. -/
 theorem toLoop (ent : entry m a) (adm : Adm b e m a) (hb : 96 ≤ b) (hp : (L m a).mode = Ssz.Layout.modePacked) :
-    ∃ A n, n ≤ 17 ∧ RQ Tr e.base e.cpu (Q b e m a) 0x2e6 (enterWrites e.cpu) (viewM a (sp1 e) (L m a).mode) 0x31a
+    ∃ A n, n ≤ 17 ∧ RQ Tr e.base e.cpu (Q b e m a) 0x366 (enterWrites e.cpu) (viewM a (sp1 e) (L m a).mode) 0x39a
       (Wz e.cpu a.out) (viewL a (sp1 e) (packedCopyCount (L m a) (idx m a)) (srcOf m a)) A n := by
   have hf : ∀ ad k, Q b e m a (.fetch ad k) := fun _ _ => Footprint.ok_fetch _ _
   have F := facts ent adm
@@ -132,8 +132,8 @@ theorem toLoop (ent : entry m a) (adm : Adm b e m a) (hb : 96 ≤ b) (hp : (L m 
   have q16 : ofN a.out + ofN 16 = ofN a.out + 0x10 := rfl
   have q24 : ofN a.out + ofN 24 = ofN a.out + 0x18 := rfl
   rw [q0] at z01 z02 z03; rw [q8] at z81 z82 z83; rw [q16] at z161 z162 z163; rw [q24] at z241 z242 z243
-  have B : RQ Tr e.base e.cpu (Q b e m a) 0x2e6 (enterWrites e.cpu) (viewM a (sp1 e) (L m a).mode) 0x2ea
-      (enterWrites e.cpu) (viewM a (sp1 e) (L m a).mode) [.fetch (e.base + ofN 0x2e6) 4] 1 :=
+  have B : RQ Tr e.base e.cpu (Q b e m a) 0x366 (enterWrites e.cpu) (viewM a (sp1 e) (L m a).mode) 0x36a
+      (enterWrites e.cpu) (viewM a (sp1 e) (L m a).mode) [.fetch (e.base + ofN 0x366) 4] 1 :=
     q1 hf (brF (c := .ne) (vx := ofN (L m a).mode) (vy := 0) at_26 (by imgL) (by decide) rfl rfl
       (by rw [hm0]; rfl))
   have C := ((((((((((B.trans
@@ -172,7 +172,7 @@ theorem toLoop (ent : entry m a) (adm : Adm b e m a) (hb : 96 ≤ b) (hp : (L m 
     have C2 := (C.trans (q1 hf (brT (c := .ltu) at_52 (by imgL) (by decide) rfl rfl
       (by simp only [Branch.taken, BitVec.ult, toNat_of (show (L m a).b - 32 * idx m a < 2 ^ 64 by omega)]
           show decide ((L m a).b - 32 * idx m a < 32) = true; simp [hc])
-      (T := 0x318) (by decide)))).trans (q1 hf (mvR at_58 (by imgL) (by decide) rfl (by decide) rfl))
+      (T := 0x398) (by decide)))).trans (q1 hf (mvR at_58 (by imgL) (by decide) rfl (by decide) rfl))
     refine ⟨_, _, by omega, RQ.congrW (RQ.weaken C2 ?_) rfl⟩
     unfold viewL srcOf; rw [hcnt]; wkr
   · have hcnt : packedCopyCount (L m a) (idx m a) = 32 := by

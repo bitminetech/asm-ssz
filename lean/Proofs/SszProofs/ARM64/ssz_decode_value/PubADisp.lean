@@ -2,8 +2,8 @@ import SszProofs.ARM64.ssz_decode_value.PubAErr
 import SszProofs.ARM64.ssz_decode_value.Leaf
 
 /-!
-Piece `PathAP`, the dispatch at 5276 of one run, with the events named (so that two runs can be
-compared). For a call at 5276 the walk is decided by `slot.form`, `node.ssz_size` and `node.kind`;
+Piece `PathAP`, the dispatch at 6524 of one run, with the events named (so that two runs can be
+compared). For a call at 6524 the walk is decided by `slot.form`, `node.ssz_size` and `node.kind`;
 each outcome lemma takes these decisions as hypotheses and gives the state at the next label with
 the segment and its events.
 
@@ -34,7 +34,7 @@ structure AtPl (e : Env) (m : Bytes) (a : Args) (u : State) (evs : List Event) (
   x10 : u.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (nd m a).sszSize
   cur : CurAt m a u (st0 m a)
 
-theorem AtPl.at20 {e m a u evs} (d : AtPl e m a u evs 5472) : At20 e m a u evs :=
+theorem AtPl.at20 {e m a u evs} (d : AtPl e m a u evs 6720) : At20 e m a u evs :=
   ⟨d.core, d.pc, d.regs, d.x10, d.cur⟩
 
 section
@@ -72,59 +72,59 @@ theorem AtPl.step {p : Nat} {L₁ : List Event} (d : AtPl e m a u (evs ++ L₁) 
 theorem AtPl.nil {p : Nat} (d : AtPl e m a u evs p) : AtPl e m a u (evs ++ []) p := by
   rw [List.append_nil]; exact d
 
-/-- The events of the place dispatch: 5276, the load of `ssz_size` (5312), 5316. -/
+/-- The events of the place dispatch: 6524, the load of `ssz_size` (6560), 5316. -/
 def lP3 (b S N : BitVec 64) : List Event :=
-  [pev b 5276 S, aev b 5312 S false (N + BitVec.ofNat 64 24), pev b 5316 S]
+  [pev b 6524 S, aev b 6560 S false (N + BitVec.ofNat 64 24), pev b 6564 S]
 
 def lP5 (b S N : BitVec 64) : List Event :=
-  [pev b 5276 S, aev b 5312 S false (N + BitVec.ofNat 64 24), pev b 5316 S, pev b 5320 S, pev b 5324 S]
+  [pev b 6524 S, aev b 6560 S false (N + BitVec.ofNat 64 24), pev b 6564 S, pev b 6568 S, pev b 6572 S]
 
 def lP7 (b S N : BitVec 64) : List Event :=
-  [pev b 5276 S, aev b 5312 S false (N + BitVec.ofNat 64 24), pev b 5316 S, pev b 5320 S, pev b 5324 S,
-    pev b 5328 S, pev b 5332 S]
+  [pev b 6524 S, aev b 6560 S false (N + BitVec.ofNat 64 24), pev b 6564 S, pev b 6568 S, pev b 6572 S,
+    pev b 6576 S, pev b 6580 S]
 
-/-- 5276 with a place slot to 5316: X10 = `ssz_size`. -/
+/-- 6524 with a place slot to 6564: X10 = `ssz_size`. -/
 theorem dp_pre (he : entry m a) (A : Adm e m a) (core : Core e m a u evs)
-    (pc : u.pc = e.base + BitVec.ofNat 64 5276) (pr : PartRegs m a u (slotRef m a).p (slotRef m a).b)
+    (pc : u.pc = e.base + BitVec.ofNat 64 6524) (pr : PartRegs m a u (slotRef m a).p (slotRef m a).b)
     (r9 : u.readReg64 (.gpr 9#5) = BitVec.ofNat 64 (slotRef m a).form)
     (cur : CurAt m a u (st0 m a)) (hpl : (slotRef m a).form = Ssz.Layout.formPlace) :
     ∃ v, Seg e.base e.sha (ret e) u v
-        [pev e.base 5276 (T0 e).sp,
-          aev e.base 5312 (T0 e).sp false (BitVec.ofNat 64 a.node + BitVec.ofNat 64 24)] ∧
-      AtPl e m a v (evs ++ [pev e.base 5276 (T0 e).sp,
-          aev e.base 5312 (T0 e).sp false (BitVec.ofNat 64 a.node + BitVec.ofNat 64 24)]) 5316 := by
-  obtain ⟨u1, s1, c1, j1⟩ := step_cbz_taken (ret := ret e) (d := 5312) core.ctx pc (by decide) i5276 (by decide)
+        [pev e.base 6524 (T0 e).sp,
+          aev e.base 6560 (T0 e).sp false (BitVec.ofNat 64 a.node + BitVec.ofNat 64 24)] ∧
+      AtPl e m a v (evs ++ [pev e.base 6524 (T0 e).sp,
+          aev e.base 6560 (T0 e).sp false (BitVec.ofNat 64 a.node + BitVec.ofNat 64 24)]) 6564 := by
+  obtain ⟨u1, s1, c1, j1⟩ := step_cbz_taken (ret := ret e) (d := 6560) core.ctx pc (by decide) i6524 (by decide)
     (by rw [r9, hpl]; rfl)
-  obtain ⟨ok, val, g2⟩ := node_word he A (c := 24) (by omega) 5312
-  obtain ⟨u2, s2, c2, r2⟩ := step_ld (ret := ret e) c1 j1.pc (by decide) i5312 rfl (by decide)
+  obtain ⟨ok, val, g2⟩ := node_word he A (c := 24) (by omega) 6560
+  obtain ⟨u2, s2, c2, r2⟩ := step_ld (ret := ret e) c1 j1.pc (by decide) i6560 rfl (by decide)
     (by rw [j1.regs]; exact core.x20) ok
   have hs : u2.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (nd m a).sszSize := by
     rw [r2.val, val, nd, (node_of he).2.2]; rfl
   have k2 : ∀ j, j ≠ 10#5 → u2.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j hj => by
     rw [r2.other _ hj, j1.regs]
   have m2 : u2.mem = u.mem := by rw [r2.mem, j1.mem]
-  have core2 := core.ext (s1.trans s2) c2 ((good_pev1 A 5276).append g2) (keep_regs k2)
+  have core2 := core.ext (s1.trans s2) c2 ((good_pev1 A 6524).append g2) (keep_regs k2)
     (fun p _ => by rw [m2])
   exact ⟨u2, s1.trans s2, core2, r2.pc, partRegs_keep k2 pr, hs, cur.mem_eq m2⟩
 
 /-- A place slot with `ssz_size = 0`: label 30. -/
 theorem dp_place30 (he : entry m a) (A : Adm e m a) (core : Core e m a u evs)
-    (pc : u.pc = e.base + BitVec.ofNat 64 5276) (pr : PartRegs m a u (slotRef m a).p (slotRef m a).b)
+    (pc : u.pc = e.base + BitVec.ofNat 64 6524) (pr : PartRegs m a u (slotRef m a).p (slotRef m a).b)
     (r9 : u.readReg64 (.gpr 9#5) = BitVec.ofNat 64 (slotRef m a).form)
     (cur : CurAt m a u (st0 m a)) (hpl : (slotRef m a).form = Ssz.Layout.formPlace)
     (hz : (nd m a).sszSize = 0) :
     ∃ v, Seg e.base e.sha (ret e) u v (lP3 e.base (T0 e).sp (BitVec.ofNat 64 a.node)) ∧
-      AtPart e m a v (evs ++ lP3 e.base (T0 e).sp (BitVec.ofNat 64 a.node)) 5572 (slotRef m a).p
+      AtPart e m a v (evs ++ lP3 e.base (T0 e).sp (BitVec.ofNat 64 a.node)) 6820 (slotRef m a).p
         (slotRef m a).b (st0 m a) := by
   obtain ⟨u2, s2, d⟩ := dp_pre he A core pc pr r9 cur hpl
-  obtain ⟨u3, s3, c3, j3⟩ := step_cbz_taken (ret := ret e) (d := 5572) d.core.ctx d.pc (by decide) i5316
+  obtain ⟨u3, s3, c3, j3⟩ := step_cbz_taken (ret := ret e) (d := 6820) d.core.ctx d.pc (by decide) i6564
     (by decide) (by rw [d.x10, hz])
-  have d3 := d.step s3 c3 (good_pev1 A 5316) j3.regs j3.mem j3.pc
+  have d3 := d.step s3 c3 (good_pev1 A 6564) j3.regs j3.mem j3.pc
   exact ⟨u3, s2.trans s3, d3.core, d3.pc, d3.regs, d3.cur⟩
 
 /-- A place container: label 40. -/
 theorem dp_place40 (he : entry m a) (A : Adm e m a) (core : Core e m a u evs)
-    (pc : u.pc = e.base + BitVec.ofNat 64 5276) (pr : PartRegs m a u (slotRef m a).p (slotRef m a).b)
+    (pc : u.pc = e.base + BitVec.ofNat 64 6524) (pr : PartRegs m a u (slotRef m a).p (slotRef m a).b)
     (r9 : u.readReg64 (.gpr 9#5) = BitVec.ofNat 64 (slotRef m a).form)
     (cur : CurAt m a u (st0 m a)) (hpl : (slotRef m a).form = Ssz.Layout.formPlace)
     (hz : (nd m a).sszSize ≠ 0) (hk9 : (nd m a).kind = Ssz.Layout.kindContainer) :
@@ -132,71 +132,71 @@ theorem dp_place40 (he : entry m a) (A : Adm e m a) (core : Core e m a u evs)
       At40 e m a v (evs ++ lP5 e.base (T0 e).sp (BitVec.ofNat 64 a.node)) (slotRef m a).p (st0 m a) := by
   have sslt := ssz_lt he
   obtain ⟨u2, s2, d⟩ := dp_pre he A core pc pr r9 cur hpl
-  obtain ⟨u3, s3, c3, j3⟩ := step_cbz_next (ret := ret e) d.core.ctx d.pc (by decide) i5316
+  obtain ⟨u3, s3, c3, j3⟩ := step_cbz_next (ret := ret e) d.core.ctx d.pc (by decide) i6564
     (by rw [d.x10]; intro h; exact hz ((ofNat_eq_iff sslt (by decide)).mp h))
-  have d3 := d.step s3 c3 (good_pev1 A 5316) j3.regs j3.mem j3.pc
-  obtain ⟨u4, s4, c4, f4⟩ := step_cmpi (ret := ret e) d3.core.ctx d3.pc (by decide) i5320
-  have d4 := d3.step s4 c4 (good_pev1 A 5320) f4.regs f4.mem f4.pc
-  obtain ⟨u5, s5, c5, j5⟩ := step_bcond_taken (ret := ret e) (d := 6028) d4.core.ctx d4.pc (by decide) i5324
+  have d3 := d.step s3 c3 (good_pev1 A 6564) j3.regs j3.mem j3.pc
+  obtain ⟨u4, s4, c4, f4⟩ := step_cmpi (ret := ret e) d3.core.ctx d3.pc (by decide) i6568
+  have d4 := d3.step s4 c4 (good_pev1 A 6568) f4.regs f4.mem f4.pc
+  obtain ⟨u5, s5, c5, j5⟩ := step_bcond_taken (ret := ret e) (d := 7276) d4.core.ctx d4.pc (by decide) i6572
     (by decide) (by rw [f4.pstate, eq_iff', d3.regs.x24, hk9]; rfl)
-  have d5 := d4.step s5 c5 (good_pev1 A 5324) j5.regs j5.mem j5.pc
+  have d5 := d4.step s5 c5 (good_pev1 A 6572) j5.regs j5.mem j5.pc
   exact ⟨u5, s2.trans (s3.trans (s4.trans s5)), d5.core, d5.pc, d5.regs.x22, d5.regs.x24, d5.regs.x25, d5.cur⟩
 
 /-- A place vector: label 20. -/
 theorem dp_place20 (he : entry m a) (A : Adm e m a) (core : Core e m a u evs)
-    (pc : u.pc = e.base + BitVec.ofNat 64 5276) (pr : PartRegs m a u (slotRef m a).p (slotRef m a).b)
+    (pc : u.pc = e.base + BitVec.ofNat 64 6524) (pr : PartRegs m a u (slotRef m a).p (slotRef m a).b)
     (r9 : u.readReg64 (.gpr 9#5) = BitVec.ofNat 64 (slotRef m a).form)
     (cur : CurAt m a u (st0 m a)) (hpl : (slotRef m a).form = Ssz.Layout.formPlace)
     (hz : (nd m a).sszSize ≠ 0) (hk9 : (nd m a).kind ≠ Ssz.Layout.kindContainer)
     (hk7 : (nd m a).kind = Ssz.Layout.kindVector) :
     ∃ v, Seg e.base e.sha (ret e) u v (lP7 e.base (T0 e).sp (BitVec.ofNat 64 a.node)) ∧
-      AtPl e m a v (evs ++ lP7 e.base (T0 e).sp (BitVec.ofNat 64 a.node)) 5472 := by
+      AtPl e m a v (evs ++ lP7 e.base (T0 e).sp (BitVec.ofNat 64 a.node)) 6720 := by
   have sslt := ssz_lt he
   have klt := kind_lt he
   obtain ⟨u2, s2, d⟩ := dp_pre he A core pc pr r9 cur hpl
-  obtain ⟨u3, s3, c3, j3⟩ := step_cbz_next (ret := ret e) d.core.ctx d.pc (by decide) i5316
+  obtain ⟨u3, s3, c3, j3⟩ := step_cbz_next (ret := ret e) d.core.ctx d.pc (by decide) i6564
     (by rw [d.x10]; intro h; exact hz ((ofNat_eq_iff sslt (by decide)).mp h))
-  have d3 := d.step s3 c3 (good_pev1 A 5316) j3.regs j3.mem j3.pc
-  obtain ⟨u4, s4, c4, f4⟩ := step_cmpi (ret := ret e) d3.core.ctx d3.pc (by decide) i5320
-  have d4 := d3.step s4 c4 (good_pev1 A 5320) f4.regs f4.mem f4.pc
-  obtain ⟨u5, s5, c5, j5⟩ := step_bcond_next (ret := ret e) d4.core.ctx d4.pc (by decide) i5324
+  have d3 := d.step s3 c3 (good_pev1 A 6564) j3.regs j3.mem j3.pc
+  obtain ⟨u4, s4, c4, f4⟩ := step_cmpi (ret := ret e) d3.core.ctx d3.pc (by decide) i6568
+  have d4 := d3.step s4 c4 (good_pev1 A 6568) f4.regs f4.mem f4.pc
+  obtain ⟨u5, s5, c5, j5⟩ := step_bcond_next (ret := ret e) d4.core.ctx d4.pc (by decide) i6572
     (by rw [f4.pstate, eq_iff', d3.regs.x24]; simp only [decide_eq_false_iff_not]; intro h
         exact hk9 ((ofNat_eq_iff klt (by decide)).mp h))
-  have d5 := d4.step s5 c5 (good_pev1 A 5324) j5.regs j5.mem j5.pc
-  obtain ⟨u6, s6, c6, f6⟩ := step_cmpi (ret := ret e) d5.core.ctx d5.pc (by decide) i5328
-  have d6 := d5.step s6 c6 (good_pev1 A 5328) f6.regs f6.mem f6.pc
-  obtain ⟨u7, s7, c7, j7⟩ := step_bcond_taken (ret := ret e) (d := 5472) d6.core.ctx d6.pc (by decide) i5332
+  have d5 := d4.step s5 c5 (good_pev1 A 6572) j5.regs j5.mem j5.pc
+  obtain ⟨u6, s6, c6, f6⟩ := step_cmpi (ret := ret e) d5.core.ctx d5.pc (by decide) i6576
+  have d6 := d5.step s6 c6 (good_pev1 A 6576) f6.regs f6.mem f6.pc
+  obtain ⟨u7, s7, c7, j7⟩ := step_bcond_taken (ret := ret e) (d := 6720) d6.core.ctx d6.pc (by decide) i6580
     (by decide) (by rw [f6.pstate, eq_iff', d5.regs.x24, hk7]; rfl)
-  have d7 := d6.step s7 c7 (good_pev1 A 5332) j7.regs j7.mem j7.pc
+  have d7 := d6.step s7 c7 (good_pev1 A 6580) j7.regs j7.mem j7.pc
   exact ⟨u7, s2.trans (s3.trans (s4.trans (s5.trans (s6.trans s7)))), d7⟩
 
-/-- A place leaf: label 10 (5336). -/
+/-- A place leaf: label 10 (6584). -/
 theorem dp_leaf (he : entry m a) (A : Adm e m a) (core : Core e m a u evs)
-    (pc : u.pc = e.base + BitVec.ofNat 64 5276) (pr : PartRegs m a u (slotRef m a).p (slotRef m a).b)
+    (pc : u.pc = e.base + BitVec.ofNat 64 6524) (pr : PartRegs m a u (slotRef m a).p (slotRef m a).b)
     (r9 : u.readReg64 (.gpr 9#5) = BitVec.ofNat 64 (slotRef m a).form)
     (cur : CurAt m a u (st0 m a)) (hpl : (slotRef m a).form = Ssz.Layout.formPlace)
     (hz : (nd m a).sszSize ≠ 0) (hk9 : (nd m a).kind ≠ Ssz.Layout.kindContainer)
     (hk7 : (nd m a).kind ≠ Ssz.Layout.kindVector) :
     ∃ v, Seg e.base e.sha (ret e) u v (lP7 e.base (T0 e).sp (BitVec.ofNat 64 a.node)) ∧
-      AtPl e m a v (evs ++ lP7 e.base (T0 e).sp (BitVec.ofNat 64 a.node)) 5336 := by
+      AtPl e m a v (evs ++ lP7 e.base (T0 e).sp (BitVec.ofNat 64 a.node)) 6584 := by
   have sslt := ssz_lt he
   have klt := kind_lt he
   obtain ⟨u2, s2, d⟩ := dp_pre he A core pc pr r9 cur hpl
-  obtain ⟨u3, s3, c3, j3⟩ := step_cbz_next (ret := ret e) d.core.ctx d.pc (by decide) i5316
+  obtain ⟨u3, s3, c3, j3⟩ := step_cbz_next (ret := ret e) d.core.ctx d.pc (by decide) i6564
     (by rw [d.x10]; intro h; exact hz ((ofNat_eq_iff sslt (by decide)).mp h))
-  have d3 := d.step s3 c3 (good_pev1 A 5316) j3.regs j3.mem j3.pc
-  obtain ⟨u4, s4, c4, f4⟩ := step_cmpi (ret := ret e) d3.core.ctx d3.pc (by decide) i5320
-  have d4 := d3.step s4 c4 (good_pev1 A 5320) f4.regs f4.mem f4.pc
-  obtain ⟨u5, s5, c5, j5⟩ := step_bcond_next (ret := ret e) d4.core.ctx d4.pc (by decide) i5324
+  have d3 := d.step s3 c3 (good_pev1 A 6564) j3.regs j3.mem j3.pc
+  obtain ⟨u4, s4, c4, f4⟩ := step_cmpi (ret := ret e) d3.core.ctx d3.pc (by decide) i6568
+  have d4 := d3.step s4 c4 (good_pev1 A 6568) f4.regs f4.mem f4.pc
+  obtain ⟨u5, s5, c5, j5⟩ := step_bcond_next (ret := ret e) d4.core.ctx d4.pc (by decide) i6572
     (by rw [f4.pstate, eq_iff', d3.regs.x24]; simp only [decide_eq_false_iff_not]; intro h
         exact hk9 ((ofNat_eq_iff klt (by decide)).mp h))
-  have d5 := d4.step s5 c5 (good_pev1 A 5324) j5.regs j5.mem j5.pc
-  obtain ⟨u6, s6, c6, f6⟩ := step_cmpi (ret := ret e) d5.core.ctx d5.pc (by decide) i5328
-  have d6 := d5.step s6 c6 (good_pev1 A 5328) f6.regs f6.mem f6.pc
-  obtain ⟨u7, s7, c7, j7⟩ := step_bcond_next (ret := ret e) d6.core.ctx d6.pc (by decide) i5332
+  have d5 := d4.step s5 c5 (good_pev1 A 6572) j5.regs j5.mem j5.pc
+  obtain ⟨u6, s6, c6, f6⟩ := step_cmpi (ret := ret e) d5.core.ctx d5.pc (by decide) i6576
+  have d6 := d5.step s6 c6 (good_pev1 A 6576) f6.regs f6.mem f6.pc
+  obtain ⟨u7, s7, c7, j7⟩ := step_bcond_next (ret := ret e) d6.core.ctx d6.pc (by decide) i6580
     (by rw [f6.pstate, eq_iff', d5.regs.x24]; simp only [decide_eq_false_iff_not]; intro h
         exact hk7 ((ofNat_eq_iff klt (by decide)).mp h))
-  have d7 := d6.step s7 c7 (good_pev1 A 5332) j7.regs j7.mem j7.pc
+  have d7 := d6.step s7 c7 (good_pev1 A 6580) j7.regs j7.mem j7.pc
   exact ⟨u7, s2.trans (s3.trans (s4.trans (s5.trans (s6.trans s7)))), d7⟩
 
 /-- The cursor state of a nested value: `next := slot.p + value_fixed`. -/
@@ -221,35 +221,35 @@ theorem AtN.step {p : Nat} {L₁ : List Event} (d : AtN e m a u (evs ++ L₁) p)
     ⟨by rw [hr]; exact d.regs.x22, by rw [hr]; exact d.regs.x23, by rw [hr]; exact d.regs.x24,
       by rw [hr]; exact d.regs.x25⟩, d.cur.mem_eq hm⟩
 
-/-- The events of the nested dispatch: 5276, `value_fixed` (5280), 5284, `cursor.next := ..` (5288). -/
+/-- The events of the nested dispatch: 6524, `value_fixed` (6528), 6532, `cursor.next := ..` (6536). -/
 def lN4 (b S N C : BitVec 64) : List Event :=
-  [pev b 5276 S, aev b 5280 S false (N + BitVec.ofNat 64 48), pev b 5284 S, aev b 5288 S true (C + 8#64)]
+  [pev b 6524 S, aev b 6528 S false (N + BitVec.ofNat 64 48), pev b 6532 S, aev b 6536 S true (C + 8#64)]
 
 def lN6 (b S N C : BitVec 64) : List Event :=
-  [pev b 5276 S, aev b 5280 S false (N + BitVec.ofNat 64 48), pev b 5284 S, aev b 5288 S true (C + 8#64),
-    pev b 5292 S, pev b 5296 S]
+  [pev b 6524 S, aev b 6528 S false (N + BitVec.ofNat 64 48), pev b 6532 S, aev b 6536 S true (C + 8#64),
+    pev b 6540 S, pev b 6544 S]
 
 def lN10 (b S N C : BitVec 64) : List Event :=
-  [pev b 5276 S, aev b 5280 S false (N + BitVec.ofNat 64 48), pev b 5284 S, aev b 5288 S true (C + 8#64),
-    pev b 5292 S, pev b 5296 S, pev b 5300 S, pev b 5304 S, pev b 5308 S]
+  [pev b 6524 S, aev b 6528 S false (N + BitVec.ofNat 64 48), pev b 6532 S, aev b 6536 S true (C + 8#64),
+    pev b 6540 S, pev b 6544 S, pev b 6548 S, pev b 6552 S, pev b 6556 S]
 
-/-- 5276 with a nested slot to 5292. -/
+/-- 6524 with a nested slot to 5292. -/
 theorem dn_pre (he : entry m a) (A : Adm e m a) (core : Core e m a u evs)
-    (pc : u.pc = e.base + BitVec.ofNat 64 5276) (pr : PartRegs m a u (slotRef m a).p (slotRef m a).b)
+    (pc : u.pc = e.base + BitVec.ofNat 64 6524) (pr : PartRegs m a u (slotRef m a).p (slotRef m a).b)
     (r9 : u.readReg64 (.gpr 9#5) = BitVec.ofNat 64 (slotRef m a).form)
     (cur : CurAt m a u (st0 m a)) (hpl : (slotRef m a).form ≠ Ssz.Layout.formPlace) :
     ∃ v, Seg e.base e.sha (ret e) u v (lN4 e.base (T0 e).sp (BitVec.ofNat 64 a.node) (BitVec.ofNat 64 a.cursor)) ∧
-      AtN e m a v (evs ++ lN4 e.base (T0 e).sp (BitVec.ofNat 64 a.node) (BitVec.ofNat 64 a.cursor)) 5292 := by
+      AtN e m a v (evs ++ lN4 e.base (T0 e).sp (BitVec.ofNat 64 a.node) (BitVec.ofNat 64 a.cursor)) 6540 := by
   have hc : a.cursor + 16 ≤ 2 ^ 64 := he.2.2.2.2.2.1
   have flt : (slotRef m a).form < 2 ^ 64 := u64_lt m _
-  obtain ⟨u1, s1, c1, j1⟩ := step_cbz_next (ret := ret e) core.ctx pc (by decide) i5276
+  obtain ⟨u1, s1, c1, j1⟩ := step_cbz_next (ret := ret e) core.ctx pc (by decide) i6524
     (by rw [r9]; intro h; exact hpl ((ofNat_eq_iff flt (by decide)).mp h))
-  obtain ⟨ok, val, g2⟩ := node_word he A (c := 48) (by omega) 5280
-  obtain ⟨u2, s2, c2, r2⟩ := step_ld (ret := ret e) c1 j1.pc (by decide) i5280 rfl (by decide)
+  obtain ⟨ok, val, g2⟩ := node_word he A (c := 48) (by omega) 6528
+  obtain ⟨u2, s2, c2, r2⟩ := step_ld (ret := ret e) c1 j1.pc (by decide) i6528 rfl (by decide)
     (by rw [j1.regs]; exact core.x20) ok
   have hv : u2.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (nd m a).valueFixed := by
     rw [r2.val, val, nd, (node_of he).2.2]; rfl
-  obtain ⟨u3, s3, c3, r3⟩ := step_addr (ret := ret e) c2 r2.pc (by decide) i5284 rfl (by decide)
+  obtain ⟨u3, s3, c3, r3⟩ := step_addr (ret := ret e) c2 r2.pc (by decide) i6532 rfl (by decide)
   have x22 : u2.readReg64 (.gpr 22#5) = BitVec.ofNat 64 (slotRef m a).p := by
     rw [r2.other _ (by decide), j1.regs]; exact pr.x22
   have x21 : u3.readReg64 (.gpr 21#5) = BitVec.ofNat 64 a.cursor := by
@@ -258,7 +258,7 @@ theorem dn_pre (he : entry m a) (A : Adm e m a) (core : Core e m a u evs)
     rw [r3.val, x22, hv, ofNat_add]
   have cw : ∀ k, k < 16 → u3.mem.canWrite (BitVec.ofNat 64 a.cursor + BitVec.ofNat 64 k) 1 = true :=
     fun k hk => cur_wr_u A hc c3 hk
-  obtain ⟨u4, s4, c4, pc4, m4, g4, _⟩ := step_str (ret := ret e) c3 r3.pc (by decide) i5288
+  obtain ⟨u4, s4, c4, pc4, m4, g4, _⟩ := step_str (ret := ret e) c3 r3.pc (by decide) i6536
     (by rw [x21]; exact canWrite_range _ _ 16 8 8 (by omega) cw)
     (by rw [x21]; intro p hp; refine Or.inl (Or.inl ?_)
         rw [ofNat_add, within_nat_iff (by omega)] at hp; unfold Ssz.Layout.Within at hp ⊢; omega)
@@ -274,14 +274,14 @@ theorem dn_pre (he : entry m a) (A : Adm e m a) (core : Core e m a u evs)
     intro hw
     apply cur_not_fr A (p := p) _ (by rw [sp_T0]; exact hp)
     rw [ofNat_add, within_nat_iff (by omega)] at hw; unfold Ssz.Layout.Within at hw ⊢; omega
-  have g' := (good_pev1 A 5276).append (g2.append ((good_pev1 A 5284).append
-    (good_cur he A (c := 8) (by omega) 5288 true)))
+  have g' := (good_pev1 A 6524).append (g2.append ((good_pev1 A 6532).append
+    (good_cur he A (c := 8) (by omega) 6536 true)))
   have core4 := core.ext (s1.trans (s2.trans (s3.trans s4))) c4 g' (keep_regs k4) fr4
   exact ⟨u4, s1.trans (s2.trans (s3.trans s4)), core4, pc4, partRegs_keep k4 pr, cur4⟩
 
 /-- A nested container: label 40. -/
 theorem dn_40 (he : entry m a) (A : Adm e m a) (core : Core e m a u evs)
-    (pc : u.pc = e.base + BitVec.ofNat 64 5276) (pr : PartRegs m a u (slotRef m a).p (slotRef m a).b)
+    (pc : u.pc = e.base + BitVec.ofNat 64 6524) (pr : PartRegs m a u (slotRef m a).p (slotRef m a).b)
     (r9 : u.readReg64 (.gpr 9#5) = BitVec.ofNat 64 (slotRef m a).form)
     (cur : CurAt m a u (st0 m a)) (hpl : (slotRef m a).form ≠ Ssz.Layout.formPlace)
     (hk9 : (nd m a).kind = Ssz.Layout.kindContainer) :
@@ -290,39 +290,39 @@ theorem dn_40 (he : entry m a) (A : Adm e m a) (core : Core e m a u evs)
       At40 e m a v (evs ++ lN6 e.base (T0 e).sp (BitVec.ofNat 64 a.node) (BitVec.ofNat 64 a.cursor))
         (slotRef m a).p (nst m a) := by
   obtain ⟨u4, s4, d⟩ := dn_pre he A core pc pr r9 cur hpl
-  obtain ⟨u5, s5, c5, f5⟩ := step_cmpi (ret := ret e) d.core.ctx d.pc (by decide) i5292
-  have d5 := d.step s5 c5 (good_pev1 A 5292) f5.regs f5.mem f5.pc
-  obtain ⟨u6, s6, c6, j6⟩ := step_bcond_taken (ret := ret e) (d := 6028) d5.core.ctx d5.pc (by decide) i5296
+  obtain ⟨u5, s5, c5, f5⟩ := step_cmpi (ret := ret e) d.core.ctx d.pc (by decide) i6540
+  have d5 := d.step s5 c5 (good_pev1 A 6540) f5.regs f5.mem f5.pc
+  obtain ⟨u6, s6, c6, j6⟩ := step_bcond_taken (ret := ret e) (d := 7276) d5.core.ctx d5.pc (by decide) i6544
     (by decide) (by rw [f5.pstate, eq_iff', d.regs.x24, hk9]; rfl)
-  have d6 := d5.step s6 c6 (good_pev1 A 5296) j6.regs j6.mem j6.pc
+  have d6 := d5.step s6 c6 (good_pev1 A 6544) j6.regs j6.mem j6.pc
   exact ⟨u6, s4.trans (s5.trans s6), d6.core, d6.pc, d6.regs.x22, d6.regs.x24, d6.regs.x25, d6.cur⟩
 
 /-- A nested part that is not a container: label 30. -/
 theorem dn_30 (he : entry m a) (A : Adm e m a) (core : Core e m a u evs)
-    (pc : u.pc = e.base + BitVec.ofNat 64 5276) (pr : PartRegs m a u (slotRef m a).p (slotRef m a).b)
+    (pc : u.pc = e.base + BitVec.ofNat 64 6524) (pr : PartRegs m a u (slotRef m a).p (slotRef m a).b)
     (r9 : u.readReg64 (.gpr 9#5) = BitVec.ofNat 64 (slotRef m a).form)
     (cur : CurAt m a u (st0 m a)) (hpl : (slotRef m a).form ≠ Ssz.Layout.formPlace)
     (hk9 : (nd m a).kind ≠ Ssz.Layout.kindContainer) :
     ∃ v, Seg e.base e.sha (ret e) u v
         (lN10 e.base (T0 e).sp (BitVec.ofNat 64 a.node) (BitVec.ofNat 64 a.cursor)) ∧
-      AtPart e m a v (evs ++ lN10 e.base (T0 e).sp (BitVec.ofNat 64 a.node) (BitVec.ofNat 64 a.cursor)) 5572
+      AtPart e m a v (evs ++ lN10 e.base (T0 e).sp (BitVec.ofNat 64 a.node) (BitVec.ofNat 64 a.cursor)) 6820
         ((slotRef m a).p + 8) (slotRef m a).p (nst m a) := by
   have klt := kind_lt he
   obtain ⟨u4, s4, d⟩ := dn_pre he A core pc pr r9 cur hpl
-  obtain ⟨u5, s5, c5, f5⟩ := step_cmpi (ret := ret e) d.core.ctx d.pc (by decide) i5292
-  have d5 := d.step s5 c5 (good_pev1 A 5292) f5.regs f5.mem f5.pc
-  obtain ⟨u6, s6, c6, j6⟩ := step_bcond_next (ret := ret e) d5.core.ctx d5.pc (by decide) i5296
+  obtain ⟨u5, s5, c5, f5⟩ := step_cmpi (ret := ret e) d.core.ctx d.pc (by decide) i6540
+  have d5 := d.step s5 c5 (good_pev1 A 6540) f5.regs f5.mem f5.pc
+  obtain ⟨u6, s6, c6, j6⟩ := step_bcond_next (ret := ret e) d5.core.ctx d5.pc (by decide) i6544
     (by rw [f5.pstate, eq_iff', d.regs.x24]; simp only [decide_eq_false_iff_not]; intro h
         exact hk9 ((ofNat_eq_iff klt (by decide)).mp h))
-  have d6 := d5.step s6 c6 (good_pev1 A 5296) j6.regs j6.mem j6.pc
-  obtain ⟨u7, s7, c7, r7⟩ := step_mov (ret := ret e) d6.core.ctx d6.pc (by decide) i5300 rfl (by decide)
-  obtain ⟨u8, s8, c8, r8⟩ := step_addi (ret := ret e) c7 r7.pc (by decide) i5304 rfl (by decide)
-  obtain ⟨u9, s9, c9, j9⟩ := step_b (ret := ret e) (d := 5572) c8 r8.pc (by decide) i5308 (by decide)
+  have d6 := d5.step s6 c6 (good_pev1 A 6544) j6.regs j6.mem j6.pc
+  obtain ⟨u7, s7, c7, r7⟩ := step_mov (ret := ret e) d6.core.ctx d6.pc (by decide) i6548 rfl (by decide)
+  obtain ⟨u8, s8, c8, r8⟩ := step_addi (ret := ret e) c7 r7.pc (by decide) i6552 rfl (by decide)
+  obtain ⟨u9, s9, c9, j9⟩ := step_b (ret := ret e) (d := 6820) c8 r8.pc (by decide) i6556 (by decide)
   have x22' : u6.readReg64 (.gpr 22#5) = BitVec.ofNat 64 (slotRef m a).p := d6.regs.x22
   have k9 : ∀ j, j ≠ 22#5 → j ≠ 23#5 → u9.readReg64 (.gpr j) = u6.readReg64 (.gpr j) :=
     fun j h22 h23 => by rw [j9.regs, r8.other _ h22, r7.other _ h23]
   have m9 : u9.mem = u6.mem := by rw [j9.mem, r8.mem, r7.mem]
-  have g789 := (good_pev1 A 5300).append ((good_pev1 A 5304).append (good_pev1 A 5308))
+  have g789 := (good_pev1 A 6548).append ((good_pev1 A 6552).append (good_pev1 A 6556))
   have core9 := d6.core.ext (s7.trans (s8.trans s9)) c9 g789
     (fun j hj => by rcases hj with rfl | rfl | rfl <;> exact k9 _ (by decide) (by decide))
     (fun p _ => by rw [m9])

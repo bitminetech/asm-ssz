@@ -57,26 +57,26 @@ theorem copy_at {c : Nat} (cc : CopyCode c) (f1 : F 1 = false) (f2 : F 2 = false
     rK wK WK rX XK (fun hw => (src_ok hw).1) (fun hw => (src_ok hw).2)
   exact ⟨u, sg, cu, pcu, ⟨mK, fun hw j hj => by rw [cop hw j hj, mt], fun p a b => by rw [oth p a b, mt]⟩, g⟩
 
-theorem bytelist_out {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 3860)
+theorem bytelist_out {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 5108)
     (f1 : F 1 = false) (f2 : F 2 = false) (f9 : F 9 = false) (f10 : F 10 = false) (f11 : F 11 = false)
     (f12 : F 12 = false) {K X O wr : BitVec 64}
     (h21 : t.readReg64 (.gpr 21#5) = K) (h19 : t.readReg64 (.gpr 19#5) = X)
     (hO : t.mem.read64 (K + 0#64) = O) (hwr : t.mem.read64 (X + 16#64) = wr) (cur : CurOk t.mem W K X)
     (src_ok : SrcOk s W K O wr (t.readReg64 (.gpr 27#5)) (t.readReg64 (.gpr 26#5)).toNat) :
-    ∃ u, Seg base sha ret t u ([pev base 3860 s.sp, pev base 3864 s.sp] ++
-        copyTr base 3868 s.sp K X (t.readReg64 (.gpr 27#5)) O (t.readReg64 (.gpr 26#5)).toNat wr ++
-        [pev base 3908 s.sp]) ∧ Ctx base sha s F W u ∧ u.pc = base + BitVec.ofNat 64 4560 ∧
+    ∃ u, Seg base sha ret t u ([pev base 5108 s.sp, pev base 5112 s.sp] ++
+        copyTr base 5116 s.sp K X (t.readReg64 (.gpr 27#5)) O (t.readReg64 (.gpr 26#5)).toNat wr ++
+        [pev base 5156 s.sp]) ∧ Ctx base sha s F W u ∧ u.pc = base + BitVec.ofNat 64 5808 ∧
       CopyPost t u K O wr (t.readReg64 (.gpr 27#5)) (t.readReg64 (.gpr 26#5)) ∧
       (∀ j : BitVec 5, j ≠ 1#5 → j ≠ 2#5 → j ≠ 9#5 → j ≠ 10#5 → j ≠ 11#5 → j ≠ 12#5 →
         u.readReg64 (.gpr j) = t.readReg64 (.gpr j)) := by
-  obtain ⟨u1, s1, c1, r1⟩ := step_mov (ret := ret) c pc (by decide) i3860 f1 (by decide)
-  obtain ⟨u2, s2, c2, r2⟩ := step_mov (ret := ret) c1 r1.pc (by decide) i3864 f2 (by decide)
+  obtain ⟨u1, s1, c1, r1⟩ := step_mov (ret := ret) c pc (by decide) i5108 f1 (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := step_mov (ret := ret) c1 r1.pc (by decide) i5112 f2 (by decide)
   have g : ∀ j : BitVec 5, j ≠ 1#5 → j ≠ 2#5 → u2.readReg64 (.gpr j) = t.readReg64 (.gpr j) := fun j a b => by
     rw [r2.other _ b, r1.other _ a]
   obtain ⟨u3, s3, c3, pc3, post, g3⟩ := copy_at (ret := ret) (t0 := t) copyCode228 f1 f2 f9 f10 f11 f12 c2 r2.pc
     (by rw [r2.mem, r1.mem]) (by rw [g _ (by decide) (by decide), h21]) (by rw [g _ (by decide) (by decide), h19])
     (by rw [r2.val, r1.other _ (by decide)]) (by rw [r2.other _ (by decide), r1.val]) hO hwr cur src_ok
-  obtain ⟨u4, s4, c4, j4⟩ := step_b (d := 4560) (ret := ret) c3 pc3 (by decide) i3908 (by decide)
+  obtain ⟨u4, s4, c4, j4⟩ := step_b (d := 5808) (ret := ret) c3 pc3 (by decide) i5156 (by decide)
   refine ⟨u4, ?_, c4, j4.pc, ?_, fun j a1 a2 a9 a10 a11 a12 => by rw [j4.regs, g3 j a1 a2 a9 a10 a11 a12, g j a1 a2]⟩
   · have h := s1.trans (s2.trans (s3.trans s4))
     simpa only [List.cons_append, List.nil_append, List.append_assoc] using h
@@ -84,22 +84,22 @@ theorem bytelist_out {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + 
     exact ⟨by rw [j4.mem]; exact p1, fun hw j hj => by rw [j4.mem]; exact p2 hw j hj,
       fun p a b => by rw [j4.mem]; exact p3 p a b⟩
 
-theorem packed_out {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 4340)
+theorem packed_out {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + BitVec.ofNat 64 5588)
     (f1 : F 1 = false) (f2 : F 2 = false) (f9 : F 9 = false) (f10 : F 10 = false) (f11 : F 11 = false)
     (f12 : F 12 = false) {K X O wr : BitVec 64}
     (h21 : t.readReg64 (.gpr 21#5) = K) (h19 : t.readReg64 (.gpr 19#5) = X)
     (hO : t.mem.read64 (K + 0#64) = O) (hwr : t.mem.read64 (X + 16#64) = wr) (cur : CurOk t.mem W K X)
     (src_ok : SrcOk s W K O wr (t.readReg64 (.gpr 27#5))
       (t.readReg64 (.gpr 26#5) * t.readReg64 (.gpr 10#5)).toNat) :
-    ∃ u, Seg base sha ret t u ([pev base 4340 s.sp, pev base 4344 s.sp] ++
-        copyTr base 4348 s.sp K X (t.readReg64 (.gpr 27#5)) O
-          (t.readReg64 (.gpr 26#5) * t.readReg64 (.gpr 10#5)).toNat wr ++ [pev base 4388 s.sp]) ∧
-      Ctx base sha s F W u ∧ u.pc = base + BitVec.ofNat 64 4560 ∧
+    ∃ u, Seg base sha ret t u ([pev base 5588 s.sp, pev base 5592 s.sp] ++
+        copyTr base 5596 s.sp K X (t.readReg64 (.gpr 27#5)) O
+          (t.readReg64 (.gpr 26#5) * t.readReg64 (.gpr 10#5)).toNat wr ++ [pev base 5636 s.sp]) ∧
+      Ctx base sha s F W u ∧ u.pc = base + BitVec.ofNat 64 5808 ∧
       CopyPost t u K O wr (t.readReg64 (.gpr 27#5)) (t.readReg64 (.gpr 26#5) * t.readReg64 (.gpr 10#5)) ∧
       (∀ j : BitVec 5, j ≠ 1#5 → j ≠ 2#5 → j ≠ 9#5 → j ≠ 10#5 → j ≠ 11#5 → j ≠ 12#5 →
         u.readReg64 (.gpr j) = t.readReg64 (.gpr j)) := by
-  obtain ⟨u1, s1, c1, r1⟩ := step_madd (ret := ret) c pc (by decide) i4340 f2 (by decide)
-  obtain ⟨u2, s2, c2, r2⟩ := step_mov (ret := ret) c1 r1.pc (by decide) i4344 f1 (by decide)
+  obtain ⟨u1, s1, c1, r1⟩ := step_madd (ret := ret) c pc (by decide) i5588 f2 (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := step_mov (ret := ret) c1 r1.pc (by decide) i5592 f1 (by decide)
   have g : ∀ j : BitVec 5, j ≠ 1#5 → j ≠ 2#5 → u2.readReg64 (.gpr j) = t.readReg64 (.gpr j) := fun j a b => by
     rw [r2.other _ a, r1.other _ b]
   have n2 : u2.readReg64 (.gpr 2#5) = t.readReg64 (.gpr 26#5) * t.readReg64 (.gpr 10#5) := by
@@ -109,7 +109,7 @@ theorem packed_out {t : State} (c : Ctx base sha s F W t) (pc : t.pc = base + Bi
   obtain ⟨u3, s3, c3, pc3, post, g3⟩ := copy_at (ret := ret) (t0 := t) copyCode692 f1 f2 f9 f10 f11 f12 c2 r2.pc
     (by rw [r2.mem, r1.mem]) (by rw [g _ (by decide) (by decide), h21]) (by rw [g _ (by decide) (by decide), h19])
     n2 (by rw [r2.val, r1.other _ (by decide)]) hO hwr cur src_ok
-  obtain ⟨u4, s4, c4, j4⟩ := step_b (d := 4560) (ret := ret) c3 pc3 (by decide) i4388 (by decide)
+  obtain ⟨u4, s4, c4, j4⟩ := step_b (d := 5808) (ret := ret) c3 pc3 (by decide) i5636 (by decide)
   refine ⟨u4, ?_, c4, j4.pc, ?_, fun j a1 a2 a9 a10 a11 a12 => by rw [j4.regs, g3 j a1 a2 a9 a10 a11 a12, g j a1 a2]⟩
   · have h := s1.trans (s2.trans (s3.trans s4))
     simpa only [List.cons_append, List.nil_append, List.append_assoc] using h

@@ -93,7 +93,7 @@ theorem imgV_container (hN : MerkleSeq.AllValid D) (i : Nat) (n : TypeNode) (hn 
       img.size = n.valueFixed + bodiesNext D (fs.filter fieldVariable) bodies ∧ img.size % 8 = 0 := by
   obtain ⟨vf8, vfge⟩ := varContainer_vf hN i n hn hk hs
   obtain ⟨body, hbody, hsize⟩ := var_fold i n.valueFixed fs slots bodies (Image.zeros n.valueFixed)
-    hplace hsl hb hvar (by rw [zeros_size]; exact vf8) (by rw [zeros_size]; exact Nat.le_refl _)
+    hplace hsl hb hvar (by rw [zeros_size]; exact vf8) (by rw [zeros_size])
   rw [zeros_size] at hsize
   have hpl : (body.place 0 (u64Bytes body.size)).size = body.size :=
     place_size _ _ _ (by rw [u64Bytes_size]; omega)

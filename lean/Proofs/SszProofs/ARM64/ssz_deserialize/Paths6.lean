@@ -1,8 +1,8 @@
 import SszProofs.ARM64.ssz_deserialize.Paths5
 
 /-!
-`ssz_deserialize`: the variable-size path, from the CBZ on `ssz_size` (7880) to label 89:
-the BL of `ssz_decode_value` (8000) from the hypothesis `DecodeEq` and the status check.
+`ssz_deserialize`: the variable-size path, from the CBZ on `ssz_size` (9128) to label 89:
+the BL of `ssz_decode_value` (9248) from the hypothesis `DecodeEq` and the status check.
 -/
 
 namespace Ssz.ARM64.ssz_deserialize
@@ -39,7 +39,7 @@ theorem list_iff (he : entry m a) (A : Adm e m a) :
 def varMeasureEvents (e : Env) (m : Bytes) (a : Args) (t : State) (evs : List Event) : List Event :=
   varGoEvents e.base e.state ++ ((mkEvent e.sha (.bl 0xfffffffffffff510#64) t :: evs) ++
     match WF m a ⟨0, 0, formTop⟩ ⟨startN m a, 0, []⟩ with
-    | .error _ => [pev e.base 8004 (S0 e.state)]
+    | .error _ => [pev e.base 9252 (S0 e.state)]
     | .ok state => varAfterEvents e.base e.state
         (decide (state.pos = startN m a + byteListCount m a.serialized)))
 
@@ -49,8 +49,8 @@ theorem at89_var_trace (hD : DecodeEq) (hE : DecErrNZ) (he : entry m a) (A : Adm
     (vr : (rootNode m a.type).sszSize = 0)
     {u : State} (c : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) u) (hb : SetB e.base e.state u) :
     ∃ t L, Seg e.base e.sha ret u t L ∧ L.length ≤ 40 + 2 ^ (72 * 23) ∧ GoodH e m a L ∧ At89C e m a t ∧
-      ∃ before after events, AtCall e.base e.state u before 8000 (memV e.base e.state) ∧
-        DOut e m a before after 8000 (mkEvent e.sha (.bl 0xfffffffffffff510#64) before) events ∧
+      ∃ before after events, AtCall e.base e.state u before 9248 (memV e.base e.state) ∧
+        DOut e m a before after 9248 (mkEvent e.sha (.bl 0xfffffffffffff510#64) before) events ∧
         L = varMeasureEvents e m a before events := by
   have r := room A
   have al := al0 A
@@ -65,7 +65,7 @@ theorem at89_var_trace (hD : DecodeEq) (hE : DecErrNZ) (he : entry m a) (A : Adm
   obtain ⟨entC, hver, hrd, hwr⟩ := top_measure ts hw0 0
   have hm : (fun p => t.mem.read8 p) = mV e := by
     funext p; rw [ac.mem]
-  obtain ⟨f, evs, sgc, dout⟩ := call_d (ret := ret) hD he A big ct ac (by decide) i8000 (by decide)
+  obtain ⟨f, evs, sgc, dout⟩ := call_d (ret := ret) hD he A big ct ac (by decide) i9248 (by decide)
     (by rw [hm]; exact entC) (by rw [hm]; exact hrd) (by rw [hm]; exact hwr) (by rw [hm]; exact hsha)
     (by rw [hm]; exact hzero) (by rw [hm]; exact hsz) (by rw [hm]; exact bc_top ts entC)
   have hv := hver (f.readReg64 (x 0)).toNat (fun p => f.mem.read8 p) (by rw [← hm]; exact dout.res)
@@ -98,7 +98,7 @@ theorem at89_var_trace (hD : DecodeEq) (hE : DecErrNZ) (he : entry m a) (A : Adm
     have nz : f.readReg64 (.gpr 0#5) ≠ 0#64 := fun h0 =>
       hE _ _ _ _ _ _ _ _ _ hw (by rw [← hs']; show (f.readReg64 (.gpr 0#5)).toNat = 0; rw [h0]; rfl)
     obtain ⟨t', pc2, ct2, a89⟩ := after_err_trace (ret := ret) (P := OK e m a) (s := e.state) dout.ctx dout.pc (by decide)
-      i8004 (by decide) dout.sp (fun o => ok_pev A) nz
+      i9252 (by decide) dout.sp (fun o => ok_pev A) nz
     obtain ⟨sg3, l3, g3⟩ := good_of_pcTrace pc2
     refine ⟨t', _, sg1.trans (sgc.trans sg3), ?_, g1.append (dout.good.append g3), ⟨ct2, a89.pc, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ⟨t, f, evs, ac, dout, ?_⟩⟩
     · simp only [List.length_append]; omega

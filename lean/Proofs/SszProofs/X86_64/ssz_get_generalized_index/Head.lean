@@ -15,8 +15,10 @@ structure Head (e : Env) (m : Bytes) (a : Args) (k : Nat) (st : GState) (s : Cpu
   r9 : s.regs.get .r9 = nv (if st.packed then 1 else 0)
   flag : s.mem.readSize .q (nv (sp e + 16)) = nv (if st.over then 1 else 0)
 
-/-- What the walk keeps: a node of the descriptor and a 64-bit index. -/
-def WalkOk (D : Descriptor) (st : GState) : Prop := st.node < D.nodesCount ∧ st.index < 2 ^ 64
+/-- What the walk keeps: a node of the descriptor, a 64-bit index, and an index that is not 0
+until the walk has overflowed. -/
+def WalkOk (D : Descriptor) (st : GState) : Prop :=
+  st.node < D.nodesCount ∧ st.index < 2 ^ 64 ∧ (st.over = false → 1 ≤ st.index)
 
 def rd (x : Nat) : DataAccess := ⟨false, nv x, 8⟩
 def wr (x : Nat) : DataAccess := ⟨true, nv x, 8⟩

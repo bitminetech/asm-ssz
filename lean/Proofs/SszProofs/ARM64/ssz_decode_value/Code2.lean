@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_decode_value.Code
 
 /-!
-The decoded words of `ssz_decode_value`, second part (6236 to 7244).
+The decoded words of `ssz_decode_value`, second part (7484 to 8492).
 -/
 
 namespace Ssz.ARM64.ssz_decode_value
@@ -10,258 +10,258 @@ open Arm64 Ssz.ARM64
 
 set_option maxRecDepth 100000
 
-theorem i6236 : instrAt 6236 = some (Instr.b 0x0000000000000330#64) := by decide +kernel
-theorem i6240 : instrAt 6240 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0e#5)   (AddrMode.Offset (Reg.gpr 0x0d#5) 0x0000000000000010#64)) := by decide +kernel
-theorem i6244 : instrAt 6244 = some (Instr.ldr   (RegWidth.W32)   (MemWidth.W32)   false   (Reg.gpr 0x0f#5)   (AddrMode.RegOffset (Reg.gpr 0x0b#5) (Reg.gpr 0x0e#5) (ExtendType.UXTX) 0)) := by decide +kernel
-theorem i6248 : instrAt 6248 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0f#5)   (Reg.gpr 0x0c#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6252 : instrAt 6252 = some (Instr.bCond (CondCode.NE) 0x000000000000039c#64) := by decide +kernel
-theorem i6256 : instrAt 6256 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x1c#5)   (Reg.xzr)   (Reg.gpr 0x0d#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6260 : instrAt 6260 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.sp) 0x00000000000000b8#64)) := by decide +kernel
-theorem i6264 : instrAt 6264 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x09#5)   (Reg.gpr 0x1c#5)   0x020#12   false) := by decide +kernel
-theorem i6268 : instrAt 6268 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x09#5)   (Reg.gpr 0x0b#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6272 : instrAt 6272 = some (Instr.bCond (CondCode.CS) 0x0000000000000024#64) := by decide +kernel
-theorem i6276 : instrAt 6276 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0c#5)   (AddrMode.Offset (Reg.gpr 0x09#5) 0x0000000000000018#64)) := by decide +kernel
-theorem i6280 : instrAt 6280 = some (Instr.tbz (RegWidth.W32) true (Reg.gpr 0x0c#5) 0 0x000000000000000c#64) := by decide +kernel
-theorem i6284 : instrAt 6284 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x09#5)   (Reg.gpr 0x09#5)   0x020#12   false) := by decide +kernel
-theorem i6288 : instrAt 6288 = some (Instr.b 0xffffffffffffffec#64) := by decide +kernel
-theorem i6292 : instrAt 6292 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0c#5)   (AddrMode.Offset (Reg.gpr 0x09#5) 0x0000000000000010#64)) := by decide +kernel
-theorem i6296 : instrAt 6296 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0d#5)   (AddrMode.Offset (Reg.sp) 0x00000000000000a8#64)) := by decide +kernel
-theorem i6300 : instrAt 6300 = some (Instr.ldr   (RegWidth.W32)   (MemWidth.W32)   false   (Reg.gpr 0x0a#5)   (AddrMode.RegOffset (Reg.gpr 0x0d#5) (Reg.gpr 0x0c#5) (ExtendType.UXTX) 0)) := by decide +kernel
-theorem i6304 : instrAt 6304 = some (Instr.b 0x000000000000000c#64) := by decide +kernel
-theorem i6308 : instrAt 6308 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x09#5) 0x0000#16 0) := by decide +kernel
-theorem i6312 : instrAt 6312 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x0a#5)   (Reg.xzr)   (Reg.gpr 0x19#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6316 : instrAt 6316 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0e#5)   (AddrMode.Offset (Reg.gpr 0x1c#5) 0x0000000000000010#64)) := by decide +kernel
-theorem i6320 : instrAt 6320 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.sp) 0x00000000000000a8#64)) := by decide +kernel
-theorem i6324 : instrAt 6324 = some (Instr.ldr   (RegWidth.W32)   (MemWidth.W32)   false   (Reg.gpr 0x0f#5)   (AddrMode.RegOffset (Reg.gpr 0x0b#5) (Reg.gpr 0x0e#5) (ExtendType.UXTX) 0)) := by decide +kernel
-theorem i6328 : instrAt 6328 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0a#5)   (Reg.gpr 0x0f#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6332 : instrAt 6332 = some (Instr.bCond (CondCode.CS) 0x000000000000000c#64) := by decide +kernel
-theorem i6336 : instrAt 6336 = some (Instr.cbz (RegWidth.W64) false (Reg.gpr 0x09#5) 0x0000000000000360#64) := by decide +kernel
-theorem i6340 : instrAt 6340 = some (Instr.b 0x0000000000000364#64) := by decide +kernel
-theorem i6344 : instrAt 6344 = some (Instr.cbz (RegWidth.W64) false (Reg.gpr 0x09#5) 0x000000000000000c#64) := by decide +kernel
-theorem i6348 : instrAt 6348 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x1c#5)   (Reg.xzr)   (Reg.gpr 0x09#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6352 : instrAt 6352 = some (Instr.b 0xffffffffffffffa4#64) := by decide +kernel
-theorem i6356 : instrAt 6356 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x1c#5)   (AddrMode.Offset (Reg.sp) 0x00000000000000b0#64)) := by decide +kernel
-theorem i6360 : instrAt 6360 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.sp) 0x00000000000000b8#64)) := by decide +kernel
-theorem i6364 : instrAt 6364 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x09#5)   (Reg.gpr 0x1c#5)   0x020#12   false) := by decide +kernel
-theorem i6368 : instrAt 6368 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x09#5)   (Reg.gpr 0x0b#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6372 : instrAt 6372 = some (Instr.bCond (CondCode.CS) 0x0000000000000024#64) := by decide +kernel
-theorem i6376 : instrAt 6376 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0c#5)   (AddrMode.Offset (Reg.gpr 0x09#5) 0x0000000000000018#64)) := by decide +kernel
-theorem i6380 : instrAt 6380 = some (Instr.tbz (RegWidth.W32) true (Reg.gpr 0x0c#5) 0 0x000000000000000c#64) := by decide +kernel
-theorem i6384 : instrAt 6384 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x09#5)   (Reg.gpr 0x09#5)   0x020#12   false) := by decide +kernel
-theorem i6388 : instrAt 6388 = some (Instr.b 0xffffffffffffffec#64) := by decide +kernel
-theorem i6392 : instrAt 6392 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0c#5)   (AddrMode.Offset (Reg.gpr 0x09#5) 0x0000000000000010#64)) := by decide +kernel
-theorem i6396 : instrAt 6396 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0d#5)   (AddrMode.Offset (Reg.sp) 0x00000000000000a8#64)) := by decide +kernel
-theorem i6400 : instrAt 6400 = some (Instr.ldr   (RegWidth.W32)   (MemWidth.W32)   false   (Reg.gpr 0x0a#5)   (AddrMode.RegOffset (Reg.gpr 0x0d#5) (Reg.gpr 0x0c#5) (ExtendType.UXTX) 0)) := by decide +kernel
-theorem i6404 : instrAt 6404 = some (Instr.b 0x000000000000000c#64) := by decide +kernel
-theorem i6408 : instrAt 6408 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x09#5) 0x0000#16 0) := by decide +kernel
-theorem i6412 : instrAt 6412 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x0a#5)   (Reg.xzr)   (Reg.gpr 0x19#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6416 : instrAt 6416 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x09#5)   (AddrMode.Offset (Reg.sp) 0x00000000000000a0#64)) := by decide +kernel
-theorem i6420 : instrAt 6420 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0e#5)   (AddrMode.Offset (Reg.gpr 0x1c#5) 0x0000000000000010#64)) := by decide +kernel
-theorem i6424 : instrAt 6424 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.sp) 0x00000000000000a8#64)) := by decide +kernel
-theorem i6428 : instrAt 6428 = some (Instr.ldr   (RegWidth.W32)   (MemWidth.W32)   false   (Reg.gpr 0x0f#5)   (AddrMode.RegOffset (Reg.gpr 0x0b#5) (Reg.gpr 0x0e#5) (ExtendType.UXTX) 0)) := by decide +kernel
-theorem i6432 : instrAt 6432 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUB)   (Reg.gpr 0x1b#5)   (Reg.gpr 0x0a#5)   (Reg.gpr 0x0f#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6436 : instrAt 6436 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0a#5)   (AddrMode.Offset (Reg.gpr 0x1c#5) 0x0000000000000008#64)) := by decide +kernel
-theorem i6440 : instrAt 6440 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x0a#5)   (Reg.gpr 0x16#5)   (Reg.gpr 0x0a#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6444 : instrAt 6444 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.gpr 0x1c#5) 0x0000000000000000#64)) := by decide +kernel
-theorem i6448 : instrAt 6448 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x10#5)   (AddrMode.Offset (Reg.gpr 0x13#5) 0x0000000000000000#64)) := by decide +kernel
-theorem i6452 : instrAt 6452 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x11#5) 0x0048#16 0) := by decide +kernel
-theorem i6456 : instrAt 6456 = some (Instr.dataProc3   (RegWidth.W64)   (DataProc3Op.MADD)   (Reg.gpr 0x18#5)   (Reg.gpr 0x0b#5)   (Reg.gpr 0x11#5)   (Reg.gpr 0x10#5)) := by decide +kernel
-theorem i6460 : instrAt 6460 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x0a#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000060#64)) := by decide +kernel
-theorem i6464 : instrAt 6464 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x16#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000068#64)) := by decide +kernel
-theorem i6468 : instrAt 6468 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x11#5) 0x0000#16 0) := by decide +kernel
-theorem i6472 : instrAt 6472 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x11#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000070#64)) := by decide +kernel
-theorem i6476 : instrAt 6476 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x1b#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000078#64)) := by decide +kernel
-theorem i6480 : instrAt 6480 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x00#5)   (Reg.xzr)   (Reg.gpr 0x13#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6484 : instrAt 6484 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x01#5)   (Reg.xzr)   (Reg.gpr 0x18#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6488 : instrAt 6488 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x02#5)   (Reg.sp)   0x060#12   false) := by decide +kernel
-theorem i6492 : instrAt 6492 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x03#5)   (Reg.xzr)   (Reg.gpr 0x15#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6496 : instrAt 6496 = some (Instr.bl 0xfffffffffffffaf0#64) := by decide +kernel
-theorem i6500 : instrAt 6500 = some (Instr.cbz (RegWidth.W64) true (Reg.gpr 0x00#5) 0x00000000000002c8#64) := by decide +kernel
-theorem i6504 : instrAt 6504 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x1c#5)   (AddrMode.Offset (Reg.sp) 0x00000000000000a0#64)) := by decide +kernel
-theorem i6508 : instrAt 6508 = some (Instr.cbz (RegWidth.W64) true (Reg.gpr 0x1c#5) 0xffffffffffffff6c#64) := by decide +kernel
-theorem i6512 : instrAt 6512 = some (Instr.b 0x000000000000021c#64) := by decide +kernel
-theorem i6516 : instrAt 6516 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.gpr 0x14#5) 0x0000000000000010#64)) := by decide +kernel
-theorem i6520 : instrAt 6520 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x10#5)   (AddrMode.Offset (Reg.gpr 0x13#5) 0x0000000000000000#64)) := by decide +kernel
-theorem i6524 : instrAt 6524 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x11#5) 0x0048#16 0) := by decide +kernel
-theorem i6528 : instrAt 6528 = some (Instr.dataProc3   (RegWidth.W64)   (DataProc3Op.MADD)   (Reg.gpr 0x1a#5)   (Reg.gpr 0x0b#5)   (Reg.gpr 0x11#5)   (Reg.gpr 0x10#5)) := by decide +kernel
-theorem i6532 : instrAt 6532 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0a#5)   (AddrMode.Offset (Reg.gpr 0x1a#5) 0x0000000000000018#64)) := by decide +kernel
-theorem i6536 : instrAt 6536 = some (Instr.cbz (RegWidth.W64) false (Reg.gpr 0x0a#5) 0x00000000000000b0#64) := by decide +kernel
-theorem i6540 : instrAt 6540 = some (Instr.cbz (RegWidth.W64) false (Reg.gpr 0x19#5) 0x0000000000000090#64) := by decide +kernel
-theorem i6544 : instrAt 6544 = some (Instr.dataProc2   (RegWidth.W64)   (DataProc2Op.UDIV)   (Reg.gpr 0x1b#5)   (Reg.gpr 0x19#5)   (Reg.gpr 0x0a#5)) := by decide +kernel
-theorem i6548 : instrAt 6548 = some (Instr.dataProc3   (RegWidth.W64)   (DataProc3Op.MSUB)   (Reg.gpr 0x0b#5)   (Reg.gpr 0x1b#5)   (Reg.gpr 0x0a#5)   (Reg.gpr 0x19#5)) := by decide +kernel
-theorem i6552 : instrAt 6552 = some (Instr.cbz (RegWidth.W64) true (Reg.gpr 0x0b#5) 0x0000000000000260#64) := by decide +kernel
-theorem i6556 : instrAt 6556 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0c#5)   (AddrMode.Offset (Reg.gpr 0x14#5) 0x0000000000000008#64)) := by decide +kernel
-theorem i6560 : instrAt 6560 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x1b#5)   (Reg.gpr 0x0c#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6564 : instrAt 6564 = some (Instr.bCond (CondCode.HI) 0x0000000000000234#64) := by decide +kernel
-theorem i6568 : instrAt 6568 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x1c#5)   (AddrMode.Offset (Reg.gpr 0x15#5) 0x0000000000000008#64)) := by decide +kernel
-theorem i6572 : instrAt 6572 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x10#5)   (AddrMode.Offset (Reg.gpr 0x13#5) 0x0000000000000010#64)) := by decide +kernel
-theorem i6576 : instrAt 6576 = some (Instr.cbz (RegWidth.W64) false (Reg.gpr 0x10#5) 0x0000000000000010#64) := by decide +kernel
-theorem i6580 : instrAt 6580 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUB)   (Reg.gpr 0x10#5)   (Reg.gpr 0x1c#5)   (Reg.gpr 0x17#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6584 : instrAt 6584 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x10#5)   (AddrMode.Offset (Reg.gpr 0x16#5) 0x0000000000000000#64)) := by decide +kernel
-theorem i6588 : instrAt 6588 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x1b#5)   (AddrMode.Offset (Reg.gpr 0x16#5) 0x0000000000000008#64)) := by decide +kernel
-theorem i6592 : instrAt 6592 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.gpr 0x1a#5) 0x0000000000000020#64)) := by decide +kernel
-theorem i6596 : instrAt 6596 = some (Instr.dataProc3   (RegWidth.W64)   (DataProc3Op.MADD)   (Reg.gpr 0x0b#5)   (Reg.gpr 0x0b#5)   (Reg.gpr 0x1b#5)   (Reg.xzr)) := by decide +kernel
-theorem i6600 : instrAt 6600 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x0b#5)   (Reg.gpr 0x0b#5)   0x007#12   false) := by decide +kernel
-theorem i6604 : instrAt 6604 = some (Instr.logicalImm   (RegWidth.W64)   (LogicalOp.AND)   (Reg.gpr 0x0b#5)   (Reg.gpr 0x0b#5)   0xfffffffffffffff8#64) := by decide +kernel
-theorem i6608 : instrAt 6608 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x0b#5)   (Reg.gpr 0x1c#5)   (Reg.gpr 0x0b#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6612 : instrAt 6612 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.gpr 0x15#5) 0x0000000000000008#64)) := by decide +kernel
-theorem i6616 : instrAt 6616 = some (Instr.cbz (RegWidth.W64) false (Reg.gpr 0x1b#5) 0x00000000000001b4#64) := by decide +kernel
-theorem i6620 : instrAt 6620 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x18#5)   (AddrMode.Offset (Reg.gpr 0x1a#5) 0x0000000000000018#64)) := by decide +kernel
-theorem i6624 : instrAt 6624 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x1c#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000060#64)) := by decide +kernel
-theorem i6628 : instrAt 6628 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x17#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000068#64)) := by decide +kernel
-theorem i6632 : instrAt 6632 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x11#5) 0x0000#16 0) := by decide +kernel
-theorem i6636 : instrAt 6636 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x11#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000070#64)) := by decide +kernel
-theorem i6640 : instrAt 6640 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x18#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000078#64)) := by decide +kernel
-theorem i6644 : instrAt 6644 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x00#5)   (Reg.xzr)   (Reg.gpr 0x13#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6648 : instrAt 6648 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x01#5)   (Reg.xzr)   (Reg.gpr 0x1a#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6652 : instrAt 6652 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x02#5)   (Reg.sp)   0x060#12   false) := by decide +kernel
-theorem i6656 : instrAt 6656 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x03#5)   (Reg.xzr)   (Reg.gpr 0x15#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6660 : instrAt 6660 = some (Instr.bl 0xfffffffffffffa4c#64) := by decide +kernel
-theorem i6664 : instrAt 6664 = some (Instr.cbz (RegWidth.W64) true (Reg.gpr 0x00#5) 0x0000000000000224#64) := by decide +kernel
-theorem i6668 : instrAt 6668 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0a#5)   (AddrMode.Offset (Reg.gpr 0x1a#5) 0x0000000000000020#64)) := by decide +kernel
-theorem i6672 : instrAt 6672 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x1c#5)   (Reg.gpr 0x1c#5)   (Reg.gpr 0x0a#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6676 : instrAt 6676 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.SUB)   (Reg.gpr 0x1b#5)   (Reg.gpr 0x1b#5)   0x001#12   false) := by decide +kernel
-theorem i6680 : instrAt 6680 = some (Instr.b 0xffffffffffffffc0#64) := by decide +kernel
-theorem i6684 : instrAt 6684 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x1c#5)   (AddrMode.Offset (Reg.gpr 0x15#5) 0x0000000000000008#64)) := by decide +kernel
-theorem i6688 : instrAt 6688 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x10#5)   (AddrMode.Offset (Reg.gpr 0x13#5) 0x0000000000000010#64)) := by decide +kernel
-theorem i6692 : instrAt 6692 = some (Instr.cbz (RegWidth.W64) false (Reg.gpr 0x10#5) 0x0000000000000010#64) := by decide +kernel
-theorem i6696 : instrAt 6696 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUB)   (Reg.gpr 0x10#5)   (Reg.gpr 0x1c#5)   (Reg.gpr 0x17#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6700 : instrAt 6700 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x10#5)   (AddrMode.Offset (Reg.gpr 0x16#5) 0x0000000000000000#64)) := by decide +kernel
-theorem i6704 : instrAt 6704 = some (Instr.str   (MemWidth.X64)   (Reg.xzr)   (AddrMode.Offset (Reg.gpr 0x16#5) 0x0000000000000008#64)) := by decide +kernel
-theorem i6708 : instrAt 6708 = some (Instr.b 0x0000000000000158#64) := by decide +kernel
-theorem i6712 : instrAt 6712 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x18#5)   0x007#12   false) := by decide +kernel
-theorem i6716 : instrAt 6716 = some (Instr.bCond (CondCode.NE) 0x0000000000000038#64) := by decide +kernel
-theorem i6720 : instrAt 6720 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x1b#5)   (AddrMode.Offset (Reg.gpr 0x14#5) 0x0000000000000008#64)) := by decide +kernel
-theorem i6724 : instrAt 6724 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x1b#5)   (Reg.gpr 0x19#5)   (ShiftType.LSR)   2) := by decide +kernel
-theorem i6728 : instrAt 6728 = some (Instr.bCond (CondCode.HI) 0x00000000000001b8#64) := by decide +kernel
-theorem i6732 : instrAt 6732 = some (Instr.bitfield   (RegWidth.W64)   (BitfieldOp.UBFM)   (Reg.gpr 0x0a#5)   (Reg.gpr 0x1b#5)   62   61) := by decide +kernel
-theorem i6736 : instrAt 6736 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.gpr 0x15#5) 0x0000000000000000#64)) := by decide +kernel
-theorem i6740 : instrAt 6740 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0d#5)   (AddrMode.Offset (Reg.gpr 0x13#5) 0x0000000000000018#64)) := by decide +kernel
-theorem i6744 : instrAt 6744 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUB)   (Reg.gpr 0x0c#5)   (Reg.gpr 0x0d#5)   (Reg.gpr 0x0b#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6748 : instrAt 6748 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0c#5)   (Reg.gpr 0x0a#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6752 : instrAt 6752 = some (Instr.bCond (CondCode.CC) 0x0000000000000160#64) := by decide +kernel
-theorem i6756 : instrAt 6756 = some (Instr.ldr   (RegWidth.W32)   (MemWidth.W32)   false   (Reg.gpr 0x0e#5)   (AddrMode.Offset (Reg.gpr 0x0b#5) 0x0000000000000000#64)) := by decide +kernel
-theorem i6760 : instrAt 6760 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0e#5)   (Reg.gpr 0x0a#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6764 : instrAt 6764 = some (Instr.bCond (CondCode.NE) 0x000000000000019c#64) := by decide +kernel
-theorem i6768 : instrAt 6768 = some (Instr.b 0x000000000000005c#64) := by decide +kernel
-theorem i6772 : instrAt 6772 = some (Instr.cbz (RegWidth.W64) false (Reg.gpr 0x19#5) 0xffffffffffffffa8#64) := by decide +kernel
-theorem i6776 : instrAt 6776 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x19#5)   0x004#12   false) := by decide +kernel
-theorem i6780 : instrAt 6780 = some (Instr.bCond (CondCode.CC) 0x0000000000000184#64) := by decide +kernel
-theorem i6784 : instrAt 6784 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.gpr 0x15#5) 0x0000000000000000#64)) := by decide +kernel
-theorem i6788 : instrAt 6788 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x0c#5)   (Reg.gpr 0x0b#5)   0x004#12   false) := by decide +kernel
-theorem i6792 : instrAt 6792 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0d#5)   (AddrMode.Offset (Reg.gpr 0x13#5) 0x0000000000000018#64)) := by decide +kernel
-theorem i6796 : instrAt 6796 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0c#5)   (Reg.gpr 0x0d#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6800 : instrAt 6800 = some (Instr.bCond (CondCode.HI) 0x0000000000000130#64) := by decide +kernel
-theorem i6804 : instrAt 6804 = some (Instr.ldr   (RegWidth.W32)   (MemWidth.W32)   false   (Reg.gpr 0x0e#5)   (AddrMode.Offset (Reg.gpr 0x0b#5) 0x0000000000000000#64)) := by decide +kernel
-theorem i6808 : instrAt 6808 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0e#5)   0x004#12   false) := by decide +kernel
-theorem i6812 : instrAt 6812 = some (Instr.bCond (CondCode.CC) 0x0000000000000174#64) := by decide +kernel
-theorem i6816 : instrAt 6816 = some (Instr.logicalImm   (RegWidth.W64)   (LogicalOp.ANDS)   (Reg.xzr)   (Reg.gpr 0x0e#5)   0x0000000000000003#64) := by decide +kernel
-theorem i6820 : instrAt 6820 = some (Instr.bCond (CondCode.NE) 0x0000000000000174#64) := by decide +kernel
-theorem i6824 : instrAt 6824 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0e#5)   (Reg.gpr 0x19#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6828 : instrAt 6828 = some (Instr.bCond (CondCode.HI) 0x0000000000000174#64) := by decide +kernel
-theorem i6832 : instrAt 6832 = some (Instr.bitfield   (RegWidth.W64)   (BitfieldOp.UBFM)   (Reg.gpr 0x1b#5)   (Reg.gpr 0x0e#5)   2   63) := by decide +kernel
-theorem i6836 : instrAt 6836 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0a#5)   (AddrMode.Offset (Reg.gpr 0x14#5) 0x0000000000000008#64)) := by decide +kernel
-theorem i6840 : instrAt 6840 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x1b#5)   (Reg.gpr 0x0a#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6844 : instrAt 6844 = some (Instr.bCond (CondCode.HI) 0x000000000000011c#64) := by decide +kernel
-theorem i6848 : instrAt 6848 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x0c#5)   (Reg.gpr 0x0b#5)   (Reg.gpr 0x0e#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6852 : instrAt 6852 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0c#5)   (Reg.gpr 0x0d#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6856 : instrAt 6856 = some (Instr.bCond (CondCode.HI) 0x00000000000000f8#64) := by decide +kernel
-theorem i6860 : instrAt 6860 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x0a#5) 0x0000#16 0) := by decide +kernel
-theorem i6864 : instrAt 6864 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0a#5)   (Reg.gpr 0x1b#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6868 : instrAt 6868 = some (Instr.bCond (CondCode.CS) 0x0000000000000030#64) := by decide +kernel
-theorem i6872 : instrAt 6872 = some (Instr.ldr   (RegWidth.W32)   (MemWidth.W32)   false   (Reg.gpr 0x0c#5)   (AddrMode.RegOffset (Reg.gpr 0x0b#5) (Reg.gpr 0x0a#5) (ExtendType.UXTX) 2)) := by decide +kernel
-theorem i6876 : instrAt 6876 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x0d#5)   (Reg.gpr 0x0a#5)   0x001#12   false) := by decide +kernel
-theorem i6880 : instrAt 6880 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0d#5)   (Reg.gpr 0x1b#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6884 : instrAt 6884 = some (Instr.bCond (CondCode.CS) 0x0000000000000018#64) := by decide +kernel
-theorem i6888 : instrAt 6888 = some (Instr.ldr   (RegWidth.W32)   (MemWidth.W32)   false   (Reg.gpr 0x0e#5)   (AddrMode.RegOffset (Reg.gpr 0x0b#5) (Reg.gpr 0x0d#5) (ExtendType.UXTX) 2)) := by decide +kernel
-theorem i6892 : instrAt 6892 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0e#5)   (Reg.gpr 0x0c#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6896 : instrAt 6896 = some (Instr.bCond (CondCode.CC) 0x0000000000000138#64) := by decide +kernel
-theorem i6900 : instrAt 6900 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x0a#5)   (Reg.xzr)   (Reg.gpr 0x0d#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6904 : instrAt 6904 = some (Instr.b 0xffffffffffffffd8#64) := by decide +kernel
-theorem i6908 : instrAt 6908 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x19#5)   (Reg.gpr 0x0c#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6912 : instrAt 6912 = some (Instr.bCond (CondCode.CC) 0x0000000000000120#64) := by decide +kernel
-theorem i6916 : instrAt 6916 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x1c#5)   (AddrMode.Offset (Reg.gpr 0x15#5) 0x0000000000000008#64)) := by decide +kernel
-theorem i6920 : instrAt 6920 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x10#5)   (AddrMode.Offset (Reg.gpr 0x13#5) 0x0000000000000010#64)) := by decide +kernel
-theorem i6924 : instrAt 6924 = some (Instr.cbz (RegWidth.W64) false (Reg.gpr 0x10#5) 0x0000000000000010#64) := by decide +kernel
-theorem i6928 : instrAt 6928 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUB)   (Reg.gpr 0x10#5)   (Reg.gpr 0x1c#5)   (Reg.gpr 0x17#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6932 : instrAt 6932 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x10#5)   (AddrMode.Offset (Reg.gpr 0x16#5) 0x0000000000000000#64)) := by decide +kernel
-theorem i6936 : instrAt 6936 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x1b#5)   (AddrMode.Offset (Reg.gpr 0x16#5) 0x0000000000000008#64)) := by decide +kernel
-theorem i6940 : instrAt 6940 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x0c#5)   (Reg.gpr 0x0b#5)   (Reg.gpr 0x1b#5)   (ShiftType.LSL)   2) := by decide +kernel
-theorem i6944 : instrAt 6944 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x0c#5)   (AddrMode.Offset (Reg.gpr 0x15#5) 0x0000000000000000#64)) := by decide +kernel
-theorem i6948 : instrAt 6948 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.sp) 0x00000000000000a8#64)) := by decide +kernel
-theorem i6952 : instrAt 6952 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x18#5) 0x0000#16 0) := by decide +kernel
-theorem i6956 : instrAt 6956 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x18#5)   (Reg.gpr 0x1b#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6960 : instrAt 6960 = some (Instr.bCond (CondCode.CS) 0x000000000000005c#64) := by decide +kernel
-theorem i6964 : instrAt 6964 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.sp) 0x00000000000000a8#64)) := by decide +kernel
-theorem i6968 : instrAt 6968 = some (Instr.ldr   (RegWidth.W32)   (MemWidth.W32)   false   (Reg.gpr 0x0c#5)   (AddrMode.RegOffset (Reg.gpr 0x0b#5) (Reg.gpr 0x18#5) (ExtendType.UXTX) 2)) := by decide +kernel
-theorem i6972 : instrAt 6972 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x0d#5)   (Reg.gpr 0x18#5)   0x001#12   false) := by decide +kernel
-theorem i6976 : instrAt 6976 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x0e#5)   (Reg.xzr)   (Reg.gpr 0x19#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6980 : instrAt 6980 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0d#5)   (Reg.gpr 0x1b#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6984 : instrAt 6984 = some (Instr.bCond (CondCode.CS) 0x0000000000000008#64) := by decide +kernel
-theorem i6988 : instrAt 6988 = some (Instr.ldr   (RegWidth.W32)   (MemWidth.W32)   false   (Reg.gpr 0x0e#5)   (AddrMode.RegOffset (Reg.gpr 0x0b#5) (Reg.gpr 0x0d#5) (ExtendType.UXTX) 2)) := by decide +kernel
-theorem i6992 : instrAt 6992 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUB)   (Reg.gpr 0x0f#5)   (Reg.gpr 0x0e#5)   (Reg.gpr 0x0c#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i6996 : instrAt 6996 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x1c#5)   (AddrMode.Offset (Reg.gpr 0x15#5) 0x0000000000000008#64)) := by decide +kernel
-theorem i7000 : instrAt 7000 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x1c#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000060#64)) := by decide +kernel
-theorem i7004 : instrAt 7004 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x1c#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000068#64)) := by decide +kernel
-theorem i7008 : instrAt 7008 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x11#5) 0x0001#16 0) := by decide +kernel
-theorem i7012 : instrAt 7012 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x11#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000070#64)) := by decide +kernel
-theorem i7016 : instrAt 7016 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x0f#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000078#64)) := by decide +kernel
-theorem i7020 : instrAt 7020 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x00#5)   (Reg.xzr)   (Reg.gpr 0x13#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i7024 : instrAt 7024 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x01#5)   (Reg.xzr)   (Reg.gpr 0x1a#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i7028 : instrAt 7028 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x02#5)   (Reg.sp)   0x060#12   false) := by decide +kernel
-theorem i7032 : instrAt 7032 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x03#5)   (Reg.xzr)   (Reg.gpr 0x15#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i7036 : instrAt 7036 = some (Instr.bl 0xfffffffffffff8d4#64) := by decide +kernel
-theorem i7040 : instrAt 7040 = some (Instr.cbz (RegWidth.W64) true (Reg.gpr 0x00#5) 0x00000000000000ac#64) := by decide +kernel
-theorem i7044 : instrAt 7044 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x18#5)   (Reg.gpr 0x18#5)   0x001#12   false) := by decide +kernel
-theorem i7048 : instrAt 7048 = some (Instr.b 0xffffffffffffffa4#64) := by decide +kernel
-theorem i7052 : instrAt 7052 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x09#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000098#64)) := by decide +kernel
-theorem i7056 : instrAt 7056 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x09#5)   0x001#12   false) := by decide +kernel
-theorem i7060 : instrAt 7060 = some (Instr.bCond (CondCode.NE) 0x000000000000001c#64) := by decide +kernel
-theorem i7064 : instrAt 7064 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0a#5)   (AddrMode.Offset (Reg.gpr 0x13#5) 0x0000000000000010#64)) := by decide +kernel
-theorem i7068 : instrAt 7068 = some (Instr.cbz (RegWidth.W64) false (Reg.gpr 0x0a#5) 0x0000000000000014#64) := by decide +kernel
-theorem i7072 : instrAt 7072 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000090#64)) := by decide +kernel
-theorem i7076 : instrAt 7076 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0c#5)   (AddrMode.Offset (Reg.gpr 0x15#5) 0x0000000000000008#64)) := by decide +kernel
-theorem i7080 : instrAt 7080 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUB)   (Reg.gpr 0x0c#5)   (Reg.gpr 0x0c#5)   (Reg.gpr 0x0b#5)   (ShiftType.LSL)   0) := by decide +kernel
-theorem i7084 : instrAt 7084 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x0c#5)   (AddrMode.Offset (Reg.gpr 0x0b#5) 0x0000000000000000#64)) := by decide +kernel
-theorem i7088 : instrAt 7088 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x0000#16 0) := by decide +kernel
-theorem i7092 : instrAt 7092 = some (Instr.b 0x0000000000000080#64) := by decide +kernel
-theorem i7096 : instrAt 7096 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x0002#16 0) := by decide +kernel
-theorem i7100 : instrAt 7100 = some (Instr.b 0x0000000000000070#64) := by decide +kernel
-theorem i7104 : instrAt 7104 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x0005#16 0) := by decide +kernel
-theorem i7108 : instrAt 7108 = some (Instr.b 0x0000000000000068#64) := by decide +kernel
-theorem i7112 : instrAt 7112 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x0010#16 0) := by decide +kernel
-theorem i7116 : instrAt 7116 = some (Instr.b 0x0000000000000060#64) := by decide +kernel
-theorem i7120 : instrAt 7120 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x000f#16 0) := by decide +kernel
-theorem i7124 : instrAt 7124 = some (Instr.b 0x0000000000000058#64) := by decide +kernel
-theorem i7128 : instrAt 7128 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x0011#16 0) := by decide +kernel
-theorem i7132 : instrAt 7132 = some (Instr.b 0x0000000000000050#64) := by decide +kernel
-theorem i7136 : instrAt 7136 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x000c#16 0) := by decide +kernel
-theorem i7140 : instrAt 7140 = some (Instr.b 0x0000000000000048#64) := by decide +kernel
-theorem i7144 : instrAt 7144 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x000d#16 0) := by decide +kernel
-theorem i7148 : instrAt 7148 = some (Instr.b 0x0000000000000040#64) := by decide +kernel
-theorem i7152 : instrAt 7152 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x000e#16 0) := by decide +kernel
-theorem i7156 : instrAt 7156 = some (Instr.b 0x0000000000000038#64) := by decide +kernel
-theorem i7160 : instrAt 7160 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x0004#16 0) := by decide +kernel
-theorem i7164 : instrAt 7164 = some (Instr.b 0x0000000000000030#64) := by decide +kernel
-theorem i7168 : instrAt 7168 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x0003#16 0) := by decide +kernel
-theorem i7172 : instrAt 7172 = some (Instr.b 0x0000000000000028#64) := by decide +kernel
-theorem i7176 : instrAt 7176 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x0007#16 0) := by decide +kernel
-theorem i7180 : instrAt 7180 = some (Instr.b 0x0000000000000020#64) := by decide +kernel
-theorem i7184 : instrAt 7184 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x000b#16 0) := by decide +kernel
-theorem i7188 : instrAt 7188 = some (Instr.b 0x0000000000000018#64) := by decide +kernel
-theorem i7192 : instrAt 7192 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x000a#16 0) := by decide +kernel
-theorem i7196 : instrAt 7196 = some (Instr.b 0x0000000000000010#64) := by decide +kernel
-theorem i7200 : instrAt 7200 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x0009#16 0) := by decide +kernel
-theorem i7204 : instrAt 7204 = some (Instr.b 0x0000000000000008#64) := by decide +kernel
-theorem i7208 : instrAt 7208 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x0008#16 0) := by decide +kernel
-theorem i7212 : instrAt 7212 = some (Instr.ldp   (RegWidth.W64)   false   (Reg.gpr 0x09#5)   (Reg.gpr 0x0a#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000080#64)) := by decide +kernel
-theorem i7216 : instrAt 7216 = some (Instr.stp   (RegWidth.W64)   (Reg.gpr 0x09#5)   (Reg.gpr 0x0a#5)   (AddrMode.Offset (Reg.gpr 0x15#5) 0x0000000000000000#64)) := by decide +kernel
-theorem i7220 : instrAt 7220 = some (Instr.ldp   (RegWidth.W64)   false   (Reg.gpr 0x1b#5)   (Reg.gpr 0x1c#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000050#64)) := by decide +kernel
-theorem i7224 : instrAt 7224 = some (Instr.ldp   (RegWidth.W64)   false   (Reg.gpr 0x19#5)   (Reg.gpr 0x1a#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000040#64)) := by decide +kernel
-theorem i7228 : instrAt 7228 = some (Instr.ldp   (RegWidth.W64)   false   (Reg.gpr 0x17#5)   (Reg.gpr 0x18#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000030#64)) := by decide +kernel
-theorem i7232 : instrAt 7232 = some (Instr.ldp   (RegWidth.W64)   false   (Reg.gpr 0x15#5)   (Reg.gpr 0x16#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000020#64)) := by decide +kernel
-theorem i7236 : instrAt 7236 = some (Instr.ldp   (RegWidth.W64)   false   (Reg.gpr 0x13#5)   (Reg.gpr 0x14#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000010#64)) := by decide +kernel
-theorem i7240 : instrAt 7240 = some (Instr.ldp   (RegWidth.W64)   false   (Reg.gpr 0x1d#5)   (Reg.gpr 0x1e#5)   (AddrMode.PostIndex (Reg.sp) 0x00000000000000c0#64)) := by decide +kernel
-theorem i7244 : instrAt 7244 = some (Instr.ret (Reg.gpr 0x1e#5)) := by decide +kernel
+theorem i7484 : instrAt 7484 = some (Instr.b 0x0000000000000330#64) := by decide +kernel
+theorem i7488 : instrAt 7488 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0e#5)   (AddrMode.Offset (Reg.gpr 0x0d#5) 0x0000000000000010#64)) := by decide +kernel
+theorem i7492 : instrAt 7492 = some (Instr.ldr   (RegWidth.W32)   (MemWidth.W32)   false   (Reg.gpr 0x0f#5)   (AddrMode.RegOffset (Reg.gpr 0x0b#5) (Reg.gpr 0x0e#5) (ExtendType.UXTX) 0)) := by decide +kernel
+theorem i7496 : instrAt 7496 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0f#5)   (Reg.gpr 0x0c#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i7500 : instrAt 7500 = some (Instr.bCond (CondCode.NE) 0x000000000000039c#64) := by decide +kernel
+theorem i7504 : instrAt 7504 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x1c#5)   (Reg.xzr)   (Reg.gpr 0x0d#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i7508 : instrAt 7508 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.sp) 0x00000000000000b8#64)) := by decide +kernel
+theorem i7512 : instrAt 7512 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x09#5)   (Reg.gpr 0x1c#5)   0x020#12   false) := by decide +kernel
+theorem i7516 : instrAt 7516 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x09#5)   (Reg.gpr 0x0b#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i7520 : instrAt 7520 = some (Instr.bCond (CondCode.CS) 0x0000000000000024#64) := by decide +kernel
+theorem i7524 : instrAt 7524 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0c#5)   (AddrMode.Offset (Reg.gpr 0x09#5) 0x0000000000000018#64)) := by decide +kernel
+theorem i7528 : instrAt 7528 = some (Instr.tbz (RegWidth.W32) true (Reg.gpr 0x0c#5) 0 0x000000000000000c#64) := by decide +kernel
+theorem i7532 : instrAt 7532 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x09#5)   (Reg.gpr 0x09#5)   0x020#12   false) := by decide +kernel
+theorem i7536 : instrAt 7536 = some (Instr.b 0xffffffffffffffec#64) := by decide +kernel
+theorem i7540 : instrAt 7540 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0c#5)   (AddrMode.Offset (Reg.gpr 0x09#5) 0x0000000000000010#64)) := by decide +kernel
+theorem i7544 : instrAt 7544 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0d#5)   (AddrMode.Offset (Reg.sp) 0x00000000000000a8#64)) := by decide +kernel
+theorem i7548 : instrAt 7548 = some (Instr.ldr   (RegWidth.W32)   (MemWidth.W32)   false   (Reg.gpr 0x0a#5)   (AddrMode.RegOffset (Reg.gpr 0x0d#5) (Reg.gpr 0x0c#5) (ExtendType.UXTX) 0)) := by decide +kernel
+theorem i7552 : instrAt 7552 = some (Instr.b 0x000000000000000c#64) := by decide +kernel
+theorem i7556 : instrAt 7556 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x09#5) 0x0000#16 0) := by decide +kernel
+theorem i7560 : instrAt 7560 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x0a#5)   (Reg.xzr)   (Reg.gpr 0x19#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i7564 : instrAt 7564 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0e#5)   (AddrMode.Offset (Reg.gpr 0x1c#5) 0x0000000000000010#64)) := by decide +kernel
+theorem i7568 : instrAt 7568 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.sp) 0x00000000000000a8#64)) := by decide +kernel
+theorem i7572 : instrAt 7572 = some (Instr.ldr   (RegWidth.W32)   (MemWidth.W32)   false   (Reg.gpr 0x0f#5)   (AddrMode.RegOffset (Reg.gpr 0x0b#5) (Reg.gpr 0x0e#5) (ExtendType.UXTX) 0)) := by decide +kernel
+theorem i7576 : instrAt 7576 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0a#5)   (Reg.gpr 0x0f#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i7580 : instrAt 7580 = some (Instr.bCond (CondCode.CS) 0x000000000000000c#64) := by decide +kernel
+theorem i7584 : instrAt 7584 = some (Instr.cbz (RegWidth.W64) false (Reg.gpr 0x09#5) 0x0000000000000360#64) := by decide +kernel
+theorem i7588 : instrAt 7588 = some (Instr.b 0x0000000000000364#64) := by decide +kernel
+theorem i7592 : instrAt 7592 = some (Instr.cbz (RegWidth.W64) false (Reg.gpr 0x09#5) 0x000000000000000c#64) := by decide +kernel
+theorem i7596 : instrAt 7596 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x1c#5)   (Reg.xzr)   (Reg.gpr 0x09#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i7600 : instrAt 7600 = some (Instr.b 0xffffffffffffffa4#64) := by decide +kernel
+theorem i7604 : instrAt 7604 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x1c#5)   (AddrMode.Offset (Reg.sp) 0x00000000000000b0#64)) := by decide +kernel
+theorem i7608 : instrAt 7608 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.sp) 0x00000000000000b8#64)) := by decide +kernel
+theorem i7612 : instrAt 7612 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x09#5)   (Reg.gpr 0x1c#5)   0x020#12   false) := by decide +kernel
+theorem i7616 : instrAt 7616 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x09#5)   (Reg.gpr 0x0b#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i7620 : instrAt 7620 = some (Instr.bCond (CondCode.CS) 0x0000000000000024#64) := by decide +kernel
+theorem i7624 : instrAt 7624 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0c#5)   (AddrMode.Offset (Reg.gpr 0x09#5) 0x0000000000000018#64)) := by decide +kernel
+theorem i7628 : instrAt 7628 = some (Instr.tbz (RegWidth.W32) true (Reg.gpr 0x0c#5) 0 0x000000000000000c#64) := by decide +kernel
+theorem i7632 : instrAt 7632 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x09#5)   (Reg.gpr 0x09#5)   0x020#12   false) := by decide +kernel
+theorem i7636 : instrAt 7636 = some (Instr.b 0xffffffffffffffec#64) := by decide +kernel
+theorem i7640 : instrAt 7640 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0c#5)   (AddrMode.Offset (Reg.gpr 0x09#5) 0x0000000000000010#64)) := by decide +kernel
+theorem i7644 : instrAt 7644 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0d#5)   (AddrMode.Offset (Reg.sp) 0x00000000000000a8#64)) := by decide +kernel
+theorem i7648 : instrAt 7648 = some (Instr.ldr   (RegWidth.W32)   (MemWidth.W32)   false   (Reg.gpr 0x0a#5)   (AddrMode.RegOffset (Reg.gpr 0x0d#5) (Reg.gpr 0x0c#5) (ExtendType.UXTX) 0)) := by decide +kernel
+theorem i7652 : instrAt 7652 = some (Instr.b 0x000000000000000c#64) := by decide +kernel
+theorem i7656 : instrAt 7656 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x09#5) 0x0000#16 0) := by decide +kernel
+theorem i7660 : instrAt 7660 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x0a#5)   (Reg.xzr)   (Reg.gpr 0x19#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i7664 : instrAt 7664 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x09#5)   (AddrMode.Offset (Reg.sp) 0x00000000000000a0#64)) := by decide +kernel
+theorem i7668 : instrAt 7668 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0e#5)   (AddrMode.Offset (Reg.gpr 0x1c#5) 0x0000000000000010#64)) := by decide +kernel
+theorem i7672 : instrAt 7672 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.sp) 0x00000000000000a8#64)) := by decide +kernel
+theorem i7676 : instrAt 7676 = some (Instr.ldr   (RegWidth.W32)   (MemWidth.W32)   false   (Reg.gpr 0x0f#5)   (AddrMode.RegOffset (Reg.gpr 0x0b#5) (Reg.gpr 0x0e#5) (ExtendType.UXTX) 0)) := by decide +kernel
+theorem i7680 : instrAt 7680 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUB)   (Reg.gpr 0x1b#5)   (Reg.gpr 0x0a#5)   (Reg.gpr 0x0f#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i7684 : instrAt 7684 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0a#5)   (AddrMode.Offset (Reg.gpr 0x1c#5) 0x0000000000000008#64)) := by decide +kernel
+theorem i7688 : instrAt 7688 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x0a#5)   (Reg.gpr 0x16#5)   (Reg.gpr 0x0a#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i7692 : instrAt 7692 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.gpr 0x1c#5) 0x0000000000000000#64)) := by decide +kernel
+theorem i7696 : instrAt 7696 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x10#5)   (AddrMode.Offset (Reg.gpr 0x13#5) 0x0000000000000000#64)) := by decide +kernel
+theorem i7700 : instrAt 7700 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x11#5) 0x0048#16 0) := by decide +kernel
+theorem i7704 : instrAt 7704 = some (Instr.dataProc3   (RegWidth.W64)   (DataProc3Op.MADD)   (Reg.gpr 0x18#5)   (Reg.gpr 0x0b#5)   (Reg.gpr 0x11#5)   (Reg.gpr 0x10#5)) := by decide +kernel
+theorem i7708 : instrAt 7708 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x0a#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000060#64)) := by decide +kernel
+theorem i7712 : instrAt 7712 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x16#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000068#64)) := by decide +kernel
+theorem i7716 : instrAt 7716 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x11#5) 0x0000#16 0) := by decide +kernel
+theorem i7720 : instrAt 7720 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x11#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000070#64)) := by decide +kernel
+theorem i7724 : instrAt 7724 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x1b#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000078#64)) := by decide +kernel
+theorem i7728 : instrAt 7728 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x00#5)   (Reg.xzr)   (Reg.gpr 0x13#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i7732 : instrAt 7732 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x01#5)   (Reg.xzr)   (Reg.gpr 0x18#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i7736 : instrAt 7736 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x02#5)   (Reg.sp)   0x060#12   false) := by decide +kernel
+theorem i7740 : instrAt 7740 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x03#5)   (Reg.xzr)   (Reg.gpr 0x15#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i7744 : instrAt 7744 = some (Instr.bl 0xfffffffffffffaf0#64) := by decide +kernel
+theorem i7748 : instrAt 7748 = some (Instr.cbz (RegWidth.W64) true (Reg.gpr 0x00#5) 0x00000000000002c8#64) := by decide +kernel
+theorem i7752 : instrAt 7752 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x1c#5)   (AddrMode.Offset (Reg.sp) 0x00000000000000a0#64)) := by decide +kernel
+theorem i7756 : instrAt 7756 = some (Instr.cbz (RegWidth.W64) true (Reg.gpr 0x1c#5) 0xffffffffffffff6c#64) := by decide +kernel
+theorem i7760 : instrAt 7760 = some (Instr.b 0x000000000000021c#64) := by decide +kernel
+theorem i7764 : instrAt 7764 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.gpr 0x14#5) 0x0000000000000010#64)) := by decide +kernel
+theorem i7768 : instrAt 7768 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x10#5)   (AddrMode.Offset (Reg.gpr 0x13#5) 0x0000000000000000#64)) := by decide +kernel
+theorem i7772 : instrAt 7772 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x11#5) 0x0048#16 0) := by decide +kernel
+theorem i7776 : instrAt 7776 = some (Instr.dataProc3   (RegWidth.W64)   (DataProc3Op.MADD)   (Reg.gpr 0x1a#5)   (Reg.gpr 0x0b#5)   (Reg.gpr 0x11#5)   (Reg.gpr 0x10#5)) := by decide +kernel
+theorem i7780 : instrAt 7780 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0a#5)   (AddrMode.Offset (Reg.gpr 0x1a#5) 0x0000000000000018#64)) := by decide +kernel
+theorem i7784 : instrAt 7784 = some (Instr.cbz (RegWidth.W64) false (Reg.gpr 0x0a#5) 0x00000000000000b0#64) := by decide +kernel
+theorem i7788 : instrAt 7788 = some (Instr.cbz (RegWidth.W64) false (Reg.gpr 0x19#5) 0x0000000000000090#64) := by decide +kernel
+theorem i7792 : instrAt 7792 = some (Instr.dataProc2   (RegWidth.W64)   (DataProc2Op.UDIV)   (Reg.gpr 0x1b#5)   (Reg.gpr 0x19#5)   (Reg.gpr 0x0a#5)) := by decide +kernel
+theorem i7796 : instrAt 7796 = some (Instr.dataProc3   (RegWidth.W64)   (DataProc3Op.MSUB)   (Reg.gpr 0x0b#5)   (Reg.gpr 0x1b#5)   (Reg.gpr 0x0a#5)   (Reg.gpr 0x19#5)) := by decide +kernel
+theorem i7800 : instrAt 7800 = some (Instr.cbz (RegWidth.W64) true (Reg.gpr 0x0b#5) 0x0000000000000260#64) := by decide +kernel
+theorem i7804 : instrAt 7804 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0c#5)   (AddrMode.Offset (Reg.gpr 0x14#5) 0x0000000000000008#64)) := by decide +kernel
+theorem i7808 : instrAt 7808 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x1b#5)   (Reg.gpr 0x0c#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i7812 : instrAt 7812 = some (Instr.bCond (CondCode.HI) 0x0000000000000234#64) := by decide +kernel
+theorem i7816 : instrAt 7816 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x1c#5)   (AddrMode.Offset (Reg.gpr 0x15#5) 0x0000000000000008#64)) := by decide +kernel
+theorem i7820 : instrAt 7820 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x10#5)   (AddrMode.Offset (Reg.gpr 0x13#5) 0x0000000000000010#64)) := by decide +kernel
+theorem i7824 : instrAt 7824 = some (Instr.cbz (RegWidth.W64) false (Reg.gpr 0x10#5) 0x0000000000000010#64) := by decide +kernel
+theorem i7828 : instrAt 7828 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUB)   (Reg.gpr 0x10#5)   (Reg.gpr 0x1c#5)   (Reg.gpr 0x17#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i7832 : instrAt 7832 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x10#5)   (AddrMode.Offset (Reg.gpr 0x16#5) 0x0000000000000000#64)) := by decide +kernel
+theorem i7836 : instrAt 7836 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x1b#5)   (AddrMode.Offset (Reg.gpr 0x16#5) 0x0000000000000008#64)) := by decide +kernel
+theorem i7840 : instrAt 7840 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.gpr 0x1a#5) 0x0000000000000020#64)) := by decide +kernel
+theorem i7844 : instrAt 7844 = some (Instr.dataProc3   (RegWidth.W64)   (DataProc3Op.MADD)   (Reg.gpr 0x0b#5)   (Reg.gpr 0x0b#5)   (Reg.gpr 0x1b#5)   (Reg.xzr)) := by decide +kernel
+theorem i7848 : instrAt 7848 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x0b#5)   (Reg.gpr 0x0b#5)   0x007#12   false) := by decide +kernel
+theorem i7852 : instrAt 7852 = some (Instr.logicalImm   (RegWidth.W64)   (LogicalOp.AND)   (Reg.gpr 0x0b#5)   (Reg.gpr 0x0b#5)   0xfffffffffffffff8#64) := by decide +kernel
+theorem i7856 : instrAt 7856 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x0b#5)   (Reg.gpr 0x1c#5)   (Reg.gpr 0x0b#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i7860 : instrAt 7860 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.gpr 0x15#5) 0x0000000000000008#64)) := by decide +kernel
+theorem i7864 : instrAt 7864 = some (Instr.cbz (RegWidth.W64) false (Reg.gpr 0x1b#5) 0x00000000000001b4#64) := by decide +kernel
+theorem i7868 : instrAt 7868 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x18#5)   (AddrMode.Offset (Reg.gpr 0x1a#5) 0x0000000000000018#64)) := by decide +kernel
+theorem i7872 : instrAt 7872 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x1c#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000060#64)) := by decide +kernel
+theorem i7876 : instrAt 7876 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x17#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000068#64)) := by decide +kernel
+theorem i7880 : instrAt 7880 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x11#5) 0x0000#16 0) := by decide +kernel
+theorem i7884 : instrAt 7884 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x11#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000070#64)) := by decide +kernel
+theorem i7888 : instrAt 7888 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x18#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000078#64)) := by decide +kernel
+theorem i7892 : instrAt 7892 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x00#5)   (Reg.xzr)   (Reg.gpr 0x13#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i7896 : instrAt 7896 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x01#5)   (Reg.xzr)   (Reg.gpr 0x1a#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i7900 : instrAt 7900 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x02#5)   (Reg.sp)   0x060#12   false) := by decide +kernel
+theorem i7904 : instrAt 7904 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x03#5)   (Reg.xzr)   (Reg.gpr 0x15#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i7908 : instrAt 7908 = some (Instr.bl 0xfffffffffffffa4c#64) := by decide +kernel
+theorem i7912 : instrAt 7912 = some (Instr.cbz (RegWidth.W64) true (Reg.gpr 0x00#5) 0x0000000000000224#64) := by decide +kernel
+theorem i7916 : instrAt 7916 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0a#5)   (AddrMode.Offset (Reg.gpr 0x1a#5) 0x0000000000000020#64)) := by decide +kernel
+theorem i7920 : instrAt 7920 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x1c#5)   (Reg.gpr 0x1c#5)   (Reg.gpr 0x0a#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i7924 : instrAt 7924 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.SUB)   (Reg.gpr 0x1b#5)   (Reg.gpr 0x1b#5)   0x001#12   false) := by decide +kernel
+theorem i7928 : instrAt 7928 = some (Instr.b 0xffffffffffffffc0#64) := by decide +kernel
+theorem i7932 : instrAt 7932 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x1c#5)   (AddrMode.Offset (Reg.gpr 0x15#5) 0x0000000000000008#64)) := by decide +kernel
+theorem i7936 : instrAt 7936 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x10#5)   (AddrMode.Offset (Reg.gpr 0x13#5) 0x0000000000000010#64)) := by decide +kernel
+theorem i7940 : instrAt 7940 = some (Instr.cbz (RegWidth.W64) false (Reg.gpr 0x10#5) 0x0000000000000010#64) := by decide +kernel
+theorem i7944 : instrAt 7944 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUB)   (Reg.gpr 0x10#5)   (Reg.gpr 0x1c#5)   (Reg.gpr 0x17#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i7948 : instrAt 7948 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x10#5)   (AddrMode.Offset (Reg.gpr 0x16#5) 0x0000000000000000#64)) := by decide +kernel
+theorem i7952 : instrAt 7952 = some (Instr.str   (MemWidth.X64)   (Reg.xzr)   (AddrMode.Offset (Reg.gpr 0x16#5) 0x0000000000000008#64)) := by decide +kernel
+theorem i7956 : instrAt 7956 = some (Instr.b 0x0000000000000158#64) := by decide +kernel
+theorem i7960 : instrAt 7960 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x18#5)   0x007#12   false) := by decide +kernel
+theorem i7964 : instrAt 7964 = some (Instr.bCond (CondCode.NE) 0x0000000000000038#64) := by decide +kernel
+theorem i7968 : instrAt 7968 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x1b#5)   (AddrMode.Offset (Reg.gpr 0x14#5) 0x0000000000000008#64)) := by decide +kernel
+theorem i7972 : instrAt 7972 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x1b#5)   (Reg.gpr 0x19#5)   (ShiftType.LSR)   2) := by decide +kernel
+theorem i7976 : instrAt 7976 = some (Instr.bCond (CondCode.HI) 0x00000000000001b8#64) := by decide +kernel
+theorem i7980 : instrAt 7980 = some (Instr.bitfield   (RegWidth.W64)   (BitfieldOp.UBFM)   (Reg.gpr 0x0a#5)   (Reg.gpr 0x1b#5)   62   61) := by decide +kernel
+theorem i7984 : instrAt 7984 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.gpr 0x15#5) 0x0000000000000000#64)) := by decide +kernel
+theorem i7988 : instrAt 7988 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0d#5)   (AddrMode.Offset (Reg.gpr 0x13#5) 0x0000000000000018#64)) := by decide +kernel
+theorem i7992 : instrAt 7992 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUB)   (Reg.gpr 0x0c#5)   (Reg.gpr 0x0d#5)   (Reg.gpr 0x0b#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i7996 : instrAt 7996 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0c#5)   (Reg.gpr 0x0a#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i8000 : instrAt 8000 = some (Instr.bCond (CondCode.CC) 0x0000000000000160#64) := by decide +kernel
+theorem i8004 : instrAt 8004 = some (Instr.ldr   (RegWidth.W32)   (MemWidth.W32)   false   (Reg.gpr 0x0e#5)   (AddrMode.Offset (Reg.gpr 0x0b#5) 0x0000000000000000#64)) := by decide +kernel
+theorem i8008 : instrAt 8008 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0e#5)   (Reg.gpr 0x0a#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i8012 : instrAt 8012 = some (Instr.bCond (CondCode.NE) 0x000000000000019c#64) := by decide +kernel
+theorem i8016 : instrAt 8016 = some (Instr.b 0x000000000000005c#64) := by decide +kernel
+theorem i8020 : instrAt 8020 = some (Instr.cbz (RegWidth.W64) false (Reg.gpr 0x19#5) 0xffffffffffffffa8#64) := by decide +kernel
+theorem i8024 : instrAt 8024 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x19#5)   0x004#12   false) := by decide +kernel
+theorem i8028 : instrAt 8028 = some (Instr.bCond (CondCode.CC) 0x0000000000000184#64) := by decide +kernel
+theorem i8032 : instrAt 8032 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.gpr 0x15#5) 0x0000000000000000#64)) := by decide +kernel
+theorem i8036 : instrAt 8036 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x0c#5)   (Reg.gpr 0x0b#5)   0x004#12   false) := by decide +kernel
+theorem i8040 : instrAt 8040 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0d#5)   (AddrMode.Offset (Reg.gpr 0x13#5) 0x0000000000000018#64)) := by decide +kernel
+theorem i8044 : instrAt 8044 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0c#5)   (Reg.gpr 0x0d#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i8048 : instrAt 8048 = some (Instr.bCond (CondCode.HI) 0x0000000000000130#64) := by decide +kernel
+theorem i8052 : instrAt 8052 = some (Instr.ldr   (RegWidth.W32)   (MemWidth.W32)   false   (Reg.gpr 0x0e#5)   (AddrMode.Offset (Reg.gpr 0x0b#5) 0x0000000000000000#64)) := by decide +kernel
+theorem i8056 : instrAt 8056 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0e#5)   0x004#12   false) := by decide +kernel
+theorem i8060 : instrAt 8060 = some (Instr.bCond (CondCode.CC) 0x0000000000000174#64) := by decide +kernel
+theorem i8064 : instrAt 8064 = some (Instr.logicalImm   (RegWidth.W64)   (LogicalOp.ANDS)   (Reg.xzr)   (Reg.gpr 0x0e#5)   0x0000000000000003#64) := by decide +kernel
+theorem i8068 : instrAt 8068 = some (Instr.bCond (CondCode.NE) 0x0000000000000174#64) := by decide +kernel
+theorem i8072 : instrAt 8072 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0e#5)   (Reg.gpr 0x19#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i8076 : instrAt 8076 = some (Instr.bCond (CondCode.HI) 0x0000000000000174#64) := by decide +kernel
+theorem i8080 : instrAt 8080 = some (Instr.bitfield   (RegWidth.W64)   (BitfieldOp.UBFM)   (Reg.gpr 0x1b#5)   (Reg.gpr 0x0e#5)   2   63) := by decide +kernel
+theorem i8084 : instrAt 8084 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0a#5)   (AddrMode.Offset (Reg.gpr 0x14#5) 0x0000000000000008#64)) := by decide +kernel
+theorem i8088 : instrAt 8088 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x1b#5)   (Reg.gpr 0x0a#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i8092 : instrAt 8092 = some (Instr.bCond (CondCode.HI) 0x000000000000011c#64) := by decide +kernel
+theorem i8096 : instrAt 8096 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x0c#5)   (Reg.gpr 0x0b#5)   (Reg.gpr 0x0e#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i8100 : instrAt 8100 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0c#5)   (Reg.gpr 0x0d#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i8104 : instrAt 8104 = some (Instr.bCond (CondCode.HI) 0x00000000000000f8#64) := by decide +kernel
+theorem i8108 : instrAt 8108 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x0a#5) 0x0000#16 0) := by decide +kernel
+theorem i8112 : instrAt 8112 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0a#5)   (Reg.gpr 0x1b#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i8116 : instrAt 8116 = some (Instr.bCond (CondCode.CS) 0x0000000000000030#64) := by decide +kernel
+theorem i8120 : instrAt 8120 = some (Instr.ldr   (RegWidth.W32)   (MemWidth.W32)   false   (Reg.gpr 0x0c#5)   (AddrMode.RegOffset (Reg.gpr 0x0b#5) (Reg.gpr 0x0a#5) (ExtendType.UXTX) 2)) := by decide +kernel
+theorem i8124 : instrAt 8124 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x0d#5)   (Reg.gpr 0x0a#5)   0x001#12   false) := by decide +kernel
+theorem i8128 : instrAt 8128 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0d#5)   (Reg.gpr 0x1b#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i8132 : instrAt 8132 = some (Instr.bCond (CondCode.CS) 0x0000000000000018#64) := by decide +kernel
+theorem i8136 : instrAt 8136 = some (Instr.ldr   (RegWidth.W32)   (MemWidth.W32)   false   (Reg.gpr 0x0e#5)   (AddrMode.RegOffset (Reg.gpr 0x0b#5) (Reg.gpr 0x0d#5) (ExtendType.UXTX) 2)) := by decide +kernel
+theorem i8140 : instrAt 8140 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0e#5)   (Reg.gpr 0x0c#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i8144 : instrAt 8144 = some (Instr.bCond (CondCode.CC) 0x0000000000000138#64) := by decide +kernel
+theorem i8148 : instrAt 8148 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x0a#5)   (Reg.xzr)   (Reg.gpr 0x0d#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i8152 : instrAt 8152 = some (Instr.b 0xffffffffffffffd8#64) := by decide +kernel
+theorem i8156 : instrAt 8156 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x19#5)   (Reg.gpr 0x0c#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i8160 : instrAt 8160 = some (Instr.bCond (CondCode.CC) 0x0000000000000120#64) := by decide +kernel
+theorem i8164 : instrAt 8164 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x1c#5)   (AddrMode.Offset (Reg.gpr 0x15#5) 0x0000000000000008#64)) := by decide +kernel
+theorem i8168 : instrAt 8168 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x10#5)   (AddrMode.Offset (Reg.gpr 0x13#5) 0x0000000000000010#64)) := by decide +kernel
+theorem i8172 : instrAt 8172 = some (Instr.cbz (RegWidth.W64) false (Reg.gpr 0x10#5) 0x0000000000000010#64) := by decide +kernel
+theorem i8176 : instrAt 8176 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUB)   (Reg.gpr 0x10#5)   (Reg.gpr 0x1c#5)   (Reg.gpr 0x17#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i8180 : instrAt 8180 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x10#5)   (AddrMode.Offset (Reg.gpr 0x16#5) 0x0000000000000000#64)) := by decide +kernel
+theorem i8184 : instrAt 8184 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x1b#5)   (AddrMode.Offset (Reg.gpr 0x16#5) 0x0000000000000008#64)) := by decide +kernel
+theorem i8188 : instrAt 8188 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x0c#5)   (Reg.gpr 0x0b#5)   (Reg.gpr 0x1b#5)   (ShiftType.LSL)   2) := by decide +kernel
+theorem i8192 : instrAt 8192 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x0c#5)   (AddrMode.Offset (Reg.gpr 0x15#5) 0x0000000000000000#64)) := by decide +kernel
+theorem i8196 : instrAt 8196 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.sp) 0x00000000000000a8#64)) := by decide +kernel
+theorem i8200 : instrAt 8200 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x18#5) 0x0000#16 0) := by decide +kernel
+theorem i8204 : instrAt 8204 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x18#5)   (Reg.gpr 0x1b#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i8208 : instrAt 8208 = some (Instr.bCond (CondCode.CS) 0x000000000000005c#64) := by decide +kernel
+theorem i8212 : instrAt 8212 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.sp) 0x00000000000000a8#64)) := by decide +kernel
+theorem i8216 : instrAt 8216 = some (Instr.ldr   (RegWidth.W32)   (MemWidth.W32)   false   (Reg.gpr 0x0c#5)   (AddrMode.RegOffset (Reg.gpr 0x0b#5) (Reg.gpr 0x18#5) (ExtendType.UXTX) 2)) := by decide +kernel
+theorem i8220 : instrAt 8220 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x0d#5)   (Reg.gpr 0x18#5)   0x001#12   false) := by decide +kernel
+theorem i8224 : instrAt 8224 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x0e#5)   (Reg.xzr)   (Reg.gpr 0x19#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i8228 : instrAt 8228 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x0d#5)   (Reg.gpr 0x1b#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i8232 : instrAt 8232 = some (Instr.bCond (CondCode.CS) 0x0000000000000008#64) := by decide +kernel
+theorem i8236 : instrAt 8236 = some (Instr.ldr   (RegWidth.W32)   (MemWidth.W32)   false   (Reg.gpr 0x0e#5)   (AddrMode.RegOffset (Reg.gpr 0x0b#5) (Reg.gpr 0x0d#5) (ExtendType.UXTX) 2)) := by decide +kernel
+theorem i8240 : instrAt 8240 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUB)   (Reg.gpr 0x0f#5)   (Reg.gpr 0x0e#5)   (Reg.gpr 0x0c#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i8244 : instrAt 8244 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x1c#5)   (AddrMode.Offset (Reg.gpr 0x15#5) 0x0000000000000008#64)) := by decide +kernel
+theorem i8248 : instrAt 8248 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x1c#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000060#64)) := by decide +kernel
+theorem i8252 : instrAt 8252 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x1c#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000068#64)) := by decide +kernel
+theorem i8256 : instrAt 8256 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x11#5) 0x0001#16 0) := by decide +kernel
+theorem i8260 : instrAt 8260 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x11#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000070#64)) := by decide +kernel
+theorem i8264 : instrAt 8264 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x0f#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000078#64)) := by decide +kernel
+theorem i8268 : instrAt 8268 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x00#5)   (Reg.xzr)   (Reg.gpr 0x13#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i8272 : instrAt 8272 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x01#5)   (Reg.xzr)   (Reg.gpr 0x1a#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i8276 : instrAt 8276 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x02#5)   (Reg.sp)   0x060#12   false) := by decide +kernel
+theorem i8280 : instrAt 8280 = some (Instr.logicalShift   (RegWidth.W64)   (LogicalOp.ORR)   (Reg.gpr 0x03#5)   (Reg.xzr)   (Reg.gpr 0x15#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i8284 : instrAt 8284 = some (Instr.bl 0xfffffffffffff8d4#64) := by decide +kernel
+theorem i8288 : instrAt 8288 = some (Instr.cbz (RegWidth.W64) true (Reg.gpr 0x00#5) 0x00000000000000ac#64) := by decide +kernel
+theorem i8292 : instrAt 8292 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.ADD)   (Reg.gpr 0x18#5)   (Reg.gpr 0x18#5)   0x001#12   false) := by decide +kernel
+theorem i8296 : instrAt 8296 = some (Instr.b 0xffffffffffffffa4#64) := by decide +kernel
+theorem i8300 : instrAt 8300 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x09#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000098#64)) := by decide +kernel
+theorem i8304 : instrAt 8304 = some (Instr.addSubImm   (RegWidth.W64)   (AddSubOp.SUBS)   (Reg.xzr)   (Reg.gpr 0x09#5)   0x001#12   false) := by decide +kernel
+theorem i8308 : instrAt 8308 = some (Instr.bCond (CondCode.NE) 0x000000000000001c#64) := by decide +kernel
+theorem i8312 : instrAt 8312 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0a#5)   (AddrMode.Offset (Reg.gpr 0x13#5) 0x0000000000000010#64)) := by decide +kernel
+theorem i8316 : instrAt 8316 = some (Instr.cbz (RegWidth.W64) false (Reg.gpr 0x0a#5) 0x0000000000000014#64) := by decide +kernel
+theorem i8320 : instrAt 8320 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0b#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000090#64)) := by decide +kernel
+theorem i8324 : instrAt 8324 = some (Instr.ldr   (RegWidth.W64)   (MemWidth.X64)   false   (Reg.gpr 0x0c#5)   (AddrMode.Offset (Reg.gpr 0x15#5) 0x0000000000000008#64)) := by decide +kernel
+theorem i8328 : instrAt 8328 = some (Instr.addSubShift   (RegWidth.W64)   (AddSubOp.SUB)   (Reg.gpr 0x0c#5)   (Reg.gpr 0x0c#5)   (Reg.gpr 0x0b#5)   (ShiftType.LSL)   0) := by decide +kernel
+theorem i8332 : instrAt 8332 = some (Instr.str   (MemWidth.X64)   (Reg.gpr 0x0c#5)   (AddrMode.Offset (Reg.gpr 0x0b#5) 0x0000000000000000#64)) := by decide +kernel
+theorem i8336 : instrAt 8336 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x0000#16 0) := by decide +kernel
+theorem i8340 : instrAt 8340 = some (Instr.b 0x0000000000000080#64) := by decide +kernel
+theorem i8344 : instrAt 8344 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x0002#16 0) := by decide +kernel
+theorem i8348 : instrAt 8348 = some (Instr.b 0x0000000000000070#64) := by decide +kernel
+theorem i8352 : instrAt 8352 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x0005#16 0) := by decide +kernel
+theorem i8356 : instrAt 8356 = some (Instr.b 0x0000000000000068#64) := by decide +kernel
+theorem i8360 : instrAt 8360 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x0010#16 0) := by decide +kernel
+theorem i8364 : instrAt 8364 = some (Instr.b 0x0000000000000060#64) := by decide +kernel
+theorem i8368 : instrAt 8368 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x000f#16 0) := by decide +kernel
+theorem i8372 : instrAt 8372 = some (Instr.b 0x0000000000000058#64) := by decide +kernel
+theorem i8376 : instrAt 8376 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x0011#16 0) := by decide +kernel
+theorem i8380 : instrAt 8380 = some (Instr.b 0x0000000000000050#64) := by decide +kernel
+theorem i8384 : instrAt 8384 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x000c#16 0) := by decide +kernel
+theorem i8388 : instrAt 8388 = some (Instr.b 0x0000000000000048#64) := by decide +kernel
+theorem i8392 : instrAt 8392 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x000d#16 0) := by decide +kernel
+theorem i8396 : instrAt 8396 = some (Instr.b 0x0000000000000040#64) := by decide +kernel
+theorem i8400 : instrAt 8400 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x000e#16 0) := by decide +kernel
+theorem i8404 : instrAt 8404 = some (Instr.b 0x0000000000000038#64) := by decide +kernel
+theorem i8408 : instrAt 8408 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x0004#16 0) := by decide +kernel
+theorem i8412 : instrAt 8412 = some (Instr.b 0x0000000000000030#64) := by decide +kernel
+theorem i8416 : instrAt 8416 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x0003#16 0) := by decide +kernel
+theorem i8420 : instrAt 8420 = some (Instr.b 0x0000000000000028#64) := by decide +kernel
+theorem i8424 : instrAt 8424 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x0007#16 0) := by decide +kernel
+theorem i8428 : instrAt 8428 = some (Instr.b 0x0000000000000020#64) := by decide +kernel
+theorem i8432 : instrAt 8432 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x000b#16 0) := by decide +kernel
+theorem i8436 : instrAt 8436 = some (Instr.b 0x0000000000000018#64) := by decide +kernel
+theorem i8440 : instrAt 8440 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x000a#16 0) := by decide +kernel
+theorem i8444 : instrAt 8444 = some (Instr.b 0x0000000000000010#64) := by decide +kernel
+theorem i8448 : instrAt 8448 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x0009#16 0) := by decide +kernel
+theorem i8452 : instrAt 8452 = some (Instr.b 0x0000000000000008#64) := by decide +kernel
+theorem i8456 : instrAt 8456 = some (Instr.moveWide (RegWidth.W64) (MoveWideOp.MOVZ) (Reg.gpr 0x00#5) 0x0008#16 0) := by decide +kernel
+theorem i8460 : instrAt 8460 = some (Instr.ldp   (RegWidth.W64)   false   (Reg.gpr 0x09#5)   (Reg.gpr 0x0a#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000080#64)) := by decide +kernel
+theorem i8464 : instrAt 8464 = some (Instr.stp   (RegWidth.W64)   (Reg.gpr 0x09#5)   (Reg.gpr 0x0a#5)   (AddrMode.Offset (Reg.gpr 0x15#5) 0x0000000000000000#64)) := by decide +kernel
+theorem i8468 : instrAt 8468 = some (Instr.ldp   (RegWidth.W64)   false   (Reg.gpr 0x1b#5)   (Reg.gpr 0x1c#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000050#64)) := by decide +kernel
+theorem i8472 : instrAt 8472 = some (Instr.ldp   (RegWidth.W64)   false   (Reg.gpr 0x19#5)   (Reg.gpr 0x1a#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000040#64)) := by decide +kernel
+theorem i8476 : instrAt 8476 = some (Instr.ldp   (RegWidth.W64)   false   (Reg.gpr 0x17#5)   (Reg.gpr 0x18#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000030#64)) := by decide +kernel
+theorem i8480 : instrAt 8480 = some (Instr.ldp   (RegWidth.W64)   false   (Reg.gpr 0x15#5)   (Reg.gpr 0x16#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000020#64)) := by decide +kernel
+theorem i8484 : instrAt 8484 = some (Instr.ldp   (RegWidth.W64)   false   (Reg.gpr 0x13#5)   (Reg.gpr 0x14#5)   (AddrMode.Offset (Reg.sp) 0x0000000000000010#64)) := by decide +kernel
+theorem i8488 : instrAt 8488 = some (Instr.ldp   (RegWidth.W64)   false   (Reg.gpr 0x1d#5)   (Reg.gpr 0x1e#5)   (AddrMode.PostIndex (Reg.sp) 0x00000000000000c0#64)) := by decide +kernel
+theorem i8492 : instrAt 8492 = some (Instr.ret (Reg.gpr 0x1e#5)) := by decide +kernel
 
 end Ssz.ARM64.ssz_decode_value

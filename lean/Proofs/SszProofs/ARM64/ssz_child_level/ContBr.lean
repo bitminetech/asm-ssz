@@ -12,7 +12,7 @@ namespace Ssz.ARM64.ssz_child_level
 open Arm64 Ssz.ARM64 Ssz.ARM64.Contract Ssz.ARM64.Bridge Crypto.ARM64.Imported Ssz.ARM64.ssz_value_level
 open Ssz.Contract.ChildLevel Ssz.Contract.L0
 open Ssz.Layout (u64At Fits Level levelAt formPlace formNested modeFixed modeVariable modeFields Descriptor
-  descriptorAt TypeNode TypeField nodeAt fieldAt)
+  descriptorAt TypeNode TypeField nodeAt fieldAt modePositions)
 open Ssz.Reference (walkFrom)
 open Ssz.Proofs.Reference
 
@@ -124,8 +124,8 @@ structure ContVals (e : Env) (m : Crypto.Baseline.Memory) (a : Args) : Prop wher
   node : cA (m0 e.state) (cL e.state) (cC e.state) (cI e.state) = BitVec.ofNat 64 ((D m a).nodeAddr (Ref.cs m a).1)
 
 theorem cont_vals (he : entry m a) (adm : Adm e m a) (hf : (L m a).mode ≠ modeFixed)
-    (hv : (L m a).mode ≠ modeVariable) : ContVals e m a := by
-  obtain ⟨n, f, hn, hLa, hlt, hfd, hcs, _⟩ := Ref.fields_facts he hf hv
+    (hv : (L m a).mode ≠ modeVariable) (hp : (L m a).mode ≠ modePositions) : ContVals e m a := by
+  obtain ⟨n, f, hn, hLa, hlt, hfd, hcs, _⟩ := Ref.fields_facts he hf hv hp
   have hnl := MerkleReaders.node_lt hn
   have hnn : n = nodeAt m ((D m a).nodeAddr a.node) := by
     unfold Descriptor.node? at hn; rw [if_pos hnl] at hn; cases hn; rfl

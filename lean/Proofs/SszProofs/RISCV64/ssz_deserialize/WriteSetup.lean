@@ -37,21 +37,21 @@ abbrev writeDispatchView (keep : Addr × Addr) (a : Args) (P : Pub) (size : Nat)
     28 (some (ofN P.nKind))) 29 (some (ofN P.nSsz))
 
 def writeModeTrace (base : Addr) (a : Args) : List Access :=
-  [.fetch (base + ofN 0x1bda) 2, .fetch (base + ofN 0x1bdc) 4,
-    .write (ofN (a.scratch + 96) + 0x10) .double, .fetch (base + ofN 0x1be0) 2]
+  [.fetch (base + ofN 0x1f9a) 2, .fetch (base + ofN 0x1f9c) 4,
+    .write (ofN (a.scratch + 96) + 0x10) .double, .fetch (base + ofN 0x1fa0) 2]
 
 private def writePrefixStartTrace (base : Addr) (a : Args) (P : Pub) : List Access :=
-  [.fetch (base + ofN 0x1be2) 4, .read (ofN a.serialized + 0x8) .double, .fetch (base + ofN 0x1be6) 2,
-    .fetch (base + ofN 0x1be8) 4, .read (ofN a.serialized + 0x10) .double, .fetch (base + ofN 0x1bec) 4,
-    .fetch (base + ofN 0x1bf0) 4, .write (ofN (a.scratch + 96) + 0x18) .double,
-    .fetch (base + ofN 0x1bf4) 2, .write (spc P + 0x20) .double]
+  [.fetch (base + ofN 0x1fa2) 4, .read (ofN a.serialized + 0x8) .double, .fetch (base + ofN 0x1fa6) 2,
+    .fetch (base + ofN 0x1fa8) 4, .read (ofN a.serialized + 0x10) .double, .fetch (base + ofN 0x1fac) 4,
+    .fetch (base + ofN 0x1fb0) 4, .write (ofN (a.scratch + 96) + 0x18) .double,
+    .fetch (base + ofN 0x1fb4) 2, .write (spc P + 0x20) .double]
 
 private def writePrefixEndTrace (base : Addr) (a : Args) (P : Pub) : List Access :=
-  [.fetch (base + ofN 0x1bf6) 2, .write (spc P + 0x0) .double,
-    .fetch (base + ofN 0x1bf8) 2, .write (spc P + 0x8) .double,
-    .fetch (base + ofN 0x1bfa) 2, .write (spc P + 0x18) .double,
-    .fetch (base + ofN 0x1bfc) 4, .read (ofN (ndP a P) + 0x0) .double,
-    .fetch (base + ofN 0x1c00) 4, .read (ofN (ndP a P) + 0x18) .double]
+  [.fetch (base + ofN 0x1fb6) 2, .write (spc P + 0x0) .double,
+    .fetch (base + ofN 0x1fb8) 2, .write (spc P + 0x8) .double,
+    .fetch (base + ofN 0x1fba) 2, .write (spc P + 0x18) .double,
+    .fetch (base + ofN 0x1fbc) 4, .read (ofN (ndP a P) + 0x0) .double,
+    .fetch (base + ofN 0x1fc0) 4, .read (ofN (ndP a P) + 0x18) .double]
 
 def writePrefixTrace (base : Addr) (a : Args) (P : Pub) : List Access :=
   writePrefixStartTrace base a P ++ writePrefixEndTrace base a P
@@ -87,8 +87,8 @@ theorem writeModeExact (hf : ∀ ad k, Qf (.fetch ad k))
     (hw : anchor.canWrite (ofN (a.scratch + 96) + 0x10) 8 = true)
     (hq : Qf (.write (ofN (a.scratch + 96) + 0x10) .double)) :
     (∀ x ∈ writeModeTrace base a, Qf x) ∧
-      Run base anchor 0x1bda (zeroView (valueView keep a P size) (a.value + size) (a.value + size)) (storeView initial [])
-        0x1be2 (Rw keep a P size) (storeView initial (ctxW a)) (writeModeTrace base a) 3 [] := by
+      Run base anchor 0x1f9a (zeroView (valueView keep a P size) (a.value + size) (a.value + size)) (storeView initial [])
+        0x1fa2 (Rw keep a P size) (storeView initial (ctxW a)) (writeModeTrace base a) 3 [] := by
   have p := li (base := base) (m0 := anchor) (M := storeView initial [])
     (R := valueView keep a P size) at_15a (by imgS) (by decide) (by decide)
   have q := sd (base := base) (m0 := anchor) (M := storeView initial [])
@@ -113,8 +113,8 @@ theorem writeMode (hf : ∀ ad k, Qf (.fetch ad k))
     (hw : anchor.canWrite (ofN (a.scratch + 96) + 0x10) 8 = true)
     (hq : Qf (.write (ofN (a.scratch + 96) + 0x10) .double)) :
     ∃ A, (∀ x ∈ A, Qf x) ∧
-      Run base anchor 0x1bda (zeroView (valueView keep a P size) (a.value + size) (a.value + size)) (storeView initial [])
-        0x1be2 (Rw keep a P size) (storeView initial (ctxW a)) A 3 [] := by
+      Run base anchor 0x1f9a (zeroView (valueView keep a P size) (a.value + size) (a.value + size)) (storeView initial [])
+        0x1fa2 (Rw keep a P size) (storeView initial (ctxW a)) A 3 [] := by
   obtain ⟨allowed, run⟩ := writeModeExact (base := base) hf ha hw hq
   exact ⟨_, allowed, run⟩
 
@@ -173,73 +173,73 @@ private abbrev wPointer (a : Args) (P : Pub) := wMid a P ++ [(spc P + 0x0, ofN a
 private abbrev wBase (a : Args) (P : Pub) := wPointer a P ++ [(spc P + 0x8, ofN a.value)]
 
 private theorem PrefixOff (hf : ∀ ad k, Qf (.fetch ad k)) (h : WritePrefixData a P anchor initial Qf) :
-    (∀ x ∈ [.fetch (base + ofN 0x1be2) 4, .read (ofN a.serialized + 0x8) .double], Qf x) ∧
-      Run base anchor 0x1be2 (Rw keep a P size) (storeView initial (ctxW a))
-        0x1be6 (vOff keep a P size) (storeView initial (ctxW a)) [.fetch (base + ofN 0x1be2) 4, .read (ofN a.serialized + 0x8) .double] 1 [] := by
+    (∀ x ∈ [.fetch (base + ofN 0x1fa2) 4, .read (ofN a.serialized + 0x8) .double], Qf x) ∧
+      Run base anchor 0x1fa2 (Rw keep a P size) (storeView initial (ctxW a))
+        0x1fa6 (vOff keep a P size) (storeView initial (ctxW a)) [.fetch (base + ofN 0x1fa2) 4, .read (ofN a.serialized + 0x8) .double] 1 [] := by
   exact ⟨traceTwo (hf _ _) h.readOff.2.2.2, ld (base := base) (m0 := anchor) (M := storeView initial (ctxW a)) (R := Rw keep a P size) at_162
     (by imgS) (by decide) (by decide) (vb := ofN a.serialized) (val := ofN P.bOff)
     rfl h.readOff.1 h.readOff.2.1 (fun m hm => by change m = _ at hm; rw [hm]; exact h.readOff.2.2.1)⟩
 
 private theorem PrefixAddr (hf : ∀ ad k, Qf (.fetch ad k)) :
-    (∀ x ∈ [.fetch (base + ofN 0x1be6) 2], Qf x) ∧
-      Run base anchor 0x1be6 (vOff keep a P size) (storeView initial (ctxW a))
-        0x1be8 (vStart keep a P size) (storeView initial (ctxW a)) [.fetch (base + ofN 0x1be6) 2] 1 [] := by
+    (∀ x ∈ [.fetch (base + ofN 0x1fa6) 2], Qf x) ∧
+      Run base anchor 0x1fa6 (vOff keep a P size) (storeView initial (ctxW a))
+        0x1fa8 (vStart keep a P size) (storeView initial (ctxW a)) [.fetch (base + ofN 0x1fa6) 2] 1 [] := by
   exact ⟨traceOne (hf _ _), add (base := base) (m0 := anchor) (M := storeView initial (ctxW a)) (R := vOff keep a P size)
     at_166 (by imgS) (by decide) (by decide) (vx := ofN P.bOff) (vy := ofN a.serialized)
     rfl rfl (val := ofN (stP a P)) (by unfold stP; rw [BitVec.ofNat_add, BitVec.add_comm])⟩
 
 private theorem PrefixSize (hf : ∀ ad k, Qf (.fetch ad k)) (h : WritePrefixData a P anchor initial Qf) :
-    (∀ x ∈ [.fetch (base + ofN 0x1be8) 4, .read (ofN a.serialized + 0x10) .double], Qf x) ∧
-      Run base anchor 0x1be8 (vStart keep a P size) (storeView initial (ctxW a))
-        0x1bec (vCount keep a P size) (storeView initial (ctxW a)) [.fetch (base + ofN 0x1be8) 4, .read (ofN a.serialized + 0x10) .double] 1 [] := by
+    (∀ x ∈ [.fetch (base + ofN 0x1fa8) 4, .read (ofN a.serialized + 0x10) .double], Qf x) ∧
+      Run base anchor 0x1fa8 (vStart keep a P size) (storeView initial (ctxW a))
+        0x1fac (vCount keep a P size) (storeView initial (ctxW a)) [.fetch (base + ofN 0x1fa8) 4, .read (ofN a.serialized + 0x10) .double] 1 [] := by
   exact ⟨traceTwo (hf _ _) h.readCount.2.2.2, ld (base := base) (m0 := anchor) (M := storeView initial (ctxW a)) (R := vStart keep a P size) at_168
     (by imgS) (by decide) (by decide) (vb := ofN a.serialized) (val := ofN (cntP P))
     rfl h.readCount.1 h.readCount.2.1 (fun m hm => by change m = _ at hm; rw [hm]; exact h.readCount.2.2.1)⟩
 
 private theorem PrefixEndAddr (hf : ∀ ad k, Qf (.fetch ad k)) :
-    (∀ x ∈ [.fetch (base + ofN 0x1bec) 4], Qf x) ∧
-      Run base anchor 0x1bec (vCount keep a P size) (storeView initial (ctxW a))
-        0x1bf0 (vMid keep a P size) (storeView initial (ctxW a)) [.fetch (base + ofN 0x1bec) 4] 1 [] := by
+    (∀ x ∈ [.fetch (base + ofN 0x1fac) 4], Qf x) ∧
+      Run base anchor 0x1fac (vCount keep a P size) (storeView initial (ctxW a))
+        0x1fb0 (vMid keep a P size) (storeView initial (ctxW a)) [.fetch (base + ofN 0x1fac) 4] 1 [] := by
   exact ⟨traceOne (hf _ _), add (base := base) (m0 := anchor) (M := storeView initial (ctxW a)) (R := vCount keep a P size)
     at_16c (by imgS) (by decide) (by decide) (vx := ofN (stP a P)) (vy := ofN (cntP P))
     rfl rfl (val := ofN (stP a P + cntP P)) (by rw [BitVec.ofNat_add])⟩
 
 private theorem PrefixEndWrite (hf : ∀ ad k, Qf (.fetch ad k)) (h : WritePrefixData a P anchor initial Qf) :
-    (∀ x ∈ [.fetch (base + ofN 0x1bf0) 4, .write (ofN (a.scratch + 96) + 0x18) .double], Qf x) ∧
-      Run base anchor 0x1bf0 (vMid keep a P size) (storeView initial (ctxW a))
-        0x1bf4 (vMid keep a P size) (storeView initial (wEnd a P)) [.fetch (base + ofN 0x1bf0) 4, .write (ofN (a.scratch + 96) + 0x18) .double] 1 [] := by
+    (∀ x ∈ [.fetch (base + ofN 0x1fb0) 4, .write (ofN (a.scratch + 96) + 0x18) .double], Qf x) ∧
+      Run base anchor 0x1fb0 (vMid keep a P size) (storeView initial (ctxW a))
+        0x1fb4 (vMid keep a P size) (storeView initial (wEnd a P)) [.fetch (base + ofN 0x1fb0) 4, .write (ofN (a.scratch + 96) + 0x18) .double] 1 [] := by
   exact ⟨traceTwo (hf _ _) h.writeEnd.2.2, sd (base := base) (m0 := anchor) (M := storeView initial (ctxW a)) (M' := storeView initial (wEnd a P)) (R := vMid keep a P size)
     at_170 (by imgS) (by decide) (vb := ofN (a.scratch + 96)) (vr := ofN (stP a P + cntP P))
     rfl rfl h.writeEnd.1 h.writeEnd.2.1 (fun _ hm => storeView_next hm)⟩
 
 private theorem PrefixPosition (hf : ∀ ad k, Qf (.fetch ad k)) (h : WritePrefixData a P anchor initial Qf) :
-    (∀ x ∈ [.fetch (base + ofN 0x1bf4) 2, .write (spc P + 0x20) .double], Qf x) ∧
-      Run base anchor 0x1bf4 (vMid keep a P size) (storeView initial (wEnd a P))
-        0x1bf6 (vMid keep a P size) (storeView initial (wMid a P)) [.fetch (base + ofN 0x1bf4) 2, .write (spc P + 0x20) .double] 1 [] := by
+    (∀ x ∈ [.fetch (base + ofN 0x1fb4) 2, .write (spc P + 0x20) .double], Qf x) ∧
+      Run base anchor 0x1fb4 (vMid keep a P size) (storeView initial (wEnd a P))
+        0x1fb6 (vMid keep a P size) (storeView initial (wMid a P)) [.fetch (base + ofN 0x1fb4) 2, .write (spc P + 0x20) .double] 1 [] := by
   have P0 := h.writeFrame 0x20 (by simp)
   exact ⟨traceTwo (hf _ _) P0.2.2, sd (base := base) (m0 := anchor) (M := storeView initial (wEnd a P)) (M' := storeView initial (wMid a P)) (R := vMid keep a P size)
     at_174 (by imgS) (by decide) (vb := spc P) (vr := ofN (stP a P)) rfl rfl P0.1 P0.2.1 (fun _ hm => storeView_next (W := wEnd a P) (p := spc P + 0x20) (v := ofN (stP a P)) hm)⟩
 
 private theorem PrefixPointer (hf : ∀ ad k, Qf (.fetch ad k)) (h : WritePrefixData a P anchor initial Qf) :
-    (∀ x ∈ [.fetch (base + ofN 0x1bf6) 2, .write (spc P + 0x0) .double], Qf x) ∧
-      Run base anchor 0x1bf6 (vMid keep a P size) (storeView initial (wMid a P))
-        0x1bf8 (vMid keep a P size) (storeView initial (wPointer a P)) [.fetch (base + ofN 0x1bf6) 2, .write (spc P + 0x0) .double] 1 [] := by
+    (∀ x ∈ [.fetch (base + ofN 0x1fb6) 2, .write (spc P + 0x0) .double], Qf x) ∧
+      Run base anchor 0x1fb6 (vMid keep a P size) (storeView initial (wMid a P))
+        0x1fb8 (vMid keep a P size) (storeView initial (wPointer a P)) [.fetch (base + ofN 0x1fb6) 2, .write (spc P + 0x0) .double] 1 [] := by
   have P1 := h.writeFrame 0x0 (by simp)
   exact ⟨traceTwo (hf _ _) P1.2.2, sd (base := base) (m0 := anchor) (M := storeView initial (wMid a P)) (M' := storeView initial (wPointer a P)) (R := vMid keep a P size)
     at_176 (by imgS) (by decide) (vb := spc P) (vr := ofN a.value) rfl rfl P1.1 P1.2.1 (fun _ hm => storeView_next hm)⟩
 
 private theorem PrefixBase (hf : ∀ ad k, Qf (.fetch ad k)) (h : WritePrefixData a P anchor initial Qf) :
-    (∀ x ∈ [.fetch (base + ofN 0x1bf8) 2, .write (spc P + 0x8) .double], Qf x) ∧
-      Run base anchor 0x1bf8 (vMid keep a P size) (storeView initial (wPointer a P))
-        0x1bfa (vMid keep a P size) (storeView initial (wBase a P)) [.fetch (base + ofN 0x1bf8) 2, .write (spc P + 0x8) .double] 1 [] := by
+    (∀ x ∈ [.fetch (base + ofN 0x1fb8) 2, .write (spc P + 0x8) .double], Qf x) ∧
+      Run base anchor 0x1fb8 (vMid keep a P size) (storeView initial (wPointer a P))
+        0x1fba (vMid keep a P size) (storeView initial (wBase a P)) [.fetch (base + ofN 0x1fb8) 2, .write (spc P + 0x8) .double] 1 [] := by
   have P2 := h.writeFrame 0x8 (by simp)
   exact ⟨traceTwo (hf _ _) P2.2.2, sd (base := base) (m0 := anchor) (M := storeView initial (wPointer a P)) (M' := storeView initial (wBase a P)) (R := vMid keep a P size)
     at_178 (by imgS) (by decide) (vb := spc P) (vr := ofN a.value) rfl rfl P2.1 P2.2.1 (fun _ hm => storeView_next hm)⟩
 
 private theorem PrefixScope (hf : ∀ ad k, Qf (.fetch ad k)) (h : WritePrefixData a P anchor initial Qf) :
-    (∀ x ∈ [.fetch (base + ofN 0x1bfa) 2, .write (spc P + 0x18) .double], Qf x) ∧
-      Run base anchor 0x1bfa (vMid keep a P size) (storeView initial (wBase a P))
-        0x1bfc (vMid keep a P size) (storeView initial (callStartW a P)) [.fetch (base + ofN 0x1bfa) 2, .write (spc P + 0x18) .double] 1 [] := by
+    (∀ x ∈ [.fetch (base + ofN 0x1fba) 2, .write (spc P + 0x18) .double], Qf x) ∧
+      Run base anchor 0x1fba (vMid keep a P size) (storeView initial (wBase a P))
+        0x1fbc (vMid keep a P size) (storeView initial (callStartW a P)) [.fetch (base + ofN 0x1fba) 2, .write (spc P + 0x18) .double] 1 [] := by
   have P3 := h.writeFrame 0x18 (by simp)
   have wEq : wBase a P ++ [(spc P + 0x18, ofN (cntP P))] = callStartW a P := by
     simp only [wBase, wPointer, wMid, wEnd, callStartW, List.append_assoc, List.singleton_append] <;> rfl
@@ -250,17 +250,17 @@ private theorem PrefixScope (hf : ∀ ad k, Qf (.fetch ad k)) (h : WritePrefixDa
       exact h)⟩
 
 private theorem PrefixKind (hf : ∀ ad k, Qf (.fetch ad k)) (h : WritePrefixData a P anchor initial Qf) :
-    (∀ x ∈ [.fetch (base + ofN 0x1bfc) 4, .read (ofN (ndP a P) + 0x0) .double], Qf x) ∧
-      Run base anchor 0x1bfc (vMid keep a P size) (storeView initial (callStartW a P))
-        0x1c00 (vKind keep a P size) (storeView initial (callStartW a P)) [.fetch (base + ofN 0x1bfc) 4, .read (ofN (ndP a P) + 0x0) .double] 1 [] := by
+    (∀ x ∈ [.fetch (base + ofN 0x1fbc) 4, .read (ofN (ndP a P) + 0x0) .double], Qf x) ∧
+      Run base anchor 0x1fbc (vMid keep a P size) (storeView initial (callStartW a P))
+        0x1fc0 (vKind keep a P size) (storeView initial (callStartW a P)) [.fetch (base + ofN 0x1fbc) 4, .read (ofN (ndP a P) + 0x0) .double] 1 [] := by
   exact ⟨traceTwo (hf _ _) h.readKind.2.2.2, ld (base := base) (m0 := anchor) (M := storeView initial (callStartW a P)) (R := vMid keep a P size) at_17c
     (by imgS) (by decide) (by decide) (vb := ofN (ndP a P)) (val := ofN P.nKind)
     rfl h.readKind.1 h.readKind.2.1 (fun m hm => by change m = _ at hm; rw [hm]; exact h.readKind.2.2.1)⟩
 
 private theorem PrefixNodeSize (hf : ∀ ad k, Qf (.fetch ad k)) (h : WritePrefixData a P anchor initial Qf) :
-    (∀ x ∈ [.fetch (base + ofN 0x1c00) 4, .read (ofN (ndP a P) + 0x18) .double], Qf x) ∧
-      Run base anchor 0x1c00 (vKind keep a P size) (storeView initial (callStartW a P))
-        0x1c04 (vLast keep a P size) (storeView initial (callStartW a P)) [.fetch (base + ofN 0x1c00) 4, .read (ofN (ndP a P) + 0x18) .double] 1 [] := by
+    (∀ x ∈ [.fetch (base + ofN 0x1fc0) 4, .read (ofN (ndP a P) + 0x18) .double], Qf x) ∧
+      Run base anchor 0x1fc0 (vKind keep a P size) (storeView initial (callStartW a P))
+        0x1fc4 (vLast keep a P size) (storeView initial (callStartW a P)) [.fetch (base + ofN 0x1fc0) 4, .read (ofN (ndP a P) + 0x18) .double] 1 [] := by
   exact ⟨traceTwo (hf _ _) h.readSize.2.2.2, ld (base := base) (m0 := anchor) (M := storeView initial (callStartW a P)) (R := vKind keep a P size) at_180
     (by imgS) (by decide) (by decide) (vb := ofN (ndP a P)) (val := ofN P.nSsz)
     rfl h.readSize.1 h.readSize.2.1 (fun m hm => by change m = _ at hm; rw [hm]; exact h.readSize.2.2.1)⟩
@@ -268,8 +268,8 @@ private theorem PrefixNodeSize (hf : ∀ ad k, Qf (.fetch ad k)) (h : WritePrefi
 private theorem writePrefixStartExact (hf : ∀ ad k, Qf (.fetch ad k))
     (h : WritePrefixData a P anchor initial Qf) :
     (∀ x ∈ writePrefixStartTrace base a P, Qf x) ∧
-      Run base anchor 0x1be2 (Rw keep a P size) (storeView initial (ctxW a))
-        0x1bf6 (vMid keep a P size) (storeView initial (wMid a P)) (writePrefixStartTrace base a P) 6 [] := by
+      Run base anchor 0x1fa2 (Rw keep a P size) (storeView initial (ctxW a))
+        0x1fb6 (vMid keep a P size) (storeView initial (wMid a P)) (writePrefixStartTrace base a P) 6 [] := by
   obtain ⟨qA0, A0⟩ := PrefixOff (base := base) (anchor := anchor) (initial := initial) (keep := keep) (size := size) hf h
   obtain ⟨qA1, A1⟩ := PrefixAddr (base := base) (anchor := anchor) (initial := initial) (a := a) (P := P) (keep := keep) (size := size) hf
   obtain ⟨qA2, A2⟩ := PrefixSize (base := base) (anchor := anchor) (initial := initial) (keep := keep) (size := size) hf h
@@ -281,8 +281,8 @@ private theorem writePrefixStartExact (hf : ∀ ad k, Qf (.fetch ad k))
 private theorem writePrefixEndExact (hf : ∀ ad k, Qf (.fetch ad k))
     (h : WritePrefixData a P anchor initial Qf) :
     (∀ x ∈ writePrefixEndTrace base a P, Qf x) ∧
-      Run base anchor 0x1bf6 (vMid keep a P size) (storeView initial (wMid a P))
-        0x1c04 (writeDispatchView keep a P size) (storeView initial (callStartW a P)) (writePrefixEndTrace base a P) 5 [] := by
+      Run base anchor 0x1fb6 (vMid keep a P size) (storeView initial (wMid a P))
+        0x1fc4 (writeDispatchView keep a P size) (storeView initial (callStartW a P)) (writePrefixEndTrace base a P) 5 [] := by
   obtain ⟨qS2, S2⟩ := PrefixPointer (base := base) (anchor := anchor) (initial := initial) (keep := keep) (size := size) hf h
   obtain ⟨qS3, S3⟩ := PrefixBase (base := base) (anchor := anchor) (initial := initial) (keep := keep) (size := size) hf h
   obtain ⟨qS4, S4⟩ := PrefixScope (base := base) (anchor := anchor) (initial := initial) (keep := keep) (size := size) hf h
@@ -313,15 +313,15 @@ private theorem writePrefixEndExact (hf : ∀ ad k, Qf (.fetch ad k))
 
 /-- Set the write cursor, the value pointers, and scope, and read the node tags before dispatch. -/
 theorem writePrefixExact (hf : ∀ ad k, Qf (.fetch ad k)) (h : WritePrefixData a P anchor initial Qf) :
-    (∀ x ∈ writePrefixTrace base a P, Qf x) ∧ Run base anchor 0x1be2 (Rw keep a P size) (storeView initial (ctxW a))
-      0x1c04 (writeDispatchView keep a P size) (storeView initial (callStartW a P)) (writePrefixTrace base a P) 11 [] := by
+    (∀ x ∈ writePrefixTrace base a P, Qf x) ∧ Run base anchor 0x1fa2 (Rw keep a P size) (storeView initial (ctxW a))
+      0x1fc4 (writeDispatchView keep a P size) (storeView initial (callStartW a P)) (writePrefixTrace base a P) 11 [] := by
   obtain ⟨ha, first⟩ := writePrefixStartExact (base := base) (keep := keep) (size := size) hf h
   obtain ⟨hb, second⟩ := writePrefixEndExact (base := base) (keep := keep) (size := size) hf h
   exact ⟨ traceAppend ha hb, first.trans second⟩
 
 theorem writePrefix (hf : ∀ ad k, Qf (.fetch ad k)) (h : WritePrefixData a P anchor initial Qf) :
-    ∃ A, (∀ x ∈ A, Qf x) ∧ Run base anchor 0x1be2 (Rw keep a P size) (storeView initial (ctxW a))
-      0x1c04 (writeDispatchView keep a P size) (storeView initial (callStartW a P)) A 11 [] := by
+    ∃ A, (∀ x ∈ A, Qf x) ∧ Run base anchor 0x1fa2 (Rw keep a P size) (storeView initial (ctxW a))
+      0x1fc4 (writeDispatchView keep a P size) (storeView initial (callStartW a P)) A 11 [] := by
   obtain ⟨allowed, run⟩ := writePrefixExact (base := base) hf h
   exact ⟨_, allowed, run⟩
 

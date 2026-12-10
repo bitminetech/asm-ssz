@@ -20,11 +20,11 @@ section
 variable {C : Call}
 
 theorem headC_u (g : Good C) : ∃ A n cs, n ≤ 26 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-    Run C.e.base C.e.cpu.mem 0x1180 (viewIn C) (fun mem => mem = C.e.cpu.mem) 0x11c2 (view0 C)
+    Run C.e.base C.e.cpu.mem 0x1540 (viewIn C) (fun mem => mem = C.e.cpu.mem) 0x1582 (view0 C)
       (fun mem => Frm C mem ∧ Cur C (st0 C) mem) A n cs := headC g
 
 theorem tail280_u (g : Good C) (c : Nat) : ∃ A n cs, n ≤ 4 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-    Run C.e.base C.e.cpu.mem 0x18fe (viewErr C c) (Frm C) 0x190a (viewEnd C c) (Rst C) A n cs := tail280 g c
+    Run C.e.base C.e.cpu.mem 0x1cbe (viewErr C c) (Frm C) 0x1cca (viewEnd C c) (Rst C) A n cs := tail280 g c
 
 end
 

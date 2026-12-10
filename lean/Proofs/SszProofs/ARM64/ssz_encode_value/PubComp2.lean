@@ -41,9 +41,9 @@ theorem comp_two_step (P : Run2 e₁ e₂ m₁ m₂ a) (ihp : IHP m₁ a) {E c v
   rw [hslE] at sl₂
   rw [hsz, P.outE] at cu₂
   have ee : ev₁ = ev₂ := callee_two P.entries ihp c₁ c₂ sl₁ sl₂ cu₁ cu₂ hc₁ w₁ w₂ en₁ en₂ ad₁ ad₂ lt₁
-  have tg : u1₂.pc + bl796 = e₂.base + BitVec.ofNat 64 3632 := by rw [pc₂]; exact tgt_bl _ 4428 _ (by decide)
+  have tg : u1₂.pc + bl796 = e₂.base + BitVec.ofNat 64 4880 := by rw [pc₂]; exact tgt_bl _ 5676 _ (by decide)
   have ne : u1₂.pc + bl796 ≠ e₂.sha := by
-    rw [tg]; exact MerkleRec.local_ne_sha (by have ts : textBytes = 10480 := rfl; omega) P.A₂.placed
+    rw [tg]; exact MerkleRec.local_ne_sha (by have ts : textBytes = 11728 := rfl; omega) P.A₂.placed
   have mk : mkEvent e₂.sha (.bl bl796) u1₂ = mkEvent e₂.sha (.bl bl796) u1₁ :=
     MerkleRec.mkEvent_bl_congr (by rw [pc₂, pc₁, P.hb]) (by rw [sp₂, sp₁, P.hT]) ne
   have tr : compTr e₂.base (T0 e₂).sp e₂.sha (BitVec.ofNat 64 ((D m₂ a).nodeAddr E)) u1₂ ev₂ =
@@ -65,7 +65,7 @@ theorem comp_two_all (P : Run2 e₁ e₂ m₁ m₂ a) (ihp : IHP m₁ a) {E c v 
 
 /-- The head of label 65 before any element, from the state at 736. -/
 theorem cinv0 {e : Env} {m : Bytes} (he : EntryK m a) (A : Adm e m a) {E c v : Nat} {u : State} {evs : List Event}
-    (h : AtW e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 4392)
+    (h : AtW e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 5640)
     (x25 : u.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr E))
     (x26 : u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c) (x27 : u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 v)
     (hm : u.mem = M1 e m a) : CInvW e m a E c v 0 u evs := by
@@ -87,7 +87,7 @@ theorem comp_two (P : Run2 e₁ e₂ m₁ m₂ a) (ihp : IHP m₁ a) : K736 e₁
   obtain ⟨t₁, t₂, evs', j₁, j₂, _⟩ := comp_two_all P ihp hb hs hbk hc64 i₁ i₂ c (Nat.le_refl _)
   obtain ⟨w₁, s₁, d₁, k₁⟩ := comp_exit (ret := ret e₁) j₁.at_.ctx j₁.pc (by rw [j₁.x26, Nat.sub_self])
   obtain ⟨w₂, s₂, d₂, k₂⟩ := comp_exit (ret := ret e₂) j₂.at_.ctx j₂.pc (by rw [j₂.x26, Nat.sub_self])
-  have dd : DoneW e₂ m₂ a w₂ (evs' ++ [pev e₂.base 4392 (T0 e₂).sp]) := ⟨j₂.at_.seg.trans s₂, d₂, k₂.pc⟩
+  have dd : DoneW e₂ m₂ a w₂ (evs' ++ [pev e₂.base 5640 (T0 e₂).sp]) := ⟨j₂.at_.seg.trans s₂, d₂, k₂.pc⟩
   rw [P.hb, P.hT] at dd
   exact ⟨w₁, w₂, _, ⟨j₁.at_.seg.trans s₁, d₁, k₁.pc⟩, dd⟩
 

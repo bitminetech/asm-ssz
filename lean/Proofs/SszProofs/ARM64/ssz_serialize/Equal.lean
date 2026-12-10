@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_serialize.Ok
 
 /-!
 `ssz_serialize` on ARM64 against its contract `Ssz.Contract.Serialize.spec` under the shared
-machine at text offset 4880 (`machine`).
+machine at text offset 6128 (`machine`).
 
 The step bound: 79 own instructions (ENTER, the head, the scratch check, SETUP_CTX, the slot,
 the cursor, the arguments, both BLs, the CBNZ on the status of the measure pass, the size
@@ -38,7 +38,7 @@ theorem run_all (hEnc : EncEqual) (he : entry m a) (A : SAdm e m a) :
   have L := sIn he
   obtain ⟨u, sgH, c0, ho⟩ := head_all (Or.inr rfl) L A (ret := ret e)
   have G0 := (good_enter A).append (good_head L A)
-  have l0 : (enterTrace e.base 4880 e.state.sp 144 ++ headTr 4880 e.base e.state).length = 18 := by
+  have l0 : (enterTrace e.base 6128 e.state.sp 144 ++ headTr 6128 e.base e.state).length = 18 := by
     simp only [List.length_append, List.length_cons, List.length_nil, enterTrace, headTr]
   by_cases sm : scratchSize m a.scratch < (rootNode m a.type).scratch
   · obtain ⟨fn, Lst, F, x0⟩ := small_path (Or.inr rfl) L A sm c0 ho
@@ -73,7 +73,7 @@ theorem equal_at (hEnc : EncEqual) (he : spec.entry m a) (adm : machine.admissib
 end
 
 /-- **`ssz_serialize` meets its contract on ARM64** on the shared machine at text offset
-4880, given that `ssz_encode_value` meets its contract (`EncEqual`). -/
+6128, given that `ssz_encode_value` meets its contract (`EncEqual`). -/
 theorem equal_of_enc (hEnc : EncEqual) : spec.Equal .arm64 stepBound machine :=
   fun _ _ _ he adm => equal_at hEnc he adm
 

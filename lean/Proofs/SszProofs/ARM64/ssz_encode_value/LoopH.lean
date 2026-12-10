@@ -41,8 +41,8 @@ theorem u64_congr {M M' : Bytes} {x v : Nat} (h : HoldsU64 M x v)
     (hs : ∀ i, i < 8 → M' (BitVec.ofNat 64 (x + i)) = M (BitVec.ofNat 64 (x + i))) : HoldsU64 M' x v :=
   ⟨h.1, by rw [Ssz.Proofs.Reference.Frame.u64At_same (m := M) hs]; exact h.2⟩
 
-theorem tgt_bl (base : BitVec 64) (o : Nat) (off : BitVec 64) (h : BitVec.ofNat 64 o + off = BitVec.ofNat 64 3632) :
-    base + BitVec.ofNat 64 o + off = base + BitVec.ofNat 64 3632 := by
+theorem tgt_bl (base : BitVec 64) (o : Nat) (off : BitVec 64) (h : BitVec.ofNat 64 o + off = BitVec.ofNat 64 4880) :
+    base + BitVec.ofNat 64 o + off = base + BitVec.ofNat 64 4880 := by
   rw [BitVec.add_assoc, h]
 
 section

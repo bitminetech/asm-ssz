@@ -124,8 +124,8 @@ open X86 Ssz.X86_64 Machine
 
 /-- Every function a run of the three recursive helpers may reach. -/
 def closure : List String :=
-  ["ssz_level_leaf", "ssz_level_root", "ssz_subtree_root", "ssz_hash_pair", "ssz_child_level",
-    "ssz_value_level", "crypto_sha256"]
+  ["ssz_level_leaf", "ssz_level_root", "ssz_subtree_root", "ssz_progressive_root", "ssz_active_fields_word",
+    "ssz_hash_pair", "ssz_child_level", "ssz_value_level", "crypto_sha256"]
 
 section
 variable {Args : Type}

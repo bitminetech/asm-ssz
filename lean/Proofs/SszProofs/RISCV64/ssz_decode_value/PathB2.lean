@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_decode_value.PathB1
 
-/-! Group B, `ByteList` (label 31, 0x12ea..0x1352): LIMIT, TRUNCATED, then `cursor.pos`
+/-! Group B, `ByteList` (label 31, 0x16aa..0x1712): LIMIT, TRUNCATED, then `cursor.pos`
 moves, `WRITE_PARTREF (next, scope)`, `COPY_IN`, `cursor.next := next + ROUND8 scope`.
 
 Every walk state and every register value is written with the projections of `sB C`
@@ -37,12 +37,12 @@ theorem sB_writes (C : Call) : (sB C).writes = [] := by unfold sB; rfl
 theorem store_pos (st : DState) (w : Nat × ByteArray) : (st.store w).pos = st.pos := rfl
 theorem store_next (st : DState) (w : Nat × ByteArray) : (st.store w).next = st.next := rfl
 
-/-- At 0x12fe: `t1 = length`, `t2 = pos`, `t4 = ctx.end`, `t3 = end - pos`. -/
+/-- At 0x16be: `t1 = length`, `t2 = pos`, `t4 = ctx.end`, `t3 = end - pos`. -/
 def B6 (C : Call) : Regs :=
   Function.update (Function.update (Function.update (Function.update (U2 C) 6 (some (ofN (nd C).length))) 7
     (some (ofN (sB C).pos))) 29 (some (ofN (endAddr C.m C.a)))) 28 (some (ofN (endAddr C.m C.a - (sB C).pos)))
 
-/-- At 0x1322 (`COPY_IN`) and after it. -/
+/-- At 0x16e2 (`COPY_IN`) and after it. -/
 def VB (C : Call) : Regs := MerkleRec.regsOf (keep C ++
   [(7, ofN (sB C).pos), (23, ofN (scope C.m C.a)), (24, ofN (sB C).next)])
 
@@ -59,7 +59,7 @@ def blF (C : Call) : DState :=
   { (bl1 C).store ((sB C).next, bytesAt C.m (sB C).pos (scope C.m C.a)) with
     next := (sB C).next + roundUp8 (scope C.m C.a) }
 
-/-- At 0x1312: `s8 = next`, `a6 = ctx.write`. -/
+/-- At 0x16d2: `s8 = next`, `a6 = ctx.write`. -/
 def B7 (C : Call) : Regs :=
   Function.update (Function.update (Function.update (B6 C) 28 (some (ofN ((sB C).pos + scope C.m C.a)))) 24
     (some (ofN (sB C).next))) 16 (some (ofN (ctxWrite C.m C.a.ctx)))
@@ -79,26 +79,26 @@ theorem Good.posLtB (h2 : ¬endAddr C.m C.a < (sB C).pos + scope C.m C.a) : (sB 
   obtain ⟨hPE, -, hE⟩ := g.encFacts
   omega
 
-theorem blK (hk : (nd C).kind = kindByteList) : RunC C 0x12e6 (U2 C) (MA C) 0x12ea (U2 C) (MA C) 1 :=
+theorem blK (hk : (nd C).kind = kindByteList) : RunC C 0x16a6 (U2 C) (MA C) 0x16aa (U2 C) (MA C) 1 :=
   RunC.f1 (ssz_encode_value.E.brF (vx := ofN (nd C).kind) (vy := ofN 4) at_166 (by have := span_ge; omega)
     (by decide) rfl rfl (by rw [tk_ne g.kindLt (by decide), hk]; rfl))
 
-theorem blLen : RunC C 0x12ea (U2 C) (MA C) 0x12ee (Function.update (U2 C) 6 (some (ofN (nd C).length))) (MA C) 1 :=
+theorem blLen : RunC C 0x16aa (U2 C) (MA C) 0x16ae (Function.update (U2 C) 6 (some (ofN (nd C).length))) (MA C) 1 :=
   RunC.f2 (ssz_encode_value.E.ld (val := ofN (nd C).length) at_16a (by have := span_ge; omega) (by decide)
     (by decide) rfl (g.argAl (k := 8) (by decide) (by decide)) (g.roR (g.argRO (k := 8) (by decide)))
     (fun mem h => by rw [g.lengthEq]; exact g.ndRd h.1 (k := 8) (by decide)))
     (g.roQ (g.argRO (k := 8) (by decide)))
 
 theorem blLimit (hL : (nd C).length < scope C.m C.a) :
-    RunC C 0x12ea (U2 C) (MA C) 0x18fe (viewErr C 17) (Frm C) 4 := by
+    RunC C 0x16aa (U2 C) (MA C) 0x1cbe (viewErr C 17) (Frm C) 4 := by
   have hsp := span_ge
-  have R1 := RunC.snoc (blLen g) (RunC.f1 (ssz_encode_value.E.brT (T := 0x18d4) (vx := ofN (nd C).length)
+  have R1 := RunC.snoc (blLen g) (RunC.f1 (ssz_encode_value.E.brT (T := 0x1c94) (vx := ofN (nd C).length)
     (vy := ofN (scope C.m C.a)) at_16e (by omega) (by decide) (by simp) rfl
     (by rw [tk_ltu g.lengthLt g.scopeLt]; simp [hL]) (pcAdd (k := 0x5e6) rfl)))
-  exact R1.trans (refuse (N := 0x18d4) (c := 17) at_754 at_756 (pcAdd (k := 0x28) rfl) (by omega) (by decide)
+  exact R1.trans (refuse (N := 0x1c94) (c := 17) at_754 at_756 (pcAdd (k := 0x28) rfl) (by omega) (by decide)
     (by unfold viewOk keep; wkrB) (fun mem h => h.1))
 
-theorem blPre (hL : ¬(nd C).length < scope C.m C.a) : RunC C 0x12ea (U2 C) (MA C) 0x12fe (B6 C) (MA C) 5 := by
+theorem blPre (hL : ¬(nd C).length < scope C.m C.a) : RunC C 0x16aa (U2 C) (MA C) 0x16be (B6 C) (MA C) 5 := by
   have hsp := span_ge
   obtain ⟨hPE, hlt, hE⟩ := g.encFacts
   have hP := sB_pos C
@@ -116,20 +116,20 @@ theorem blPre (hL : ¬(nd C).length < scope C.m C.a) : RunC C 0x12ea (U2 C) (MA 
     (sub_ofN (by omega) (by omega))))
 
 theorem blTrunc (h2 : endAddr C.m C.a < (sB C).pos + scope C.m C.a) :
-    RunC C 0x12fe (B6 C) (MA C) 0x18fe (viewErr C 5) (Frm C) 3 := by
+    RunC C 0x16be (B6 C) (MA C) 0x1cbe (viewErr C 5) (Frm C) 3 := by
   have hsp := span_ge
   obtain ⟨hPE, hlt, hE⟩ := g.encFacts
   have hP := sB_pos C
-  have R1 := RunC.f1 (C := C) (ssz_encode_value.E.brT (R := B6 C) (M := MA C) (T := 0x18c8)
+  have R1 := RunC.f1 (C := C) (ssz_encode_value.E.brT (R := B6 C) (M := MA C) (T := 0x1c88)
     (vx := ofN (endAddr C.m C.a - (sB C).pos)) (vy := ofN (scope C.m C.a)) at_17e (by omega) (by decide)
     rfl rfl
     (by rw [tk_ltu (by omega) g.scopeLt]; simp; omega) (pcAdd (k := 0x5ca) rfl))
-  exact R1.trans (refuse (N := 0x18c8) (c := 5) at_748 at_74a (pcAdd (k := 0x34) rfl) (by omega) (by decide)
+  exact R1.trans (refuse (N := 0x1c88) (c := 5) at_748 at_74a (pcAdd (k := 0x34) rfl) (by omega) (by decide)
     (by unfold viewOk keep; wkrB) (fun mem h => h.1))
 
-/-- 0x12fe..0x1312: `cursor.pos` moves; `s8 := next`; `a6 := ctx.write`. -/
+/-- 0x16be..0x16d2: `cursor.pos` moves; `s8 := next`; `a6 := ctx.write`. -/
 theorem blMidA (h2 : ¬endAddr C.m C.a < (sB C).pos + scope C.m C.a) :
-    RunC C 0x12fe (B6 C) (MA C) 0x1312 (B7 C) (fun mem => Frm C mem ∧ Cur C (blP C) mem) 5 := by
+    RunC C 0x16be (B6 C) (MA C) 0x16d2 (B7 C) (fun mem => Frm C mem ∧ Cur C (blP C) mem) 5 := by
   have hsp := span_ge
   obtain ⟨hPE, hlt, hE⟩ := g.encFacts
   have hP := sB_pos C
@@ -154,7 +154,7 @@ theorem blMidA (h2 : ¬endAddr C.m C.a < (sB C).pos + scope C.m C.a) :
     (g.roR (g.ctxRO (k := 16) (by decide))) (fun mem h => g.wrRd h.1)) (g.roQ (g.ctxRO (k := 16) (by decide))))
 
 theorem blMidM (hw : writes C.m C.a = false) :
-    RunC C 0x1312 (B7 C) (fun mem => Frm C mem ∧ Cur C (blP C) mem) 0x1322 (VB C)
+    RunC C 0x16d2 (B7 C) (fun mem => Frm C mem ∧ Cur C (blP C) mem) 0x16e2 (VB C)
       (fun mem => Frm C mem ∧ Cur C (bl1 C) mem) 1 := by
   have hsp := span_ge
   have w0 : ctxWrite C.m C.a.ctx = 0 := by
@@ -162,7 +162,7 @@ theorem blMidM (hw : writes C.m C.a = false) :
     · exact h
     · rw [← g.writes_iff] at h; rw [hw] at h; cases h
   have M5 := RunC.zero (C := C) (RunC.f1 (C := C) (ssz_encode_value.E.brT (R := Function.update (B7 C) 0 (some 0))
-    (M := fun mem => Frm C mem ∧ Cur C (blP C) mem) (T := 0x1322)
+    (M := fun mem => Frm C mem ∧ Cur C (blP C) mem) (T := 0x16e2)
     (vx := ofN (ctxWrite C.m C.a.ctx)) (vy := 0) at_192 (by omega) (by decide) rfl (by simp)
     (by rw [w0]; decide) (pcAdd (k := 0x10) rfl)))
   refine M5.mono (fun _ _ h => h) (fun _ h => h) (by unfold VB keep; wkrB) ?_
@@ -173,7 +173,7 @@ theorem blMidM (hw : writes C.m C.a = false) :
 
 theorem blMidW (hw : writes C.m C.a = true) (hal : rA C % 8 = 0) (hbc : bA C ≤ (sB C).next)
     (hc : (sB C).next < 2 ^ 64) (hr : rA C + 16 ≤ 2 ^ 64) (hX : ∀ i < 16, VR C (ofN (rA C + i))) :
-    RunC C 0x1312 (B7 C) (fun mem => Frm C mem ∧ Cur C (blP C) mem) 0x1322 (VB C)
+    RunC C 0x16d2 (B7 C) (fun mem => Frm C mem ∧ Cur C (blP C) mem) 0x16e2 (VB C)
       (fun mem => Frm C mem ∧ Cur C (bl1 C) mem) 4 := by
   have hsp := span_ge
   have hS := g.scopeLt
@@ -209,11 +209,11 @@ theorem blMidW (hw : writes C.m C.a = true) (hal : rA C % 8 = 0) (hbc : bA C ≤
       rw [eq]; exact e)) (hq 8 (by decide)))
   exact M8.mono (fun _ _ h => h) (fun _ h => h) (by unfold VB keep; wkrB) (fun _ h => h)
 
-/-- 0x12fe..0x1322: `cursor.pos` moves and (write mode) `WRITE_PARTREF (next, scope)`. -/
+/-- 0x16be..0x16e2: `cursor.pos` moves and (write mode) `WRITE_PARTREF (next, scope)`. -/
 theorem blMid (h2 : ¬endAddr C.m C.a < (sB C).pos + scope C.m C.a)
     (hW : writes C.m C.a = true → rA C % 8 = 0 ∧ bA C ≤ (sB C).next ∧ (sB C).next < 2 ^ 64 ∧
       rA C + 16 ≤ 2 ^ 64 ∧ ∀ i < 16, VR C (ofN (rA C + i))) :
-    RunC C 0x12fe (B6 C) (MA C) 0x1322 (VB C) (fun mem => Frm C mem ∧ Cur C (bl1 C) mem) 9 := by
+    RunC C 0x16be (B6 C) (MA C) 0x16e2 (VB C) (fun mem => Frm C mem ∧ Cur C (bl1 C) mem) 9 := by
   cases hw : writes C.m C.a
   · exact ((blMidA g h2).trans (blMidM g hw)).le (by omega)
   · obtain ⟨hal, hbc, hc, hr, hX⟩ := hW hw
@@ -223,9 +223,9 @@ theorem blCopy (hS : scope C.m C.a < 2 ^ 64)
     (hW : writes C.m C.a = true → (sB C).next + scope C.m C.a ≤ 2 ^ 64 ∧
       (∀ j < scope C.m C.a, VR C (ofN ((sB C).next + j))) ∧
       ∀ j < scope C.m C.a, pos C.m C.a ≤ (sB C).pos + j ∧ (sB C).pos + j < endAddr C.m C.a) :
-    RunC C 0x1322 (VB C) (fun mem => Frm C mem ∧ Cur C (bl1 C) mem) 0x1344 (VB C)
+    RunC C 0x16e2 (VB C) (fun mem => Frm C mem ∧ Cur C (bl1 C) mem) 0x1704 (VB C)
       (cpM C (bl1 C) (sB C).next (sB C).pos (scope C.m C.a)) (7 * scope C.m C.a + 6) := by
-  have L : CopyIn 0x1322 24 23 := ⟨at_1a2, at_1a6, at_1aa, at_1ac, at_1ae, at_1b0, at_1b4, at_1b8, at_1bc, at_1be,
+  have L : CopyIn 0x16e2 24 23 := ⟨at_1a2, at_1a6, at_1aa, at_1ac, at_1ae, at_1b0, at_1b4, at_1b8, at_1bc, at_1be,
     at_1c0, at_1c2, by have := span_ge; omega, by decide, by decide⟩
   exact copyIn g L (R := VB C) (c := (sB C).next) (src := (sB C).pos) (n := scope C.m C.a) (st := bl1 C)
     rfl rfl rfl rfl rfl (by decide) (by decide) (by decide) (by decide) (by decide) rfl rfl rfl rfl hS hW
@@ -233,7 +233,7 @@ theorem blCopy (hS : scope C.m C.a < 2 ^ 64)
 theorem blTail (hS : scope C.m C.a < 2 ^ 57)
     (hws : writes C.m C.a = true → ∀ x b, lastStore ((bl1 C).store ((sB C).next,
       bytesAt C.m (sB C).pos (scope C.m C.a))).writes x = some b → x < 2 ^ 64 ∧ ¬Within C.a.cursor 16 (ofN x)) :
-    RunC C 0x1344 (VB C) (cpM C (bl1 C) (sB C).next (sB C).pos (scope C.m C.a)) 0x18a2 (viewOk C)
+    RunC C 0x1704 (VB C) (cpM C (bl1 C) (sB C).next (sB C).pos (scope C.m C.a)) 0x1c62 (viewOk C)
       (fun mem => Frm C mem ∧ Cur C (blF C) mem) 6 := by
   have hsp := span_ge
   have T1 := RunC.f1 (C := C) (ssz_encode_value.E.mv (R := VB C)
@@ -250,7 +250,7 @@ theorem blTail (hS : scope C.m C.a < 2 ^ 57)
     (vb := cur C) (vr := ofN ((sB C).next + roundUp8 (scope C.m C.a))) at_1ce (by omega) (by decide)
     rfl (by simp) (g.curAl (k := 8) (by decide) (by decide)) (g.curWr (k := 8) (by decide))
     (fun mem h => g.nextStore h.1 h.2 hws _)) (by have := g.qCur (k := 8) (by decide) true; simpa using this))
-  have T6 := RunC.snoc T5 (RunC.f1 (ssz_encode_value.E.jump (T := 0x18a2) at_1d2 (by omega) (by decide)
+  have T6 := RunC.snoc T5 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1c62) at_1d2 (by omega) (by decide)
     (pcAdd (k := 0x550) rfl)))
   exact T6.mono (fun _ _ h => h) (fun _ h => h) (by unfold viewOk keep; wkrB) (fun _ h => h)
 

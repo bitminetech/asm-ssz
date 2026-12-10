@@ -27,7 +27,7 @@ theorem keep_slots {M : Mem} (k : Keep e M) (p : Val) (lo : (e.cpu.regs.get .rsp
   k p (by omega)
 
 theorem seg_exit {r : Except Nat GState} {t : Cpu} (lo : LoopOut e m a r t) :
-    ∃ tr u, Piece e t u tr (exitAcc (sp e) a.gindex r) (exitLen r) ∧ u.ms = none ∧ u.rip = pcAt e.link 500 ∧
+    ∃ tr u, Piece e t u tr (exitAcc (sp e) a.gindex r) (exitLen r) ∧ u.ms = none ∧ u.rip = pcAt e.link 680 ∧
       u.regs.get .rsp = nv (sp e) ∧ u.regs.get .rax = nv (status r) ∧ TextLoaded e.link u.mem ∧
       (∀ p : Val, (e.cpu.regs.get .rsp).toNat - 48 ≤ p.toNat → p.toNat < (e.cpu.regs.get .rsp).toNat + 8 →
         u.mem.read p = (pushMem e.cpu.mem (e.cpu.regs.get .rsp) e.cpu).read p) ∧

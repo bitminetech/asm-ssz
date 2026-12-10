@@ -1,8 +1,9 @@
+import SszProofs.ARM64.ssz_get_generalized_index.Arith
 import SszProofs.ARM64.ssz_subtree_root.Bytes
 
 /-!
-`ssz_subtree_root` when `lo ≥ count` (the `b.lo` at 1276 falls through): `out` := the
-zero root of `depth` from the zero table (1280 to 1304), then the end.
+`ssz_subtree_root` when `lo ≥ count` (the `b.lo` at 1484 falls through): `out` := the
+zero root of `depth` from the zero table (1488 to 1512), then the end.
 -/
 
 namespace Ssz.ARM64.ssz_subtree_root

@@ -1,14 +1,14 @@
 import SszProofs.RISCV64.ssz_decode_value.PathF14
 
-/-! Group F, label 49 as a loop: one body (`NEXT_END`, the call at 0x162c, then `bne a0` to
-280, `ld s10, 64(sp)` and `bnez s10` back to 0x1586 or `j 288`), the loop by induction and
-the entry at 0x1584 (`ld s10, 80(sp)`).
+/-! Group F, label 49 as a loop: one body (`NEXT_END`, the call at 0x19ec, then `bne a0` to
+280, `ld s10, 64(sp)` and `bnez s10` back to 0x1946 or `j 288`), the loop by induction and
+the entry at 0x1944 (`ld s10, 80(sp)`).
 
-- `J49 C st1 k i b`: at 0x1586 with s10 = record `i`, the variable field number `k`, the bodies
+- `J49 C st1 k i b`: at 0x1946 with s10 = record `i`, the variable field number `k`, the bodies
   of the first `k` accepted with a state whose stores lie in the value region.
 - `U49`: the budget of one body.
-- `Good.run49` (0x1586 → 0x1630 with the call), `Good.step49N`, `Good.step49J`, `loop49`,
-  `Good.b49` (label 49 from 0x1584).
+- `Good.run49` (0x1946 → 0x19f0 with the call), `Good.step49N`, `Good.step49J`, `loop49`,
+  `Good.b49` (label 49 from 0x1944).
 -/
 
 namespace Ssz.RISCV64.ssz_decode_value
@@ -29,10 +29,10 @@ local notation "ofN" => BitVec.ofNat 64
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
-/-- Label 49 at 0x1586 with s10 = record `i`, the variable field number `k`. -/
+/-- Label 49 at 0x1946 with s10 = record `i`, the variable field number `k`. -/
 def J49 (C : Call) (st1 : DState) (k i b : Nat) : Prop :=
   ∀ st, decBodies (childOf C) (sl C).p ((spF C).take k) st1 = .ok st → WalkStoresIn C.m C.a st →
-    OutcomeP C 0x1586 (V41 C i) (M41 C (nd C).length st) (decBodies (childOf C) (sl C).p (spF C) st1) b
+    OutcomeP C 0x1946 (V41 C i) (M41 C (nd C).length st) (decBodies (childOf C) (sl C).p (spF C) st1) b
 
 /-- The budget of one body. -/
 def U49 (C : Call) : Nat := 6 * (nd C).length + 80 + stepsFor (rank C.m C.a - 1)
@@ -41,14 +41,14 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-/-- One body up to the status test: `NEXT_END` (given), 0x15d2 → 0x162c, the call. -/
+/-- One body up to the status test: `NEXT_END` (given), 0x1992 → 0x19ec, the call. -/
 theorem Good.run49 (hHR : HoldsOfResult) (hKW : KidWriteW) (h40 : Is40 C) {st1 st : DState}
     (hpass : decFixedPass (D C.m C.a) (childOf C) (sl C).p (endAddr C.m C.a) (fRecs C) (stA C) = .ok st1)
     (hSI : WalkStoresIn C.m C.a st)
     {i : Nat} (hi : i < (fRecs C).length) (hv : fieldVariable (fR C i hi) = true)
     {a : Addr} {stop : Nat} (hstop64 : stop < 2 ^ 64)
     (hle : u32At C.m (pos C.m C.a + (fR C i hi).sszOffset) ≤ stop)
-    (NE : RunC C 0x1586 (V41 C i) (M41 C (nd C).length st) 0x15d2 (neOut (V41 C i) a (ofN stop))
+    (NE : RunC C 0x1946 (V41 C i) (M41 C (nd C).length st) 0x1992 (neOut (V41 C i) a (ofN stop))
       (M41 C (nd C).length st) (6 * (nd C).length + 30))
     (hcall : KidF C (fR C i hi).node ⟨(sl C).p + (fR C i hi).memOffset, (sl C).p, formPlace⟩
       (stop - u32At C.m (pos C.m C.a + (fR C i hi).sszOffset)) st)
@@ -57,7 +57,7 @@ theorem Good.run49 (hHR : HoldsOfResult) (hKW : KidWriteW) (h40 : Is40 C) {st1 s
     (hpos : st.pos < 2 ^ 64)
     (hfp : (writes C.m C.a = true ∨ (nodeRec (D C.m C.a) (fR C i hi).node).sszSize = 0) →
       (sl C).p + (fR C i hi).memOffset < 2 ^ 64 ∧ st.next < 2 ^ 64) :
-    RunP C 0x1586 (V41 C i) (M41 C (nd C).length st) 0x1630
+    RunP C 0x1946 (V41 C i) (M41 C (nd C).length st) 0x19f0
       (callView (WJ C (ofN (fAddr C i)) (fR C i hi).node)
         (codeOf (childOf C (fR C i hi).node ⟨(sl C).p + (fR C i hi).memOffset, (sl C).p, formPlace⟩
           (stop - u32At C.m (pos C.m C.a + (fR C i hi).sszOffset)) st)))
@@ -115,7 +115,7 @@ theorem Good.step49N (hHR : HoldsOfResult) (hEP : CallErrPos) (hKW : KidWriteW) 
     have B1 := RunC.zero (C := C) (RunC.f1 (ssz_encode_value.E.brT
       (R := Function.update (callView (WJ C (ofN (fAddr C i)) (fR C i hi).node) (codeOf (.error x))) 0 (some 0)) (vx := ofN x)
       (M := AfterMW C (.error x) (LocW C ((64, 0) :: loc41 C (nd C).length)))
-      (T := 0x18fe) at_4b0 (by omega) (by decide) rfl rfl
+      (T := 0x1cbe) at_4b0 (by omega) (by decide) rfl rfl
       (by rw [show (0 : Addr) = ofN 0 from rfl, tkF_ne hx64 (by decide)]; simp [hx0]) (by decide)))
     have hv' : decBodies (childOf C) (sl C).p (spF C) st1 = .error x :=
       bod_errK g hkS hpre (by rw [hstop]; exact hres)
@@ -134,7 +134,7 @@ theorem Good.step49N (hHR : HoldsOfResult) (hEP : CallErrPos) (hKW : KidWriteW) 
       (fun mem H => g.locR H.1.2.2 (j := 64) (v := 0) (by simp))) (g.qRd (j := 64) (by decide)))
     have B3 := RunC.snoc B2 (RunC.zero (RunC.f1 (ssz_encode_value.E.brF at_4b6 (by omega) (by decide) rfl rfl
       (by decide))))
-    have B4 := RunC.snoc B3 (RunC.f1 (ssz_encode_value.E.jump (T := 0x18a2) at_4ba (by omega) (by decide)
+    have B4 := RunC.snoc B3 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1c62) at_4ba (by omega) (by decide)
       (by decide)))
     have hv' : decBodies (childOf C) (sl C).p (spF C) st1 = .ok st2 := by
       rw [← bod_all, ← (show k + 1 = (spF C).length by omega), bod_succ hkS hpre, hstop]
@@ -190,7 +190,7 @@ theorem Good.step49J (hHR : HoldsOfResult) (hEP : CallErrPos) (hKW : KidWriteW) 
     have B1 := RunC.zero (C := C) (RunC.f1 (ssz_encode_value.E.brT
       (R := Function.update (callView (WJ C (ofN (fAddr C i)) (fR C i hi).node) (codeOf (.error x))) 0 (some 0)) (vx := ofN x)
       (M := AfterMW C (.error x) (LocW C ((64, ofN (fAddr C j)) :: loc41 C (nd C).length)))
-      (T := 0x18fe) at_4b0 (by omega) (by decide) rfl rfl
+      (T := 0x1cbe) at_4b0 (by omega) (by decide) rfl rfl
       (by rw [show (0 : Addr) = ofN 0 from rfl, tkF_ne hx64 (by decide)]; simp [hx0]) (by decide)))
     have hv' : decBodies (childOf C) (sl C).p (spF C) st1 = .error x :=
       bod_errK g hkS hpre (by rw [hstop]; exact hres)
@@ -208,7 +208,7 @@ theorem Good.step49J (hHR : HoldsOfResult) (hEP : CallErrPos) (hKW : KidWriteW) 
     have B2 := RunC.snoc B1 (RunC.f2 (ssz_encode_value.E.ld (val := ofN (fAddr C j)) at_4b4 (by omega) (by decide)
       (by decide) rfl (g.slotAl (k := 64) (by decide) (by decide)) (g.slotR (k := 64) (by decide))
       (fun mem H => g.locR H.1.2.2 (j := 64) (v := ofN (fAddr C j)) (by simp))) (g.qRd (j := 64) (by decide)))
-    have B3 := RunC.snoc B2 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x1586) at_4b6 (by omega) (by decide)
+    have B3 := RunC.snoc B2 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x1946) at_4b6 (by omega) (by decide)
       rfl rfl (by rw [show (0 : Addr) = ofN 0 from rfl, tkF_ne hfa64 (by decide)]; simp; omega) (by decide))))
     have hpre2 : decBodies (childOf C) (sl C).p ((spF C).take (k + 1)) st1 = .ok st2 := by
       rw [bod_succ hkS hpre, hstop]; exact hres
@@ -245,7 +245,7 @@ theorem loop49 {C : Call} (g : Good C) (hHR : HoldsOfResult) (hEP : CallErrPos) 
     · exact g.step49J hHR hEP hKW hKF h40 hpass hfl hfirst hchk hP hj hij hvj hfj
         (ih (k + 1) j (by omega) (posF_next hP hj hij hvj hfj))
 
-/-- **Label 49** from 0x1584: `ld s10, 80(sp)`, then the bodies. -/
+/-- **Label 49** from 0x1944: `ld s10, 80(sp)`, then the bodies. -/
 theorem Good.b49 {C : Call} (g : Good C) (hHR : HoldsOfResult) (hEP : CallErrPos) (hKW : KidWriteW)
     (hKF : KidFit) (h40 : Is40 C) {st1 : DState}
     (hpass : decFixedPass (D C.m C.a) (childOf C) (sl C).p (endAddr C.m C.a) (fRecs C) (stA C) = .ok st1)
@@ -254,7 +254,7 @@ theorem Good.b49 {C : Call} (g : Good C) (hHR : HoldsOfResult) (hEP : CallErrPos
     (hb : ∀ (i : Nat) (h : i < (fRecs C).length), i < i0 → fieldVariable (fRecs C)[i] = false)
     (hfo : u32At C.m (pos C.m C.a + (fR C i0 hi).sszOffset) = st1.pos - pos C.m C.a)
     (hchk : checkSpans (spF C) = .ok ()) :
-    OutcomeP C 0x1584 (V49 C) (M41 C (nd C).length st1) (decBodies (childOf C) (sl C).p (spF C) st1)
+    OutcomeP C 0x1944 (V49 C) (M41 C (nd C).length st1) (decBodies (childOf C) (sl C).p (spF C) st1)
       (1 + (nd C).length * U49 C) := by
   have hs := span_ge
   have hP := posF_first hi hv hb

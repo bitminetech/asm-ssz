@@ -32,25 +32,25 @@ theorem path46_keeping (hB : ∀ m a, 2 ^ 72 * Cb m a ≤ stB m a) (he : entry m
   generalize hf0 : (fsl m a)[i] = f0 at hlo hhi hfl
   have hpe := p.pe
   have h63 := e63 he
-  -- 6240: x14 = the field's ssz_offset
-  obtain ⟨ok1, val1, g1⟩ := frec he A hk hil2 (c := 16) (by omega) 6240
+  -- 7488: x14 = the field's ssz_offset
+  obtain ⟨ok1, val1, g1⟩ := frec he A hk hil2 (c := 16) (by omega) 7488
   rw [← ofNat_add] at ok1 val1 g1
-  obtain ⟨u1, s1, c1, r1⟩ := step_ld (ret := ret e) core.ctx pc (by decide) i6240 rfl (by decide)
+  obtain ⟨u1, s1, c1, r1⟩ := step_ld (ret := ret e) core.ctx pc (by decide) i7488 rfl (by decide)
     (by rw [x13, ← hfv]) ok1
   have v14 : u1.readReg64 (.gpr 14#5) = BitVec.ofNat 64 f0.sszOffset := by
     rw [r1.val, val1, ← hf0, fsl_get hil]; rfl
-  -- 6244: w15 = the offset word
-  obtain ⟨cr, vr, gr⟩ := pe_word he A c1 hlo (by omega) 6244
+  -- 7492: w15 = the offset word
+  obtain ⟨cr, vr, gr⟩ := pe_word he A c1 hlo (by omega) 7492
   have ad : u1.readReg64 (.gpr 11#5) + (u1.readReg64 (.gpr 14#5) <<< 0) =
       BitVec.ofNat 64 (stf.pos + f0.sszOffset) := by
     rw [r1.other 11#5 (by decide), x11, v14, BitVec.shiftLeft_zero, ofNat_add]
-  obtain ⟨u2, s2, c2, r2⟩ := step_ldrw_reg (ret := ret e) c1 r1.pc (by decide) i6244 rfl (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := step_ldrw_reg (ret := ret e) c1 r1.pc (by decide) i7492 rfl (by decide)
     (by rw [ad]; exact cr)
   rw [ad] at s2
   have v15 : u2.readReg64 (.gpr 15#5) = BitVec.ofNat 64 (u32At m (stf.pos + f0.sszOffset)) := by
     rw [r2.val, ad]; exact vr
-  -- 6248, 6252: the compare
-  obtain ⟨u3, s3, c3, f3⟩ := step_cmp (ret := ret e) c2 r2.pc (by decide) i6248
+  -- 7496, 7500: the compare
+  obtain ⟨u3, s3, c3, f3⟩ := step_cmp (ret := ret e) c2 r2.pc (by decide) i7496
   have ult := Ssz.Proofs.Reference.DecodeEntry2.u32_lt m (stf.pos + f0.sszOffset)
   have hne : ConditionHolds .NE u3.pstate =
       !decide (u32At m (stf.pos + f0.sszOffset) = st.pos - stf.pos) := by
@@ -60,12 +60,12 @@ theorem path46_keeping (hB : ∀ m a, 2 ^ 72 * Cb m a ≤ stB m a) (he : entry m
   have k3 : ∀ j, j ≠ 14#5 → j ≠ 15#5 → u3.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j a1 a2 => by
     rw [f3.regs, r2.other _ a2, r1.other _ a1]
   have m3 : u3.mem = u.mem := by rw [f3.mem, r2.mem, r1.mem]
-  have g4 := g1.append (gr.append ((good_pev1 A 6248).append (good_pev1 A 6252)))
+  have g4 := g1.append (gr.append ((good_pev1 A 7496).append (good_pev1 A 7500)))
   have keepC : ∀ {y : State}, (∀ j, j ≠ 14#5 → j ≠ 15#5 → y.readReg64 (.gpr j) = u.readReg64 (.gpr j)) →
       ∀ j : BitVec 5, j = 19#5 ∨ j = 20#5 ∨ j = 21#5 → y.readReg64 (.gpr j) = u.readReg64 (.gpr j) :=
     fun h j hj => h j (by rcases hj with rfl | rfl | rfl <;> decide) (by rcases hj with rfl | rfl | rfl <;> decide)
   by_cases hfo : u32At m (stf.pos + f0.sszOffset) = st.pos - stf.pos
-  · obtain ⟨u4, s4, c4, j4⟩ := step_bcond_next (ret := ret e) c3 f3.pc (by decide) i6252 (by rw [hne]; simp [hfo])
+  · obtain ⟨u4, s4, c4, j4⟩ := step_bcond_next (ret := ret e) c3 f3.pc (by decide) i7500 (by rw [hne]; simp [hfo])
     have core4 := core.ext (s1.trans (s2.trans (s3.trans s4))) c4 g4
       (keepC fun j a1 a2 => by rw [j4.regs, k3 j a1 a2]) (fun q _ => by rw [j4.mem, m3])
     have k4 : ∀ j, j ≠ 14#5 → j ≠ 15#5 → u4.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j a1 a2 => by
@@ -75,7 +75,7 @@ theorem path46_keeping (hB : ∀ m a, 2 ^ 72 * Cb m a ≤ stB m a) (he : entry m
         (by rcases hj with rfl | rfl | rfl <;> decide)) (fun q _ => by rw [j4.mem, m3]) (fun q _ => by rw [j4.mem, m3]))
       (by rw [hf0]; exact hfl) hfv (by rw [hf0]; exact hfo) (by rw [k4 _ (by decide) (by decide)]; exact x11) (by rw [k4 _ (by decide) (by decide)]; exact x12)
       (by rw [k4 _ (by decide) (by decide), x13, hfv]) (before.mem_eq (by rw [j4.mem, m3]))
-  · obtain ⟨u4, s4, c4, j4⟩ := step_bcond_taken (ret := ret e) (d := 7176) c3 f3.pc (by decide) i6252 (by decide)
+  · obtain ⟨u4, s4, c4, j4⟩ := step_bcond_taken (ret := ret e) (d := 8424) c3 f3.pc (by decide) i7500 (by decide)
       (by rw [hne]; simp [hfo])
     have core4 := core.ext (s1.trans (s2.trans (s3.trans s4))) c4 g4
       (keepC fun j a1 a2 => by rw [j4.regs, k3 j a1 a2]) (fun q _ => by rw [j4.mem, m3])

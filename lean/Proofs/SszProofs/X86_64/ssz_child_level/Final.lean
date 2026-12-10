@@ -18,7 +18,7 @@ theorem to_call {u : Cpu} (hr : Ready e m a u) : ∃ tr s, Piece e m a u s tr 3 
   obtain ⟨tr, p⟩ := block_piece e m a 0x113 argB l_arg u hr.rip (arg_straight u hr.live e.link (h.keep_text hr.keep))
     (plain_of argB (by decide)) (by rw [arg_access u hr.live]; exact safeAcc_nil e m a)
     (fun x hx => by rw [arg_rsp u hr.live x hx, hr.rsp]; exact dsp)
-  refine ⟨tr, _, p, ⟨l1, by rw [fl1]; exact hr.df, by rw [rip1, hr.rip, pc_next], ?_, ?_, ?_, ?_, ?_,
+  refine ⟨tr, _, p, ⟨l1, by rw [fl1]; exact hr.df, by rw [rip1, hr.rip, pc_next], hr.gap, ?_, ?_, ?_, ?_, ?_,
     by rw [mem1]; exact hr.keep, by rw [mem1]; exact hr.saved, by rw [mem1]; exact hr.slotP, by rw [mem1]; exact hr.slotB,
     by rw [mem1]; exact hr.slotF, by rw [mem1]; exact hr.walkI, by rw [mem1]; exact hr.walkV⟩⟩
   all_goals rw [regs1]; simp (config := {decide := true}) [Regs.get_set_ne, hr.rsp, hr.rbx, hr.rsi, hr.r14]

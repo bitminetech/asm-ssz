@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_serialize.CallAdm
 
-/-! The callee's admissible entry at either call of `ssz_serialize` (`jal` at linked 0x1122
-and 0x1154): the state before the `jal` (`AtJal`) and the callee's footprint in the caller's
+/-! The callee's admissible entry at either call of `ssz_serialize` (`jal` at linked 0x14e2
+and 0x1514): the state before the `jal` (`AtJal`) and the callee's footprint in the caller's
 terms (`CalleeFoot`), for any call memory `mc`. -/
 
 namespace Ssz.RISCV64.ssz_serialize
@@ -58,8 +58,8 @@ variable {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base
 include g W
 
 /-- The callee's admissible entry, for every Sail state that agrees with the CPU after the `jal`. -/
-theorem callee_admG {mc : Bytes} {N : Nat} {rel : Addr} {s : CPU} (hN : N + 4 ≤ 0x1200) (even : N % 2 = 0)
-    (hrel : ofN N + rel = ofN 0xc50) (F : CalleeFoot base m a P mc) (J : AtJal base e m a P mc N s)
+theorem callee_admG {mc : Bytes} {N : Nat} {rel : Addr} {s : CPU} (hN : N + 4 ≤ 0x15c0) (even : N % 2 = 0)
+    (hrel : ofN N + rel = ofN 0x1010) (F : CalleeFoot base m a P mc) (J : AtJal base e m a P mc N s)
     (sail : Crypto.RISCV64.SailPort.Machine)
     (board : Crypto.RISCV64.SailPort.ScalarBoard sail) (view : Crypto.RISCV64.SailPort.StateAgrees sail ((jalR rel).step s)) :
     MachineL.Admissible Image.ssz_encode_value (ssz_encode_value.args (calleeA m a P)) ssz_encode_value.bound
@@ -107,7 +107,7 @@ theorem callee_admG {mc : Bytes} {N : Nat} {rel : Addr} {s : CPU} (hN : N + 4 �
     rw [jm]; exact auth.read _ _ (hb ▸ adm.imageRead)
   · show ((jalR rel).step s).pc = routineBase base Image.ssz_encode_value
     rw [jalR_pc, hpc, BitVec.add_assoc, hrel]
-    unfold routineBase; rw [show Image.ssz_encode_value.offset = 0xc50 from rfl]
+    unfold routineBase; rw [show Image.ssz_encode_value.offset = 0x1010 from rfl]
   · have r10 : ((jalR rel).step s).reg 10 = ofN (a.scratch + scrCtx) := by
       rw [jalR_reg' rel s (by decide) (by decide)]; exact J.r10
     have r11 : ((jalR rel).step s).reg 11 = ofN ((descriptorAt m a.type).nodeAddr (descriptorAt m a.type).root) := by

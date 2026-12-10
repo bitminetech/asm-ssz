@@ -13,7 +13,7 @@ set_option maxHeartbeats 6000000
 
 structure RefusedW (e : Env) (m : Bytes) (a : Args) (u : State) (evs : List Event) : Prop where
   at_ : AtW e m a u evs
-  pc : u.pc = e.base + BitVec.ofNat 64 4572
+  pc : u.pc = e.base + BitVec.ofNat 64 5820
 
 def RefusedW2 (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args) : Prop :=
   ∃ u₁ u₂ evs, RefusedW e₁ m₁ a u₁ evs ∧ RefusedW e₂ m₂ a u₂ evs
@@ -21,7 +21,7 @@ def RefusedW2 (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args) : Prop :=
 theorem walkW_of_refused {e : Env} {m : Bytes} {a : Args} {u : State} {evs : List Event}
     (he : entry m a) (A : Adm e m a) (R : RefusedW e m a u evs) :
     ∃ fin, DWalk e.base e.sha 0 e.state fin
-      (enterTrace e.base 3632 e.state.sp 144 ++ (evs ++ refuseTailTrace e a)) := by
+      (enterTrace e.base 4880 e.state.sp 144 ++ (evs ++ refuseTailTrace e a)) := by
   have frameOut : ∀ p, Within (S0 e.state) 96 p → ¬WS e m a p := by
     intro p hp hw
     have ha : Contract.stack e p := in_frame A he (by unfold Within at hp; omega)

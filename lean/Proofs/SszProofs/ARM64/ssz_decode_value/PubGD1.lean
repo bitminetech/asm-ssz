@@ -3,12 +3,12 @@ import SszProofs.ARM64.ssz_decode_value.PathD3
 
 /-!
 Public trace, group D, one run before the call: label 30 for a variable-size container in place
-(5572 to the BL at 5620) with the events written out, so that two runs can be compared.
+(6820 to the BL at 6868) with the events written out, so that two runs can be compared.
 
 - `deEvD`: the nine events of `DE_CHILD` before its BL.
 - `de_str_d`, `de_setup_ev`: `de_str`, `de_setup` with the segment and its events.
-- `dFrontEv`, `d_notc`: 5572 and 5576 when the node is not a container: to label 31.
-- `dPreEv`, `d_pre`: 5572 to 5620 when the node is a container: the state at the BL.
+- `dFrontEv`, `d_notc`: 6820 and 6824 when the node is not a container: to label 31.
+- `dPreEv`, `d_pre`: 6820 to 6868 when the node is a container: the state at the BL.
 -/
 
 namespace Ssz.ARM64.ssz_decode_value.Pub
@@ -132,20 +132,20 @@ theorem de_setup_ev (A : Adm e m a) {u : State} {evs : List Event} (core : Core 
     rw [mem9, read8_write64_out _ _ _ _ (by unfold Within; bv_omega), read8_write64_out _ _ _ _ (by unfold Within; bv_omega),
       read8_write64_out _ _ _ _ (by unfold Within; bv_omega), read8_write64_out _ _ _ _ (by unfold Within; bv_omega)]
 
-/-! ## 5572 and 5576 -/
+/-! ## 6820 and 6824 -/
 
-/-- The events of 5572 and 5576. -/
-def dFrontEv (b sp : BitVec 64) : List Event := [pev b 5572 sp, pev b 5576 sp]
+/-- The events of 6820 and 5576. -/
+def dFrontEv (b sp : BitVec 64) : List Event := [pev b 6820 sp, pev b 6824 sp]
 
-/-- 5572 and 5576 when the node is not a container: to label 31 (5656). -/
+/-- 6820 and 6824 when the node is not a container: to label 31 (6904). -/
 theorem d_notc (A : Adm e m a) {u : State} {evs : List Event} (core : Core e m a u evs)
-    (pc : u.pc = e.base + BitVec.ofNat 64 5572) {r b : Nat} (pr : PartRegs m a u r b)
+    (pc : u.pc = e.base + BitVec.ofNat 64 6820) {r b : Nat} (pr : PartRegs m a u r b)
     (hk : (nd m a).kind ≠ Ssz.Layout.kindContainer) {stp : DState} (cur : CurAt m a u stp)
     (klt : (nd m a).kind < 2 ^ 64) :
     ∃ v, Seg e.base e.sha (ret e) u v (dFrontEv e.base (T0 e).sp) ∧
-      AtPart e m a v (evs ++ dFrontEv e.base (T0 e).sp) 5656 r b stp := by
-  obtain ⟨u1, q1, c1, f1⟩ := step_cmpi (ret := ret e) core.ctx pc (by decide) i5572
-  obtain ⟨u2, q2, c2, j2⟩ := step_bcond_taken (ret := ret e) (d := 5656) c1 f1.pc (by decide) i5576 (by decide)
+      AtPart e m a v (evs ++ dFrontEv e.base (T0 e).sp) 6904 r b stp := by
+  obtain ⟨u1, q1, c1, f1⟩ := step_cmpi (ret := ret e) core.ctx pc (by decide) i6820
+  obtain ⟨u2, q2, c2, j2⟩ := step_bcond_taken (ret := ret e) (d := 6904) c1 f1.pc (by decide) i6824 (by decide)
     (by rw [f1.pstate, ne_iff', pr.x24]
         simp only [Bool.not_eq_true', decide_eq_false_iff_not]
         intro h
@@ -153,25 +153,25 @@ theorem d_notc (A : Adm e m a) {u : State} {evs : List Event} (core : Core e m a
   have kk : ∀ j, u2.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j => by rw [j2.regs, f1.regs]
   have hm : u2.mem = u.mem := by rw [j2.mem, f1.mem]
   have sg : Seg e.base e.sha (ret e) u u2 (dFrontEv e.base (T0 e).sp) := q1.trans q2
-  have core2 := core.ext sg c2 ((good_pev1 A 5572).append (good_pev1 A 5576)) (fun j _ => kk _)
+  have core2 := core.ext sg c2 ((good_pev1 A 6820).append (good_pev1 A 6824)) (fun j _ => kk _)
     (fun p _ => by rw [hm])
   exact ⟨u2, sg, core2, j2.pc, ⟨by rw [kk]; exact pr.x22, by rw [kk]; exact pr.x23, by rw [kk]; exact pr.x24,
     by rw [kk]; exact pr.x25⟩, g_cur cur hm⟩
 
-/-! ## 5572 to the BL at 5620 -/
+/-! ## 6820 to the BL at 6868 -/
 
-/-- The events from 5572 to the BL (exclusive) of a container: 5572, 5576, the load of `cursor.next`, `DE_CHILD`. -/
+/-- The events from 6820 to the BL (exclusive) of a container: 6820, 6824, the load of `cursor.next`, `DE_CHILD`. -/
 def dPreEv (b sp S : BitVec 64) (cursor : Nat) : List Event :=
-  pev b 5572 sp :: pev b 5576 sp :: aev b 5580 sp false (BitVec.ofNat 64 cursor + BitVec.ofNat 64 8) ::
-    deEvD b sp S 5584
+  pev b 6820 sp :: pev b 6824 sp :: aev b 6828 sp false (BitVec.ofNat 64 cursor + BitVec.ofNat 64 8) ::
+    deEvD b sp S 6832
 
-/-- A container in place, 5572 to the BL at 5620: the segment, the state at the BL. -/
+/-- A container in place, 6820 to the BL at 6868: the segment, the state at the BL. -/
 theorem d_pre (he : entry m a) (A : Adm e m a) (hk : (nd m a).kind = Ssz.Layout.kindContainer)
-    {u : State} {evs : List Event} (core : Core e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 5572)
+    {u : State} {evs : List Event} (core : Core e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 6820)
     (pr : PartRegs m a u (slotRef m a).p (slotRef m a).b) (cur : CurAt m a u (st0 m a)) :
     ∃ v, Seg e.base e.sha (ret e) u v (dPreEv e.base (T0 e).sp (S0 e.state) a.cursor) ∧
       Core e m a v (evs ++ dPreEv e.base (T0 e).sp (S0 e.state) a.cursor) ∧
-      v.pc = e.base + BitVec.ofNat 64 5620 ∧
+      v.pc = e.base + BitVec.ofNat 64 6868 ∧
       v.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx ∧
       v.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m a).nodeAddr (nodeIndex m a)) ∧
       v.readReg64 (.gpr 2#5) = S0 e.state + 96#64 ∧
@@ -187,20 +187,20 @@ theorem d_pre (he : entry m a) (A : Adm e m a) (hk : (nd m a).kind = Ssz.Layout.
   have hn64 := Ssz.Proofs.Reference.DecodeEntry3.next_lt m a
   have hcf : a.cursor + 16 ≤ 2 ^ 64 := he.2.2.2.2.2.1
   have klt : (nd m a).kind < 2 ^ 64 := by rw [nd, (node_of he).2.2]; exact u64_lt m _
-  -- 5572, 5576
-  obtain ⟨u1, q1, c1, f1⟩ := step_cmpi (ret := ret e) core.ctx pc (by decide) i5572
-  obtain ⟨u2, q2, c2, j2⟩ := step_bcond_next (ret := ret e) c1 f1.pc (by decide) i5576
+  -- 6820, 6824
+  obtain ⟨u1, q1, c1, f1⟩ := step_cmpi (ret := ret e) core.ctx pc (by decide) i6820
+  obtain ⟨u2, q2, c2, j2⟩ := step_bcond_next (ret := ret e) c1 f1.pc (by decide) i6824
     (by rw [f1.pstate, ne_iff', pr.x24, hk]; decide)
   have kk2 : ∀ j, u2.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j => by rw [j2.regs, f1.regs]
   have hm2 : u2.mem = u.mem := by rw [j2.mem, f1.mem]
-  have sg2 : Seg e.base e.sha (ret e) u u2 [pev e.base 5572 (T0 e).sp, pev e.base 5576 (T0 e).sp] := q1.trans q2
-  have core2 := core.ext sg2 c2 ((good_pev1 A 5572).append (good_pev1 A 5576)) (fun j _ => kk2 _)
+  have sg2 : Seg e.base e.sha (ret e) u u2 [pev e.base 6820 (T0 e).sp, pev e.base 6824 (T0 e).sp] := q1.trans q2
+  have core2 := core.ext sg2 c2 ((good_pev1 A 6820).append (good_pev1 A 6824)) (fun j _ => kk2 _)
     (fun p _ => by rw [hm2])
   have cur2 : CurAt m a u2 (st0 m a) := g_cur cur hm2
-  -- 5580: x26 = cursor.next
+  -- 6828: x26 = cursor.next
   have crd : ∀ k, k < 16 → u2.mem.canRead (BitVec.ofNat 64 a.cursor + BitVec.ofNat 64 k) 1 = true := fun k hk => by
     have := (core2.ctx.keep _).1 (cur_rd_T0 he A hk); rwa [BitVec.add_zero] at this
-  obtain ⟨u3, q3, c3, r3⟩ := step_ldr (ret := ret e) core2.ctx j2.pc (by decide) i5580 (by decide) (by decide)
+  obtain ⟨u3, q3, c3, r3⟩ := step_ldr (ret := ret e) core2.ctx j2.pc (by decide) i6828 (by decide) (by decide)
     (by rw [core2.x21]; exact canRead_range _ _ 16 8 8 (by omega) crd)
   have nx : u2.mem.read64 (BitVec.ofNat 64 a.cursor + 0x8#64) = BitVec.ofNat 64 (next m a) := by
     have h := cur2.next
@@ -210,7 +210,7 @@ theorem d_pre (he : entry m a) (A : Adm e m a) (hk : (nd m a).kind = Ssz.Layout.
     rw [h, BitVec.toNat_ofNat]; rfl
   have x26 : u3.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (next m a) := by rw [r3.val, core2.x21, nx]
   rw [core2.x21] at q3
-  have core3 := core2.ext q3 c3 (good_cur he A (c := 8) (by omega) 5580 false)
+  have core3 := core2.ext q3 c3 (good_cur he A (c := 8) (by omega) 6828 false)
     (fun j hj => r3.other j (by rcases hj with rfl | rfl | rfl <;> decide)) (fun p _ => by rw [r3.mem])
   have k3 : ∀ j : BitVec 5, j ≠ 26#5 → u3.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j hj => by
     rw [r3.other j hj, kk2]

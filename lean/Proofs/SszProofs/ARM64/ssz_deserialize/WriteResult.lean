@@ -47,7 +47,7 @@ theorem finish_write_result (he : entry m a) (A : Adm e m a)
     (hwrite : deTopWalk (DD m a) m a.value (startN m a) (byteListCount m a.serialized) = .ok (st, size))
     (fits : ¬((rootNode m a.type).sszSize = 0 ∧ u64At m a.value < size))
     (ct : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) t)
-    (pc : t.pc = e.base + BitVec.ofNat 64 8368) (ok : t.readReg64 (x 0) = 0#64)
+    (pc : t.pc = e.base + BitVec.ofNat 64 9616) (ok : t.readReg64 (x 0) = 0#64)
     (bytes : ∀ k, (if (rootNode m a.type).sszSize ≠ 0 then a.value else a.value + 8) ≤ k →
       k < a.value + size → byteAt (fun p => t.mem.read8 p) k = (lastStore st.writes k).getD 0)
     (header : (rootNode m a.type).sszSize = 0 →

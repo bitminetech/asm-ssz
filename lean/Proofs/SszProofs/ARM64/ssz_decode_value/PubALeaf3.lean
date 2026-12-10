@@ -1,11 +1,11 @@
 import SszProofs.ARM64.ssz_decode_value.PubALeaf2
 
 /-!
-Piece `PathAP`, the end of the fixed size leaf (5424 to 7052) of one run, with the events named:
+Piece `PathAP`, the end of the fixed size leaf (6672 to 8300) of one run, with the events named:
 `cursor.pos := pos + ssz_size`, `COPY_IN` of the encoding bytes to `slot.p` (write mode), `b 288`.
 
 - `copy_dec'`: `copy_dec` with the segment and its events (`cinTr`) in the statement.
-- `leaf_end`: from 5424 to the state at 7052 with the walk state `leafSt`.
+- `leaf_end`: from 6672 to the state at 8300 with the walk state `leafSt`.
 -/
 
 namespace Ssz.ARM64.ssz_decode_value.Pub
@@ -85,12 +85,12 @@ theorem copy_dec' (he : entry m a) (A : Adm e m a) {c : Nat} {r n : BitVec 5} (c
     rw [this]; exact (enc_byte he A core.ctx (srcj j hj)).1
   · exact oth p (fun hw j hj => by rw [ofNat_add]; exact hp (hiff.mp hw) j hj)
 
-/-- The events of the end of the leaf: `cursor.pos := ..` (5424), `COPY_IN` (5428), `b 288` (5468). -/
+/-- The events of the end of the leaf: `cursor.pos := ..` (6672), `COPY_IN` (6676), `b 288` (6716). -/
 def lE (b S C X src dst : BitVec 64) (k : Nat) (w : Bool) : List Event :=
-  aev b 5424 S true (C + 0#64) :: (cinTr b 5428 S X src dst k w ++ [pev b 5468 S])
+  aev b 6672 S true (C + 0#64) :: (cinTr b 6676 S X src dst k w ++ [pev b 6716 S])
 
-/-- From 5424 with every check passed: the state at 7052 with the walk state `leafSt`. -/
-theorem leaf_end (he : entry m a) (A : Adm e m a) (d : AtLf e m a u evs 5424)
+/-- From 6672 with every check passed: the state at 8300 with the walk state `leafSt`. -/
+theorem leaf_end (he : entry m a) (A : Adm e m a) (d : AtLf e m a u evs 6672)
     (hpl : (slotRef m a).form = Ssz.Layout.formPlace) (hz : (nd m a).sszSize ≠ 0)
     (hk9 : (nd m a).kind ≠ Ssz.Layout.kindContainer) (hk7 : (nd m a).kind ≠ Ssz.Layout.kindVector)
     (hfit : pos m a + (nd m a).sszSize ≤ endAddr m a) :
@@ -105,7 +105,7 @@ theorem leaf_end (he : entry m a) (A : Adm e m a) (d : AtLf e m a u evs 5424)
   have e63 : endAddr m a ≤ 2 ^ 56 := by
     obtain ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h, _⟩ := he; exact h
   have sslt := ssz_lt he
-  obtain ⟨u1, s1, c1, pc1, m1, g1, _⟩ := step_str (ret := ret e) core.ctx d.pl.pc (by decide) i5424
+  obtain ⟨u1, s1, c1, pc1, m1, g1, _⟩ := step_str (ret := ret e) core.ctx d.pl.pc (by decide) i6672
     (by rw [core.x21]; exact canWrite_range _ _ 16 0 8 (by omega) (fun k hk => cur_wr_u A hc core.ctx hk))
     (by rw [core.x21]; intro p hp; refine Or.inl (Or.inl ?_)
         rw [ofNat_add, within_nat_iff (by omega)] at hp; unfold Ssz.Layout.Within at hp ⊢; omega)
@@ -113,7 +113,7 @@ theorem leaf_end (he : entry m a) (A : Adm e m a) (d : AtLf e m a u evs 5424)
   rw [core.x21] at s1
   have cur1 : CurAt m a u1 { st0 m a with pos := pos m a + (nd m a).sszSize } :=
     cur_pos he d.pl.cur rfl m1 (by rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)])
-  have core1 := core.ext s1 c1 (good_cur he A (c := 0) (by omega) 5424 true)
+  have core1 := core.ext s1 c1 (good_cur he A (c := 0) (by omega) 6672 true)
     (fun j _ => g1 j)
     (fun p hp => by
       rw [m1]
@@ -125,8 +125,8 @@ theorem leaf_end (he : entry m a) (A : Adm e m a) (d : AtLf e m a u evs 5424)
     (src := pos m a) (dst := (slotRef m a).p) (k := (nd m a).sszSize)
     (by rw [g1]; exact d.x11) (by rw [g1]; exact d.pl.regs.x22) (by rw [g1]; exact d.pl.x10) (Nat.le_refl _) hfit
     (fun hw => leaf_vr he hw hpl hz hk9 hk7)
-  obtain ⟨u3, s3, c3, j3⟩ := step_b (ret := ret e) (d := 7052) core2.ctx pc2 (by decide) i5468 (by decide)
-  have core3 := core2.ext s3 c3 (good_pev1 A 5468) (fun j _ => j3.regs j) (fun p _ => by rw [j3.mem])
+  obtain ⟨u3, s3, c3, j3⟩ := step_b (ret := ret e) (d := 8300) core2.ctx pc2 (by decide) i6716 (by decide)
+  have core3 := core2.ext s3 c3 (good_pev1 A 6716) (fun j _ => j3.regs j) (fun p _ => by rw [j3.mem])
   have curb : ∀ i, i < 16 → u3.mem.read8 (Ssz.Layout.addr (a.cursor + i)) = u1.mem.read8 (Ssz.Layout.addr (a.cursor + i)) := by
     intro i hi
     rw [j3.mem]

@@ -20,7 +20,7 @@ set_option maxHeartbeats 4000000
 abbrev W0 (e : Env) : BitVec 64 → Prop := Wr e.state (fun _ => False) 0
 
 /-- LEAVE: `o0 + 232` or `o0 + 288`. -/
-def lvO (o0 : Nat) : Nat := if o0 = 4608 then 232 else 288
+def lvO (o0 : Nat) : Nat := if o0 = 5856 then 232 else 288
 
 theorem enterC {o0 : Nat} (h : Off o0) : EnterCode o0 144 := by
   rcases h with rfl | rfl
@@ -35,8 +35,8 @@ theorem leaveC {o0 : Nat} (h : Off o0) : LeaveCode (o0 + lvO o0) 144 := by
 theorem c_small {o0 : Nat} (h : Off o0) :
     instrAt (o0 + smO o0) = some (.moveWide .W64 .MOVZ (.gpr 0x00#5) 0x0001#16 0) := by
   rcases h with rfl | rfl
-  · exact i4836
-  · exact i5164
+  · exact i6084
+  · exact i6412
 
 theorem small_lv {o0 : Nat} (h : Off o0) : o0 + smO o0 + 4 = o0 + lvO o0 := by
   rcases h with rfl | rfl <;> rfl

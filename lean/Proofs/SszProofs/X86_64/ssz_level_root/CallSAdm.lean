@@ -1,6 +1,6 @@
 import SszProofs.X86_64.ssz_level_root.CallS
 
-/-! The admissible entry of `ssz_subtree_root` after the `call` at offset 0x3b, at a callee
+/-! The admissible entry of `ssz_subtree_root` after the `call` at offset 0x43, at a callee
 stack bound `b` with `b + 112 ≤ N`: its stack region `[R - 104 - b, R - 104)` lies in the
 caller's region below the `Range`. -/
 namespace Ssz.X86_64.ssz_level_root
@@ -12,12 +12,12 @@ namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} {N : Nat} (h : Setup e m a N)
 include h
 
-theorem cenvS_rsp (u : Cpu) (c : AtS e m a u) (b : Nat) :
+theorem cenvS_rsp (u : Cpu) (c : AtS e m a u 0x43 (L m a).depth) (b : Nat) :
     (cenvS e u b).cpu.regs.get .rsp = nv ((e.cpu.regs.get .rsp).toNat - 112) := by
   show (X86.step callS u).regs.get .rsp = _
   rw [h.call_step_eq u c]; simp
 
-theorem cstackS_iff (u : Cpu) (c : AtS e m a u) (b : Nat) (hb : b + 112 ≤ N) (p : Address) :
+theorem cstackS_iff (u : Cpu) (c : AtS e m a u 0x43 (L m a).depth) (b : Nat) (hb : b + 112 ≤ N) (p : Address) :
     stack (cenvS e u b) p ↔ (e.cpu.regs.get .rsp).toNat - 104 - b ≤ p.toNat ∧ p.toNat < (e.cpu.regs.get .rsp).toNat - 104 := by
   have r := h.room; have := h.big
   have hr : ((cenvS e u b).cpu.regs.get .rsp).toNat = (e.cpu.regs.get .rsp).toNat - 112 := by
@@ -26,12 +26,12 @@ theorem cstackS_iff (u : Cpu) (c : AtS e m a u) (b : Nat) (hb : b + 112 ≤ N) (
     show (cenvS e u b).bound = b from rfl]
   constructor <;> intro q <;> omega
 
-theorem cstackS_sub (u : Cpu) (c : AtS e m a u) (b : Nat) (hb : b + 112 ≤ N) (p : Address)
+theorem cstackS_sub (u : Cpu) (c : AtS e m a u 0x43 (L m a).depth) (b : Nat) (hb : b + 112 ≤ N) (p : Address)
     (hp : stack (cenvS e u b) p) : stack e p := by
   have := h.room
   rw [h.cstackS_iff u c b hb] at hp; rw [h.stack_iff]; omega
 
-theorem call_admissible (u : Cpu) (c : AtS e m a u) (b : Nat) (hb : b + 112 ≤ N)
+theorem call_admissible (u : Cpu) (c : AtS e m a u 0x43 (L m a).depth) (b : Nat) (hb : b + 112 ≤ N)
     (incl : ∀ p, Ssz.Contract.SubtreeRoot.readable (mcS u) (stArgs a (rS e)) p → readable m a p ∨ Within (rS e) 16 p)
     (inclW : ∀ p, Ssz.Contract.SubtreeRoot.writable (mcS u) (stArgs a (rS e)) p → writable m a p) :
     Admissible subtree_root (Sub.args (stArgs a (rS e))) (Ssz.Contract.SubtreeRoot.readable (mcS u) (stArgs a (rS e)))

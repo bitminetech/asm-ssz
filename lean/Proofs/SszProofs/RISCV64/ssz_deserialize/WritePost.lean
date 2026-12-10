@@ -16,23 +16,23 @@ abbrev writeReturnView (a : Args) (P : Pub) : Regs :=
   Function.update (viewA a P 0) 22 (some (ofN a.value))
 
 def writeNoTrailingTrace (base : Addr) : List Access :=
-  [.fetch (base + ofN 0x1c76) 2, .fetch (base + ofN 0x1c78) 2]
+  [.fetch (base + ofN 0x2036) 2, .fetch (base + ofN 0x2038) 2]
 
 def writeTrailingTrace (base : Addr) (a : Args) (P : Pub) : List Access :=
-  [.fetch (base + ofN 0x1c6a) 2, .read (spc P + 0x20) .double,
-    .fetch (base + ofN 0x1c6c) 4, .read (ofN (a.scratch + 96) + 0x18) .double,
-    .fetch (base + ofN 0x1c70) 2, .fetch (base + ofN 0x1c72) 4] ++ writeNoTrailingTrace base
+  [.fetch (base + ofN 0x202a) 2, .read (spc P + 0x20) .double,
+    .fetch (base + ofN 0x202c) 4, .read (ofN (a.scratch + 96) + 0x18) .double,
+    .fetch (base + ofN 0x2030) 2, .fetch (base + ofN 0x2032) 4] ++ writeNoTrailingTrace base
 
 def fixedWriteReturnTrace (base : Addr) (a : Args) (P : Pub) : List Access :=
-  [.fetch (base + ofN 0x1c3a) 2, .fetch (base + ofN 0x1c3c) 4,
-    .read (ofN (ndP a P) + 0x20) .double, .fetch (base + ofN 0x1c40) 2]
+  [.fetch (base + ofN 0x1ffa) 2, .fetch (base + ofN 0x1ffc) 4,
+    .read (ofN (ndP a P) + 0x20) .double, .fetch (base + ofN 0x2000) 2]
 
 def variableWriteReturnTrace (base : Addr) (a : Args) (P : Pub) : List Access :=
-  let first := [.fetch (base + ofN 0x1c52) 2, .fetch (base + ofN 0x1c54) 2, .read (spc P + 0x28) .double,
-    .fetch (base + ofN 0x1c56) 4, .fetch (base + ofN 0x1c5a) 4, .read (ofN (ndP a P) + 0x0) .double,
-    .fetch (base + ofN 0x1c5e) 2, .fetch (base + ofN 0x1c60) 4]
+  let first := [.fetch (base + ofN 0x2012) 2, .fetch (base + ofN 0x2014) 2, .read (spc P + 0x28) .double,
+    .fetch (base + ofN 0x2016) 4, .fetch (base + ofN 0x201a) 4, .read (ofN (ndP a P) + 0x0) .double,
+    .fetch (base + ofN 0x201e) 2, .fetch (base + ofN 0x2020) 4]
   if P.nKind = 4 then first
-  else first ++ [.fetch (base + ofN 0x1c64) 2, .fetch (base + ofN 0x1c66) 4]
+  else first ++ [.fetch (base + ofN 0x2024) 2, .fetch (base + ofN 0x2026) 4]
 
 section
 variable {base : Addr} {u : CPU} {Qf : Access → Prop} (hf : ∀ ad k, Qf (.fetch ad k)) {a : Args} {P : Pub}
@@ -47,7 +47,7 @@ theorem writeTrailingExact {R : Regs} (h0 : R 0 = some 0) (hsp : R 2 = some (spc
     (ce : u.mem.canRead (ofN (a.scratch + 96) + 0x18) 8 = true)
     (ve : u.mem.read64 (ofN (a.scratch + 96) + 0x18) = endValue)
     (qe : Qf (.read (ofN (a.scratch + 96) + 0x18) .double)) :
-    RF base u Qf 0x1c6a [] R 0x1c7c [] (viewF P 0) (writeTrailingTrace base a P) 6 := by
+    RF base u Qf 0x202a [] R 0x203c [] (viewF P 0) (writeTrailingTrace base a P) 6 := by
   have r1 := f2 (base := base) (u := u) hf
     (load (Tr := Tr2) (W := []) (R := R) at_1ea (by imgS) (by decide) rfl (by decide) hsp ap cp vp) qp
   let T1 := Function.update R 5 (some endValue)
@@ -65,7 +65,7 @@ theorem writeTrailingExact {R : Regs} (h0 : R 0 = some 0) (hsp : R 2 = some (spc
     (liR (Tr := Tr2) (W := []) (R := T3) at_1f6 (by imgS) (by decide) rfl (by decide))
   let T4 := Function.update T3 10 (some 0)
   have r6 := f1 (base := base) (u := u) hf
-    (jumpR (Tr := Tr2) (W := []) (R := T4) at_1f8 (by imgS) (by decide) (T := 0x1c7c) (by decide))
+    (jumpR (Tr := Tr2) (W := []) (R := T4) at_1f8 (by imgS) (by decide) (T := 0x203c) (by decide))
   refine (((((r1.trans r2).trans r3).trans r4).trans r5).trans r6).weaken ?_
   unfold viewF
   apply Ssz.RISCV64.ssz_child_level.regsOf_weaken
@@ -86,7 +86,7 @@ theorem writeTrailing {R : Regs} (h0 : R 0 = some 0) (hsp : R 2 = some (spc P))
     (ce : u.mem.canRead (ofN (a.scratch + 96) + 0x18) 8 = true)
     (ve : u.mem.read64 (ofN (a.scratch + 96) + 0x18) = endValue)
     (qe : Qf (.read (ofN (a.scratch + 96) + 0x18) .double)) :
-    ∃ A, RF base u Qf 0x1c6a [] R 0x1c7c [] (viewF P 0) A 6 :=
+    ∃ A, RF base u Qf 0x202a [] R 0x203c [] (viewF P 0) A 6 :=
   ⟨_, writeTrailingExact (base := base) (u := u) hf h0 hsp hctx endValue ap cp vp qp ae ce ve qe⟩
 
 /-- The fixed write return reaches the trailing-byte test with the exact decoder status. -/
@@ -94,7 +94,7 @@ theorem fixedWriteReturnExact (al : (ofN (ndP a P) + 0x20).toNat % 8 = 0)
     (cr : u.mem.canRead (ofN (ndP a P) + 0x20) 8 = true)
     (rd : u.mem.read64 (ofN (ndP a P) + 0x20) = ofN P.nMem)
     (q : Qf (.read (ofN (ndP a P) + 0x20) .double)) :
-    RF base u Qf 0x1c3a [] (writeReturnView a P) 0x1c6a []
+    RF base u Qf 0x1ffa [] (writeReturnView a P) 0x202a []
       (Function.update (writeReturnView a P) 23 (some (ofN P.nMem))) (fixedWriteReturnTrace base a P) 3 := by
   have r0 := f1 (base := base) (u := u) hf
     (brF (Tr := Tr2) (W := []) (R := writeReturnView a P) at_1ba (by imgS) (by decide) rfl rfl (by decide))
@@ -103,14 +103,14 @@ theorem fixedWriteReturnExact (al : (ofN (ndP a P) + 0x20).toNat % 8 = 0)
       rfl (by decide) rfl al cr rd) q
   have r2 := f1 (base := base) (u := u) hf
     (jumpR (Tr := Tr2) (W := []) (R := Function.update (writeReturnView a P) 23 (some (ofN P.nMem)))
-      at_1c0 (by imgS) (by decide) (T := 0x1c6a) (by decide))
+      at_1c0 (by imgS) (by decide) (T := 0x202a) (by decide))
   exact (r0.trans r1).trans r2
 
 theorem fixedWriteReturn (al : (ofN (ndP a P) + 0x20).toNat % 8 = 0)
     (cr : u.mem.canRead (ofN (ndP a P) + 0x20) 8 = true)
     (rd : u.mem.read64 (ofN (ndP a P) + 0x20) = ofN P.nMem)
     (q : Qf (.read (ofN (ndP a P) + 0x20) .double)) :
-    ∃ A, RF base u Qf 0x1c3a [] (writeReturnView a P) 0x1c6a []
+    ∃ A, RF base u Qf 0x1ffa [] (writeReturnView a P) 0x202a []
       (Function.update (writeReturnView a P) 23 (some (ofN P.nMem))) A 3 :=
   ⟨_, fixedWriteReturnExact (base := base) (u := u) hf al cr rd q⟩
 
@@ -125,10 +125,10 @@ theorem variableWriteReturnExact {nx : Addr}
     (qk : Qf (.read (ofN (ndP a P) + 0x0) .double)) (hk : P.nKind < 2 ^ 64) :
     let R := Function.update (Function.update (Function.update (Function.update (writeReturnView a P)
       23 (some nx)) 23 (some (nx - ofN a.value))) 28 (some (ofN P.nKind))) 30 (some 4)
-    (P.nKind = 4 → RF base u Qf 0x1c52 [] (writeReturnView a P) 0x1c76 [] R (variableWriteReturnTrace base a P) 6) ∧
-    (P.nKind = 6 → RF base u Qf 0x1c52 [] (writeReturnView a P) 0x1c76 []
+    (P.nKind = 4 → RF base u Qf 0x2012 [] (writeReturnView a P) 0x2036 [] R (variableWriteReturnTrace base a P) 6) ∧
+    (P.nKind = 6 → RF base u Qf 0x2012 [] (writeReturnView a P) 0x2036 []
       (Function.update R 30 (some 6)) (variableWriteReturnTrace base a P) 8) ∧
-    (P.nKind ≠ 4 → P.nKind ≠ 6 → RF base u Qf 0x1c52 [] (writeReturnView a P) 0x1c6a []
+    (P.nKind ≠ 4 → P.nKind ≠ 6 → RF base u Qf 0x2012 [] (writeReturnView a P) 0x202a []
       (Function.update R 30 (some 6)) (variableWriteReturnTrace base a P) 8) := by
   intro R
   have b0 := f1 (base := base) (u := u) hf
@@ -149,7 +149,7 @@ theorem variableWriteReturnExact {nx : Addr}
   have start := (((b0.trans b1).trans b2).trans b3).trans b4
   have b4go (h : P.nKind = 4) := f1 (base := base) (u := u) hf
     (brT (Tr := Tr2) (W := []) (R := R) at_1e0 (by imgS) (by decide) rfl rfl
-      (by rw [show (0x4 : Addr) = ofN 4 from rfl, tkE hk (by decide)]; simp [h]) (T := 0x1c76) (by decide))
+      (by rw [show (0x4 : Addr) = ofN 4 from rfl, tkE hk (by decide)]; simp [h]) (T := 0x2036) (by decide))
   have b4skip (h : P.nKind ≠ 4) := f1 (base := base) (u := u) hf
     (brF (Tr := Tr2) (W := []) (R := R) at_1e0 (by imgS) (by decide) rfl rfl
       (by rw [show (0x4 : Addr) = ofN 4 from rfl, tkE hk (by decide)]; simp [h]))
@@ -157,7 +157,7 @@ theorem variableWriteReturnExact {nx : Addr}
     (liR (Tr := Tr2) (W := []) (R := R) at_1e4 (by imgS) (by decide) rfl (by decide))
   have b6go (h : P.nKind = 6) := f1 (base := base) (u := u) hf
     (brT (Tr := Tr2) (W := []) (R := Function.update R 30 (some 6)) at_1e6 (by imgS) (by decide) rfl rfl
-      (by rw [show (0x6 : Addr) = ofN 6 from rfl, tkE hk (by decide)]; simp [h]) (T := 0x1c76) (by decide))
+      (by rw [show (0x6 : Addr) = ofN 6 from rfl, tkE hk (by decide)]; simp [h]) (T := 0x2036) (by decide))
   have b6skip (h : P.nKind ≠ 6) := f1 (base := base) (u := u) hf
     (brF (Tr := Tr2) (W := []) (R := Function.update R 30 (some 6)) at_1e6 (by imgS) (by decide) rfl rfl
       (by rw [show (0x6 : Addr) = ofN 6 from rfl, tkE hk (by decide)]; simp [h]))
@@ -182,22 +182,22 @@ theorem variableWriteReturn {nx : Addr}
     (qk : Qf (.read (ofN (ndP a P) + 0x0) .double)) (hk : P.nKind < 2 ^ 64) :
     let R := Function.update (Function.update (Function.update (Function.update (writeReturnView a P)
       23 (some nx)) 23 (some (nx - ofN a.value))) 28 (some (ofN P.nKind))) 30 (some 4)
-    (P.nKind = 4 → ∃ A, RF base u Qf 0x1c52 [] (writeReturnView a P) 0x1c76 [] R A 6) ∧
-    (P.nKind = 6 → ∃ A, RF base u Qf 0x1c52 [] (writeReturnView a P) 0x1c76 []
+    (P.nKind = 4 → ∃ A, RF base u Qf 0x2012 [] (writeReturnView a P) 0x2036 [] R A 6) ∧
+    (P.nKind = 6 → ∃ A, RF base u Qf 0x2012 [] (writeReturnView a P) 0x2036 []
       (Function.update R 30 (some 6)) A 8) ∧
-    (P.nKind ≠ 4 → P.nKind ≠ 6 → ∃ A, RF base u Qf 0x1c52 [] (writeReturnView a P) 0x1c6a []
+    (P.nKind ≠ 4 → P.nKind ≠ 6 → ∃ A, RF base u Qf 0x2012 [] (writeReturnView a P) 0x202a []
       (Function.update R 30 (some 6)) A 8) := by
   obtain ⟨b4, b6, other⟩ := variableWriteReturnExact (base := base) (u := u) hf an cn vn qn ak ck vk qk hk
   exact ⟨fun h => ⟨_, b4 h⟩, fun h => ⟨_, b6 h⟩, fun h4 h6 => ⟨_, other h4 h6⟩⟩
 
 /-- ByteList and BitList success enters the final status reset directly. -/
 theorem writeNoTrailingExact {R : Regs} (hsp : R 2 = some (spc P)) :
-    RF base u Qf 0x1c76 [] R 0x1c7c [] (viewF P 0) (writeNoTrailingTrace base) 2 := by
+    RF base u Qf 0x2036 [] R 0x203c [] (viewF P 0) (writeNoTrailingTrace base) 2 := by
   have r1 := f1 (base := base) (u := u) hf
     (liR (Tr := Tr2) (W := []) (R := R) at_1f6 (by imgS) (by decide) rfl (by decide))
   have r2 := f1 (base := base) (u := u) hf
     (jumpR (Tr := Tr2) (W := []) (R := Function.update R 10 (some 0)) at_1f8
-      (by imgS) (by decide) (T := 0x1c7c) (by decide))
+      (by imgS) (by decide) (T := 0x203c) (by decide))
   refine (r1.trans r2).weaken ?_
   unfold viewF
   apply Ssz.RISCV64.ssz_child_level.regsOf_weaken
@@ -206,7 +206,7 @@ theorem writeNoTrailingExact {R : Regs} (hsp : R 2 = some (spc P)) :
   exact (Function.update_of_ne (by decide : (2 : Reg) ≠ 10) _ R).trans hsp
 
 theorem writeNoTrailing {R : Regs} (hsp : R 2 = some (spc P)) :
-    ∃ A, RF base u Qf 0x1c76 [] R 0x1c7c [] (viewF P 0) A 2 :=
+    ∃ A, RF base u Qf 0x2036 [] R 0x203c [] (viewF P 0) A 2 :=
   ⟨_, writeNoTrailingExact (base := base) (u := u) hf hsp⟩
 
 end

@@ -49,7 +49,7 @@ theorem runOut_mk {base : Addr} {e : Env} {m : Bytes} {a : Args} {L c : Nat} {sz
 theorem finishPre {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P) {c' k : Nat}
     {W : Env → Bytes → List (Addr × Addr)}
     (hs : ∀ k, k < 11 → (writes e.cpu.mem (W e m)).read64 (slot P.sp k) = e.cpu.reg (savedReg k))
-    (pre : RunG base a P 0x1930 (fun _ _ => []) (fun e _ => view0 a e.cpu) 0x1a5c W (fun _ _ => viewF P c') k) :
+    (pre : RunG base a P 0x1cf0 (fun _ _ => []) (fun e _ => view0 a e.cpu) 0x1e1c W (fun _ _ => viewF P c') k) :
     ∃ t AF nF, nF ≤ k + 13 ∧ Done base e.cpu t AF nF [] ∧ (∀ x ∈ AF, Q e m a x) ∧ Ends e t ∧
       t.reg 10 = ofN c' ∧ t.mem = writes e.cpu.mem (W e m) := by
   obtain ⟨A, n, hn, H⟩ := pre
@@ -72,7 +72,7 @@ theorem finishPre {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : 
     intro k hk
     rw [show s.mem = writes e.cpu.mem (W e m) from st.mem]
     exact hs k hk
-  refine ⟨t, A ++ leaveAcc base 0x1a5c P.sp, n + 13, by omega, seg.done dT, ?_, ⟨?_, ?_, ?_⟩, ?_, ?_⟩
+  refine ⟨t, A ++ leaveAcc base 0x1e1c P.sp, n + 13, by omega, seg.done dT, ?_, ⟨?_, ?_, ?_⟩, ?_, ?_⟩
   · intro x hx
     simp only [List.mem_append] at hx
     rcases hx with hx | hx
@@ -108,17 +108,17 @@ theorem unchanged_enter {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub}
 
 /-- The size check fails: `li a0, 1` and LEAVE. -/
 theorem smallRun2 (base : Addr) (a : Args) (P : Pub) (hp : P.scr < P.nScr) :
-    RunG base a P 0x1930 (fun _ _ => []) (fun e _ => view0 a e.cpu) 0x1a5c W0 (fun _ _ => viewF P 1) 25 := by
-  have B : RunG base a P 0x1a5a W0 (fun _ _ => viewC a P) 0x1a5c W0 (fun _ _ => viewF P 1) 1 :=
+    RunG base a P 0x1cf0 (fun _ _ => []) (fun e _ => view0 a e.cpu) 0x1e1c W0 (fun _ _ => viewF P 1) 25 := by
+  have B : RunG base a P 0x1e1a W0 (fun _ _ => viewC a P) 0x1e1c W0 (fun _ _ => viewF P 1) 1 :=
     RunG.ofQ (fun e m g => RQ.weaken (q1 (liR (W := W0 e m) (R := viewC a P) (c0 := e.cpu) at_12a (by imgS) (by decide) rfl (by decide)))
       (by unfold viewF viewC coreL spc; wk)) (le_refl _)
   exact (smallRun base a P hp).trans B
 
 /-- Label 89 with a refusal code: to LEAVE. -/
 theorem refTail (base : Addr) (a : Args) (P : Pub) (c : Nat) (hc : c ≠ 0) (hc64 : c < 2 ^ 64) :
-    RunG base a P 0x1a50 (Wt base a P) (fun _ _ => viewE a P c) 0x1a5c (Wt base a P) (fun _ _ => viewF P c) 1 :=
+    RunG base a P 0x1e10 (Wt base a P) (fun _ _ => viewE a P c) 0x1e1c (Wt base a P) (fun _ _ => viewF P c) 1 :=
   RunG.ofQ (fun e m g => RQ.weaken (q1 (brT (W := Wt base a P e m) (R := viewE a P c) (c0 := e.cpu) at_120 (by imgS) (by decide) rfl rfl
-    (by rw [show (0 : Addr) = ofN 0 from rfl, tkN hc64 (by decide)]; simp [hc]) (T := 0x1a5c) (by decide)))
+    (by rw [show (0 : Addr) = ofN 0 from rfl, tkN hc64 (by decide)]; simp [hc]) (T := 0x1e1c) (by decide)))
     (by unfold viewF viewE spc; wk)) (le_refl _)
 
 theorem Wt_eq (base : Addr) (a : Args) (P : Pub) (e : Env) (m : Bytes) : Wt base a P e m = WN base e a P [] := by

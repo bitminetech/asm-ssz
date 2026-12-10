@@ -3,7 +3,7 @@ import SszProofs.ARM64.ssz_hash_tree_root.HCallX
 import SszProofs.ARM64.ssz_value_level.Equal
 
 /-!
-`ssz_hash_tree_root`: the BL to `ssz_value_level` (1912) and the whole callee, from its
+`ssz_hash_tree_root`: the BL to `ssz_value_level` (2456) and the whole callee, from its
 `equal` and `HashTreeRootCall.valueLevel_call`.
 -/
 
@@ -23,11 +23,11 @@ variable {e : Env} {m : Bytes} {a : Args} {ret : BitVec 64}
 theorem call_v_x (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
     (hfo : a.type + (DD m a).fieldsOffset < 2 ^ 64) {t : State}
     (c : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) t) (so : SetOut e.base e.state t) :
-    ∃ f evs, Seg e.base e.sha ret t f (mkEvent e.sha (.bl 0xfffffffffffff908#64) t :: evs) ∧
+    ∃ f evs, Seg e.base e.sha ret t f (mkEvent e.sha (.bl 0xfffffffffffff6e8#64) t :: evs) ∧
       VOut e m a t f evs ∧ ValueLevel.entry (fun p => t.mem.read8 p) (HashTreeRootCall.vlArgs m a (slotN e.state)) ∧
-      ssz_value_level.machine.admissible (calleeEnv e.base e.sha (.bl 0xfffffffffffff908#64) t 0)
+      ssz_value_level.machine.admissible (calleeEnv e.base e.sha (.bl 0xfffffffffffff6e8#64) t 0)
         (fun p => t.mem.read8 p) (HashTreeRootCall.vlArgs m a (slotN e.state)) ∧
-      DWalk e.base e.sha 0 (calleeEnv e.base e.sha (.bl 0xfffffffffffff908#64) t 0).state f evs := by
+      DWalk e.base e.sha 0 (calleeEnv e.base e.sha (.bl 0xfffffffffffff6e8#64) t 0).state f evs := by
   have r := room A
   have al := A.spAligned
   have hf := (scr_fit he).1
@@ -41,7 +41,7 @@ theorem call_v_x (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scrat
   have nd := node_in he
   have dfit := (dfacts he).2.1
   have spu : t.sp = e.state.sp - BitVec.ofNat 64 128 := by rw [so.sp, S0_eq]
-  have pcT : t.pc + 0xfffffffffffff908#64 = e.base + BitVec.ofNat 64 128 := by rw [so.pc]; bv_omega
+  have pcT : t.pc + 0xfffffffffffff6e8#64 = e.base + BitVec.ofNat 64 128 := by rw [so.pc]; bv_omega
   have keepT : Ssz.ARM64.ssz_verify_merkle_proof.Keep e.state.mem t.mem := (enter_keep _).trans c.keep
   have x0 : t.readReg64 (.gpr 0#5) = BitVec.ofNat 64 (HashTreeRootCall.vlArgs m a (slotN e.state)).ctx := by
     rw [so.x0, cA, reg2 A, show ((0x060#12 : BitVec 12).zeroExtend 64) = BitVec.ofNat 64 96 from rfl, ofNat_add64]; rfl
@@ -57,9 +57,9 @@ theorem call_v_x (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scrat
     intro p hp
     rw [hmc, show HashTreeRootCall.ctxOf a = a.scratch + 96 from rfl, ctxZero_b he A big] at hp
     unfold Ssz.Layout.Within at hp ⊢
-    have tb : textBytes = 10480 := rfl
+    have tb : textBytes = 11728 := rfl
     omega
-  have admC : ssz_value_level.machine.admissible (calleeEnv e.base e.sha (.bl 0xfffffffffffff908#64) t 0)
+  have admC : ssz_value_level.machine.admissible (calleeEnv e.base e.sha (.bl 0xfffffffffffff6e8#64) t 0)
       (fun p => t.mem.read8 p) (HashTreeRootCall.vlArgs m a (slotN e.state)) := by
     refine callee_admI (k := 128) (L := fun p => Ssz.Layout.Within (slotN e.state) 32 p) A keepT c.linked c.running
       (by omega) spu rfl (by omega) (by rw [so.sp]; exact S0_aligned al r.1) pcT (vl_args x0 x1 x2 x3) (vl_len _)
@@ -75,14 +75,14 @@ theorem call_v_x (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scrat
     · intro p hp; exact wrC p hp
   have callee := equal_at ssz_value_level.equal entC admC
   have S0N := S0_toNat r.1
-  have cstack : ∀ p, stack (calleeEnv e.base e.sha (.bl 0xfffffffffffff908#64) t 0) p → False := by
+  have cstack : ∀ p, stack (calleeEnv e.base e.sha (.bl 0xfffffffffffff6e8#64) t 0) p → False := by
     intro p hp
     unfold stack at hp
     simp only [calleeEnv] at hp
     omega
-  have inner : Inner (calleeEnv e.base e.sha (.bl 0xfffffffffffff908#64) t 0) e :=
+  have inner : Inner (calleeEnv e.base e.sha (.bl 0xfffffffffffff6e8#64) t 0) e :=
     ⟨rfl, rfl, fun p hp => (cstack p hp).elim⟩
-  obtain ⟨f, evs, sg, cf, fpc, fsp, fregs, G, unch, cwalk⟩ := hstep_lcall_x (ret := ret) c so.pc (by decide) i1912
+  obtain ⟨f, evs, sg, cf, fpc, fsp, fregs, G, unch, cwalk⟩ := hstep_lcall_x (ret := ret) c so.pc (by decide) i2456
     (fun j hj => by
       simp only [F18, beq_iff_eq] at hj
       exact Or.inl hj) admC callee
@@ -90,9 +90,9 @@ theorem call_v_x (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scrat
       rcases hp with h | h
       · exact Or.inl (wrC p h)
       · exact (cstack p h).elim)
-  have hroom : 0 ≤ (calleeEnv e.base e.sha (.bl 0xfffffffffffff908#64) t 0).state.sp.toNat := Nat.zero_le _
-  have gS : stackUse (calleeEnv e.base e.sha (.bl 0xfffffffffffff908#64) t 0) evs ≤ 0 := G.stack
-  have gC : ∀ c ∈ calls (calleeEnv e.base e.sha (.bl 0xfffffffffffff908#64) t 0) evs, c ∈ spec.callees := by
+  have hroom : 0 ≤ (calleeEnv e.base e.sha (.bl 0xfffffffffffff6e8#64) t 0).state.sp.toNat := Nat.zero_le _
+  have gS : stackUse (calleeEnv e.base e.sha (.bl 0xfffffffffffff6e8#64) t 0) evs ≤ 0 := G.stack
+  have gC : ∀ c ∈ calls (calleeEnv e.base e.sha (.bl 0xfffffffffffff6e8#64) t 0) evs, c ∈ spec.callees := by
     intro c hc
     have h := G.calls c hc
     have hl : ValueLevel.spec.callees = [] := rfl
@@ -100,13 +100,13 @@ theorem call_v_x (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scrat
     simp at h
   refine ⟨f, evs, sg, ?_, entC, admC, cwalk⟩
   refine ⟨cf, by rw [fpc], by rw [fsp, so.sp], fregs, ?_, G.steps, (resC _ _ G.result).2, ?_⟩
-  · have gb : Good e (readable m a) (writable m a) spec.callees 4960 [mkEvent e.sha (.bl 0xfffffffffffff908#64) t] := by
+  · have gb : Good e (readable m a) (writable m a) spec.callees 6688 [mkEvent e.sha (.bl 0xfffffffffffff6e8#64) t] := by
       apply good_bl (by rw [pcT]; exact local_ne_sha (by decide) A.placed) rfl
       · rw [spu]
         have h128 : (e.state.sp - (e.state.sp - BitVec.ofNat 64 128)).toNat = 128 := by bv_omega
         rw [h128]; omega
       · rw [pcT, name_at 128 _ name128 (local_ne_sha (by decide) A.placed)]; simp [spec]
-    have gc : Good e (readable m a) (writable m a) spec.callees 4960 evs := by
+    have gc : Good e (readable m a) (writable m a) spec.callees 6688 evs := by
       refine Good.of_calleeI (k := 128) (Bc := 0) inner (fun p hp => G.reads p hp) (fun p hp => G.writes p hp)
         gC gS ?_ ?_ (fun c hc => hc) r.1 (by rw [callee_sp, spu]) hroom (by omega)
       · intro p hp hns hni

@@ -1,9 +1,9 @@
 import SszProofs.X86_64.ssz_hash_tree_root.PubAgree
 import SszProofs.X86_64.ssz_hash_tree_root.PubCallR
-import SszProofs.X86_64.ssz_hash_tree_root.PubTMain
+import SszProofs.X86_64.MerkleRecPub2
 
 /-! The agreement of the two `ssz_level_root` call memories of `ssz_hash_tree_root` on
-`RdRn` (`callR_agree`): the descriptor and the slot span (the value bytes) keep their entry
+`RdR` (`callR_agree`): the descriptor and the slot span (the value bytes) keep their entry
 values; the `Ctx` fields hold the same words (`CtxWords`, the same descriptor and link); the
 zero roots are the same text bytes; the `Level` holds the same reference `Level`
 (`topLevel_same`). Also `la_same`: the call arguments are the same. -/
@@ -87,12 +87,61 @@ theorem mcR_level (hb : Big m a) (x : Cpu) (c : AtR e m a x) :
 
 end Setup
 
-/-- The two `ssz_level_root` call memories agree on `RdRn`. -/
+/-- Equal little-endian numbers: equal bytes. -/
+theorem htrReadLE_bytes_eq (M M' : Crypto.Baseline.Memory) : ∀ (w A : Nat), readLE M A w = readLE M' A w →
+    ∀ i < w, M (addr (A + i)) = M' (addr (A + i))
+  | 0, _, _, i, hi => absurd hi (Nat.not_lt_zero _)
+  | w + 1, A, h, i, hi => by
+    simp only [readLE] at h
+    have b1 : (byteAt M A).toNat < 256 := UInt8.toNat_lt _
+    have b2 : (byteAt M' A).toNat < 256 := UInt8.toNat_lt _
+    have hb : (byteAt M A).toNat = (byteAt M' A).toNat := by omega
+    have hr : readLE M (A + 1) w = readLE M' (A + 1) w := by omega
+    rcases i with _ | i
+    · have := UInt8.toNat_inj.mp hb
+      simp only [byteAt] at this
+      simpa using this
+    · have := htrReadLE_bytes_eq M M' w (A + 1) hr i (by omega)
+      rwa [show A + 1 + i = A + (i + 1) by omega] at this
+
+/-- Two memories that hold one `Level` at `A` have the same 80 bytes there. -/
+theorem holdsLevel_bytesH {M M' : Crypto.Baseline.Memory} {A : Nat} {l : Level} (h : HoldsLevel M A l)
+    (h' : HoldsLevel M' A l) : ∀ i < 80, M (addr (A + i)) = M' (addr (A + i)) := by
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
+  obtain ⟨k0, k1, k2, k3, k4, k5, k6, k7, k8, k9⟩ := h'
+  intro i hi
+  have g : ∀ d, u64At M (A + d) = u64At M' (A + d) → d ≤ i → i < d + 8 → M (addr (A + i)) = M' (addr (A + i)) :=
+    fun d hd h1 h2 => by
+      have := htrReadLE_bytes_eq M M' 8 (A + d) hd (i - d) (by omega)
+      rwa [show A + d + (i - d) = A + i by omega] at this
+  by_cases c0 : i < 8
+  · exact g 0 (by rw [Nat.add_zero]; exact h0.2.trans k0.2.symm) (by omega) (by omega)
+  by_cases c1 : i < 16
+  · exact g 8 (h1.2.trans k1.2.symm) (by omega) (by omega)
+  by_cases c2 : i < 24
+  · exact g 16 (h2.2.trans k2.2.symm) (by omega) (by omega)
+  by_cases c3 : i < 32
+  · exact g 24 (h3.2.trans k3.2.symm) (by omega) (by omega)
+  by_cases c4 : i < 40
+  · exact g 32 (h4.2.trans k4.2.symm) (by omega) (by omega)
+  by_cases c5 : i < 48
+  · exact g 40 (h5.2.trans k5.2.symm) (by omega) (by omega)
+  by_cases c6 : i < 56
+  · exact g 48 (h6.2.trans k6.2.symm) (by omega) (by omega)
+  by_cases c7 : i < 64
+  · exact g 56 (h7.2.trans k7.2.symm) (by omega) (by omega)
+  by_cases c8 : i < 72
+  · exact g 64 (h8.2.trans k8.2.symm) (by omega) (by omega)
+  · exact g 72 (h9.2.trans k9.2.symm) (by omega) (by omega)
+
+variable {a : Args}
+
+/-- The two `ssz_level_root` call memories agree on `RdR`. -/
 theorem callR_agree {e₁ e₂ : Env} {m₁ m₂ : Bytes} (h₁ : Setup e₁ m₁ a) (h₂ : Setup e₂ m₂ a) (E : SameEnv e₁ e₂)
     (ag : ∀ p, readable m₁ a p → m₁ p = m₂ p) (hb₁ : Big m₁ a) (hb₂ : Big m₂ a)
     {x₁ x₂ : Cpu} (c₁ : AtR e₁ m₁ a x₁) (c₂ : AtR e₂ m₂ a x₂) (F₁ : CallSite.HashTreeRootCall.Facts m₁ (mcR x₁) a)
     (z₁ : ctxZero (mcR x₁) (CallSite.HashTreeRootCall.ctxOf a) = e₁.link.base.toNat + zeroHashesOffset) :
-    ∀ p, RdRn (mcR x₁) (la m₁ a) p → mcR x₁ p = mcR x₂ p := by
+    ∀ p, RdR (mcR x₁) (la m₁ a) p → mcR x₁ p = mcR x₂ p := by
   obtain ⟨s256, sfit, s8⟩ := h₁.scr_big hb₁
   have hD := descSame h₁ ag
   have off : ∀ p, readable m₁ a p → mcR x₁ p = mcR x₂ p := fun p hp => by
@@ -155,7 +204,7 @@ theorem callR_agree {e₁ e₂ : Env} {m₁ m₂ : Bytes} (h₁ : Setup e₁ m�
     have pe : p = addr (scrLevelAt a.scratch + (p.toNat - scrLevelAt a.scratch)) := by
       apply BitVec.eq_of_toNat_eq; simp only [addr]; rw [toNat_ofNat_lt (by omega)]; omega
     rw [pe]
-    exact ssz_level_leaf.holdsLevel_bytes L₁ L₂ _ (by omega)
+    exact holdsLevel_bytesH L₁ L₂ _ (by omega)
   · -- the slot span: the value bytes
     have e1 : (la m₁ a).slot = MerkleLinks.topSlot m₁ a.type a.value := rfl
     have e2 : (la m₁ a).node = (descriptorAt m₁ a.type).root := rfl

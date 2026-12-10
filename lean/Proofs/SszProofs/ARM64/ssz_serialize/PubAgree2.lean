@@ -96,7 +96,7 @@ theorem ns_nostack (he : entry m a) (A : SAdm e m a) (big : ¬scratchSize m a.sc
   have sN := slot_eq L A big
   have r := room A
   have S0N := S0_toNat r.1
-  have tb : textBytes = 10480 := rfl
+  have tb : textBytes = 11728 := rfl
   have pl := A.placed.1
   rcases h with h | h | h | h | h | h | h
   · exact fun hh => notStack A (Or.inl (L.rD p h)) hh.1

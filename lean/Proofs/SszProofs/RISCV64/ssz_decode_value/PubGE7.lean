@@ -20,7 +20,7 @@ variable {C₁ C₂ : Call}
 theorem fixed50Pair (gp : GoodPair C₁ C₂) (h30 : Is30 C₁)
     (hs : (nd C₁).kind = kindVector ∨ (nd C₁).kind = kindList) (hes : (en C₁).sszSize ≠ 0)
     (hP₁ : PartW C₁) (hP₂ : PartW C₂) (same : vE C₁ = vE C₂) :
-    OutcomePair C₁ C₂ 0x1652 (V50 C₁) (V50 C₂) (ME C₁) (ME C₂) (vE C₁) (vE C₂) := by
+    OutcomePair C₁ C₂ 0x1a12 (V50 C₁) (V50 C₂) (ME C₁) (ME C₂) (vE C₁) (vE C₂) := by
   have P := pair_fixedDispatch gp h30 hs hes
   by_cases h0 : scope C₁.m C₁.a = 0
   · have hd : fixedDispatch C₁ = .empty := by unfold fixedDispatch; rw [if_pos h0]
@@ -50,7 +50,7 @@ theorem fixed50Pair (gp : GoodPair C₁ C₂) (h30 : Is30 C₁)
 theorem var50Pair (gp : GoodPair C₁ C₂) (hs : (nd C₁).kind = kindVector ∨ (nd C₁).kind = kindList)
     (hes : (en C₁).sszSize = 0) (h30 : Is30 C₁)
     (hP₁ : PartW C₁) (hP₂ : PartW C₂) (same : vE C₁ = vE C₂) :
-    OutcomePair C₁ C₂ 0x1652 (V50 C₁) (V50 C₂) (ME C₁) (ME C₂) (vE C₁) (vE C₂) := by
+    OutcomePair C₁ C₂ 0x1a12 (V50 C₁) (V50 C₂) (ME C₁) (ME C₂) (vE C₁) (vE C₂) := by
   have P : PairDispatch50 C₁ C₂ (variableDispatch C₁) :=
     hs.elim (fun hv => pair_vec60Dispatch gp h30 hv hes) (fun hl => pair_list62Dispatch gp h30 hl hes)
   by_cases hz : (nd C₁).kind ≠ kindVector ∧ scope C₁.m C₁.a = 0

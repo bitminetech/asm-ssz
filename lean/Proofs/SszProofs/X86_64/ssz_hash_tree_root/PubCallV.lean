@@ -158,7 +158,7 @@ theorem call_value_x (hb : Big m a) (fl : a.type + (descriptorAt m a.type).field
   have hcn : callName e.link w callV = some "ssz_value_level" := by
     simp only [callName, callV]
     rw [c.rip, callV_target]; exact congrArg some (ssz_child_level.calleeName_vl e.link h.adm.valid)
-  obtain ⟨trace, f, run, P, hr, ex, G, R, fl', ft⟩ := call_piece (N := 4256) (Al := Allowed e m a) (C := CallOk)
+  obtain ⟨trace, f, run, P, hr, ex, G, R, fl', ft⟩ := call_piece (N := 5792) (Al := Allowed e m a) (C := CallOk)
     (spec := Ssz.Contract.ValueLevel.spec) eq c.live fetched rfl (cenvV e w) rfl rfl ⟨adm, rfl⟩ notRet
     (by rw [callV, accessOf_call])
     (fun j hj => by
@@ -166,7 +166,7 @@ theorem call_value_x (hb : Big m a) (fl : a.type + (descriptorAt m a.type).field
       exact h.stack_frame _ (by rw [toNat_ofNat_lt (by omega)]; omega) (by rw [toNat_ofNat_lt (by omega)]; omega))
     (by rw [c.rsp, h.depth_sp]; omega)
     (h.cstackV_sub w c) (Nat.le_refl _)
-    (depC_of hR (by rw [h.cenvV_rsp w c, toNat_ofNat_lt (by omega)]; show 8 ≤ _; omega) (by show 96 + 8 ≤ 4256; omega) r.2)
+    (depC_of hR (by rw [h.cenvV_rsp w c, toNat_ofNat_lt (by omega)]; show 8 ≤ _; omega) (by show 96 + 8 ≤ 5792; omega) r.2)
     (fun p hp ns => by
       show readable m a p ∨ writable m a p ∨ code e.link p
       rcases rdOk p hp with q | q | q | q

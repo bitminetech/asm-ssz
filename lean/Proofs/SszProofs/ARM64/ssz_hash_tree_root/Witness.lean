@@ -9,7 +9,7 @@ of `machineA` (memory: `MerkleWitness`).
 Placement of `MerkleWitness`: the text at 0x100000 (a multiple of 8), the descriptor of a
 container with one `Boolean` field at 0x200000 (224 bytes), the value at 0x200400 (1 byte),
 the scratch at 0x200800 with size word 512, `root` at 0x200a00, SP = 0x300000 with the
-4960-byte stack region.
+6688-byte stack region.
 -/
 
 namespace Ssz.ARM64.ssz_hash_tree_root.Witness
@@ -25,7 +25,7 @@ def value : Nat := 0x200400
 
 def a0 : Args := ⟨desc, value, work, out⟩
 
-def e0 : Env := envOf 1712 desc value work out 0 4960
+def e0 : Env := envOf 2256 desc value work out 0 6688
 
 theorem ss_eq : scratchSize m work = 512 := by decide +kernel
 
@@ -91,8 +91,8 @@ theorem data_range (p : Address) (hp : readable m a0 p ∨ writable m a0 p) :
 
 theorem admW : machineA.admissible e0 m a0 := by
   refine ⟨?_, by decide⟩
-  show Admissible 1712 (argList a0) 4960 (readable m a0) (writable m a0) e0 m
-  refine adm_gen 1712 desc value work out 0 _ _ _ _ (by decide) rfl ?_ ?_ (fun p hp => data_range p hp)
+  show Admissible 2256 (argList a0) 6688 (readable m a0) (writable m a0) e0 m
+  refine adm_gen 2256 desc value work out 0 _ _ _ _ (by decide) rfl ?_ ?_ (fun p hp => data_range p hp)
   · intro i hi
     simp only [argList, a0, List.length_cons, List.length_nil] at hi
     interval_cases i <;> rfl

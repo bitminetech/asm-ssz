@@ -42,7 +42,7 @@ theorem at_5c : localAt 0x5c = some (.base (.scalar ⟨.store .double 16 7 0x10,
 theorem at_60 : localAt 0x60 = some (.base (.scalar ⟨.store .double 17 7 0x18, 4⟩)) := by decide +kernel
 theorem at_64 : localAt 0x64 = some (.base (.scalar ⟨.add 10 0 5, 2⟩)) := by decide +kernel
 theorem at_66 : localAt 0x66 = some (.base (.scalar ⟨.add 11 0 13, 2⟩)) := by decide +kernel
-theorem at_68 : localAt 0x68 = some (.base (.jal 1 0x27b8)) := by decide +kernel
+theorem at_68 : localAt 0x68 = some (.base (.jal 1 0x2818)) := by decide +kernel
 theorem at_6c : localAt 0x6c = some (.base (.scalar ⟨.addi 10 0 0x0, 2⟩)) := by decide +kernel
 theorem at_6e : localAt 0x6e = some (.base (.scalar ⟨.load .double 1 2 0x0, 2⟩)) := by decide +kernel
 theorem at_70 : localAt 0x70 = some (.base (.scalar ⟨.load .double 9 2 0x8, 2⟩)) := by decide +kernel

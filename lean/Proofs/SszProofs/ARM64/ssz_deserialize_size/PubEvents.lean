@@ -48,7 +48,7 @@ theorem topCallEvent_same {e₁ e₂ : Env} {m₂ : Bytes} {a : Args} {u₁ u₂
     {o : Nat} {off : BitVec 64} {M₁ M₂ : Arm64.Memory}
     (A₂ : Adm e₂ m₂ a) (pub : SamePublic e₁ e₂)
     (call₁ : AtCall e₁.base e₁.state u₁ t₁ o M₁) (call₂ : AtCall e₂.base e₂.state u₂ t₂ o M₂)
-    (target : BitVec.ofNat 64 o + off = BitVec.ofNat 64 5200) :
+    (target : BitVec.ofNat 64 o + off = BitVec.ofNat 64 6448) :
     mkEvent e₁.sha (.bl off) t₁ = mkEvent e₂.sha (.bl off) t₂ := by
   have hp : t₁.pc = t₂.pc := by rw [call₁.pc, call₂.pc, pub.1]
   have hs : t₁.sp = t₂.sp :=

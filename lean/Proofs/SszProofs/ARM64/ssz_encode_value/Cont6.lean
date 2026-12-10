@@ -39,16 +39,16 @@ theorem p2_step_accepted (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v k :
   rw [inv.x26, inv.x28, toNat_ofNat_lt (by omega), toNat_ofNat_lt (by omega), if_neg (by omega)] at t1
   have hR1 : recAt u1 = BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)) :=
     recAt_eq (by rw [t1.regs]; exact inv.x25) (by rw [t1.regs]; exact inv.x28)
-  obtain ⟨u2, s2, c2, m2, pc2, x24, _, r2⟩ := flag_test (o := 4204) (d := 4312) (ret := ret e) c1 t1.pc (by decide)
-    (by decide) (by decide) i4204 i4208 i4212 (by decide) rfl rfl (by rw [hR1]; exact okG)
+  obtain ⟨u2, s2, c2, m2, pc2, x24, _, r2⟩ := flag_test (o := 5452) (d := 5560) (ret := ret e) c1 t1.pc (by decide)
+    (by decide) (by decide) i5452 i5456 i5460 (by decide) rfl rfl (by rw [hR1]; exact okG)
   rw [hR1, vG, fv24, fvar_lsb hk] at pc2
   rw [hR1] at s2 x24
   have mu2 : u2.mem = u.mem := by rw [m2, t1.mem]
   have ru2 : ∀ j : BitVec 5, j ≠ 10#5 → j ≠ 24#5 → u2.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j a b => by
     rw [r2 j a b, t1.regs]
-  have g12 : GoodE e m a ([pev e.base 4196 (T0 e).sp, pev e.base 4200 (T0 e).sp] ++
-      [pev e.base 4204 (T0 e).sp, aev e.base (4204 + 4) (T0 e).sp false
-        (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)) + 0x18#64), pev e.base (4204 + 8) (T0 e).sp]) := by
+  have g12 : GoodE e m a ([pev e.base 5444 (T0 e).sp, pev e.base 5448 (T0 e).sp] ++
+      [pev e.base 5452 (T0 e).sp, aev e.base (5452 + 4) (T0 e).sp false
+        (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)) + 0x18#64), pev e.base (5452 + 8) (T0 e).sp]) := by
     apply good_of_own
     intro ev hev
     simp only [List.mem_append, List.mem_cons, List.mem_nil_iff, or_false, or_assoc] at hev
@@ -170,12 +170,12 @@ theorem p2_step_accepted (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v k :
         SavedOut e m a f.mem ∧
         (writes m a = true → OutH (fun p => f.mem.read8 p) (out m a) (vP m a v k ++ cb) (H2 (fsl m a) (k + 1))))
       (fun u4 c4 at4 => by
-        have pc4 : u4.pc = e.base + BitVec.ofNat 64 4304 := at4.pc
+        have pc4 : u4.pc = e.base + BitVec.ofNat 64 5552 := at4.pc
         have hsl := slot_ser he A at4.mem
         rw [hfP] at hsl
         obtain ⟨f, evs1, cb, sg, cf, cr, g, st, _, hw, hroom, cur', bytes', unch⟩ :=
-          call_at (o := 4304) (j := fk.node) (t := fieldSlot v fk) (pre := vP m a v k)
-            he A ih c4 pc4 (by decide) i4304 (by rw [pc4]; exact tgt_bl _ 4304 _ (by decide))
+          call_at (o := 5552) (j := fk.node) (t := fieldSlot v fk) (pre := vP m a v k)
+            he A ih c4 pc4 (by decide) i5552 (by rw [pc4]; exact tgt_bl _ 5552 _ (by decide))
             (by rw [at4.x0, ru3 _ (by decide) (by decide) (by decide) (by decide) (by decide), inv.at_.x19])
             (by rw [at4.x1, hfN]) at4.x2
             (by rw [at4.x3, ru3 _ (by decide) (by decide) (by decide) (by decide) (by decide), inv.at_.x21])
@@ -222,10 +222,10 @@ theorem p2_step_accepted (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v k :
     have gF : GoodE e m a (off2Tr e.base (T0 e).sp (Xc a) (Kc a) (u2.readReg64 (.gpr 27#5))
         (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k))) (wrc m a)
         ((T0 e).mem.read64 (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)) + 16#64)) ++
-        (nodeTr e.base 4248 (T0 e).sp (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k))) (Xc a) ++
-        serTr e.base (4248 + 24) (T0 e).sp ++ (mkEvent e.sha (.bl bl672) u4 :: evs1) ++
-        [pev e.base (4248 + 60) (T0 e).sp]) ++
-        [pev e.base 4312 (T0 e).sp, pev e.base 4316 (T0 e).sp]) := by
+        (nodeTr e.base 5496 (T0 e).sp (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k))) (Xc a) ++
+        serTr e.base (5496 + 24) (T0 e).sp ++ (mkEvent e.sha (.bl bl672) u4 :: evs1) ++
+        [pev e.base (5496 + 60) (T0 e).sp]) ++
+        [pev e.base 5560 (T0 e).sp, pev e.base 5564 (T0 e).sp]) := by
       refine (Good.append ?_ ((((Good.append ?_ (good_of_own (serTr_ok he A _))).append gQ).append ?_))).append ?_
       · apply good_of_own
         intro ev hev
@@ -306,7 +306,7 @@ theorem p2_step_accepted (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v k :
     obtain ⟨u4, s4, c4, pc4, m4, x28, r4⟩ := next656 (ret := ret e) c2 pc2 rfl
     have hst : vB m a v (k + 1) = vB m a v k := by
       rw [vB_succ hk]; simp only [hfk]; unfold varStep; rw [if_neg hv]
-    have g4 : GoodE e m a [pev e.base 4312 (T0 e).sp, pev e.base 4316 (T0 e).sp] := by
+    have g4 : GoodE e m a [pev e.base 5560 (T0 e).sp, pev e.base 5564 (T0 e).sp] := by
       apply good_of_own
       simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
       exact ⟨ok_pev l, ok_pev l⟩

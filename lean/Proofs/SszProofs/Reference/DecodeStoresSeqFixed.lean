@@ -53,7 +53,7 @@ theorem imgP_seq_split {i : Nat} {n en : TypeNode} (hn : D.node? i = some n)
       rcases hkind with hk | hk <;> simp [partImage, hn, hs0, hk, kb, kl, hen, hes, hm, kk1, kk2, kk3, kk4]
     · rw [if_pos hes] at hm
       rcases hkind with hk | hk <;> simp [partImage, hn, hs0, hk, kb, kl, hen, hes, hm, kk1, kk2, kk3, kk4]
-  have h1 := h (2 * (D.nodesCount - i) + 1) (by rw [if_neg hkc]; exact Nat.le_refl _)
+  have h1 := h (2 * (D.nodesCount - i) + 1) (by rw [if_neg hkc])
   rw [h2 _ (Nat.le_refl _)] at h1; exact (Option.some.inj h1).symm
 
 /-! ## A vector in place -/

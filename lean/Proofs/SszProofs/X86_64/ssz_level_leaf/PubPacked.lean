@@ -140,9 +140,9 @@ theorem packed_x {u : Cpu} (hu : AtJ e m a 0x24 u) (hp : (L m a).mode = modePack
     exact off1 p hp
   have tt : TextLoaded e.link t.mem := h.text_off off2
   -- the jmp
-  have cn : canonical (pcAt e.link 0x9f) = true :=
-    pcOf_canonical ll member e.link h.adm.valid 0x9f (by rw [size_eq]; decide)
-  have st : X86.step jmpI t = {t with rip := pcAt e.link 0x9f} := by
+  have cn : canonical (pcAt e.link 0xc5) = true :=
+    pcOf_canonical ll member e.link h.adm.valid 0xc5 (by rw [size_eq]; decide)
+  have st : X86.step jmpI t = {t with rip := pcAt e.link 0xc5} := by
     rw [jmpI, jmp_step t lt _ _ (by rw [pt, jmp_target]; exact cn), pt, jmp_target]
   have spt : t.regs.get .rsp = SP e := by rw [others .rsp (by decide) (by decide) (by decide), sp1]
   have p3 := one_piece (N := N) (Al := Allowed m a) (C := CallOk) ll member 0x6c jmpI l_jmp t pt lt tt rfl rfl

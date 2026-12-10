@@ -1,7 +1,7 @@
-import SszProofs.RISCV64.ssz_level_root.Mid
+import SszProofs.RISCV64.ssz_level_root.Branch
 import SszProofs.RISCV64.ssz_level_root.Fin
 
-/-! `ssz_level_root`: the state at 0x3d6 that both paths reach (`AtFin`), and the end of the
+/-! `ssz_level_root`: the state at 0x48a that both paths reach (`AtFin`), and the end of the
 run from it (`finish`): LEAVE restores the saved registers and returns `SSZ_OK`. -/
 
 namespace Ssz.RISCV64.ssz_level_root
@@ -18,9 +18,9 @@ open Ssz.RISCV64.FrameMacros (slot savedReg leaveAcc)
 
 local notation "ofN" => BitVec.ofNat 64
 
-/-- The state at 0x3d6. -/
+/-- The state at 0x48a. -/
 structure AtFin (b : Nat) (e : Env) (m : Bytes) (a : Args) (u : CPU) : Prop where
-  pc : u.pc = e.base + ofN 0x3d6
+  pc : u.pc = e.base + ofN 0x48a
   sp : u.reg 2 = sp1 e
   r8 : u.reg 8 = e.cpu.reg 8
   r27 : u.reg 27 = e.cpu.reg 27

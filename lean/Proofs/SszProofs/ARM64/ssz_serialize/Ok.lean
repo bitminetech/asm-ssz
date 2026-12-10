@@ -68,10 +68,10 @@ theorem good_set2 (he : entry m a) (A : SAdm e m a) (big : ¬scratchSize m a.scr
   · exact ok_pev A
 
 theorem ok_path (hEnc : EncEqual) (he : entry m a) (A : SAdm e m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
-    {u : State} (c0 : Ctx e.base e.sha (s0 e.state) F18 (W0 e) u) (ho : HeadOut 4880 e.base e.state u) :
+    {u : State} (c0 : Ctx e.base e.sha (s0 e.state) F18 (W0 e) u) (ho : HeadOut 6128 e.base e.state u) :
     ∃ fn Lst, Fin e (readable m a) (writable m a) m (61 + 2 * encSteps (encLen m a.type a.value)) u fn Lst ∧
       result m a (fn.readReg64 (x 0)).toNat (fun p => fn.mem.read8 p) := by
-  have h : Off 4880 := Or.inr rfl
+  have h : Off 6128 := Or.inr rfl
   have L := sIn he
   have ho64 := out_fit he
   have hge := out_ge he
@@ -84,7 +84,7 @@ theorem ok_path (hEnc : EncEqual) (he : entry m a) (A : SAdm e m a) (big : ¬scr
   obtain ⟨u2, s2, c2, so⟩ := to_call h L A big c0 ho
   obtain ⟨bytes, ok, f, evs, hb0, hwalk, hwc0, hlt, sg, co, steps, hok, hbad, kept⟩ :=
     call1 hEnc h L A big c2 so (out := a.serialized) (outN := outSize m a) (by omega) (by omega) (fun p hp => Or.inl hp)
-  have pcf : f.pc = e.base + BitVec.ofNat 64 5084 := co.pc
+  have pcf : f.pc = e.base + BitVec.ofNat 64 6332 := co.pc
   have l1 : encLen m a.type a.value = bytes.size := encLen_eq hwalk
   have fo : ∀ p, Within (e.state.sp + (0 - BitVec.ofNat 64 144)) 96 p → ¬Wall e (writable m a) p :=
     frame_out A (fun p hp => notStack A (Or.inr hp))
@@ -93,12 +93,12 @@ theorem ok_path (hEnc : EncEqual) (he : entry m a) (A : SAdm e m a) (big : ¬scr
     have x0 := hbad rfl
     have nz : f.readReg64 (.gpr 0#5) ≠ 0#64 := by
       intro h0; rw [h0] at x0; revert x0; decide
-    obtain ⟨u3, s3, c3, j3⟩ := zstep_cbnz_taken (ret := ret e) (d := 5168) co.ctx pcf (by decide) i5084 (by decide) nz
+    obtain ⟨u3, s3, c3, j3⟩ := zstep_cbnz_taken (ret := ret e) (d := 6416) co.ctx pcf (by decide) i6332 (by decide) nz
     obtain ⟨fn, w, out⟩ := tail_end h c3 (by rw [j3.pc]; rfl) al fo (frame_perm A)
     refine ⟨fn, _, ⟨s2.walk (sg.walk (s3.walk w)), ?_, ?_,
       ⟨out.pc, out.sp, fun k h1 h2 => out.regs k h1 (by omega), out.x18⟩, ?_⟩, ?_⟩
-    · exact (good_pev1 A (4880 + 72)).append ((good_set L A big).append (co.good.append
-        ((good_pev1 A 5084).append (good_leave A))))
+    · exact (good_pev1 A (6128 + 72)).append ((good_set L A big).append (co.good.append
+        ((good_pev1 A 6332).append (good_leave A))))
     · simp only [List.length_append, List.length_cons, List.length_nil, setTr, leaveTrace]
       rw [l1]; omega
     · intro p hw hs
@@ -117,7 +117,7 @@ theorem ok_path (hEnc : EncEqual) (he : entry m a) (A : SAdm e m a) (big : ¬scr
     obtain ⟨x0, hcur⟩ := hok rfl
     have z : f.readReg64 (.gpr 0#5) = 0#64 := by
       apply BitVec.eq_of_toNat_eq; rw [x0]; rfl
-    obtain ⟨ua, sa, ca, ja⟩ := zstep_cbnz_next (ret := ret e) co.ctx pcf (by decide) i5084 z
+    obtain ⟨ua, sa, ca, ja⟩ := zstep_cbnz_next (ret := ret e) co.ctx pcf (by decide) i6332 z
     have k2 : Keep2 e.state ua :=
       ⟨by rw [ja.regs, co.regs _ (Or.inr ⟨by decide, by decide⟩), so.x19],
         by rw [ja.regs, co.regs _ (Or.inr ⟨by decide, by decide⟩), so.x20],
@@ -139,13 +139,13 @@ theorem ok_path (hEnc : EncEqual) (he : entry m a) (A : SAdm e m a) (big : ¬scr
       rw [ps4, hsz, hn, show ((0x018#12 : BitVec 12).zeroExtend 64) = BitVec.ofNat 64 24 from rfl, ofNat_add64]
       exact Ssz.ARM64.ssz_subtree_root.cc_ofNat (by omega) (by omega)
     by_cases sm2 : outSize m a < 24 + bytes.size
-    · obtain ⟨u5, s5, c5, j5⟩ := zstep_bcond_taken (ret := ret e) (d := 5164) c4 pc4 (by decide) i5104 rfl
+    · obtain ⟨u5, s5, c5, j5⟩ := zstep_bcond_taken (ret := ret e) (d := 6412) c4 pc4 (by decide) i6352 rfl
         (by rw [cc]; exact decide_eq_true (by omega))
       obtain ⟨fn, w, out⟩ := tail_small h c5 (by rw [j5.pc]; rfl) al fo (frame_perm A)
       refine ⟨fn, _, ⟨s2.walk (sg.walk (sa.walk (s4.walk (s5.walk w)))), ?_, ?_,
         ⟨out.pc, out.sp, fun k h1 h2 => out.regs k h1 (by omega), out.x18⟩, ?_⟩, ?_⟩
-      · exact (good_pev1 A (4880 + 72)).append ((good_set L A big).append (co.good.append ((good_pev1 A 5084).append ((good_cmp he A).append
-          ((good_pev1 A 5104).append ((good_pev1 A (4880 + smO 4880)).append (good_leave A)))))))
+      · exact (good_pev1 A (6128 + 72)).append ((good_set L A big).append (co.good.append ((good_pev1 A 6332).append ((good_cmp he A).append
+          ((good_pev1 A 6352).append ((good_pev1 A (6128 + smO 6128)).append (good_leave A)))))))
       · simp only [List.length_append, List.length_cons, List.length_nil, setTr, cmpTr, leaveTrace]
         rw [l1]; omega
       · intro p hw hs
@@ -154,7 +154,7 @@ theorem ok_path (hEnc : EncEqual) (he : entry m a) (A : SAdm e m a) (big : ¬scr
       · rw [out.x0]
         apply (Ssz.Proofs.Reference.EncodeComposes.serialize_iff_walk m a he _ _).mpr
         rw [walk_small he big hwc sm2]; rfl
-    · obtain ⟨u5, s5, c5, j5⟩ := zstep_bcond_next (ret := ret e) c4 pc4 (by decide) i5104
+    · obtain ⟨u5, s5, c5, j5⟩ := zstep_bcond_next (ret := ret e) c4 pc4 (by decide) i6352
         (by rw [cc]; exact decide_eq_false (by omega))
       have k5 : Keep2 e.state u5 := ⟨by rw [j5.regs, k4.x19], by rw [j5.regs, k4.x20], by rw [j5.regs, k4.x22],
         by rw [c5.sp]⟩
@@ -189,8 +189,8 @@ theorem ok_path (hEnc : EncEqual) (he : entry m a) (A : SAdm e m a) (big : ¬scr
           omega)
       have so2' : SetOut2 e.base e.state t f.mem bytes.size := by rw [j5.mem, mem4] at so2; exact so2
       obtain ⟨f2, evs2, sg2, co2, steps2, hby, kept2⟩ := call2 hEnc he A big hb hwalk hlt (by omega) kept c6 so2'
-      obtain ⟨u7, s7, c7, r7⟩ := zstep_movz (ret := ret e) co2.ctx co2.pc (by decide) i5156 (by decide) (by decide)
-      obtain ⟨u8, s8, c8, j8⟩ := zstep_b (ret := ret e) (d := 5168) c7 r7.pc (by decide) i5160 rfl
+      obtain ⟨u7, s7, c7, r7⟩ := zstep_movz (ret := ret e) co2.ctx co2.pc (by decide) i6404 (by decide) (by decide)
+      obtain ⟨u8, s8, c8, j8⟩ := zstep_b (ret := ret e) (d := 6416) c7 r7.pc (by decide) i6408 rfl
       obtain ⟨fn, w, out⟩ := tail_end h c8 (by rw [j8.pc]; rfl) al fo (frame_perm A)
       have memfn : fn.mem = f2.mem := by rw [out.mem, j8.mem, r7.mem]
       -- bytes outside the encoding, the cursor and the stack are those of the second call memory
@@ -204,9 +204,9 @@ theorem ok_path (hEnc : EncEqual) (he : entry m a) (A : SAdm e m a) (big : ¬scr
         (ser_ns he A (by unfold Ssz.Layout.Within at hp ⊢; omega)).1
       refine ⟨fn, _, ⟨s2.walk (sg.walk (sa.walk (s4.walk (s5.walk (s6.walk (sg2.walk (s7.walk (s8.walk w)))))))), ?_, ?_,
         ⟨out.pc, out.sp, fun k h1 h2 => out.regs k h1 (by omega), out.x18⟩, ?_⟩, ?_⟩
-      · exact (good_pev1 A (4880 + 72)).append ((good_set L A big).append (co.good.append ((good_pev1 A 5084).append ((good_cmp he A).append
-          ((good_pev1 A 5104).append ((good_set2 he A big hs24).append (co2.good.append ((good_pev1 A 5156).append
-            ((good_pev1 A 5160).append (good_leave A))))))))))
+      · exact (good_pev1 A (6128 + 72)).append ((good_set L A big).append (co.good.append ((good_pev1 A 6332).append ((good_cmp he A).append
+          ((good_pev1 A 6352).append ((good_set2 he A big hs24).append (co2.good.append ((good_pev1 A 6404).append
+            ((good_pev1 A 6408).append (good_leave A))))))))))
       · simp only [List.length_append, List.length_cons, List.length_nil, setTr, cmpTr, setTr2, leaveTrace]
         rw [l1]; omega
       · intro p hw hs

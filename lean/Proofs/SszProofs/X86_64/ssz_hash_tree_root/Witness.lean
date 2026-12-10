@@ -8,7 +8,7 @@ Memory and placement of `ssz_level_root.Witness`: the descriptor of a container 
 `Boolean` field at 0x200000 (224 bytes), the value at 0x200400 (1 byte, `false`), the
 load address 0x400000 (8 byte aligned) and the SHA-256 image at 0x404000. Here the scratch
 is at 0x200800 with size word 512, `root` at 0x200a00, RSP = 0x7fff0008 with the
-4256-byte stack region. -/
+5792-byte stack region. -/
 namespace Ssz.X86_64.ssz_hash_tree_root
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.HashTreeRoot Ssz.Contract.L2
 
@@ -26,7 +26,7 @@ def regs : Regs :=
 
 def cpu : Cpu := { regs := regs, rip := link.base + BitVec.ofNat 64 htr.offset, mem := mem }
 
-def env : Env := ⟨link, cpu, ⟨fun _ => True, fun _ => True, fun _ => True⟩, 4256⟩
+def env : Env := ⟨link, cpu, ⟨fun _ => True, fun _ => True, fun _ => True⟩, 5792⟩
 
 def a0 : Args := ⟨desc, value, scratch, root⟩
 
@@ -79,10 +79,10 @@ theorem entry : spec.entry m a0 := by
 
 theorem rsp_eq : env.cpu.regs.get .rsp = rsp := rfl
 
-theorem stack_nat (p : Address) : stack env p ↔ 0x7ffeef70 ≤ p.toNat ∧ p.toNat < 0x7fff0010 := by
+theorem stack_nat (p : Address) : stack env p ↔ 0x7ffee970 ≤ p.toNat ∧ p.toNat < 0x7fff0010 := by
   unfold stack
-  rw [show stackLow env = BitVec.ofNat 64 0x7ffeef70 from rfl, ssz_hash_pair.sub_lt_iff _ _ _ (by decide)]
-  rw [show (BitVec.ofNat 64 0x7ffeef70).toNat = 0x7ffeef70 from rfl, show env.bound = 4256 from rfl]
+  rw [show stackLow env = BitVec.ofNat 64 0x7ffee970 from rfl, ssz_hash_pair.sub_lt_iff _ _ _ (by decide)]
+  rw [show (BitVec.ofNat 64 0x7ffee970).toNat = 0x7ffee970 from rfl, show env.bound = 5792 from rfl]
 
 theorem data_range (p : Address) (hp : readable m a0 p ∨ writable m a0 p) :
     0x200000 ≤ p.toNat ∧ p.toNat < 0x200a20 := by
@@ -132,13 +132,13 @@ theorem admissible : alignedMachine.admissible env m a0 := by
     intro p hp
     rw [stack_nat] at hp
     refine ⟨fun c => ?_, fun r => ?_, fun w => ?_⟩
-    · have ts : textSize = 0x2990 := rfl
+    · have ts : textSize = 0x2e40 := rfl
       rcases code_nat p c with c | c <;> omega
     · have := data_range p (Or.inl r); omega
     · have := data_range p (Or.inr w); omega
   case dataApart =>
     intro p hp c
-    have ts : textSize = 0x2990 := rfl
+    have ts : textSize = 0x2e40 := rfl
     have c := code_nat p c
     have := data_range p (Or.inr hp)
     rcases c with c | c <;> omega

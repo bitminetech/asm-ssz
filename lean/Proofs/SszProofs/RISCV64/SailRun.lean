@@ -358,7 +358,7 @@ theorem sha_sail_step {base : Addr} {s after : CPU} {trace : List Access} {retur
         have := pc_toNat (off := Image.shaOffset) placed.window (by unfold imageSpan; decide)
         rw [shaBase, this]
         have := placed.aligned
-        have : Image.shaOffset = 0x2820 := rfl
+        have : Image.shaOffset = 0x2880 := rfl
         omega
       have shaExec : s.mem.canExec (shaBase base) (codeEnd + 2) = true := by
         apply (allPerm_true_iff s.mem (·.x) _ _).mpr
@@ -367,7 +367,7 @@ theorem sha_sail_step {base : Addr} {s after : CPU} {trace : List Access} {retur
         have : codeEnd = 0x416 := rfl
         exact (allPerm_true_iff s.mem (·.x) base imageSpan).mp placed.exec _
           (by unfold imageSpan; have : Crypto.RISCV64.image.size = 0x540 := rfl
-              have : Image.shaOffset = 0x2820 := rfl; omega)
+              have : Image.shaOffset = 0x2880 := rfl; omega)
       have fetchPlace := decoded_fetch_placement decoded shaWindow shaAligned shaExec
       have data (a : Access) (ha : a ∈ i.op.accesses s) : DataPlacement a := by
         apply placement_of_permitted placed a

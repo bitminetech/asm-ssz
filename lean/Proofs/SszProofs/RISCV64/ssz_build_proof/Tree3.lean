@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_build_proof.Tree2
 
-/-! `ssz_build_proof`: one turn of the tree loop, the common part (`rTurn`, 0x9c4 to the pass test
-at 0x9f0: `step` += 1, the bit, `q` := 2q + bit, `s9` += 1), and the turn in pass 0 (`turn0`). -/
+/-! `ssz_build_proof`: one turn of the tree loop, the common part (`rTurn`, 0xc94 to the pass test
+at 0xcc0: `step` += 1, the bit, `q` := 2q + bit, `s9` += 1), and the turn in pass 0 (`turn0`). -/
 
 namespace Ssz.RISCV64.ssz_build_proof
 
@@ -58,7 +58,7 @@ def turnW (e : Env) (step q : Nat) : List (Addr × Addr) :=
 
 section
 variable {b : Nat} {e : Env} {m : Bytes} {a : Args} {P lv w i : Nat} {s : SlotRef} {used0 : Nat}
-  {acc : List ByteArray} {T step q : Nat} {nodes : List ByteArray} {u : CPU}
+  {acc : List ByteArray} {base TD T step q : Nat} {nodes : List ByteArray} {u : CPU}
 
 /-- The registers at the test of the pass word in a turn. -/
 def viewT (m : Bytes) (a : Args) (e : Env) (lv w used T dp step bit q P : Nat) : Regs :=
@@ -68,24 +68,24 @@ def viewT (m : Bytes) (a : Args) (e : Env) (lv w used T dp step bit q P : Nat) :
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 2000000 in
-/-- The common part of a turn: 0x9c4 to the test of the pass word at 0x9f0. -/
-theorem rTurn (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b)
-    (h : At36 b e m a P lv w i s used0 acc T step q nodes u) (hsT : step < T)
-    (hsD : step < (refL m a i s).depth) :
-    ∃ A, RQ Tr e.base u (Q b e m a) 0x9c4 [] (viewK m a e lv w (used0 + step)) 0x9f0
+/-- The common part of a turn: 0xc94 to the test of the pass word at 0xcc0. -/
+theorem rTurn (ent : entry m a) (adm : Adm b e m a) (hb : 208 ≤ b)
+    (h : At36 b e m a P lv w i s used0 acc base TD T step q nodes u) (hsT : step < T)
+    (hsD : step < TD) :
+    ∃ A, RQ Tr e.base u (Q b e m a) 0xc94 [] (viewK m a e lv w (used0 + step)) 0xcc0
       (turnW e step (qNext m a T step q))
-      (viewT m a e lv w (used0 + step) T (refL m a i s).depth step (idxBit (index m a) (T - (step + 1)))
+      (viewT m a e lv w (used0 + step) T TD step (idxBit (index m a) (T - (step + 1)))
         (qNext m a T step q) P) A 16 := by
-  have big : 192 ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
+  have big : 208 ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
   have := dD_lt m a
   have hT := h.hT
-  have d64 := depth64 m a i s
+  have d64 := h.TDle
   have ix : index m a < 2 ^ 64 := u64_lt _ _
   have qlt := h.qlt
   have qp : 2 ^ step ≤ 2 ^ 62 := Nat.pow_le_pow_right (by omega) (by omega)
   have bl : idxBit (index m a) (T - (step + 1)) ≤ 1 := by unfold idxBit; omega
   have S := fun (y x : Addr) (j k : Nat) (hy : y = sp1 e + ofN k) (hx : x = sp1 e + ofN j) (hj : j % 8 = 0)
-    (hk : k % 8 = 0) (hjk : j ≠ k) (hj' : j + 8 ≤ 192) (hk' : k + 8 ≤ 192) =>
+    (hk : k % 8 = 0) (hjk : j ≠ k) (hj' : j + 8 ≤ 208) (hk' : k + 8 ≤ 208) =>
     fr_sepL (e := e) big hy hx hj hk hjk hj' hk'
   obtain ⟨l1, c1, q1'⟩ := ldF adm hb h.cr.auth (k := 72) (by omega) (by omega) (ad := sp1 e + 0x48) rfl
   obtain ⟨l2, c2, q2'⟩ := ldF adm hb h.cr.auth (k := 80) (by omega) (by omega) (ad := sp1 e + 0x50) rfl
@@ -96,7 +96,7 @@ theorem rTurn (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b)
   obtain ⟨s2a, s2c, s2q⟩ := st_fr adm hb h.cr.auth (k := 64) (by omega) (by omega) (ad := sp1 e + 0x40) rfl
   have v1 : (writes u.mem []).read64 (sp1 e + 0x48) = ofN step := h.sW
   have v2 : (writes u.mem []).read64 (sp1 e + 0x50) = ofN T := h.tW
-  have v3 : (writes u.mem []).read64 (sp1 e + 0x58) = ofN (refL m a i s).depth := h.dW
+  have v3 : (writes u.mem []).read64 (sp1 e + 0x58) = ofN TD := h.dW
   have v4 : (writes u.mem ([] ++ [(sp1 e + 0x48, ofN (step + 1))])).read64 (sp1 e + 0x40) = ofN q := by
     rw [snoc_miss _ _ (S (sp1 e + 64) (sp1 e + 72) 72 64 rfl rfl (by decide) (by decide) (by decide) (by decide) (by decide))]; exact h.qW
   have v5 : (writes u.mem ([] ++ [(sp1 e + 0x48, ofN (step + 1))] ++ [(sp1 e + 0x40, ofN (qNext m a T step q))])).read64
@@ -104,28 +104,28 @@ theorem rTurn (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b)
     rw [snoc_miss _ _ (S (sp1 e + 56) (sp1 e + 64) 64 56 rfl rfl (by decide) (by decide) (by decide) (by decide) (by decide)),
       snoc_miss _ _ (S (sp1 e + 56) (sp1 e + 72) 72 56 rfl rfl (by decide) (by decide) (by decide) (by decide) (by decide))]
     exact h.cr.pass
-  have C : RQ Tr e.base u (Q b e m a) 0x9c4 [] (viewK m a e lv w (used0 + step)) _ _ _ _ _ :=
-    (((((((((((((((q2 hfq (load (base := e.base) (c0 := u) (R := viewK m a e lv w (used0 + step)) at_154 (by imgB) (by decide) rfl (by decide) rfl l1 c1 v1) q1').trans
-    (q2 hfq (load at_156 (by imgB) (by decide) rfl (by decide) rfl l2 c2 v2) q2')).trans
-    (q2 hfq (load at_158 (by imgB) (by decide) rfl (by decide) rfl l3 c3 v3) q3')).trans
-    (q1 hfq (brF at_15a (by imgB) (by decide) rfl rfl
+  have C : RQ Tr e.base u (Q b e m a) 0xc94 [] (viewK m a e lv w (used0 + step)) _ _ _ _ _ :=
+    (((((((((((((((q2 hfq (load (base := e.base) (c0 := u) (R := viewK m a e lv w (used0 + step)) at_184 (by imgB) (by decide) rfl (by decide) rfl l1 c1 v1) q1').trans
+    (q2 hfq (load at_186 (by imgB) (by decide) rfl (by decide) rfl l2 c2 v2) q2')).trans
+    (q2 hfq (load at_188 (by imgB) (by decide) rfl (by decide) rfl l3 c3 v3) q3')).trans
+    (q1 hfq (brF at_18a (by imgB) (by decide) rfl rfl
       (by rw [tk_geu (by omega) (by omega)]; exact decide_eq_false (by omega))))).trans
-    (q1 hfq (brF at_15e (by imgB) (by decide) rfl rfl
+    (q1 hfq (brF at_18e (by imgB) (by decide) rfl rfl
       (by rw [tk_geu (by omega) (by omega)]; exact decide_eq_false (by omega))))).trans
-    (q1 hfq (addiRv at_162 (by imgB) (by decide) rfl (by decide) rfl (BitVec.ofNat_add step 1).symm))).trans
-    (q2 hfq (store at_164 (by imgB) (by decide) rfl rfl s1a s1c) s1q)).trans
-    (q1 hfq (subRv at_166 (by imgB) (by decide) rfl (by decide) rfl rfl (sub_of (show step + 1 ≤ T by omega)
+    (q1 hfq (addiRv at_192 (by imgB) (by decide) rfl (by decide) rfl (BitVec.ofNat_add step 1).symm))).trans
+    (q2 hfq (store at_194 (by imgB) (by decide) rfl rfl s1a s1c) s1q)).trans
+    (q1 hfq (subRv at_196 (by imgB) (by decide) rfl (by decide) rfl rfl (sub_of (show step + 1 ≤ T by omega)
       (by omega))))).trans
-    (q1 hfq (aluRv at_16a (by imgB) (by decide) rfl (by decide) rfl rfl
+    (q1 hfq (aluRv at_19a (by imgB) (by decide) rfl (by decide) rfl rfl
       (srl_val (x := index m a) (n := T - (step + 1)) ix (by omega))))).trans
-    (q1 hfq (andiRv at_16e (by imgB) (by decide) rfl (by decide) rfl
+    (q1 hfq (andiRv at_19e (by imgB) (by decide) rfl (by decide) rfl
       (and1_val (Nat.lt_of_le_of_lt (Nat.shiftRight_le _ _) ix))))).trans
-    (q2 hfq (load at_172 (by imgB) (by decide) rfl (by decide) rfl l4 c4 v4) q4')).trans
-    (q1 hfq (slliR at_174 (by imgB) (by decide) rfl (by decide) rfl))).trans
-    (q1 hfq (orRv at_176 (by imgB) (by decide) rfl (by decide) rfl rfl (or_val bl (by omega))))).trans
-    (q2 hfq (store at_17a (by imgB) (by decide) rfl rfl s2a s2c) s2q)).trans
-    (q1 hfq (addiRv at_17c (by imgB) (by decide) rfl (by decide) rfl (BitVec.ofNat_add (used0 + step) 1).symm))).trans
-    (q2 hfq (load at_17e (by imgB) (by decide) rfl (by decide) rfl l5 c5 v5) q5')
+    (q2 hfq (load at_1a2 (by imgB) (by decide) rfl (by decide) rfl l4 c4 v4) q4')).trans
+    (q1 hfq (slliR at_1a4 (by imgB) (by decide) rfl (by decide) rfl))).trans
+    (q1 hfq (orRv at_1a6 (by imgB) (by decide) rfl (by decide) rfl rfl (or_val bl (by omega))))).trans
+    (q2 hfq (store at_1aa (by imgB) (by decide) rfl rfl s2a s2c) s2q)).trans
+    (q1 hfq (addiRv at_1ac (by imgB) (by decide) rfl (by decide) rfl (BitVec.ofNat_add (used0 + step) 1).symm))).trans
+    (q2 hfq (load at_1ae (by imgB) (by decide) rfl (by decide) rfl l5 c5 v5) q5')
   exact ⟨_, RQ.congrW (RQ.weaken C (by unfold viewT; wkr)) rfl⟩
 
 end

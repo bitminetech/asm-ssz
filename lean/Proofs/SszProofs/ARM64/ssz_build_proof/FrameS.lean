@@ -33,14 +33,14 @@ section
 variable {e : Env} {m : Bytes} {a : Args}
 
 theorem fperm (A : Adm e m a) {t : State} {W : BitVec 64 → Prop} (c : Ctx e.base e.sha (s0 e.state) F18 W t)
-    {k : Nat} (hk : k + 8 ≤ 192) :
+    {k : Nat} (hk : k + 8 ≤ 208) :
     t.mem.canRead (S0 e.state + BitVec.ofNat 64 k) 8 = true ∧
       t.mem.canWrite (S0 e.state + BitVec.ofNat 64 k) 8 = true := by
   have q : ∀ j, j < 8 → (s0 e.state).mem.canRead (S0 e.state + BitVec.ofNat 64 k + BitVec.ofNat 64 j) 1 = true ∧
       (s0 e.state).mem.canWrite (S0 e.state + BitVec.ofNat 64 k + BitVec.ofNat 64 j) 1 = true := by
     intro j hj
     have e1 : S0 e.state + BitVec.ofNat 64 k + BitVec.ofNat 64 j =
-        e.state.sp + (0 - BitVec.ofNat 64 192) + BitVec.ofNat 64 (k + j) := by
+        e.state.sp + (0 - BitVec.ofNat 64 208) + BitVec.ofNat 64 (k + j) := by
       rw [S0_eq', BitVec.add_assoc, ofNat_add64]
     rw [m0_eq, enter_canWrite, e1]
     have sp := A.stackPerm _ (frame_byte A (k := k + j) (by omega))
@@ -51,17 +51,17 @@ theorem fperm (A : Adm e m a) {t : State} {W : BitVec 64 → Prop} (c : Ctx e.ba
   exact ⟨h1, h2⟩
 
 /-- A local doubleword lies in `Wall`. -/
-theorem fwall (A : Adm e m a) {k : Nat} (h1 : 96 ≤ k) (hk : k + 8 ≤ 192) :
+theorem fwall (A : Adm e m a) {k : Nat} (h1 : 96 ≤ k) (hk : k + 8 ≤ 208) :
     ∀ p, Within (S0 e.state + BitVec.ofNat 64 k) 8 p → Wall e m a p := by
   intro p hp
   have q := (within_S0 A hk p).mp hp
-  exact Or.inr (Or.inr ((within_S0 A (c := 96) (n := 96) (by omega) p).mpr ⟨by omega, by omega⟩))
+  exact Or.inr (Or.inr ((within_S0 A (c := 96) (n := 112) (by omega) p).mpr ⟨by omega, by omega⟩))
 
 /-- A store to a local other than the pass word keeps `Cr`. -/
 theorem Cr.fstore (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
     {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArray} {t u : State}
     (c : Cr e m a P lv w i s used acc t) (cu : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) u)
-    {k : Nat} (h1 : 96 ≤ k) (hk : k + 8 ≤ 192) (hk2 : k + 8 ≤ 152 ∨ 160 ≤ k) {v : BitVec 64}
+    {k : Nat} (h1 : 96 ≤ k) (hk : k + 8 ≤ 208) (hk2 : k + 8 ≤ 152 ∨ 160 ≤ k) {v : BitVec 64}
     (mem : u.mem = t.mem.write64 (S0 e.state + BitVec.ofNat 64 k) v)
     (rg : ∀ j, u.readReg64 (.gpr j) = t.readReg64 (.gpr j)) : Cr e m a P lv w i s used acc u := by
   have hf := (scr_fit he).1

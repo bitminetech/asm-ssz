@@ -208,7 +208,7 @@ theorem walk_agree :
       walkLen (dOf m a) (st0 (dOf m a)) (stepsOf m a) = walkLen (dOf m₂ a) (st0 (dOf m a)) (stepsOf m a) ∧
       asmRun (dOf m a) (st0 (dOf m a)) (stepsOf m a) = asmRun (dOf m₂ a) (st0 (dOf m a)) (stepsOf m a) :=
   (h.dagree ag).walk (allValid h.dvalid) _ _ _ 0 _
-    ⟨h.dvalid.2.2.2.2.2.2.2.1, show (1 : Nat) < 2 ^ 64 by decide⟩
+    ⟨h.dvalid.2.2.2.2.2.2.2.1, show (1 : Nat) < 2 ^ 64 by decide, fun _ => le_refl 1⟩
     (fun s hs => by
       simp only [stepsOf, List.mem_map] at hs
       obtain ⟨i, -, rfl⟩ := hs

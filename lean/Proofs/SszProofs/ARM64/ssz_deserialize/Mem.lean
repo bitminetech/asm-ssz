@@ -33,11 +33,11 @@ abbrev msW (s : State) : BitVec 64 := (m0 s).read64 (nodeA s + 32#64)
 /-- The value of SSZ_FORM_TOP in X13. -/
 abbrev topW : BitVec 64 := (0x0002#16 : BitVec 16).zeroExtend 64
 
-/-- The memory at the BL of a fixed-size root (7960). -/
+/-- The memory at the BL of a fixed-size root (9208). -/
 def memP (base : BitVec 64) (s : State) : Arm64.Memory :=
   ((memF base s).write64 (S0 s + BitVec.ofNat 64 112) 0#64).write64 (S0 s + BitVec.ofNat 64 136) (z0 + msW s)
 
-/-- The memory at the BL of a variable-size root (8000). -/
+/-- The memory at the BL of a variable-size root (9248). -/
 def memV (base : BitVec 64) (s : State) : Arm64.Memory :=
   (memF base s).write64 (S0 s + BitVec.ofNat 64 112) topW
 

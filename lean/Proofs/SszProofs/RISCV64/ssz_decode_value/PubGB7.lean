@@ -34,7 +34,7 @@ theorem scanPair (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂)
     (hPS : (sB C₁).pos + scope C₁.m C₁.a ≤ endAddr C₁.m C₁.a) :
     ∀ k j, scope C₁.m C₁.a - j = k → j ≤ scope C₁.m C₁.a →
       (∀ i < j, (byteAt C₁.m ((sB C₁).pos + i)).toNat = 0) →
-      RunPair C₁ C₂ 0x137c (bY C₁ j) (bY C₂ j) (MA C₁) (MA C₂) 0x18fe (viewErr C₁ (scanCode C₁))
+      RunPair C₁ C₂ 0x173c (bY C₁ j) (bY C₂ j) (MA C₁) (MA C₂) 0x1cbe (viewErr C₁ (scanCode C₁))
         (viewErr C₂ (scanCode C₂)) (Frm C₁) (Frm C₂) := by
   have hS := Agree2.scope g₁ h
   have hB := gbSB g₁ h
@@ -83,7 +83,7 @@ theorem scanPair (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂)
 theorem logPair (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (hl : (lastB C₁).toNat ≠ 0)
     (h0 : scope C₁.m C₁.a ≠ 0) (h2 : ¬endAddr C₁.m C₁.a < (sB C₁).pos + scope C₁.m C₁.a) :
     ∀ k i, dB C₁ - i = k → i ≤ dB C₁ →
-      RunPair C₁ C₂ 0x138e (bZ C₁ i) (bZ C₂ i) (MA C₁) (MA C₂) 0x139a (bZE C₁) (bZE C₂) (MA C₁) (MA C₂) := by
+      RunPair C₁ C₂ 0x174e (bZ C₁ i) (bZ C₂ i) (MA C₁) (MA C₂) 0x175a (bZE C₁) (bZE C₂) (MA C₁) (MA C₂) := by
   have hl₂ : (lastB C₂).toNat ≠ 0 := by rw [gbLast g₁ h h0 h2]; exact hl
   have hd := gbD g₁ h h0 h2
   intro k

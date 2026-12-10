@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_subtree_root.Setup
 
-/-! `ssz_subtree_root`: offsets 0x474 to the loop head 0x4a0: the frontier and `h` addresses,
+/-! `ssz_subtree_root`: offsets 0x524 to the loop head 0x550: the frontier and `h` addresses,
 the leaf work address in the frame, the leaf work's size word when the level is not packed, and
 the state `AtL` with `k = 0` (`toLoop`). -/
 
@@ -69,7 +69,7 @@ def viewL (e : Env) (m : Bytes) (a : Args) : Regs :=
     (25, ofN a.work + 0x8), (26, rawH a (dp m a))]
 
 theorem layA (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) :
-    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x474 (enterWrites e.cpu) (viewK e m a) 0x48a (W1 e m a) (viewM e m a) A 7 := by
+    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x524 (enterWrites e.cpu) (viewK e m a) 0x53a (W1 e m a) (viewM e m a) A 7 := by
   have F := facts ent adm
   have big : 128 ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
   have hf : ∀ ad k, Q b e m a (.fetch ad k) := fun ad k => Footprint.ok_fetch ad k
@@ -77,8 +77,8 @@ theorem layA (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) :
   have e0 : (ofN a.level + 0x0 : Addr) = ofN (a.level + 0) := by rw [Nat.add_zero]; exact addZ _
   have rv : (writes e.cpu.mem (W1 e m a)).read64 (ofN a.level + 0x0) = ofN (L m a).mode := by
     rw [e0, rd_W adm (w1_stack adm hb) (fun i hi => rd_notStack adm (l0 i hi))]; rfl
-  have B : RQ Tr e.base e.cpu (Q b e m a) 0x474 (enterWrites e.cpu) (viewK e m a) 0x478 (enterWrites e.cpu)
-      (Function.update (viewK e m a) 25 (some (ofN a.work + 0x8))) [.fetch (e.base + ofN 0x474) 4] 1 :=
+  have B : RQ Tr e.base e.cpu (Q b e m a) 0x524 (enterWrites e.cpu) (viewK e m a) 0x528 (enterWrites e.cpu)
+      (Function.update (viewK e m a) 25 (some (ofN a.work + 0x8))) [.fetch (e.base + ofN 0x524) 4] 1 :=
     q1 hf (addiR at_74 (by imgS) (by decide) rfl (by decide) rfl)
   have C := ((((B.trans
     (q1 hf (addiR at_78 (by imgS) (by decide) rfl (by decide) rfl))).trans
@@ -94,10 +94,10 @@ theorem layA (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) :
   unfold viewM; wkr
 
 theorem layP (ent : entry m a) (adm : Adm b e m a) (hp : (L m a).mode = modePacked) :
-    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x48a (W1 e m a) (viewM e m a) 0x4a0 (W1 e m a) (viewL e m a) A 2 := by
+    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x53a (W1 e m a) (viewM e m a) 0x550 (W1 e m a) (viewL e m a) A 2 := by
   have hf : ∀ ad k, Q b e m a (.fetch ad k) := fun ad k => Footprint.ok_fetch ad k
-  have B : RQ Tr e.base e.cpu (Q b e m a) 0x48a (W1 e m a) (viewM e m a) 0x49e (W1 e m a) (viewM e m a)
-      [.fetch (e.base + ofN 0x48a) 4] 1 :=
+  have B : RQ Tr e.base e.cpu (Q b e m a) 0x53a (W1 e m a) (viewM e m a) 0x54e (W1 e m a) (viewM e m a)
+      [.fetch (e.base + ofN 0x53a) 4] 1 :=
     q1 hf (brT (c := .eq) (vx := ofN (L m a).mode) (vy := 0) at_8a (by imgS) (by decide) rfl rfl
       (by rw [tk_eq0 (show (L m a).mode < 2 ^ 64 from u64_lt m _)]; exact decide_eq_true hp) (by decide))
   have C := B.trans (q1 hf (liR at_9e (by imgS) (by decide) rfl (by decide)))
@@ -115,7 +115,7 @@ theorem lw_writable (ent : entry m a) (hlt : lo m a < cnt m a) (hm : (L m a).mod
 
 theorem layN (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hlt : lo m a < cnt m a)
     (hm : (L m a).mode ≠ modePacked) :
-    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x48a (W1 e m a) (viewM e m a) 0x4a0 (W1 e m a ++ lwW m a) (viewL e m a) A 6 := by
+    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x53a (W1 e m a) (viewM e m a) 0x550 (W1 e m a ++ lwW m a) (viewL e m a) A 6 := by
   have F := facts ent adm
   have hf : ∀ ad k, Q b e m a (.fetch ad k) := fun ad k => Footprint.ok_fetch ad k
   obtain ⟨e1, e2, e3, e4, e5⟩ := lay ent
@@ -134,8 +134,8 @@ theorem layN (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hlt : lo m 
     have := congrArg BitVec.toNat h0
     rw [toNat_of (show (L m a).mode < 2 ^ 64 from u64_lt m _)] at this
     exact hm this
-  have B : RQ Tr e.base e.cpu (Q b e m a) 0x48a (W1 e m a) (viewM e m a) 0x48e (W1 e m a) (viewM e m a)
-      [.fetch (e.base + ofN 0x48a) 4] 1 :=
+  have B : RQ Tr e.base e.cpu (Q b e m a) 0x53a (W1 e m a) (viewM e m a) 0x53e (W1 e m a) (viewM e m a)
+      [.fetch (e.base + ofN 0x53a) 4] 1 :=
     q1 hf (brF (c := .eq) (vx := ofN (L m a).mode) (vy := 0) at_8a (by imgS) (by decide) rfl rfl
       (by rw [tk_eq0 (show (L m a).mode < 2 ^ 64 from u64_lt m _)]; exact decide_eq_false hm))
   have wl : ∀ {i : Nat}, i < 8 → _ := fun {i} hi => lw_writable ent hlt hm (i := i) hi

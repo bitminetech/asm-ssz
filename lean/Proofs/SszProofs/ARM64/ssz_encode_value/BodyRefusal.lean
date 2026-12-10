@@ -22,7 +22,7 @@ variable {e : Env} {m : Bytes} {a : Args}
 
 theorem elems_refused (he : entry m a) (A : Adm e m a) (ih : IHyp m a) (refuses : ¬Accepted m a)
     {E c v : Nat} {u : State} {evs : List Event}
-    (h : At e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 4320)
+    (h : At e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 5568)
     (x25 : u.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr E))
     (x26 : u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c)
     (x27 : u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 v)
@@ -41,8 +41,8 @@ theorem elems_refused (he : entry m a) (A : Adm e m a) (ih : IHyp m a) (refuses 
     by_contra wrong
     exact refuses (accepted_fixed_elems he hb wrong)
   obtain ⟨u1, s1, c1, pc1, m1, r1⟩ := z (by rw [vS', hs])
-  have g1 : GoodE e m a [aev e.base 4320 (T0 e).sp false (BitVec.ofNat 64 ((D m a).nodeAddr E) + 24#64),
-      pev e.base 4324 (T0 e).sp] := by
+  have g1 : GoodE e m a [aev e.base 5568 (T0 e).sp false (BitVec.ofNat 64 ((D m a).nodeAddr E) + 24#64),
+      pev e.base 5572 (T0 e).sp] := by
     apply good_of_own
     simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
     exact ⟨ok_rd l fS, ok_pev l⟩
@@ -51,7 +51,7 @@ theorem elems_refused (he : entry m a) (A : Adm e m a) (ih : IHyp m a) (refuses 
     (by rw [r1 _ (by decide), x27]) hb hs hc64 (by rw [m1, hm]) (by simp; omega)
 
 theorem part_refused (he : entry m a) (A : Adm e m a) (ih : IHyp m a) (refuses : ¬Accepted m a)
-    {r b : Nat} {u : State} {evs : List Event} (h : At e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 3824)
+    {r b : Nat} {u : State} {evs : List Event} (h : At e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 5072)
     (x22 : u.readReg64 (.gpr 22#5) = BitVec.ofNat 64 r) (x23 : u.readReg64 (.gpr 23#5) = BitVec.ofNat 64 b)
     (x24 : u.readReg64 (.gpr 24#5) = BitVec.ofNat 64 (nd m a).kind)
     (hrb : PartAt (slotRef m a) (nd m a) r b) (hm : u.mem = M1 e m a) (hlen : evs.length ≤ 15) :
@@ -67,8 +67,8 @@ theorem part_refused (he : entry m a) (A : Adm e m a) (ih : IHyp m a) (refuses :
   rw [vC] at x26
   have n_lt_k := (nd_lt he).1
   have l := low0' he A
-  have g1 : GoodE e m a [aev e.base 3824 (T0 e).sp false (BitVec.ofNat 64 r + 0#64), pev e.base 3828 (T0 e).sp,
-      aev e.base 3832 (T0 e).sp false (BitVec.ofNat 64 r + 8#64), pev e.base 3836 (T0 e).sp, pev e.base 3840 (T0 e).sp] := by
+  have g1 : GoodE e m a [aev e.base 5072 (T0 e).sp false (BitVec.ofNat 64 r + 0#64), pev e.base 5076 (T0 e).sp,
+      aev e.base 5080 (T0 e).sp false (BitVec.ofNat 64 r + 8#64), pev e.base 5084 (T0 e).sp, pev e.base 5088 (T0 e).sp] := by
     apply good_of_own
     simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
     exact ⟨ok_rd l fO, ok_pev l, ok_rd l fC, ok_pev l, ok_pev l⟩
@@ -79,7 +79,7 @@ theorem part_refused (he : entry m a) (A : Adm e m a) (ih : IHyp m a) (refuses :
   by_cases hc : (nd m a).kind = kindContainer
   · rw [if_pos (by rw [x24, hc]; rfl)] at pc1
     obtain ⟨u2, s2, c2, pc2, mm2, x22', r2⟩ := at204 (ret := ret e) c1 pc1 rfl
-    have g2 : GoodE e m a [pev e.base 3844 (T0 e).sp, pev e.base 3848 (T0 e).sp] := by
+    have g2 : GoodE e m a [pev e.base 5092 (T0 e).sp, pev e.base 5096 (T0 e).sp] := by
       apply good_of_own
       simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
       exact ⟨ok_pev l, ok_pev l⟩
@@ -89,7 +89,7 @@ theorem part_refused (he : entry m a) (A : Adm e m a) (ih : IHyp m a) (refuses :
   have n9 : u.readReg64 (.gpr 24#5) ≠ 9#64 := by rw [x24]; exact lt64 _ n_lt_k 9 hc (by decide)
   rw [if_neg n9] at pc1
   obtain ⟨u2, s2, c2, t2⟩ := at212 (ret := ret e) c1 pc1
-  have g2 : GoodE e m a [pev e.base 3852 (T0 e).sp, pev e.base 3856 (T0 e).sp] := by
+  have g2 : GoodE e m a [pev e.base 5100 (T0 e).sp, pev e.base 5104 (T0 e).sp] := by
     apply good_of_own
     simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
     exact ⟨ok_pev l, ok_pev l⟩
@@ -100,10 +100,10 @@ theorem part_refused (he : entry m a) (A : Adm e m a) (ih : IHyp m a) (refuses :
     rw [hB]
     unfold partBody
     rw [if_neg hc, if_pos h4]
-  · have pc2 : u2.pc = e.base + BitVec.ofNat 64 3912 := by
+  · have pc2 : u2.pc = e.base + BitVec.ofNat 64 5160 := by
       have := t2.pc; rwa [if_neg (by rw [k1]; exact lt64 _ n_lt_k 4 h4 (by decide))] at this
     obtain ⟨u3, s3, c3, t3⟩ := at272 (ret := ret e) c2 pc2
-    have g3 : GoodE e m a [pev e.base 3912 (T0 e).sp, pev e.base 3916 (T0 e).sp] := by
+    have g3 : GoodE e m a [pev e.base 5160 (T0 e).sp, pev e.base 5164 (T0 e).sp] := by
       apply good_of_own
       simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
       exact ⟨ok_pev l, ok_pev l⟩
@@ -116,7 +116,7 @@ theorem part_refused (he : entry m a) (A : Adm e m a) (ih : IHyp m a) (refuses :
       rw [hB]
       unfold partBody
       rw [if_neg hc, if_neg h4, if_pos h6]
-    · have pc3 : u3.pc = e.base + BitVec.ofNat 64 4040 := by
+    · have pc3 : u3.pc = e.base + BitVec.ofNat 64 5288 := by
         have := t3.pc; rwa [if_neg (by rw [k2]; exact lt64 _ n_lt_k 6 h6 (by decide))] at this
       obtain ⟨okE, vE, fE⟩ := nfld he A 16 (by omega)
       obtain ⟨okD, vD, fD⟩ := nodes_T0 he A
@@ -125,9 +125,9 @@ theorem part_refused (he : entry m a) (A : Adm e m a) (ih : IHyp m a) (refuses :
       obtain ⟨u4, s4, c4, pc4, mm4, x25, r4⟩ := label33 (ret := ret e) c3 pc3 rfl rfl rfl rfl
         (by rw [r3 _ (by decide) (by decide) (by decide), h.x20])
         (by rw [r3 _ (by decide) (by decide) (by decide), h.x19]) okE okD
-      have g4 : GoodE e m a [aev e.base 4040 (T0 e).sp false (BitVec.ofNat 64 a.node + 16#64),
-          aev e.base 4044 (T0 e).sp false (Xc a + 0#64), pev e.base 4048 (T0 e).sp, pev e.base 4052 (T0 e).sp,
-          pev e.base 4056 (T0 e).sp] := by
+      have g4 : GoodE e m a [aev e.base 5288 (T0 e).sp false (BitVec.ofNat 64 a.node + 16#64),
+          aev e.base 5292 (T0 e).sp false (Xc a + 0#64), pev e.base 5296 (T0 e).sp, pev e.base 5300 (T0 e).sp,
+          pev e.base 5304 (T0 e).sp] := by
         apply good_of_own
         simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
         exact ⟨ok_rd l fE, ok_rd l fD, ok_pev l, ok_pev l, ok_pev l⟩
@@ -157,8 +157,8 @@ theorem body_refused (he : entry m a) (A : Adm e m a) (ih : IHyp m a) (refuses :
       rw [v24]; show _ = BitVec.ofNat 64 (nodeRec (D m a) (nodeIndex m a)).sszSize; rw [(node_of he).2.2]; rfl
     by_cases hs : (nd m a).sszSize = 0
     · obtain ⟨u1, s1, c1, pc1, m1, r1⟩ := to30_place (ret := ret e) h0.ctx pc0 rfl z9 h0.x20 ok24 (by rw [v24', hs])
-      have g1 : GoodE e m a [pev e.base 3696 (T0 e).sp, aev e.base 3720 (T0 e).sp false (BitVec.ofNat 64 a.node + 24#64),
-          pev e.base 3724 (T0 e).sp] := by
+      have g1 : GoodE e m a [pev e.base 4944 (T0 e).sp, aev e.base 4968 (T0 e).sp false (BitVec.ofNat 64 a.node + 24#64),
+          pev e.base 4972 (T0 e).sp] := by
         apply good_of_own
         simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
         exact ⟨ok_pev l, ok_rd l f24, ok_pev l⟩
@@ -167,8 +167,8 @@ theorem body_refused (he : entry m a) (A : Adm e m a) (ih : IHyp m a) (refuses :
         (by rw [r1 _ (by decide), x24]) (Or.inr ⟨hf, hs, rfl, rfl⟩) (by rw [m1, mem0]) (by simp [hl0])
     · obtain ⟨u1, s1, c1, m1, x10, r1, pc1⟩ := place_sized (ret := ret e) h0.ctx pc0 rfl z9 h0.x20 ok24
         (by rw [v24']; exact lt64 _ n_lt_s 0 hs (by decide))
-      have g1 : GoodE e m a [pev e.base 3696 (T0 e).sp, aev e.base 3720 (T0 e).sp false (BitVec.ofNat 64 a.node + 24#64),
-          pev e.base 3724 (T0 e).sp, pev e.base 3728 (T0 e).sp, pev e.base 3732 (T0 e).sp] := by
+      have g1 : GoodE e m a [pev e.base 4944 (T0 e).sp, aev e.base 4968 (T0 e).sp false (BitVec.ofNat 64 a.node + 24#64),
+          pev e.base 4972 (T0 e).sp, pev e.base 4976 (T0 e).sp, pev e.base 4980 (T0 e).sp] := by
         apply good_of_own
         simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
         exact ⟨ok_pev l, ok_rd l f24, ok_pev l, ok_pev l, ok_pev l⟩
@@ -182,18 +182,18 @@ theorem body_refused (he : entry m a) (A : Adm e m a) (ih : IHyp m a) (refuses :
       · rw [if_neg (by rw [x24]; exact lt64 _ n_lt_k 9 hc (by decide))] at pc1
         by_cases hv : (nd m a).kind = kindVector
         · obtain ⟨u2, s2, c2, t2⟩ := at96 (ret := ret e) c1 pc1
-          have pc2 : u2.pc = e.base + BitVec.ofNat 64 3796 := by
+          have pc2 : u2.pc = e.base + BitVec.ofNat 64 5044 := by
             have := t2.pc; rwa [if_pos (by rw [r1 _ (by decide), x24, hv]; rfl)] at this
-          have h2 := h1.ext s2 c2 (good_pevs he A [3736, 3740]) (fun j _ => t2.regs j)
+          have h2 := h1.ext s2 c2 (good_pevs he A [4984, 4988]) (fun j _ => t2.regs j)
           obtain ⟨okE, vE, fE⟩ := nfld he A 16 (by omega)
           obtain ⟨okL, vL, fL⟩ := nfld he A 8 (by omega)
           obtain ⟨okD, vD, fD⟩ := nodes_T0 he A
           obtain ⟨u3, s3, c3, pc3, mm3, x25, x26, x27, r3⟩ := label20 (ret := ret e) c2 pc2 rfl rfl rfl rfl rfl rfl
             (by rw [t2.regs, r1 _ (by decide), h0.x20]) (by rw [t2.regs, r1 _ (by decide), h0.x19]) okE okD okL
-          have g3 : GoodE e m a [aev e.base 3796 (T0 e).sp false (BitVec.ofNat 64 a.node + 16#64),
-              aev e.base 3800 (T0 e).sp false (Xc a + 0#64), pev e.base 3804 (T0 e).sp, pev e.base 3808 (T0 e).sp,
-              aev e.base 3812 (T0 e).sp false (BitVec.ofNat 64 a.node + 8#64), pev e.base 3816 (T0 e).sp,
-              pev e.base 3820 (T0 e).sp] := by
+          have g3 : GoodE e m a [aev e.base 5044 (T0 e).sp false (BitVec.ofNat 64 a.node + 16#64),
+              aev e.base 5048 (T0 e).sp false (Xc a + 0#64), pev e.base 5052 (T0 e).sp, pev e.base 5056 (T0 e).sp,
+              aev e.base 5060 (T0 e).sp false (BitVec.ofNat 64 a.node + 8#64), pev e.base 5064 (T0 e).sp,
+              pev e.base 5068 (T0 e).sp] := by
             apply good_of_own
             simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
             exact ⟨ok_rd l fE, ok_rd l fD, ok_pev l, ok_pev l, ok_rd l fL, ok_pev l, ok_pev l⟩
@@ -217,13 +217,13 @@ theorem body_refused (he : entry m a) (A : Adm e m a) (ih : IHyp m a) (refuses :
       rw [x9]; exact lt64 _ f_lt 0 hf (by decide)
     by_cases hc : (nd m a).kind = kindContainer
     · obtain ⟨u1, s1, c1, t1⟩ := to40_top (ret := ret e) h0.ctx pc0 n9 (by rw [x24, hc]; rfl)
-      have h1 := h0.ext s1 c1 (good_pevs he A [3696, 3700, 3704]) (fun j _ => t1.regs j)
+      have h1 := h0.ext s1 c1 (good_pevs he A [4944, 4948, 4952]) (fun j _ => t1.regs j)
       refine cont_refused he A ih refuses h1 t1.pc (by rw [t1.regs, x22]) ?_ (by rw [t1.mem, mem0]) (by simp [hl0])
       unfold encBody
       rw [if_pos hf, if_pos hc]
     · obtain ⟨u1, s1, c1, pc1, m1, x23', x22', r1⟩ := to30_top (ret := ret e) h0.ctx pc0 rfl rfl n9
         (by rw [x24]; exact lt64 _ n_lt_k 9 hc (by decide))
-      have h1 := h0.ext s1 c1 (good_pevs he A [3696, 3700, 3704, 3708, 3712, 3716])
+      have h1 := h0.ext s1 c1 (good_pevs he A [4944, 4948, 4952, 4956, 4960, 4964])
         (fun j hj => r1 j (by rcases hj with rfl | rfl | rfl <;> decide) (by rcases hj with rfl | rfl | rfl <;> decide))
       exact part_refused he A ih refuses h1 pc1 (by rw [x22', x22, ofNat_add]) (by rw [x23', x22])
         (by rw [r1 _ (by decide) (by decide), x24]) (Or.inl ⟨hf, hc, rfl, rfl⟩) (by rw [m1, mem0]) (by simp [hl0])

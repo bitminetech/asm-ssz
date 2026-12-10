@@ -1,7 +1,7 @@
 import SszProofs.X86_64.ssz_build_proof.CallSRun
 import SszProofs.Reference.LevelWalk
 
-/-! The mixin turn of `ssz_build_proof` (offsets 299 to 443): `mix_head` (`t − 1`, bit
+/-! The mixin turn of `ssz_build_proof` (offsets 299 to 497): `mix_head` (`t − 1`, bit
 `t − 1` of the index, `used + 1`, the node address), `mix_test` (the bit), `mix_left` (a left
 turn: in pass 1 the node is the length word `lengthWord length`, then label 35). The state
 inside the turn is `Mx`. -/
@@ -12,7 +12,7 @@ open Ssz.X86_64.ssz_level_root (nv nv_add M1 Keep0 Saved rip_add plain_of mixMem
 open Ssz.Proofs.Reference.CallSite.BuildProofCall (LevelState)
 open EthLib.Serialization.Ssz (lengthWord)
 
-/-- The state inside the mixin turn (offsets 330 to 397): `Cr` with `r14 = used + 1`, `t − 1`
+/-- The state inside the mixin turn (offsets 330 to 424): `Cr` with `r14 = used + 1`, `t − 1`
 in RCX and the node address of turn `used` in RDX. -/
 structure Mx (e : Env) (m : Bytes) (a : Args) (P lv w i : Nat) (s : SlotRef) (used : Nat)
     (acc : List ByteArray) (u : Cpu) : Prop where
@@ -35,6 +35,7 @@ structure Mx (e : Env) (m : Bytes) (a : Args) (P lv w i : Nat) (s : SlotRef) (us
   usedLt : used < dOf m a
   len : P = 1 → acc.length = used
   nodes : P = 1 → Written m a u.mem acc
+  mx0 : (refL m a i s).mixin ≠ 0
 
 theorem Mx.same {e : Env} {m : Bytes} {a : Args} {P lv w i : Nat} {s : SlotRef} {used : Nat}
     {acc : List ByteArray} {u v : Cpu} (h : Mx e m a P lv w i s used acc u) (l : v.ms = none)
@@ -42,7 +43,7 @@ theorem Mx.same {e : Env} {m : Bytes} {a : Args} {P lv w i : Nat} {s : SlotRef} 
   ⟨l, d, by rw [rg]; exact h.rsp, by rw [rg]; exact h.rbx, by rw [rg]; exact h.rbp, by rw [rg]; exact h.r15,
     by rw [rg]; exact h.r12, by rw [rg]; exact h.r13, by rw [rg]; exact h.r14, by rw [rg]; exact h.rcx,
     by rw [rg]; exact h.rdx, by rw [mm]; exact h.inv, by rw [mm]; exact h.pass, by rw [mm]; exact h.head,
-    by rw [mm]; exact h.st, h.usedLt, h.len, by rw [mm]; exact h.nodes⟩
+    by rw [mm]; exact h.st, h.usedLt, h.len, by rw [mm]; exact h.nodes, h.mx0⟩
 
 /-- In pass 0 a mixin state is the in-level state of the next turn for any node list. -/
 theorem Mx.cr0 {e : Env} {m : Bytes} {a : Args} {P lv w i : Nat} {s : SlotRef} {used : Nat}
@@ -90,7 +91,7 @@ theorem Mx_at {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArray}
 /-- Offsets 299 to 330. -/
 theorem mix_head {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArray} {u : Cpu}
     (c : Cr e m a P lv w i s used acc u) (rip : u.rip = pcAt e.link 299)
-    (rcx : u.regs.get .rcx = nv (dOf m a - used)) (ul : used < dOf m a) :
+    (rcx : u.regs.get .rcx = nv (dOf m a - used)) (ul : used < dOf m a) (hmx : (refL m a i s).mixin ≠ 0) :
     ∃ tr v, BPiece e m a u v tr 9 ∧ Mx e m a P lv w i s used acc v ∧ v.rip = pcAt e.link 330 ∧
       v.regs.get .rax = nv (index m a) >>> (dOf m a - used - 1) := by
   have dl := h.d_lt
@@ -98,7 +99,7 @@ theorem mix_head {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArr
   have text := h.inv_text c.inv
   obtain ⟨_, _, _, ⟨_, b24, bF⟩, _⟩ := h.entry
   unfold Fits at bF
-  obtain ⟨t1, p1⟩ := block_piece (N := 4240) (Al := Allowed e m a) (C := CallOk) bp member 299 mixB l_mixB u rip
+  obtain ⟨t1, p1⟩ := block_piece (N := 5792) (Al := Allowed e m a) (C := CallOk) bp member 299 mixB l_mixB u rip
     (mixB_straight u c.live e.link text) (plain_of _ (by decide)) (by
       rw [mixB_access u c.live]
       intro acc hacc j hj
@@ -126,22 +127,22 @@ theorem mix_head {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArr
     by rw [g _ (by decide) (by decide) (by decide) (by decide)]; exact c.r13,
     by rw [r141, c.r14]; exact (BitVec.ofNat_add used 1).symm,
     by rw [rcx1, rcx, rc], ?_, by rw [mem1]; exact c.inv, by rw [mem1]; exact c.pass,
-    by rw [mem1]; exact c.head, by rw [mem1]; exact c.st, ul, c.len, by rw [mem1]; exact c.nodes⟩,
+    by rw [mem1]; exact c.head, by rw [mem1]; exact c.st, ul, c.len, by rw [mem1]; exact c.nodes, hmx⟩,
     by rw [rip1, rip, pcOf_next], ?_⟩
   · rw [rdx1, c.rbp, c.r14, c.rsp, c.inv.slots.branch]
     exact node_val _ _ _ ul dl (by omega)
   · rw [rax1, rcx, rc, c.r15, toNat_ofNat_lt (by omega), Nat.mod_eq_of_lt (by omega)]
 
-/-- Offsets 330 to 334/376: the bit `t − 1` of the index. -/
+/-- Offsets 330 to 334/403: the bit `t − 1` of the index. -/
 theorem mix_test {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArray} {u : Cpu}
     (c : Mx e m a P lv w i s used acc u) (rip : u.rip = pcAt e.link 330)
     (rax : u.regs.get .rax = nv (index m a) >>> (dOf m a - used - 1)) :
     ∃ tr v, BPiece e m a u v tr 2 ∧ Mx e m a P lv w i s used acc v ∧
       ((idxBit (index m a) (dOf m a - used - 1) = 0 ∧ v.rip = pcAt e.link 334) ∨
-       (idxBit (index m a) (dOf m a - used - 1) = 1 ∧ v.rip = pcAt e.link 376)) := by
+       (idxBit (index m a) (dOf m a - used - 1) = 1 ∧ v.rip = pcAt e.link 403)) := by
   have il := h.index_lt
   have text := h.inv_text c.inv
-  have p := one_piece (N := 4240) (Al := Allowed e m a) (C := CallOk) bp member 330 _ l_testA u rip c.live text
+  have p := one_piece (N := 5792) (Al := Allowed e m a) (C := CallOk) bp member 330 _ l_testA u rip c.live text
     rfl rfl (by simp [testA, accessOf_binRegImm, safeAcc_nil]) (by rw [c.rsp]; exact h.dsp)
   have e1 : X86.step testA u = {u with
       rip := u.rip + BitVec.ofNat 64 2,
@@ -162,7 +163,7 @@ theorem mix_test {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArr
       (u.oracle.bits u.oracle.cursor) u.flags := by rw [← hs2]
   have d2 : s2.flags.df = false := by rw [fl2, ssz_subtree_root.df_testAl]; exact c.df
   have c2 := c.same l2 d2 rg2 mm2
-  obtain ⟨t3, s3, p3, l3, pc3, rg3, mm3, fl3⟩ := h.jcc_piece l_jne33 (jne33_target e.link) (by decide)
+  obtain ⟨t3, s3, p3, l3, pc3, rg3, mm3, fl3⟩ := h.jcc_piece l_j332 (j332_target e.link) (by decide)
     (h.Mx_at c2 pc2)
   have c3 := c2.same l3 (by rw [fl3]; exact d2) rg3 mm3
   have bit : Cc.ne.eval s2.flags = !decide (idxBit (index m a) (dOf m a - used - 1) = 0) := by

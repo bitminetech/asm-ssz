@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_decode_value.PathE10
 
-/-! Group E, fixed-size elements after the checks (0x166e → 0x169a): `WRITE_PARTREF (next,
+/-! Group E, fixed-size elements after the checks (0x1a2e → 0x1a5a): `WRITE_PARTREF (next,
 count)`, `cursor.next := next + ROUND8 (mem_size × count)`. The rest is the continuation
 `E52` (loop 52 with its calls). -/
 
@@ -52,15 +52,15 @@ def st52 (C : Call) : DState :=
   { (stA C).store (partRefWrite (rA C) (stA C).next (bA C) (cnt C)) with
     next := (stA C).next + roundUp8 ((en C).memSize * cnt C) }
 
-/-- The view at loop 52 (0x169a): s9 the count, s10 the first entry. -/
+/-- The view at loop 52 (0x1a5a): s9 the count, s10 the first entry. -/
 def V52 (C : Call) : Regs := MerkleRec.regsOf (keep C ++
   [(18, ofN C.a.node), (20, ofN (rA C)), (21, ofN (bA C)), (22, ofN (nd C).kind), (23, ofN (scope C.m C.a)),
     (24, ofN (eAddr C)), (25, ofN (cnt C)), (26, ofN (stA C).next)])
 
-/-- **Loop 52** (0x169a): the fixed-size entries, one call each. -/
+/-- **Loop 52** (0x1a5a): the fixed-size entries, one call each. -/
 def E52 (C : Call) : Prop :=
   (en C).sszSize ≠ 0 → scope C.m C.a ≠ 0 → scope C.m C.a % (en C).sszSize = 0 → cnt C ≤ (nd C).length →
-    OutcomeP C 0x169a (V52 C) (fun mem => Frm C mem ∧ Cur C (st52 C) mem) (fixV C) (kL C - 200)
+    OutcomeP C 0x1a5a (V52 C) (fun mem => Frm C mem ∧ Cur C (st52 C) mem) (fixV C) (kL C - 200)
 
 section
 variable {C : Call} (g : Good C)
@@ -120,10 +120,10 @@ theorem prApart (hP : PartW C) (n : Nat) :
     rwa [Nat.add_sub_cancel' hin.1] at this
   · rw [if_neg hin] at hx; cases hx
 
-/-- 0x166e → 0x169a. -/
+/-- 0x1a2e → 0x1a5a. -/
 theorem fixPre (h30 : Is30 C) (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList) (hP : PartW C)
     (hes : (en C).sszSize ≠ 0) (hlim : cnt C ≤ (nd C).length) :
-    RunC C 0x166e (VF C) (ME C) 0x169a (V52 C) (fun mem => Frm C mem ∧ Cur C (st52 C) mem) 12 := by
+    RunC C 0x1a2e (VF C) (ME C) 0x1a5a (V52 C) (fun mem => Frm C mem ∧ Cur C (st52 C) mem) 12 := by
   have sp := span_ge
   have hM : ∀ mem, ME C mem → Frm C mem := fun _ h => h.1
   have scl := Good.scopeLtE g h30
@@ -131,11 +131,11 @@ theorem fixPre (h30 : Is30 C) (hs : (nd C).kind = kindVector ∨ (nd C).kind = k
   have cl : cnt C < 2 ^ 64 := by unfold cnt; have := Nat.div_le_self (scope C.m C.a) (en C).sszSize; omega
   have ms : u64At C.m ((D C.m C.a).nodeAddr (nd C).element + 32) = (en C).memSize := (nodeWords C _).2.2.2
   have msl : (en C).memSize < 2 ^ 64 := by rw [← ms]; exact MerkleRec.u64_lt _ _
-  -- the tail from 0x1686, after the `PartRef`
+  -- the tail from 0x1a46, after the `PartRef`
   have T : ∀ R : Regs, (∀ x v, V52 C x = some v → R x = some v) → R 24 = some (ofN (eAddr C)) →
       R 25 = some (ofN (cnt C)) → R 26 = some (ofN (stA C).next) → R 19 = some (cur C) →
-      RunC C 0x1686 R (fun mem => Frm C mem ∧ Cur C ((stA C).store (partRefWrite (rA C) (stA C).next (bA C) (cnt C))) mem)
-        0x169a (V52 C) (fun mem => Frm C mem ∧ Cur C (st52 C) mem) 6 := by
+      RunC C 0x1a46 R (fun mem => Frm C mem ∧ Cur C ((stA C).store (partRefWrite (rA C) (stA C).next (bA C) (cnt C))) mem)
+        0x1a5a (V52 C) (fun mem => Frm C mem ∧ Cur C (st52 C) mem) 6 := by
     intro R hR r24 r25 r26 r19
     have S1 := ldNode g (R := R) (M := fun mem => Frm C mem ∧ Cur C ((stA C).store (partRefWrite (rA C) (stA C).next
       (bA C) (cnt C))) mem) (j := (nd C).element) (k := 32) at_506 (by omega) (by decide) (by decide) hel r24 rfl
@@ -173,7 +173,7 @@ theorem fixPre (h30 : Is30 C) (hs : (nd C).kind = kindVector ∨ (nd C).kind = k
       cases e : writes C.m C.a
       · rfl
       · rw [g.writes_iff, h0] at e; exact absurd e (by decide)
-    have S3 := RunC.snoc S2 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x1686) (vy := ofN 0) at_4f6 (by omega)
+    have S3 := RunC.snoc S2 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x1a46) (vy := ofN 0) at_4f6 (by omega)
       (by decide) rfl rfl (by rw [cw, tk_eq cwl (by decide)] <;> first | omega | simpa using h0) (by decide))))
     have S3' := S3.mono (fun _ _ h => h) (fun _ h => h) (fun _ _ h => h)
       (M0 := fun mem => Frm C mem ∧ Cur C ((stA C).store (partRefWrite (rA C) (stA C).next (bA C) (cnt C))) mem)

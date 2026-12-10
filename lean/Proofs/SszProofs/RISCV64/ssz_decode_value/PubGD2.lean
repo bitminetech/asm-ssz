@@ -66,8 +66,8 @@ theorem selfCallAnyPair (hHR : HoldsOfResult) (gp : GoodPair C₁ C₂)
 
 theorem pair_dPre (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (d₁ : DFacts C₁) (d₂ : DFacts C₂)
     (hk : (nd C₁).kind = kindContainer) (hk₂ : (nd C₂).kind = kindContainer) :
-    RunPair C₁ C₂ 0x12a8 (V30 C₁) (V30 C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ (st0 C₁) mem)
-      (fun mem => Frm C₂ mem ∧ Cur C₂ (st0 C₂) mem) 0x12c4 (VD C₁) (VD C₂)
+    RunPair C₁ C₂ 0x1668 (V30 C₁) (V30 C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ (st0 C₁) mem)
+      (fun mem => Frm C₂ mem ∧ Cur C₂ (st0 C₂) mem) 0x1684 (VD C₁) (VD C₂)
       (CallM C₁ (tD C₁) (scope C₁.m C₁.a) (st0 C₁) (fun _ => True))
       (CallM C₂ (tD C₁) (scope C₁.m C₁.a) (st0 C₁) (fun _ => True)) := by
   have e1 : tD C₂ = tD C₁ := by unfold tD; rw [Agree2.next g₁ h d₁.pl]
@@ -83,8 +83,8 @@ theorem pair_dPre (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (
     (fun _ _ h => h) (fun _ h => h) (fun mem hm => by rw [e1, e2, e3] at hm; exact hm)
 
 theorem pair_dErr (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (c : Nat) (hc : c ≠ 0 ∧ c < 2 ^ 64) :
-    RunPair C₁ C₂ 0x12c8 (callView (VD C₁) c) (callView (VD C₂) c) (AfterM C₁ (.error c) (fun _ => True))
-      (AfterM C₂ (.error c) (fun _ => True)) 0x18fe (viewErr C₁ c) (viewErr C₂ c) (Frm C₁) (Frm C₂) := by
+    RunPair C₁ C₂ 0x1688 (callView (VD C₁) c) (callView (VD C₂) c) (AfterM C₁ (.error c) (fun _ => True))
+      (AfterM C₂ (.error c) (fun _ => True)) 0x1cbe (viewErr C₁ c) (viewErr C₂ c) (Frm C₁) (Frm C₂) := by
   have r₁ := dErr_acc g₁ c hc
   have r₂ := dErr_acc g₂ c hc
   have hA : dErr_acc_A (C := C₂) = dErr_acc_A (C := C₁) := by
@@ -94,8 +94,8 @@ theorem pair_dErr (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (
 
 theorem pair_dOk (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (d₁ : DFacts C₁) (d₂ : DFacts C₂)
     (st1 : DState) :
-    RunPair C₁ C₂ 0x12c8 (callView (VD C₁) 0) (callView (VD C₂) 0) (AfterM C₁ (.ok st1) (fun _ => True))
-      (AfterM C₂ (.ok st1) (fun _ => True)) 0x18a2 (viewOk C₁) (viewOk C₂)
+    RunPair C₁ C₂ 0x1688 (callView (VD C₁) 0) (callView (VD C₂) 0) (AfterM C₁ (.ok st1) (fun _ => True))
+      (AfterM C₂ (.ok st1) (fun _ => True)) 0x1c62 (viewOk C₁) (viewOk C₂)
       (fun mem => Frm C₁ mem ∧ Cur C₁ (st1.store (partRefWrite (sl C₁).p (next C₁.m C₁.a) (sl C₁).b 1)) mem)
       (fun mem => Frm C₂ mem ∧ Cur C₂ (st1.store (partRefWrite (sl C₁).p (next C₁.m C₁.a) (sl C₁).b 1)) mem) := by
   have w := Agree2.ctxWrite g₁ h

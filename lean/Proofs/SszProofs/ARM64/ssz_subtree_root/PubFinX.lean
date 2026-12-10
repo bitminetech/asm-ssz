@@ -19,11 +19,24 @@ set_option maxHeartbeats 2000000
 
 /-- The events from the closing loop's exit to the return. -/
 def finTrX (base S H Sl O : BitVec 64) : Bool → List Event
-  | true => finTr0 base S ++ (copyTr base 1656 S H O ++ tailTr base S)
-  | false => finTr0 base S ++ ([pev base 1632 S] ++ (copyTr base 1636 S Sl O ++ ([pev base 1652 S] ++ tailTr base S)))
+  | true => finTr0 base S ++ (copyTr base 1864 S H O ++ tailTr base S)
+  | false => finTr0 base S ++ ([pev base 1840 S] ++ (copyTr base 1844 S Sl O ++ ([pev base 1860 S] ++ tailTr base S)))
 
 section
 variable {e : Env} {m : Bytes} {a : SubtreeRoot.Args}
+
+/-- A copy into `out` keeps the `level` bytes. -/
+theorem lvk_fin (he : SubtreeRoot.entry m a) {t f : State} {src : Nat}
+    (hf : f.mem = copyMem t.mem (BitVec.ofNat 64 src) (BitVec.ofNat 64 a.out)) : LvK a t.mem f.mem := by
+  have oF : a.out + 32 ≤ 2 ^ 64 := by have := he.2.2.2.2.2.2.2.2.2.1.2; unfold Fits at this; exact this
+  have h11 := he.2.2.2.2.2.2.2.2.2.2.1
+  have h13 := he.2.2.2.2.2.2.2.2.2.2.2.2.1
+  have hF := level_fit he
+  unfold Ssz.Layout.Apart at h11 h13; unfold levelSize at h13
+  intro i hi
+  rw [hf]
+  exact copy_out _ oF (by
+    unfold Ssz.Layout.Within addr; rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]; omega)
 
 theorem fin_part_x (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < cnt m a)
     {s1 t : State} (c1 : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) s1) (so : SOut e m a s1)
@@ -31,7 +44,7 @@ theorem fin_part_x (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < c
     ∃ fin, Walk e.base e.sha (e.state.readReg64 (x 30)) t fin
         (finTrX e.base (S0 e.state) (BitVec.ofNat 64 (hN m a)) (BitVec.ofNat 64 (slot a (dp m a)))
           (BitVec.ofNat 64 a.out) pend) ∧
-      FinOut e m a fin (if pend then hc else Fr (dp m a)) := by
+      FinOut e m a fin (if pend then hc else Fr (dp m a)) ∧ LvK a t.mem fin.mem := by
   have r := room he A
   have hs1 : s1.sp = S0 e.state := c1.sp
   have d := S0_dist he A
@@ -45,11 +58,11 @@ theorem fin_part_x (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < c
   have R := regs_of so C.ctx
   have g0 : ∀ o, OwnOk e (SubtreeRoot.readable m a) (SubtreeRoot.writable m a) (Bnd m a) (pev e.base o (S0 e.state)) :=
     fun o => ownOk_pev d
-  obtain ⟨u1, s1', c1', r1⟩ := step_cmp (ret := e.state.readReg64 (x 30)) C.ctx C.pc (by decide) i1516
-  obtain ⟨u2, s2, c2, j2⟩ := step_bcond_taken (ret := e.state.readReg64 (x 30)) (d := 1624) c1' r1.pc (by decide)
-    i1520 (by decide) (by rw [r1.pstate, C.x26, R.x22, cs_ofNat (by omega) (by omega)]; simp)
+  obtain ⟨u1, s1', c1', r1⟩ := step_cmp (ret := e.state.readReg64 (x 30)) C.ctx C.pc (by decide) i1724
+  obtain ⟨u2, s2, c2, j2⟩ := step_bcond_taken (ret := e.state.readReg64 (x 30)) (d := 1832) c1' r1.pc (by decide)
+    i1728 (by decide) (by rw [r1.pstate, C.x26, R.x22, cs_ofNat (by omega) (by omega)]; simp)
   have sp2 : u2.sp = S0 e.state := c2.sp.trans hs1
-  obtain ⟨u3, s3, c3, r3⟩ := step_ldr_sp (ret := e.state.readReg64 (x 30)) c2 j2.pc (by decide) i1624 (by decide)
+  obtain ⟨u3, s3, c3, r3⟩ := step_ldr_sp (ret := e.state.readReg64 (x 30)) c2 j2.pc (by decide) i1832 (by decide)
     (by decide) (by rw [sp2]; exact al) (by rw [sp2]; exact frame_rd he A (kOf c2) (c := 104) (by omega))
   rw [sp2, j2.mem, r1.mem, C.pw] at r3
   rw [sp2] at s3
@@ -83,26 +96,26 @@ theorem fin_part_x (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < c
     good_copy d (srcOk h1 h2).2 (fun p hp => Or.inr (Or.inr (Or.inl ((within_nat_iff oF p).mp hp))))
   cases pend with
   | true =>
-    obtain ⟨u4, s4, c4, j4⟩ := step_cbnz_taken (ret := e.state.readReg64 (x 30)) (d := 1656) c3 r3.pc (by decide)
-      i1628 (by decide) (by rw [r3.val]; simp)
+    obtain ⟨u4, s4, c4, j4⟩ := step_cbnz_taken (ret := e.state.readReg64 (x 30)) (d := 1864) c3 r3.pc (by decide)
+      i1836 (by decide) (by rw [r3.val]; simp)
     have hN1 : a.work ≤ hN m a ∧ hN m a + 32 ≤ a.work + sz m a := by rw [hlw] at hlws; omega
     obtain ⟨u5, s5, c5, p5, m5, _⟩ := copy_seg (ret := e.state.readReg64 (x 30))
       (src := BitVec.ofNat 64 (hN m a)) (dst := BitVec.ofNat 64 a.out) c4 j4.pc (by decide) (by decide)
-      (by decide) (by decide) i1656 i1660 i1664 i1668 (by decide) (by decide) (by decide) (by decide)
+      (by decide) (by decide) i1864 i1868 i1872 i1876 (by decide) (by decide) (by decide) (by decide)
       (by decide) (by decide) (by rw [j4.regs]; exact (regs_of so c3).x28) (by rw [j4.regs, x24])
       (by rw [j4.mem]; exact (srcOk hN1.1 hN1.2).1) (by rw [j4.mem]; exact wo) reg
     rw [j4.mem, m3] at m5
     obtain ⟨fin, wT, finMem, rt, x0⟩ := tail he A (Ctx.trans c1 c5 fl18) p5
     have hfm : fin.mem = copyMem t.mem (BitVec.ofNat 64 (hN m a)) (BitVec.ofNat 64 a.out) := by rw [finMem, m5]
     obtain ⟨o1, o2, o3, o4⟩ := fin_copy he A (Ctx.trans c1 C.ctx fl18) C.inv hN1.1 hN1.2 hfm
-    refine ⟨fin, ?_, ⟨rt, x0, by rw [o1, C.h]; rfl, o2, o3, o4⟩⟩
+    refine ⟨fin, ?_, ⟨rt, x0, by rw [o1, C.h]; rfl, o2, o3, o4⟩, lvk_fin he hfm⟩
     have h := s1'.walk (s2.walk (s3.walk (s4.walk (s5.walk wT))))
     rw [hs1] at h
     simpa only [finTrX, finTr0, List.cons_append, List.nil_append, List.append_assoc] using h
   | false =>
-    obtain ⟨u4, s4, c4, j4⟩ := step_cbnz_next (ret := e.state.readReg64 (x 30)) c3 r3.pc (by decide) i1628
+    obtain ⟨u4, s4, c4, j4⟩ := step_cbnz_next (ret := e.state.readReg64 (x 30)) c3 r3.pc (by decide) i1836
       (by rw [r3.val]; rfl)
-    obtain ⟨u5, s5, c5, r5⟩ := step_addl (ret := e.state.readReg64 (x 30)) c4 j4.pc (by decide) i1632 (by decide)
+    obtain ⟨u5, s5, c5, r5⟩ := step_addl (ret := e.state.readReg64 (x 30)) c4 j4.pc (by decide) i1840 (by decide)
       (by decide) (by decide)
     have x10 : u5.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (slot a (dp m a)) := by
       rw [r5.val, (regs_of so c4).x27, (regs_of so c4).x22, add_shl5]
@@ -112,17 +125,17 @@ theorem fin_part_x (he : SubtreeRoot.entry m a) (A : Adm e m a) (hz : lo m a < c
     have hS1 : a.work ≤ slot a (dp m a) ∧ slot a (dp m a) + 32 ≤ a.work + sz m a := by omega
     obtain ⟨u6, s6, c6, p6, m6, _⟩ := copy_seg (ret := e.state.readReg64 (x 30))
       (src := BitVec.ofNat 64 (slot a (dp m a))) (dst := BitVec.ofNat 64 a.out) c5 r5.pc (by decide) (by decide)
-      (by decide) (by decide) i1636 i1640 i1644 i1648 (by decide) (by decide) (by decide) (by decide)
+      (by decide) (by decide) i1844 i1848 i1852 i1856 (by decide) (by decide) (by decide) (by decide)
       (by decide) (by decide) x10 (by rw [r5.other _ (by decide), j4.regs, x24])
       (by rw [r5.mem, j4.mem]; exact (srcOk hS1.1 hS1.2).1) (by rw [r5.mem, j4.mem]; exact wo) reg
     rw [r5.mem, j4.mem, m3] at m6
-    obtain ⟨u7, s7, c7, j7⟩ := step_b (ret := e.state.readReg64 (x 30)) (d := 1672) c6 p6 (by decide) i1652
+    obtain ⟨u7, s7, c7, j7⟩ := step_b (ret := e.state.readReg64 (x 30)) (d := 1880) c6 p6 (by decide) i1860
       (by decide)
     obtain ⟨fin, wT, finMem, rt, x0⟩ := tail he A (Ctx.trans c1 c7 fl18) j7.pc
     have hfm : fin.mem = copyMem t.mem (BitVec.ofNat 64 (slot a (dp m a))) (BitVec.ofNat 64 a.out) := by
       rw [finMem, j7.mem, m6]
     obtain ⟨o1, o2, o3, o4⟩ := fin_copy he A (Ctx.trans c1 C.ctx fl18) C.inv hS1.1 hS1.2 hfm
-    refine ⟨fin, ?_, ⟨rt, x0, by rw [o1, C.inv.fr _ (Nat.le_refl _)]; rfl, o2, o3, o4⟩⟩
+    refine ⟨fin, ?_, ⟨rt, x0, by rw [o1, C.inv.fr _ (Nat.le_refl _)]; rfl, o2, o3, o4⟩, lvk_fin he hfm⟩
     have h := s1'.walk (s2.walk (s3.walk (s4.walk (s5.walk (s6.walk (s7.walk wT))))))
     rw [hs1] at h
     simpa only [finTrX, finTr0, List.cons_append, List.nil_append, List.append_assoc] using h

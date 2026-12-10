@@ -31,7 +31,7 @@ structure Mid (e : Env) (m : Bytes) (t : CPU) : Prop where
 survive, and the destination holds the source. -/
 theorem copyFrame {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm e m a) {t : CPU}
     (x : Mid e m t) {N : Nat} {src dst : Reg} {S : Addr} {k : Nat}
-    (pc : t.pc = e.base + BitVec.ofNat 64 N) (hN : N + 32 ≤ 0xc36) (even : N % 2 = 0)
+    (pc : t.pc = e.base + BitVec.ofNat 64 N) (hN : N + 32 ≤ 0xff6) (even : N % 2 = 0)
     (srcOk : src ≠ 16 ∧ src ≠ 17) (dstOk : dst ≠ 16 ∧ dst ≠ 17)
     (l0 : localAt N = some (.base (.scalar ⟨.load .double 16 src 0, 4⟩)))
     (l1 : localAt (N + 4) = some (.base (.scalar ⟨.load .double 17 src 8, 4⟩)))

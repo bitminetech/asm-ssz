@@ -1,6 +1,6 @@
 import SszProofs.X86_64.ssz_level_leaf.PubCallC
 
-/-! `call_root` of `ssz_level_leaf` (the `ssz_level_root` call at 0x9a) with the callee's
+/-! `call_root` of `ssz_level_leaf` (the `ssz_level_root` call at 0xc0) with the callee's
 trace, its `Exec`, its admissible entry and its contract entry exposed, for the two-run
 proof. Same proof as `Setup.call_root`, without the result part. -/
 namespace Ssz.X86_64.ssz_level_leaf
@@ -14,7 +14,8 @@ namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} {N : Nat} (h : Setup e m a N)
 include h
 
-theorem call_root_x (u : Cpu) (c : AtR e m a u) (hm : (L m a).mode ≠ modePacked) (T : Nat)
+theorem call_root_x (u : Cpu) (c : AtR e m a u) (hm : (L m a).mode ≠ modePacked)
+    (hg : childGap (D m a) (L m a) (idx m a) = false) (T : Nat)
     (bR sbR : Bytes → Ssz.Contract.LevelRoot.Args → Nat) (hR : RootOk m a N T bR sbR) :
     ∃ trace g, LPiece e m a N u g ((u.rip, callR) :: trace) (1 + trace.length) ∧ Exit e g ∧
       Exec (cenvR e u (bR (mcR u) (la m a))) g (project (cenvR e u (bR (mcR u) (la m a))) g trace) ∧
@@ -25,19 +26,20 @@ theorem call_root_x (u : Cpu) (c : AtR e m a u) (hm : (L m a).mode ≠ modePacke
   have lf := h.levelFits
   have st := h.callR_step_eq u c
   have rs := h.root_setup u c hm
-  obtain ⟨eqR, hb, hT⟩ := hR _ rs
-  obtain ⟨ent, res, incl, inclW⟩ := levelRoot_call h.entry hm rs
+  obtain ⟨eqR, hb, hT⟩ := hR _ hg rs
+  obtain ⟨ent, res, incl, inclW⟩ := levelRoot_call h.entry hm hg rs
   obtain ⟨wr1, wr2⟩ := h.work_room hm
+  have wr176 := work_big h.entry hm c.ng
   set b := bR (mcR u) (la m a) with hbdef
   have adm := h.adm_root u c hm b hb incl inclW
-  have fetched := fetch_listed ll member e.link 0x9a callR l_callR u c.rip c.live c.text
-  have ra : (cenvR e u b).cpu.mem.readSize .q ((cenvR e u b).cpu.regs.get .rsp) = pcAt e.link 0x9f := by
+  have fetched := fetch_listed ll member e.link 0xc0 callR l_callR u c.rip c.live c.text
+  have ra : (cenvR e u b).cpu.mem.readSize .q ((cenvR e u b).cpu.regs.get .rsp) = pcAt e.link 0xc5 := by
     show (X86.step callR u).mem.readSize .q ((X86.step callR u).regs.get .rsp) = _
     rw [st]; simp only [Regs.get_set_same]; exact load_store _ _ _
   have notRet : ∀ t : Cpu, t.rip = (cenvR e u b).cpu.mem.readSize .q ((cenvR e u b).cpu.regs.get .rsp) →
       TextLoaded e.link t.mem → ∀ j, fetchLinked e.link t = some j → Crypto.X86_64.isReturn j = false := by
     intro t tr tt j fj
-    have f2 := fetch_listed ll member e.link 0x9f zeroD l_zero {t with ms := none} (tr.trans ra) rfl tt
+    have f2 := fetch_listed ll member e.link 0xc5 zeroD l_zero {t with ms := none} (tr.trans ra) rfl tt
     have e2 : fetchLinked e.link t = fetchLinked e.link {t with ms := none} := rfl
     rw [e2, f2] at fj
     cases fj; rfl

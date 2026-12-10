@@ -165,6 +165,54 @@ theorem serialize_agrees {d : Desc} (hd : InScope d) : ∀ (v : Value) (bytes : 
     rw [vser_container names fs vs parts (List.replicate vs.length true) hdl hpl (by simp)
       (fun k h₀ h₁ h₂ h₃ => by rw [List.getElem_replicate, verdict_true]; exact hk k h₀ h₁ h₂),
       all_replicate_true, Bool.and_true, offsetsOk_total _ _ (by rw [← hsz]; exact hs), verdict_true, hb]
+  | progressiveBitList =>
+    intro v bytes h _
+    cases v <;> try (simp [EthLib.Serialization.Ssz.serialize] at h; done)
+    rename_i data
+    rw [EthLib.Serialization.Ssz.serialize] at h
+    simp only [boundCheck, bind, Except.bind, pure, Except.pure] at h
+    simp only [Except.ok.injEq] at h; subst h
+    exact vser_progressiveBitList _ _
+  | progressiveList e _ ih =>
+    intro v bytes h hs
+    cases v <;> try (simp [EthLib.Serialization.Ssz.serialize] at h; done)
+    rename_i vs
+    · obtain ⟨parts, hpe, hpa⟩ := ser_progList e vs bytes h
+      obtain ⟨hpl, hpget⟩ := serializeEach_inv _ _ _ hpe
+      have hb := assembleSequence_eq _ _ _ hpa
+      have hsz : bytes.size = headWidth (parts.map fun p => (e.isFixed, p)) +
+          bodyWidth (parts.map fun p => (e.isFixed, p)) := by rw [hb]; exact layout_size _
+      have hk : ∀ k (h₁ : k < vs.length) (h₂ : k < parts.length),
+          V010Encode.serialize e vs[k] = .ok parts[k] := fun k h₁ h₂ =>
+        ih _ _ (hpget k h₁ h₂) (by
+          have := part_le_total (parts.map fun p => (e.isFixed, p)) (e.isFixed, parts[k])
+            (List.mem_map.mpr ⟨parts[k], List.getElem_mem _, rfl⟩)
+          rw [← hsz] at this; exact Nat.lt_of_le_of_lt this hs)
+      show V010Encode.serialize _ _ = _
+      rw [vser_progressiveList e _ vs parts (List.replicate vs.length true) hpl (by simp)
+        (fun k h₁ h₂ h₃ => by rw [List.getElem_replicate, verdict_true]; exact hk k h₁ h₂),
+        all_replicate_true, Bool.and_true, offsetsOk_total _ _ (by rw [← hsz]; exact hs), verdict_true, hb]
+  | progressiveContainer act names fs _ ih =>
+    intro v bytes h hs
+    cases v <;> try (simp [EthLib.Serialization.Ssz.serialize] at h; done)
+    rename_i vs
+    obtain ⟨parts, hpf, hpa⟩ := ser_progContainer _ _ _ _ _ h
+    obtain ⟨hpl, hdl, hpget⟩ := serializeFields_inv _ _ _ hpf
+    have hb := assembleStruct_eq _ _ _ hpa
+    have hsz : bytes.size = headWidth (List.zipWith Prod.mk (fs.map Desc.isFixed) parts) +
+        bodyWidth (List.zipWith Prod.mk (fs.map Desc.isFixed) parts) := by rw [hb]; exact layout_size _
+    have hk : ∀ k (h₀ : k < fs.length) (h₁ : k < vs.length) (h₂ : k < parts.length),
+        V010Encode.serialize fs[k] vs[k] = .ok parts[k] := fun k h₀ h₁ h₂ =>
+      ih fs[k] (List.getElem_mem _) _ _ (hpget k h₁ h₂ h₀) (by
+        have := part_le_total (List.zipWith Prod.mk (fs.map Desc.isFixed) parts) (fs[k].isFixed, parts[k])
+          (by
+            rw [List.mem_iff_getElem]
+            exact ⟨k, by simp; omega, by simp⟩)
+        rw [← hsz] at this; exact Nat.lt_of_le_of_lt this hs)
+    show V010Encode.serialize _ _ = _
+    rw [vser_progressiveContainer act names fs vs parts (List.replicate vs.length true) hdl hpl (by simp)
+      (fun k h₀ h₁ h₂ h₃ => by rw [List.getElem_replicate, verdict_true]; exact hk k h₀ h₁ h₂),
+      all_replicate_true, Bool.and_true, offsetsOk_total _ _ (by rw [← hsz]; exact hs), verdict_true, hb]
 
 /-- The same for `ssz_serialize_size`: 24 plus EthLib's encoding length. -/
 theorem serializeSize_agrees {d : Desc} (hd : InScope d) (v : Value) (bytes : ByteArray)

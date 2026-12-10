@@ -83,13 +83,13 @@ theorem enc_args {u : State} {ac : EncodeValue.Args}
 theorem call_enc (hEnc : EncEqual) (L : L2In m t v sc R W) (A : Adm o0 t v sc x3 R W e m)
     (big : ¬scratchSize m sc < (rootNode m t).scratch) {u : State} {ob : Nat} {off : BitVec 64}
     (c : Ctx e.base e.sha (s0 e.state) F18 (Wall e W) u) (pc : u.pc = e.base + BitVec.ofNat 64 ob)
-    (hob : ZPlain ob) (code : instrAt ob = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 3632)
+    (hob : ZPlain ob) (code : instrAt ob = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 4880)
     (usp : u.sp = S0 e.state)
     (x0 : u.readReg64 (.gpr 0#5) = cA e.state) (x1 : u.readReg64 (.gpr 1#5) = nodeA e.state)
     (x2 : u.readReg64 (.gpr 2#5) = S0 e.state + (0x060#12 : BitVec 12).zeroExtend 64)
     (x3 : u.readReg64 (.gpr 3#5) = S0 e.state + (0x080#12 : BitVec 12).zeroExtend 64)
     (ent : EncodeValue.entry (fun p => u.mem.read8 p) (encA m t sc e))
-    (hz : ctxZero (fun p => u.mem.read8 p) (sc + scrCtx) = e.base.toNat + 8400)
+    (hz : ctxZero (fun p => u.mem.read8 p) (sc + scrCtx) = e.base.toNat + 9648)
     (rdC : ∀ p, EncodeValue.readable (fun p => u.mem.read8 p) (encA m t sc e) p →
       descriptorBytes m t p ∨ valueBytes m t v p ∨ Ssz.Layout.Within (sc + scrSha) 152 p ∨
         Ssz.Layout.Within (ctxZero (fun p => u.mem.read8 p) (sc + scrCtx)) (65 * 32) p ∨
@@ -108,7 +108,7 @@ theorem call_enc (hEnc : EncEqual) (L : L2In m t v sc R W) (A : Adm o0 t v sc x3
   have nd := node_in L
   have dfit := (dfacts L).2.1
   have hsp := e.state.sp.isLt
-  have tb : textBytes = 10480 := rfl
+  have tb : textBytes = 11728 := rfl
   have pl := A.placed.1
   have spu : u.sp = e.state.sp - BitVec.ofNat 64 144 := by rw [usp, S0_eq]
   have keepT : Ssz.ARM64.ssz_verify_merkle_proof.Keep e.state.mem u.mem := (enter_keep _).trans c.keep
@@ -190,7 +190,7 @@ theorem call_enc (hEnc : EncEqual) (L : L2In m t v sc R W) (A : Adm o0 t v sc x3
       · rw [spu]
         have h144 : (e.state.sp - (e.state.sp - BitVec.ofNat 64 144)).toNat = 144 := by bv_omega
         rw [h144]; omega
-      · rw [tgt, name_at 3632 _ ssz_encode_value.name0 (by rw [← tgt]; exact hne)]; simp
+      · rw [tgt, name_at 4880 _ ssz_encode_value.name0 (by rw [← tgt]; exact hne)]; simp
     have gc : Good e R W ["ssz_encode_value"] 1872 evs := by
       refine Good.of_calleeI (k := 144) (Bc := 1728) inner (fun p hp => G.reads p hp) (fun p hp => G.writes p hp)
         gC gS ?_ ?_ (fun c hc => hc) r.1 (by rw [hcsp, spu]) (by rw [hcsp, usp]; omega) (by omega)

@@ -31,7 +31,7 @@ abbrev frameOf (S : BitVec 64) : BitVec 64 := S + (0 - BitVec.ofNat 64 224)
 def InStack (S p : BitVec 64) : Prop := Within (S + (0 - BitVec.ofNat 64 640)) 640 p
 
 /-- A plain word of the function: inside it, aligned, and not the BL. -/
-def Plain (o : Nat) : Prop := 3264 ≤ o ∧ o < 3628 ∧ o % 4 = 0 ∧ o ≠ 3500
+def Plain (o : Nat) : Prop := 4512 ≤ o ∧ o < 4876 ∧ o % 4 = 0 ∧ o ≠ 4748
 
 instance (o : Nat) : Decidable (Plain o) := by unfold Plain; infer_instance
 
@@ -91,7 +91,7 @@ theorem Ctx.mem {t u : State} (c : Ctx base sha s W t) (st : u.status = t.status
 theorem plain_facts {o : Nat} (ho : Plain o) :
     o % 4 = 0 ∧ o < textBytes ∧ relocations.any (·.offset == o) = false := by
   obtain ⟨h1, h2, h3, h4⟩ := ho
-  exact ⟨h3, by have : textBytes = 10480 := rfl; omega, plain_at o h1 h2 h3 h4⟩
+  exact ⟨h3, by have : textBytes = 11728 := rfl; omega, plain_at o h1 h2 h3 h4⟩
 
 /-- One plain step as a call segment. -/
 theorem seg_one {t : State} {o : Nat} {i : Instr} (c : Ctx base sha s W t) (pc : t.pc = base + BitVec.ofNat 64 o)

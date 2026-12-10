@@ -64,8 +64,8 @@ private theorem c_dc (s : RegisterMachine) (profile : DecodeProfile s) :
   ssz_decode32 (0x419c02b3#32) in s under profile
 
 private theorem c_e0 (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_build_proof s 0xe0 (.base (.scalar ⟨.branch .eq 5 0 0x1cc, 4⟩)) := by
-  ssz_decode32 (0x1c028663#32) in s under profile
+    SszDecodeAt Image.ssz_build_proof s 0xe0 (.base (.scalar ⟨.branch .eq 5 0 0x22c, 4⟩)) := by
+  ssz_decode32 (0x22028663#32) in s under profile
 
 private theorem c_e4 (s : RegisterMachine) (profile : DecodeProfile s) :
     SszDecodeAt Image.ssz_build_proof s 0xe4 (.base (.scalar ⟨.load .double 6 18 0x30, 4⟩)) := by
@@ -172,16 +172,16 @@ private theorem c_134 (s : RegisterMachine) (profile : DecodeProfile s) :
   ssz_decode16 (0xa815#16) in s under profile
 
 private theorem c_136 (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_build_proof s 0x136 (.base (.scalar ⟨.branch .ne 5 0 0x1aa, 4⟩)) := by
-  ssz_decode32 (0x1a029563#32) in s under profile
+    SszDecodeAt Image.ssz_build_proof s 0x136 (.base (.scalar ⟨.branch .ne 5 0 0x20a, 4⟩)) := by
+  ssz_decode32 (0x20029563#32) in s under profile
 
 private theorem c_13a (s : RegisterMachine) (profile : DecodeProfile s) :
     SszDecodeAt Image.ssz_build_proof s 0x13a (.base (.scalar ⟨.load .double 29 2 0x38, 2⟩)) := by
   ssz_decode16 (0x7ee2#16) in s under profile
 
 private theorem c_13c (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_build_proof s 0x13c (.base (.scalar ⟨.branch .eq 29 0 0x170, 4⟩)) := by
-  ssz_decode32 (0x160e8863#32) in s under profile
+    SszDecodeAt Image.ssz_build_proof s 0x13c (.base (.scalar ⟨.branch .eq 29 0 0x1d0, 4⟩)) := by
+  ssz_decode32 (0x1c0e8863#32) in s under profile
 
 private theorem c_140 (s : RegisterMachine) (profile : DecodeProfile s) :
     SszDecodeAt Image.ssz_build_proof s 0x140 (.base (.scalar ⟨.store .double 0 2 0x20, 2⟩)) := by
@@ -228,8 +228,8 @@ private theorem c_15a (s : RegisterMachine) (profile : DecodeProfile s) :
   ssz_decode32 (0x847ff0ef#32) in s under profile
 
 private theorem c_15e (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_build_proof s 0x15e (.base (.scalar ⟨.jump 0x14e, 2⟩)) := by
-  ssz_decode16 (0xa2b9#16) in s under profile
+    SszDecodeAt Image.ssz_build_proof s 0x15e (.base (.scalar ⟨.jump 0x1ae, 2⟩)) := by
+  ssz_decode16 (0xa27d#16) in s under profile
 
 private theorem c_160 (s : RegisterMachine) (profile : DecodeProfile s) :
     SszDecodeAt Image.ssz_build_proof s 0x160 (.base (.scalar ⟨.store .double 0 2 0x28, 2⟩)) := by
@@ -240,8 +240,8 @@ private theorem c_162 (s : RegisterMachine) (profile : DecodeProfile s) :
   ssz_decode32 (0xa0fff0ef#32) in s under profile
 
 private theorem c_166 (s : RegisterMachine) (profile : DecodeProfile s) :
-    SszDecodeAt Image.ssz_build_proof s 0x166 (.base (.scalar ⟨.jump 0x146, 2⟩)) := by
-  ssz_decode16 (0xa299#16) in s under profile
+    SszDecodeAt Image.ssz_build_proof s 0x166 (.base (.scalar ⟨.jump 0x1a6, 2⟩)) := by
+  ssz_decode16 (0xa25d#16) in s under profile
 
 private theorem c_168 (s : RegisterMachine) (profile : DecodeProfile s) :
     SszDecodeAt Image.ssz_build_proof s 0x168 (.base (.scalar ⟨.store .double 0 2 0x60, 2⟩)) := by
@@ -262,7 +262,7 @@ def ssz_build_proof_part1 : List (Nat × Op) := [
   (0xd6, .base (.scalar ⟨.store .double 5 26 0x0, 4⟩)),
   (0xda, .base (.scalar ⟨.addi 25 0 0x0, 2⟩)),
   (0xdc, .base (.sub 5 24 25)),
-  (0xe0, .base (.scalar ⟨.branch .eq 5 0 0x1cc, 4⟩)),
+  (0xe0, .base (.scalar ⟨.branch .eq 5 0 0x22c, 4⟩)),
   (0xe4, .base (.scalar ⟨.load .double 6 18 0x30, 4⟩)),
   (0xe8, .base (.scalar ⟨.branch .eq 6 0 0x80, 4⟩)),
   (0xec, .base (.scalar ⟨.addi 5 5 0xffffffffffffffff, 2⟩)),
@@ -289,9 +289,9 @@ def ssz_build_proof_part1 : List (Nat × Op) := [
   (0x12e, .base (.scalar ⟨.add 12 0 28, 2⟩)),
   (0x130, .base (.jal 1 0xfffffffffffffb00)),
   (0x134, .base (.scalar ⟨.jump 0x34, 2⟩)),
-  (0x136, .base (.scalar ⟨.branch .ne 5 0 0x1aa, 4⟩)),
+  (0x136, .base (.scalar ⟨.branch .ne 5 0 0x20a, 4⟩)),
   (0x13a, .base (.scalar ⟨.load .double 29 2 0x38, 2⟩)),
-  (0x13c, .base (.scalar ⟨.branch .eq 29 0 0x170, 4⟩)),
+  (0x13c, .base (.scalar ⟨.branch .eq 29 0 0x1d0, 4⟩)),
   (0x140, .base (.scalar ⟨.store .double 0 2 0x20, 2⟩)),
   (0x142, .base (.scalar ⟨.load .double 30 18 0x28, 4⟩)),
   (0x146, .base (.scalar ⟨.add 10 0 9, 2⟩)),
@@ -303,10 +303,10 @@ def ssz_build_proof_part1 : List (Nat × Op) := [
   (0x154, .base (.scalar ⟨.branch .eq 30 31 0xc, 4⟩)),
   (0x158, .base (.scalar ⟨.store .double 30 2 0x28, 2⟩)),
   (0x15a, .base (.jal 1 0xfffffffffffff846)),
-  (0x15e, .base (.scalar ⟨.jump 0x14e, 2⟩)),
+  (0x15e, .base (.scalar ⟨.jump 0x1ae, 2⟩)),
   (0x160, .base (.scalar ⟨.store .double 0 2 0x28, 2⟩)),
   (0x162, .base (.jal 1 0xfffffffffffffa0e)),
-  (0x166, .base (.scalar ⟨.jump 0x146, 2⟩)),
+  (0x166, .base (.scalar ⟨.jump 0x1a6, 2⟩)),
   (0x168, .base (.scalar ⟨.store .double 0 2 0x60, 2⟩))
 ]
 

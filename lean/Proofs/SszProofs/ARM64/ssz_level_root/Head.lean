@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_level_root.Mix2
 
 /-!
-`ssz_level_root` from its entry to the BL to `ssz_subtree_root`: ENTER 48 and the
+`ssz_level_root` from its entry to the branch on the depth (1292): ENTER 48 and the
 prologue, under the entry facts.
 -/
 
@@ -29,23 +29,26 @@ theorem frame_byte (he : LevelRoot.entry m a) (A : Adm e m a) {k : Nat} (hk : k 
   apply frame_within he A (c := k) (k := 1) (by omega)
   unfold Within; simp
 
+theorem w96_of (he : LevelRoot.entry m a) (A : Adm e m a) :
+    ∀ i, i < 16 → (s0 e.state).mem.canWrite (S0 e.state + 96#64 + BitVec.ofNat 64 i) 1 = true := by
+  intro i hi
+  rw [m0_eq, enter_canWrite, S0_eq', BitVec.add_assoc, show (96#64 : BitVec 64) = BitVec.ofNat 64 96 from rfl,
+    ← BitVec.ofNat_add]
+  exact (A.stackPerm _ (frame_byte he A (by omega))).2
+
 theorem head (he : LevelRoot.entry m a) (A : Adm e m a) :
-    ∃ u, Seg e.base e.sha ret e.state u (enterTrace e.base 1056 e.state.sp 144 ++ preTr e.base e.state) ∧
+    ∃ u, Seg e.base e.sha ret e.state u (enterTrace e.base 1216 e.state.sp 144 ++ preTr e.base e.state) ∧
       Ctx e.base e.sha (s0 e.state) F18 (Wr e.state (fun _ => False) 0) u ∧ PreOut e.base e.state u := by
   have r := room he A
-  have ready : EnterReady e.base e.sha 1056 144 e.state :=
+  have ready : EnterReady e.base e.sha 1216 144 e.state :=
     ⟨A.linked, A.running, A.pc, A.spAligned, by decide, by decide, r.1,
       fun k hk => (A.stackPerm _ (frame_byte he A (by omega))).2⟩
   obtain ⟨_, l7, st7⟩ := enter_run enter_code ready
   obtain ⟨_, pc7, _⟩ := enter_regs e.state 144
-  have pc0 : (s0 e.state).pc = e.base + BitVec.ofNat 64 1084 := by
+  have pc0 : (s0 e.state).pc = e.base + BitVec.ofNat 64 1244 := by
     rw [pc7, A.pc]; simp only [pc_next]
   have c0 : Ctx e.base e.sha (s0 e.state) F18 (Wr e.state (fun _ => False) 0) (s0 e.state) := Ctx.start l7 st7
-  have w96 : ∀ i, i < 16 → (s0 e.state).mem.canWrite (S0 e.state + 96#64 + BitVec.ofNat 64 i) 1 = true := by
-    intro i hi
-    rw [m0_eq, enter_canWrite, S0_eq', BitVec.add_assoc, show (96#64 : BitVec 64) = BitVec.ofNat 64 96 from rfl,
-      ← BitVec.ofNat_add]
-    exact (A.stackPerm _ (frame_byte he A (by omega))).2
+  have w96 := w96_of he A
   have okD : RdOk (s0 e.state) (Wr e.state (fun _ => False) 0) (rL e.state + 40#64) := by
     rw [show (40#64 : BitVec 64) = BitVec.ofNat 64 40 from rfl, rL_add A]
     exact rd_mono (level_rd he A (k := 40) (by omega)) (fun p hp => by

@@ -17,12 +17,12 @@ include h
 theorem seg31_pt {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArray} {u : Cpu}
     (hu : At31 e m a P lv w i s used acc u) :
     ∃ v tr, Cr e m a P lv w i s used acc v ∧ v.mem = u.mem ∧
-      ((used = dOf m a ∧ v.rip = pcAt e.link 713 ∧ PT e u v tr (tB.length + 1) [] []) ∨
-       (used < dOf m a ∧ (refL m a i s).mixin = 0 ∧ v.rip = pcAt e.link 443 ∧
-         PT e u v tr (tB.length + 3) [⟨false, nv lv + 0x30, 8⟩] []) ∨
+      ((used = dOf m a ∧ v.rip = pcAt e.link 895 ∧ PT e u v tr (b275.length + 1) [] []) ∨
+       (used < dOf m a ∧ (refL m a i s).mixin = 0 ∧ v.rip = pcAt e.link 497 ∧
+         PT e u v tr (b275.length + 3) [⟨false, nv lv + 0x30, 8⟩] []) ∨
        (used < dOf m a ∧ (refL m a i s).mixin ≠ 0 ∧ v.rip = pcAt e.link 299 ∧
          v.regs.get .rcx = nv (dOf m a - used) ∧
-         PT e u v tr (tB.length + 3) [⟨false, nv lv + 0x30, 8⟩] [])) := by
+         PT e u v tr (b275.length + 3) [⟨false, nv lv + 0x30, 8⟩] [])) := by
   have c := hu.cr
   have dsp := h.dsp
   have text := h.inv_text hu.inv
@@ -32,20 +32,20 @@ theorem seg31_pt {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArr
     rcases Nat.eq_zero_or_pos (index m a) with q | q
     · rw [q]; decide
     · exact (Nat.log2_lt (by omega)).mpr il
-  -- tB
-  obtain ⟨tr1, p1⟩ := pt_block e 275 tB l_tB u hu.rip
-    (by simp only [Straight, tB]; simp (config := {decide := true}) [movReg_step, ssz_level_leaf.subRR_step,
+  -- b275
+  obtain ⟨tr1, p1⟩ := pt_block e 275 b275 l_b275 u hu.rip
+    (by simp only [Straight, b275]; simp (config := {decide := true}) [movReg_step, ssz_level_leaf.subRR_step,
       hu.live, text])
     (plain_of _ (by decide))
-  have acc1 : accessList (observe u tB) = [] := by
-    simp only [observe, tB, accessList, List.flatMap_cons, List.flatMap_nil]
+  have acc1 : accessList (observe u b275) = [] := by
+    simp only [observe, b275, accessList, List.flatMap_cons, List.flatMap_nil]
     simp [movReg_step, ssz_level_leaf.subRR_step, hu.live, accessOf_movReg, accessOf_binRegReg]
   rw [acc1] at p1
-  have f1 : runBlock tB u = {u with regs := (u.regs.set .rcx (u.regs.get .rbp)).set .rcx (u.regs.get .rbp - u.regs.get .r14), rip := u.rip + BitVec.ofNat 64 3 + BitVec.ofNat 64 3, flags := Flags.sub .q (u.regs.get .rbp) (u.regs.get .r14) u.flags} := by
-    simp only [runBlock, tB, List.foldl, movReg_step u hu.live]
+  have f1 : runBlock b275 u = {u with regs := (u.regs.set .rcx (u.regs.get .rbp)).set .rcx (u.regs.get .rbp - u.regs.get .r14), rip := u.rip + BitVec.ofNat 64 3 + BitVec.ofNat 64 3, flags := Flags.sub .q (u.regs.get .rbp) (u.regs.get .r14) u.flags} := by
+    simp only [runBlock, b275, List.foldl, movReg_step u hu.live]
     rw [ssz_level_leaf.subRR_step _ (by exact hu.live)]
     simp [Regs.get_set_same]
-  generalize hs1 : runBlock tB u = s1 at p1 f1
+  generalize hs1 : runBlock b275 u = s1 at p1 f1
   have l1 : s1.ms = none := by rw [f1]; exact hu.live
   have m1 : s1.mem = u.mem := by rw [f1]
   have pc1 : s1.rip = pcAt e.link 281 := by rw [f1]; show u.rip + _ + _ = _; rw [hu.rip, pcOf_next, pcOf_next]
@@ -67,10 +67,10 @@ theorem seg31_pt {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArr
     · have : nv (dOf m a) ≠ nv used := fun e' => q (by
         have := congrArg BitVec.toNat e'; rw [toNat_ofNat_lt (by omega), toNat_ofNat_lt (by omega)] at this; omega)
       simp [this, q]
-  obtain ⟨tr2, s2, p2, l2, pc2, rg2, mm2, fl2⟩ := h.jcc_piece l_je70a (je70a_target e.link) (by decide)
+  obtain ⟨tr2, s2, p2, l2, pc2, rg2, mm2, fl2⟩ := h.jcc_piece l_j281 (j281_target e.link) (by decide)
     (h.Cr_at c1 pc1)
-  have q2 := p2.pt ((pt_one e 281 je70a l_je70a s1 pc1 l1 (h.Cr_at c1 pc1).text rfl rfl).congr rfl rfl
-    (by simp [je70a, accessOf_jcc] : accessOf je70a s1 = []) rfl)
+  have q2 := p2.pt ((pt_one e 281 j281 l_j281 s1 pc1 l1 (h.Cr_at c1 pc1).text rfl rfl).congr rfl rfl
+    (by simp [j281, accessOf_jcc] : accessOf j281 s1 = []) rfl)
   have c2 : Cr e m a P lv w i s used acc s2 := c1.same l2 (by rw [fl2]; exact c1.df) (fun g _ => by rw [rg2])
     mm2
   by_cases q1 : used = dOf m a
@@ -78,14 +78,14 @@ theorem seg31_pt {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArr
     exact ⟨_, _, c2, by rw [mm2, m1], Or.inl ⟨q1, pc2, (p1.append q2).congr rfl rfl (by simp) (by simp)⟩⟩
   rw [z1, decide_eq_false q1, if_neg (by decide)] at pc2
   have ul : used < dOf m a := by have := hu.usedLe; omega
-  -- mixT
+  -- b287
   obtain ⟨lo, wq, we⟩ := st_fit c.st
   have r12_2 : s2.regs.get .r12 = nv lv := c2.r12
-  obtain ⟨tr3, s3, p3, l3, pc3, rg3, mm3, fl3⟩ := h.cmpM_piece l_mixT (h.Cr_at c2 pc2) (fun k hk => by
+  obtain ⟨tr3, s3, p3, l3, pc3, rg3, mm3, fl3⟩ := h.cmpM_piece l_b287 (h.Cr_at c2 pc2) (fun k hk => by
     rw [r12_2, nv_add, show (0x30 : Val).toNat = 48 from rfl, ← BitVec.ofNat_add]
     exact safe_r (Or.inr (by rw [Nat.add_assoc]; exact h.lv_w c2 (48 + k) (by omega))))
-  have q3 := p3.pt ((pt_one e 287 mixT l_mixT s2 pc2 l2 (h.Cr_at c2 pc2).text rfl rfl).congr rfl rfl
-    (by simp only [mixT, accessOf_cmpMem]; rw [r12_2] : accessOf mixT s2 = [⟨false, nv lv + 0x30, 8⟩]) rfl)
+  have q3 := p3.pt ((pt_one e 287 b287 l_b287 s2 pc2 l2 (h.Cr_at c2 pc2).text rfl rfl).congr rfl rfl
+    (by simp only [b287, accessOf_cmpMem]; rw [r12_2] : accessOf b287 s2 = [⟨false, nv lv + 0x30, 8⟩]) rfl)
   have c3 : Cr e m a P lv w i s used acc s3 := c2.same l3 (by rw [fl3, df_sub]; exact c2.df)
     (fun g _ => by rw [rg3]) mm3
   have mx : s2.mem.readSize .q (s2.regs.get .r12 + 0x30) = nv (refL m a i s).mixin := by
@@ -99,10 +99,10 @@ theorem seg31_pt {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArr
     · have : nv (refL m a i s).mixin ≠ 0 := fun e' => q (by
         have := congrArg BitVec.toNat e'; rw [toNat_ofNat_lt ml] at this; simpa using this)
       rw [decide_eq_false this, decide_eq_false q]
-  obtain ⟨tr4, s4, p4, l4, pc4, rg4, mm4, fl4⟩ := h.jcc_piece l_je35a (je35a_target e.link) (by decide)
+  obtain ⟨tr4, s4, p4, l4, pc4, rg4, mm4, fl4⟩ := h.jcc_piece l_j293 (j293_target e.link) (by decide)
     (h.Cr_at c3 pc3)
-  have q4 := p4.pt ((pt_one e 293 je35a l_je35a s3 pc3 l3 (h.Cr_at c3 pc3).text rfl rfl).congr rfl rfl
-    (by simp [je35a, accessOf_jcc] : accessOf je35a s3 = []) rfl)
+  have q4 := p4.pt ((pt_one e 293 j293 l_j293 s3 pc3 l3 (h.Cr_at c3 pc3).text rfl rfl).congr rfl rfl
+    (by simp [j293, accessOf_jcc] : accessOf j293 s3 = []) rfl)
   have q1234 := ((p1.append q2).append q3).append q4
   have c4 : Cr e m a P lv w i s used acc s4 := c3.same l4 (by rw [fl4]; exact c3.df) (fun g _ => by rw [rg4])
     mm4
@@ -128,8 +128,8 @@ theorem Pr.seg31 {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc₁ acc₂ : Li
     (hu₂ : At31 e₂ m₂ a P lv w i s used acc₂ u₂) (lvb : LvB lv u₁ u₂) :
     ∃ v₁ v₂, BTwo e₁ e₂ m₁ m₂ a u₁ v₁ u₂ v₂ ∧ Cr e₁ m₁ a P lv w i s used acc₁ v₁ ∧
       Cr e₂ m₂ a P lv w i s used acc₂ v₂ ∧ LvB lv v₁ v₂ ∧
-      ((used = dOf m₁ a ∧ v₁.rip = pcAt e₁.link 713 ∧ v₂.rip = pcAt e₂.link 713) ∨
-       (used < dOf m₁ a ∧ (refL m₁ a i s).mixin = 0 ∧ v₁.rip = pcAt e₁.link 443 ∧ v₂.rip = pcAt e₂.link 443) ∨
+      ((used = dOf m₁ a ∧ v₁.rip = pcAt e₁.link 895 ∧ v₂.rip = pcAt e₂.link 895) ∨
+       (used < dOf m₁ a ∧ (refL m₁ a i s).mixin = 0 ∧ v₁.rip = pcAt e₁.link 497 ∧ v₂.rip = pcAt e₂.link 497) ∨
        (used < dOf m₁ a ∧ (refL m₁ a i s).mixin ≠ 0 ∧ v₁.rip = pcAt e₁.link 299 ∧ v₂.rip = pcAt e₂.link 299 ∧
          v₁.regs.get .rcx = nv (dOf m₁ a - used) ∧ v₂.regs.get .rcx = nv (dOf m₁ a - used))) := by
   have dd := pr.dOf_same

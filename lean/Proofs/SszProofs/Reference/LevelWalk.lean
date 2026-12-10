@@ -119,9 +119,9 @@ theorem partLevel_ml (D : Descriptor) (depth i part count : Nat) (hc : count < 2
   split
   · exact fieldsLevel_ml D depth i part
   split
-  · exact ⟨by decide, hc⟩
+  · exact ⟨by show 1 ≤ 2; omega, hc⟩
   split
-  · exact ⟨by decide, hc⟩
+  · exact ⟨by show 1 ≤ 2; omega, hc⟩
   split
   · obtain ⟨h1, h2⟩ := elementsLevel_ml D depth _ part count 1 count
     rw [h1, h2]; exact ⟨by decide, hc⟩

@@ -49,7 +49,7 @@ theorem loop68 (hHR : HoldsOfResult) (hEP : CallErrPos) (hCF : CallFit) (h30 : I
     (hc : checkOffsets C.m (pos C.m C.a) (scope C.m C.a) count = .ok ()) :
     ∀ j k st, k + j = count → (List.range k).foldlM (g68 C count) (nst C count) = .ok st →
       WalkStoresIn C.m C.a st →
-      OutcomeP C 0x1824 (W68 C count k) (M68 C st) (tabV C count) (j * (60 + stepsFor (rank C.m C.a - 1)) + 10) := by
+      OutcomeP C 0x1be4 (W68 C count k) (M68 C st) (tabV C count) (j * (60 + stepsFor (rank C.m C.a - 1)) + 10) := by
   have sp := span_ge
   have tf := tab_fit vt
   have scl := Good.scopeLtE g h30
@@ -59,7 +59,7 @@ theorem loop68 (hHR : HoldsOfResult) (hEP : CallErrPos) (hCF : CallFit) (h30 : I
     intro k st hk hp _
     have e : k = count := by omega
     rw [e] at hp
-    have B1 := RunC.f1 (C := C) (ssz_encode_value.E.brT (R := W68 C count k) (M := M68 C st) (T := 0x18a2) at_6a4
+    have B1 := RunC.f1 (C := C) (ssz_encode_value.E.brT (R := W68 C count k) (M := M68 C st) (T := 0x1c62) at_6a4
       (by omega) (by decide) rfl rfl
       (by rw [tk_geu (by omega) (by omega)]; simp only [decide_eq_true_eq]; omega) (by decide))
     refine OutcomeP.ofOk (by rw [tabV_eq hc]; exact hp) ((RunP.ofC B1).mono (fun _ _ h => h) (fun _ h => h)
@@ -123,10 +123,10 @@ theorem groupE : GroupEP := by
   have hP : PartW C := Good.partWE g h30 k1 placeBase_of nestedPart_of
   have HF : EFix C := eFix g h30 hs hP (e52 g hHR hEP hCF h30 hs hP)
   have HT : ETab C := eTab g (e67 g hHR hEP hCF h30 hs hP)
-  show OutcomeP C 0x12a8 (V30 C) (ME C) (decPart (D C.m C.a) C.m (childOf C) (nodeIndex C.m C.a) (nd C) (rA C) (bA C)
+  show OutcomeP C 0x1668 (V30 C) (ME C) (decPart (D C.m C.a) C.m (childOf C) (nodeIndex C.m C.a) (nd C) (rA C) (bA C)
     (scope C.m C.a) (endAddr C.m C.a) (stA C)) (kL C)
   rw [decPart_elems g k1 k2 k3]
-  show OutcomeP C 0x12a8 (V30 C) (ME C) (vE C) (kL C)
+  show OutcomeP C 0x1668 (V30 C) (ME C) (vE C) (kL C)
   have P := pre50 g hs
   by_cases hes : (en C).sszSize = 0
   · rcases hs with hv | hl

@@ -177,8 +177,23 @@ theorem consumes : ∀ (d : Desc) (w : Nat), d.fixedSize = some w →
   | .list _ _, w, hw, _, _, _, _, _, _ => by simp [Desc.fixedSize] at hw
   | .progressiveBitList _, w, hw, _, _, _, _, _, _ => by simp [Desc.fixedSize] at hw
   | .progressiveList _ _, w, hw, _, _, _, _, _, _ => by simp [Desc.fixedSize] at hw
-  | .progressiveContainer _ _ _, w, hw, data, pos, scope, v, p, h => by
-    unfold V010.deser at h; cases h
+  | .progressiveContainer _ names fields, w, hw, data, pos, scope, v, p, h => by
+    simp only [Desc.fixedSize] at hw
+    rw [V010.deser] at h
+    cases hr : V010.readFields fields data pos with
+    | error f => rw [hr] at h; cases h
+    | ok r =>
+      obtain ⟨slots, offsets, n, q⟩ := r
+      rw [hr] at h
+      obtain ⟨ho, hn, hq⟩ := readFields_fixed data fields w hw
+        (fun f hf w' hw' pos scope v p hd => consumes f w' hw' data pos scope v p hd) pos slots offsets n q hr
+      subst ho
+      simp only [List.isEmpty_nil, if_true] at h
+      split at h
+      · cases h
+      · rename_i hs
+        simp only [Except.ok.injEq, Prod.mk.injEq] at h
+        exact ⟨by rw [← h.2, hq], by rw [← hn]; simpa using hs⟩
   | .compatibleUnion _ _, w, hw, _, _, _, _, _, _ => by simp [Desc.fixedSize] at hw
 termination_by d => sizeOf d
 decreasing_by

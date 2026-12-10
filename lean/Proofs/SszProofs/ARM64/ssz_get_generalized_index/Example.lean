@@ -20,9 +20,9 @@ set_option maxRecDepth 100000
 set_option maxHeartbeats 8000000
 
 def base : BitVec 64 := 0x100000#64
-def shaAt : BitVec 64 := 0x1028F0#64
+def shaAt : BitVec 64 := 0x102DD0#64
 
-def inLib (p : BitVec 64) : Bool := decide ((p - base).toNat < 10480)
+def inLib (p : BitVec 64) : Bool := decide ((p - base).toNat < 11728)
 def inSha (p : BitVec 64) : Bool := decide ((p - shaAt).toNat < 896)
 def inData (p : BitVec 64) : Bool := decide ((0x200000 : Nat) ≤ p.toNat ∧ p.toNat < 0x200208)
 def inStack (p : BitVec 64) : Bool := false
@@ -72,7 +72,7 @@ theorem rw_perm {p : BitVec 64} (h : perms p = some Perm.rw) :
   simp [Memory.canRead, Memory.canWrite, Memory.allPerm, Memory.allNoLazyFree, perm_mem, lazy_mem, h,
     Perm.rw, Perm.rwx]
 
-theorem lib_length : (program base shaAt).code.length = 10480 := by
+theorem lib_length : (program base shaAt).code.length = 11728 := by
   simp only [program, Program.ofWords, List.length_flatMap, Program.wordToBytesLE, List.length_cons,
     List.length_nil]
   have sum4 : ∀ l : List (BitVec 32), (l.map fun _ => 4).sum = 4 * l.length := by
@@ -88,11 +88,11 @@ theorem perms_rw {p : BitVec 64} (h : (0x200000 : Nat) ≤ p.toNat ∧ p.toNat <
     perms p = some Perm.rw := by
   have l : inLib p = false := by
     apply decide_eq_false_iff_not.mpr
-    change ¬ (p - 0x100000#64).toNat < 10480
+    change ¬ (p - 0x100000#64).toNat < 11728
     bv_omega
   have s : inSha p = false := by
     apply decide_eq_false_iff_not.mpr
-    change ¬ (p - 0x1028F0#64).toNat < 896
+    change ¬ (p - 0x102DD0#64).toNat < 896
     bv_omega
   have d : (inData p || inStack p) = true := by
     simp only [inData, inStack, Bool.or_false, decide_eq_true_eq]
@@ -123,7 +123,7 @@ theorem linked : Linked base shaAt mem := by
       rw [BitVec.add_comm, BitVec.add_sub_cancel, toNat_ofNat_lt (by omega)]
     have nl : inLib (shaAt + BitVec.ofNat 64 i) = false := by
       apply decide_eq_false_iff_not.mpr
-      change ¬ (0x1028F0#64 + BitVec.ofNat 64 i - 0x100000#64).toNat < 10480
+      change ¬ (0x102DD0#64 + BitVec.ofNat 64 i - 0x100000#64).toNat < 11728
       bv_omega
     have s : inSha (shaAt + BitVec.ofNat 64 i) = true := by
       simp only [inSha, off, decide_eq_true_eq]; exact hi
@@ -171,7 +171,8 @@ theorem entry_holds : entry contractMem args := by
     have : i = 0 := by omega
     subst this
     exact ⟨⟨2, 0, 0, 1, 1, 1, 1, 1, 328⟩, ⟨1, 1, 1, 1, 1, 72, 1, []⟩, node_zero, info_zero, rfl, rfl, rfl, rfl, rfl,
-      rfl, fun h => by revert h; decide, fun h => by revert h; decide⟩
+      rfl, fun h => by revert h; decide, fun h => by revert h; decide,
+      fun h => absurd h (by decide), fun _ => by decide, fun hk => absurd hk (by decide)⟩
   · exact ⟨⟨1, 1, 1, 1, 1, 72, 1, []⟩, info_zero, by decide⟩
   · exact ⟨.bool, by rfl, rfl⟩
   · refine ⟨?_, ?_⟩

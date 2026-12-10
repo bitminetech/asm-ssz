@@ -8,8 +8,9 @@ processor takes the count modulo 64. `Reference.gindexStep` shifts by the depth
 itself. The two differ only at depth 64 (a type with more than 2^63 chunks):
 there the code keeps `index ||| leaf` and the reference keeps `leaf`. In that
 case both set the overflow flag (the index is not 0 there unless the flag was
-already set), so the walks end with the same result. `asmStep` is the turn of the
-code; `asmWalk_eq` is the agreement. -/
+already set), so the walks end with the same result. The step `SSZ_STEP_ACTIVE_FIELDS` and the
+spine placement (`spineTurn`) are as in the reference. `asmStep` is the turn of the code;
+`asmWalk_eq` is the agreement. -/
 namespace Ssz.X86_64.ssz_get_generalized_index
 
 open Ssz.Layout Ssz.Reference
@@ -26,10 +27,16 @@ def asmStep (D : Descriptor) (st : GState) (step : Nat) (last : Bool) : GOut :=
         if !last then .fail Status.NO_PARTS_MIXIN
         else .stop { st with index := st.index * 2 % 2 ^ 64 + 1, over := st.over || decide (2 ^ 63 ≤ st.index) }
       else .fail Status.NO_MIXIN
+    else if step = stepActiveFields then
+      if n.kind = kindContainer ∧ n.chunks = chunksSpine then
+        if !last then .fail Status.NO_PARTS_MIXIN
+        else .stop { st with index := st.index * 2 % 2 ^ 64 + 1, over := st.over || decide (2 ^ 63 ≤ st.index) }
+      else .fail Status.NO_MIXIN
     else
       match gindexLeaf D st n step with
       | .error c => .fail c
       | .ok (leaf, next, packed) =>
+        if n.chunks = chunksSpine then .next (spineTurn st leaf next packed) else
         let depth := treeDepth n.chunks
         let (i1, o1) :=
           if isListKind n.kind then (st.index * 2 % 2 ^ 64, st.over || decide (2 ^ 63 ≤ st.index))
@@ -108,6 +115,22 @@ theorem num_sim (ia ir : Nat) (o : Bool) (h : o = false → ia = ir) (b : Bool) 
       rw [ho']
       simp
 
+theorem spine_sim (a r : GState) (h : Sim a r) (leaf next : Nat) (pk : Bool) :
+    Sim (spineTurn a leaf next pk) (spineTurn r leaf next pk) := by
+  obtain ⟨hn, hp, ho, hi⟩ := h
+  by_cases hr : r.over = true
+  · have ha : a.over = true := ho.trans hr
+    unfold spineTurn
+    rw [if_pos ha, if_pos hr]
+    exact ⟨rfl, rfl, rfl, fun h => by cases h⟩
+  · have hr' : r.over = false := by simpa using hr
+    have ha : a.over = false := ho.trans hr'
+    have hix := hi ha
+    unfold spineTurn
+    have c1 : ¬ a.over = true := by simp [ha]
+    rw [if_neg c1, if_neg hr, hix]
+    exact ⟨rfl, rfl, rfl, fun _ => rfl⟩
+
 theorem step_sim (D : Descriptor) (hc : ∀ i, (nodeRec D i).chunks < 2 ^ 64) (a r : GState) (h : Sim a r)
     (s : Nat) (l : Bool) : OutSim (asmStep D a s l) (gindexStep D r s l) := by
   obtain ⟨hn, hp, ho, hi⟩ := h
@@ -130,11 +153,25 @@ theorem step_sim (D : Descriptor) (hc : ∀ i, (nodeRec D i).chunks < 2 ^ 64) (a
           cases hr : r.over <;> simp_all
       · simp only [hl, Bool.false_eq_true, if_false, OutSim]
     simp only [hs, if_false]
+    by_cases ha : s = stepActiveFields
+    · simp only [ha, if_true]
+      by_cases hcs : n.kind = kindContainer ∧ n.chunks = chunksSpine
+      · simp only [if_pos hcs]
+        cases l
+        · simp only [Bool.not_false, if_true, OutSim]
+        · simp only [Bool.not_true, Bool.false_eq_true, if_false, OutSim, Sim]
+          cases hr : r.over <;> simp_all
+      · simp only [if_neg hcs, OutSim]
+    simp only [ha, if_false]
     generalize gindexLeaf D r n s = L
     cases L with
     | error c => simp only [OutSim]
     | ok v =>
       obtain ⟨leaf, next, packed⟩ := v
+      by_cases hsp : n.chunks = chunksSpine
+      · simp only [hsp, if_true, OutSim]
+        exact spine_sim a r ⟨hn, hp, ho, hi⟩ leaf next packed
+      simp only [hsp, if_false]
       have ns := num_sim a.index r.index r.over (fun h => hi (by rw [ho]; exact h))
         (isListKind n.kind) (treeDepth n.chunks) leaf (treeDepth_le _ hcn)
       rw [ho]
@@ -144,6 +181,81 @@ theorem step_sim (D : Descriptor) (hc : ∀ i, (nodeRec D i).chunks < 2 ^ 64) (a
       revert ns
       cases b <;> by_cases hd : d = 0 <;> simp [hd]
   · simp only [if_true, OutSim]
+
+/-! ## The splice of the non-progressive turn, and what the walk keeps -/
+
+/-- The index and overflow flag after the list shift of a turn. -/
+def splice1 (b : Bool) (idx : Nat) (o : Bool) : Nat × Bool :=
+  if b then (idx * 2 % 2 ^ 64, o || decide (2 ^ 63 ≤ idx)) else (idx, o)
+
+/-- The index and overflow flag after the list shift and the depth splice, as `asmStep` computes them. -/
+def splice (b : Bool) (depth leaf idx : Nat) (o : Bool) : Nat × Bool :=
+  if depth = 0 then splice1 b idx o
+  else (((splice1 b idx o).1 <<< (depth % 64)) % 2 ^ 64 ||| leaf,
+    (splice1 b idx o).2 || decide ((splice1 b idx o).1 >>> (64 - depth) ≠ 0))
+
+theorem splice1_lt (b : Bool) (idx : Nat) (o : Bool) (hi : idx < 2 ^ 64) : (splice1 b idx o).1 < 2 ^ 64 := by
+  cases b <;> simp only [splice1, if_true, Bool.false_eq_true, if_false] <;> omega
+
+theorem splice_lt (b : Bool) (depth leaf idx : Nat) (o : Bool) (hi : idx < 2 ^ 64) (hl : leaf < 2 ^ 64) :
+    (splice b depth leaf idx o).1 < 2 ^ 64 := by
+  have h1 := splice1_lt b idx o hi
+  unfold splice
+  split
+  · exact h1
+  · exact Nat.or_lt_two_pow (Nat.mod_lt _ (by decide)) hl
+
+theorem splice1_pos (b : Bool) (idx : Nat) (o : Bool) (hi : idx < 2 ^ 64) (hpos : o = false → 1 ≤ idx) :
+    (splice1 b idx o).2 = false → 1 ≤ (splice1 b idx o).1 := by
+  cases b
+  · simpa [splice1] using hpos
+  · intro h2
+    simp only [splice1, if_true, Bool.or_eq_false_iff, decide_eq_false_iff_not] at h2
+    have := hpos h2.1
+    simp only [splice1, if_true]
+    omega
+
+theorem splice_pos (b : Bool) (depth leaf idx : Nat) (o : Bool) (hi : idx < 2 ^ 64) (hd : depth ≤ 64)
+    (hpos : o = false → 1 ≤ idx) :
+    (splice b depth leaf idx o).2 = false → 1 ≤ (splice b depth leaf idx o).1 := by
+  have h1 := splice1_pos b idx o hi hpos
+  have h1lt := splice1_lt b idx o hi
+  unfold splice
+  generalize splice1 b idx o = q at h1 h1lt ⊢
+  by_cases hz : depth = 0
+  · rw [if_pos hz]; exact h1
+  · rw [if_neg hz]
+    intro h
+    change (q.2 || decide (q.1 >>> (64 - depth) ≠ 0)) = false at h
+    simp only [Bool.or_eq_false_iff, decide_eq_false_iff_not, Decidable.not_not] at h
+    obtain ⟨h2, h3⟩ := h
+    have hq := h1 h2
+    change 1 ≤ ((q.1 <<< (depth % 64)) % 2 ^ 64 ||| leaf)
+    have hlt : q.1 < 2 ^ (64 - depth) := by
+      by_contra hc
+      have hc' : 2 ^ (64 - depth) ≤ q.1 := Nat.le_of_not_lt hc
+      have : 0 < q.1 >>> (64 - depth) := by
+        rw [Nat.shiftRight_eq_div_pow]; exact Nat.div_pos_iff.mpr ⟨Nat.two_pow_pos _, hc'⟩
+      omega
+    have hd64 : depth < 64 := by
+      by_contra hc
+      have h64 : depth = 64 := by omega
+      rw [h64, show 64 - 64 = 0 from rfl, Nat.pow_zero] at hlt
+      omega
+    have hwrap : q.1 * 2 ^ depth < 2 ^ 64 := by
+      calc q.1 * 2 ^ depth < 2 ^ (64 - depth) * 2 ^ depth := Nat.mul_lt_mul_of_pos_right hlt (Nat.two_pow_pos _)
+        _ = 2 ^ 64 := by rw [← Nat.pow_add]; congr 1; omega
+    have hpos2 : 1 ≤ (q.1 <<< (depth % 64)) % 2 ^ 64 := by
+      rw [Nat.mod_eq_of_lt hd64, Nat.shiftLeft_eq, Nat.mod_eq_of_lt hwrap]
+      have := Nat.le_mul_of_pos_right q.1 (Nat.two_pow_pos depth)
+      omega
+    exact Nat.le_trans hpos2 Nat.left_le_or
+
+/-- The state after the leaf of a position step (the turn of `gindexStep` after `gindexLeaf`). -/
+def afterLeaf (st : GState) (n : TypeNode) (leaf next : Nat) (packed : Bool) : GState :=
+  if n.chunks = chunksSpine then spineTurn st leaf next packed
+  else ⟨next, (splice (isListKind n.kind) (treeDepth n.chunks) leaf st.index st.over).1, packed,
+    (splice (isListKind n.kind) (treeDepth n.chunks) leaf st.index st.over).2⟩
 
 theorem run_sim (D : Descriptor) (hc : ∀ i, (nodeRec D i).chunks < 2 ^ 64) :
     ∀ (steps : List Nat) (a r : GState), Sim a r →

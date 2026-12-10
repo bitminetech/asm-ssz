@@ -2,7 +2,7 @@ import SszProofs.RISCV64.ssz_hash_tree_root.PubA
 import SszProofs.RISCV64.ssz_hash_tree_root.Call1
 import SszProofs.RISCV64.ssz_hash_tree_root.Call3
 
-/-! `ssz_hash_tree_root`: the two calls (`ssz_value_level` at 0x674, `ssz_level_root` at 0x690) with
+/-! `ssz_hash_tree_root`: the two calls (`ssz_value_level` at 0x844, `ssz_level_root` at 0x860) with
 the callee's entry, admissible entry, finished run and exact caller accesses (copies of `call1` and
 `call2` through `callTraceI`). -/
 
@@ -23,7 +23,6 @@ open Ssz.RISCV64.SailRun (Placed imageSpan)
 open Ssz.Proofs.Reference.Frame (AgreeOn)
 open Ssz.Proofs.Reference.CallSite.HashTreeRootCall (Setup ctxOf vlArgs valueLevel_call lrArgs topLevel levelRoot_call)
 open Ssz.Proofs.Reference.CallSite.Measure (levelsOf)
-open Ssz.Proofs.Reference.CallSite.Bounds (rootSteps)
 
 local notation "ofN" => BitVec.ofNat 64
 
@@ -34,7 +33,7 @@ variable {b : Nat} {e : Env} {m : Bytes} {a : Args} {s out t : CPU}
 
 /-- The call of `ssz_value_level`, as one segment. -/
 theorem call1T (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hbig : ¬scr m a < nScr m a) {s : CPU}
-    (st : St Tr e.base e.cpu 0x674 (W1 e m a) (viewJ m a e) s) :
+    (st : St Tr e.base e.cpu 0x844 (W1 e m a) (viewJ m a e) s) :
     ∃ (out : CPU) (ec : Env) (tr : List Ssz.RISCV64.Event), ec.base = e.base ∧ ec.cpu.reg 2 = sp1 e ∧
       Admissible Image.ssz_value_level (ssz_value_level.args (vlArgs m a (sp1 e).toNat)) ssz_value_level.bound
         (Ssz.Contract.ValueLevel.spec.readable (mc1 e m a) (vlArgs m a (sp1 e).toNat))
@@ -102,9 +101,10 @@ theorem call1T (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hbig : ¬
   rw [hec, jal_reg' _ _ (by decide) (by decide), K.1]
 
 /-- The call of `ssz_level_root`, as one segment. -/
-theorem call2T (ent : entry m a) (adm : Adm b e m a) (hb1 : 4896 + 128 ≤ b) (hb2 : b ≤ 4992 + 128)
+theorem call2T (rootS : RootStep) (progS : ProgStep) (subS : SubStep) (leafS : LeafStep)
+    (ent : entry m a) (adm : Adm b e m a) (hb1 : 6624 + 128 ≤ b) (hb2 : b ≤ 6720 + 128)
     (hbig : ¬scr m a < nScr m a) (h : After1 b e m a s out)
-    (st : St Tr e.base out 0x690 (W2 m a) (viewK m a e) t) :
+    (st : St Tr e.base out 0x860 (W2 m a) (viewK m a e) t) :
     ∃ (out2 : CPU) (ec : Env) (tr : List Ssz.RISCV64.Event), ec.base = e.base ∧ ec.cpu.reg 2 = sp1 e ∧
       Admissible Image.ssz_level_root (Root.args (lrArgs m a)) (b - 128)
         (Ssz.Contract.LevelRoot.spec.readable (mc2 m a out) (lrArgs m a))
@@ -132,9 +132,11 @@ theorem call2T (ent : entry m a) (adm : Adm b e m a) (hb1 : 4896 + 128 ≤ b) (h
   have eqR : EqualAt Ssz.Contract.LevelRoot.spec .riscv64 sbRoot
       (MachineL.machine Image.ssz_level_root Root.args (b - 128) Ssz.Contract.LevelRoot.spec.readable
         Ssz.Contract.LevelRoot.spec.writable) (mc2 m a out) (lrArgs m a) :=
-    Tight.rootT_equal hE (by unfold Tight.rootT; omega) (by
+    root_tight rootS progS subS leafS hE (by
+      have h12 : lvR (mc2 m a out) (lrArgs m a) ≤ 12 := hlv
+      unfold tR; omega) (by
       show b - 128 ≤ Ssz.Contract.L0.recursiveStack .riscv64
-      have : Ssz.Contract.L0.recursiveStack .riscv64 = 4992 := rfl
+      have : Ssz.Contract.L0.recursiveStack .riscv64 = 6720 := rfl
       omega)
   have K := viewK_known st.known
   have hz : ctxZero (mc2 m a out) (ctxOf a) = (zv e.base).toNat := by

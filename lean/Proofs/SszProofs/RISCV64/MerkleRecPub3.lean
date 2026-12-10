@@ -1,4 +1,5 @@
 import SszProofs.RISCV64.MerkleRecPub2
+import SszProofs.RISCV64.ssz_hash_pair.Main
 
 /-! Raw traces of `ssz_hash_pair` for the two-run proofs: two runs from entries with the same
 base, `sp` and arguments whose `sha` addresses agree have the same accesses, calls and length
@@ -72,17 +73,25 @@ open Ssz.Contract.L0 (slotSpan SlotValid)
 open Ssz.RISCV64.Machine (Bytes Address)
 open Ssz.Proofs.Reference.Frame (AgreeOn SlotAgree ctx_fields_frame sameBytes_of_agree)
 
-/-- Two memories that agree on the descriptor, the `Ctx` and a slot's value have the same
+/-- Two memories that agree on the descriptor, the narrow `Ctx` and a slot's value have the same
 descriptor bytes, zero roots and slot span. -/
 theorem shared_same {m₁ m₂ : Bytes} {ctx d i : Nat} {s : SlotRef} (hv : DescriptorValid m₁ d)
     (hs : SlotValid (descriptorAt m₁ d) m₁ i s) (hc : ctx + 64 ≤ 2 ^ 64)
-    (hd : ∀ p, descriptorBytes m₁ d p → m₁ p = m₂ p) (hx : ∀ p, Within ctx 64 p → m₁ p = m₂ p)
+    (hd : ∀ p, descriptorBytes m₁ d p → m₁ p = m₂ p) (hx : ∀ p, ctxRd ctx p → m₁ p = m₂ p)
     (hsp : ∀ p, slotSpan (descriptorAt m₁ d) m₁ i s p → m₁ p = m₂ p) :
     descriptorBytes m₂ d = descriptorBytes m₁ d ∧ ctxZero m₂ ctx = ctxZero m₁ ctx ∧
       slotSpan (descriptorAt m₂ d) m₂ i s = slotSpan (descriptorAt m₁ d) m₁ i s := by
   have hS : SlotAgree m₁ m₂ d i s := ⟨hv, hs, fun p hp => (hd p hp).symm, fun p hp => (hsp p hp).symm⟩
-  refine ⟨?_, (ctx_fields_frame (sameBytes_of_agree (fun p hp => (hx p hp).symm) hc)).2.2.2.2.2,
-    hS.slotSame.span⟩
+  have hz : SameBytes m₁ m₂ (ctx + 40) 8 :=
+    sameBytes_of_agree (fun p hp => (hx p (by
+      have hp' : Within (ctx + 40) 8 p := hp
+      unfold Within at hp'
+      obtain ⟨h, h'⟩ := hp'
+      refine ⟨⟨by omega, by omega⟩, fun hh => ?_⟩
+      unfold Within at hh
+      obtain ⟨h1, h2⟩ := hh
+      omega)).symm) (by omega)
+  refine ⟨?_, by unfold ctxZero; exact Ssz.Proofs.Reference.Frame.u64At_same hz, hS.slotSame.span⟩
   funext p
   unfold descriptorBytes
   rw [hS.same.size]
@@ -92,10 +101,43 @@ theorem rdR_eq {m₁ m₂ : Bytes} {a : Ssz.Contract.LevelRoot.Args} (ent : Ssz.
     (ag : ∀ p, RdR m₁ a p → m₁ p = m₂ p) : RdR m₂ a = RdR m₁ a := by
   have cF := ent.1.2.2.1
   unfold Fits at cF
-  obtain ⟨h1, h2, h3⟩ := shared_same (ctx := a.ctx) ent.1.1 ent.2.1.1 cF (fun p hp => ag p (Or.inl hp))
-    (fun p hp => ag p (Or.inr (Or.inl hp))) (fun p hp => ag p (Or.inr (Or.inr (Or.inr (Or.inr hp)))))
+  obtain ⟨h1, h2, h3⟩ := shared_same (ctx := a.ctx) ent.1.1 ent.2.1.1 cF (fun p hp => ag p (Or.inl (Or.inl hp)))
+    (fun p hp => ag p (Or.inl (Or.inr (Or.inl hp)))) (fun p hp => ag p (Or.inr (Or.inr hp)))
   funext p
-  unfold RdR
+  unfold RdR pubShared
+  rw [h1, h2, h3]
+
+theorem rdP_eq {m₁ m₂ : Bytes} {a : Ssz.Contract.ProgressiveRoot.Args}
+    (ent : Ssz.Contract.ProgressiveRoot.entry m₁ a) (ag : ∀ p, RdP m₁ a p → m₁ p = m₂ p) :
+    RdP m₂ a = RdP m₁ a := by
+  have cF := ent.1.2.2.1
+  unfold Fits at cF
+  obtain ⟨h1, h2, h3⟩ := shared_same (ctx := a.ctx) ent.1.1 ent.2.1.1 cF (fun p hp => ag p (Or.inl (Or.inl hp)))
+    (fun p hp => ag p (Or.inl (Or.inr (Or.inl hp)))) (fun p hp => ag p (Or.inr (Or.inr (Or.inr hp))))
+  funext p
+  unfold RdP pubShared
+  rw [h1, h2, h3]
+
+theorem rdS_eq {m₁ m₂ : Bytes} {a : Ssz.Contract.SubtreeRoot.Args}
+    (ent : Ssz.Contract.SubtreeRoot.entry m₁ a) (ag : ∀ p, RdS m₁ a p → m₁ p = m₂ p) :
+    RdS m₂ a = RdS m₁ a := by
+  have cF := ent.1.2.2.1
+  unfold Fits at cF
+  obtain ⟨h1, h2, h3⟩ := shared_same (ctx := a.ctx) ent.1.1 ent.2.1.1 cF (fun p hp => ag p (Or.inl (Or.inl hp)))
+    (fun p hp => ag p (Or.inl (Or.inr (Or.inl hp)))) (fun p hp => ag p (Or.inr (Or.inr (Or.inr hp))))
+  funext p
+  unfold RdS pubShared
+  rw [h1, h2, h3]
+
+theorem rdL_eq {m₁ m₂ : Bytes} {a : Ssz.Contract.LevelLeaf.Args}
+    (ent : Ssz.Contract.LevelLeaf.entry m₁ a) (ag : ∀ p, RdL m₁ a p → m₁ p = m₂ p) :
+    RdL m₂ a = RdL m₁ a := by
+  have cF := ent.1.2.2.1
+  unfold Fits at cF
+  obtain ⟨h1, h2, h3⟩ := shared_same (ctx := a.ctx) ent.1.1 ent.2.1.1 cF (fun p hp => ag p (Or.inl (Or.inl hp)))
+    (fun p hp => ag p (Or.inl (Or.inr (Or.inl hp)))) (fun p hp => ag p (Or.inr (Or.inr (Or.inr hp))))
+  funext p
+  unfold RdL pubShared
   rw [h1, h2, h3]
 
 /-- A byte of a memory after two 64-bit stores at `x` and `x + 8`, inside them, depends only on the

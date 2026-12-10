@@ -21,7 +21,7 @@ set_option maxHeartbeats 4000000
 
 /-- The ten words of `COPY_OUT` at `c`. -/
 structure CopyCode (c : Nat) : Prop where
-  plain : 3632 ≤ c ∧ c + 40 ≤ 4608 ∧ c % 4 = 0
+  plain : 4880 ≤ c ∧ c + 40 ≤ 5856 ∧ c % 4 = 0
   w0 : instrAt c = some (.ldr .W64 .X64 false (.gpr 9#5) (.Offset (.gpr 21#5) 0#64))
   w1 : instrAt (c + 4) = some (.addSubShift .W64 .ADD (.gpr 10#5) (.gpr 9#5) (.gpr 2#5) .LSL 0)
   w2 : instrAt (c + 8) = some (.str .X64 (.gpr 10#5) (.Offset (.gpr 21#5) 0#64))
@@ -33,10 +33,10 @@ structure CopyCode (c : Nat) : Prop where
   w8 : instrAt (c + 32) = some (.addSubImm .W64 .SUB (.gpr 2#5) (.gpr 2#5) 1#12 false)
   w9 : instrAt (c + 36) = some (.b 0xfffffffffffffff0#64)
 
-theorem copyCode112 : CopyCode 3752 := ⟨by decide, i3752, i3756, i3760, i3764, i3768, i3772, i3776, i3780, i3784, i3788⟩
-theorem copyCode228 : CopyCode 3868 := ⟨by decide, i3868, i3872, i3876, i3880, i3884, i3888, i3892, i3896, i3900, i3904⟩
-theorem copyCode292 : CopyCode 3932 := ⟨by decide, i3932, i3936, i3940, i3944, i3948, i3952, i3956, i3960, i3964, i3968⟩
-theorem copyCode692 : CopyCode 4348 := ⟨by decide, i4348, i4352, i4356, i4360, i4364, i4368, i4372, i4376, i4380, i4384⟩
+theorem copyCode112 : CopyCode 5000 := ⟨by decide, i5000, i5004, i5008, i5012, i5016, i5020, i5024, i5028, i5032, i5036⟩
+theorem copyCode228 : CopyCode 5116 := ⟨by decide, i5116, i5120, i5124, i5128, i5132, i5136, i5140, i5144, i5148, i5152⟩
+theorem copyCode292 : CopyCode 5180 := ⟨by decide, i5180, i5184, i5188, i5192, i5196, i5200, i5204, i5208, i5212, i5216⟩
+theorem copyCode692 : CopyCode 5596 := ⟨by decide, i5596, i5600, i5604, i5608, i5612, i5616, i5620, i5624, i5628, i5632⟩
 
 /-- The events of the byte loop with `k` bytes left after `i` copied. -/
 def byteTr (base : BitVec 64) (c : Nat) (S src dst : BitVec 64) : Nat → Nat → List Event
@@ -76,7 +76,7 @@ theorem add_succ (a : BitVec 64) (i : Nat) : a + BitVec.ofNat 64 i + 1#64 = a + 
 
 theorem trunc8 (b : BitVec 8) : (b.zeroExtend 64).truncate 8 = b := by bv_omega
 
-theorem back16 {c : Nat} (h : c + 40 ≤ 4608) :
+theorem back16 {c : Nat} (h : c + 40 ≤ 5856) :
     BitVec.ofNat 64 (c + 36) + 0xfffffffffffffff0#64 = BitVec.ofNat 64 (c + 20) := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]

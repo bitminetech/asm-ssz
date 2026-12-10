@@ -1,6 +1,8 @@
 import SszProofs.RISCV64.MerkleRecCall
 import SszProofs.Reference.CallSiteBounds
 import SszProofs.Reference.FrameDescriptor
+import SszReference.Contract.ssz_progressive_root
+import SszReference.Contract.ssz_active_fields_word
 
 /-! The machines, callee lists and measures of the joint induction of the three recursive
 Merkle helpers on RISC-V.
@@ -22,8 +24,8 @@ open Ssz.RISCV64.Machine (Bytes)
 
 /-- Every function a run of the three recursive helpers may reach. -/
 def closure : List String :=
-  ["ssz_level_leaf", "ssz_level_root", "ssz_subtree_root", "ssz_hash_pair", "ssz_child_level",
-    "ssz_value_level", "crypto_sha256"]
+  ["ssz_level_leaf", "ssz_level_root", "ssz_subtree_root", "ssz_progressive_root", "ssz_active_fields_word",
+    "ssz_hash_pair", "ssz_child_level", "ssz_value_level", "crypto_sha256"]
 
 /-- A contract with the transitive callee list `closure`. -/
 def withC {Args : Type} (spec : Ssz.Contract.Spec Args) : Ssz.Contract.Spec Args :=
@@ -67,6 +69,14 @@ theorem calleeName_of (base : Crypto.RISCV64.Addr) (r : Ssz.RISCV64.Routine) (hr
 theorem name_sub (base : Crypto.RISCV64.Addr) :
     Machine.calleeName base (Ssz.RISCV64.routineBase base Image.ssz_subtree_root) = "ssz_subtree_root" :=
   calleeName_of base _ (by decide) (by decide) (by decide) (by decide) (by decide)
+theorem name_prog (base : Crypto.RISCV64.Addr) :
+    Machine.calleeName base (Ssz.RISCV64.routineBase base Image.ssz_progressive_root) = "ssz_progressive_root" :=
+  calleeName_of base _ (by decide) (by decide) (by decide) (by decide) (by decide)
+
+theorem name_af (base : Crypto.RISCV64.Addr) :
+    Machine.calleeName base (Ssz.RISCV64.routineBase base Image.ssz_active_fields_word) = "ssz_active_fields_word" :=
+  calleeName_of base _ (by decide) (by decide) (by decide) (by decide) (by decide)
+
 theorem name_root (base : Crypto.RISCV64.Addr) :
     Machine.calleeName base (Ssz.RISCV64.routineBase base Image.ssz_level_root) = "ssz_level_root" :=
   calleeName_of base _ (by decide) (by decide) (by decide) (by decide) (by decide)
@@ -94,6 +104,12 @@ def machine (b : Nat) : Ssz.Contract.Machine Args :=
   MachineL.machine Image.ssz_subtree_root args b readable writable
 end Sub
 
+namespace Prog
+open Ssz.Contract.ProgressiveRoot
+def args (a : Args) : List Nat := [a.ctx, a.level, a.range, a.work, a.out]
+def machine (b : Nat) : Ssz.Contract.Machine Args :=
+  MachineL.machine Image.ssz_progressive_root args b readable writable
+end Prog
 namespace Leaf
 open Ssz.Contract.LevelLeaf
 def args (a : Args) : List Nat := [a.ctx, a.level, a.index, a.work, a.out]

@@ -1,5 +1,6 @@
 import SszProofs.Reference.CallSiteProgressive
 import SszProofs.Reference.CallSiteLevelRoot2
+import SszProofs.Reference.CallSiteShared
 
 /-!
 Call-site lemmas for the new edges of the Merkle recursion, framed: the call memory `m'` differs
@@ -107,12 +108,39 @@ end PRFrame
 
 /-! ## `ssz_progressive_root` → `ssz_subtree_root` -/
 
+/-- Every byte `ssz_progressive_root` reads and may not write is as at entry gives the shared reads
+(`L0Agree`) and the value's bytes. -/
+theorem pkept_agree {m m' : Memory} {a : PArgs} (he : Ssz.Contract.ProgressiveRoot.entry m a)
+    (hk : ∀ p, Ssz.Contract.ProgressiveRoot.readable m a p → ¬Ssz.Contract.ProgressiveRoot.writable m a p →
+      m' p = m p) :
+    L0Agree m m' a.ctx a.desc ∧ AgreeOn (slotSpan (Ssz.Contract.ProgressiveRoot.D m a) m a.node a.slot) m m' := by
+  obtain ⟨hx, _, _, _, _, _, _, _, _, _, _, _, _, _, _, s16, s17, s18, v19, v20, v21, e1, _, e3, _, c1, c2, _⟩ := he
+  exact ⟨l0agree_of_kept hx (fun p hp hw => hk p (Or.inl hp) hw) s17 s16 s18 e1 e3 c1,
+    span_of_kept (fun p hp hw => hk p (Or.inr (Or.inr (Or.inr hp))) hw) v20 v19 v21 c2⟩
+
+/-- Two levels of the same value (in the sense of `WalkOf`) have the same subtree roots. -/
+theorem subtreeRoot_walkOf (D : Descriptor) (m : Memory) (i : Nat) (s : SlotRef) (L1 L2 : Level) (f lo d : Nat)
+    (h1 : WalkOf m (valueLevel D m i s) L1) (h2 : WalkOf m (valueLevel D m i s) L2) :
+    subtreeRoot D m f L1 lo d = subtreeRoot D m f L2 lo d := by
+  have c1 := (SubtreeContract.walkOf_same m _ _ h1).2.1
+  have c2 := (SubtreeContract.walkOf_same m _ _ h2).2.1
+  unfold subtreeRoot
+  rw [c1, ← c2]
+  exact MerkleLinks.subtreeWith_congr _ _ _
+    (fun k _ => (SubtreeContract.leafRoot_walkOf D m i s L1 f k h1).trans
+      (SubtreeContract.leafRoot_walkOf D m i s L2 f k h2).symm) d lo
+
 /-- The call memory of a call of `ssz_subtree_root` from `ssz_progressive_root`: the range `(lo, d)`
 (a spine level) that the function wrote at `r`, and the buffer `t` for the subtree root, both on its
-stack. The facts about `r` and `t` are stated at the entry memory `m` (`ApartFromShared` and
-`ApartFromValue` depend on the memory; they transport). -/
+stack. Every byte the caller reads and may not write is as at entry (`agree`; the earlier callees
+wrote only `out`, `work`, the walk fields of `level`, the `sha` input bytes and the stack), and the
+level at `m'` is a level of the value (`walk`: its walk fields moved by the earlier calls). The facts
+about `r` and `t` are stated at the entry memory `m` (`ApartFromShared` and `ApartFromValue` depend
+on the memory; they transport). -/
 structure SubSetup (m m' : Memory) (a : PArgs) (r t lo d : Nat) : Prop where
-  agree : AgreeOn (Ssz.Contract.ProgressiveRoot.readable m a) m m'
+  agree : AgreeOn (fun p => Ssz.Contract.ProgressiveRoot.readable m a p ∧
+    ¬Ssz.Contract.ProgressiveRoot.writable m a p) m m'
+  walk : WalkOf m (valueLevel (Ssz.Contract.ProgressiveRoot.D m a) m a.node a.slot) (levelAt m' a.level)
   work : SameBytes m m' a.work 8
   spine : SpineStart lo d
   r8 : r % 8 = 0
@@ -146,32 +174,62 @@ theorem subtreeRoot_call (he : Ssz.Contract.ProgressiveRoot.entry m a) (hs : Sub
       Ssz.Contract.ProgressiveRoot.readable m a p ∨ Within r 16 p) ∧
     (∀ p, Ssz.Contract.SubtreeRoot.writable m' (stArgs a r t) p →
       Ssz.Contract.ProgressiveRoot.writable m a p ∨ Within t 32 p) := by
-  have hA := PRFrame.slotAgree he hs.agree
-  obtain ⟨-, hl, -, -⟩ := PRFrame.args_frame he hs.agree
-  have he' := PRFrame.entry_frame he hs.agree hs.work
-  have hsh : AgreeOn (sharedReads m a.ctx a.desc) m m' := hs.agree.mono fun p hp => Or.inl hp
+  obtain ⟨hag, hspan⟩ := pkept_agree he (fun p hr hw => hs.agree p ⟨hr, hw⟩)
+  have hA : SlotAgree m m' a.desc a.node a.slot := ⟨he.1.1, he.2.1.1, hag.desc, hspan⟩
+  have hS := hA.same
+  have hx := he.1
+  have hLm : LevelOf (descriptorAt m a.desc) m a.node a.slot (levelAt m' a.level) := ⟨he.2.1.1, hs.walk⟩
   have hws : workSize m' a.work = workSize m a.work := u64At_same hs.work
-  have hctx : SameBytes m m' a.ctx 64 := sameBytes_of_agree (hsh.mono fun p hp => Or.inr (Or.inl hp)) he.1.2.2.1
-  have hsha : ctxSha m' a.ctx = ctxSha m a.ctx := (ctx_fields_frame hctx).2.2.2.2.1
-  have hAS := apartFromShared_frame he.1.1 he.1.2 hsh
+  have hdm' : (levelAt m' a.level).depth = depthSpine := by
+    have h1 := (SubtreeContract.walkOf_same m _ _ hs.walk).2.2.2.2.1
+    have h2 := (SubtreeContract.walkOf_same m _ _ he.2.1.2).2.2.2.2.1
+    have h3 : (levelAt m a.level).depth = depthSpine := he.2.2.2.2.2.2.1
+    rw [h1, ← h2]; exact h3
   have hD' : Ssz.Contract.SubtreeRoot.D m' (stArgs a r t) = descriptorAt m' a.desc := rfl
   have e1 : u64At m' r = lo := hs.rLo.2
   have e2 : u64At m' (r + 8) = d := hs.rDepth.2
+  have hsp : SpineStart (rangeLo m' r) (rangeDepth m' r) := by
+    show SpineStart (u64At m' r) (u64At m' (r + 8)); rw [e1, e2]; exact hs.spine
+  have hAS := apartFromShared_agree hx hag
+  obtain ⟨-, -, c3, c4, -, -, -, -, c9, -, -, c12, -, -, -, c16, -, c18, c19, -, c21, c22, c23, c24, c25,
+    c26, c27, c28⟩ := id he
+  obtain ⟨f1, f2, f3, f4⟩ := merkleExtra_agree hx hag (j := a.node) ⟨c22, c23, c24, c25⟩ (Nat.le_refl _)
+  obtain ⟨g1, g2⟩ := shaApart_agree hx hag hA ⟨c26, c27⟩
   refine ⟨?_, ?_, ?_, ?_⟩
-  · refine subtreeEntry he' (by show SpineStart (u64At m' r) (u64At m' (r + 8)); rw [e1, e2]; exact hs.spine) hs.r8 hs.rFits hs.tRoot (by rw [hws]; exact hs.wt)
-      hs.lt (by rw [hws]; exact hs.wr) hs.tr ((hAS _ _).mpr hs.tShared) ((hA.apart _ _).mpr hs.tValue)
+  · refine ⟨context_agree hx hag, levelOf_frame hA hLm, c3, c4, hs.r8, hs.rFits, ?_, ?_, ?_, hs.tRoot, ?_, ?_,
+      hs.lt, ?_, hs.tr, ?_, (hAS _ _).mpr hs.tShared, (hAS _ _).mpr c18, ?_, (hA.apart _ _).mpr hs.tValue,
+      (hA.apart _ _).mpr c21, f1, f2, f3, f4, g1, g2, ?_⟩
+    · show rangeDepth m' r ≤ (levelAt m' a.level).depth
+      rw [hdm']; exact (rangeStart_of_spineStart hsp).1
+    · show RangeStart (levelAt m' a.level).depth (rangeLo m' r) (rangeDepth m' r)
+      rw [hdm']; exact (rangeStart_of_spineStart hsp).2
+    · show WorkFor m' a.work (workNeed (descriptorAt m' a.desc) a.node)
+      rw [workNeed_same hS, workFor_frame hs.work]; exact c9
+    · show Apart a.work (workSize m' a.work) t 32
+      rw [hws]; exact hs.wt
+    · show Apart a.work (workSize m' a.work) a.level levelSize
+      rw [hws]; exact c12
+    · show Apart a.work (workSize m' a.work) r 16
+      rw [hws]; exact hs.wr
+    · show ApartFromShared m' a.ctx a.desc a.work (workSize m' a.work)
+      rw [hws]; exact (hAS _ _).mpr c16
+    · show ApartFromValue (descriptorAt m' a.desc) m' a.node a.slot a.work (workSize m' a.work)
+      rw [hws]; exact (hA.apart _ _).mpr c19
+    · show a.work + workSize m' a.work < 2 ^ 64
+      rw [hws]; exact c28
   · intro st m'' hr
     obtain ⟨r1, r2, r3, r4⟩ := hr
     have r2' : rootAt m'' t = subtreeRoot (descriptorAt m' a.desc) m' (valueFuel (descriptorAt m' a.desc))
-        (Ssz.Contract.ProgressiveRoot.L m' a) (u64At m' r) (u64At m' (r + 8)) := r2
+        (levelAt m' a.level) (u64At m' r) (u64At m' (r + 8)) := r2
     have r4' : workSize m'' a.work = workSize m' a.work := r4
-    rw [hl, e1, e2, valueFuel_same hA.same, subtreeRoot_frame hA he.2.1 _ (Nat.le_of_succ_le (valueFuel_ge _))] at r2'
+    rw [e1, e2, valueFuel_same hS, subtreeRoot_frame hA hLm _ (Nat.le_of_succ_le (valueFuel_ge _))] at r2'
+    rw [subtreeRoot_walkOf (descriptorAt m a.desc) m a.node a.slot _ _ _ _ _ hs.walk he.2.1.2] at r2'
     exact ⟨r1, r2', walkOf_back hA r3, r4'.trans hws⟩
   · intro p hp
     rcases hp with hp | hp | hp | hp
     · left; left
       have hp' : sharedReads m' a.ctx a.desc p := hp
-      rw [sharedReads_frame he.1.1 he.1.2 hsh] at hp'; exact hp'
+      rw [sharedReads_agree hx hag] at hp'; exact hp'
     · left; right; left; exact hp
     · right; exact hp
     · left; right; right; right
@@ -185,7 +243,7 @@ theorem subtreeRoot_call (he : Ssz.Contract.ProgressiveRoot.entry m a) (hs : Sub
       rw [hws] at hp'; exact Or.inl (Or.inr (Or.inl hp'))
     · exact Or.inl (Or.inr (Or.inr (Or.inl hp)))
     · have hp' : Within (ctxSha m' a.ctx + 24) 64 p := hp
-      rw [hsha] at hp'; exact Or.inl (Or.inr (Or.inr (Or.inr hp')))
+      rw [hag.shaEq] at hp'; exact Or.inl (Or.inr (Or.inr (Or.inr hp')))
 
 end
 
@@ -343,7 +401,7 @@ def afArgs (m : Memory) (a : RArgs) (x : Nat) : Ssz.Contract.ActiveFieldsWord.Ar
 /-- The call memory of `ssz_active_fields_word`: the buffer `x` for the word is on the stack, apart
 from the `Ctx` and the descriptor. -/
 structure ActiveSetup (m m' : Memory) (a : RArgs) (x : Nat) : Prop where
-  agree : AgreeOn (Ssz.Contract.LevelRoot.readable m a) m m'
+  agree : AgreeOn (fun p => Ssz.Contract.LevelRoot.readable m a p ∧ ¬Ssz.Contract.LevelRoot.writable m a p) m m'
   work : SameBytes m m' a.work 8
   xRoot : RootBuffer x
   xCtx : Apart x 32 a.ctx 64
@@ -361,6 +419,27 @@ theorem nodeAt_of_descSame {D D' : Descriptor} (h : DescSame D D') {j : Nat} {n 
     simp only [Descriptor.nodeAddr, h.base, h.nodesOffset]
   · cases h1
 
+/-- The entry of `ssz_active_fields_word` reads only the `Ctx`, the `sha` header, the zero roots and the
+descriptor, so it holds at every memory that agrees with `m` on them. -/
+theorem activeEntry_agree {m m' : Memory} {a' : Ssz.Contract.ActiveFieldsWord.Args}
+    (he : Ssz.Contract.ActiveFieldsWord.entry m a') (hag : L0Agree m m' a'.ctx a'.desc) :
+    Ssz.Contract.ActiveFieldsWord.entry m' a' := by
+  obtain ⟨hx, ⟨j, hj, ha⟩, hk, hc, hr, h1, h2⟩ := he
+  have hS := descSame_of_agree hx.1 hag.desc
+  have hj' : j < (descriptorAt m a'.desc).nodesCount := hj
+  have hn : (descriptorAt m a'.desc).node? j = some (nodeAt m ((descriptorAt m a'.desc).nodeAddr j)) := by
+    unfold Descriptor.node?; exact if_pos hj'
+  have hnn : nodeAt m' a'.node = nodeAt m a'.node := by
+    rw [ha]; exact nodeAt_of_descSame hS hn
+  refine ⟨context_agree hx hag, ⟨j, by show j < (descriptorAt m' a'.desc).nodesCount; rw [hS.nodesCount]; exact hj',
+    by show a'.node = (descriptorAt m' a'.desc).nodeAddr j; rw [ha, nodeAddr_same hS]; rfl⟩, ?_, ?_, hr, h1, ?_⟩
+  · show (nodeAt m' a'.node).kind = kindContainer
+    rw [hnn]; exact hk
+  · show (nodeAt m' a'.node).chunks = chunksSpine
+    rw [hnn]; exact hc
+  · show Apart a'.out 32 a'.desc (descriptorAt m' a'.desc).size
+    rw [hS.size]; exact h2
+
 section
 variable {m m' : Memory} {a : RArgs} {x : Nat}
 
@@ -375,12 +454,10 @@ theorem activeFields_call (he : Ssz.Contract.LevelRoot.entry m a) (hs : ActiveSe
       rootAt m'' x = mixWordOf (Ssz.Contract.LevelRoot.D m a) (Ssz.Contract.LevelRoot.L m a)) ∧
     (∀ p, Ssz.Contract.ActiveFieldsWord.readable m' (afArgs m a x) p → Ssz.Contract.LevelRoot.readable m a p) ∧
     (∀ p, Ssz.Contract.ActiveFieldsWord.writable m' (afArgs m a x) p → Within x 32 p) := by
-  obtain ⟨-, hl⟩ := LevelRootFrame.args_frame he hs.agree
-  have hS := (LevelRootFrame.slotAgree he hs.agree).same
-  have he' := LevelRootFrame.entry_frame he hs.agree hs.work
-  have hm2' : (Ssz.Contract.LevelRoot.L m' a).mixin = 2 := by rw [hl]; exact hm2
-  have hentry := ProgressiveCall.activeFieldsEntry he' hm2' hs.xRoot hs.xCtx (by rw [hS.size]; exact hs.xDesc)
-  rw [hl] at hentry
+  obtain ⟨hag, -⟩ := kept_agree he (fun p hr hw => hs.agree p ⟨hr, hw⟩)
+  have hS := descSame_of_agree he.1.1 hag.desc
+  have hentry := activeEntry_agree
+    (ProgressiveCall.activeFieldsEntry he hm2 hs.xRoot hs.xCtx hs.xDesc) (m' := m') hag
   obtain ⟨j, n, hn, ha, -⟩ := ProgressiveCall.levelOf_mixin_two he.2.1 hm2
   refine ⟨hentry, ?_, ?_, fun p hp => hp⟩
   · intro st m'' hr
@@ -403,7 +480,7 @@ theorem activeFields_call (he : Ssz.Contract.LevelRoot.entry m a) (hs : ActiveSe
   · intro p hp
     rcases hp with hp | hp
     · have hp' : Within (a.ctx + 8) 8 p := hp
-      exact Or.inl (Or.inl (Or.inr (Or.inl (within_mono (by omega) (by omega) hp'))))
+      exact Or.inl (Or.inr (Or.inl (within_mono (by omega) (by omega) hp')))
     · have hp' : Within a.desc (descriptorAt m' a.desc).size p := hp
       rw [hS.size] at hp'
       exact Or.inl (Or.inl hp')

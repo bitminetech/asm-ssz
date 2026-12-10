@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_subtree_root.SetupA
 
 /-!
-`ssz_subtree_root` when `lo < count`, from 1336 to the leaf loop (1384): the frontier
+`ssz_subtree_root` when `lo < count`, from 1544 to the leaf loop (1592): the frontier
 X27 := work + 8, `h` X28, the leaf work stored at SP + 112, its size word written when
 the level is not packed, X26 := 0.
 -/
@@ -28,7 +28,7 @@ theorem add_imm {x : Nat} {k : Nat} (imm : BitVec 12) (h : imm.zeroExtend 64 = B
 
 /-- The state at the leaf loop with `k = 0`. -/
 structure SOut (e : Env) (m : Bytes) (a : SubtreeRoot.Args) (t : State) : Prop where
-  pc : t.pc = e.base + BitVec.ofNat 64 1384
+  pc : t.pc = e.base + BitVec.ofNat 64 1592
   x19 : t.readReg64 (.gpr 19#5) = BitVec.ofNat 64 a.ctx
   x20 : t.readReg64 (.gpr 20#5) = BitVec.ofNat 64 a.level
   x21 : t.readReg64 (.gpr 21#5) = BitVec.ofNat 64 (lo m a)
@@ -50,9 +50,9 @@ variable {e : Env} {m : Bytes} {a : SubtreeRoot.Args}
 
 theorem lws_ge (he : SubtreeRoot.entry m a) (hz : lo m a < cnt m a) (hm : (SubtreeRoot.L m a).mode ≠ modePacked) :
     8 + levelSize ≤ lws m a := by
-  have h1 := Ssz.Proofs.Reference.ChildShape.child_work m a.desc a.node a.slot _ (lo m a) he.1.1 he.2.1 hm hz
+  have h1 := Ssz.Proofs.Reference.ChildShape.leaf_room m a.desc a.node a.slot _ (lo m a) he.1.1 he.2.1 hm hz
   have h2 := (nums he).2.2.2.2.2.2
-  have : 8 + levelSize ≤ leafWorkNeed (SubtreeRoot.D m a) a.node := by unfold SubtreeRoot.D; omega
+  have : leafWorkNeed (SubtreeRoot.D m a) a.node = leafWorkNeed (descriptorAt m a.desc) a.node := rfl
   omega
 
 theorem lw_writable (he : SubtreeRoot.entry m a) (hz : lo m a < cnt m a) (hm : (SubtreeRoot.L m a).mode ≠ modePacked) :
@@ -78,9 +78,9 @@ theorem frame_rd (he : SubtreeRoot.entry m a) (A : Adm e m a) {M : Arm64.Memory}
   rw [add_lit]
   exact perm_st_rd A k (frame_within he A (c := c + i) (k := 1) (by omega) (by unfold Within; simp))
 
-/-- The state at the `cbz` on `level.mode` (1360). -/
+/-- The state at the `cbz` on `level.mode` (1568). -/
 structure BOut (e : Env) (m : Bytes) (a : SubtreeRoot.Args) (u f : State) : Prop where
-  pc : f.pc = e.base + BitVec.ofNat 64 1360
+  pc : f.pc = e.base + BitVec.ofNat 64 1568
   mem : f.mem = u.mem.write64 (S0 e.state + 112#64) (BitVec.ofNat 64 (lw m a))
   sp : f.sp = S0 e.state
   x10 : f.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (lw m a)
@@ -91,10 +91,10 @@ structure BOut (e : Env) (m : Bytes) (a : SubtreeRoot.Args) (u f : State) : Prop
   regs : ∀ j : BitVec 5, j ≠ 27#5 → j ≠ 28#5 → j ≠ 10#5 → j ≠ 25#5 → j ≠ 13#5 →
     f.readReg64 (.gpr j) = u.readReg64 (.gpr j)
 
-/-- The events from 1336 to the `cbz`. -/
+/-- The events from 1544 to the `cbz`. -/
 def bTr (base S : BitVec 64) (L : BitVec 64) : List Event :=
-  [pev base 1336 S, pev base 1340 S, pev base 1344 S, pev base 1348 S, aev base 1352 S true (S + 112#64),
-   aev base 1356 S false (L + 0#64)]
+  [pev base 1544 S, pev base 1548 S, pev base 1552 S, pev base 1556 S, aev base 1560 S true (S + 112#64),
+   aev base 1564 S false (L + 0#64)]
 
 theorem setup_b (he : SubtreeRoot.entry m a) (A : Adm e m a) {u t : State}
     (c : Ctx e.base e.sha (s0 e.state) F18 (W0 e.state) t) (ho : HeadOut e.base e.state u) (ao : AOut e m a u t) :
@@ -103,13 +103,13 @@ theorem setup_b (he : SubtreeRoot.entry m a) (A : Adm e m a) {u t : State}
   have r := room he A
   obtain ⟨w8, hW, hhN, hlw, hlws, lw8, _⟩ := nums he
   have rg : ∀ j : BitVec 5, j ≠ 25#5 → j ≠ 10#5 → t.readReg64 (.gpr j) = u.readReg64 (.gpr j) := ao.regs
-  obtain ⟨u1, s1, c1, r1⟩ := step_addi (ret := e.state.readReg64 (x 30)) c ao.pc (by decide) i1336 (by decide)
+  obtain ⟨u1, s1, c1, r1⟩ := step_addi (ret := e.state.readReg64 (x 30)) c ao.pc (by decide) i1544 (by decide)
     (by decide)
-  obtain ⟨u2, s2, c2, r2⟩ := step_addi (ret := e.state.readReg64 (x 30)) c1 r1.pc (by decide) i1340 (by decide)
+  obtain ⟨u2, s2, c2, r2⟩ := step_addi (ret := e.state.readReg64 (x 30)) c1 r1.pc (by decide) i1548 (by decide)
     (by decide)
-  obtain ⟨u3, s3, c3, r3⟩ := step_addl (ret := e.state.readReg64 (x 30)) c2 r2.pc (by decide) i1344 (by decide)
+  obtain ⟨u3, s3, c3, r3⟩ := step_addl (ret := e.state.readReg64 (x 30)) c2 r2.pc (by decide) i1552 (by decide)
     (by decide) (by decide)
-  obtain ⟨u4, s4, c4, r4⟩ := step_addi (ret := e.state.readReg64 (x 30)) c3 r3.pc (by decide) i1348 (by decide)
+  obtain ⟨u4, s4, c4, r4⟩ := step_addi (ret := e.state.readReg64 (x 30)) c3 r3.pc (by decide) i1556 (by decide)
     (by decide)
   have t23 : t.readReg64 (.gpr 23#5) = BitVec.ofNat 64 a.work := by
     rw [rg _ (by decide) (by decide), ho.x23]; exact reg3 A
@@ -132,18 +132,18 @@ theorem setup_b (he : SubtreeRoot.entry m a) (A : Adm e m a) {u t : State}
       u4.readReg64 (.gpr j) = u.readReg64 (.gpr j) := by
     intro j h27 h28 h10 h25
     rw [r4.other _ h10, r3.other _ h28, r2.other _ h28, r1.other _ h27, rg _ h25 h10]
-  -- 1352: str x10, [sp, #112]
+  -- 1560: str x10, [sp, #112]
   have sp4 : u4.sp = S0 e.state := c4.sp
   have k4 : Keep e.state.mem u4.mem := (enter_keep _).trans c4.keep
-  obtain ⟨u5, s5, c5, p5, m5, o5, sp5⟩ := step_str_sp (ret := e.state.readReg64 (x 30)) c4 r4.pc (by decide) i1352
+  obtain ⟨u5, s5, c5, p5, m5, o5, sp5⟩ := step_str_sp (ret := e.state.readReg64 (x 30)) c4 r4.pc (by decide) i1560
     (by rw [sp4]; exact S0_aligned A.spAligned r.1)
     (by rw [sp4]; exact frame_wr he A k4 (c := 112) (by omega))
     (fun p hp => by rw [sp4] at hp; exact Or.inr (Or.inr (local_within (c := 112) (by omega) (by omega) hp)))
   rw [sp4] at s5 m5
-  -- 1356: ldr x13, [x20]
+  -- 1564: ldr x13, [x20]
   have x20 : u5.readReg64 (.gpr 20#5) = rL e.state := by
     rw [o5, g4 _ (by decide) (by decide) (by decide) (by decide), ho.x20]
-  obtain ⟨u6, s6, c6, r6⟩ := step_ld (ret := e.state.readReg64 (x 30)) c5 p5 (by decide) i1356 (by decide)
+  obtain ⟨u6, s6, c6, r6⟩ := step_ld (ret := e.state.readReg64 (x 30)) c5 p5 (by decide) i1564 (by decide)
     (by decide) x20 (level_rd0 he A (k := 0) (by omega))
   refine ⟨u6, ?_, c6, ⟨r6.pc, ?_, c6.sp, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
   · have h := s1.trans (s2.trans (s3.trans (s4.trans (s5.trans s6))))

@@ -31,11 +31,11 @@ local macro "endF" : tactic =>
 section
 variable {C₁ C₂ : Call}
 
-/-- Label 47 at 0x14fc with s10 = record `i`, the variable field number `k`, the checks of the first
+/-- Label 47 at 0x18bc with s10 = record `i`, the variable field number `k`, the checks of the first
 `k` spans passed, for both calls. -/
 def PJ47 (C₁ C₂ : Call) (st1 : DState) (k i : Nat) : Prop :=
   checkSpans (spF C₁) = checkSpans ((spF C₁).drop k) →
-    OutcomePair C₁ C₂ 0x14fc (V41 C₁ i) (V41 C₂ i) (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1)
+    OutcomePair C₁ C₂ 0x18bc (V41 C₁ i) (V41 C₂ i) (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1)
       (rest47 C₁ st1) (rest47 C₁ st1)
 
 theorem gf_u32R (g : Good C₁) (h : Agree2 C₁ C₂) (h40 : Is40 C₁) {i : Nat} (hi : i < (fRecs C₁).length)
@@ -52,8 +52,8 @@ theorem hM₂_of (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (s
 theorem pair_pre47 (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂) (h40 : Is40 C₁) {st1 : DState}
     (hpass : decFixedPass (D C₁.m C₁.a) (childOf C₁) (sl C₁).p (endAddr C₁.m C₁.a) (fRecs C₁) (stA C₁) = .ok st1)
     {i : Nat} (hi : i < (fRecs C₁).length) (hv : fieldVariable (fR C₁ i hi) = true) (a₁ t₁ a₂ t₂ : Addr) :
-    RunPair C₁ C₂ 0x1548 (neOut (V41 C₁ i) a₁ t₁) (neOut (V41 C₂ i) a₂ t₂) (M41 C₁ (nd C₁).length st1)
-      (M41 C₂ (nd C₁).length st1) 0x1572
+    RunPair C₁ C₂ 0x1908 (neOut (V41 C₁ i) a₁ t₁) (neOut (V41 C₂ i) a₂ t₂) (M41 C₁ (nd C₁).length st1)
+      (M41 C₂ (nd C₁).length st1) 0x1932
       (W47 C₁ i a₁ t₁ (u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i hi).sszOffset)))
       (W47 C₂ i a₂ t₂ (u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i hi).sszOffset)))
       (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1) := by
@@ -77,9 +77,9 @@ theorem pair_s47Nok (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂)
     (hi : i < (fRecs C₁).length) (hq : pos C₁.m C₁.a + (fR C₁ i hi).sszOffset + 4 ≤ endAddr C₁.m C₁.a)
     (hstart64 : u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i hi).sszOffset) < 2 ^ 64)
     (hok : u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i hi).sszOffset) ≤ scope C₁.m C₁.a) :
-    RunPair C₁ C₂ 0x1572 (W47 C₁ i 0 (ofN (scope C₁.m C₁.a)) (u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i hi).sszOffset)))
+    RunPair C₁ C₂ 0x1932 (W47 C₁ i 0 (ofN (scope C₁.m C₁.a)) (u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i hi).sszOffset)))
       (W47 C₂ i 0 (ofN (scope C₂.m C₂.a)) (u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i hi).sszOffset)))
-      (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1) 0x1584 (V49 C₁) (V49 C₂)
+      (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1) 0x1944 (V49 C₁) (V49 C₂)
       (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1) := by
   have hi₂ := gf_k₂ g₁ h h40 hi
   have hu := gf_u32R g₁ h h40 hi hi₂ hq
@@ -94,9 +94,9 @@ theorem pair_s47Nbad (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂
     (hi : i < (fRecs C₁).length) (hq : pos C₁.m C₁.a + (fR C₁ i hi).sszOffset + 4 ≤ endAddr C₁.m C₁.a)
     (hstart64 : u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i hi).sszOffset) < 2 ^ 64)
     (hok : ¬u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i hi).sszOffset) ≤ scope C₁.m C₁.a) :
-    RunPair C₁ C₂ 0x1572 (W47 C₁ i 0 (ofN (scope C₁.m C₁.a)) (u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i hi).sszOffset)))
+    RunPair C₁ C₂ 0x1932 (W47 C₁ i 0 (ofN (scope C₁.m C₁.a)) (u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i hi).sszOffset)))
       (W47 C₂ i 0 (ofN (scope C₂.m C₂.a)) (u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i hi).sszOffset)))
-      (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1) 0x18fe (viewErr C₁ Status.OFFSET_PAST_SCOPE)
+      (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1) 0x1cbe (viewErr C₁ Status.OFFSET_PAST_SCOPE)
       (viewErr C₂ Status.OFFSET_PAST_SCOPE) (Frm C₁) (Frm C₂) := by
   have hi₂ := gf_k₂ g₁ h h40 hi
   have hu := gf_u32R g₁ h h40 hi hi₂ hq
@@ -114,12 +114,12 @@ theorem pair_s47Jok (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂)
     (hstart64 : u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i hi).sszOffset) < 2 ^ 64)
     (hstop64 : u32At C₁.m (pos C₁.m C₁.a + (fR C₁ j hj).sszOffset) < 2 ^ 64)
     (hok : u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i hi).sszOffset) ≤ u32At C₁.m (pos C₁.m C₁.a + (fR C₁ j hj).sszOffset)) :
-    RunPair C₁ C₂ 0x1572
+    RunPair C₁ C₂ 0x1932
       (W47 C₁ i (ofN (fAddr C₁ j)) (ofN (u32At C₁.m (pos C₁.m C₁.a + (fR C₁ j hj).sszOffset)))
         (u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i hi).sszOffset)))
       (W47 C₂ i (ofN (fAddr C₂ j)) (ofN (u32At C₁.m (pos C₁.m C₁.a + (fR C₁ j hj).sszOffset)))
         (u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i hi).sszOffset)))
-      (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1) 0x14fc (V41 C₁ j) (V41 C₂ j)
+      (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1) 0x18bc (V41 C₁ j) (V41 C₂ j)
       (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1) := by
   have h40₂ := (Agree2.is40 g₁ h).mpr h40
   have hi₂ := gf_k₂ g₁ h h40 hi
@@ -140,12 +140,12 @@ theorem pair_s47Jbad (g₁ : Good C₁) (g₂ : Good C₂) (h : Agree2 C₁ C₂
     (hstart64 : u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i hi).sszOffset) < 2 ^ 64)
     (hstop64 : u32At C₁.m (pos C₁.m C₁.a + (fR C₁ j hj).sszOffset) < 2 ^ 64)
     (hok : ¬u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i hi).sszOffset) ≤ u32At C₁.m (pos C₁.m C₁.a + (fR C₁ j hj).sszOffset)) :
-    RunPair C₁ C₂ 0x1572
+    RunPair C₁ C₂ 0x1932
       (W47 C₁ i (ofN (fAddr C₁ j)) (ofN (u32At C₁.m (pos C₁.m C₁.a + (fR C₁ j hj).sszOffset)))
         (u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i hi).sszOffset)))
       (W47 C₂ i (ofN (fAddr C₂ j)) (ofN (u32At C₁.m (pos C₁.m C₁.a + (fR C₁ j hj).sszOffset)))
         (u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i hi).sszOffset)))
-      (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1) 0x18fe (viewErr C₁ Status.OFFSET_UNORDERED)
+      (M41 C₁ (nd C₁).length st1) (M41 C₂ (nd C₁).length st1) 0x1cbe (viewErr C₁ Status.OFFSET_UNORDERED)
       (viewErr C₂ Status.OFFSET_UNORDERED) (Frm C₁) (Frm C₂) := by
   have h40₂ := (Agree2.is40 g₁ h).mpr h40
   have hi₂ := gf_k₂ g₁ h h40 hi

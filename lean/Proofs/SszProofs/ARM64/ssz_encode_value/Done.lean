@@ -50,7 +50,7 @@ def stepBound (m : Bytes) (a : Args) : Nat := 128 * (2 * encMeasure m a * encode
 structure Done (e : Env) (m : Bytes) (a : Args) (u : State) (evs : List Event) : Prop where
   seg : Seg e.base e.sha (ret e) (enterState e.state 144) u evs
   ctx : Ctx e.base e.sha (enterState e.state 144) F18 (Wset e (writable m a)) u
-  pc : u.pc = e.base + BitVec.ofNat 64 4560
+  pc : u.pc = e.base + BitVec.ofNat 64 5808
   good : Good e (readable m a) (writable m a) ["ssz_encode_value"] (levelStack m a) evs
   cur : HoldsU64 (fun p => u.mem.read8 p) a.cursor (out m a + (wb m a).size)
   out : writes m a = true → HoldsBytes (fun p => u.mem.read8 p) (out m a) (wb m a)

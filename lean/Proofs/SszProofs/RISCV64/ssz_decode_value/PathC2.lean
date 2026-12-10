@@ -1,9 +1,9 @@
 import SszProofs.RISCV64.ssz_decode_value.PathC1
 
-/-! Group C, the loop at 0x127c: the exit when every entry is done (`c20Exit`, `beqz s9` to
+/-! Group C, the loop at 0x163c: the exit when every entry is done (`c20Exit`, `beqz s9` to
 288) and one entry (`c20Iter`): `ld s6 ssz_size`, `DE_CHILD` (the child slot at `sp`, a0 to
-a3), the self call at 0x1296, `bnez a0` (a refusal to 280), then `s10 += mem_size`,
-`s9 −= 1`, `j 0x127c`. -/
+a3), the self call at 0x1656, `bnez a0` (a refusal to 280), then `s10 += mem_size`,
+`s9 −= 1`, `j 0x163c`. -/
 
 namespace Ssz.RISCV64.ssz_decode_value
 
@@ -33,7 +33,7 @@ include g
 
 /-- The exit run: `beqz s9` taken. -/
 theorem Good.exitRun (st : DState) :
-    RunC C 0x127c (VLc C (nd C).length) (MLc C st) 0x18a2 (viewOk C) (MLc C st) 1 := by
+    RunC C 0x163c (VLc C (nd C).length) (MLc C st) 0x1c62 (viewOk C) (MLc C st) 1 := by
   have hs := span_ge
   have h25 : Function.update (VLc C (nd C).length) 0 (some 0) 25 = some (ofN 0) := by
     rw [Function.update_of_ne (by decide)]
@@ -41,7 +41,7 @@ theorem Good.exitRun (st : DState) :
     rw [Nat.sub_self]
     rfl
   have B := RunC.zero (RunC.f1 (C := C) (ssz_encode_value.E.brT (R := Function.update (VLc C (nd C).length) 0 (some 0))
-    (M := MLc C st) (T := 0x18a2) (vx := ofN 0) (vy := 0) at_fc (by omega) (by decide) h25 rfl (by decide)
+    (M := MLc C st) (T := 0x1c62) (vx := ofN 0) (vy := 0) at_fc (by omega) (by decide) h25 rfl (by decide)
     (by decide)))
   refine B.mono (fun _ _ h => h) (fun _ h => h) ?_ (fun _ h => h)
   unfold viewOk VLc keep
@@ -55,19 +55,19 @@ theorem Good.c20Exit : LoopC C (nd C).length := by
 
 /-- `bnez a0` after the call, taken (a refusal). -/
 theorem Good.bnezT {R : Regs} {M : Memory → Prop} {x : Nat} (hx0 : x ≠ 0) (hx64 : x < 2 ^ 64)
-    (h10 : R 10 = some (ofN x)) : RunC C 0x129a R M 0x18fe (Function.update R 0 (some 0)) M 1 := by
+    (h10 : R 10 = some (ofN x)) : RunC C 0x165a R M 0x1cbe (Function.update R 0 (some 0)) M 1 := by
   have hs := span_ge
-  exact RunC.zero (RunC.f1 (ssz_encode_value.E.brT (R := Function.update R 0 (some 0)) (M := M) (T := 0x18fe)
+  exact RunC.zero (RunC.f1 (ssz_encode_value.E.brT (R := Function.update R 0 (some 0)) (M := M) (T := 0x1cbe)
     (vx := ofN x) (vy := 0) at_11a (by omega) (by decide) (by rw [Function.update_of_ne (by decide)]; exact h10)
     (by rw [Function.update_self])
     (by rw [show (0 : Addr) = ofN 0 from rfl, tkF_ne hx64 (by decide)]; simp [hx0]) (by decide)))
 
-/-- `bnez a0` not taken, then `s10 += mem_size`, `s9 −= 1`, `j 0x127c`. -/
+/-- `bnez a0` not taken, then `s10 += mem_size`, `s9 −= 1`, `j 0x163c`. -/
 theorem Good.c20Next {R : Regs} {M : Memory → Prop} (cf : CF C) {k : Nat} (hk : k < (nd C).length)
     (h10 : R 10 = some (ofN 0)) (h24 : R 24 = some (ofN (eAddr C)))
     (h25 : R 25 = some (ofN ((nd C).length - k))) (h26 : R 26 = some (ofN ((sl C).p + k * (en C).memSize)))
     (hM : ∀ mem, M mem → Frm C mem) :
-    RunC C 0x129a R M 0x127c (Function.update (Function.update (Function.update (Function.update R 0 (some 0)) 6 (some (ofN (en C).memSize)))
+    RunC C 0x165a R M 0x163c (Function.update (Function.update (Function.update (Function.update R 0 (some 0)) 6 (some (ofN (en C).memSize)))
       26 (some (ofN ((sl C).p + (k + 1) * (en C).memSize)))) 25 (some (ofN ((nd C).length - (k + 1))))) M 5 := by
   have hs := span_ge
   have B1 := RunC.zero (RunC.f1 (C := C) (ssz_encode_value.E.brF (R := Function.update R 0 (some 0)) (M := M)
@@ -86,7 +86,7 @@ theorem Good.c20Next {R : Regs} {M : Memory → Prop} (cf : CF C) {k : Nat} (hk 
     (val := ofN ((nd C).length - (k + 1))) at_124 (by omega) (by decide) (by decide)
     h25
     (by rw [e2, decOne])))
-  have B5 := RunC.snoc B4 (RunC.f1 (ssz_encode_value.E.jump (T := 0x127c) at_126 (by omega) (by decide) (by decide)))
+  have B5 := RunC.snoc B4 (RunC.f1 (ssz_encode_value.E.jump (T := 0x163c) at_126 (by omega) (by decide) (by decide)))
   exact B5
 
 /-- **One entry.** -/
@@ -102,7 +102,7 @@ theorem Good.c20Iter (hHR : HoldsOfResult) (hEP : CallErrPos) (hKW : KidWrite) (
       (Ssz.Proofs.Reference.CallSite.DecodeChild.top_callOk g.ent hcall).1
     omega
   have hl64 : (nd C).length - k < 2 ^ 64 := by have := cf.len64; omega
-  -- 0x127c .. 0x1296
+  -- 0x163c .. 0x1656
   have R1 := RunC.zero (RunC.f1 (C := C) (ssz_encode_value.E.brF (R := Function.update (VLc C k) 0 (some 0))
     (M := fun mem => Frm C mem ∧ CurF C st mem ∧ LocW C [] mem) at_fc (by omega) (by decide) rfl rfl
     (by rw [show (0 : Addr) = ofN 0 from rfl, tkF_eq hl64 (by decide)]; simp only [decide_eq_false_iff_not]; omega)))

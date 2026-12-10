@@ -160,7 +160,7 @@ theorem cc_iff (he : entry m a) (A : Adm e m a) :
   have l1 : scratchSize m a.scratch < 2 ^ 64 := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _
   have l2 : (rootNode m a.type).scratch < 2 ^ 64 := by
     rw [rootNode_eq he]; exact Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _
-  exact Ssz.ARM64.ssz_subtree_root.cc_ofNat l1 l2
+  exact Ssz.ARM64.ssz_hash_tree_root.cc_ofNat l1 l2
 
 end
 

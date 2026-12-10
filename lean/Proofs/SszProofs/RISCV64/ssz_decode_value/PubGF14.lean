@@ -23,8 +23,8 @@ theorem run49Pair (gp : GoodPair C₁ C₂) (h40 : Is40 C₁) {st1 st : DState}
     {i : Nat} (hi : i < (fRecs C₁).length) (hv : fieldVariable (fR C₁ i hi) = true)
     {a₁ a₂ : Addr} {stop : Nat} (hstop : stop < 2 ^ 64)
     (hle : u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i hi).sszOffset) ≤ stop)
-    (prefixRun : RunPair C₁ C₂ 0x1586 (V41 C₁ i) (V41 C₂ i)
-      (M41 C₁ (nd C₁).length st) (M41 C₂ (nd C₁).length st) 0x15d2
+    (prefixRun : RunPair C₁ C₂ 0x1946 (V41 C₁ i) (V41 C₂ i)
+      (M41 C₁ (nd C₁).length st) (M41 C₂ (nd C₁).length st) 0x1992
       (neOut (V41 C₁ i) a₁ (ofN stop)) (neOut (V41 C₂ i) a₂ (ofN stop))
       (M41 C₁ (nd C₁).length st) (M41 C₂ (nd C₁).length st))
     (hSI₁ : WalkStoresIn C₁.m C₁.a st) (hSI₂ : WalkStoresIn C₂.m C₂.a st)
@@ -34,7 +34,7 @@ theorem run49Pair (gp : GoodPair C₁ C₂) (h40 : Is40 C₁) {st1 st : DState}
       (stop - u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i hi).sszOffset)) st) :
     let v := childOf C₁ (fR C₁ i hi).node ⟨(sl C₁).p + (fR C₁ i hi).memOffset, (sl C₁).p, formPlace⟩
       (stop - u32At C₁.m (pos C₁.m C₁.a + (fR C₁ i hi).sszOffset)) st
-    RunPair C₁ C₂ 0x1586 (V41 C₁ i) (V41 C₂ i) (M41 C₁ (nd C₁).length st) (M41 C₂ (nd C₁).length st) 0x1630
+    RunPair C₁ C₂ 0x1946 (V41 C₁ i) (V41 C₂ i) (M41 C₁ (nd C₁).length st) (M41 C₂ (nd C₁).length st) 0x19f0
       (callView (WJ C₁ (ofN (fAddr C₁ i)) (fR C₁ i hi).node) (codeOf v))
       (callView (WJ C₂ (ofN (fAddr C₂ i)) (fR C₁ i hi).node) (codeOf v))
       (AfterMW C₁ v (LocW C₁ ((64, a₁) :: loc41 C₁ (nd C₁).length)))

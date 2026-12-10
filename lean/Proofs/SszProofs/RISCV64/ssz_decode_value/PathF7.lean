@@ -1,9 +1,9 @@
 import SszProofs.RISCV64.ssz_decode_value.PathF5
 
-/-! Group F, pass 1 as a whole: the exit at `k = length` (0x144c → 0x14b8), the loop by
+/-! Group F, pass 1 as a whole: the exit at `k = length` (0x180c → 0x1878), the loop by
 induction on the fields left, and label 40 from the state after the pass.
 
-- `J44 C b`: from 0x14b8 after the whole pass, the verdict of label 40 within `b`.
+- `J44 C b`: from 0x1878 after the whole pass, the verdict of label 40 within `b`.
 - `exit41`: `J44 C b → J41 C length (2 + b)`.
 - `IterF C U`: one fixed field of pass 1 within `U` more instructions (from `PathF6`).
 - `loop41`: `J41 C 0` from `IterF`, `J44` and the variable field step.
@@ -28,10 +28,10 @@ local notation "ofN" => BitVec.ofNat 64
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
-/-- The state at 0x14b8 after pass 1. -/
+/-- The state at 0x1878 after pass 1. -/
 def J44 (C : Call) (b : Nat) : Prop :=
   ∀ st, decFixedPass (D C.m C.a) (childOf C) (sl C).p (endAddr C.m C.a) (fRecs C) (stA C) = .ok st →
-    WalkStoresIn C.m C.a st → OutcomeP C 0x14b8 (V41 C (nd C).length) (M41 C (nd C).length st) (verdF C) b
+    WalkStoresIn C.m C.a st → OutcomeP C 0x1878 (V41 C (nd C).length) (M41 C (nd C).length st) (verdF C) b
 
 /-- One fixed field of pass 1 within `U` more instructions. -/
 def IterF (C : Call) (U : Nat) : Prop :=
@@ -41,7 +41,7 @@ section
 variable {C : Call} (g : Good C)
 include g
 
-/-- The loop test at `k = length`: 0x144c → 0x14b8. -/
+/-- The loop test at `k = length`: 0x180c → 0x1878. -/
 theorem exit41 {b : Nat} (hJ : J44 C b) : J41 C (nd C).length (2 + b) := by
   intro st hpre hSI
   have hs := span_ge
@@ -50,7 +50,7 @@ theorem exit41 {b : Nat} (hJ : J44 C b) : J41 C (nd C).length (2 + b) := by
     at_2cc (by omega) (by decide) (by decide) rfl
     (g.slotAl (k := 88) (by decide) (by decide)) (g.slotR (k := 88) (by decide))
     (fun mem H => g.locR H.2.2 (j := 88) (v := ofN (fAddr C (nd C).length)) (by simp [loc41]))) (g.qRd (j := 88) (by decide))
-  have R2 := RunC.snoc R1 (RunC.f1 (ssz_encode_value.E.brT (T := 0x14b8) at_2ce (by omega) (by decide) rfl rfl
+  have R2 := RunC.snoc R1 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1878) at_2ce (by omega) (by decide) rfl rfl
     (by simp [Branch.taken, BitVec.ult]) (by decide)))
   have O := hJ st hpre hSI
   refine OutcomeP.pre (RunP.ofC R2) (O.weak (fun x v hx => ?_) (fun _ h => h))

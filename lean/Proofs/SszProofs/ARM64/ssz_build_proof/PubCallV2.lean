@@ -31,10 +31,10 @@ variable {e : Env} {m : Bytes} {a : Args}
 
 /-- A `SetKeep` byte is the same after the slot words are stored. -/
 theorem memV_keep (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
-    (M : Arm64.Memory) {p : BitVec 64} (hp : SetKeep m a (e.base.toNat + 8400) p) :
+    (M : Arm64.Memory) {p : BitVec 64} (hp : SetKeep m a (e.base.toNat + 9648) p) :
     (memV M e.state).read8 p = M.read8 p := by
   have ns := setKeep_ns he A big hp
-  have out : ∀ c, 96 ≤ c → c + 8 ≤ 192 → ¬Within (S0 e.state + BitVec.ofNat 64 c) 8 p :=
+  have out : ∀ c, 96 ≤ c → c + 8 ≤ 208 → ¬Within (S0 e.state + BitVec.ofNat 64 c) 8 p :=
     fun c h1 h2 hw => ns (frame_within A h2 hw)
   unfold memV
   rw [read8_write64_out _ _ _ _ (out 112 (by omega) (by omega)),

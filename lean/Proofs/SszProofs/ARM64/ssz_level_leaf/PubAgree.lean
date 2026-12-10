@@ -22,13 +22,24 @@ set_option maxRecDepth 100000
 set_option maxHeartbeats 1000000
 set_option linter.constructorNameAsVariable false
 
-/-- `pubShared` depends only on the descriptor and the `Ctx`. -/
+/-- Two memories that agree on the narrow `Ctx` bytes hold the same `sha` and `zero` pointers. -/
+theorem sz_frame {m mc : Bytes} {ctx : Nat} (hcf : ctx + 64 ≤ 2 ^ 64) (h : AgreeOn (ctxRd ctx) m mc) :
+    ctxSha mc ctx = ctxSha m ctx ∧ ctxZero mc ctx = ctxZero m ctx := by
+  have hs : SameBytes m mc (ctx + 32) 16 :=
+    sameBytes_of_agree (h.mono fun p hp => ⟨by
+      unfold Ssz.Layout.Within at hp ⊢; omega, by unfold Ssz.Layout.Within at hp ⊢; omega⟩)
+      (by omega)
+  have h1 := u64_in hs 0 (by omega)
+  have h2 := u64_in hs 8 (by omega)
+  exact ⟨by unfold ctxSha; simpa using h1, by unfold ctxZero; rw [show ctx + 40 = ctx + 32 + 8 by omega]; exact h2⟩
+
+/-- `pubShared` depends only on the descriptor and the narrow `Ctx`. -/
 theorem pubShared_frame {m mc : Bytes} {ctx d : Nat} (hv : DescriptorValid m d) (hcf : ctx + 64 ≤ 2 ^ 64)
-    (hd : AgreeOn (descriptorBytes m d) m mc) (hc : AgreeOn (Ssz.Layout.Within ctx 64) m mc) :
+    (hd : AgreeOn (descriptorBytes m d) m mc) (hc : AgreeOn (ctxRd ctx) m mc) :
     pubShared mc ctx d = pubShared m ctx d := by
-  have hs := sameBytes_of_agree hc hcf
+  have hs := sz_frame hcf hc
   unfold pubShared
-  rw [descriptorBytes_frame hv hd, (ctx_fields_frame hs).2.2.2.2.1, (ctx_fields_frame hs).2.2.2.2.2]
+  rw [descriptorBytes_frame hv hd, hs.1, hs.2]
 
 /-- A buffer apart from the shared bytes holds no `pubShared` byte. -/
 theorem afs_pub {m : Bytes} {ctx d w n : Nat} {p : Address} (h : ApartFromShared m ctx d w n)
@@ -39,7 +50,7 @@ theorem afs_pub {m : Bytes} {ctx d w n : Nat} {p : Address} (h : ApartFromShared
   unfold Ssz.Layout.Apart at h1 h2 h3 h4
   rcases hp with hp | hp | hp | hp
   · unfold descriptorBytes Ssz.Layout.Within at hp; omega
-  · unfold Ssz.Layout.Within at hp; omega
+  · have := hp.1; unfold Ssz.Layout.Within at this; omega
   · unfold Ssz.Layout.Within at hp; omega
   · unfold Ssz.Layout.Within at hp; omega
 
@@ -91,15 +102,16 @@ theorem kept_span (he : LevelLeaf.entry m a) (A : Adm e m a) (hmode : (LevelLeaf
 
 /-- A byte of the child slot's value, in a memory that agrees on the parent's, is a
 byte of the parent slot's value. -/
-theorem span_case (he : LevelLeaf.entry m a) (hmode : (LevelLeaf.L m a).mode ≠ modePacked) {mk : Bytes}
+theorem span_case (he : LevelLeaf.entry m a) (hmode : (LevelLeaf.L m a).mode ≠ modePacked)
+    (hg : childGap (LevelLeaf.D m a) (LevelLeaf.L m a) (LevelLeaf.idx m a) = false) {mk : Bytes}
     (hA : SlotAgree m mk a.desc a.node a.slot) {p : Address}
     (h : slotSpan (descriptorAt mk a.desc) mk (LeafCall.childOf m a).1 (LeafCall.childOf m a).2 p) :
     slotSpan (descriptorAt m a.desc) m a.node a.slot p := by
   have eD : LevelLeaf.D m a = descriptorAt m a.desc := rfl
   have hL := he.2.1
   rw [eD] at hL
-  obtain ⟨_, hcv, hcs⟩ := Ssz.Proofs.Reference.ChildMain.child_slot m a.desc a.node a.slot (LevelLeaf.L m a)
-    (LevelLeaf.idx m a) he.1.1 hL hmode he.2.2.2.2.2.2.1
+  obtain ⟨_, hcv, hcs⟩ := Ssz.Proofs.Reference.ChildPositions.child_slot_any m a.desc a.node a.slot (LevelLeaf.L m a)
+    (LevelLeaf.idx m a) he.1.1 hL hmode he.2.2.2.2.2.2.1 hg
   have hC := hA.sub _ _ hcv hcs
   have hco : LeafCall.childOf m a = Ssz.Proofs.Reference.ChildSlot.childSlot (descriptorAt m a.desc) m
       (LevelLeaf.L m a) (LevelLeaf.idx m a) := rfl
@@ -164,7 +176,7 @@ theorem rdC_call (he₁ : LevelLeaf.entry m₁ a) (A₁ : Adm e₁ m₁ a) (A₂
   have hR : RdL m₁ a p := by
     rcases hp with h | h | h | h
     · have h' : pubShared (fun p => t₁.mem.read8 p) a.ctx a.desc p := h
-      rw [pubShared_frame he₁.1.1 he₁.1.2.2.1 hd (hag.mono fun _ hq => Or.inl (Or.inr (Or.inl hq)))] at h'
+      rw [pubShared_frame he₁.1.1 he₁.1.2.2.1 hd (hag.mono fun _ hq => Or.inl (pubShared_shared (Or.inr (Or.inl hq))))] at h'
       exact Or.inl h'
     · exact Or.inr (Or.inl h)
     · exact Or.inr (Or.inr (Or.inl h))
@@ -181,7 +193,8 @@ theorem rdC_call (he₁ : LevelLeaf.entry m₁ a) (A₁ : Adm e₁ m₁ a) (A₂
 set_option maxHeartbeats 4000000 in
 /-- The two call memories of `ssz_level_root` agree on the callee's `RdR`. -/
 theorem rdR_call (he₁ : LevelLeaf.entry m₁ a) (he₂ : LevelLeaf.entry m₂ a) (A₁ : Adm e₁ m₁ a) (A₂ : Adm e₂ m₂ a)
-    (hmode : (LevelLeaf.L m₁ a).mode ≠ modePacked) (agree : ∀ p, RdL m₁ a p → m₁ p = m₂ p) {k₁ k₂ : State}
+    (hmode : (LevelLeaf.L m₁ a).mode ≠ modePacked)
+    (hg : childGap (LevelLeaf.D m₁ a) (LevelLeaf.L m₁ a) (LevelLeaf.idx m₁ a) = false) (agree : ∀ p, RdL m₁ a p → m₁ p = m₂ p) {k₁ k₂ : State}
     (mo₁ : MidOut e₁ m₁ a k₁) (mo₂ : MidOut e₂ m₂ a k₂) :
     ∀ p, RdR (fun p => k₁.mem.read8 p) (LeafCall.lrArgs a (LeafCall.childOf m₁ a).1 (LeafCall.childOf m₁ a).2) p →
       k₁.mem.read8 p = k₂.mem.read8 p := by
@@ -189,10 +202,10 @@ theorem rdR_call (he₁ : LevelLeaf.entry m₁ a) (he₂ : LevelLeaf.entry m₂ 
   have hcf : a.ctx + 64 ≤ 2 ^ 64 := he₁.1.2.2.1
   have hd₁ : AgreeOn (descriptorBytes m₁ a.desc) m₁ (fun p => k₁.mem.read8 p) := fun q hq =>
     kept_pub he₁ A₁ hmode mo₁ (Or.inl hq)
-  have hc₁ : AgreeOn (Ssz.Layout.Within a.ctx 64) m₁ (fun p => k₁.mem.read8 p) := fun q hq =>
+  have hc₁ : AgreeOn (ctxRd a.ctx) m₁ (fun p => k₁.mem.read8 p) := fun q hq =>
     kept_pub he₁ A₁ hmode mo₁ (Or.inr (Or.inl hq))
   have hd12 : AgreeOn (descriptorBytes m₁ a.desc) m₁ m₂ := (agL agree).mono fun _ hp => Or.inl (Or.inl hp)
-  have hc12 : AgreeOn (Ssz.Layout.Within a.ctx 64) m₁ m₂ := (agL agree).mono fun _ hp => Or.inl (Or.inr (Or.inl hp))
+  have hc12 : AgreeOn (ctxRd a.ctx) m₁ m₂ := (agL agree).mono fun _ hp => Or.inl (Or.inr (Or.inl hp))
   intro p hp
   rcases hp with h | h | h
   · have h' : pubShared (fun p => k₁.mem.read8 p) a.ctx a.desc p := h
@@ -218,7 +231,7 @@ theorem rdR_call (he₁ : LevelLeaf.entry m₁ a) (he₂ : LevelLeaf.entry m₂ 
         (LeafCall.childOf m₁ a).2 := rfl
     have h' := h
     rw [eR, eN, eS] at h'
-    have hpar := span_case he₁ hmode hA₁ h'
+    have hpar := span_case he₁ hmode hg hA₁ h'
     have hpar2 : slotSpan (LevelLeaf.D m₂ a) m₂ a.node a.slot p := by
       rw [eD₂, (slot12 he₁ agree).slotSame.span]; exact hpar
     rw [← eD₁] at hpar

@@ -18,12 +18,12 @@ namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} {N : Nat} (h : Setup e m a N)
 include h
 
-theorem cenvH_rsp {f v : Cpu} (c : AtH e m a f v) :
+theorem cenvH_rsp {f v : Cpu} {j : Nat} (c : AtH e m a f j v) :
     (cenvH e v).cpu.regs.get .rsp = nv ((e.cpu.regs.get .rsp).toNat - 112) := by
   show (X86.step callH v).regs.get .rsp = _
   rw [h.callH_step_eq c]; simp
 
-theorem cstackH_iff {f v : Cpu} (c : AtH e m a f v) (p : Address) :
+theorem cstackH_iff {f v : Cpu} {j : Nat} (c : AtH e m a f j v) (p : Address) :
     stack (cenvH e v) p ↔ (e.cpu.regs.get .rsp).toNat - 680 ≤ p.toNat ∧ p.toNat < (e.cpu.regs.get .rsp).toNat - 104 := by
   have r := h.room; have := h.big
   have hr : ((cenvH e v).cpu.regs.get .rsp).toNat = (e.cpu.regs.get .rsp).toNat - 112 := by
@@ -32,11 +32,11 @@ theorem cstackH_iff {f v : Cpu} (c : AtH e m a f v) (p : Address) :
   rw [stack_iff_gen (cenvH e v) (by rw [hr, hb]; omega) (by rw [hr]; omega), hr, hb]
   exact iffH _ _ (by omega)
 
-theorem cstackH_sub {f v : Cpu} (c : AtH e m a f v) (p : Address) (hp : stack (cenvH e v) p) : stack e p := by
+theorem cstackH_sub {f v : Cpu} {j : Nat} (c : AtH e m a f j v) (p : Address) (hp : stack (cenvH e v) p) : stack e p := by
   rw [h.cstackH_iff c] at hp
   exact h.stack_frame p (by omega) (by omega)
 
-theorem hash_admissible {f v : Cpu} (c : AtH e m a f v)
+theorem hash_admissible {f v : Cpu} {j : Nat} (c : AtH e m a f j v)
     (incl : ∀ p, Ssz.Contract.HashPair.readable (mcH v) (hpArgs a (xH e)) p →
       readable m a p ∨ writable m a p ∨ Within (xH e) 32 p)
     (inclW : ∀ p, Ssz.Contract.HashPair.writable (mcH v) (hpArgs a (xH e)) p → writable m a p) :
@@ -101,7 +101,7 @@ theorem hash_admissible {f v : Cpu} (c : AtH e m a f v)
       · exact (h.adm.stackPerm p (x_stack p r1)).1
     writePerm := fun p hp => h.adm.writePerm p (inclW p hp) }, rfl⟩
 
-theorem hash_run {f v : Cpu} (c : AtH e m a f v) (ctxApart : Apart a.ctx 64 (ctxSha m a.ctx) 88)
+theorem hash_run {f v : Cpu} {j : Nat} (c : AtH e m a f j v) (ctxApart : Apart a.ctx 64 (ctxSha m a.ctx) 88)
     (hmix : (L m a).mixin ≠ 0) :
     ∃ tr f' k, k ≤ 38 + Crypto.X86_64.callSteps 64 ∧ RPiece e m a N v f' tr (1 + k) ∧ AfterH e m a f' := by
   have r := h.room
@@ -111,20 +111,18 @@ theorem hash_run {f v : Cpu} (c : AtH e m a f v) (ctxApart : Apart a.ctx 64 (ctx
   obtain ⟨ent, res, incl, inclW⟩ := hashPair_call h.entry (h.mix_setup c ctxApart) hmix
   have adm := h.hash_admissible c incl inclW
   have eq := (LocalCall.equal_iff _ _ _ _).mp ssz_hash_pair.equal _ _ ent
-  have text0 : TextLoaded e.link v.mem := by rw [c.mem]; exact (c.after.text.frame (fun p hp => by
+  have text0 : TextLoaded e.link v.mem := c.after.text.frame (fun p hp => by
     have ns : ¬stack e p := fun st' => (h.adm.stackApart p st').1 (Or.inl hp)
     have := (h.stack_iff p).not.mp ns
-    unfold mixMem
-    rw [store_nat_outside _ _ (by omega) _ _ (by omega), store_nat_outside _ _ (by omega) _ _ (by omega),
-      store_nat_outside _ _ (by omega) _ _ (by omega), store_nat_outside _ _ (by omega) _ _ (by omega)]))
-  have fetched := fetch_listed lr member e.link 0x7b callH l_callH v c.rip c.live text0
-  have ra : (cenvH e v).cpu.mem.readSize .q ((cenvH e v).cpu.regs.get .rsp) = pcAt e.link 0x80 := by
+    exact c.fr p (by omega))
+  have fetched := fetch_listed lr member e.link 0xaf callH l_callH v c.rip c.live text0
+  have ra : (cenvH e v).cpu.mem.readSize .q ((cenvH e v).cpu.regs.get .rsp) = pcAt e.link 0xb4 := by
     show (X86.step callH v).mem.readSize .q ((X86.step callH v).regs.get .rsp) = _
     rw [st]; simp only [Regs.get_set_same]; exact load_store _ _ _
   have notRet : ∀ t : Cpu, t.rip = (cenvH e v).cpu.mem.readSize .q ((cenvH e v).cpu.regs.get .rsp) →
       TextLoaded e.link t.mem → ∀ j, fetchLinked e.link t = some j → Crypto.X86_64.isReturn j = false := by
     intro t tr tt j fj
-    have f2 := fetch_listed lr member e.link 0x80 zeroD l_zero {t with ms := none} (tr.trans ra) rfl tt
+    have f2 := fetch_listed lr member e.link 0xb4 zeroD l_zero {t with ms := none} (tr.trans ra) rfl tt
     have e2 : fetchLinked e.link t = fetchLinked e.link {t with ms := none} := rfl
     rw [e2, f2] at fj
     cases fj; rfl

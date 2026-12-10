@@ -201,7 +201,7 @@ def coverage(registration, proofs, docs):
     library = "checked" if all(s == "checked" for s in statuses) else (
         "planned" if all(s == "planned" for s in statuses) else "in progress")
     rows.append("| The library is fully verified: checked `equal` proofs cover all of its code and the linked "
-                f"`crypto_sha256`. | All 16 functions, all 7 targets | {SPEC} | "
+                f"`crypto_sha256`. | All {len(statuses)} functions, all 7 targets | {SPEC} | "
                 f"{', '.join(MODELS.values())} | Each model's assumptions | Every theorem above | {library} |")
     return "\n".join(rows)
 

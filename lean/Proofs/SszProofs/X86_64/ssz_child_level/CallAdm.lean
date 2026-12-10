@@ -29,8 +29,8 @@ theorem cstack_iff (s : Cpu) (c : AtCall e m a s) (p : Address) :
 theorem cstack_sub (s : Cpu) (c : AtCall e m a s) (p : Address) (hp : stack (cenv e s) p) : stack e p := by
   rw [h.cstack_iff s c] at hp; rw [h.stack_iff]; omega
 
-theorem nodeAddr_fit : (D m a).nodeAddr (cs m a).1 + 72 ≤ a.desc + (D m a).size := by
-  obtain ⟨⟨i, hi, he⟩, _⟩ := ChildShape.child_isNodeAddr m a.desc a.node a.slot (L m a) (idx m a) h.hv h.hL h.hmode h.hk
+theorem nodeAddr_fit (hg : childGap (D m a) (L m a) (idx m a) = false) : (D m a).nodeAddr (cs m a).1 + 72 ≤ a.desc + (D m a).size := by
+  obtain ⟨⟨i, hi, he⟩, _⟩ := ChildShape.child_isNodeAddr_any m a.desc a.node a.slot (L m a) (idx m a) h.hv h.hL h.hmode h.hk hg
   have := (h.nodeAddr_in i hi).2
   show (descriptorAt m a.desc).nodeAddr (ChildSlot.childSlot (descriptorAt m a.desc) m (L m a) (idx m a)).1 + 72 ≤
     a.desc + (descriptorAt m a.desc).size
@@ -42,7 +42,7 @@ theorem call_admissible (s : Cpu) (c : AtCall e m a s) :
   have st := h.call_step_eq s c
   obtain ⟨-, -, incl, -⟩ := h.call_frame s c
   have lay := h.layout
-  have nf := h.nodeAddr_fit
+  have nf := h.nodeAddr_fit c.gap
   have cf := h.childFits
   have xf := h.ctxFits
   have code_same : ∀ p, code e.link p → (X86.step callI s).mem.read p = e.cpu.mem.read p := by

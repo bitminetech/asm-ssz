@@ -1,9 +1,9 @@
 import SszProofs.ARM64.ssz_build_proof.Levels
 
 /-!
-`ssz_build_proof` label 70 (3128 to 3176), the end of a pass: pass 1 goes to label 79
-(3180, status OK); pass 0 checks the branch size against `24 + 32 × D` (BUFFER_TOO_SMALL at
-label 80, 3188), writes `offset` := 24 and `count` := `D`, sets the pass word to 1 and goes
+`ssz_build_proof` label 70 (4364 to 4412), the end of a pass: pass 1 goes to label 79
+(4416, status OK); pass 0 checks the branch size against `24 + 32 × D` (BUFFER_TOO_SMALL at
+label 80, 4424), writes `offset` := 24 and `count` := `D`, sets the pass word to 1 and goes
 back to label 30 (`pass70`).
 -/
 
@@ -29,24 +29,24 @@ theorem Cr.readable_byte (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m
 /-- Label 70. -/
 theorem pass70 (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
     (h0 : index m a ≠ 0) {P lv w i : Nat} {s : SlotRef} {acc : List ByteArray} {g : State}
-    (c : Cr e m a P lv w i s (dN m a) acc g) (pc : g.pc = e.base + BitVec.ofNat 64 3128) :
+    (c : Cr e m a P lv w i s (dN m a) acc g) (pc : g.pc = e.base + BitVec.ofNat 64 4364) :
     (P = 1 ∧ ∃ v, Piece e m a 2 g v ∧ Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) v ∧
-        v.pc = e.base + BitVec.ofNat 64 3180 ∧ v.mem = g.mem) ∨
+        v.pc = e.base + BitVec.ofNat 64 4416 ∧ v.mem = g.mem) ∨
       (P = 0 ∧ branchSize m a.branch < 24 + 32 * dN m a ∧ ∃ v, Piece e m a 7 g v ∧
-        Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) v ∧ v.pc = e.base + BitVec.ofNat 64 3188) ∨
+        Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) v ∧ v.pc = e.base + BitVec.ofNat 64 4424) ∨
       (P = 0 ∧ 24 + 32 * dN m a ≤ branchSize m a.branch ∧ ∃ v, Piece e m a 13 g v ∧ At30 e m a 1 v) := by
   have dl := dN_lt h0
   have bf := br_fit he
-  obtain ⟨u1, p1, c1, r1⟩ := fload A c.ctx (k := 152) (by decide) i3128 rfl (by decide) (by decide) pc (by omega)
+  obtain ⟨u1, p1, c1, r1⟩ := fload A c.ctx (k := 152) (by decide) i4364 rfl (by decide) (by decide) pc (by omega)
   have v9 : u1.readReg64 (.gpr 9#5) = BitVec.ofNat 64 P := by rw [r1.val, c.pass]
   have cr1 := Cr.regOut he A c c1 r1 (by decide)
   rcases c.p01 with rfl | rfl
   swap
-  · obtain ⟨u2, s2, c2, j2⟩ := hstep_cbnz_taken (ret := ret e) (d := 3180) c1 r1.pc (by decide) i3132 (by decide)
+  · obtain ⟨u2, s2, c2, j2⟩ := hstep_cbnz_taken (ret := ret e) (d := 4416) c1 r1.pc (by decide) i4368 (by decide)
       (by rw [v9]; decide)
     exact Or.inl ⟨rfl, u2, p1.trans (Piece.one s2 (ok_pev A)), c2, j2.pc, by rw [j2.mem, r1.mem]⟩
   right
-  obtain ⟨u2, s2, c2, j2⟩ := hstep_cbnz_next (ret := ret e) c1 r1.pc (by decide) i3132 (by rw [v9])
+  obtain ⟨u2, s2, c2, j2⟩ := hstep_cbnz_next (ret := ret e) c1 r1.pc (by decide) i4368 (by rw [v9])
   have cr2 := Cr.jump he A cr1 c2 j2
   -- the branch size
   have x22 : u2.readReg64 (.gpr 22#5) = BitVec.ofNat 64 a.branch := by rw [cr2.x22, reg4 A]
@@ -57,7 +57,7 @@ theorem pass70 (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch
       refine enter_canRead _ _ _ _ 1 (A.readPerm _ (rdB _ ?_))
       unfold Ssz.Layout.Within; rw [toNat_ofNat_lt (by omega)]; omega))
     rwa [show BitVec.ofNat 64 0 = 0#64 from rfl, BitVec.add_zero] at q
-  obtain ⟨u3, s3, c3, r3⟩ := hstep_ldr (ret := ret e) c2 j2.pc (by decide) i3136 (by decide) (by decide)
+  obtain ⟨u3, s3, c3, r3⟩ := hstep_ldr (ret := ret e) c2 j2.pc (by decide) i4372 (by decide) (by decide)
     (by rw [x22, BitVec.add_zero]; exact rdP)
   rw [x22, BitVec.add_zero] at s3 r3
   have v10 : u3.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (branchSize m a.branch) := by
@@ -68,15 +68,15 @@ theorem pass70 (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch
     have hw : Ssz.Layout.Within a.branch 8 (addr (a.branch + j)) := within_addr _ _ _ hj (by omega)
     exact cr2.readable_byte he A big (rdB _ hw)
   have cr3 := Cr.regOut he A cr2 c3 r3 (by decide)
-  obtain ⟨u4, s4, c4, r4⟩ := hstep_lsl5 (ret := ret e) c3 r3.pc (by decide) i3140 (by decide) (by decide)
-  obtain ⟨u5, s5, c5, r5⟩ := hstep_addi (ret := ret e) c4 r4.pc (by decide) i3144 (by decide) (by decide)
+  obtain ⟨u4, s4, c4, r4⟩ := hstep_lsl5 (ret := ret e) c3 r3.pc (by decide) i4376 (by decide) (by decide)
+  obtain ⟨u5, s5, c5, r5⟩ := hstep_addi (ret := ret e) c4 r4.pc (by decide) i4380 (by decide) (by decide)
   have v11 : u5.readReg64 (.gpr 11#5) = BitVec.ofNat 64 (24 + 32 * dN m a) := by
     rw [r5.val, r4.val, r3.other 26#5 (by decide), cr2.x26, dW_val he A h0, shl5 (by omega),
       show ((0x018#12 : BitVec 12).zeroExtend 64) = BitVec.ofNat 64 24 from rfl, ofNat_add64, Nat.add_comm]
   have v10' : u5.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (branchSize m a.branch) := by
     rw [r5.other 10#5 (by decide), r4.other 10#5 (by decide), v10]
   have cr5 := Cr.regOut he A (Cr.regOut he A cr3 c4 r4 (by decide)) c5 r5 (by decide)
-  obtain ⟨u6, s6, c6, f6⟩ := hstep_cmp (ret := ret e) c5 r5.pc (by decide) i3148
+  obtain ⟨u6, s6, c6, f6⟩ := hstep_cmp (ret := ret e) c5 r5.pc (by decide) i4384
   have cr6 := Cr.flag he A cr5 c6 f6
   have blt : branchSize m a.branch < 2 ^ 64 := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt _ _
   have p6 : Piece e m a 6 g u6 := ((((p1.trans (Piece.one s2 (ok_pev A))).trans (Piece.one s3 (by
@@ -88,15 +88,15 @@ theorem pass70 (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch
     · rw [decide_eq_true q, decide_eq_false (by omega)]; rfl
     · rw [decide_eq_false q, decide_eq_true (by omega)]; rfl
   by_cases hb : branchSize m a.branch < 24 + 32 * dN m a
-  · obtain ⟨u7, s7, c7, j7⟩ := hstep_bcond_taken (ret := ret e) (d := 3188) c6 f6.pc (by decide) i3152 (by decide)
+  · obtain ⟨u7, s7, c7, j7⟩ := hstep_bcond_taken (ret := ret e) (d := 4424) c6 f6.pc (by decide) i4388 (by decide)
       (by rw [cc]; exact decide_eq_true hb)
     exact Or.inl ⟨rfl, hb, u7, p6.trans (Piece.one s7 (ok_pev A)), c7, j7.pc⟩
   refine Or.inr ⟨rfl, by omega, ?_⟩
-  obtain ⟨u7, s7, c7, j7⟩ := hstep_bcond_next (ret := ret e) c6 f6.pc (by decide) i3152
+  obtain ⟨u7, s7, c7, j7⟩ := hstep_bcond_next (ret := ret e) c6 f6.pc (by decide) i4388
     (by rw [cc]; exact decide_eq_false hb)
   have cr7 := Cr.jump he A cr6 c7 j7
   -- the header
-  obtain ⟨u8, s8, c8, r8⟩ := hstep_movz (ret := ret e) c7 j7.pc (by decide) i3156 (by decide) (by decide)
+  obtain ⟨u8, s8, c8, r8⟩ := hstep_movz (ret := ret e) c7 j7.pc (by decide) i4392 (by decide) (by decide)
   have cr8 := Cr.regOut he A cr7 c8 r8 (by decide)
   have x22' : u8.readReg64 (.gpr 22#5) = BitVec.ofNat 64 a.branch := by rw [cr8.x22, reg4 A]
   have bw : ∀ k, k + 8 ≤ 24 → ∀ j, j < 8 → writable m a (BitVec.ofNat 64 (a.branch + k + j)) := fun k hk j hj => by
@@ -104,14 +104,14 @@ theorem pass70 (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch
   have bwall : ∀ k, k + 8 ≤ 24 → ∀ p, Within (BitVec.ofNat 64 (a.branch + k)) 8 p → Wall e m a p := fun k hk p hp => by
     rw [within_nat_iff (by omega)] at hp
     left; left; unfold Ssz.Layout.Within at hp ⊢; omega
-  obtain ⟨u9, s9, c9, pc9, m9, g9, _⟩ := hstep_str (ret := ret e) c8 r8.pc (by decide) i3160
+  obtain ⟨u9, s9, c9, pc9, m9, g9, _⟩ := hstep_str (ret := ret e) c8 r8.pc (by decide) i4396
     (by rw [x22', show (0x8#64 : BitVec 64) = BitVec.ofNat 64 8 from rfl, ofNat_add64]
         exact (perm8 A c8 (bw 8 (by omega))).2)
     (by rw [x22', show (0x8#64 : BitVec 64) = BitVec.ofNat 64 8 from rfl, ofNat_add64]; exact bwall 8 (by omega))
   rw [x22', show (0x8#64 : BitVec 64) = BitVec.ofNat 64 8 from rfl, ofNat_add64, r8.val] at m9
   rw [x22', show (0x8#64 : BitVec 64) = BitVec.ofNat 64 8 from rfl, ofNat_add64] at s9
   have x22'' : u9.readReg64 (.gpr 22#5) = BitVec.ofNat 64 a.branch := by rw [g9, x22']
-  obtain ⟨u10, s10, c10, pc10, m10, g10, _⟩ := hstep_str (ret := ret e) c9 pc9 (by decide) i3164
+  obtain ⟨u10, s10, c10, pc10, m10, g10, _⟩ := hstep_str (ret := ret e) c9 pc9 (by decide) i4400
     (by rw [x22'', show (0x10#64 : BitVec 64) = BitVec.ofNat 64 16 from rfl, ofNat_add64]
         exact (perm8 A c9 (bw 16 (by omega))).2)
     (by rw [x22'', show (0x10#64 : BitVec 64) = BitVec.ofNat 64 16 from rfl, ofNat_add64]; exact bwall 16 (by omega))
@@ -119,10 +119,10 @@ theorem pass70 (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch
     cr7.x26, dW_val he A h0] at m10
   rw [x22'', show (0x10#64 : BitVec 64) = BitVec.ofNat 64 16 from rfl, ofNat_add64] at s10
   -- pass := 1
-  obtain ⟨u11, s11, c11, r11⟩ := hstep_movz (ret := ret e) c10 pc10 (by decide) i3168 (by decide) (by decide)
-  obtain ⟨u12, p12, c12, pc12, m12, g12⟩ := fstoreC A c11 (k := 152) (by decide) i3172 rfl r11.pc (by omega) (by omega)
+  obtain ⟨u11, s11, c11, r11⟩ := hstep_movz (ret := ret e) c10 pc10 (by decide) i4404 (by decide) (by decide)
+  obtain ⟨u12, p12, c12, pc12, m12, g12⟩ := fstoreC A c11 (k := 152) (by decide) i4408 rfl r11.pc (by omega) (by omega)
   rw [r11.val] at m12
-  obtain ⟨u13, s13, c13, j13⟩ := hstep_b (ret := ret e) (d := 2684) c12 pc12 (by decide) i3176 (by decide)
+  obtain ⟨u13, s13, c13, j13⟩ := hstep_b (ret := ret e) (d := 3564) c12 pc12 (by decide) i4412 (by decide)
   have p13 : Piece e m a 13 g u13 := (((((((p6.trans (Piece.one s7 (ok_pev A))).trans (Piece.one s8 (ok_pev A))).trans
     (Piece.one s9 (ok_wrw A (by omega) fun p hp => by left; unfold Ssz.Layout.Within at hp ⊢; omega))).trans
     (Piece.one s10 (ok_wrw A (by omega) fun p hp => by left; unfold Ssz.Layout.Within at hp ⊢; omega))).trans

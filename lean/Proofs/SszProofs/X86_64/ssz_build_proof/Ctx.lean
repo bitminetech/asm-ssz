@@ -107,7 +107,7 @@ theorem desc_r (x : Nat) (lo : a.type ≤ x) (hi : x < a.type + (descriptorAt m 
   left; show Within a.type (descriptorAt m a.type).size _
   unfold Within; rw [toNat_ofNat_lt (by omega)]; omega
 
-theorem zero_nv : pcAt e.link 88 + BitVec.ofNat 64 72 + BitVec.ofNat 64 7 + 0x1709 =
+theorem zero_nv : pcAt e.link 88 + BitVec.ofNat 64 72 + BitVec.ofNat 64 7 + 0x18e9 =
     nv (e.link.base.toNat + zeroHashesOffset) := by
   rw [pcOf_next, zero_addr]
   have t := h.adm.valid.text

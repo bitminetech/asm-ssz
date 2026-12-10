@@ -23,10 +23,10 @@ set_option maxHeartbeats 8000000
 def argList (a : Args) : List Nat := [a.leaf, a.branch, a.gindex, a.root, a.valid]
 
 /-- The ARM64 machine of `ssz_verify_merkle_proof`: text offset 3264. -/
-def machine : Ssz.Contract.Machine Args := Ssz.ARM64.Contract.machine spec 3264 argList
+def machine : Ssz.Contract.Machine Args := Ssz.ARM64.Contract.machine spec 4512 argList
 
 abbrev Adm (e : Env) (m : Crypto.Baseline.Memory) (a : Args) : Prop :=
-  Admissible 3264 (argList a) 640 (readable m a) (writable m a) e m
+  Admissible 4512 (argList a) 640 (readable m a) (writable m a) e m
 
 theorem adm_of {e : Env} {m : Crypto.Baseline.Memory} {a : Args} (h : machine.admissible e m a) : Adm e m a := h
 

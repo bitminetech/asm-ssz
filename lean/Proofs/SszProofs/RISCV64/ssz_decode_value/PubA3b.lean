@@ -26,7 +26,7 @@ split on the `Ctx` write word, so that `extract_lists` can take the access list 
 
 theorem tail288_nn (st : DState) (hs : SizeOk C st) (hn : ¬(slotRef C.m C.a).form = formNested) :
     ∃ A n cs, n ≤ 11 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-    Run C.e.base C.e.cpu.mem 0x18a2 (viewOk C) (fun mem => Frm C mem ∧ Cur C st mem) 0x190a (viewEnd C 0)
+    Run C.e.base C.e.cpu.mem 0x1c62 (viewOk C) (fun mem => Frm C mem ∧ Cur C st mem) 0x1cca (viewEnd C 0)
       (fun mem => Frm C mem ∧ Cur C (finOf C st) mem) A n cs := by
   have hsp := span_ge
   have fl := g.form_lt
@@ -35,13 +35,13 @@ theorem tail288_nn (st : DState) (hs : SizeOk C st) (hn : ¬(slotRef C.m C.a).fo
     (g.slotAl (k := 56) (by decide) (by decide)) (g.slotR (k := 56) (by decide)) (fun mem h => h.1.form0))
     (g.qSlot (k := 56) (by decide) .double (by decide) false)
   have S2 := RunC.snoc S1 (RunC.f1 (ssz_encode_value.E.li at_724 (by omega) (by decide) (by decide)))
-  have S3 := RunC.snoc S2 (RunC.f1 (ssz_encode_value.E.brT (T := 0x18c0) at_726 (by omega) (by decide) rfl rfl
+  have S3 := RunC.snoc S2 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1c80) at_726 (by omega) (by decide) rfl rfl
     (by
       rw [g.vFormEq]
       simp only [Branch.taken, bne_iff_ne, ne_eq]
       exact ofN_ne_of fl (by decide) hn) (by decide)))
   have S4 := RunC.snoc S3 (RunC.f1 (ssz_encode_value.E.li at_740 (by omega) (by decide) (by decide)))
-  have S5 := RunC.snoc S4 (RunC.f1 (ssz_encode_value.E.jump (T := 0x190a) at_742 (by omega) (by decide) (by decide)))
+  have S5 := RunC.snoc S4 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1cca) at_742 (by omega) (by decide) (by decide)))
   have ef : finOf C st = st := by unfold finOf; rw [if_neg hn]
   exact (S5.mono (fun _ _ h => h) (fun _ h => h) (by unfold viewEnd keep; wkr)
     (fun _ h => by rw [ef]; exact h)).le (by omega)
@@ -49,7 +49,7 @@ theorem tail288_nn (st : DState) (hs : SizeOk C st) (hn : ¬(slotRef C.m C.a).fo
 
 theorem tail288_nm (st : DState) (hs : SizeOk C st) (hn : (slotRef C.m C.a).form = formNested) (h0 : ctxWrite C.m C.a.ctx = 0) :
     ∃ A n cs, n ≤ 11 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-    Run C.e.base C.e.cpu.mem 0x18a2 (viewOk C) (fun mem => Frm C mem ∧ Cur C st mem) 0x190a (viewEnd C 0)
+    Run C.e.base C.e.cpu.mem 0x1c62 (viewOk C) (fun mem => Frm C mem ∧ Cur C st mem) 0x1cca (viewEnd C 0)
       (fun mem => Frm C mem ∧ Cur C (finOf C st) mem) A n cs := by
   have hsp := span_ge
   have fl := g.form_lt
@@ -65,10 +65,10 @@ theorem tail288_nm (st : DState) (hs : SizeOk C st) (hn : (slotRef C.m C.a).form
   have S4 := RunC.snoc S3 (RunC.f2 (ssz_encode_value.E.ld (val := ofN (ctxWrite C.m C.a.ctx)) at_72a (by omega)
     (by decide) (by decide) rfl (g.ctxAl (k := 16) (by decide) (by decide)) (g.roR (g.ctxRO (k := 16) (by decide)))
     (fun mem h => (g.roKeep64 h.1 (g.ctxRO (k := 16) (by decide))).trans hcw)) (g.roQ (g.ctxRO (k := 16) (by decide))))
-  have S5 := RunC.snoc S4 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x18c0) at_72e (by omega) (by decide) rfl rfl
+  have S5 := RunC.snoc S4 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x1c80) at_72e (by omega) (by decide) rfl rfl
     (by rw [h0]; decide) (by decide))))
   have S6 := RunC.snoc S5 (RunC.f1 (ssz_encode_value.E.li at_740 (by omega) (by decide) (by decide)))
-  have S7 := RunC.snoc S6 (RunC.f1 (ssz_encode_value.E.jump (T := 0x190a) at_742 (by omega) (by decide) (by decide)))
+  have S7 := RunC.snoc S6 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1cca) at_742 (by omega) (by decide) (by decide)))
   refine (S7.mono (fun _ _ h => h) (fun _ h => h) ?_ ?_).le (by omega)
   · unfold viewEnd keep; wkr
   · intro mem ⟨F, cu⟩
@@ -83,7 +83,7 @@ theorem tail288_nm (st : DState) (hs : SizeOk C st) (hn : (slotRef C.m C.a).form
 
 theorem tail288_nw (st : DState) (hs : SizeOk C st) (hn : (slotRef C.m C.a).form = formNested) (h1 : ctxWrite C.m C.a.ctx = 1) :
     ∃ A n cs, n ≤ 11 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-    Run C.e.base C.e.cpu.mem 0x18a2 (viewOk C) (fun mem => Frm C mem ∧ Cur C st mem) 0x190a (viewEnd C 0)
+    Run C.e.base C.e.cpu.mem 0x1c62 (viewOk C) (fun mem => Frm C mem ∧ Cur C st mem) 0x1cca (viewEnd C 0)
       (fun mem => Frm C mem ∧ Cur C (finOf C st) mem) A n cs := by
   have hsp := span_ge
   have fl := g.form_lt
@@ -123,7 +123,7 @@ theorem tail288_nw (st : DState) (hs : SizeOk C st) (hn : (slotRef C.m C.a).form
     (fun mem h => by rw [vp]; exact size_store g h.1 h.2 hn hw hs))
     (Footprint.ok_write _ _ fun i hi _ _ => hX i (by simpa [Width.bytes] using hi)))
   have S10 := RunC.snoc S9 (RunC.f1 (ssz_encode_value.E.li at_740 (by omega) (by decide) (by decide)))
-  have S11 := RunC.snoc S10 (RunC.f1 (ssz_encode_value.E.jump (T := 0x190a) at_742 (by omega) (by decide) (by decide)))
+  have S11 := RunC.snoc S10 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1cca) at_742 (by omega) (by decide) (by decide)))
   exact S11.mono (fun _ _ h => h) (fun _ h => h) (by unfold viewEnd keep; wkr) (fun _ h => h)
 
 

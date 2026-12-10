@@ -3,7 +3,7 @@ import SszProofs.ARM64.ssz_serialize_size.Equal
 
 /-!
 `Ssz.ARM64.ssz_serialize_size.public_trace_of_enc`: two runs on the shared machine at offset
-4608 from entries with the same placement and stack pointer and memories that agree on the
+5856 from entries with the same placement and stack pointer and memories that agree on the
 caller's readable bytes have the same events, hence the same reads, writes, calls and step
 count. Both runs take the same branches (the scratch check and the verdict of the measure
 pass depend on public bytes only); the local blocks have equal events (`Two`); the call of
@@ -80,8 +80,8 @@ section
 variable {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args}
 
 theorem pair (hEnc : EncEqual) (hPub : EncPubN) (he₁ : entry m₁ a) (he₂ : entry m₂ a)
-    (A₁ : Adm 4608 a.type a.value a.scratch a.size (readable m₁ a) (writable m₁ a) e₁ m₁)
-    (A₂ : Adm 4608 a.type a.value a.scratch a.size (readable m₂ a) (writable m₂ a) e₂ m₂)
+    (A₁ : Adm 5856 a.type a.value a.scratch a.size (readable m₁ a) (writable m₁ a) e₁ m₁)
+    (A₂ : Adm 5856 a.type a.value a.scratch a.size (readable m₂ a) (writable m₂ a) e₂ m₂)
     (hb₀ : e₁.base = e₂.base) (hs₀ : e₁.sha = e₂.sha) (hsp : e₁.state.sp = e₂.state.sp)
     (ag : ∀ p, readable m₁ a p → m₁ p = m₂ p) {f₁ f₂ : State} {evs₁ evs₂ : List Event}
     (w₁ : DWalk e₁.base e₁.sha 0 e₁.state f₁ evs₁) (w₂ : DWalk e₂.base e₂.sha 0 e₂.state f₂ evs₂) :
@@ -91,11 +91,11 @@ theorem pair (hEnc : EncEqual) (hPub : EncPubN) (he₁ : entry m₁ a) (he₂ : 
   have L₁ := sIn he₁
   have L₂ := sIn he₂
   have T := two_of L₁ L₂ A₁ A₂ ag hsp
-  have h : Off 4608 := Or.inl rfl
+  have h : Off 5856 := Or.inl rfl
   obtain ⟨u₁, sgH₁, c0₁, ho₁⟩ := head_all h L₁ A₁ (ret := ret e₁)
   obtain ⟨u₂, sgH₂, c0₂, ho₂⟩ := head_all h L₂ A₂ (ret := ret e₂)
-  have eH : enterTrace e₁.base 4608 e₁.state.sp 144 ++ headTr 4608 e₁.base e₁.state =
-      enterTrace e₂.base 4608 e₂.state.sp 144 ++ headTr 4608 e₂.base e₂.state := by
+  have eH : enterTrace e₁.base 5856 e₁.state.sp 144 ++ headTr 5856 e₁.base e₁.state =
+      enterTrace e₂.base 5856 e₂.state.sp 144 ++ headTr 5856 e₂.base e₂.state := by
     rw [headTr_two (T := T) hb, hb, hsp]
   have eP : ∀ o, pev e₁.base o (S0 e₁.state) = pev e₂.base o (S0 e₂.state) := by
     intro o; rw [hb, T.hS0]
@@ -123,11 +123,11 @@ theorem pair (hEnc : EncEqual) (hPub : EncPubN) (he₁ : entry m₁ a) (he₂ : 
       hPub _ _ (mB e₁) (mB e₂) (encA m₁ a.type a.scratch e₁) f₁' f₂' evsC₁ evsC₂ co₁.ent ent₂ co₁.adm adm₂ hb₀ hs₀
         (by rw [callee_sp, callee_sp, so₁.sp, so₂.sp, T.hS0])
         (enc_agree1 L₁ L₂ A₁ A₂ sm big₂ ag hb hs T) co₁.walk co₂.walk
-    have ne : u2₁.pc + blO 4608 ≠ e₁.sha := by
-      have : u2₁.pc + blO 4608 = e₁.base + BitVec.ofNat 64 3632 := by
+    have ne : u2₁.pc + blO 5856 ≠ e₁.sha := by
+      have : u2₁.pc + blO 5856 = e₁.base + BitVec.ofNat 64 4880 := by
         rw [so₁.pc, BitVec.add_assoc, bl_tgt h]
       rw [this]; exact local_ne_sha (by decide) A₁.placed
-    have eBl : mkEvent e₁.sha (.bl (blO 4608)) u2₁ = mkEvent e₂.sha (.bl (blO 4608)) u2₂ := by
+    have eBl : mkEvent e₁.sha (.bl (blO 5856)) u2₁ = mkEvent e₂.sha (.bl (blO 5856)) u2₂ := by
       rw [hs]
       exact mkEvent_bl_congr (by rw [so₁.pc, so₂.pc, hb]) (by rw [so₁.sp, so₂.sp, T.hS0]) ne
     have eT : tailX e₁.base e₁.state a.size ok₂ = tailX e₂.base e₂.state a.size ok₂ := by

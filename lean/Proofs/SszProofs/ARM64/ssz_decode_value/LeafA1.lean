@@ -1,8 +1,8 @@
 import SszProofs.ARM64.ssz_decode_value.Step2
 
 /-!
-The `COPY_IN` macro of `ssz_decode_value` at any of its three places (text offsets 5428,
-5728 and 5928): when `ctx.write` (X19 + 16) is not 0, copy the bytes from X11 to the
+The `COPY_IN` macro of `ssz_decode_value` at any of its three places (text offsets 6676,
+6976 and 7176): when `ctx.write` (X19 + 16) is not 0, copy the bytes from X11 to the
 destination register, as many as the count register says.
 
 - `CopyIn c d n`: the ten words at `c` (destination X`d`, count X`n`).
@@ -21,7 +21,7 @@ set_option maxHeartbeats 4000000
 
 /-- The ten words of `COPY_IN` at `c`: destination X`d`, count X`n`, source X11. -/
 structure CopyIn (c : Nat) (d n : BitVec 5) : Prop where
-  plain : 5200 ≤ c ∧ c + 40 ≤ 7248 ∧ c % 4 = 0
+  plain : 6448 ≤ c ∧ c + 40 ≤ 8496 ∧ c % 4 = 0
   w0 : instrAt c = some (.ldr .W64 .X64 false (.gpr 16#5) (.Offset (.gpr 19#5) 16#64))
   w1 : instrAt (c + 4) = some (.cbz .W64 false (.gpr 16#5) 36#64)
   w2 : instrAt (c + 8) = some (.logicalShift .W64 .ORR (.gpr 15#5) .xzr (.gpr d) .LSL 0)
@@ -33,12 +33,12 @@ structure CopyIn (c : Nat) (d n : BitVec 5) : Prop where
   w8 : instrAt (c + 32) = some (.addSubImm .W64 .SUB (.gpr 17#5) (.gpr 17#5) 1#12 false)
   w9 : instrAt (c + 36) = some (.b 0xfffffffffffffff0#64)
 
-theorem copyIn5428 : CopyIn 5428 22#5 10#5 :=
-  ⟨by decide, i5428, i5432, i5436, i5440, i5444, i5448, i5452, i5456, i5460, i5464⟩
-theorem copyIn5728 : CopyIn 5728 26#5 25#5 :=
-  ⟨by decide, i5728, i5732, i5736, i5740, i5744, i5748, i5752, i5756, i5760, i5764⟩
-theorem copyIn5928 : CopyIn 5928 28#5 27#5 :=
-  ⟨by decide, i5928, i5932, i5936, i5940, i5944, i5948, i5952, i5956, i5960, i5964⟩
+theorem copyIn5428 : CopyIn 6676 22#5 10#5 :=
+  ⟨by decide, i6676, i6680, i6684, i6688, i6692, i6696, i6700, i6704, i6708, i6712⟩
+theorem copyIn5728 : CopyIn 6976 26#5 25#5 :=
+  ⟨by decide, i6976, i6980, i6984, i6988, i6992, i6996, i7000, i7004, i7008, i7012⟩
+theorem copyIn5928 : CopyIn 7176 28#5 27#5 :=
+  ⟨by decide, i7176, i7180, i7184, i7188, i7192, i7196, i7200, i7204, i7208, i7212⟩
 
 /-- The events of the byte loop with `k` bytes left after `i` copied. -/
 def cbyteTr (base : BitVec 64) (c : Nat) (S src dst : BitVec 64) : Nat → Nat → List Event
@@ -87,7 +87,7 @@ theorem cadd_succ (a : BitVec 64) (i : Nat) : a + BitVec.ofNat 64 i + 1#64 = a +
 
 theorem ctrunc8 (b : BitVec 8) : (b.zeroExtend 64).truncate 8 = b := by bv_omega
 
-theorem cback16 {c : Nat} (h : c + 40 ≤ 7248) :
+theorem cback16 {c : Nat} (h : c + 40 ≤ 8496) :
     BitVec.ofNat 64 (c + 36) + 0xfffffffffffffff0#64 = BitVec.ofNat 64 (c + 20) := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_add, BitVec.toNat_ofNat, BitVec.toNat_ofNat, BitVec.toNat_ofNat]

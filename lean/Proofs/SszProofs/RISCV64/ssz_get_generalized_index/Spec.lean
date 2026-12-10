@@ -268,7 +268,7 @@ theorem spineIndex_pos {g0 : Nat} (hg : 1 ≤ g0) {c : Nat} (hc : c < 2 ^ 64) : 
   rw [h1] at h
   have h2 : Nat.log2 0 = 0 := by decide
   have h3 : 2 ≤ spineAdded c := by
-    unfold spineAdded
+    show 2 ≤ 2 + (spineWalk c 0).2 / 2 + (spineWalk c 0).2
     omega
   omega
 
@@ -293,7 +293,7 @@ theorem spine_sim (a r : GState) (h : Sim a r) (hr : RI r) (leaf next : Nat) (pk
       · show (a.over || decide (2 ^ 64 ≤ spineIndex a.index leaf)) = false
         rw [ia, ho, hov']
         have : ¬ 2 ^ 64 ≤ spineIndex r.index leaf := by omega
-        simp [this]
+        rw [decide_eq_false this]; rfl
       · show spineIndex a.index leaf % 2 ^ 64 = spineIndex r.index leaf
         rw [ia]; exact Nat.mod_eq_of_lt hlt
     · rw [if_neg hf]
@@ -302,7 +302,7 @@ theorem spine_sim (a r : GState) (h : Sim a r) (hr : RI r) (leaf next : Nat) (pk
       show (a.over || decide (2 ^ 64 ≤ spineIndex a.index leaf)) = true
       rw [ia]
       have : 2 ^ 64 ≤ spineIndex r.index leaf := by omega
-      simp [this]
+      rw [decide_eq_true this, Bool.or_true]
 
 /-- The stop of the length and the active fields steps. -/
 theorem stop_sim (a r : GState) (hn : a.node = r.node) (hi : r.over = false → a.index = r.index) :
@@ -320,7 +320,7 @@ theorem turn_sim (a r : GState) (h : Sim a r) (hr : RI r) (n : TypeNode) (L : Ex
   obtain ⟨hn, hp, ho, hi⟩ := h
   unfold turn
   rw [hp, ho]
-  cases r.packed
+  cases hpk : r.packed
   · simp only [Bool.false_eq_true, if_false]
     by_cases k : n.kind ≤ kindBoolean
     · simp only [k, if_true]; rfl
@@ -331,26 +331,31 @@ theorem turn_sim (a r : GState) (h : Sim a r) (hr : RI r) (n : TypeNode) (L : Ex
       · simp only [lk, if_true]
         cases last
         · rfl
-        · exact stop_sim a r hn hi
+        · simp only [Bool.not_true, Bool.false_eq_true, if_false]
+          have := stop_sim a r hn hi
+          rw [hpk] at this; exact this
       · simp only [lk]; rfl
     simp only [sl, if_false]
     by_cases sa : s = stepActiveFields
-    · rw [if_pos sa]
+    · simp only [sa, if_true]
       by_cases hc : n.kind = kindContainer ∧ n.chunks = chunksSpine
-      · rw [if_pos hc]
+      · simp only [hc, and_self, if_true]
         cases last
         · rfl
-        · exact stop_sim a r hn hi
-      · rw [if_neg hc]; rfl
-    rw [if_neg sa]
+        · simp only [Bool.not_true, Bool.false_eq_true, if_false]
+          have := stop_sim a r hn hi
+          rw [hpk] at this; exact this
+      · simp only [hc, if_false]; rfl
+    simp only [sa, if_false]
     cases L with
     | error c => rfl
     | ok v =>
       obtain ⟨leaf, next, packed⟩ := v
+      dsimp only
       by_cases hs : n.chunks = chunksSpine
-      · rw [if_pos hs]
+      · simp only [hs, if_true]
         exact spine_sim a r h' hr leaf next packed (hL _ rfl)
-      rw [if_neg hs]
+      simp only [hs, if_false]
       by_cases lk : isListKind n.kind = true
       · simp only [lk, if_true]
         by_cases d0 : treeDepth n.chunks = 0

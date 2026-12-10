@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_decode_value.PathJ7
 import SszProofs.ARM64.ssz_decode_value.PathB8
 
 /-!
-Group (b), closed: `path_b : PathBN stB` with no hypothesis. `JDelim` (label 35, 5860) is proved by
+Group (b), closed: `path_b : PathBN stB` with no hypothesis. `JDelim` (label 35, 7108) is proved by
 `jdelim` (PathJ7); the rest of group (b) is `path_b_delim` (PathB8).
 -/
 

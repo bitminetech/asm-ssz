@@ -33,21 +33,27 @@ theorem same (he : entry m a) :
   · rw [h]; exact ⟨rfl, rfl, rfl, rfl, rfl⟩
   · rw [h]; exact ⟨rfl, rfl, rfl, rfl, rfl⟩
 
-theorem slot (he : entry m a) :
+theorem nogap (hp : (L m a).mode ≠ modePositions) : childGap (D m a) (L m a) (idx m a) = false := by
+  unfold childGap
+  have : ((L m a).mode == modePositions) = false := by simpa using hp
+  rw [this, Bool.false_and]
+
+theorem slot (he : entry m a) (hg : childGap (D m a) (L m a) (idx m a) = false) :
     (childLevel (D m a) m (L m a) (idx m a)).1 = valueLevel (D m a) m (cs m a).1 (cs m a).2 ∧
       SlotValid (D m a) m (cs m a).1 (cs m a).2 ∧
       ∀ p, slotSpan (D m a) m (cs m a).1 (cs m a).2 p → slotSpan (D m a) m a.node a.slot p :=
-  ChildMain.child_slot m a.desc a.node a.slot (L m a) (idx m a) he.1.1 he.2.1 he.2.2.2.2.2.2.1
-    he.2.2.2.2.2.2.2.1
+  ChildPositions.child_slot_any m a.desc a.node a.slot (L m a) (idx m a) he.1.1 he.2.1 he.2.2.2.2.2.2.1
+    he.2.2.2.2.2.2.2.1 hg
 
-theorem node_addr (he : entry m a) :
+theorem node_addr (he : entry m a) (hg : childGap (D m a) (L m a) (idx m a) = false) :
     (D m a).IsNodeAddr ((D m a).nodeAddr (cs m a).1) ∧ (D m a).nodeIndex ((D m a).nodeAddr (cs m a).1) = (cs m a).1 ∧
       ((L m a).mode = modeFixed ∨ (L m a).mode = modeVariable → (L m a).a = (D m a).nodeAddr (cs m a).1) :=
-  ChildShape.child_isNodeAddr m a.desc a.node a.slot (L m a) (idx m a) he.1.1 he.2.1 he.2.2.2.2.2.2.1
-    he.2.2.2.2.2.2.2.1
+  ChildShape.child_isNodeAddr_any m a.desc a.node a.slot (L m a) (idx m a) he.1.1 he.2.1 he.2.2.2.2.2.2.1
+    he.2.2.2.2.2.2.2.1 hg
 
-theorem nodeAddr_lt (he : entry m a) : (D m a).nodeAddr (cs m a).1 < 2 ^ 64 :=
-  LevelBounds.addrBelow m a.desc he.1.1 _ (slot he).2.1.1
+theorem nodeAddr_lt (he : entry m a) (hg : childGap (D m a) (L m a) (idx m a) = false) :
+    (D m a).nodeAddr (cs m a).1 < 2 ^ 64 :=
+  LevelBounds.addrBelow m a.desc he.1.1 _ (slot he hg).2.1.1
 
 /-! ## Fixed mode -/
 
@@ -76,7 +82,7 @@ theorem var_header (he : entry m a) (hm : (L m a).mode = modeVariable) (j : Nat)
     walkFrom m j (L m a).b + 8 ≤ 2 ^ 64 ∧
       ∀ p, Within (walkFrom m j (L m a).b) 8 p → slotSpan (D m a) m a.node a.slot p := by
   obtain ⟨_, hsv, hsub⟩ := ChildMain.child_slot m a.desc a.node a.slot (L m a) j he.1.1 he.2.1
-    he.2.2.2.2.2.2.1 hj
+    he.2.2.2.2.2.2.1 (by rw [hm]; decide) hj
   rw [childSlot_var _ m _ _ hm] at hsv hsub
   obtain ⟨h8, hft, hsp, _⟩ := Frame.nested_header (D m a) (hN he) m _ _ (by simp [formNested, formPlace]) hsv
   simp only at h8 hft hsp
@@ -86,21 +92,20 @@ theorem var_header (he : entry m a) (hm : (L m a).mode = modeVariable) (j : Nat)
 
 /-- Not the variable mode: the walk fields stay. -/
 theorem nonvar_snd (hm : (L m a).mode ≠ modeVariable) :
-    (childLevel (D m a) m (L m a) (idx m a)).2 = ((L m a).walkI, (L m a).walkV) := by
-  unfold childLevel
-  by_cases hf : (L m a).mode = modeFixed
-  · rw [if_pos hf]
-  · rw [if_neg hf, if_neg hm]
+    (childLevel (D m a) m (L m a) (idx m a)).2 = ((L m a).walkI, (L m a).walkV) :=
+  ChildSlot.childLevel_walk_ne _ m _ _ hm
 
 /-! ## Fields mode -/
 
-theorem fields_facts (he : entry m a) (hf : (L m a).mode ≠ modeFixed) (hvar : (L m a).mode ≠ modeVariable) :
+theorem fields_facts (he : entry m a) (hf : (L m a).mode ≠ modeFixed) (hvar : (L m a).mode ≠ modeVariable)
+    (hpos : (L m a).mode ≠ modePositions) :
     ∃ n f, (D m a).node? a.node = some n ∧ (L m a).a = (D m a).nodeAddr a.node ∧
       n.element + idx m a < (D m a).fieldsCount ∧ (D m a).field? (n.element + idx m a) = some f ∧
       cs m a = (f.node, ⟨(L m a).b + f.memOffset, (L m a).b, formPlace⟩) ∧ (L m a).b + f.memOffset < 2 ^ 64 := by
   have hsm := same he
   have hmp : (Wv m a).mode ≠ modePacked := by rw [← hsm.1]; exact he.2.2.2.2.2.2.1
   obtain ⟨n, hn, hsh⟩ := ChildShape.level_shape (D m a) m (hN he) a.node a.slot he.2.1.1 hmp
+    (by rw [← hsm.1]; exact hpos)
   rcases hsh with ⟨hk, hmf, ha, hcnt⟩ | ⟨_, hfv, _⟩
   swap
   · rw [← hsm.1] at hfv; rcases hfv with h | h
@@ -111,7 +116,7 @@ theorem fields_facts (he : entry m a) (hf : (L m a).mode ≠ modeFixed) (hvar : 
   have hkl : idx m a < n.length := by rw [← hcnt, ← hsm.2.2.2.1]; exact he.2.2.2.2.2.2.2.1
   obtain ⟨n', _, hn', _, _, _, _, _, _, _, _, hcont⟩ := hN he a.node (MerkleReaders.node_lt hn)
   rw [hn] at hn'; cases hn'
-  obtain ⟨hfc, _⟩ := hcont hk
+  obtain ⟨hfc, _⟩ := hcont.1 hk
   have hlt : n.element + idx m a < (D m a).fieldsCount := by omega
   refine ⟨n, (D m a).field? (n.element + idx m a) |>.getD default, hn, hLa, hlt, ?_, ?_, ?_⟩
   · unfold Descriptor.field?; rw [if_pos hlt]; rfl

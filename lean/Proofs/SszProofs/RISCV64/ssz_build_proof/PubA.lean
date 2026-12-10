@@ -35,7 +35,14 @@ extract_lists mixR1 as mixR1_acc
 extract_lists r70next as r70next_acc
 extract_lists r70 as r70_acc
 extract_lists r35 as r35_acc
-extract_lists rTurn1 as rTurn1_acc
+extract_lists rTurn1n as rTurn1n_acc
+extract_lists rTurn1c as rTurn1c_acc
+extract_lists r35a as r35a_acc
+extract_lists r37 as r37_acc
+extract_lists mixR1p as mixR1p_acc
+extract_lists spLoad as spLoad_acc
+extract_lists spPast as spPast_acc
+extract_lists spGo as spGo_acc
 extract_lists rTurn as rTurn_acc
 extract_lists seg70_ok as seg70_ok_acc
 extract_lists seg70_small as seg70_small_acc

@@ -1,6 +1,5 @@
 import SszProofs.RISCV64.ssz_build_proof.PubLevel3
-import SszProofs.RISCV64.ssz_hash_tree_root.PubNJoint
-import SszProofs.RISCV64.ssz_hash_tree_root.PubNChild
+import SszProofs.RISCV64.ssz_subtree_root.PubLeafF
 import SszProofs.RISCV64.ssz_hash_tree_root.PubF
 
 /-! `ssz_build_proof` public trace: what two call memories of a level agree on (`Pr.callMem`), and the
@@ -30,8 +29,8 @@ variable {b : Nat} {e : Env} {m : Bytes} {a : Args} {P lv w i : Nat} {s : SlotRe
   {acc : List ByteArray} {u : CPU}
 
 /-- Frame stores below the slots keep every writable byte. -/
-theorem frame_keepW (adm : Adm b e m a) (hb : 192 ≤ b) {N : Nat} {W : List (Addr × Addr)} {R : Regs} {t : CPU}
-    (st : St Tr e.base u N W R t) (hW : ∀ w ∈ W, ∃ k, k + 8 ≤ 96 ∧ k % 8 = 0 ∧ k ≠ 56 ∧ w.1 = sp1 e + ofN k) :
+theorem frame_keepW (adm : Adm b e m a) (hb : 208 ≤ b) {N : Nat} {W : List (Addr × Addr)} {R : Regs} {t : CPU}
+    (st : St Tr e.base u N W R t) (hW : ∀ w ∈ W, ∃ k, k + 8 ≤ 112 ∧ k % 8 = 0 ∧ k ≠ 56 ∧ w.1 = sp1 e + ofN k) :
     ∀ p, writable m a p → t.mem.read8 p = u.mem.read8 p := by
   have hm : t.mem = writes u.mem W := st.mem
   intro p hp
@@ -79,7 +78,7 @@ theorem Pr.callMem (hbig : ¬scr m₁ a < nScr m₁ a) {P lv w i : Nat} {s : Slo
     ctxZero (fun p => v₁.mem.read8 p) (ctxOf a) = (ssz_hash_tree_root.zv e₁.base).toNat ∧
     Ssz.Contract.L0.slotSpan (descriptorAt (fun p => v₁.mem.read8 p) a.type) (fun p => v₁.mem.read8 p) i s =
       Ssz.Contract.L0.slotSpan (descriptorAt m₁ a.type) m₁ i s := by
-  have hb : 192 ≤ bound := by unfold bound; omega
+  have hb : 208 ≤ bound := by unfold bound; omega
   have hv := pr.ent₁.1.1
   have hbig₂ : ¬scr m₂ a < nScr m₂ a := by rw [pr.scr_same, pr.nScr_same]; exact hbig
   have hs₁ := big_scr hv hbig

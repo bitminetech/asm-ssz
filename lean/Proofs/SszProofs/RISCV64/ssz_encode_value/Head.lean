@@ -35,7 +35,7 @@ def view1 (C : Call) : V := fun e _ => regsOf
 
 def mem0 : Mp := fun e _ mem => mem = e.cpu.mem
 
-theorem listed_enter : ∀ k, k < 11 → localAt (0xc50 + 2 + 2 * k) =
+theorem listed_enter : ∀ k, k < 11 → localAt (0x1010 + 2 + 2 * k) =
     some (.base (.scalar ⟨.store .double (savedReg k) 2 (BitVec.ofNat 64 (144 - 96 + 8 * k)), 2⟩)) := by
   intro k hk
   match k, hk with
@@ -51,7 +51,7 @@ theorem listed_enter : ∀ k, k < 11 → localAt (0xc50 + 2 + 2 * k) =
   | 9, _ => exact at_14
   | 10, _ => exact at_16
 
-theorem span_ge : 0x1100 ≤ imageSpan := by
+theorem span_ge : 0x14c0 ≤ imageSpan := by
   unfold imageSpan Image.shaOffset; omega
 
 section
@@ -82,8 +82,8 @@ end
 
 /-- ENTER 48. -/
 theorem enterG (C : Call) :
-    RunG C 0xc50 (view0 C) mem0 0xc68 (view1 C) (fun e m' => InvE C e m' .empty (fun _ => False)) 12 := by
-  refine RunG.ofRun (A := enterAcc C.base 0xc50 C.sp) (fun e m' g => ⟨?_, ?_⟩) (le_refl _)
+    RunG C 0x1010 (view0 C) mem0 0x1028 (view1 C) (fun e m' => InvE C e m' .empty (fun _ => False)) 12 := by
+  refine RunG.ofRun (A := enterAcc C.base 0x1010 C.sp) (fun e m' g => ⟨?_, ?_⟩) (le_refl _)
   · intro pl s st
     have big := g.big
     have s2 : s.reg 2 = C.sp := st.known 2 _ rfl

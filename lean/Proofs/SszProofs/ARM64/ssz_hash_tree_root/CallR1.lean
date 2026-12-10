@@ -1,10 +1,9 @@
 import SszProofs.ARM64.ssz_hash_tree_root.CallV
 import SszProofs.ARM64.ssz_hash_tree_root.Mid
 import SszProofs.ARM64.ssz_hash_tree_root.CallSetup3
-import SszProofs.ARM64.ssz_level_leaf.ChildB
 
 /-!
-`ssz_hash_tree_root` at the BL to `ssz_level_root` (1948): the call memory `m2` meets
+`ssz_hash_tree_root` at the BL to `ssz_level_root` (2492): the call memory `m2` meets
 `HashTreeRootCall.Setup` (`setup_r`), holds the caller's `Level` at scratch + 160
 (`hlev_r`), the work's size field (`hwork_r`), and the zero table at a multiple of 8
 (`zero8_r`, from the load address).
@@ -18,6 +17,35 @@ open Ssz.Contract Ssz.Contract.HashTreeRoot Ssz.Layout Ssz.Contract.L2 Ssz.Proof
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
+
+open Ssz.Contract.L0 Ssz.Reference in
+section
+/-- A write of 8 bytes at `A` keeps a range it does not meet. -/
+theorem same_w64 (M : Arm64.Memory) (A v : BitVec 64) (N n : Nat) (hN : N + n ≤ 2 ^ 64)
+    (hA8 : A.toNat + 8 ≤ 2 ^ 64) (hd : N + n ≤ A.toNat ∨ A.toNat + 8 ≤ N) :
+    SameBytes (fun p => M.read8 p) (fun p => (M.write64 A v).read8 p) N n := by
+  intro i hi
+  apply read8_write64_out
+  intro hw
+  have hA := A.isLt
+  have p64 : (2 : Nat) ^ 64 = 18446744073709551616 := rfl
+  simp only [Ssz.ARM64.Within, BitVec.toNat_sub, addr, BitVec.toNat_ofNat, p64] at hw hA hN hd hA8
+  rw [Nat.mod_eq_of_lt (a := N + i) (by omega)] at hw
+  omega
+
+theorem holdsU64_same {m m' : Bytes} {N v : Nat} (h : SameBytes m m' N 8) (H : HoldsU64 m N v) : HoldsU64 m' N v :=
+  ⟨H.1, by rw [u64At_same h]; exact H.2⟩
+
+theorem holdsLevel_same {m m' : Bytes} {N : Nat} {l : Level} (h : SameBytes m m' N 80) (H : HoldsLevel m N l) :
+    HoldsLevel m' N l := by
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := H
+  have s : ∀ k, k + 8 ≤ 80 → SameBytes m m' (N + k) 8 := fun k hk => sb_sub h (by omega) (by omega)
+  have s0 : SameBytes m m' N 8 := sb_sub h (by omega) (by omega)
+  exact ⟨holdsU64_same s0 h0, holdsU64_same (s 8 (by omega)) h1, holdsU64_same (s 16 (by omega)) h2,
+    holdsU64_same (s 24 (by omega)) h3, holdsU64_same (s 32 (by omega)) h4, holdsU64_same (s 40 (by omega)) h5,
+    holdsU64_same (s 48 (by omega)) h6, holdsU64_same (s 56 (by omega)) h7, holdsU64_same (s 64 (by omega)) h8,
+    holdsU64_same (s 72 (by omega)) h9⟩
+end
 
 
 /-- The scratch holds at least the 328 bytes up to the subtree work of the root. -/
@@ -86,7 +114,7 @@ theorem agree_r : AgreeOn (fun p => readable m a p ∨
     exact keep2 he A big R (notStack A (Or.inr hw)) (by unfold Ssz.Layout.Within at *; omega)
   · rw [show HashTreeRootCall.ctxOf a = a.scratch + 96 from rfl, ctxZero_b he A big] at hp
     have pl := A.placed.1
-    have tb : textBytes = 10480 := rfl
+    have tb : textBytes = 11728 := rfl
     have him : image e p := Or.inl (by unfold Ssz.Layout.Within at *; rw [tb]; omega)
     have ap := zero_apart he A big hf (by omega) fun p hp => (Or.inr hp : writable m a p)
     exact keep2 he A big R (fun hs => (A.stackApart p hs).1 him)
@@ -107,8 +135,8 @@ theorem hlev_r : HoldsLevel (fun p => u.mem.read8 p) (Ssz.Reference.scrLevelAt a
   have b := big328 he big
   have h := R.vo.level
   rw [R.mo.mem]
-  apply Ssz.ARM64.ssz_level_leaf.holdsLevel_same _ h
-  apply Ssz.ARM64.ssz_level_leaf.same_w64 _ _ _ _ _ (by unfold Ssz.Reference.scrLevelAt scrLevel; omega)
+  apply holdsLevel_same _ h
+  apply same_w64 _ _ _ _ _ (by unfold Ssz.Reference.scrLevelAt scrLevel; omega)
     (by rw [wA_eq he A big R, toNat_ofNat_lt (by omega)]; omega)
   rw [wA_eq he A big R, toNat_ofNat_lt (by omega)]
   left; unfold Ssz.Reference.scrLevelAt scrLevel; omega

@@ -25,7 +25,7 @@ local notation "ofN" => BitVec.ofNat 64
 def OutP (e : Env) (m : Bytes) (a : Args) (P : Nat) (acc : List ByteArray) (r : Except Nat (List ByteArray))
     (t : CPU) : Prop :=
   match r with
-  | .ok nodes => t.pc = e.base + ofN 0xa5e ∧ (∃ lv w i s, Cr bound e m a P lv w i s (dD m a) (acc ++ nodes) t) ∧
+  | .ok nodes => t.pc = e.base + ofN 0xe1c ∧ (∃ lv w i s, Cr bound e m a P lv w i s (dD m a) (acc ++ nodes) t) ∧
       (P = 1 → (acc ++ nodes).length = dD m a)
   | .error c => c < 2 ^ 64 ∧ ExitSt bound e m a c t
 
@@ -37,8 +37,8 @@ def LevelsP (e₁ e₂ : Env) (m₁ m₂ : Bytes) (a : Args) (P f : Nat) : Prop 
     levelsOf (descriptorAt m₁ a.type) i ≤ f → 1 ≤ levelsOf (descriptorAt m₁ a.type) i →
     Ssz.Proofs.Reference.Frame.SlotAgree m₁ m₂ a.type i s →
     (P = 1 → acc₁.length = used) → (P = 1 → acc₂.length = used) →
-    Cr bound e₁ m₁ a P lv w i s used acc₁ u₁ → u₁.pc = e₁.base + ofN 0x94c →
-    Cr bound e₂ m₂ a P lv w i s used acc₂ u₂ → u₂.pc = e₂.base + ofN 0x94c → LvB lv u₁ u₂ →
+    Cr bound e₁ m₁ a P lv w i s used acc₁ u₁ → u₁.pc = e₁.base + ofN 0xbec →
+    Cr bound e₂ m₂ a P lv w i s used acc₂ u₂ → u₂.pc = e₂.base + ofN 0xbec → LvB lv u₁ u₂ →
     ∃ t₁ t₂ A n cs, SegP e₁ e₂ u₁ t₁ u₂ t₂ A n cs ∧
       OutP e₁ m₁ a P acc₁ r t₁ ∧ OutP e₂ m₂ a P acc₂ r t₂
 

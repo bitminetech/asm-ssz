@@ -31,7 +31,7 @@ theorem write_disjoint (he : entry m a) (A : Adm e m a)
   have need := big_size he big
   have sl := slotN_eq A
   have sp := room A
-  have tb : textBytes = 10480 := rfl
+  have tb : textBytes = 11728 := rfl
   intro p low high
   have wr : writable m a p := Or.inl (by unfold Ssz.Layout.Within; rw [written]; exact ⟨low, high⟩)
   have noStack := notStack A (Or.inr wr)
@@ -64,7 +64,7 @@ theorem write_disjoint (he : entry m a) (A : Adm e m a)
       omega
 
 abbrev writeCallPC (m : Bytes) (a : Args) : Nat :=
-  if (rootNode m a.type).sszSize = 0 then 8304 else 8264
+  if (rootNode m a.type).sszSize = 0 then 9552 else 9512
 
 abbrev writeBL (m : Bytes) (a : Args) : BitVec 64 :=
   if (rootNode m a.type).sszSize = 0 then 0xfffffffffffff3e0#64 else 0xfffffffffffff408#64
@@ -146,9 +146,9 @@ theorem run_write_call_trace (hD : DecodeEq) (he : entry m a) (A : Adm e m a)
   have instruction : instrAt (writeCallPC m a) = some (.bl (writeBL m a)) := by
     unfold writeCallPC writeBL
     split
-    · exact i8304
-    · exact i8264
-  have target : BitVec.ofNat 64 (writeCallPC m a) + writeBL m a = BitVec.ofNat 64 5200 := by
+    · exact i9552
+    · exact i9512
+  have target : BitVec.ofNat 64 (writeCallPC m a) + writeBL m a = BitVec.ofNat 64 6448 := by
     unfold writeCallPC writeBL
     split <;> decide
   have hm : (fun p => s.mem.read8 p) = writeBytes e m a t := by funext p; rw [ac.mem]

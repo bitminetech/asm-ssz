@@ -1,12 +1,12 @@
 import SszProofs.ARM64.ssz_build_proof.PubCallS
 import SszProofs.ARM64.ssz_build_proof.PubSeg31
-import SszProofs.ARM64.ssz_hash_tree_root.PubTMain
+import SszProofs.ARM64.MerkleRecPubMain
 import SszProofs.ARM64.MerkleRecPubHash
 import SszProofs.ARM64.MerkleRecPubCall
 
 /-!
 `ssz_build_proof` public trace: the call of `ssz_subtree_root` of both runs.
-`sibRoot_two`, `keepN_same`, `callS_agree` (the two call memories agree on `RdSn`) and
+`sibRoot_two`, `keepN_same`, `callS_agree` (the two call memories agree on `RdS`) and
 `Pr.callSub` (the callee's events are equal by `qpT_all`, the `Level` bytes at exit by `sub_lvEq`).
 -/
 
@@ -33,28 +33,28 @@ theorem sibRoot_two {i : Nat} {s : SlotRef} (SA : SlotAgree m₁ m₂ a.type i s
 
 theorem keepN_same (pr : Pr e₁ e₂ m₁ m₂ a) (big₁ : ¬scratchSize m₁ a.scratch < (rootNode m₁ a.type).scratch)
     (big₂ : ¬scratchSize m₂ a.scratch < (rootNode m₂ a.type).scratch) {t₁ t₂ : State}
-    (k₁ : AgreeOn (SetKeep m₁ a (e₁.base.toNat + 8400)) (mC e₁) (fun p => t₁.mem.read8 p))
-    (k₂ : AgreeOn (SetKeep m₂ a (e₂.base.toNat + 8400)) (mC e₂) (fun p => t₂.mem.read8 p)) {p : BitVec 64}
-    (h : SetKeepN m₁ a (e₁.base.toNat + 8400) p) : t₁.mem.read8 p = t₂.mem.read8 p := by
-  have h2 : SetKeepN m₂ a (e₂.base.toNat + 8400) p := by
+    (k₁ : AgreeOn (SetKeep m₁ a (e₁.base.toNat + 9648)) (mC e₁) (fun p => t₁.mem.read8 p))
+    (k₂ : AgreeOn (SetKeep m₂ a (e₂.base.toNat + 9648)) (mC e₂) (fun p => t₂.mem.read8 p)) {p : BitVec 64}
+    (h : SetKeepN m₁ a (e₁.base.toNat + 9648) p) : t₁.mem.read8 p = t₂.mem.read8 p := by
+  have h2 : SetKeepN m₂ a (e₂.base.toNat + 9648) p := by
     rw [← pr.base]; exact SetKeepN.of_two pr.he₁ pr.he₂ pr.ag h
   exact (k₁ p h.keep).trans ((mC_sameN pr big₁ big₂ h).trans (k₂ p h2.keep).symm)
 
-/-- The two call memories of `ssz_subtree_root` agree on `RdSn`. -/
+/-- The two call memories of `ssz_subtree_root` agree on `RdS`. -/
 theorem callS_agree (pr : Pr e₁ e₂ m₁ m₂ a) (big₁ : ¬scratchSize m₁ a.scratch < (rootNode m₁ a.type).scratch)
     (big₂ : ¬scratchSize m₂ a.scratch < (rootNode m₂ a.type).scratch) {lv w i : Nat} {s : SlotRef}
     {used lo dp : Nat} {acc₁ acc₂ : List ByteArray} {t₁ t₂ u₁ u₂ : State}
     (h₁ : AtS e₁ m₁ a lv w i s used acc₁ lo dp t₁ u₁) (h₂ : AtS e₂ m₂ a lv w i s used acc₂ lo dp t₂ u₂)
     (lv₀ : LvAll lv t₁ t₂) :
-    ∀ p, Ssz.ARM64.MerkleRec.RdSn (fun q => u₁.mem.read8 q) (stArgs a lv w (rgN e₁) (brNode m₁ a used) i s) p →
+    ∀ p, Ssz.ARM64.MerkleRec.RdS (fun q => u₁.mem.read8 q) (stArgs a lv w (rgN e₁) (brNode m₁ a used) i s) p →
       u₁.mem.read8 p = u₂.mem.read8 p := by
   have V := pr.vals
   have c₁ := h₁.cr
   have c₂ := h₂.cr
-  have keepU₁ : AgreeOn (SetKeep m₁ a (e₁.base.toNat + 8400)) (mC e₁) (fun p => u₁.mem.read8 p) := fun p hp => by
+  have keepU₁ : AgreeOn (SetKeep m₁ a (e₁.base.toNat + 9648)) (mC e₁) (fun p => u₁.mem.read8 p) := fun p hp => by
     show u₁.mem.read8 p = mC e₁ p
     rw [h₁.mem p (Or.inl (Or.inl hp))]; exact c₁.keep p hp
-  have keepU₂ : AgreeOn (SetKeep m₂ a (e₂.base.toNat + 8400)) (mC e₂) (fun p => u₂.mem.read8 p) := fun p hp => by
+  have keepU₂ : AgreeOn (SetKeep m₂ a (e₂.base.toNat + 9648)) (mC e₂) (fun p => u₂.mem.read8 p) := fun p hp => by
     show u₂.mem.read8 p = mC e₂ p
     rw [h₂.mem p (Or.inl (Or.inl hp))]; exact c₂.keep p hp
   obtain ⟨hs₁, hz₁⟩ := setup_at pr.he₁ pr.A₁ big₁ keepU₁
@@ -62,8 +62,8 @@ theorem callS_agree (pr : Pr e₁ e₂ m₁ m₂ a) (big₁ : ¬scratchSize m₁
   have F₁ := BuildProofCall.facts pr.he₁ hs₁
   have rdb : ∀ p, readable m₁ a p → u₁.mem.read8 p = u₂.mem.read8 p := fun p hp =>
     (hs₁.agree p hp).trans ((pr.ag p hp).trans (hs₂.agree p (readable_two pr.he₁ pr.he₂ pr.ag hp)).symm)
-  have kn : ∀ p, SetKeepN m₁ a (e₁.base.toNat + 8400) p → u₁.mem.read8 p = u₂.mem.read8 p := fun p hp => by
-    have h2 : SetKeepN m₂ a (e₂.base.toNat + 8400) p := by
+  have kn : ∀ p, SetKeepN m₁ a (e₁.base.toNat + 9648) p → u₁.mem.read8 p = u₂.mem.read8 p := fun p hp => by
+    have h2 : SetKeepN m₂ a (e₂.base.toNat + 9648) p := by
       rw [← pr.base]; exact SetKeepN.of_two pr.he₁ pr.he₂ pr.ag hp
     rw [h₁.mem p (Or.inl (Or.inl hp.keep)), h₂.mem p (Or.inl (Or.inl h2.keep))]
     exact keepN_same pr big₁ big₂ c₁.keep c₂.keep hp
@@ -86,7 +86,7 @@ theorem callS_agree (pr : Pr e₁ e₂ m₁ m₂ a) (big₁ : ¬scratchSize m₁
   · have hd' : descriptorBytes (fun q => u₁.mem.read8 q) a.type p := hd
     rw [F₁.descBytes] at hd'
     exact rdb p (Or.inl hd')
-  · have hc' : Ssz.Layout.Within (a.scratch + 96) 48 p := hc
+  · have hc' : Ssz.Layout.Within (a.scratch + 96) 48 p := hc.1
     exact kn p (Or.inr (Or.inr (Or.inl hc')))
   · have hsha' : Ssz.Layout.Within (ctxSha (fun q => u₁.mem.read8 q) (BuildProofCall.ctxOf a)) 24 p := hsha
     rw [hs₁.sha] at hsha'

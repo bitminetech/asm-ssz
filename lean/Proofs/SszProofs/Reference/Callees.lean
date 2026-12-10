@@ -14,6 +14,8 @@ import SszReference.Contract.ssz_level_leaf
 import SszReference.Contract.ssz_level_root
 import SszReference.Contract.ssz_subtree_root
 import SszReference.Contract.ssz_hash_pair
+import SszReference.Contract.ssz_progressive_root
+import SszReference.Contract.ssz_active_fields_word
 
 /-!
 The `callees` list of each contract is the set of functions a run can call, directly or
@@ -22,9 +24,9 @@ through its callees: the closure of the allowed-call graph of include/ssz.inc
 own calls included, so a contract must list the closure, not only the direct callees.
 
 - `allowed f`: the direct calls include/ssz.inc allows `f` (`crypto_sha256` calls none here);
-- `reach f`: `allowed f` closed under `allowed` (`grow` applied 8 times; 16 functions);
+- `reach f`: `allowed f` closed under `allowed` (`grow` applied 8 times; 18 functions);
 - `reach_closed`: `reach f` holds `allowed f` and every `allowed g` of its members;
-- `<contract>_callees`: `c ∈ spec.callees ↔ c ∈ reach name` for each of the 16 contracts.
+- `<contract>_callees`: `c ∈ spec.callees ↔ c ∈ reach name` for each of the 18 contracts.
 -/
 namespace Ssz.Proofs.Reference.Callees
 
@@ -37,8 +39,10 @@ def allowed : String → List String
   | "ssz_deserialize_size" => ["ssz_decode_value"]
   | "ssz_decode_value" => ["ssz_decode_value"]
   | "ssz_hash_tree_root" => ["ssz_value_level", "ssz_level_root"]
-  | "ssz_build_proof" => ["ssz_value_level", "ssz_child_level", "ssz_subtree_root"]
-  | "ssz_level_root" => ["ssz_subtree_root", "ssz_hash_pair"]
+  | "ssz_build_proof" => ["ssz_value_level", "ssz_child_level", "ssz_subtree_root", "ssz_progressive_root",
+      "ssz_active_fields_word"]
+  | "ssz_level_root" => ["ssz_subtree_root", "ssz_progressive_root", "ssz_active_fields_word", "ssz_hash_pair"]
+  | "ssz_progressive_root" => ["ssz_subtree_root", "ssz_hash_pair"]
   | "ssz_subtree_root" => ["ssz_level_leaf", "ssz_hash_pair"]
   | "ssz_level_leaf" => ["ssz_child_level", "ssz_level_root"]
   | "ssz_child_level" => ["ssz_value_level"]
@@ -73,7 +77,8 @@ def Closed (f : String) : Bool :=
 theorem reach_closed : [ "ssz_serialize", "ssz_serialize_size", "ssz_deserialize", "ssz_deserialize_size",
     "ssz_hash_tree_root", "ssz_get_generalized_index", "ssz_build_proof", "ssz_verify_merkle_proof",
     "ssz_encode_value", "ssz_decode_value", "ssz_value_level", "ssz_child_level", "ssz_level_leaf",
-    "ssz_level_root", "ssz_subtree_root", "ssz_hash_pair"].all Closed = true := by decide +kernel
+    "ssz_level_root", "ssz_subtree_root", "ssz_progressive_root", "ssz_active_fields_word",
+    "ssz_hash_pair"].all Closed = true := by decide +kernel
 
 open Ssz.Contract
 
@@ -111,6 +116,13 @@ theorem levelRoot_callees (c : String) : c ∈ LevelRoot.spec.callees ↔ c ∈ 
 theorem subtreeRoot_callees (c : String) : c ∈ SubtreeRoot.spec.callees ↔ c ∈ reach "ssz_subtree_root" :=
   sameSet_iff (by decide +kernel) c
 theorem hashPair_callees (c : String) : c ∈ HashPair.spec.callees ↔ c ∈ reach "ssz_hash_pair" :=
+  sameSet_iff (by decide +kernel) c
+
+theorem progressiveRoot_callees (c : String) :
+    c ∈ ProgressiveRoot.spec.callees ↔ c ∈ reach "ssz_progressive_root" :=
+  sameSet_iff (by decide +kernel) c
+theorem activeFieldsWord_callees (c : String) :
+    c ∈ ActiveFieldsWord.spec.callees ↔ c ∈ reach "ssz_active_fields_word" :=
   sameSet_iff (by decide +kernel) c
 
 end Ssz.Proofs.Reference.Callees

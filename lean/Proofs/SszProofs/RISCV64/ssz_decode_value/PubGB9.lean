@@ -73,8 +73,8 @@ theorem bsFacts (h30 : Is30 C) (hk : (nd C).kind = kindBitList)
 
 end
 
-/-- The `COPY_IN` instructions at 0x13d0. -/
-theorem bsL : CopyIn 0x13d0 26 25 := ⟨at_250, at_254, at_258, at_25a, at_25c, at_25e, at_262, at_266, at_26a,
+/-- The `COPY_IN` instructions at 0x1790. -/
+theorem bsL : CopyIn 0x1790 26 25 := ⟨at_250, at_254, at_258, at_25a, at_25c, at_25e, at_262, at_266, at_26a,
   at_26c, at_26e, at_270, by have := span_ge; omega, by decide, by decide⟩
 
 section
@@ -101,7 +101,7 @@ theorem outBSPair (g : GoodPair C₁ C₂) (h30 : Is30 C₁) (hk : (nd C₁).kin
     rw [← hv0, ← hv0₂]; exact this
   unfold Out30Pair
   rw [stA_eq C₁, stA_eq C₂]
-  show OutcomePair C₁ C₂ 0x12a8 (V30 C₁) (V30 C₂) (MA C₁) (MA C₂) (v30 C₁) (v30 C₂)
+  show OutcomePair C₁ C₂ 0x1668 (V30 C₁) (V30 C₂) (MA C₁) (MA C₂) (v30 C₁) (v30 C₂)
   rw [hv0, hv0₂]
   have head := (bHead_pair g₁ g₂ ha hk9 hk9₂).trans (blsHead_pair g₁ g₂ ha hk hk₂)
   have hS := Agree2.scope g₁ ha
@@ -149,7 +149,7 @@ theorem outBSPair (g : GoodPair C₁ C₂) (h30 : Is30 C₁) (hk : (nd C₁).kin
     have := hvv
     rw [hv₁, hv₂] at this
     exact (Except.ok.inj this).symm
-  have mid : RunPair C₁ C₂ 0x13a8 (bW8 C₁) (bW8 C₂) (MA C₁) (MA C₂) 0x13d0 (VB2 C₁) (VB2 C₂)
+  have mid : RunPair C₁ C₂ 0x1768 (bW8 C₁) (bW8 C₂) (MA C₁) (MA C₂) 0x1790 (VB2 C₁) (VB2 C₂)
       (fun mem => Frm C₁ mem ∧ Cur C₁ (bs1 C₁) mem) (fun mem => Frm C₂ mem ∧ Cur C₂ (bs1 C₂) mem) := by
     have A := blsMidA_pair g₁ g₂ ha hS56 hL hS56₂ hL₂
     cases hw : writes C₁.m C₁.a
@@ -165,8 +165,8 @@ theorem outBSPair (g : GoodPair C₁ C₂) (h30 : Is30 C₁) (hk : (nd C₁).kin
     have := hcp₂ hw
     rw [hB, hdat] at this
     exact this
-  have cp : RunPair C₁ C₂ 0x13d0 (VB2 C₁) (VB2 C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ (bs1 C₁) mem)
-      (fun mem => Frm C₂ mem ∧ Cur C₂ (bs1 C₂) mem) (0x13d0 + 0x22) (VB2 C₁) (VB2 C₂)
+  have cp : RunPair C₁ C₂ 0x1790 (VB2 C₁) (VB2 C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ (bs1 C₁) mem)
+      (fun mem => Frm C₂ mem ∧ Cur C₂ (bs1 C₂) mem) (0x1790 + 0x22) (VB2 C₁) (VB2 C₂)
       (cpM C₁ (bs1 C₁) (sB C₁).next (sB C₁).pos (dataB C₁))
       (cpM C₂ (bs1 C₂) (sB C₂).next (sB C₂).pos (dataB C₂)) := by
     have c1 := cpInPair g₁ g₂ ha bsL (R₁ := VB2 C₁) (R₂ := VB2 C₂) rfl rfl rfl rfl rfl rfl rfl rfl rfl rfl
@@ -184,10 +184,10 @@ theorem outBSPair (g : GoodPair C₁ C₂) (h30 : Is30 C₁) (hk : (nd C₁).kin
     exact gbOk hvv hv₁ run
   · have hd₂ : dB C₂ ≠ 0 := by rw [hdb]; exact hd
     have A := blsClrA_pair g₁ g₂ ha hd hd₂
-    have K : RunPair C₁ C₂ 0x13fa (Function.update (VB2 C₁) 16 (some (ofN (ctxWrite C₁.m C₁.a.ctx))))
+    have K : RunPair C₁ C₂ 0x17ba (Function.update (VB2 C₁) 16 (some (ofN (ctxWrite C₁.m C₁.a.ctx))))
         (Function.update (VB2 C₂) 16 (some (ofN (ctxWrite C₂.m C₂.a.ctx))))
         (cpM C₁ (bs1 C₁) (sB C₁).next (sB C₁).pos (dataB C₁))
-        (cpM C₂ (bs1 C₂) (sB C₂).next (sB C₂).pos (dataB C₂)) 0x1418 (VB2 C₁) (VB2 C₂)
+        (cpM C₂ (bs1 C₂) (sB C₂).next (sB C₂).pos (dataB C₂)) 0x17d8 (VB2 C₁) (VB2 C₂)
         (fun mem => Frm C₁ mem ∧ Cur C₁ (bsT C₁) mem) (fun mem => Frm C₂ mem ∧ Cur C₂ (bsT C₂) mem) := by
       cases hw : writes C₁.m C₁.a
       · have hw₂ : writes C₂.m C₂.a = false := by rw [Agree2.writes g₁ ha]; exact hw

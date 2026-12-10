@@ -151,17 +151,17 @@ theorem head_same (ent : entry m a) {M M' : Memory} (hs : ∀ p, writable m a p 
   exact Ssz.Proofs.Reference.Frame.u64At_same (same_wr ent hs (Or.inr ⟨by omega, by omega⟩))
 
 /-- A frame store below the slots is not at a writable byte. -/
-theorem frame_notW (adm : Adm b e m a) (hb : 192 ≤ b) {k : Nat} (hk : k + 8 ≤ 96) {p : Address}
+theorem frame_notW (adm : Adm b e m a) (hb : 208 ≤ b) {k : Nat} (hk : k + 8 ≤ 112) {p : Address}
     (hp : writable m a p) : ∀ i < 8, p ≠ sp1 e + ofN k + ofN i := by
   have big : b ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
   intro i hi he
   exact (adm.stackApart _ (fr_stack hb big hk hi)).2.2 (he ▸ hp)
 
 /-- Frame stores below the slots, none at the pass word, keep `Cr` (with `s9` now `used'`). -/
-theorem Cr.frame (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 144 ≤ scr m a)
+theorem Cr.frame (ent : entry m a) (adm : Adm b e m a) (hb : 208 ≤ b) (hs : 144 ≤ scr m a)
     (h : Cr b e m a P lv w i s used acc u) {N : Nat} {W : List (Addr × Addr)} {R : Regs} {t : CPU} {used' : Nat}
     (st : St Tr e.base u N W R t) (hR : ∀ x v, viewK m a e lv w used' x = some v → R x = some v)
-    (hW : ∀ w ∈ W, ∃ k, k + 8 ≤ 96 ∧ k % 8 = 0 ∧ k ≠ 56 ∧ w.1 = sp1 e + ofN k)
+    (hW : ∀ w ∈ W, ∃ k, k + 8 ≤ 112 ∧ k % 8 = 0 ∧ k ≠ 56 ∧ w.1 = sp1 e + ofN k)
     (hu : used' ≤ dD m a) (hl : P = 1 → acc.length ≤ used' ∧ used' ≤ acc.length + 1) :
     Cr b e m a P lv w i s used' acc t := by
   have big : b ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega

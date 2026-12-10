@@ -21,7 +21,7 @@ open Ssz.ARM64.ssz_value_level (Ctx pev aev RdOk rd_val rd_perm)
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
-theorem enter_code : EnterCode 3632 144 where
+theorem enter_code : EnterCode 4880 144 where
   aligned := by decide
   inText := by decide
   plain := by decide +kernel
@@ -33,7 +33,7 @@ theorem enter_code : EnterCode 3632 144 where
   i5 := by decide +kernel
   i6 := by decide +kernel
 
-theorem leave_code : LeaveCode 4580 144 where
+theorem leave_code : LeaveCode 5828 144 where
   aligned := by decide
   inText := by decide
   plain := by decide +kernel

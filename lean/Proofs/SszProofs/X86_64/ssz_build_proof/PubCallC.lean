@@ -1,6 +1,6 @@
 import SszProofs.X86_64.ssz_build_proof.PubCallS
 
-/-! The `ssz_child_level` call of both runs (offset 680): the callee memories agree on `RdCn`
+/-! The `ssz_child_level` call of both runs (offset 853): the callee memories agree on `RdCn`
 (`Pr.callC_agree`) and the call part has equal observations (`Pr.call_child`). -/
 namespace Ssz.X86_64.ssz_build_proof
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.BuildProof Ssz.Contract.L2 MerkleRec Ssz.Reference
@@ -17,11 +17,11 @@ theorem Pr.callC_agree (hb₁ : Big m₁ a) (hb₂ : Big m₂ a) {P lv w i : Nat
     {acc₁ acc₂ : List ByteArray} {u₁ u₂ : Cpu}
     (c₁ : AtC e₁ m₁ a P lv w i s used acc₁ q u₁) (c₂ : AtC e₂ m₂ a P lv w i s used acc₂ q u₂)
     (sa : Frame.SlotAgree m₁ m₂ a.type i s) (lvb : LvB lv u₁ u₂)
-    (inv₁ : Inv e₁ m₁ a (X86.step callC u₁).mem) (inv₂ : Inv e₂ m₂ a (X86.step callC u₂).mem)
+    (inv₁ : Inv e₁ m₁ a (X86.step c853 u₁).mem) (inv₂ : Inv e₂ m₂ a (X86.step c853 u₂).mem)
     (sa₁ : Frame.SlotAgree m₁ (mcC u₁) a.type i s) (sa₂ : Frame.SlotAgree m₂ (mcC u₂) a.type i s)
-    (qw₁ : (X86.step callC u₁).mem.readSize .q (nv (idxN e₁)) = nv q)
-    (qw₂ : (X86.step callC u₂).mem.readSize .q (nv (idxN e₂)) = nv q) :
-    ∀ p, ssz_child_level.RdCn (mcC u₁) (clArgs a lv w (idxN e₁) i s) p → mcC u₁ p = mcC u₂ p := by
+    (qw₁ : (X86.step c853 u₁).mem.readSize .q (nv (idxN e₁)) = nv q)
+    (qw₂ : (X86.step c853 u₂).mem.readSize .q (nv (idxN e₂)) = nv q) :
+    ∀ p, ssz_child_level.RdC (mcC u₁) (clArgs a lv w (idxN e₁) i s) p → mcC u₁ p = mcC u₂ p := by
   obtain ⟨s256, sfit, s8⟩ := pr.h₁.scr_big hb₁
   obtain ⟨lo', wq, we⟩ := st_fit c₁.cr.st
   have hD := pr.descSame
@@ -44,8 +44,8 @@ theorem Pr.callC_agree (hb₁ : Big m₁ a) (hb₂ : Big m₂ a) {P lv w i : Nat
     have cw₁ := inv₁.ctx
     have cw₂ := inv₂.ctx
     have W : ∀ k, (k = 0 ∨ k = 8 ∨ k = 16 ∨ k = 32 ∨ k = 40) →
-        (X86.step callC u₁).mem.readSize .q (nv (a.scratch + 96 + k)) =
-          (X86.step callC u₂).mem.readSize .q (nv (a.scratch + 96 + k)) := by
+        (X86.step c853 u₁).mem.readSize .q (nv (a.scratch + 96 + k)) =
+          (X86.step c853 u₂).mem.readSize .q (nv (a.scratch + 96 + k)) := by
       intro k hk
       rcases hk with rfl | rfl | rfl | rfl | rfl
       · rw [Nat.add_zero, cw₁.nodes, cw₂.nodes, hD.nodesOffset]
@@ -89,14 +89,14 @@ theorem Pr.callC_agree (hb₁ : Big m₁ a) (hb₂ : Big m₂ a) {P lv w i : Nat
     have e1 := pr.h₁.mcC_off u₁ c₁ p n₁
     have e2 := pr.h₂.mcC_off u₂ c₂ p n₂
     show (X86.step _ u₁).mem.read p = (X86.step _ u₂).mem.read p
-    rw [show (X86.step callC u₁).mem.read p = mcC u₁ p from rfl, e1,
-      show (X86.step callC u₂).mem.read p = mcC u₂ p from rfl, e2, pe]
+    rw [show (X86.step c853 u₁).mem.read p = mcC u₁ p from rfl, e1,
+      show (X86.step c853 u₂).mem.read p = mcC u₂ p from rfl, e2, pe]
     exact (lvb _ (by omega)).symm
   · -- the index word
     have hr' : Within (idxN e₁) 8 p := hr
     unfold Within at hr'
-    have W0 : (X86.step callC u₁).mem.readSize .q (nv (idxN e₁)) =
-        (X86.step callC u₂).mem.readSize .q (nv (idxN e₁)) := by rw [qw₁, ← ix, qw₂]
+    have W0 : (X86.step c853 u₁).mem.readSize .q (nv (idxN e₁)) =
+        (X86.step c853 u₂).mem.readSize .q (nv (idxN e₁)) := by rw [qw₁, ← ix, qw₂]
     have r := pr.h₁.room
     have pe : p = nv (idxN e₁) + BitVec.ofNat 64 (p.toNat - idxN e₁) := by
       rw [nv_add]; apply BitVec.eq_of_toNat_eq
@@ -121,8 +121,8 @@ set_option maxHeartbeats 4000000 in
 theorem Pr.call_child (hb₁ : Big m₁ a) (hb₂ : Big m₂ a) {P lv w i : Nat} {s : SlotRef} {used q : Nat}
     {acc₁ acc₂ : List ByteArray} {u₁ u₂ : Cpu} (sa : Frame.SlotAgree m₁ m₂ a.type i s) (lvb : LvB lv u₁ u₂)
     (c₁ : AtC e₁ m₁ a P lv w i s used acc₁ q u₁) (c₂ : AtC e₂ m₂ a P lv w i s used acc₂ q u₂) :
-    ∃ f₁ f₂, BTwo e₁ e₂ m₁ m₂ a u₁ f₁ u₂ f₂ ∧ AfterC e₁ m₁ a P lv w i s used acc₁ q u₁.mem f₁ ∧
-      AfterC e₂ m₂ a P lv w i s used acc₂ q u₂.mem f₂ := by
+    ∃ f₁ f₂, BTwo e₁ e₂ m₁ m₂ a u₁ f₁ u₂ f₂ ∧ AfterC e₁ m₁ a P lv w i s used acc₁ q 858 u₁.mem f₁ ∧
+      AfterC e₂ m₂ a P lv w i s used acc₂ q 858 u₂.mem f₂ := by
   have ix : idxN e₂ = idxN e₁ := by unfold idxN; rw [pr.E.rsp]
   obtain ⟨t₁, f₁, k₁, kle₁, P₁, A₁, tr₁, rfl, l₁, X₁, Ad₁, en₁, inv₁, sa₁, qw₁⟩ := pr.h₁.call_child hb₁ u₁ c₁
   obtain ⟨t₂, f₂, k₂, kle₂, P₂, A₂, tr₂, rfl, l₂, X₂, Ad₂, en₂, inv₂, sa₂, qw₂⟩ := pr.h₂.call_child hb₂ u₂ c₂
@@ -130,11 +130,11 @@ theorem Pr.call_child (hb₁ : Big m₁ a) (hb₂ : Big m₂ a) {P lv w i : Nat}
   rw [ix] at Ad₂ en₂
   have ceE : SameEnv (cenvC e₁ u₁) (cenvC e₂ u₂) :=
     ⟨pr.E.link, by rw [pr.h₁.cenvC_rsp u₁ c₁, pr.h₂.cenvC_rsp u₂ c₂, pr.E.rsp], rfl⟩
-  have S := ssz_child_level.publicTraceNT en₁ en₂ Ad₁ Ad₂ ceE ag X₁ X₂
+  have S := ssz_child_level.publicTraceN en₁ en₂ Ad₁ Ad₂ ceE ag X₁ X₂
   refine ⟨f₁, f₂, BTwo.call pr.E ceE rfl rfl rfl rfl (pr.h₁.cstackC_sub u₁ c₁) (pr.h₂.cstackC_sub u₂ c₂) ?_ ?_ S
     (l₁ ▸ P₁) (l₂ ▸ P₂), A₁, A₂⟩
-  · rw [callC, accessOf_call, accessOf_call, c₁.cr.rsp, c₂.cr.rsp, pr.sp_eq]
-  · simp only [callName, callC]; rw [c₁.rip, c₂.rip, pr.E.link]
+  · rw [c853, accessOf_call, accessOf_call, c₁.cr.rsp, c₂.cr.rsp, pr.sp_eq]
+  · simp only [callName, c853]; rw [c₁.rip, c₂.rip, pr.E.link]
 
 end
 

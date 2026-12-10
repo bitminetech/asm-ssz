@@ -54,15 +54,38 @@ theorem packed_below (depth addr len mix length : Nat) (hd : depth < 2 ^ 64) (hm
   dsimp only [LevelBelow, packedLevel, modePacked]
   omega
 
+/-- A field record's layout position is below 2^56 (its `flags` word is a u64, shifted right by 8). -/
+theorem field_position_lt (D : Descriptor) (k : Nat) : ((D.field? k).getD default).position < 2 ^ 56 := by
+  unfold Descriptor.field?
+  split
+  · simp only [Option.getD_some]
+    have h := MerkleWalkBounds.u64At_lt D.mem (D.fieldAddr k + 24)
+    show u64At D.mem (D.fieldAddr k + 24) / 2 ^ fieldPositionShift < 2 ^ 56
+    unfold fieldPositionShift
+    omega
+  · simp only [Option.getD_none]
+    show (default : TypeField).flags / 2 ^ fieldPositionShift < 2 ^ 56
+    show 0 / 2 ^ fieldPositionShift < 2 ^ 56
+    simp
+
+theorem lastPosition_lt (D : Descriptor) (n : TypeNode) : D.lastPosition n + 1 < 2 ^ 64 := by
+  have := field_position_lt D (n.element + n.length - 1)
+  unfold Descriptor.lastPosition
+  omega
+
 theorem fields_below (D : Descriptor) (hA : AddrBelow D) (depth i start : Nat) (n : TypeNode)
     (hn : D.node? i = some n) (hd : depth < 2 ^ 64) (hs : start < 2 ^ 64) :
     LevelBelow (fieldsLevel D depth i start) := by
   have ha := hA i (node_lt hn)
   have hf := node_fields_lt hn
+  have hlp := lastPosition_lt D n
   unfold fieldsLevel
   simp only [hn, Option.getD_some]
-  dsimp only [LevelBelow, modeFields]
-  omega
+  split_ifs
+  · dsimp only [LevelBelow, modePositions, mixinActiveFields]
+    omega
+  · dsimp only [LevelBelow, modeFields]
+    omega
 
 theorem elements_below (D : Descriptor) (hA : AddrBelow D) (depth e start cnt mix len : Nat) (en : TypeNode)
     (hen : D.node? e = some en) (hd : depth < 2 ^ 64) (hs : start < 2 ^ 64) (hc : cnt < 2 ^ 64)
@@ -207,7 +230,8 @@ theorem value_level_below (m : Memory) (a : Args) (he : spec.entry m a) :
 /-- The same for the branch-level reference `valueLevelWalk` that the ISA proofs follow. -/
 theorem value_level_walk_below (m : Memory) (a : Args) (he : spec.entry m a) :
     LevelBelow (valueLevelWalk (D m a) m (nodeIndex m a) (slotRef m a)) := by
-  rw [ValueLevelWalk.valueLevelWalk_eq (D m a) (ValueLevelWalk.kind_ne_zero m a.desc he.1.1)]
+  rw [ValueLevelWalk.valueLevelWalk_eq (D m a) (ValueLevelWalk.kind_ne_zero m a.desc he.1.1)
+    (ValueLevelWalk.spineOk m a.desc he.1.1)]
   exact value_level_below m a he
 
 /-- Under the `ssz_value_level` entry the part address `b + offset` of a `SSZ_FORM_PLACE`
@@ -251,8 +275,13 @@ theorem walk_fields (D : Descriptor) (m : Memory) (i : Nat) (s : SlotRef) (L : L
   · intro hm _; rw [hw0, hwv hm]; rfl
   · intro _ _; rfl
 
+theorem emptyLevel_below : LevelBelow emptyLevel := by
+  dsimp only [LevelBelow, emptyLevel]
+  omega
+
 /-- Under the `ssz_child_level` entry every field of the child `Level` and both walk
-fields written back to `level` are below 2^64. -/
+fields written back to `level` are below 2^64. At a gap the child is `emptyLevel`
+(nothing is written). -/
 theorem child_level_below (m : Memory) (a : Args) (he : spec.entry m a) :
     LevelBelow (childLevel (D m a) m (L m a) (idx m a)).1 ∧
       (childLevel (D m a) m (L m a) (idx m a)).2.1 < 2 ^ 64 ∧
@@ -264,23 +293,33 @@ theorem child_level_below (m : Memory) (a : Args) (he : spec.entry m a) :
     obtain ⟨_, _, _, _, _, _, _, _, hN, _⟩ := hv; exact hN
   have hLt := MerkleWalkBounds.levelAt_lt m a.level
   have hi : idx m a < 2 ^ 64 := MerkleWalkBounds.u64At_lt _ _
-  have hL' := hL
-  rw [hD] at hL' hN
-  obtain ⟨h1, h2, _⟩ := ChildMain.child_slot m a.desc a.node a.slot (L m a) (idx m a) hv hL' hmode hk
-  rw [← hD] at h1 h2 hN
-  refine ⟨?_, ?_⟩
-  · rw [h1]; exact valueLevel_below (D m a) hN (hD ▸ addrBelow m a.desc hv) m _ _ h2
   have hw := walk_fields (D m a) m a.node a.slot (L m a) (idx m a) hL.2
-  by_cases hm : (L m a).mode = modeVariable
-  · rw [childLevel_walkV (D m a) m (L m a) (idx m a) hm (hw hm)]
-    exact ⟨hi, (hnw.2.2 hm (idx m a) hk).1⟩
-  · have : (childLevel (D m a) m (L m a) (idx m a)).2 = ((L m a).walkI, (L m a).walkV) := by
-      unfold childLevel
-      by_cases hf : (L m a).mode = modeFixed
-      · rw [if_pos hf]
-      · rw [if_neg hf, if_neg hm]
-    rw [this]
+  have hwalk : ∀ hm : (L m a).mode ≠ modeVariable,
+      (childLevel (D m a) m (L m a) (idx m a)).2.1 < 2 ^ 64 ∧
+        (childLevel (D m a) m (L m a) (idx m a)).2.2 < 2 ^ 64 := by
+    intro hm
+    rw [ChildSlot.childLevel_walk_ne (D m a) m (L m a) (idx m a) hm]
     exact ⟨hLt.2.2.2.2.2.2.2.2.1, hLt.2.2.2.2.2.2.2.2.2⟩
+  by_cases hgap : childGap (D m a) (L m a) (idx m a) = true
+  · have hm : (L m a).mode = modePositions := by
+      unfold childGap at hgap
+      simp only [Bool.and_eq_true, beq_iff_eq] at hgap
+      exact hgap.1
+    rw [ChildSlot.childLevel_gap (D m a) m _ _ hgap]
+    have := hwalk (by rw [hm]; decide)
+    rw [ChildSlot.childLevel_gap (D m a) m _ _ hgap] at this
+    exact ⟨emptyLevel_below, this⟩
+  · have hgap' : childGap (D m a) (L m a) (idx m a) = false := by simpa using hgap
+    have hL' := hL
+    rw [hD] at hL' hN hgap'
+    obtain ⟨h1, h2, _⟩ := ChildPositions.child_slot_any m a.desc a.node a.slot (L m a) (idx m a) hv hL' hmode hk hgap'
+    rw [← hD] at h1 h2 hN
+    refine ⟨?_, ?_⟩
+    · rw [h1]; exact valueLevel_below (D m a) hN (hD ▸ addrBelow m a.desc hv) m _ _ h2
+    by_cases hm : (L m a).mode = modeVariable
+    · rw [childLevel_walkV (D m a) m (L m a) (idx m a) hm (hw hm)]
+      exact ⟨hi, (hnw.2.2 hm (idx m a) hk).1⟩
+    · exact hwalk hm
 
 end ChildLevel
 

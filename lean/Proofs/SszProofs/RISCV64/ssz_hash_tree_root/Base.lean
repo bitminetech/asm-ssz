@@ -28,7 +28,7 @@ local notation "ofN" => BitVec.ofNat 64
 def args (a : Args) : List Nat := [a.type, a.value, a.scratch, a.root]
 
 /-- The RISC-V stack bound of the contract. -/
-def bound : Nat := 5024
+def bound : Nat := 6752
 
 theorem bound_eq : bound = hashTreeRootStack .riscv64 := rfl
 
@@ -41,7 +41,7 @@ abbrev Q (b : Nat) (e : Env) (m : Bytes) (a : Args) : Access → Prop :=
 /-- x0 and the registers the code writes outside its calls. -/
 def Tr (x : Reg) : Bool := [0, 2, 5, 6, 9, 10, 11, 12, 13, 18, 19, 20, 21, 22, 23].contains x.toNat
 
-theorem span_ge : 0x24c0 ≤ imageSpan := by
+theorem span_ge : 0x2880 ≤ imageSpan := by
   unfold imageSpan Image.shaOffset; omega
 
 macro "imgH" : tactic => `(tactic| (have := Ssz.RISCV64.ssz_hash_tree_root.span_ge; omega))

@@ -23,7 +23,7 @@ theorem fin_x {u : Cpu} {F : Frontier} {hc : ByteArray} {p : Bool} (s : CSt e m 
     ∃ g, XP e m a N u g (if p then 11 else 15)
       ([⟨false, fs e 16, 8⟩, ⟨false, fs e 0x28, 8⟩] ++
         (if p then cpAcc a.out (hN m a) else [⟨false, fs e 8, 8⟩] ++ cpAcc a.out (subtreeSlotAt a.work (dp m a)))) ∧
-      Exit e g := by
+      Exit e g ∧ LvKeep a u g := by
   have c := s.l.core
   have d64 := h.depth_le64
   have of := h.outFits
@@ -76,6 +76,7 @@ theorem fin_x {u : Cpu} {F : Frontier} {hc : ByteArray} {p : Bool} (s : CSt e m 
     generalize hs3 : ({s2 with rip := if false = true then pcAt e.link 0x215 else pcAt e.link (0x1e7 + 2)} : Cpu) = s3 at p3
     have m3 : CSt e m a s3 (dp m a) F hc false := h.cst_transfer m2 (by rw [← hs3]; exact l2)
       (by rw [← hs3]; exact m2.l.core.df) (fun _ _ => by rw [← hs3]) (by rw [← hs3])
+    have m3u : s3.mem = u.mem := by rw [← hs3, ← hs2, ← hs1]
     have c3 := m3.l.core
     have pc3 : s3.rip = pcAt e.link 0x1e9 := by rw [← hs3]; rfl
     have s8 : s3.regs.get .rsp + 8 = fs e 8 := by rw [c3.rsp, h.sp_add]; rfl
@@ -112,11 +113,15 @@ theorem fin_x {u : Cpu} {F : Frontier} {hc : ByteArray} {p : Bool} (s : CSt e m 
       (by rw [c5.rsp]; exact h.dsp)) rfl
     have c6 : Core e m a {s5 with rip := pcAt e.link 0x233} := h.core_transfer c5 l5 c5.df (fun _ _ => rfl) rfl
     exact ⟨_, (((((p1.append p2).append p3).append p4).append p5).append p6).congr rfl
-      (by simp [outH, copy32]) (by simp [jcc, accessOf_jcc, jmp, accessOf_jmp, cpAcc]), svAll c6 rfl⟩
+      (by simp [outH, copy32]) (by simp [jcc, accessOf_jcc, jmp, accessOf_jmp, cpAcc]), svAll c6 rfl,
+      h.lvKeep_out (fun p hp => by
+        show s5.mem.read p = u.mem.read p
+        rw [mem5, copy4_outside _ _ _ _ of p (by unfold Within at hp; omega), mem4, m3u])⟩
   · -- out := h
     generalize hs3 : ({s2 with rip := if true = true then pcAt e.link 0x215 else pcAt e.link (0x1e7 + 2)} : Cpu) = s3 at p3
     have m3 : CSt e m a s3 (dp m a) F hc true := h.cst_transfer m2 (by rw [← hs3]; exact l2)
       (by rw [← hs3]; exact m2.l.core.df) (fun _ _ => by rw [← hs3]) (by rw [← hs3])
+    have m3u : s3.mem = u.mem := by rw [← hs3, ← hs2, ← hs1]
     have c3 := m3.l.core
     have pc3 : s3.rip = pcAt e.link 0x215 := by rw [← hs3]; rfl
     have rdx3 : s3.regs.get .rdx = nv a.out := by rw [← hs3]; exact rdx2
@@ -133,9 +138,19 @@ theorem fin_x {u : Cpu} {F : Frontier} {hc : ByteArray} {p : Bool} (s : CSt e m 
     obtain ⟨c5, wz5, r5⟩ := h.out_copy c3 m3.l.wz _ (by omega) l5 (by rw [fl5]; exact c3.df)
       (regsF s5 s3 oth5) mem5
     exact ⟨_, (((p1.append p2).append p3).append p5).congr rfl (by simp [copy32])
-      (by simp [jcc, accessOf_jcc, cpAcc]), svAll c5 (by rw [rip5, pc3, pcOf_next])⟩
+      (by simp [jcc, accessOf_jcc, cpAcc]), svAll c5 (by rw [rip5, pc3, pcOf_next]),
+      h.lvKeep_out (fun p hp => by
+        rw [mem5, copy4_outside _ _ _ _ of p (by unfold Within at hp; omega), m3u])⟩
 
 /-- Label 90 to the `ret`: 8 instructions with the accesses `postAccS`. -/
+theorem ret_mem (len : Nat) (s : Cpu) : (X86.step ⟨.ret, len⟩ s).mem = s.mem := by
+  by_cases live : s.ms = none
+  · by_cases valid : canonical (s.mem.readSize .q (s.regs.get .rsp)) = true
+    · rw [ret_step s live len valid]
+    · simp [X86.step, Cpu.stopped, live, valid, Cpu.readMem, Cpu.setReg, Value.writeView, Op.lockIllegal, Cpu.halt]
+  · have : s.ms.isSome = true := by cases h : s.ms <;> simp_all
+    simp [X86.step, Cpu.stopped, this]
+
 theorem post_x {f : Cpu} (hf : Exit e f) :
     ∃ W, XP e m a N f W 8 (postAccS (SP e)) ∧ W.ms = none ∧ W.rip = pcAt e.link 0x243 ∧
       W.regs.get .rsp = e.cpu.regs.get .rsp ∧ W.mem = f.mem := by
@@ -180,7 +195,8 @@ theorem tail_two {e₁ e₂ : Env} {m₁ m₂ : Bytes} {N₁ N₂ : Nat} (h₁ :
     (E : SameEnv e₁ e₂) {g₁ g₂ : Cpu} (x₁ : Exit e₁ g₁) (x₂ : Exit e₂ g₂) :
     ∃ y₁ F₁ y₂ F₂, Ssz.X86_64.Run e₁.link g₁ y₁ F₁ ∧ closes 0 y₁ = true ∧
       Ssz.X86_64.Run e₂.link g₂ y₂ F₂ ∧ closes 0 y₂ = true ∧
-      SameObs e₁ e₂ (observe g₁ (y₁.map Prod.snd)) (observe g₂ (y₂.map Prod.snd)) ∧ y₁.length = y₂.length := by
+      SameObs e₁ e₂ (observe g₁ (y₁.map Prod.snd)) (observe g₂ (y₂.map Prod.snd)) ∧ y₁.length = y₂.length ∧
+      F₁.mem = g₁.mem ∧ F₂.mem = g₂.mem := by
   obtain ⟨W₁, ⟨t₁, P₁, acc₁, c₁⟩, l₁, p₁, r₁, mW₁⟩ := h₁.post_x x₁
   obtain ⟨W₂, ⟨t₂, P₂, acc₂, c₂⟩, l₂, p₂, r₂, mW₂⟩ := h₂.post_x x₂
   have tW₁ : TextLoaded e₁.link W₁.mem := by rw [mW₁]; exact x₁.text
@@ -188,7 +204,8 @@ theorem tail_two {e₁ e₂ : Env} {m₁ m₂ : Bytes} {N₁ N₂ : Nat} (h₁ :
   have sp : SP e₂ = SP e₁ := by unfold SP; rw [E.rsp]
   refine ⟨_, _, _, _, P₁.run.append (one_run st member e₁.link 0x243 retI l_ret W₁ p₁ l₁ tW₁),
     by rw [P₁.closes 0 _]; rfl, P₂.run.append (one_run st member e₂.link 0x243 retI l_ret W₂ p₂ l₂ tW₂),
-    by rw [P₂.closes 0 _]; rfl, ?_, by simp [P₁.len, P₂.len]⟩
+    by rw [P₂.closes 0 _]; rfl, ?_, by simp [P₁.len, P₂.len],
+    (h₁.ret_mem _ W₁).trans mW₁, (h₂.ret_mem _ W₂).trans mW₂⟩
   refine SameObs.run_app P₁.run P₂.run (SameObs.of_access E (by rw [acc₁, acc₂, sp]) (by rw [c₁, c₂])) ?_
   refine SameObs.of_access E ?_ ?_
   · simp only [List.map_cons, List.map_nil, observe, accessList, List.flatMap_cons, List.flatMap_nil,

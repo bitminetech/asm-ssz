@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_build_proof.Inv
 
-/-! `ssz_build_proof`: the state at label 30 (offset 0x91a), the start of each pass (`At30`),
+/-! `ssz_build_proof`: the state at label 30 (offset 0xbba), the start of each pass (`At30`),
 and the run from the entry to label 30 of pass 0 (`start`) when the index is at least 2 and
 the scratch check passes. -/
 
@@ -25,7 +25,7 @@ local notation "ofN" => BitVec.ofNat 64
 
 /-- The state at label 30, the start of pass `P`. -/
 structure At30 (b : Nat) (e : Env) (m : Bytes) (a : Args) (P : Nat) (u : CPU) : Prop where
-  pc : u.pc = e.base + ofN 0x91a
+  pc : u.pc = e.base + ofN 0xbba
   r2 : u.reg 2 = sp1 e
   r9 : u.reg 9 = ofN (a.scratch + 96)
   r19 : u.reg 19 = ofN a.value
@@ -48,17 +48,17 @@ structure At30 (b : Nat) (e : Env) (m : Bytes) (a : Args) (P : Nat) (u : CPU) : 
 section
 variable {b : Nat} {e : Env} {m : Bytes} {a : Args}
 
-theorem fr_eq (S : Addr) {k : Nat} (hk : k ≤ 192) : S + -(ofN 192) + ofN k = S - ofN (192 - k) := by bv_omega
+theorem fr_eq (S : Addr) {k : Nat} (hk : k ≤ 208) : S + -(ofN 208) + ofN k = S - ofN (208 - k) := by bv_omega
 
-theorem fr_eq2 (S : Addr) {k i : Nat} (hk : k + i ≤ 192) : S + -(ofN 192) + ofN k + ofN i = S - ofN (192 - k - i) := by
+theorem fr_eq2 (S : Addr) {k i : Nat} (hk : k + i ≤ 208) : S + -(ofN 208) + ofN k + ofN i = S - ofN (208 - k - i) := by
   rw [BitVec.add_assoc, ← BitVec.ofNat_add, fr_eq S (by omega), Nat.sub_sub]
 
-theorem fr_toNat (S : Addr) (big : 192 ≤ S.toNat) {k : Nat} (hk : k ≤ 192) :
-    (S + -(ofN 192) + ofN k).toNat = S.toNat - 192 + k := by bv_omega
+theorem fr_toNat (S : Addr) (big : 208 ≤ S.toNat) {k : Nat} (hk : k ≤ 208) :
+    (S + -(ofN 208) + ofN k).toNat = S.toNat - 208 + k := by bv_omega
 
-/-- A frame word at `sp1 + k` (k + 8 ≤ 96): aligned, writable in `M`, passing the footprint check. -/
-theorem st_fr (adm : Adm b e m a) (hb : 192 ≤ b) {M : Memory} (au : Auth e.cpu.mem M) {k : Nat}
-    (hk : k + 8 ≤ 96) (hkA : k % 8 = 0) {ad : Addr} (had : ad = sp1 e + ofN k) :
+/-- A frame word at `sp1 + k` (k + 8 ≤ 112): aligned, writable in `M`, passing the footprint check. -/
+theorem st_fr (adm : Adm b e m a) (hb : 208 ≤ b) {M : Memory} (au : Auth e.cpu.mem M) {k : Nat}
+    (hk : k + 8 ≤ 112) (hkA : k % 8 = 0) {ad : Addr} (had : ad = sp1 e + ofN k) :
     ad.toNat % 8 = 0 ∧ M.canWrite ad 8 = true ∧ Q b e m a (.write ad .double) := by
   subst had
   have big : b ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
@@ -68,24 +68,24 @@ theorem st_fr (adm : Adm b e m a) (hb : 192 ≤ b) {M : Memory} (au : Auth e.cpu
   · apply (Ssz.RISCV64.Bytes.canWrite_of_auth au _ _).trans
     apply Ssz.RISCV64.Bytes.canWrite_of_bytes
     intro i hi
-    exact (adm.stackPerm _ (ssz_level_root.stack_below (192 - k - i) (by omega) (by omega) big
+    exact (adm.stackPerm _ (ssz_level_root.stack_below (208 - k - i) (by omega) (by omega) big
       (fr_eq2 _ (by omega)))).2
-  · exact ssz_level_root.ok_write_stack (192 - k) (by omega) (by omega) big (fr_eq _ (by omega))
+  · exact ssz_level_root.ok_write_stack (208 - k) (by omega) (by omega) big (fr_eq _ (by omega))
 
 /-- A byte of a frame word below the slots is a `Safe` stack byte. -/
-theorem fr_safe (hb : 192 ≤ b) (big : b ≤ (e.cpu.reg 2).toNat) {k i : Nat} (hk : k + 8 ≤ 96) (hi : i < 8) :
+theorem fr_safe (hb : 208 ≤ b) (big : b ≤ (e.cpu.reg 2).toNat) {k i : Nat} (hk : k + 8 ≤ 112) (hi : i < 8) :
     Safe b e m a (sp1 e + ofN k + ofN i) := by
   left
   rw [fr_eq2 _ (by omega)]
   generalize e.cpu.reg 2 = S at big
   constructor <;> bv_omega
 
-theorem fr_stack (hb : 192 ≤ b) (big : b ≤ (e.cpu.reg 2).toNat) {k i : Nat} (hk : k + 8 ≤ 96) (hi : i < 8) :
+theorem fr_stack (hb : 208 ≤ b) (big : b ≤ (e.cpu.reg 2).toNat) {k i : Nat} (hk : k + 8 ≤ 112) (hi : i < 8) :
     Machine.stack b e (sp1 e + ofN k + ofN i) :=
-  ssz_level_root.stack_below (192 - k - i) (by omega) (by omega) big (fr_eq2 _ (by omega))
+  ssz_level_root.stack_below (208 - k - i) (by omega) (by omega) big (fr_eq2 _ (by omega))
 
-theorem slot_sep (S : Addr) (big : 192 ≤ S.toNat) {k i : Nat} (hk : k < 11) (hi : i < 8) (c : Addr)
-    (hc : c.toNat ≤ 88) : 8 ≤ (slot S k + ofN i - (S + -(ofN 192) + c)).toNat := by unfold slot; bv_omega
+theorem slot_sep (S : Addr) (big : 208 ≤ S.toNat) {k i : Nat} (hk : k < 11) (hi : i < 8) (c : Addr)
+    (hc : c.toNat ≤ 104) : 8 ≤ (slot S k + ofN i - (S + -(ofN 208) + c)).toNat := by unfold slot; bv_omega
 
 theorem slot_stack (big : b ≤ (e.cpu.reg 2).toNat) (hb : 96 ≤ b) {k i : Nat} (hk : k < 11) (hi : i < 8) :
     Machine.stack b e (slot (e.cpu.reg 2) k + ofN i) :=
@@ -105,7 +105,7 @@ theorem inScr_notReadable (ent : entry m a) (hs : 144 ≤ scr m a) {p : Address}
 def W0 (e : Env) (m : Bytes) (a : Args) : List (Addr × Addr) :=
   enterWrites e.cpu ++ scrW e.base m a ++ [(sp1 e + 0x38, 0)]
 
-theorem w0_in (adm : Adm b e m a) (hb : 192 ≤ b) (hF : a.scratch + 144 ≤ 2 ^ 64) :
+theorem w0_in (adm : Adm b e m a) (hb : 208 ≤ b) (hF : a.scratch + 144 ≤ 2 ^ 64) :
     ∀ w ∈ W0 e m a, ∀ i < 8, Machine.stack b e (w.1 + ofN i) ∨ InScr a (w.1 + ofN i) := by
   have big : b ≤ (e.cpu.reg 2).toNat := by have := adm.stackRAM; omega
   intro w hw i hi
@@ -115,7 +115,7 @@ theorem w0_in (adm : Adm b e m a) (hb : 192 ≤ b) (hF : a.scratch + 144 ≤ 2 ^
   · exact Or.inr (scrW_in hF e.base w hw i hi)
   · exact Or.inl (fr_stack hb big (k := 56) (by omega) hi)
 
-theorem m0_scr (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 144 ≤ scr m a)
+theorem m0_scr (adm : Adm b e m a) (hb : 208 ≤ b) (hs : 144 ≤ scr m a)
     (i : Nat) (hi : i < (scrW e.base m a).length) (x : Nat) (hx : ((scrW e.base m a)[i]'hi).1 = ofN x)
     (hin : ∀ j < 8, InScr a (ofN x + ofN j))
     (apart : ∀ w ∈ (scrW e.base m a).drop (i + 1), ∀ j < 8, 8 ≤ (((scrW e.base m a)[i]'hi).1 + ofN j - w.1).toNat) :
@@ -133,7 +133,7 @@ theorem m0_scr (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 144 ≤ scr m a)
 
 macro "scrApB" : tactic => `(tactic| (simp only [Ssz.RISCV64.ssz_build_proof.scrW, List.drop_succ_cons, List.drop_zero, List.getElem_cons_zero, List.getElem_cons_succ, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true, List.forall_mem_nil]; all_goals (try and_intros); all_goals (intro j hj; bv_omega)))
 
-theorem words0 (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 144 ≤ scr m a) (hF : a.scratch + 144 ≤ 2 ^ 64) :
+theorem words0 (adm : Adm b e m a) (hb : 208 ≤ b) (hs : 144 ≤ scr m a) (hF : a.scratch + 144 ≤ 2 ^ 64) :
     CtxW e m a (fun p => (writes e.cpu.mem (W0 e m a)).read8 p) := by
   have hin : ∀ j, 8 ≤ j → j + 8 ≤ 144 → ∀ i < 8, InScr a (ofN (a.scratch + j) + ofN i) :=
     fun j h1 h2 i hi => inScr_of hF h1 h2 rfl hi
@@ -176,7 +176,7 @@ theorem words0 (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 144 ≤ scr m a) (hF :
     rfl
 
 /-- The memory at label 30 of pass 0 meets `Inv`. -/
-theorem inv0 (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hbig : ¬scr m a < nScr m a) :
+theorem inv0 (ent : entry m a) (adm : Adm b e m a) (hb : 208 ≤ b) (hbig : ¬scr m a < nScr m a) :
     Inv b e m a (writes e.cpu.mem (W0 e m a)) := by
   have F := facts ent adm
   have hs := big_scr ent.1.1 hbig

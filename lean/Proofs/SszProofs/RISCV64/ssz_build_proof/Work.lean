@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_build_proof.Loop
 
 /-! `ssz_build_proof`: from label 30 to label 31 of a pass (`pass30`): TOP_SLOT, the call of
-`ssz_value_level`, and the work block (0x93a to 0x94c): `s10` := `scratch + 256`, the work's
+`ssz_value_level`, and the work block (0xbda to 0xbec): `s10` := `scratch + 256`, the work's
 size word `scratch.size − 256`, `s9` := 0. The level state is `initState`. -/
 
 namespace Ssz.RISCV64.ssz_build_proof
@@ -57,7 +57,7 @@ set_option maxRecDepth 100000 in
 /-- The work block. -/
 theorem workRun (ent : entry m a) (adm : Adm b e m a) (hbig : ¬scr m a < nScr m a) {out : CPU}
     (inv : Inv b e m a out.mem) (au : Auth e.cpu.mem out.mem) :
-    ∃ A, RQ Tr e.base out (Q b e m a) 0x93a [] (viewA m a e) 0x94c (workW m a)
+    ∃ A, RQ Tr e.base out (Q b e m a) 0xbda [] (viewA m a e) 0xbec (workW m a)
       (viewK m a e (a.scratch + 160) (a.scratch + 256) 0) A 5 := by
   have F := facts ent adm
   have sF := F.sF
@@ -78,7 +78,7 @@ theorem workRun (ent : entry m a) (adm : Adm b e m a) (hbig : ¬scr m a < nScr m
     apply Footprint.ok_write
     intro i hi _ _
     exact wr i hi
-  have C0 : RQ Tr e.base out (Q b e m a) 0x93a [] (viewA m a e) 0x93a [] (viewA m a e) [] 0 :=
+  have C0 : RQ Tr e.base out (Q b e m a) 0xbda [] (viewA m a e) 0xbda [] (viewA m a e) [] 0 :=
     ⟨Run.refl _ _ _, fun x hx => absurd hx List.not_mem_nil⟩
   have C := (((((C0.trans
     (q1 hf (addiRv at_ca (by imgB) (by decide) rfl (by decide) rfl (val := ofN (a.scratch + 256)) (by addrEqH)))).trans
@@ -92,8 +92,8 @@ theorem workRun (ent : entry m a) (adm : Adm b e m a) (hbig : ¬scr m a < nScr m
 
 /-- A frame word keeps its value across a call. -/
 theorem frame_word {Args' : Type} {spec : Ssz.Contract.Spec Args'} {W : Address → Prop} {bc : Nat} {mc : Bytes}
-    {ac : Args'} {s out : CPU} (big : 192 ≤ (e.cpu.reg 2).toNat)
-    (P : Post spec b e W m 192 bc mc ac s out) (hmc : ∀ p, s.mem.read8 p = mc p) {k : Nat} (hk : k + 8 ≤ 192) :
+    {ac : Args'} {s out : CPU} (big : 208 ≤ (e.cpu.reg 2).toNat)
+    (P : Post spec b e W m 208 bc mc ac s out) (hmc : ∀ p, s.mem.read8 p = mc p) {k : Nat} (hk : k + 8 ≤ 208) :
     out.mem.read64 (sp1 e + ofN k) = s.mem.read64 (sp1 e + ofN k) := by
   apply Ssz.RISCV64.Bytes.read64_eq
   intro i hi

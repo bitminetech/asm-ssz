@@ -49,7 +49,7 @@ def writeHeadMem (s : State) (M : Arm64.Memory) : Arm64.Memory :=
     (S0 s + 104#64) (rZ s)).write64 (S0 s + 120#64) (cnt s)
 
 structure WriteHead (e : Env) (t v : State) (size : Nat) : Prop where
-  pc : v.pc = e.base + BitVec.ofNat 64 8184
+  pc : v.pc = e.base + BitVec.ofNat 64 9432
   mem : v.mem = writeHeadMem e.state t.mem
   x10 : v.readReg64 (.gpr 10#5) = cnt e.state
   x12 : v.readReg64 (.gpr 12#5) = szz e.state
@@ -61,12 +61,12 @@ structure WriteHead (e : Env) (t v : State) (size : Nat) : Prop where
 
 /-- The exact write-pass cursor and context setup events. -/
 def writeHeadEvents (base sp context serialized node : BitVec 64) : List Event :=
-  [pev base 8128 sp, aev base 8132 sp true (context + 16#64), pev base 8136 sp,
-    aev base 8140 sp false (serialized + 8#64), pev base 8144 sp,
-    aev base 8148 sp false (serialized + 16#64), pev base 8152 sp, aev base 8156 sp true (context + 24#64),
-    aev base 8160 sp true (sp + 128#64), aev base 8164 sp true (sp + 96#64),
-    aev base 8168 sp true (sp + 104#64), aev base 8172 sp true (sp + 120#64),
-    aev base 8176 sp false (node + 0#64), aev base 8180 sp false (node + 24#64)]
+  [pev base 9376 sp, aev base 9380 sp true (context + 16#64), pev base 9384 sp,
+    aev base 9388 sp false (serialized + 8#64), pev base 9392 sp,
+    aev base 9396 sp false (serialized + 16#64), pev base 9400 sp, aev base 9404 sp true (context + 24#64),
+    aev base 9408 sp true (sp + 128#64), aev base 9412 sp true (sp + 96#64),
+    aev base 9416 sp true (sp + 104#64), aev base 9420 sp true (sp + 120#64),
+    aev base 9424 sp false (node + 0#64), aev base 9428 sp false (node + 24#64)]
 
 /-- Set write mode, rebuild the encoding bounds, and prepare the slot for dispatch. -/
 theorem write_head_trace (he : entry m a) (A : Adm e m a)
@@ -85,28 +85,28 @@ theorem write_head_trace (he : entry m a) (A : Adm e m a)
     intro k hk p hp
     rw [cA_add] at hp
     exact scr_wall he A big p (within_sub hk (by decide : 144 < 2 ^ 63) hp)
-  obtain ⟨v1, e1, c1, r1⟩ := qstep_movz (ret := ret e) c z.pc (by decide) i8128 (by decide) (by decide)
+  obtain ⟨v1, e1, c1, r1⟩ := qstep_movz (ret := ret e) c z.pc (by decide) i9376 (by decide) (by decide)
   have x19_1 : v1.readReg64 (.gpr 19#5) = cA e.state := (r1.other _ (by decide)).trans z.x19
-  obtain ⟨v2, e2, c2, p2, m2, r2, _⟩ := qstep_str (ret := ret e) c1 r1.pc (by decide) i8132
+  obtain ⟨v2, e2, c2, p2, m2, r2, _⟩ := qstep_str (ret := ret e) c1 r1.pc (by decide) i9380
     (by rw [x19_1]; exact wrCtx c1 (k := 16) (by decide))
     (fun p hp => wCtx (k := 16) (by decide) p (by rwa [x19_1] at hp))
   rw [x19_1] at e2
   rw [x19_1, r1.val, r1.mem] at m2
-  obtain ⟨v3, e3, c3, r3⟩ := qstep_mov (ret := ret e) c2 p2 (by decide) i8136 (by decide) (by decide)
+  obtain ⟨v3, e3, c3, r3⟩ := qstep_mov (ret := ret e) c2 p2 (by decide) i9384 (by decide) (by decide)
   have x25_3 : v3.readReg64 (.gpr 25#5) = rZ e.state := by
     rw [r3.val, r2, r1.other _ (by decide), z.x22]
   have keep3 : ∀ j : BitVec 5, j ≠ 10#5 → j ≠ 25#5 → v3.readReg64 (.gpr j) = t.readReg64 (.gpr j) :=
     fun j h10 h25 => by rw [r3.other j h25, r2, r1.other j h10]
   have x21_3 : v3.readReg64 (.gpr 21#5) = rB e.state := (keep3 _ (by decide) (by decide)).trans z.x21
-  obtain ⟨v4, e4, c4, r4⟩ := qstep_ld (ret := ret e) c3 r3.pc (by decide) i8140 (by decide) (by decide)
+  obtain ⟨v4, e4, c4, r4⟩ := qstep_ld (ret := ret e) c3 r3.pc (by decide) i9388 (by decide) (by decide)
     x21_3 (rdB he A (k := 8) (by decide))
-  obtain ⟨v5, e5, c5, r5⟩ := qstep_addr (ret := ret e) c4 r4.pc (by decide) i8144 (by decide) (by decide)
+  obtain ⟨v5, e5, c5, r5⟩ := qstep_addr (ret := ret e) c4 r4.pc (by decide) i9392 (by decide) (by decide)
   have x9_5 : v5.readReg64 (.gpr 9#5) = stA e.state := by rw [r5.val, r4.other _ (by decide), x21_3, r4.val]
   have x21_5 : v5.readReg64 (.gpr 21#5) = rB e.state := by
     rw [r5.other _ (by decide), r4.other _ (by decide), x21_3]
-  obtain ⟨v6, e6, c6, r6⟩ := qstep_ld (ret := ret e) c5 r5.pc (by decide) i8148 (by decide) (by decide)
+  obtain ⟨v6, e6, c6, r6⟩ := qstep_ld (ret := ret e) c5 r5.pc (by decide) i9396 (by decide) (by decide)
     x21_5 (rdB he A (k := 16) (by decide))
-  obtain ⟨v7, e7, c7, r7⟩ := qstep_addr (ret := ret e) c6 r6.pc (by decide) i8152 (by decide) (by decide)
+  obtain ⟨v7, e7, c7, r7⟩ := qstep_addr (ret := ret e) c6 r6.pc (by decide) i9400 (by decide) (by decide)
   have x9_7 : v7.readReg64 (.gpr 9#5) = stA e.state := by rw [r7.other _ (by decide), r6.other _ (by decide), x9_5]
   have x10_7 : v7.readReg64 (.gpr 10#5) = cnt e.state := by rw [r7.other _ (by decide), r6.val]
   have x11_7 : v7.readReg64 (.gpr 11#5) = stA e.state + cnt e.state := by
@@ -116,22 +116,22 @@ theorem write_head_trace (he : entry m a) (A : Adm e m a)
     rw [r7.other j h11, r6.other j h10, r5.other j h9, r4.other j h9]
   have x19_7 : v7.readReg64 (.gpr 19#5) = cA e.state :=
     (keep7 _ (by decide) (by decide) (by decide)).trans ((keep3 _ (by decide) (by decide)).trans z.x19)
-  obtain ⟨v8, e8, c8, p8, m8, r8, _⟩ := qstep_str (ret := ret e) c7 r7.pc (by decide) i8156
+  obtain ⟨v8, e8, c8, p8, m8, r8, _⟩ := qstep_str (ret := ret e) c7 r7.pc (by decide) i9404
     (by rw [x19_7]; exact wrCtx c7 (k := 24) (by decide))
     (fun p hp => wCtx (k := 24) (by decide) p (by rwa [x19_7] at hp))
   rw [x19_7] at e8
   rw [x19_7, x11_7, r7.mem, r6.mem, r5.mem, r4.mem, r3.mem, m2] at m8
-  obtain ⟨v9, p9, c9, pc9, m9, r9⟩ := writeFrameWord_trace A c8 p8 (by decide) i8160 (by decide) (by decide)
-  obtain ⟨v10, p10, c10, pc10, m10, r10⟩ := writeFrameWord_trace A c9 pc9 (by decide) i8164 (by decide) (by decide)
-  obtain ⟨v11, p11, c11, pc11, m11, r11⟩ := writeFrameWord_trace A c10 pc10 (by decide) i8168 (by decide) (by decide)
-  obtain ⟨v12, p12, c12, pc12, m12, r12⟩ := writeFrameWord_trace A c11 pc11 (by decide) i8172 (by decide) (by decide)
+  obtain ⟨v9, p9, c9, pc9, m9, r9⟩ := writeFrameWord_trace A c8 p8 (by decide) i9408 (by decide) (by decide)
+  obtain ⟨v10, p10, c10, pc10, m10, r10⟩ := writeFrameWord_trace A c9 pc9 (by decide) i9412 (by decide) (by decide)
+  obtain ⟨v11, p11, c11, pc11, m11, r11⟩ := writeFrameWord_trace A c10 pc10 (by decide) i9416 (by decide) (by decide)
+  obtain ⟨v12, p12, c12, pc12, m12, r12⟩ := writeFrameWord_trace A c11 pc11 (by decide) i9420 (by decide) (by decide)
   have keep12 : ∀ j, v12.readReg64 (.gpr j) = v7.readReg64 (.gpr j) := fun j => by rw [r12, r11, r10, r9, r8]
   have x20_12 : v12.readReg64 (.gpr 20#5) = nodeA e.state := by
     rw [keep12, keep7 _ (by decide) (by decide) (by decide), keep3 _ (by decide) (by decide), z.x20]
-  obtain ⟨v13, e13, c13, r13⟩ := qstep_ld (ret := ret e) c12 pc12 (by decide) i8176 (by decide) (by decide)
+  obtain ⟨v13, e13, c13, r13⟩ := qstep_ld (ret := ret e) c12 pc12 (by decide) i9424 (by decide) (by decide)
     x20_12 (rdN he A (k := 0) (by decide))
   have x20_13 : v13.readReg64 (.gpr 20#5) = nodeA e.state := by rw [r13.other _ (by decide), x20_12]
-  obtain ⟨v14, e14, c14, r14⟩ := qstep_ld (ret := ret e) c13 r13.pc (by decide) i8180 (by decide) (by decide)
+  obtain ⟨v14, e14, c14, r14⟩ := qstep_ld (ret := ret e) c13 r13.pc (by decide) i9428 (by decide) (by decide)
     x20_13 (rdN he A (k := 24) (by decide))
   have keep14 : ∀ j : BitVec 5, j ≠ 12#5 → j ≠ 24#5 →
       v14.readReg64 (.gpr j) = v7.readReg64 (.gpr j) := fun j h12 h24 => by

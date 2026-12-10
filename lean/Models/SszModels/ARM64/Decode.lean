@@ -20,38 +20,38 @@ theorem relocations_inside : relocationsInside = true := by decide +kernel
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 /-- `ssz_encode_value` passes the layout check and calls exactly these functions, in order. -/
-theorem checked_encode_value : checkFunction ⟨"ssz_encode_value", 4816, 976, false⟩ = true ∧
-    calleesOf ⟨"ssz_encode_value", 4816, 976, false⟩ = ["ssz_encode_value", "ssz_encode_value", "ssz_encode_value", "ssz_encode_value"] := by decide +kernel
+theorem checked_encode_value : checkFunction ⟨"ssz_encode_value", 4880, 976, false⟩ = true ∧
+    calleesOf ⟨"ssz_encode_value", 4880, 976, false⟩ = ["ssz_encode_value", "ssz_encode_value", "ssz_encode_value", "ssz_encode_value"] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 /-- `ssz_serialize_size` passes the layout check and calls exactly these functions, in order. -/
-theorem checked_serialize_size : checkFunction ⟨"ssz_serialize_size", 5792, 260, true⟩ = true ∧
-    calleesOf ⟨"ssz_serialize_size", 5792, 260, true⟩ = ["ssz_encode_value"] := by decide +kernel
+theorem checked_serialize_size : checkFunction ⟨"ssz_serialize_size", 5856, 260, true⟩ = true ∧
+    calleesOf ⟨"ssz_serialize_size", 5856, 260, true⟩ = ["ssz_encode_value"] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 /-- `ssz_serialize` passes the layout check and calls exactly these functions, in order. -/
-theorem checked_serialize : checkFunction ⟨"ssz_serialize", 6064, 316, true⟩ = true ∧
-    calleesOf ⟨"ssz_serialize", 6064, 316, true⟩ = ["ssz_encode_value", "ssz_encode_value"] := by decide +kernel
+theorem checked_serialize : checkFunction ⟨"ssz_serialize", 6128, 316, true⟩ = true ∧
+    calleesOf ⟨"ssz_serialize", 6128, 316, true⟩ = ["ssz_encode_value", "ssz_encode_value"] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 /-- `ssz_decode_value` passes the layout check and calls exactly these functions, in order. -/
-theorem checked_decode_value : checkFunction ⟨"ssz_decode_value", 6384, 2048, false⟩ = true ∧
-    calleesOf ⟨"ssz_decode_value", 6384, 2048, false⟩ = ["ssz_decode_value", "ssz_decode_value", "ssz_decode_value", "ssz_decode_value", "ssz_decode_value", "ssz_decode_value"] := by decide +kernel
+theorem checked_decode_value : checkFunction ⟨"ssz_decode_value", 6448, 2048, false⟩ = true ∧
+    calleesOf ⟨"ssz_decode_value", 6448, 2048, false⟩ = ["ssz_decode_value", "ssz_decode_value", "ssz_decode_value", "ssz_decode_value", "ssz_decode_value", "ssz_decode_value"] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 /-- `ssz_deserialize_size` passes the layout check and calls exactly these functions, in order. -/
-theorem checked_deserialize_size : checkFunction ⟨"ssz_deserialize_size", 8432, 424, true⟩ = true ∧
-    calleesOf ⟨"ssz_deserialize_size", 8432, 424, true⟩ = ["ssz_decode_value", "ssz_decode_value"] := by decide +kernel
+theorem checked_deserialize_size : checkFunction ⟨"ssz_deserialize_size", 8496, 424, true⟩ = true ∧
+    calleesOf ⟨"ssz_deserialize_size", 8496, 424, true⟩ = ["ssz_decode_value", "ssz_decode_value"] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 /-- `ssz_deserialize` passes the layout check and calls exactly these functions, in order. -/
-theorem checked_deserialize : checkFunction ⟨"ssz_deserialize", 8864, 716, true⟩ = true ∧
-    calleesOf ⟨"ssz_deserialize", 8864, 716, true⟩ = ["ssz_decode_value", "ssz_decode_value", "ssz_decode_value", "ssz_decode_value"] := by decide +kernel
+theorem checked_deserialize : checkFunction ⟨"ssz_deserialize", 8928, 716, true⟩ = true ∧
+    calleesOf ⟨"ssz_deserialize", 8928, 716, true⟩ = ["ssz_decode_value", "ssz_decode_value", "ssz_decode_value", "ssz_decode_value"] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
@@ -116,14 +116,14 @@ theorem checked_get_generalized_index : checkFunction ⟨"ssz_get_generalized_in
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 /-- `ssz_build_proof` passes the layout check and calls exactly these functions, in order. -/
-theorem checked_build_proof : checkFunction ⟨"ssz_build_proof", 3376, 1064, true⟩ = true ∧
-    calleesOf ⟨"ssz_build_proof", 3376, 1064, true⟩ = ["ssz_value_level", "ssz_active_fields_word", "ssz_subtree_root", "ssz_progressive_root", "ssz_subtree_root", "ssz_child_level", "ssz_progressive_root", "ssz_subtree_root"] := by decide +kernel
+theorem checked_build_proof : checkFunction ⟨"ssz_build_proof", 3376, 1128, true⟩ = true ∧
+    calleesOf ⟨"ssz_build_proof", 3376, 1128, true⟩ = ["ssz_value_level", "ssz_active_fields_word", "ssz_subtree_root", "ssz_progressive_root", "ssz_subtree_root", "ssz_child_level", "ssz_progressive_root", "ssz_subtree_root"] := by decide +kernel
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 /-- `ssz_verify_merkle_proof` passes the layout check and calls exactly these functions, in order. -/
-theorem checked_verify_merkle_proof : checkFunction ⟨"ssz_verify_merkle_proof", 4448, 364, true⟩ = true ∧
-    calleesOf ⟨"ssz_verify_merkle_proof", 4448, 364, true⟩ = ["crypto_sha256"] := by decide +kernel
+theorem checked_verify_merkle_proof : checkFunction ⟨"ssz_verify_merkle_proof", 4512, 364, true⟩ = true ∧
+    calleesOf ⟨"ssz_verify_merkle_proof", 4512, 364, true⟩ = ["crypto_sha256"] := by decide +kernel
 
 /-- Every instruction of every function decodes, is permitted, avoids X18 and
 keeps control inside its function, or calls a function start or a relocated

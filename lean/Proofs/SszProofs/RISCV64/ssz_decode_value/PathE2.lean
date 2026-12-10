@@ -2,7 +2,7 @@ import SszProofs.RISCV64.ssz_decode_value.PathE1
 import SszProofs.RISCV64.ssz_decode_value.SelfCallDefs
 
 /-! Group E: outcome tools, the refusal blocks of the group, the numbers of the call, and
-the run 0x12a8 → 0x1652 (labels 30, 31, 33 not taken; label 50: `NODE s8` and the element's
+the run 0x1668 → 0x1a12 (labels 30, 31, 33 not taken; label 50: `NODE s8` and the element's
 `ssz_size` in t1). -/
 
 namespace Ssz.RISCV64.ssz_decode_value.PathE
@@ -27,14 +27,14 @@ section
 variable {C : Call}
 
 theorem out_err {N : Nat} {R : Regs} {M : Memory → Prop} {v : Except Nat DState} {k c : Nat}
-    (hv : v = .error c) (hc : c < 2 ^ 64) (h : RunC C N R M 0x18fe (viewErr C c) (Frm C) k) :
+    (hv : v = .error c) (hc : c < 2 ^ 64) (h : RunC C N R M 0x1cbe (viewErr C c) (Frm C) k) :
     Outcome C N R M v k := by
   subst hv
   refine ⟨fun st h' => (by cases h'), fun c' h' => ?_⟩
   cases h'; exact ⟨hc, h⟩
 
 theorem out_ok {N : Nat} {R : Regs} {M : Memory → Prop} {v : Except Nat DState} {k : Nat} {st : DState}
-    (hv : v = .ok st) (h : RunC C N R M 0x18a2 (viewOk C) (fun mem => Frm C mem ∧ Cur C st mem) k) :
+    (hv : v = .ok st) (h : RunC C N R M 0x1c62 (viewOk C) (fun mem => Frm C mem ∧ Cur C st mem) k) :
     Outcome C N R M v k := by
   subst hv
   refine ⟨fun st' h' => ?_, fun c h' => (by cases h')⟩
@@ -89,25 +89,25 @@ section
 variable {C : Call} {R : Regs} {M : Memory → Prop} (hR : KP C R) (hM : ∀ mem, M mem → Frm C mem)
 include hR hM
 
-theorem r202 : RunC C 0x18c8 R M 0x18fe (viewErr C Status.TRUNCATED) (Frm C) 2 :=
+theorem r202 : RunC C 0x1c88 R M 0x1cbe (viewErr C Status.TRUNCATED) (Frm C) 2 :=
   refuse (c := Status.TRUNCATED) at_748 at_74a (by have := span_ge; omega) (by decide) (by decide) hR hM
-theorem r205 : RunC C 0x18d4 R M 0x18fe (viewErr C Status.LIMIT) (Frm C) 2 :=
+theorem r205 : RunC C 0x1c94 R M 0x1cbe (viewErr C Status.LIMIT) (Frm C) 2 :=
   refuse (c := Status.LIMIT) at_754 at_756 (by have := span_ge; omega) (by decide) (by decide) hR hM
-theorem r209 : RunC C 0x18e4 R M 0x18fe (viewErr C Status.SCOPE_UNDIVIDED) (Frm C) 2 :=
+theorem r209 : RunC C 0x1ca4 R M 0x1cbe (viewErr C Status.SCOPE_UNDIVIDED) (Frm C) 2 :=
   refuse (c := Status.SCOPE_UNDIVIDED) at_764 at_766 (by have := span_ge; omega) (by decide) (by decide) hR hM
-theorem r210 : RunC C 0x18e8 R M 0x18fe (viewErr C Status.SCOPE_TOO_SMALL) (Frm C) 2 :=
+theorem r210 : RunC C 0x1ca8 R M 0x1cbe (viewErr C Status.SCOPE_TOO_SMALL) (Frm C) 2 :=
   refuse (c := Status.SCOPE_TOO_SMALL) at_768 at_76a (by have := span_ge; omega) (by decide) (by decide) hR hM
-theorem r211 : RunC C 0x18ec R M 0x18fe (viewErr C Status.FIRST_OFFSET) (Frm C) 2 :=
+theorem r211 : RunC C 0x1cac R M 0x1cbe (viewErr C Status.FIRST_OFFSET) (Frm C) 2 :=
   refuse (c := Status.FIRST_OFFSET) at_76c at_76e (by have := span_ge; omega) (by decide) (by decide) hR hM
-theorem r212 : RunC C 0x18f0 R M 0x18fe (viewErr C Status.OFFSET_BELOW_TABLE) (Frm C) 2 :=
+theorem r212 : RunC C 0x1cb0 R M 0x1cbe (viewErr C Status.OFFSET_BELOW_TABLE) (Frm C) 2 :=
   refuse (c := Status.OFFSET_BELOW_TABLE) at_770 at_772 (by have := span_ge; omega) (by decide) (by decide) hR hM
-theorem r213 : RunC C 0x18f4 R M 0x18fe (viewErr C Status.OFFSET_UNALIGNED) (Frm C) 2 :=
+theorem r213 : RunC C 0x1cb4 R M 0x1cbe (viewErr C Status.OFFSET_UNALIGNED) (Frm C) 2 :=
   refuse (c := Status.OFFSET_UNALIGNED) at_774 at_776 (by have := span_ge; omega) (by decide) (by decide) hR hM
-theorem r214 : RunC C 0x18f8 R M 0x18fe (viewErr C Status.OFFSET_PAST_SCOPE) (Frm C) 2 :=
+theorem r214 : RunC C 0x1cb8 R M 0x1cbe (viewErr C Status.OFFSET_PAST_SCOPE) (Frm C) 2 :=
   refuse (c := Status.OFFSET_PAST_SCOPE) at_778 at_77a (by have := span_ge; omega) (by decide) (by decide) hR hM
 
 /-- 215 falls through to 280. -/
-theorem r215 : RunC C 0x18fc R M 0x18fe (viewErr C Status.OFFSET_UNORDERED) (Frm C) 1 := by
+theorem r215 : RunC C 0x1cbc R M 0x1cbe (viewErr C Status.OFFSET_UNORDERED) (Frm C) 1 := by
   have S1 := RunC.f1 (C := C) (ssz_encode_value.E.li (R := R) (M := M) at_77c (by have := span_ge; omega)
     (by decide) (by decide))
   refine S1.mono (fun _ _ h => h) (fun _ h => h) ?_ hM
@@ -194,9 +194,9 @@ theorem Good.posLtE : pos C.m C.a < 2 ^ 63 ∨ pos C.m C.a = 2 ^ 63 := by
 
 end
 
-/-! ## 0x12a8 → 0x1652 -/
+/-! ## 0x1668 → 0x1a12 -/
 
-/-- The view at 0x1652: label 50 after `NODE` and `ld t1, ssz_size(s8)`. -/
+/-- The view at 0x1a12: label 50 after `NODE` and `ld t1, ssz_size(s8)`. -/
 def V50 (C : Call) : Regs := MerkleRec.regsOf (keep C ++
   [(18, ofN C.a.node), (20, ofN (rA C)), (21, ofN (bA C)), (22, ofN (nd C).kind), (23, ofN (scope C.m C.a)),
     (24, ofN (eAddr C)), (6, ofN (en C).sszSize)])
@@ -206,7 +206,7 @@ variable {C : Call} (g : Good C)
 include g
 
 theorem pre50 (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList) :
-    RunC C 0x12a8 (V30 C) (ME C) 0x1652 (V50 C) (ME C) 12 := by
+    RunC C 0x1668 (V30 C) (ME C) 0x1a12 (V50 C) (ME C) 12 := by
   have sp := span_ge
   have k9 : (nd C).kind ≠ 9 := by rcases hs with h | h <;> rw [h] <;> decide
   have k4 : (nd C).kind ≠ 4 := by rcases hs with h | h <;> rw [h] <;> decide
@@ -215,13 +215,13 @@ theorem pre50 (hs : (nd C).kind = kindVector ∨ (nd C).kind = kindList) :
   have hM : ∀ mem, ME C mem → Frm C mem := fun _ h => h.1
   have S1 := RunC.f1 (C := C) (ssz_encode_value.E.li (R := V30 C) (M := ME C) (imm := ofN 9) at_128 (by omega)
     (by decide) (by decide))
-  have S2 := RunC.snoc S1 (RunC.f1 (ssz_encode_value.E.brT (T := 0x12e4) at_12a (by omega) (by decide) rfl rfl
+  have S2 := RunC.snoc S1 (RunC.f1 (ssz_encode_value.E.brT (T := 0x16a4) at_12a (by omega) (by decide) rfl rfl
     (by rw [tk_ne kl (by decide)]; simpa using k9) (by decide)))
   have S3 := RunC.snoc S2 (RunC.f1 (ssz_encode_value.E.li (imm := ofN 4) at_164 (by omega) (by decide) (by decide)))
-  have S4 := RunC.snoc S3 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1354) at_166 (by omega) (by decide) rfl rfl
+  have S4 := RunC.snoc S3 (RunC.f1 (ssz_encode_value.E.brT (T := 0x1714) at_166 (by omega) (by decide) rfl rfl
     (by rw [tk_ne kl (by decide)]; simpa using k4) (by decide)))
   have S5 := RunC.snoc S4 (RunC.f1 (ssz_encode_value.E.li (imm := ofN 6) at_1d4 (by omega) (by decide) (by decide)))
-  have S6 := RunC.snoc S5 (RunC.f1 (ssz_encode_value.E.brT (T := 0x163c) at_1d6 (by omega) (by decide) rfl rfl
+  have S6 := RunC.snoc S5 (RunC.f1 (ssz_encode_value.E.brT (T := 0x19fc) at_1d6 (by omega) (by decide) rfl rfl
     (by rw [tk_ne kl (by decide)]; simpa using k6) (by decide)))
   have S7 := RunC.snoc S6 (ldArg g (k := 16) at_4bc (by omega) (by decide) (by decide) rfl rfl (by decide)
     (by decide) hM)

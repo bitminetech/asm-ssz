@@ -64,7 +64,7 @@ theorem callV_pub (ent₁ : entry m₁ a) (ent₂ : entry m₂ a) (adm₁ : Adm 
   have t1 := slot1 ent₁ adm₁ hb
   have t2 := slot1 ent₂ adm₂ hb
   have T := topSlotRef_same hv ag
-  refine Ssz.RISCV64.ssz_hash_tree_root.pubAgreeN hE₁ ?_ ?_ ?_ ?_
+  refine Ssz.RISCV64.ssz_hash_tree_root.pubAgreeN hE₁ ?_ ?_ ?_ ?_ ?_
   · intro p hp
     have hp' : descriptorBytes (mc1 e₁ m₁ a) a.type p := hp
     have dAg1 : AgreeOn (descriptorBytes m₁ a.type) m₁ (mc1 e₁ m₁ a) :=
@@ -89,6 +89,8 @@ theorem callV_pub (ent₁ : entry m₁ a) (ent₂ : entry m₂ a) (adm₁ : Adm 
     rw [x1, x2]
   · show u64At (mc1 e₁ m₁ a) (a.scratch + 96) = u64At (mc1 e₂ m₂ a) (a.scratch + 96)
     rw [W₁.nodes, W₂.nodes, nOff_same hv ag]
+  · show u64At (mc1 e₁ m₁ a) (a.scratch + 96 + 8) = u64At (mc1 e₂ m₂ a) (a.scratch + 96 + 8)
+    rw [show a.scratch + 96 + 8 = a.scratch + 104 from rfl, W₁.fields, W₂.fields, fOff_same hv ag]
 
 end
 

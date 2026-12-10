@@ -20,16 +20,16 @@ local notation "ofN" => BitVec.ofNat 64
 
 set_option maxRecDepth 100000
 
-theorem copyL : CopyIn 0x123c 20 6 := ⟨at_bc, at_c0, at_c4, at_c6, at_c8, at_ca, at_ce, at_d2, at_d6, at_d8, at_da,
+theorem copyL : CopyIn 0x15fc 20 6 := ⟨at_bc, at_c0, at_c4, at_c6, at_c8, at_ca, at_ce, at_d2, at_d6, at_d8, at_da,
   at_dc, by have := span_ge; omega, by decide, by decide⟩
 
 section
 variable {C : Call} (g : Good C)
 include g
 
-/-- The store of `cursor.pos` (0x1238). -/
+/-- The store of `cursor.pos` (0x15f8). -/
 theorem copySd :
-    RunC C 0x1238 (VC C) (M0 C) 0x123c (VC C)
+    RunC C 0x15f8 (VC C) (M0 C) 0x15fc (VC C)
       (fun mem => Frm C mem ∧ Cur C { st0 C with pos := (st0 C).pos + (nd C).sszSize } mem) 1 := by
   have hsp := span_ge
   have hS := g.bounds.1
@@ -42,11 +42,11 @@ theorem copySd :
     (fun mem h => g.posStore h.1 h.2 (nows _ rfl) _))
     (by have := g.qCur (k := 0) (by decide) true; simpa using this)
 
-/-- The jump `j 288` (0x125e). -/
+/-- The jump `j 288` (0x161e). -/
 theorem copyJump {R : Regs} {M : Memory → Prop} :
-    RunC C 0x125e R M 0x18a2 R M 1 := by
+    RunC C 0x161e R M 0x1c62 R M 1 := by
   have hsp := span_ge
-  exact RunC.f1 (C := C) (ssz_encode_value.E.jump (R := R) (M := M) (T := 0x18a2) at_de (by omega) (by decide)
+  exact RunC.f1 (C := C) (ssz_encode_value.E.jump (R := R) (M := M) (T := 0x1c62) at_de (by omega) (by decide)
     (pcAdd (k := 0x644) rfl))
 
 variable {N : Nat} {d l : Reg} (L : CopyIn N d l)
@@ -204,77 +204,77 @@ variable {C : Call}
 
 theorem leafScope_u (g : Good C) (h1 : scope C.m C.a ≠ (nd C).sszSize) :
     ∃ A t cs, t ≤ 3 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-      Run C.e.base C.e.cpu.mem 0x11f0 (V3 C) (M0 C) 0x18fe (viewErr C 2) (Frm C) A t cs :=
+      Run C.e.base C.e.cpu.mem 0x15b0 (V3 C) (M0 C) 0x1cbe (viewErr C 2) (Frm C) A t cs :=
   leafScope g h1
 
 theorem leafPre_u (g : Good C) (h1 : scope C.m C.a = (nd C).sszSize) :
     ∃ A t cs, t ≤ 4 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-      Run C.e.base C.e.cpu.mem 0x11f0 (V3 C) (M0 C) 0x1200 (W2 C) (M0 C) A t cs :=
+      Run C.e.base C.e.cpu.mem 0x15b0 (V3 C) (M0 C) 0x15c0 (W2 C) (M0 C) A t cs :=
   leafPre g h1
 
 theorem leafTrunc_u (g : Good C) (h2 : endAddr C.m C.a < (st0 C).pos + (nd C).sszSize) :
     ∃ A t cs, t ≤ 3 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-      Run C.e.base C.e.cpu.mem 0x1200 (W2 C) (M0 C) 0x18fe (viewErr C 5) (Frm C) A t cs :=
+      Run C.e.base C.e.cpu.mem 0x15c0 (W2 C) (M0 C) 0x1cbe (viewErr C 5) (Frm C) A t cs :=
   leafTrunc g h2
 
 theorem leafPre2_u (g : Good C) (h2 : ¬endAddr C.m C.a < (st0 C).pos + (nd C).sszSize) :
     ∃ A t cs, t ≤ 3 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-      Run C.e.base C.e.cpu.mem 0x1200 (W2 C) (M0 C) 0x120a (W4 C) (M0 C) A t cs :=
+      Run C.e.base C.e.cpu.mem 0x15c0 (W2 C) (M0 C) 0x15ca (W4 C) (M0 C) A t cs :=
   leafPre2 g h2
 
 theorem boolBad_u (g : Good C) (hb : (nd C).kind = kindBoolean) (hs : (nd C).sszSize ≠ 0) (hPS : (st0 C).pos + (nd C).sszSize ≤ endAddr C.m C.a) (h3 : 1 < (byteAt C.m (st0 C).pos).toNat) :
     ∃ A t cs, t ≤ 6 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-      Run C.e.base C.e.cpu.mem 0x120a (W4 C) (M0 C) 0x18fe (viewErr C 16) (Frm C) A t cs :=
+      Run C.e.base C.e.cpu.mem 0x15ca (W4 C) (M0 C) 0x1cbe (viewErr C 16) (Frm C) A t cs :=
   boolBad g hb hs hPS h3
 
 theorem boolOk_u (g : Good C) (hb : (nd C).kind = kindBoolean) (hs : (nd C).sszSize ≠ 0) (hPS : (st0 C).pos + (nd C).sszSize ≤ endAddr C.m C.a) (h3 : ¬1 < (byteAt C.m (st0 C).pos).toNat) :
     ∃ A t cs, t ≤ 5 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-      Run C.e.base C.e.cpu.mem 0x120a (W4 C) (M0 C) 0x1238 (VC C) (M0 C) A t cs :=
+      Run C.e.base C.e.cpu.mem 0x15ca (W4 C) (M0 C) 0x15f8 (VC C) (M0 C) A t cs :=
   boolOk g hb hs hPS h3
 
 theorem notBool_u (g : Good C) (hb : (nd C).kind ≠ kindBoolean) :
     ∃ A t cs, t ≤ 2 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-      Run C.e.base C.e.cpu.mem 0x120a (W4 C) (M0 C) 0x121c (W5 C) (M0 C) A t cs :=
+      Run C.e.base C.e.cpu.mem 0x15ca (W4 C) (M0 C) 0x15dc (W5 C) (M0 C) A t cs :=
   notBool g hb
 
 theorem notBV_u (g : Good C) (hbv : (nd C).kind ≠ kindBitVector) :
     ∃ A t cs, t ≤ 1 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-      Run C.e.base C.e.cpu.mem 0x121c (W5 C) (M0 C) 0x1238 (VC C) (M0 C) A t cs :=
+      Run C.e.base C.e.cpu.mem 0x15dc (W5 C) (M0 C) 0x15f8 (VC C) (M0 C) A t cs :=
   notBV g hbv
 
 theorem bvPre_u (g : Good C) (hbv : (nd C).kind = kindBitVector) :
     ∃ A t cs, t ≤ 3 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-      Run C.e.base C.e.cpu.mem 0x121c (W5 C) (M0 C) 0x1228 (W6 C) (M0 C) A t cs :=
+      Run C.e.base C.e.cpu.mem 0x15dc (W5 C) (M0 C) 0x15e8 (W6 C) (M0 C) A t cs :=
   bvPre g hbv
 
 theorem bvZero_u (g : Good C) (h4 : (nd C).length % 8 = 0) :
     ∃ A t cs, t ≤ 1 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-      Run C.e.base C.e.cpu.mem 0x1228 (W6 C) (M0 C) 0x1238 (VC C) (M0 C) A t cs :=
+      Run C.e.base C.e.cpu.mem 0x15e8 (W6 C) (M0 C) 0x15f8 (VC C) (M0 C) A t cs :=
   bvZero g h4
 
 theorem bvTail_u (g : Good C) (hs : (nd C).sszSize ≠ 0) (hPS : (st0 C).pos + (nd C).sszSize ≤ endAddr C.m C.a) (h4 : (nd C).length % 8 ≠ 0) :
     ∃ A t cs, t ≤ 3 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-      Run C.e.base C.e.cpu.mem 0x1228 (W6 C) (M0 C) 0x1234 (W7 C) (M0 C) A t cs :=
+      Run C.e.base C.e.cpu.mem 0x15e8 (W6 C) (M0 C) 0x15f4 (W7 C) (M0 C) A t cs :=
   bvTail g hs hPS h4
 
 theorem bvBad_u (g : Good C) (h5 : padV C ≠ 0) :
     ∃ A t cs, t ≤ 3 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-      Run C.e.base C.e.cpu.mem 0x1234 (W7 C) (M0 C) 0x18fe (viewErr C 15) (Frm C) A t cs :=
+      Run C.e.base C.e.cpu.mem 0x15f4 (W7 C) (M0 C) 0x1cbe (viewErr C 15) (Frm C) A t cs :=
   bvBad g h5
 
 theorem bvOk_u (g : Good C) (h5 : padV C = 0) :
     ∃ A t cs, t ≤ 1 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-      Run C.e.base C.e.cpu.mem 0x1234 (W7 C) (M0 C) 0x1238 (VC C) (M0 C) A t cs :=
+      Run C.e.base C.e.cpu.mem 0x15f4 (W7 C) (M0 C) 0x15f8 (VC C) (M0 C) A t cs :=
   bvOk g h5
 
 theorem copySd_u (g : Good C) :
     ∃ A t cs, t ≤ 1 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-      Run C.e.base C.e.cpu.mem 0x1238 (VC C) (M0 C) 0x123c (VC C) (fun mem => Frm C mem ∧ Cur C { st0 C with pos := (st0 C).pos + (nd C).sszSize } mem) A t cs :=
+      Run C.e.base C.e.cpu.mem 0x15f8 (VC C) (M0 C) 0x15fc (VC C) (fun mem => Frm C mem ∧ Cur C { st0 C with pos := (st0 C).pos + (nd C).sszSize } mem) A t cs :=
   copySd g
 
 theorem copyJump_u (g : Good C) {R : Regs} {M : Memory → Prop} :
     ∃ A t cs, t ≤ 1 ∧ (∀ x ∈ cs, x = "ssz_decode_value") ∧ (∀ x ∈ A, Q C x) ∧
-      Run C.e.base C.e.cpu.mem 0x125e R M 0x18a2 R M A t cs :=
+      Run C.e.base C.e.cpu.mem 0x161e R M 0x1c62 R M A t cs :=
   copyJump g
 
 theorem copyInM_u (g : Good C) {N : Nat} {d l : Reg} (L : CopyIn N d l) {R : Regs} (h0 : R 0 = none) (h16 : R 16 = none) (h9 : R 9 = some (ofN C.a.ctx)) {st : DState} {c src n : Nat} (w0 : ctxWrite C.m C.a.ctx = 0) :

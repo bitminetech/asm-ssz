@@ -54,15 +54,15 @@ theorem runAccepted {s : CPU} {A : List Access} {n : Nat} {calls : List String}
     (hp : P.nScr ≤ P.scr)
     (pre : Seg base e.cpu.mem e.cpu 0 s 0 A n calls) (hPre : n ≤ 110 + ssz_decode_value.stepsFor 22)
     (qa : ∀ x ∈ A, Q e m a x) (qcs : ∀ c ∈ calls, c = "ssz_decode_value")
-    (state : St base measure.mem 0x1ba2 (valueView (keepRegs e) a P size) (GateMem measure.mem) s)
+    (state : St base measure.mem 0x1f62 (valueView (keepRegs e) a P size) (GateMem measure.mem) s)
     {oldNext : Nat} (old : TopSetup m (mcOf base e a P xn) a.type (a.scratch + 96) (slN P) (slN P + 32)
       (startOf m a) (countOf m a) 0 oldNext)
     {st : DState} (hmeas : measureWalk m a = .ok (st, size))
     (room : (root m a).sszSize = 0 → size ≤ u64At m a.value)
     (hGo : P.nSsz ≠ 0 → FixGo P)
     (gate : ∃ B k, k ≤ 8 ∧ (∀ x ∈ B, Q e m a x) ∧
-      Ssz.RISCV64.ssz_encode_value.E.Run base measure.mem 0x1ba2 (valueView (keepRegs e) a P size) (GateMem measure.mem)
-        0x1bbe (zeroView (valueView (keepRegs e) a P size) (zeroStart a P) (a.value + size)) (GateMem measure.mem) B k []) :
+      Ssz.RISCV64.ssz_encode_value.E.Run base measure.mem 0x1f62 (valueView (keepRegs e) a P size) (GateMem measure.mem)
+        0x1f7e (zeroView (valueView (keepRegs e) a P size) (zeroStart a P) (a.value + size)) (GateMem measure.mem) B k []) :
     ContractRun base e m a := by
   obtain ⟨u, B, k, hk, qb, clear, zu⟩ := clearFromGate g O state hmeas room gate
   have hSize := (measuredSize_fits g.ent hmeas room).1

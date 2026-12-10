@@ -95,7 +95,7 @@ theorem merge_turn {u : Cpu} {k j : Nat} {F : Frontier} {hc : ByteArray} (s : MS
     simp only [BitVec.toNat_add, BitVec.toNat_mul, toNat_ofNat_lt (show a.work + 8 < 2 ^ 64 by omega),
       toNat_ofNat_lt (show 32 * j < 2 ^ 64 by omega), toNat_ofNat_lt (show a.work + 8 + 32 * j < 2 ^ 64 by omega)]
     simp; omega
-  obtain ⟨tr3, f, k3, hk3, p3, cf, ripf, gf, hf, keepf, slotf⟩ := h.hash_call 0x11f 0xfffffffffffffa7c l_callM
+  obtain ⟨tr3, f, k3, hk3, p3, cf, ripf, gf, hf, keepf, slotf⟩ := h.hash_call 0x11f 0xfffffffffffff99c l_callM
     (by decide) _ l_incJ rfl (by decide) s2 m2.l.core (by rw [rip2, rip1, pcOf_next]) _ _ (h.slot_node j hjd)
     h.h_node (by rw [rdi2, c1.rbx]) hsl (by rw [rdx2, c1.r15]) (by rw [rcx2, c1.r15])
   have mf : MSt e m a f k j F (hashPair (F j) hc) := by

@@ -21,8 +21,8 @@ variable {J : Nat} {xn : List (Addr × Addr)} {ca : Env} {out : CPU} {tr : List 
 
 private theorem finishResumeRefusal (g : Good base e m a P) (hp : P.nScr ≤ P.scr)
     (O : Out base e m a P xn J out tr ca) {A n} (stat : out.reg 10 = 0)
-    (post : RF base out (Q e m a) (J + 4) [] (viewA a P 0) 0x1c7c [] (viewF P 6) A n) :
-    ∃ t, Done base out t (A ++ leaveAcc base 0x1c7c P.sp) (n + 13) [] := by
+    (post : RF base out (Q e m a) (J + 4) [] (viewA a P 0) 0x203c [] (viewF P 6) A n) :
+    ∃ t, Done base out t (A ++ leaveAcc base 0x203c P.sp) (n + 13) [] := by
   have st : St Tr2 base out (J + 4) [] (viewA a P 0) out :=
     ⟨O.pc, rfl, Ssz.RISCV64.Bytes.Auth.refl _, fun _ _ => rfl, known_after O 0 stat⟩
   obtain ⟨u, seg, hu⟩ := post.1 O.placed out st

@@ -17,7 +17,7 @@ set_option maxRecDepth 100000
 def Keeps (S : List Nat) (r r' : BitVec 5 → BitVec 64) : Prop := ∀ j : BitVec 5, j.toNat ∉ S → r' j = r j
 
 /-- The registers the loop may change. -/
-def temps : List Nat := [1, 3, 4, 5, 6, 7, 8, 11, 14, 15, 16, 17]
+def temps : List Nat := [0, 1, 3, 4, 5, 6, 7, 8, 11, 14, 15, 16, 17]
 
 abbrev Keep := Keeps temps
 

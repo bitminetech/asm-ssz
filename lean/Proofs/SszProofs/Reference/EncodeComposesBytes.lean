@@ -315,8 +315,10 @@ theorem headFrom_eq (l : Slots) : ∀ s out,
     cases b
     · simp only [V010Encode.headFrom, offsetsOk, headOfFrom]
       by_cases h : s < 2 ^ 32
-      · rw [if_pos h, ih]; simp [h]
-      · rw [if_neg h]; simp [h, verdict]
+      · have h' : s < 4294967296 := by omega
+        rw [if_pos h, ih]; simp [h']
+      · have h' : ¬ s < 4294967296 := by omega
+        rw [if_neg h]; simp [h', verdict]
     · simp only [V010Encode.headFrom, offsetsOk, headOfFrom]; exact ih _ _
 
 /-- The v0.1.0 layout: the bytes of EthLib's layout, or `RANGE`. -/
@@ -437,8 +439,9 @@ theorem varPassC {α : Type} (var : α → Bool) (pos : α → Nat) (gC : α →
             exact this pre 0
           simp only [offsetsOk, hfit, decide_true, Bool.true_and, List.all_cons, id]
           rw [hbw, Nat.add_assoc]
-      · rw [if_neg hfit]
-        simp [verdict, offsetsOk, hfit, bind, Except.bind]
+      · have hfit' : ¬ headWidth all + bodyWidth pre < 4294967296 := by omega
+        rw [if_neg hfit]
+        simp [verdict, offsetsOk, hfit', bind, Except.bind]
     · simp only [hv, Bool.not_true, Bool.false_eq_true, if_false]
       have hok : ok = true := hfix rfl
       subst hok

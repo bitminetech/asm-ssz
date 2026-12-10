@@ -37,7 +37,7 @@ theorem ok_frame (A : Adm e m a) {c : Nat} (hc : c + 8 ≤ 160) {w : Bool} :
 
 /-- The ENTER events. -/
 theorem good_enter (A : Adm e m a) :
-    Good e (readable m a) (writable m a) spec.callees 4384 (enterTrace e.base 7680 e.state.sp 160) := by
+    Good e (readable m a) (writable m a) spec.callees 4384 (enterTrace e.base 8928 e.state.sp 160) := by
   have d := S0_dist A
   have fp : e.state.sp + (0 - BitVec.ofNat 64 160) = S0 e.state := (S0_eq' _).symm
   have pr : ∀ c, c + 16 ≤ 96 → ∀ p, Within (S0 e.state + BitVec.ofNat 64 c) 8 p ∨
@@ -67,7 +67,7 @@ theorem good_enter (A : Adm e m a) :
 
 /-- The LEAVE events. -/
 theorem good_leave (A : Adm e m a) :
-    Good e (readable m a) (writable m a) spec.callees 4384 (leaveTrace e.base 8368 (S0 e.state) 160) := by
+    Good e (readable m a) (writable m a) spec.callees 4384 (leaveTrace e.base 9616 (S0 e.state) 160) := by
   have d := S0_dist A
   have pr : ∀ c, c + 16 ≤ 96 → ∀ p, Within (S0 e.state + BitVec.ofNat 64 c) 8 p ∨
       Within (S0 e.state + BitVec.ofNat 64 c + 8#64) 8 p → stack e p ∨ image e p ∨

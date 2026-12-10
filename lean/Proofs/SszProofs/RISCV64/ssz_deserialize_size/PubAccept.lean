@@ -25,12 +25,12 @@ variable {base : Addr} {a : Args} {P : Pub}
 theorem trailingPublic (hp : P.nScr ≤ P.scr)
     {xn : List (Addr × Addr)} (hx : XN P xn) {J : Nat} {st : DState} {A : List Access} {n : Nat} {R : Regs} {v : Addr}
     (pre : ∀ e m out tr ca, Good base e m a P → Out base e m a P xn J out tr ca →
-      topWalk m a = .ok st → RT base out (J + 4) [] (viewA a P 0) 0x1a42 [] R A n)
+      topWalk m a = .ok st → RT base out (J + 4) [] (viewA a P 0) 0x1e02 [] R A n)
     (view : ∀ x w, viewA a P 0 x = some w → R x = some w) (sz : R 23 = some v) :
     PostPublic base a P xn J (.ok st) := by
   by_cases hEnd : st.pos = stP a P + cntP P
   · obtain ⟨B, H⟩ := post87okU base a P
-    refine ⟨(A ++ B) ++ leaveAcc base 0x1a5c P.sp, (n + 9) + 13, fun e m out tr ca g O hw => ?_⟩
+    refine ⟨(A ++ B) ++ leaveAcc base 0x1e1c P.sp, (n + 9) + 13, fun e m out tr ca g O hw => ?_⟩
     have C := callFacts g hp
     obtain ⟨h10, Hpos, -⟩ := outAccept O hw
     have hcs := hcs_of g
@@ -41,7 +41,7 @@ theorem trailingPublic (hp : P.nScr ≤ P.scr)
       ((pre e m out tr ca g O hw).trans
         (H out R st.pos (stP a P + cntP P) v view sz alP crP rvP alE crE rvE Hpos.1 hcs hEnd alS cwS)) rfl
   · obtain ⟨B, H⟩ := post87errU base a P
-    refine ⟨(A ++ B) ++ leaveAcc base 0x1a5c P.sp, (n + 5) + 13, fun e m out tr ca g O hw => ?_⟩
+    refine ⟨(A ++ B) ++ leaveAcc base 0x1e1c P.sp, (n + 5) + 13, fun e m out tr ca g O hw => ?_⟩
     have C := callFacts g hp
     obtain ⟨h10, Hpos, -⟩ := outAccept O hw
     have hcs := hcs_of g
@@ -52,7 +52,7 @@ theorem trailingPublic (hp : P.nScr ≤ P.scr)
         (H out R st.pos (stP a P + cntP P) view alP crP rvP alE crE rvE Hpos.1 hcs hEnd)) rfl
 
 theorem fixedAcceptPublic (hp : P.nScr ≤ P.scr) (st : DState) :
-    PostPublic base a P (fixN P) 0x1a0e (.ok st) := by
+    PostPublic base a P (fixN P) 0x1dce (.ok st) := by
   obtain ⟨A, H⟩ := fix0U base a P
   refine trailingPublic hp (xn_fix P) (A := A) (n := 3) (R := Function.update (viewA a P 0) 23 (some (ofN P.nMem)))
     (v := ofN P.nMem) ?_ ?_ (by simp)
@@ -78,7 +78,7 @@ theorem fixedAcceptPublic (hp : P.nScr ≤ P.scr) (st : DState) :
 
 private theorem varBranchInput (hp : P.nScr ≤ P.scr)
     {e : Env} {m : Bytes} {out : CPU} {tr : List Event} {ca : Env} {st : DState}
-    (g : Good base e m a P) (O : Out base e m a P (varN P) 0x1a26 out tr ca)
+    (g : Good base e m a P) (O : Out base e m a P (varN P) 0x1de6 out tr ca)
     (hw : topWalk m a = .ok st) :
     (spc P + 0x28).toNat % 8 = 0 ∧ out.mem.canRead (spc P + 0x28) 8 = true ∧
     out.mem.read64 (spc P + 0x28) = ofN st.next ∧
@@ -99,16 +99,16 @@ private theorem varBranchInput (hp : P.nScr ≤ P.scr)
   exact ⟨alN, crN, rvN, alK, crK, rv, (pub_lt g).1⟩
 
 theorem variableAcceptPublic (hp : P.nScr ≤ P.scr) (st : DState) :
-    PostPublic base a P (varN P) 0x1a26 (.ok st) := by
+    PostPublic base a P (varN P) 0x1de6 (.ok st) := by
   obtain ⟨A4, A6, Ao, H⟩ := var0U base a P
   obtain ⟨B, WB⟩ := t88U base (ofN a.size)
   have finishBits : ∀ {A : List Access} {n : Nat} {R : Regs},
-      (∀ e m out tr ca, Good base e m a P → Out base e m a P (varN P) 0x1a26 out tr ca →
-        topWalk m a = .ok st → RT base out 0x1a2a [] (viewA a P 0) 0x1a4e [] R A n) →
+      (∀ e m out tr ca, Good base e m a P → Out base e m a P (varN P) 0x1de6 out tr ca →
+        topWalk m a = .ok st → RT base out 0x1dea [] (viewA a P 0) 0x1e0e [] R A n) →
       R 20 = some (ofN a.size) → R 23 = some (ofN st.next) → R 0 = some 0 → R 2 = some (spc P) →
-      PostPublic base a P (varN P) 0x1a26 (.ok st) := by
+      PostPublic base a P (varN P) 0x1de6 (.ok st) := by
     intro A n R pre h20 h23 h0 h2
-    refine ⟨(A ++ B) ++ leaveAcc base 0x1a5c P.sp, (n + 5) + 13, fun e m out tr ca g O hw => ?_⟩
+    refine ⟨(A ++ B) ++ leaveAcc base 0x1e1c P.sp, (n + 5) + 13, fun e m out tr ca g O hw => ?_⟩
     obtain ⟨alS, cwS, _, _⟩ := szFacts g (callFacts g hp) O
     have tb := WB out [] R (ofN st.next) h20 h23 h0 alS cwS
     have hsp : (Function.update (Function.update R 10 (some 0)) 10 (some 0)) 2 = some (spc P) := by

@@ -17,14 +17,14 @@ set_option maxHeartbeats 8000000
 
 structure Refused (e : Env) (m : Bytes) (a : Args) (u : State) (evs : List Event) : Prop where
   at_ : At e m a u evs
-  pc : u.pc = e.base + BitVec.ofNat 64 4572
+  pc : u.pc = e.base + BitVec.ofNat 64 5820
   status : u.readReg64 (.gpr 0#5) = 31#64
   saved : u.mem.read64 (S0 e.state + 136#64) = Oc m a
   len : evs.length + 16 ≤ stepBound m a
 
 def refuseTailTrace (e : Env) (a : Args) : List Event :=
-  aev e.base 4572 (S0 e.state) false (S0 e.state + 136#64) ::
-  aev e.base 4576 (S0 e.state) true (Kc a) :: leaveTrace e.base 4580 (S0 e.state) 144
+  aev e.base 5820 (S0 e.state) false (S0 e.state + 136#64) ::
+  aev e.base 5824 (S0 e.state) true (Kc a) :: leaveTrace e.base 5828 (S0 e.state) 144
 
 theorem equalAt_of_refused {e : Env} {m : Bytes} {a : Args}
     (he : entry m a) (A : Adm e m a)
@@ -66,15 +66,15 @@ theorem equalAt_of_refused {e : Env} {m : Bytes} {a : Args}
   obtain ⟨fin, tailWalk, fm, fs, fp, fr, f18, f0⟩ :=
     refusal_tail U.at_.ctx U.pc (by decide) (by decide) U.at_.x21 U.saved savedRead cw cwReg frameOut frameRd al
   have localGood : GoodE e m a
-      [aev e.base 4572 (S0 e.state) false (S0 e.state + 136#64),
-       aev e.base 4576 (S0 e.state) true (Kc a)] := by
+      [aev e.base 5820 (S0 e.state) false (S0 e.state + 136#64),
+       aev e.base 5824 (S0 e.state) true (Kc a)] := by
     apply good_of_own
     simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
     exact ⟨ownOk_aev (low0 A he) (fun p hp => Or.inl (within_frame A he (c := 136) (by decide) hp)),
       ok_wr (low0 A he) (fun p hp => cur_w he p (by simpa only [k0] using hp))⟩
   have evsGood : GoodE e m a (refuseTailTrace e a) :=
     localGood.append (good_leave A he)
-  let T := enterTrace e.base 3632 e.state.sp 144 ++ (evs ++ refuseTailTrace e a)
+  let T := enterTrace e.base 4880 e.state.sp 144 ++ (evs ++ refuseTailTrace e a)
   have allGood : GoodE e m a T := (good_enter A he).append (U.at_.good.append evsGood)
   have len : T.length ≤ stepBound m a := by
     unfold T refuseTailTrace

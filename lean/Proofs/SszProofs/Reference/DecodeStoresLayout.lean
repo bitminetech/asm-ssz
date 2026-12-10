@@ -40,7 +40,7 @@ theorem fields_layout (D : Descriptor) (hN : MerkleSeq.AllValid D) (i : Nat) (n 
     (hn : D.node? i = some n) (hk : n.kind = kindContainer) (fs : List TypeField) (hfs : D.fieldsOf n = some fs) :
     (∀ k (h : k + 1 < fs.length), fs[k].memOffset + (nodeRec D fs[k].node).memSize ≤ fs[k + 1].memOffset) ∧
       (n.sszSize = 0 → ∀ k (h : k < fs.length), 8 ≤ fs[k].memOffset) := by
-  obtain ⟨n', x, hn', hx, hs, hm, _, hvf, _, _, _, hcont⟩ := hN i (MerkleReaders.node_lt hn)
+  obtain ⟨n', x, hn', hx, hs, hm, _, hvf, _, _, _, hcont, _, _, _⟩ := hN i (MerkleReaders.node_lt hn)
   rw [hn] at hn'; cases hn'
   obtain ⟨_, fs', hfs', hfn, hmap⟩ := hcont hk
   rw [hfs] at hfs'; cases hfs'
@@ -77,10 +77,7 @@ theorem fields_layout (D : Descriptor) (hN : MerkleSeq.AllValid D) (i : Nat) (n 
     split at hx' <;>
     · cases hx'
       simp only [Builder.finish] at hmap
-      have h1 := congrArg (fun l => (l[k]?).map Prod.fst) hmap
-      simp only [List.getElem?_map, List.getElem?_eq_getElem hk1, List.getElem?_eq_getElem hrk,
-        Option.map_some, Option.some.injEq] at h1
-      exact h1
+      exact (EncodeComposes.fields_rec fs recs _ hmap k hk1 hrk).1
   have hmem : ∀ k (hk1 : k < fs.length), (nodeRec D fs[k].node).memSize = (infos[k]'(by omega)).mem := by
     intro k hk1
     have hyk := higet k hk1 (by omega)

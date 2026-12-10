@@ -11,7 +11,7 @@ namespace SszRegistered.ARM64.ssz_child_level
 
 /-- The expected machine: the shared ARM64 contract machine of the built image. -/
 abbrev machine : Ssz.Contract.Machine Ssz.Contract.ChildLevel.Args :=
-  Ssz.ARM64.Contract.machine Ssz.Contract.ChildLevel.spec 544 (fun (a : Ssz.Contract.ChildLevel.Args) => [a.ctx, a.level, a.index, a.child])
+  Ssz.ARM64.Contract.machine Ssz.Contract.ChildLevel.spec 624 (fun (a : Ssz.Contract.ChildLevel.Args) => [a.ctx, a.level, a.index, a.child])
 
 /-- `equal`: the contract `Ssz.Contract.ChildLevel.spec`, with the registered instruction bound. -/
 example : Ssz.Contract.ChildLevel.spec.Equal .arm64 Ssz.ARM64.ssz_child_level.stepBound machine :=
@@ -26,6 +26,6 @@ example : ∃ e m a, Ssz.Contract.ChildLevel.spec.entry m a ∧ machine.admissib
   Ssz.ARM64.ssz_child_level.Example.nonvacuous
 
 /-- A fact that ties the machine to the built image. -/
-example : (Ssz.ARM64.findFunction? "ssz_child_level").map (·.offset) = some 544 := by decide
+example : (Ssz.ARM64.findFunction? "ssz_child_level").map (·.offset) = some 624 := by decide
 
 end SszRegistered.ARM64.ssz_child_level

@@ -1,4 +1,4 @@
-import SszProofs.ARM64.ssz_child_level.ContBr
+import SszProofs.ARM64.ssz_child_level.PosVals
 
 /-!
 The machine facts `MEntry` of the run from the contract entry and `Admissible`,
@@ -12,7 +12,7 @@ open Arm64 Ssz.ARM64 Ssz.ARM64.Contract Ssz.ARM64.Bridge Crypto.ARM64.Imported S
 open Ssz.Contract.ChildLevel Ssz.Contract.L0
 open Ssz.Layout (u64At Fits Level levelAt formPlace formNested modeFixed modeVariable modeFields Descriptor
   descriptorAt)
-open Ssz.Reference (walkFrom)
+open Ssz.Reference (walkFrom childGap)
 open Ssz.Proofs.Reference
 
 set_option maxRecDepth 100000
@@ -83,15 +83,19 @@ theorem var_of (he : entry m a) (adm : Adm e m a) (h2 : cM e.state = 2#64) :
   obtain ⟨hf, hs⟩ := Ref.var_header he hm (i0 + k) (by omega)
   exact rdokA he adm (by omega) fun p hp => Or.inr (Or.inl (hs p hp))
 
+theorem pos_iff (he : entry m a) (adm : Adm e m a) : cM e.state = 4#64 ↔ (L m a).mode = Ssz.Layout.modePositions :=
+  (mode_eq he adm 4 (by norm_num)).trans Iff.rfl
+
 theorem mentry (he : entry m a) (adm : Adm e m a) : MEntry e.base e.sha e.state :=
   ⟨adm.linked, adm.running, adm.pc, adm.spAligned, room adm, stack_perm adm, frame_notW' he adm, rI_of he adm,
     rdokL he adm 0 (by omega), rdokL he adm 16 (by omega),
     fun _ => ⟨rdokL he adm 24 (by omega), rdokL he adm 32 (by omega)⟩, var_of he adm,
-    fun h1 h2 => (cont_vals he adm (fun h => h1 ((fixed_iff he adm).mpr h))
-      (fun h => h2 ((var_iff he adm).mpr h))).ok⟩
+    fun h1 h2 h4 => (cont_vals he adm (fun h => h1 ((fixed_iff he adm).mpr h))
+      (fun h => h2 ((var_iff he adm).mpr h)) (fun h => h4 ((pos_iff he adm).mpr h))).ok,
+    fun h4 => (pos_vals he adm ((pos_iff he adm).mp h4)).ok⟩
 
 /-- The child slot and node at the BL. -/
-theorem slot_vals (he : entry m a) (adm : Adm e m a) :
+theorem slot_vals (he : entry m a) (adm : Adm e m a) (hg : childGap (D m a) (L m a) (idx m a) = false) :
     slotP e.state = BitVec.ofNat 64 (Ref.cs m a).2.p ∧ slotB e.state = BitVec.ofNat 64 (Ref.cs m a).2.b ∧
       slotF e.state = BitVec.ofNat 64 (Ref.cs m a).2.form ∧
       argA e.state = BitVec.ofNat 64 ((D m a).nodeAddr (Ref.cs m a).1) := by
@@ -111,7 +115,7 @@ theorem slot_vals (he : entry m a) (adm : Adm e m a) :
     have c3 : (Ref.cs m a).2.form = 0 := by rw [Ref.fixed_cs hm]; rfl
     unfold slotP slotB slotF argA
     simp only [if_pos h1, fP]
-    rw [hp, rA, (Ref.node_addr he).2.2 (Or.inl hm), c1, c2, c3]
+    rw [hp, rA, (Ref.node_addr he hg).2.2 (Or.inl hm), c1, c2, c3]
     exact ⟨rfl, rfl, rfl, rfl⟩
   by_cases h2 : cM e.state = 2#64
   · have hm := (var_iff he adm).mp h2
@@ -120,13 +124,37 @@ theorem slot_vals (he : entry m a) (adm : Adm e m a) :
     have c3 : (Ref.cs m a).2.form = 1 := by rw [Ref.var_cs hm]; rfl
     unfold slotP slotB slotF argA
     simp only [if_neg h1, if_pos h2]
-    rw [varV_eq he adm hm, rA, (Ref.node_addr he).2.2 (Or.inr hm), c1, c2, c3]
+    rw [varV_eq he adm hm, rA, (Ref.node_addr he hg).2.2 (Or.inr hm), c1, c2, c3]
     exact ⟨rfl, rfl, rfl, rfl⟩
-  · have cv := cont_vals he adm (fun h => h1 ((fixed_iff he adm).mpr h)) (fun h => h2 ((var_iff he adm).mpr h))
-    unfold slotP slotB slotF argA
-    simp only [if_neg h1, if_neg h2]
-    rw [cv.p, cv.b, cv.node, cv.form]
-    exact ⟨rfl, rfl, rfl, rfl⟩
+  · by_cases h4 : cM e.state = 4#64
+    · have pv := pos_vals he adm ((pos_iff he adm).mp h4)
+      cases hp : posIdx e.state with
+      | none => exact absurd (pv.gap.mp hp) (by rw [hg]; decide)
+      | some k =>
+        obtain ⟨hP, hA, hB, hF⟩ := pv.found k hp
+        unfold slotP slotB slotF argA
+        simp only [if_neg h1, if_neg h2, if_pos h4]
+        rw [hP, hB, hA, hF]
+        exact ⟨rfl, rfl, rfl, rfl⟩
+    · have cv := cont_vals he adm (fun h => h1 ((fixed_iff he adm).mpr h)) (fun h => h2 ((var_iff he adm).mpr h))
+        (fun h => h4 ((pos_iff he adm).mpr h))
+      unfold slotP slotB slotF argA
+      simp only [if_neg h1, if_neg h2, if_neg h4]
+      rw [cv.p, cv.b, cv.node, cv.form]
+      exact ⟨rfl, rfl, rfl, rfl⟩
+
+theorem childGap_mode (h : childGap (D m a) (L m a) (idx m a) = true) : (L m a).mode = Ssz.Layout.modePositions := by
+  unfold childGap at h
+  simp only [Bool.and_eq_true, beq_iff_eq] at h
+  exact h.1
+
+theorem found_of (he : entry m a) (adm : Adm e m a) (hg : childGap (D m a) (L m a) (idx m a) = false) :
+    cM e.state = 4#64 → ∃ k, posIdx e.state = some k := by
+  intro h4
+  have pv := pos_vals he adm ((pos_iff he adm).mp h4)
+  cases hp : posIdx e.state with
+  | none => exact absurd (pv.gap.mp hp) (by rw [hg]; decide)
+  | some k => exact ⟨k, rfl⟩
 
 end
 

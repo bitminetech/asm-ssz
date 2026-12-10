@@ -17,7 +17,7 @@ section
 variable {e : Env} {m : Bytes} {a : Args}
 
 abbrev GoodH (e : Env) (m : Bytes) (a : Args) (L : List Event) : Prop :=
-  Good e (readable m a) (writable m a) spec.callees 4960 L
+  Good e (readable m a) (writable m a) spec.callees 6688 L
 
 theorem good_pev1 (A : Adm e m a) (o : Nat) : GoodH e m a [pev e.base o (S0 e.state)] := by
   apply good_of_own

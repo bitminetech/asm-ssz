@@ -3,7 +3,7 @@ import SszProofs.ARM64.ssz_hash_tree_root.CallVX
 import SszProofs.ARM64.ssz_hash_tree_root.CallRX
 
 /-!
-`ssz_hash_tree_root` after the size check CMP (1780), with the exact events of each path
+`ssz_hash_tree_root` after the size check CMP (2324), with the exact events of each path
 and the two callee walks: `small_path_x`, `ok_path_x` (copies of `small_path`, `ok_path`
 that name the events, for the two-run proof of `publicTrace`).
 -/
@@ -23,36 +23,36 @@ variable {e : Env} {m : Bytes} {a : Args}
 theorem small_path_x (he : entry m a) (A : Adm e m a) (sm : scratchSize m a.scratch < (rootNode m a.type).scratch)
     {u : State} (c0 : Ctx e.base e.sha (s0 e.state) F18 (W0 e) u) (ho : HeadOut e.base e.state u) :
     ∃ fn, Walk e.base e.sha (ret e) u fn
-      ([pev e.base 1784 (S0 e.state)] ++ (pev e.base 1960 (S0 e.state) :: leaveTrace e.base 1964 (S0 e.state) 128)) := by
-  obtain ⟨u1, s1, c1, j1⟩ := hstep_bcond_taken (ret := ret e) (d := 1960) c0 ho.pc (by decide) i1784 (by decide)
+      ([pev e.base 2328 (S0 e.state)] ++ (pev e.base 2504 (S0 e.state) :: leaveTrace e.base 2508 (S0 e.state) 128)) := by
+  obtain ⟨u1, s1, c1, j1⟩ := hstep_bcond_taken (ret := ret e) (d := 2504) c0 ho.pc (by decide) i2328 (by decide)
     (by rw [ho.flags, cc_iff he A]; exact decide_eq_true sm)
   obtain ⟨fn, w, out⟩ := tail_small c1 j1.pc (al0 A) (frame_out A (fun _ h => h.elim)) (frame_perm A)
   exact ⟨fn, by simpa only [List.singleton_append] using s1.walk w⟩
 
-theorem ok_path_x (he : entry m a) (A : Adm e m a) (b8 : e.base.toNat % 8 = 0)
+theorem ok_path_x (tight : RootTight) (he : entry m a) (A : Adm e m a) (b8 : e.base.toNat % 8 = 0)
     (hfo : a.type + (descriptorAt m a.type).fieldsOffset < 2 ^ 64)
     (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
     {u : State} (c0 : Ctx e.base e.sha (s0 e.state) F18 (W0 e) u) (ho : HeadOut e.base e.state u) :
     ∃ (t f u2 g fn : State) (evsV evsR : List Event),
-      Walk e.base e.sha (ret e) u fn ([pev e.base 1784 (S0 e.state)] ++ (setTr e.base e.state ++
-        ((mkEvent e.sha (.bl 0xfffffffffffff908#64) t :: evsV) ++ (midTr e.base e.state ++
-        ((mkEvent e.sha (.bl 0xfffffffffffffc84#64) u2 :: evsR) ++
-        ([pev e.base 1952 (S0 e.state), pev e.base 1956 (S0 e.state)] ++ leaveTrace e.base 1964 (S0 e.state) 128)))))) ∧
+      Walk e.base e.sha (ret e) u fn ([pev e.base 2328 (S0 e.state)] ++ (setTr e.base e.state ++
+        ((mkEvent e.sha (.bl 0xfffffffffffff6e8#64) t :: evsV) ++ (midTr e.base e.state ++
+        ((mkEvent e.sha (.bl 0xfffffffffffffb04#64) u2 :: evsR) ++
+        ([pev e.base 2496 (S0 e.state), pev e.base 2500 (S0 e.state)] ++ leaveTrace e.base 2508 (S0 e.state) 128)))))) ∧
       SetOut e.base e.state t ∧ VOut e m a t f evsV ∧ MidOut e.base e.state f u2 ∧ ROut e m a u2 g evsR ∧
       ValueLevel.entry (fun p => t.mem.read8 p) (HashTreeRootCall.vlArgs m a (slotN e.state)) ∧
-      ssz_value_level.machine.admissible (calleeEnv e.base e.sha (.bl 0xfffffffffffff908#64) t 0)
+      ssz_value_level.machine.admissible (calleeEnv e.base e.sha (.bl 0xfffffffffffff6e8#64) t 0)
         (fun p => t.mem.read8 p) (HashTreeRootCall.vlArgs m a (slotN e.state)) ∧
-      DWalk e.base e.sha 0 (calleeEnv e.base e.sha (.bl 0xfffffffffffff908#64) t 0).state f evsV ∧
+      DWalk e.base e.sha 0 (calleeEnv e.base e.sha (.bl 0xfffffffffffff6e8#64) t 0).state f evsV ∧
       LevelRoot.entry (fun p => u2.mem.read8 p) (HashTreeRootCall.lrArgs m a) ∧
-      rootMT.admissible (calleeEnv e.base e.sha (.bl 0xfffffffffffffc84#64) u2
-        (rootT (rootLv (fun p => u2.mem.read8 p) (HashTreeRootCall.lrArgs m a))))
+      rootM.admissible (calleeEnv e.base e.sha (.bl 0xfffffffffffffb04#64) u2
+        (tR (rootLv (fun p => u2.mem.read8 p) (HashTreeRootCall.lrArgs m a))))
         (fun p => u2.mem.read8 p) (HashTreeRootCall.lrArgs m a) ∧
-      DWalk e.base e.sha 0 (calleeEnv e.base e.sha (.bl 0xfffffffffffffc84#64) u2
-        (rootT (rootLv (fun p => u2.mem.read8 p) (HashTreeRootCall.lrArgs m a)))).state g evsR := by
+      DWalk e.base e.sha 0 (calleeEnv e.base e.sha (.bl 0xfffffffffffffb04#64) u2
+        (tR (rootLv (fun p => u2.mem.read8 p) (HashTreeRootCall.lrArgs m a)))).state g evsR := by
   have r := room A
   have al := al0 A
   have df := dfacts he
-  obtain ⟨u1, s1, c1, j1⟩ := hstep_bcond_next (ret := ret e) c0 ho.pc (by decide) i1784
+  obtain ⟨u1, s1, c1, j1⟩ := hstep_bcond_next (ret := ret e) c0 ho.pc (by decide) i2328
     (by rw [ho.flags, cc_iff he A]; exact decide_eq_false big)
   have hin : SetIn e.base e.state u1 :=
     ⟨j1.pc, by rw [j1.mem, ho.mem], c1.sp, by rw [j1.regs, ho.x0], by rw [j1.regs, ho.x20],
@@ -84,7 +84,7 @@ theorem ok_path_x (he : entry m a) (A : Adm e m a) (b8 : e.base.toNat % 8 = 0)
       rw [BitVec.add_zero, wA, show ((0x100#12 : BitVec 12).zeroExtend 64) = BitVec.ofNat 64 256 from rfl,
         reg2 A, ofNat_add64] at hp
       exact scr_wall he A big (c := 256) (n := 8) (by omega) p hp)
-  obtain ⟨g, evs', s5, ro, entR, admR, wR⟩ := call_r_x (ret := ret e) he A big hfo b8 rootTight ⟨so, vo, mo⟩ c4
+  obtain ⟨g, evs', s5, ro, entR, admR, wR⟩ := call_r_x (ret := ret e) he A big hfo b8 tight ⟨so, vo, mo⟩ c4
   obtain ⟨fn, w, out⟩ := tail_ok ro.ctx ro.pc al (frame_out A (fun p h => notStack A (Or.inr h))) (frame_perm A)
   have h := s1.walk (s2.walk (s3.walk (s4.walk (s5.walk w))))
   exact ⟨t, f, u2, g, fn, evs, evs', (by simpa only [List.singleton_append] using h), so, vo, mo, ro, entV, admV, wV, entR, admR, wR⟩

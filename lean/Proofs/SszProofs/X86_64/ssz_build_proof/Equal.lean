@@ -2,7 +2,7 @@ import SszProofs.X86_64.ssz_build_proof.Run
 
 /-! `ssz_build_proof` on x86-64: the whole run, its guarantees, and `equal`.
 
-`to_ret`: from the entry to the `ret` (offset 829): `to99` and LEAVE. `core`: one finished
+`to_ret`: from the entry to the `ret` (offset 1308): `to99` and LEAVE. `core`: one finished
 run from an admissible entry of `machine` with the eight `Guarantees` fields and the return
 ABI. `equal`: the contract statement on `machine` (`Aligned.alignedMachine`: the shared
 x86-64 machine with an 8 byte aligned load address). -/
@@ -18,7 +18,7 @@ include h
 /-- The whole run up to the `ret`. -/
 theorem to_ret :
     ∃ tr W n, BPiece e m a e.cpu W tr n ∧ n + 1 ≤ stepBound m a ∧
-      W.ms = none ∧ W.rip = pcAt e.link 829 ∧ W.flags.df = false ∧ W.regs.get .rsp = e.cpu.regs.get .rsp ∧
+      W.ms = none ∧ W.rip = pcAt e.link 1308 ∧ W.flags.df = false ∧ W.regs.get .rsp = e.cpu.regs.get .rsp ∧
       (∀ g ∈ calleeSaved, W.regs.get g = e.cpu.regs.get g) ∧ Saved e W.mem ∧
       (∀ p, ¬stack e p → ¬writable m a p → W.mem.read p = m p) ∧
       result m a (W.regs.get .rax).toNat W.mem.read := by
@@ -48,7 +48,7 @@ theorem core (e : Env) (m : Bytes) (a : Args) (ent : spec.entry m a) (adm : mach
     have ns : ¬stack e p := fun st => (h.adm.stackApart p st).1 c
     exact (kW p ns (fun w => h.adm.dataApart p w c)).trans (h.adm.memory p).symm)
   have run : Ssz.X86_64.Run e.link e.cpu (tr ++ [(W.rip, retI)]) (X86.step retI W) :=
-    P.run.append (one_run bp member e.link 829 retI l_ret W pW lW tW)
+    P.run.append (one_run bp member e.link 1308 retI l_retI W pW lW tW)
   have cl : closes 0 (tr ++ [(W.rip, retI)]) = true := by rw [P.closes 0 _]; rfl
   have finmem : (X86.step retI W).mem = W.mem := by rw [stR]
   have finrax : (X86.step retI W).regs.get .rax = W.regs.get .rax := by
@@ -103,7 +103,7 @@ theorem core (e : Env) (m : Bytes) (a : Args) (ent : spec.entry m a) (adm : mach
     rcases List.mem_append.mp hc with hc | hc
     · exact P.calls c hc
     · simp [Machine.calls, callName, retI] at hc
-  · show stackUse e (observe e.cpu (T'.map Prod.snd)) ≤ 4240
+  · show stackUse e (observe e.cpu (T'.map Prod.snd)) ≤ 5792
     apply stackUse_le
     intro x hx
     rw [obs] at hx
@@ -113,7 +113,7 @@ theorem core (e : Env) (m : Bytes) (a : Args) (ent : spec.entry m a) (adm : mach
       subst hx
       simp only
       rw [rW, show e.cpu.regs.get .rsp + 8 - e.cpu.regs.get .rsp = 8 by bv_omega]
-      show (8 : Val).toNat ≤ 4240; decide
+      show (8 : Val).toNat ≤ 5792; decide
   · show T'.length ≤ stepBound m a
     rw [← hT', List.length_append, P.len]; simp only [List.length_singleton]; exact hn
 

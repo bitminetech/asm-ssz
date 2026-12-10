@@ -18,7 +18,7 @@ set_option maxHeartbeats 4000000
 section
 variable {e : Env} {m : Bytes} {a : Args} {base : BitVec 64} {o : Nat}
 
-abbrev OK (e : Env) (m : Bytes) (a : Args) : Event → Prop := OwnOk e (readable m a) (writable m a) 4960
+abbrev OK (e : Env) (m : Bytes) (a : Args) : Event → Prop := OwnOk e (readable m a) (writable m a) 6688
 
 theorem ok_pev (A : Adm e m a) : OK e m a (pev base o (S0 e.state)) := ownOk_pev (S0_dist A)
 
@@ -49,7 +49,7 @@ theorem scr_w (he : entry m a) (big : ¬scratchSize m a.scratch < (rootNode m a.
 
 /-- The ENTER events. -/
 theorem good_enter (A : Adm e m a) :
-    Good e (readable m a) (writable m a) spec.callees 4960 (enterTrace e.base 1712 e.state.sp 128) := by
+    Good e (readable m a) (writable m a) spec.callees 6688 (enterTrace e.base 2256 e.state.sp 128) := by
   have d := S0_dist A
   have fp : e.state.sp + (0 - BitVec.ofNat 64 128) = S0 e.state := (S0_eq' _).symm
   have pr : ∀ c, c + 16 ≤ 96 → ∀ p, Within (S0 e.state + BitVec.ofNat 64 c) 8 p ∨
@@ -79,7 +79,7 @@ theorem good_enter (A : Adm e m a) :
 
 /-- The LEAVE events. -/
 theorem good_leave (A : Adm e m a) :
-    Good e (readable m a) (writable m a) spec.callees 4960 (leaveTrace e.base 1964 (S0 e.state) 128) := by
+    Good e (readable m a) (writable m a) spec.callees 6688 (leaveTrace e.base 2508 (S0 e.state) 128) := by
   have d := S0_dist A
   have pr : ∀ c, c + 16 ≤ 96 → ∀ p, Within (S0 e.state + BitVec.ofNat 64 c) 8 p ∨
       Within (S0 e.state + BitVec.ofNat 64 c + 8#64) 8 p → stack e p ∨ image e p ∨
@@ -94,7 +94,7 @@ theorem good_leave (A : Adm e m a) :
       exact frame_within A (by omega : c + 8 + 8 ≤ 128) hp
   have pr0 := pr 0 (by omega)
   rw [BitVec.add_zero] at pr0
-  have hl : (e.state.sp - (S0 e.state + BitVec.ofNat 64 128)).toNat ≤ 4960 := by
+  have hl : (e.state.sp - (S0 e.state + BitVec.ofNat 64 128)).toNat ≤ 6688 := by
     rw [S0_eq]; have : e.state.sp - BitVec.ofNat 64 128 + BitVec.ofNat 64 128 = e.state.sp := by bv_omega
     rw [this]; simp
   apply good_of_own

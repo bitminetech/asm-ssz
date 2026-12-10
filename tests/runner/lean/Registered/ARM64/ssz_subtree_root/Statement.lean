@@ -11,7 +11,7 @@ namespace SszRegistered.ARM64.ssz_subtree_root
 
 /-- The expected machine: the shared ARM64 contract machine of the built image. -/
 abbrev machine : Ssz.Contract.Machine Ssz.Contract.SubtreeRoot.Args :=
-  Ssz.ARM64.Contract.machine Ssz.Contract.SubtreeRoot.spec 1216 Ssz.ARM64.MerkleRec.subArgs
+  Ssz.ARM64.Contract.machine Ssz.Contract.SubtreeRoot.spec 1424 Ssz.ARM64.MerkleRec.subArgs
 
 /-- `equal`: the contract `Ssz.Contract.SubtreeRoot.spec`, with the registered instruction bound. -/
 example : Ssz.Contract.SubtreeRoot.spec.Equal .arm64 Ssz.ARM64.MerkleRec.stSub machine :=
@@ -26,6 +26,6 @@ example : ∃ e m a, Ssz.Contract.SubtreeRoot.spec.entry m a ∧ machine.admissi
   Ssz.ARM64.ssz_subtree_root.Witness.nonvacuous
 
 /-- A fact that ties the machine to the built image. -/
-example : (Ssz.ARM64.findFunction? "ssz_subtree_root").map (·.offset) = some 1216 := by decide
+example : (Ssz.ARM64.findFunction? "ssz_subtree_root").map (·.offset) = some 1424 := by decide
 
 end SszRegistered.ARM64.ssz_subtree_root

@@ -16,14 +16,14 @@ set_option maxHeartbeats 8000000
 
 def a0 : Args := ⟨ctx, level, range, work, out, desc, 0, slot0⟩
 
-def e0 : Env := envOf 1216 ctx level range work out (recursiveStack .arm64)
+def e0 : Env := envOf 1424 ctx level range work out (recursiveStack .arm64)
 
 theorem depth_zero : depth m a0 = 0 := by decide +kernel
 theorem lo_zero : lo m a0 = 0 := by decide +kernel
 
 theorem entryW : entry m a0 := by
   refine ⟨⟨dvalid, ctxFor⟩, ⟨slotValid, Or.inl L_eq⟩, by decide, by unfold Fits; decide, by decide,
-    by unfold Fits; decide, by rw [depth_zero]; exact Nat.zero_le _, by rw [lo_zero]; exact Nat.zero_mod _,
+    by unfold Fits; decide, by rw [depth_zero]; exact Nat.zero_le _, Or.inl (by rw [lo_zero]; exact Nat.zero_mod _),
     ⟨by decide, by show workNeed (descriptorAt m desc) 0 ≤ workSize m work; rw [ws_eq]; exact need_le,
       by show Fits work (workSize m work); rw [ws_eq]; unfold Fits work; decide⟩,
     by show RootBuffer out; unfold RootBuffer Fits out; decide, ?_, ?_, by unfold Ssz.Layout.Apart levelSize; decide,
@@ -68,9 +68,9 @@ theorem data_range (p : Address) (hp : readable m a0 p ∨ writable m a0 p) :
     · simp only [walkBytes, Ssz.Layout.Within, a0, level] at wb; omega
     · exact sha_range p sh
 
-theorem admW : (machine spec 1216 MerkleRec.subArgs).admissible e0 m a0 := by
-  show Admissible 1216 (MerkleRec.subArgs a0) (recursiveStack .arm64) (readable m a0) (writable m a0) e0 m
-  refine adm_gen 1216 ctx level range work out _ _ _ _ stack_le rfl ?_ ?_ (fun p hp => data_range p hp)
+theorem admW : (machine spec 1424 MerkleRec.subArgs).admissible e0 m a0 := by
+  show Admissible 1424 (MerkleRec.subArgs a0) (recursiveStack .arm64) (readable m a0) (writable m a0) e0 m
+  refine adm_gen 1424 ctx level range work out _ _ _ _ stack_le rfl ?_ ?_ (fun p hp => data_range p hp)
   · intro i hi
     simp only [MerkleRec.subArgs, a0, List.length_cons, List.length_nil] at hi
     interval_cases i <;> rfl
@@ -79,7 +79,7 @@ theorem admW : (machine spec 1216 MerkleRec.subArgs).admissible e0 m a0 := by
     rcases hv with rfl | rfl | rfl | rfl | rfl <;> decide
 
 /-- Non-vacuity: an environment exists that meets the entry conditions and `Admissible`. -/
-theorem nonvacuous : ∃ e m a, spec.entry m a ∧ (machine spec 1216 MerkleRec.subArgs).admissible e m a :=
+theorem nonvacuous : ∃ e m a, spec.entry m a ∧ (machine spec 1424 MerkleRec.subArgs).admissible e m a :=
   ⟨e0, m, a0, entryW, admW⟩
 
 end Ssz.ARM64.ssz_subtree_root.Witness

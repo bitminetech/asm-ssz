@@ -41,7 +41,8 @@ theorem finQ {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good 
   intro x hx
   simp only [finAcc, leaveAcc, List.mem_append, List.mem_cons, List.mem_flatMap, List.mem_range'_1,
     List.not_mem_nil, or_false] at hx
-  rcases hx with rfl | ⟨k, hk, hx⟩ | hx | hx
+  rcases hx with (rfl | rfl) | ⟨k, hk, hx⟩ | rfl | rfl
+  · exact Footprint.ok_fetch _ _
   · exact Footprint.ok_fetch _ _
   · rcases hx with rfl | rfl
     · exact Footprint.ok_fetch _ _
@@ -52,8 +53,8 @@ theorem finQ {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good 
         unfold Machine.stack bound slot; rw [V.1]
         generalize e.cpu.reg 2 = sp at big
         bv_omega) hs
-  · subst hx; exact Footprint.ok_fetch _ _
-  · subst hx; exact Footprint.ok_fetch _ _
+  · exact Footprint.ok_fetch _ _
+  · exact Footprint.ok_fetch _ _
 
 /-- The frame slots at the call hold the entry's saved registers. -/
 theorem frame_slot {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub} (g : Good base e m a P) {k : Nat}

@@ -147,7 +147,6 @@ theorem sequenceLayout_nested_none (ed : Desc) (vs : List Value) (mix : Option B
     (hb : ed.isBasic = false) :
     sequenceLayout ed vs none mix = .ok ⟨.nested ((vs.map fun v => (ed, v)).map some), none, mix⟩ := by
   simp [sequenceLayout, hb, MerkleLayout.nesting, pure, Except.pure, List.map_map]
-  rfl
 
 theorem layout_progressiveList (ed : Desc) (vs : List Value) :
     merkleLayout (.progressiveList ed none) (.seq vs) =

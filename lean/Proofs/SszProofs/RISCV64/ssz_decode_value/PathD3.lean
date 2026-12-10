@@ -1,8 +1,8 @@
 import SszProofs.RISCV64.ssz_decode_value.PathD2
 import SszProofs.RISCV64.ssz_decode_value.SelfCall3
 
-/-! **Group D** (`groupD`): label 30 for a container. The run 0x12a8 → 0x12c4 (`dPre`), the
-self call at 0x12c4 (`dCall`), then `bnez a0` at 0x12c8: a refusal goes to 280 (`dErr`); on
+/-! **Group D** (`groupD`): label 30 for a container. The run 0x1668 → 0x1684 (`dPre`), the
+self call at 0x1684 (`dCall`), then `bnez a0` at 0x1688: a refusal goes to 280 (`dErr`); on
 acceptance `li s9, 1`, the `PartRef` store when `ctx.write` is 1, `j 288` (`dOk`). -/
 
 namespace Ssz.RISCV64.ssz_decode_value
@@ -37,24 +37,24 @@ variable {C : Call} (g : Good C)
 include g
 
 theorem Good.dCall (hHR : HoldsOfResult) (d : DFacts C) :
-    RunP C 0x12c4 (VD C) (CallM C (tD C) (scope C.m C.a) (st0 C) (fun _ => True)) 0x12c8
+    RunP C 0x1684 (VD C) (CallM C (tD C) (scope C.m C.a) (st0 C) (fun _ => True)) 0x1688
       (callView (VD C) (codeOf (childOf C (nodeIndex C.m C.a) (tD C) (scope C.m C.a) (st0 C))))
       (AfterM C (childOf C (nodeIndex C.m C.a) (tD C) (scope C.m C.a) (st0 C)) (fun _ => True))
       (1 + stepsFor (rank C.m C.a - 1)) :=
-  g.selfCallAny hHR (N := 0x12c4) at_144 (by have := span_ge; omega) (by decide) (by decide) d.call
+  g.selfCallAny hHR (N := 0x1684) at_144 (by have := span_ge; omega) (by decide) (by decide) d.call
     (fun hw => writeCallF_nil g.ent hw d.call rfl) ⟨d.nx, show formNested < 2 ^ 64 by unfold formNested; omega, d.sc⟩ d.ps
     (fun _ => ⟨d.nx, d.nx⟩) (fun _ _ _ h => h) rfl rfl (by rw [← g.node_eq.1]; rfl) rfl rfl
 
 theorem Good.dErr (c : Nat) (hc : c ≠ 0 ∧ c < 2 ^ 64) :
-    RunC C 0x12c8 (callView (VD C) c) (AfterM C (.error c) (fun _ => True)) 0x18fe (viewErr C c) (Frm C) 1 := by
+    RunC C 0x1688 (callView (VD C) c) (AfterM C (.error c) (fun _ => True)) 0x1cbe (viewErr C c) (Frm C) 1 := by
   have hsp := span_ge
   have T := RunC.zero (RunC.f1 (C := C) (ssz_encode_value.E.brT (R := Function.update (callView (VD C) c) 0 (some 0))
-    (M := AfterM C (.error c) (fun _ => True)) (T := 0x18fe) at_148 (by omega) (by decide) rfl rfl
+    (M := AfterM C (.error c) (fun _ => True)) (T := 0x1cbe) at_148 (by omega) (by decide) rfl rfl
     (by simp only [Branch.taken, bne_iff_ne, ne_eq]; exact ofN_ne0 hc.1 hc.2) (by decide)))
   exact T.mono (fun _ _ h => h) (fun _ h => h) (by unfold viewErr keep; wkr) (fun _ h => h.1)
 
 theorem Good.dOk (hPB : PartBase) (d : DFacts C) (st1 : DState) :
-    RunC C 0x12c8 (callView (VD C) 0) (AfterM C (.ok st1) (fun _ => True)) 0x18a2 (viewOk C)
+    RunC C 0x1688 (callView (VD C) 0) (AfterM C (.ok st1) (fun _ => True)) 0x1c62 (viewOk C)
       (fun mem => Frm C mem ∧ Cur C (st1.store (partRefWrite (sl C).p (next C.m C.a) (sl C).b 1)) mem) 8 := by
   have hsp := span_ge
   have T1 := RunC.zero (RunC.f1 (C := C) (ssz_encode_value.E.brF (R := Function.update (callView (VD C) 0) 0 (some 0))
@@ -69,9 +69,9 @@ theorem Good.dOk (hPB : PartBase) (d : DFacts C) (st1 : DState) :
       cases e : writes C.m C.a
       · rfl
       · rw [g.writes_iff, h0] at e; exact absurd e (by decide)
-    have T4 := RunC.snoc T3 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x12e2) at_152 (by omega) (by decide)
+    have T4 := RunC.snoc T3 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x16a2) at_152 (by omega) (by decide)
       rfl rfl (by rw [h0]; decide) (by decide))))
-    have T5 := RunC.snoc T4 (RunC.f1 (ssz_encode_value.E.jump (T := 0x18a2) at_162 (by omega) (by decide) (by decide)))
+    have T5 := RunC.snoc T4 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1c62) at_162 (by omega) (by decide) (by decide)))
     refine (T5.mono (fun _ _ h => h) (fun _ h => h) (by unfold viewOk keep; wkr) ?_).le (by omega)
     intro mem h
     have cu := h.2.1 st1 rfl
@@ -109,7 +109,7 @@ theorem Good.dOk (hPB : PartBase) (d : DFacts C) (st1 : DState) :
         exact g.partStore (p := (sl C).p) (v := next C.m C.a - (sl C).b) (c := 1) hw p16 (by have := d.nx; omega)
           (by decide) hX hC F cu))
       (Footprint.ok_write _ _ fun i hi _ _ => hX8 i (by simpa [Width.bytes] using hi)))
-    have T8 := RunC.snoc T7 (RunC.f1 (ssz_encode_value.E.jump (T := 0x18a2) at_162 (by omega) (by decide) (by decide)))
+    have T8 := RunC.snoc T7 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1c62) at_162 (by omega) (by decide) (by decide)))
     exact T8.mono (fun _ _ h => h) (fun _ h => h) (by unfold viewOk keep; wkr) (fun _ h => h)
 
 end

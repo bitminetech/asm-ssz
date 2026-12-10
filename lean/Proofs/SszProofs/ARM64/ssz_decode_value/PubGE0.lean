@@ -110,7 +110,7 @@ variable {e : Env} {m : Bytes} {a : Args}
 theorem self_call_of_e (en : ErrNZ) (he : entry m a) (A : Adm e m a) (ih : IHyp stB m a) (room : Nat)
     {u : State} {evs : List Event} {o : Nat} {off : BitVec 64} {j : Nat} {t : SlotRef} {sc : Nat} {st' : DState}
     (core : Core e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 o) (ho : Plain o)
-    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 5200)
+    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 6448)
     (x0 : u.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
     (x1 : u.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m a).nodeAddr j))
     (x2 : u.readReg64 (.gpr 2#5) = S0 e.state + 96#64)
@@ -176,11 +176,11 @@ theorem self_call_of_e (en : ErrNZ) (he : entry m a) (A : Adm e m a) (ih : IHyp 
           unfold Within at hw
           bv_omega)
   have hne : u.pc + off ≠ e.sha := by
-    rw [tgt]; exact Ssz.ARM64.MerkleRec.local_ne_sha (by have ts : textBytes = 10480 := rfl; omega) A.placed
+    rw [tgt]; exact Ssz.ARM64.MerkleRec.local_ne_sha (by have ts : textBytes = 11728 := rfl; omega) A.placed
   have gbl : Good e (readable m a) (writable m a) ["ssz_decode_value"] (levelStack m a)
       [mkEvent e.sha (.bl off) u] :=
     Ssz.ARM64.MerkleRec.good_bl hne rfl (by rw [usp]; exact low0 A)
-      (by rw [tgt, Ssz.ARM64.MerkleRec.name_at 5200 _ name5200 (by rw [← tgt]; exact hne)]; simp)
+      (by rw [tgt, Ssz.ARM64.MerkleRec.name_at 6448 _ name5200 (by rw [← tgt]; exact hne)]; simp)
   have hcsp : (calleeEnv e.base e.sha (.bl off) u (levelStack (fun p => u.mem.read8 p) ac)).state.sp = u.sp :=
     Ssz.ARM64.MerkleRec.callee_sp _ _ _ _ _
   have gev : Good e (readable m a) (writable m a) ["ssz_decode_value"] (levelStack m a) evs' :=
@@ -254,7 +254,7 @@ structure CallX (e : Env) (m : Bytes) (a : Args) (o : Nat) (off : BitVec 64) (u 
 theorem self_call_e (en : ErrNZ) (cs : CallStores) (he : entry m a) (A : Adm e m a) (ih : IHyp stB m a)
     {u : State} {evs : List Event} {o : Nat} {off : BitVec 64} {j : Nat} {t : SlotRef} {sc : Nat} {st' : DState}
     (core : Core e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 o) (ho : Plain o)
-    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 5200)
+    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 6448)
     (x0 : u.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
     (x1 : u.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m a).nodeAddr j))
     (x2 : u.readReg64 (.gpr 2#5) = S0 e.state + 96#64)
@@ -291,7 +291,7 @@ theorem self_call_w_x (he : entry m a) (hw0 : writes m a = false) (en : ErrNZ) (
     (ih : IHyp stB m a)
     {u : State} {evs : List Event} {o : Nat} {off : BitVec 64} {j : Nat} {t : SlotRef} {sc : Nat} {st' : DState}
     (core : Core e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 o) (ho : Plain o)
-    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 5200)
+    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 6448)
     (x0 : u.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
     (x1 : u.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m a).nodeAddr j))
     (x2 : u.readReg64 (.gpr 2#5) = S0 e.state + 96#64)
@@ -342,12 +342,12 @@ theorem child_pr_x (p : Pr e₁ e₂ m₁ m₂ a)
     {u₁ u₂ : State} {evs₁ evs₂ : List Event}
     (core₁ : Core e₁ m₁ a u₁ evs₁) (core₂ : Core e₂ m₂ a u₂ evs₂)
     {off : BitVec 64} {j sl room : Nat} {t : SlotRef} {sc : Nat} {st' : DState}
-    (tgt₁ : u₁.pc + off = e₁.base + BitVec.ofNat 64 5200)
+    (tgt₁ : u₁.pc + off = e₁.base + BitVec.ofNat 64 6448)
     (x0₁ : u₁.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
     (x1₁ : u₁.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m₁ a).nodeAddr j))
     (x2₁ : u₁.readReg64 (.gpr 2#5) = BitVec.ofNat 64 sl)
     (x3₁ : u₁.readReg64 (.gpr 3#5) = BitVec.ofNat 64 a.cursor)
-    (tgt₂ : u₂.pc + off = e₂.base + BitVec.ofNat 64 5200)
+    (tgt₂ : u₂.pc + off = e₂.base + BitVec.ofNat 64 6448)
     (x0₂ : u₂.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
     (x1₂ : u₂.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m₂ a).nodeAddr j))
     (x2₂ : u₂.readReg64 (.gpr 2#5) = BitVec.ofNat 64 sl)
@@ -387,7 +387,7 @@ theorem pge_pair (pr : Pr e₁ e₂ m₁ m₂ a) (ihp : IHypP m₁ a)
     {o : Nat} {off : BitVec 64}
     (pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 o) (pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 o)
     {j : Nat} {t : SlotRef} {sc : Nat} {st : DState} {R₁ R₂ : Except Nat DState}
-    (tgt₁ : u₁.pc + off = e₁.base + BitVec.ofNat 64 5200) (tgt₂ : u₂.pc + off = e₂.base + BitVec.ofNat 64 5200)
+    (tgt₁ : u₁.pc + off = e₁.base + BitVec.ofNat 64 6448) (tgt₂ : u₂.pc + off = e₂.base + BitVec.ofNat 64 6448)
     (x0₁ : u₁.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
     (x1₁ : u₁.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m₁ a).nodeAddr j))
     (x2₁ : u₁.readReg64 (.gpr 2#5) = S0 e₁.state + 96#64)
@@ -437,7 +437,7 @@ theorem pge_pair (pr : Pr e₁ e₂ m₁ m₂ a) (ihp : IHypP m₁ a)
   have usp₂ : u₂.sp = S0 e₂.state := by rw [core₂.ctx.sp, sp_T0]
   have hsp : u₁.sp = u₂.sp := by rw [usp₁, usp₂, hS0]
   have hne : u₁.pc + off ≠ e₁.sha := by
-    rw [tgt₁]; exact Ssz.ARM64.MerkleRec.local_ne_sha (by have ts : textBytes = 10480 := rfl; omega) pr.A₁.placed
+    rw [tgt₁]; exact Ssz.ARM64.MerkleRec.local_ne_sha (by have ts : textBytes = 11728 := rfl; omega) pr.A₁.placed
   have hev : mkEvent e₁.sha (.bl off) u₁ = mkEvent e₂.sha (.bl off) u₂ := by
     rw [← pr.sha]; exact mkEvent_bl_congr hpc hsp hne
   refine ⟨f₁, f₂, L₁, L₂, X₁.co, X₂.co, congrArg₂ List.cons hev ?_⟩
@@ -611,7 +611,7 @@ theorem pge_de_call (en : ErrNZ) (cs : CallStores) (pr : Pr e₁ e₂ m₁ m₂ 
     {o : Nat} {rp rb rs rn : BitVec 5} {f : BitVec 16} (dc : DeCode o rp rb f rs rn)
     (pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 o) (pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 o)
     (ho : Plain o) (ho' : Plain (o + 36)) {off : BitVec 64} (cbl : instrAt (o + 36) = some (.bl off))
-    (hd : BitVec.ofNat 64 (o + 36) + off = BitVec.ofNat 64 5200)
+    (hd : BitVec.ofNat 64 (o + 36) + off = BitVec.ofNat 64 6448)
     (hs17 : rs ≠ 17#5) (hn0 : rn ≠ 0#5) (hn17 : rn ≠ 17#5)
     {j : Nat} {t : SlotRef} {sc : Nat} {st' : DState}
     (vp₁ : u₁.readReg64 (.gpr rp) = BitVec.ofNat 64 t.p) (vb₁ : u₁.readReg64 (.gpr rb) = BitVec.ofNat 64 t.b)
@@ -645,8 +645,8 @@ theorem pge_de_call (en : ErrNZ) (cs : CallStores) (pr : Pr e₁ e₂ m₁ m₂ 
     in_frame pr.A₂ (by unfold Within at hq; unfold S0 at hq ⊢; bv_omega)
   have curv₁ : CurAt m₁ a v₁ st' := curAt_keep pr.he₁ pr.A₁ cur₁ si₁ (fun q hq => mv₁ q (fun hw => hq (slotSt₁ q hw)))
   have curv₂ : CurAt m₂ a v₂ st' := curAt_keep pr.he₂ pr.A₂ cur₂ si₂ (fun q hq => mv₂ q (fun hw => hq (slotSt₂ q hw)))
-  have tgt₁ : v₁.pc + off = e₁.base + BitVec.ofNat 64 5200 := by rw [pcv₁, BitVec.add_assoc, hd]
-  have tgt₂ : v₂.pc + off = e₂.base + BitVec.ofNat 64 5200 := by rw [pcv₂, BitVec.add_assoc, hd]
+  have tgt₁ : v₁.pc + off = e₁.base + BitVec.ofNat 64 6448 := by rw [pcv₁, BitVec.add_assoc, hd]
+  have tgt₂ : v₂.pc + off = e₂.base + BitVec.ofNat 64 6448 := by rw [pcv₂, BitVec.add_assoc, hd]
   have haC : Ssz.Proofs.Reference.Frame.AgreeOn (DecRdN m₁ a) m₁ m₂ := fun q hq => (pr.ag q hq).symm
   obtain ⟨hS, -, -, -, -, -, -, hw⟩ := nums_frame_narrow pr.he₁ haC
   obtain ⟨hco₁, -⟩ := Ssz.Proofs.Reference.CallSite.DecodeChild.top_callOk pr.he₁ h₁

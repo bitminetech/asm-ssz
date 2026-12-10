@@ -1,11 +1,11 @@
 import SszProofs.RISCV64.ssz_decode_value.PathF2
 
-/-! Group F, label 40 head (0x1428..0x144c) and the state of pass 1 at label 41 (0x144c).
+/-! Group F, label 40 head (0x17e8..0x180c) and the state of pass 1 at label 41 (0x180c).
 
 - `V41 C k`, `loc41 C k`, `M41 C k st`: registers (s4 = v, s7 = scope, s10 = record `k`)
   and memory (frame, cursor of `st`, the locals at sp + 72, 80, 88) after `k` fields.
 - `Good.small`: the end of the field records and the encoding end lie below 2^32 and 2^63.
-- `head40C`: 0x1428 → 0x144c, 12 instructions, into the state after 0 fields.
+- `head40C`: 0x17e8 → 0x180c, 12 instructions, into the state after 0 fields.
 -/
 
 namespace Ssz.RISCV64.ssz_decode_value
@@ -24,7 +24,7 @@ local notation "ofN" => BitVec.ofNat 64
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
-/-- At 0x144c after `k` fields: s4 = v, s7 = scope, s10 = record `k`. -/
+/-- At 0x180c after `k` fields: s4 = v, s7 = scope, s10 = record `k`. -/
 def V41 (C : Call) (k : Nat) : Regs := MerkleRec.regsOf (keep C ++
   [(20, ofN (sl C).p), (23, ofN (scope C.m C.a)), (26, ofN (fAddr C k))])
 
@@ -86,9 +86,9 @@ theorem Good.nd_words :
   obtain ⟨hn, -⟩ := g.node_eq
   unfold nd; rw [hn]; exact ⟨rfl, rfl⟩
 
-/-- **Label 40 head**: 0x1428 → 0x144c into the state after 0 fields. -/
+/-- **Label 40 head**: 0x17e8 → 0x180c into the state after 0 fields. -/
 theorem head40C (h40 : Is40 C) :
-    RunC C 0x1428 (V40 C) (fun mem => Frm C mem ∧ CurF C (stA C) mem ∧ LocW C [] mem) 0x144c (V41 C 0)
+    RunC C 0x17e8 (V40 C) (fun mem => Frm C mem ∧ CurF C (stA C) mem ∧ LocW C [] mem) 0x180c (V41 C 0)
       (M41 C 0 (stA C)) 12 := by
   have hs := span_ge
   have hk := h40.kind

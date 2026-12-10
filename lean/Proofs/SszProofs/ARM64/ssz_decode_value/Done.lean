@@ -9,11 +9,11 @@ The end of one call of `ssz_decode_value` for the induction step.
   descriptor readers.
 - `result_ok`, `result_err`: the contract result from the walk's verdict
   (`decodeValue_link_entry`).
-- `DoneOk e m a stB u evs st`: the state `u` at label 289 (7088) after the events `evs`
+- `DoneOk e m a stB u evs st`: the state `u` at label 289 (8336) after the events `evs`
   from the state after ENTER: `Ctx` (X18 kept, writes only in `Wset`), the guarantees
   of the events towards the caller (`Good`), the walk accepted with `st`, the cursor
   words `st.pos` and `st.next`, the stores of `st` in write mode, and the step count.
-- `DoneErr e m a stB u evs c`: the state `u` at label 280 (7212) with X0 = `c`, the walk
+- `DoneErr e m a stB u evs c`: the state `u` at label 280 (8460) with X0 = `c`, the walk
   refused with `c`, X21 = cursor, the 16 bytes at `S0 + 128` equal to the cursor at entry.
 - `equalAt_of_done`: `EqualAt` of the induction contract from `Done` (either end):
   ENTER, the body, the tail (label 289 or label 280), LEAVE and RET.
@@ -61,7 +61,7 @@ theorem result_err (he : entry m a) {c : Nat} (hw : wv m a = .error c) (m' : Byt
   rw [hw]
 
 abbrev Adm (e : Env) (m : Bytes) (a : Args) : Prop :=
-  Admissible 5200 (argList a) (levelStack m a) (readable m a) (writable m a) e m
+  Admissible 6448 (argList a) (levelStack m a) (readable m a) (writable m a) e m
 
 theorem rank_pos (m : Bytes) (a : Args) : 1 ≤ rank m a := by
   unfold rank Ssz.Proofs.Reference.CallSite.DecodeBounds.decRank Ssz.Proofs.Reference.CallSite.DecodeBounds.frames
@@ -92,7 +92,7 @@ theorem within_frame (A : Adm e m a) {c : Nat} (hc : c + 8 ≤ 192) {p : BitVec 
   rw [this] at h
   bv_omega
 
-theorem ready (A : Adm e m a) : EnterReady e.base e.sha 5200 192 e.state :=
+theorem ready (A : Adm e m a) : EnterReady e.base e.sha 6448 192 e.state :=
   ⟨A.linked, A.running, A.pc, A.spAligned, by decide, by decide, Nat.le_trans stack192 A.stackRoom,
     fun k hk => (A.stackPerm _ (frame_k A (by omega))).2⟩
 
@@ -111,7 +111,7 @@ theorem frame_pair (A : Adm e m a) (c : Nat) (hc : c + 16 ≤ 192) (p : BitVec 6
 
 theorem good_enter (A : Adm e m a) :
     Good e (readable m a) (writable m a) ["ssz_decode_value"] (levelStack m a)
-      (enterTrace e.base 5200 e.state.sp 192) := by
+      (enterTrace e.base 6448 e.state.sp 192) := by
   apply good_of_own
   have fr := frame_pair A
   have l0 := low0 A
@@ -128,7 +128,7 @@ theorem good_enter (A : Adm e m a) :
 
 theorem good_leave (A : Adm e m a) :
     Good e (readable m a) (writable m a) ["ssz_decode_value"] (levelStack m a)
-      (leaveTrace e.base 7220 (S0 e.state) 192) := by
+      (leaveTrace e.base 8468 (S0 e.state) 192) := by
   apply good_of_own
   have fr := frame_pair A
   have l0 := low0 A
@@ -145,9 +145,9 @@ theorem good_leave (A : Adm e m a) :
 
 theorem good_ok (A : Adm e m a) :
     Good e (readable m a) (writable m a) ["ssz_decode_value"] (levelStack m a)
-      (pev e.base 7088 (S0 e.state) :: pev e.base 7092 (S0 e.state) :: leaveTrace e.base 7220 (S0 e.state) 192) := by
+      (pev e.base 8336 (S0 e.state) :: pev e.base 8340 (S0 e.state) :: leaveTrace e.base 8468 (S0 e.state) 192) := by
   have g : Good e (readable m a) (writable m a) ["ssz_decode_value"] (levelStack m a)
-      [pev e.base 7088 (S0 e.state), pev e.base 7092 (S0 e.state)] := by
+      [pev e.base 8336 (S0 e.state), pev e.base 8340 (S0 e.state)] := by
     apply good_of_own
     simp only [pev, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
     exact ⟨ownOk_plainEvent (low0 A), ownOk_plainEvent (low0 A)⟩
@@ -162,12 +162,12 @@ theorem cur_within {c : Nat} (hc : c + 16 ≤ 2 ^ 64) {p : BitVec 64}
 
 theorem good_err (A : Adm e m a) (hc : a.cursor + 16 ≤ 2 ^ 64) :
     Good e (readable m a) (writable m a) ["ssz_decode_value"] (levelStack m a)
-      (pairEv e.base 7212 (S0 e.state) false (S0 e.state + 128#64) ::
-        pairEv e.base 7216 (S0 e.state) true (BitVec.ofNat 64 a.cursor + 0#64) ::
-        leaveTrace e.base 7220 (S0 e.state) 192) := by
+      (pairEv e.base 8460 (S0 e.state) false (S0 e.state + 128#64) ::
+        pairEv e.base 8464 (S0 e.state) true (BitVec.ofNat 64 a.cursor + 0#64) ::
+        leaveTrace e.base 8468 (S0 e.state) 192) := by
   have g : Good e (readable m a) (writable m a) ["ssz_decode_value"] (levelStack m a)
-      [pairEv e.base 7212 (S0 e.state) false (S0 e.state + 128#64),
-        pairEv e.base 7216 (S0 e.state) true (BitVec.ofNat 64 a.cursor + 0#64)] := by
+      [pairEv e.base 8460 (S0 e.state) false (S0 e.state + 128#64),
+        pairEv e.base 8464 (S0 e.state) true (BitVec.ofNat 64 a.cursor + 0#64)] := by
     apply good_of_own
     simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
     refine ⟨ownOk_pair (low0 A) fun p hp => Or.inl (frame_pair A 128 (by omega) p hp),
@@ -176,12 +176,12 @@ theorem good_err (A : Adm e m a) (hc : a.cursor + 16 ≤ 2 ^ 64) :
 
 end
 
-/-- The state at label 289 (7088) of one accepted call. -/
+/-- The state at label 289 (8336) of one accepted call. -/
 structure DoneOk (e : Env) (m : Bytes) (a : Args) (stB : Bytes → Args → Nat) (u : State) (evs : List Event)
     (st : DState) : Prop where
   seg : Seg e.base e.sha (ret e) (enterState e.state 192) u evs
   ctx : Ctx e.base e.sha (enterState e.state 192) F18 (Wset e (writable m a)) u
-  pc : u.pc = e.base + BitVec.ofNat 64 7088
+  pc : u.pc = e.base + BitVec.ofNat 64 8336
   good : Good e (readable m a) (writable m a) ["ssz_decode_value"] (levelStack m a) evs
   walk : wv m a = .ok st
   pos : Ssz.Layout.u64At (fun p => u.mem.read8 p) a.cursor = st.pos
@@ -189,12 +189,12 @@ structure DoneOk (e : Env) (m : Bytes) (a : Args) (stB : Bytes → Args → Nat)
   stores : writes m a = true → HoldsStores (fun p => u.mem.read8 p) st.writes
   len : evs.length + 16 ≤ stB m a
 
-/-- The state at label 280 (7212) of one refused call, X0 the refusal code `c`. -/
+/-- The state at label 280 (8460) of one refused call, X0 the refusal code `c`. -/
 structure DoneErr (e : Env) (m : Bytes) (a : Args) (stB : Bytes → Args → Nat) (u : State) (evs : List Event)
     (c : Nat) : Prop where
   seg : Seg e.base e.sha (ret e) (enterState e.state 192) u evs
   ctx : Ctx e.base e.sha (enterState e.state 192) F18 (Wset e (writable m a)) u
-  pc : u.pc = e.base + BitVec.ofNat 64 7212
+  pc : u.pc = e.base + BitVec.ofNat 64 8460
   good : Good e (readable m a) (writable m a) ["ssz_decode_value"] (levelStack m a) evs
   walk : wv m a = .error c
   code : (u.readReg64 (x 0)).toNat = c

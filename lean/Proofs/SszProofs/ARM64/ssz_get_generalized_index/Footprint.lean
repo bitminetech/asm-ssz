@@ -75,7 +75,7 @@ theorem fin_len (C : Ctx) (o : Out) (x2 : BitVec 64) : (finEvs C o x2).length �
   | next _ => simp [finEvs]
 
 theorem trace_len (C : Ctx) (a : Args) (rd : BitVec 64 → BitVec 64) (count : Nat) :
-    (traceOf C a rd count).length ≤ 64 * count + 80 := by
+    (traceOf C a rd count).length ≤ 400 * count + 420 := by
   have h1 := loop_len (proK rd (BitVec.ofNat 64 a.type) (BitVec.ofNat 64 a.path)) rd (count + 1)
     (proL rd (BitVec.ofNat 64 a.type))
   have h2 := fin_len C (loopRes rd a count).2 (BitVec.ofNat 64 a.gindex)

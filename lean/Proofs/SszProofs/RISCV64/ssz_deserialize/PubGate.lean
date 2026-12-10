@@ -22,9 +22,9 @@ variable {J : Nat} {xn : List (Addr × Addr)} {ca : Env} {out : CPU} {tr : List 
 
 theorem gateStart (O : Out base e m a P xn J out tr ca) {A n} {size : Nat} (stat : out.reg 10 = 0)
     (post : RF base out (Q e m a) (J + 4) [] (viewA a P 0)
-      0x1ba2 [] (viewG a P (ofN size)) A n) :
+      0x1f62 [] (viewG a P (ofN size)) A n) :
     ∃ s, Seg base e.cpu.mem out 0 s 0 A n [] ∧
-      St base out.mem 0x1ba2 (valueView (keepRegs e) a P size) (GateMem out.mem) s := by
+      St base out.mem 0x1f62 (valueView (keepRegs e) a P size) (GateMem out.mem) s := by
   have enter : Ssz.RISCV64.VL.St Tr2 base out (J + 4) [] (viewA a P 0) out :=
     ⟨O.pc, rfl, Ssz.RISCV64.Bytes.Auth.refl _, fun _ _ => rfl, known_after O 0 stat⟩
   obtain ⟨s, seg, state⟩ := post.1 O.placed out enter
@@ -36,8 +36,8 @@ theorem gateHeadRun (g : Good base e m a P) (hp : P.nScr ≤ P.scr)
     {W : List (Addr × Addr)} (eqW : W = xn) (hW : InFrame P.sp W) (hx : XN P xn)
     (O : Out base e m a P xn J out tr ca) (size : Nat) :
     (∀ x ∈ gateHeadTrace base a P, Q e m a x) ∧
-      Run base out.mem 0x1ba2 (valueView (keepRegs e) a P size) (GateMem out.mem)
-        0x1ba8 (GateRegs (keepRegs e) a P size) (GateMem out.mem) (gateHeadTrace base a P) 2 [] := by
+      Run base out.mem 0x1f62 (valueView (keepRegs e) a P size) (GateMem out.mem)
+        0x1f68 (GateRegs (keepRegs e) a P size) (GateMem out.mem) (gateHeadTrace base a P) 2 [] := by
   have C := callFacts g hp
   have hA : Away (WN base e a P xn) (ofN (nd m a + 24)) := by
     have h := Wx_eq base e m a P W xn eqW
@@ -60,21 +60,21 @@ def gateAcceptSteps (P : Pub) : Nat := if P.nSsz = 0 then 8 else 5
 theorem clearAfterGate (g : Good base e m a P) (hp : P.nScr ≤ P.scr)
     {W : List (Addr × Addr)} (eqW : W = xn) (hW : InFrame P.sp W) (hx : XN P xn)
     (O : Out base e m a P xn J out tr ca) {s : CPU} {st : DState} {size : Nat}
-    (state : St base out.mem 0x1ba2 (valueView (keepRegs e) a P size) (GateMem out.mem) s)
+    (state : St base out.mem 0x1f62 (valueView (keepRegs e) a P size) (GateMem out.mem) s)
     (h64 : size < 2 ^ 64) (hm : measureWalk m a = .ok (st, size))
     (room : (root m a).sszSize = 0 → size ≤ u64At m a.value) :
     let lo := zeroStart a P
     let gap := a.value + size - lo
     let n := gateAcceptSteps P + (5 * (gap / 8) + 4 * (gap % 8) + 3)
     ∃ t, Seg base e.cpu.mem s 0 t 0 (gateAcceptTrace base a P ++ zeroWordTrace base lo gap) n [] ∧
-      St base out.mem 0x1bda (zeroView (valueView (keepRegs e) a P size) (a.value + size) (a.value + size))
+      St base out.mem 0x1f9a (zeroView (valueView (keepRegs e) a P size) (a.value + size) (a.value + size))
         (ZeroPrefix out.mem (zeroStart a P) (a.value + size)) t := by
   dsimp only
   obtain ⟨qb, head⟩ := gateHeadRun g hp eqW hW hx O size
   have hf : ∀ ad k, Q e m a (.fetch ad k) := fun _ _ => Footprint.ok_fetch _ _
   have gates : (∀ x ∈ gateAcceptTrace base a P, Q e m a x) ∧
-      Run base out.mem 0x1ba2 (valueView (keepRegs e) a P size) (GateMem out.mem)
-        0x1bbe (zeroView (valueView (keepRegs e) a P size) (zeroStart a P) (a.value + size))
+      Run base out.mem 0x1f62 (valueView (keepRegs e) a P size) (GateMem out.mem)
+        0x1f7e (zeroView (valueView (keepRegs e) a P size) (zeroStart a P) (a.value + size))
         (GateMem out.mem) (gateAcceptTrace base a P) (gateAcceptSteps P) [] := by
     by_cases hv : P.nSsz = 0
     · have hroot : (root m a).sszSize = 0 := by rw [rootRec g.ent, nrZ g]; exact hv
@@ -93,14 +93,14 @@ theorem clearAfterGate (g : Good base e m a P) (hp : P.nScr ≤ P.scr)
   exact ⟨t, seg, cleared⟩
 
 def capacityRefusalTrace (base : Addr) (a : Args) (P : Pub) : List Access :=
-  (((gateHeadTrace base a P ++ gateCapacityTrace base a) ++ [.fetch (base + ofN 0x1bb0) 4]) ++
-    [.fetch (base + ofN 0x1c7a) 2]) ++ leaveAcc base 0x1c7c P.sp
+  (((gateHeadTrace base a P ++ gateCapacityTrace base a) ++ [.fetch (base + ofN 0x1f70) 4]) ++
+    [.fetch (base + ofN 0x203a) 2]) ++ leaveAcc base 0x203c P.sp
 
 theorem gateCapacityReject (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (hvar : P.nSsz = 0)
     {W : List (Addr × Addr)} (eqW : W = xn) (hW : InFrame P.sp W) (hx : XN P xn)
     (O : Out base e m a P xn J out tr ca) {s : CPU} {size : Nat}
     (sm : u64At m a.value < size) (h64 : size < 2 ^ 64)
-    (start : St base out.mem 0x1ba2 (valueView (keepRegs e) a P size) (GateMem out.mem) s) :
+    (start : St base out.mem 0x1f62 (valueView (keepRegs e) a P size) (GateMem out.mem) s) :
     ∃ t, Done base s t (capacityRefusalTrace base a P) (6 + 13) [] := by
   have C := callFacts g hp
   have hf : ∀ ad k, Q e m a (.fetch ad k) := fun _ _ => Footprint.ok_fetch _ _

@@ -27,16 +27,16 @@ theorem SlotAgree.valid' {m m' : Memory} {d i : Nat} {s : SlotRef} (h : SlotAgre
 
 theorem valueLevelWalk_frame {m m' : Memory} {d i : Nat} {s : SlotRef} (h : SlotAgree m m' d i s) :
     valueLevelWalk (descriptorAt m' d) m' i s = valueLevelWalk (descriptorAt m d) m i s := by
-  rw [ValueLevelWalk.valueLevelWalk_eq _ (noKindZero_of h.valid') m' i s,
-    ValueLevelWalk.valueLevelWalk_eq _ (noKindZero_of h.valid) m i s]
+  rw [ValueLevelWalk.valueLevelWalk_eq _ (noKindZero_of h.valid') (ValueLevelWalk.spineOk m' d h.valid') m' i s,
+    ValueLevelWalk.valueLevelWalk_eq _ (noKindZero_of h.valid) (ValueLevelWalk.spineOk m d h.valid) m i s]
   exact valueLevel_frame h
 
 theorem childLevelWalk_frame {m m' : Memory} {d i : Nat} {s : SlotRef} {L : Level} {k : Nat}
     (h : SlotAgree m m' d i s) (hL : LevelOf (descriptorAt m d) m i s L) (hmode : L.mode ≠ modePacked)
     (hk : k < L.count) :
     childLevelWalk (descriptorAt m' d) m' L k = childLevelWalk (descriptorAt m d) m L k := by
-  rw [ValueLevelWalk.childLevelWalk_eq _ (noKindZero_of h.valid') m' L k,
-    ValueLevelWalk.childLevelWalk_eq _ (noKindZero_of h.valid) m L k]
+  rw [ValueLevelWalk.childLevelWalk_eq _ (noKindZero_of h.valid') (ValueLevelWalk.spineOk m' d h.valid') m' L k,
+    ValueLevelWalk.childLevelWalk_eq _ (noKindZero_of h.valid) (ValueLevelWalk.spineOk m d h.valid) m L k]
   exact childLevel_frame h hL hmode hk
 
 /-- The walk loop of `ssz_child_level` reads only the size headers it steps over. -/
@@ -54,14 +54,14 @@ theorem packedLeafWalk_frame {m m' : Memory} {d i : Nat} {s : SlotRef} {L : Leve
 theorem leafWalk_frame {m m' : Memory} {d i : Nat} {s : SlotRef} {L : Level} (h : SlotAgree m m' d i s)
     (hL : LevelOf (descriptorAt m d) m i s L) (f : Nat) (hf : (descriptorAt m d).nodesCount ≤ f) (k : Nat)
     (hk : k < L.count) : leafWalk (descriptorAt m' d) m' f L k = leafWalk (descriptorAt m d) m f L k := by
-  rw [LevelWalk.leafWalk_eq _ (noKindZero_of h.valid') m' f L k, LevelWalk.leafWalk_eq _ (noKindZero_of h.valid) m f L k]
+  rw [LevelWalk.leafWalk_eq _ (noKindZero_of h.valid') (ValueLevelWalk.spineOk m' d h.valid') m' f L k, LevelWalk.leafWalk_eq _ (noKindZero_of h.valid) (ValueLevelWalk.spineOk m d h.valid) m f L k]
   exact leafRoot_frame h hL f hf k hk
 
 theorem leafWalkFields_frame {m m' : Memory} {d i : Nat} {s : SlotRef} {L : Level} {k : Nat}
     (h : SlotAgree m m' d i s) (hL : LevelOf (descriptorAt m d) m i s L) (hk : k < L.count) :
     leafWalkFields (descriptorAt m' d) m' L k = leafWalkFields (descriptorAt m d) m L k := by
-  rw [LevelWalk.leafWalkFields_eq _ (noKindZero_of h.valid') m' L k,
-    LevelWalk.leafWalkFields_eq _ (noKindZero_of h.valid) m L k]
+  rw [LevelWalk.leafWalkFields_eq _ (noKindZero_of h.valid') (ValueLevelWalk.spineOk m' d h.valid') m' L k,
+    LevelWalk.leafWalkFields_eq _ (noKindZero_of h.valid) (ValueLevelWalk.spineOk m d h.valid) m L k]
   by_cases hm : L.mode = modePacked
   · simp only [hm, if_true]
   · simp only [hm, if_false]; rw [childLevel_frame h hL hm hk]
@@ -76,9 +76,10 @@ theorem subtreeWalk_frame {m m' : Memory} {d i : Nat} {s : SlotRef} {L : Level} 
   exact MerkleLinks.subtreeWith_congr _ _ L.count (fun k hk => leafWalk_frame h hL f hf k hk) depth lo
 
 theorem levelRootWalk_frame {m m' : Memory} {d i : Nat} {s : SlotRef} {L : Level} (h : SlotAgree m m' d i s)
-    (hL : LevelOf (descriptorAt m d) m i s L) (f : Nat) (hf : (descriptorAt m d).nodesCount ≤ f) :
-    levelRootWalk (Reference.subtreeRoot (descriptorAt m' d) m' f L) L =
-      levelRootWalk (Reference.subtreeRoot (descriptorAt m d) m f L) L := by
+    (hL : LevelOf (descriptorAt m d) m i s L) (f : Nat) (hf : (descriptorAt m d).nodesCount ≤ f)
+    (prog : Nat → Nat → ByteArray) (act : ByteArray) :
+    levelRootWalk (Reference.subtreeRoot (descriptorAt m' d) m' f L) prog act L =
+      levelRootWalk (Reference.subtreeRoot (descriptorAt m d) m f L) prog act L := by
   have : Reference.subtreeRoot (descriptorAt m' d) m' f L = Reference.subtreeRoot (descriptorAt m d) m f L :=
     funext fun lo => funext fun depth => subtreeRoot_frame h hL f hf lo depth
   rw [this]
@@ -171,10 +172,10 @@ theorem hashTreeRootWalk_frame {m m' : Memory} {d v : Nat} {x : Value} (hdv : De
   have e1 : valueLevelWalk (descriptorAt m' d) m' (descriptorAt m' d).root (topSlotRef m' d v) =
       valueLevel (descriptorAt m d) m (descriptorAt m d).root (MerkleLinks.topSlot m d v) := by
     rw [topSlotRef_eq, topSlot_frame hdv hda, hS.root, valueLevelWalk_frame hA,
-      ValueLevelWalk.valueLevelWalk_eq _ (noKindZero_of hdv)]
+      ValueLevelWalk.valueLevelWalk_eq _ (noKindZero_of hdv) (ValueLevelWalk.spineOk m d hdv)]
   unfold hashTreeRootWalk
   simp only
   rw [rootNode_frame hdv hda, e1, valueFuel_same hS,
-    levelRoot_frame hA hL _ (valueFuel_ge _), topSlotRef_eq, ValueLevelWalk.valueLevelWalk_eq _ (noKindZero_of hdv)]
+    levelRoot_frame hA hL _ (valueFuel_ge _), topSlotRef_eq, ValueLevelWalk.valueLevelWalk_eq _ (noKindZero_of hdv) (ValueLevelWalk.spineOk m d hdv)]
 
 end Ssz.Proofs.Reference.Frame

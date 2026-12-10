@@ -41,7 +41,7 @@ theorem walk_eq (ent : entry m a) (h0 : index m a ≠ 0) (h1 : index m a ≠ 1) 
   have hv := ent.1.1
   have hk := Ssz.Proofs.Reference.ValueLevelWalk.kind_ne_zero m a.type hv
   unfold walk buildProofWalk
-  rw [if_neg h0, if_neg h1, Ssz.Proofs.Reference.ValueLevelWalk.valueLevelWalk_eq _ hk]
+  rw [if_neg h0, if_neg h1, Ssz.Proofs.Reference.ValueLevelWalk.valueLevelWalk_eq _ hk (Ssz.Proofs.Reference.ValueLevelWalk.spineOk m a.type hv)]
   have : decide (scratchNeed m a.type ≤ scratchSize m a.scratch) = true := by
     rw [need_eq hv]; unfold scr at hbig; unfold scratchSize; simp only [decide_eq_true_eq]; omega
   rw [this]
@@ -57,7 +57,7 @@ theorem root_fuel (ent : entry m a) : levelsOf (descriptorAt m a.type) (descript
 
 set_option maxHeartbeats 4000000 in
 /-- A pass from label 30 to label 70 or a refusal. -/
-theorem passRun (ent : entry m a) (adm : Adm b e m a) (hb : 4944 ≤ b) (hbig : ¬scr m a < nScr m a) {P : Nat}
+theorem passRun (ent : entry m a) (adm : Adm b e m a) (hb : 6688 ≤ b) (hbig : ¬scr m a < nScr m a) {P : Nat}
     {u : CPU} (h : At30 b e m a P u) :
     Reach b e m a P [] (passL m a) (337 + (valueFuel (descriptorAt m a.type) + 1) * LC) u := by
   obtain ⟨t, A, n, cs, g, q, hn, hc, pc, cr⟩ := pass30 ent adm (by omega) hbig h

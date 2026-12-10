@@ -68,7 +68,7 @@ theorem nested_loop_trace {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args}
       rw [← ra.nd, ← scopeEq]; exact top₂
     obtain ⟨g₁, g₂, _, _, mid, cg₁, cg₂, pg₁, pg₂, kg₁, kg₂, fr₁, fr₂, res₁, res₂⟩ :=
       pge_de_call errNZ callStores pr ihp a₁.core a₂.core dc7000 pc₁ pc₂ (by decide) (by decide)
-        i7036 (by decide) (by decide) (by decide) (by decide)
+        i8284 (by decide) (by decide) (by decide) (by decide)
         x28₁ x28₁ (by change (1#16).zeroExtend 64 = BitVec.ofNat 64 Ssz.Layout.formNested; decide) x15₁ x26₁ x28₂ x28₂ x15₂ x26₂ cur₁ I₁.si top₁ cur₂ I₂.si top₂'
     have kidEq := kid_agree_e pr top₁
     rw [kidEq] at res₂
@@ -100,7 +100,7 @@ theorem pe6916_pair {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args}
     (pr : Pr e₁ e₂ m₁ m₂ a) (ih : IHypP m₁ a) (J : J288P e₁ e₂ m₁ m₂ a)
     {u₁ u₂ : State} {evs₁ evs₂ : List Event} {r b count : Nat} {stp : DState}
     (core₁ : Core e₁ m₁ a u₁ evs₁) (core₂ : Core e₂ m₂ a u₂ evs₂)
-    (pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 6916) (pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 6916)
+    (pc₁ : u₁.pc = e₁.base + BitVec.ofNat 64 8164) (pc₂ : u₂.pc = e₂.base + BitVec.ofNat 64 8164)
     (pe₁ : PEAt m₁ a u₁ r b stp) (pe₂ : PEAt m₂ a u₂ r b stp)
     (hes : (en m₁ a).sszSize = 0) (hne : ¬((nd m₁ a).kind ≠ Ssz.Layout.kindVector ∧ scope m₁ a = 0))
     (tab₁ : varTable m₁ (nd m₁ a) (scope m₁ a) (endAddr m₁ a) (pos m₁ a) = .ok count)

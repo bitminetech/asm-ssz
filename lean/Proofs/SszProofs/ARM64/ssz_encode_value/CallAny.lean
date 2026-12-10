@@ -82,7 +82,7 @@ variable {e : Env} {m : Bytes} {a : Args}
 theorem call_any_x (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {u : State} {o : Nat} {off : BitVec 64}
     {j : Nat} {t : SlotRef} {pre : ByteArray}
     (c : Ctx e.base e.sha (T0 e) F18 (WS e m a) u) (pc : u.pc = e.base + BitVec.ofNat 64 o) (ho : Plain o)
-    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 3632)
+    (code : instrAt o = some (.bl off)) (tgt : u.pc + off = e.base + BitVec.ofNat 64 4880)
     (x0 : u.readReg64 (.gpr 0#5) = BitVec.ofNat 64 a.ctx)
     (x1 : u.readReg64 (.gpr 1#5) = BitVec.ofNat 64 ((D m a).nodeAddr j))
     (x2 : u.readReg64 (.gpr 2#5) = slA e) (x3 : u.readReg64 (.gpr 3#5) = BitVec.ofNat 64 a.cursor)
@@ -195,10 +195,10 @@ theorem call_any_x (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {u : State} 
     rw [Ssz.Proofs.Reference.Frame.u64At_same (m := m) (fun i hi => agree _ (ctxw_rdv _ (by
       have := within_offset_nat (a := a.ctx + 16) (n := 8) (k := i) (by omega) hi; rwa [ofNat_add] at this)))]
   have hne : u.pc + off ≠ e.sha := by
-    rw [tgt]; exact Ssz.ARM64.MerkleRec.local_ne_sha (by have ts : textBytes = 10480 := rfl; omega) A.placed
+    rw [tgt]; exact Ssz.ARM64.MerkleRec.local_ne_sha (by have ts : textBytes = 11728 := rfl; omega) A.placed
   have gbl : GoodE e m a [mkEvent e.sha (.bl off) u] :=
     Ssz.ARM64.MerkleRec.good_bl hne rfl (by rw [usp]; exact low0' he A)
-      (by rw [tgt, Ssz.ARM64.MerkleRec.name_at 3632 _ name0 (by rw [← tgt]; exact hne)]; simp)
+      (by rw [tgt, Ssz.ARM64.MerkleRec.name_at 4880 _ name0 (by rw [← tgt]; exact hne)]; simp)
   have hcsp : (calleeEnv e.base e.sha (.bl off) u
       (levelStack (fun p => u.mem.read8 p) (childArgs m a j (slA e).toNat))).state.sp = u.sp :=
     Ssz.ARM64.MerkleRec.callee_sp _ _ _ _ _

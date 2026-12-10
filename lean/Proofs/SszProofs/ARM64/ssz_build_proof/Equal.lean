@@ -2,7 +2,7 @@ import SszProofs.ARM64.ssz_build_proof.Final
 
 /-!
 `ssz_build_proof` on ARM64 against its contract `Ssz.Contract.BuildProof.spec` under
-`machineA` (the shared ARM64 machine at text offset 2496 with the text loaded at a multiple
+`machineA` (the shared ARM64 machine at text offset 3376 with the text loaded at a multiple
 of 8, for the zero table SETUP_CTX passes as `ctx.zero`).
 
 The run: ENTER and the checks (`early`); SETUP_CTX (`start`); pass 0 from label 30
@@ -35,7 +35,8 @@ variable {e : Env} {m : Bytes} {a : Args}
 
 /-- One pass from label 30. -/
 theorem pass_run (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
-    (b8 : e.base.toNat % 8 = 0) (h0 : index m a ≠ 0) {P : Nat} {t : State} (h : At30 e m a P t) :
+    (b8 : e.base.toNat % 8 = 0) (h0 : index m a ≠ 0) {P : Nat} {t : State}
+    (h : At30 e m a P t) :
     Goal e m a P (78 + Ssz.Layout.valueFuel (descriptorAt m a.type) * levelB) t []
       (Ssz.Reference.proofLevels (descriptorAt m a.type) m (Ssz.Layout.valueFuel (descriptorAt m a.type))
         (topL m a) (index m a) (dN m a)) := by
@@ -64,7 +65,7 @@ theorem run_all (he : entry m a) (A : Adm e m a) (b8 : e.base.toNat % 8 = 0) :
   have hk := Ssz.Proofs.Reference.ValueLevelWalk.kind_ne_zero m a.type he.1.1
   have hL : Ssz.Reference.valueLevelWalk (descriptorAt m a.type) m (descriptorAt m a.type).root
       (Ssz.Reference.topSlotRef m a.type a.value) = topL m a :=
-    Ssz.Proofs.Reference.ValueLevelWalk.valueLevelWalk_eq _ hk _ _ _
+    Ssz.Proofs.Reference.ValueLevelWalk.valueLevelWalk_eq _ hk (Ssz.Proofs.Reference.ValueLevelWalk.spineOk m a.type he.1.1) _ _ _
   have hso : decide (scratchNeed m a.type ≤ scratchSize m a.scratch) = true := by
     unfold scratchNeed; exact decide_eq_true (by omega)
   have hW : walkRef m a = Ssz.Reference.buildProofWalk (descriptorAt m a.type) m (topL m a) (index m a) true
@@ -98,7 +99,7 @@ theorem run_all (he : entry m a) (A : Adm e m a) (b8 : e.base.toNat % 8 = 0) :
     rcases pass70 he A big h0 cg pcg with ⟨h10, _⟩ | ⟨_, hb, v1, p1, c1, pc1⟩ | ⟨_, hb, v1, p1, a30'⟩
     · exact absurd h10 (by decide)
     · rw [if_pos hb] at hwalk
-      obtain ⟨fn, L', R⟩ := refuse_wall A c1 pc1 (by decide) (by decide) i3188 i3192 (by decide) (res_error he hwalk _)
+      obtain ⟨fn, L', R⟩ := refuse_wall A c1 pc1 (by decide) (by decide) i4424 i4428 (by decide) (res_error he hwalk _)
       obtain ⟨L'', R'⟩ := Rest.pre ((p0.trans p).trans p1) R
       exact ⟨fn, L'', R'.mono (by omega)⟩
     · rw [if_neg (by omega)] at hwalk
@@ -126,14 +127,15 @@ theorem run_all (he : entry m a) (A : Adm e m a) (b8 : e.base.toNat % 8 = 0) :
           intro j hj
           rw [m2]
           exact cg'.readable_byte he A big (Or.inr (Or.inr (Or.inr (Or.inr (within_addr _ _ _ hj (by omega))))))
-        obtain ⟨fn, L', R⟩ := refuse_wall A c2 pc2 (by decide) (by decide) i3180 i3184 (by decide) hres
+        obtain ⟨fn, L', R⟩ := refuse_wall A c2 pc2 (by decide) (by decide) i4416 i4420 (by decide) hres
         obtain ⟨L'', R'⟩ := Rest.pre ((((p0.trans p).trans p1).trans p').trans p2) R
         exact ⟨fn, L'', R'.mono (by omega)⟩
       · exact absurd h (by decide)
       · exact absurd h (by decide)
 
 /-- `Spec.Equal` at one admissible entry. -/
-theorem equal_at (he : spec.entry m a) (adm : machineA.admissible e m a) :
+theorem equalAt_bp (he : spec.entry m a)
+    (adm : machineA.admissible e m a) :
     EqualAt spec stepBound machineA e m a := by
   obtain ⟨A, b8⟩ := adm_of adm
   obtain ⟨fn, L, R⟩ := run_all he A b8
@@ -157,6 +159,6 @@ end
 /-- **`ssz_build_proof` meets its contract on ARM64** on `machineA`, the shared machine with
 an 8 byte aligned load address. -/
 theorem equal : spec.Equal .arm64 stepBound machineA :=
-  fun _ _ _ he adm => equal_at he adm
+  fun _ _ _ he adm => equalAt_bp he adm
 
 end Ssz.ARM64.ssz_build_proof

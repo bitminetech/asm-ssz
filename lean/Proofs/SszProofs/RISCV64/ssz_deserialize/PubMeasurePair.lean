@@ -53,7 +53,7 @@ variable {base : Addr} {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} {P : Pub
 
 theorem measurePairFixed (g₁ : Good base e₁ m₁ a P) (g₂ : Good base e₂ m₂ a P)
     (agree : ∀ p, readable m₁ a p → m₁ p = m₂ p)
-    (hp : P.nScr ≤ P.scr) (h0 : P.nSsz ≠ 0) (hg : FixGo P) : MeasurePair base e₁ e₂ m₁ m₂ a P (fixN P) 0x1b5e := by
+    (hp : P.nScr ≤ P.scr) (h0 : P.nSsz ≠ 0) (hg : FixGo P) : MeasurePair base e₁ e₂ m₁ m₂ a P (fixN P) 0x1f1e := by
   have forms : ∀ e m, Good base e m a P →
       u64At (mcOf base e a P (fixN P)) (slN P + 16) = (deSlot (descriptorAt m a.type) 0).form := by
     intro e m g
@@ -76,11 +76,11 @@ theorem measurePairFixed (g₁ : Good base e₁ m₁ a P) (g₂ : Good base e₂
     rw [show slN P + 40 = (P.sp - ofN 120).toNat by rw [slN_eq g C]; bv_omega,
       w_nextF C, nrM g, Nat.mod_eq_of_lt (pub_lt g).2.2.2]
   exact measurePrefixPair g₁ g₂ hp agree (fixW_eq P) (xn_fix P) forms next
-    (J := 0x1b5e) (rel := 0xfffffffffffff622) at_de (by have := Ssz.RISCV64.ssz_deserialize.span_ge; omega) (by decide) (by decide) (fixRun base a P hp h0 hg)
+    (J := 0x1f1e) (rel := 0xfffffffffffff622) at_de (by have := Ssz.RISCV64.ssz_deserialize.span_ge; omega) (by decide) (by decide) (fixRun base a P hp h0 hg)
 
 theorem measurePairVariable (g₁ : Good base e₁ m₁ a P) (g₂ : Good base e₂ m₂ a P)
     (agree : ∀ p, readable m₁ a p → m₁ p = m₂ p)
-    (hp : P.nScr ≤ P.scr) (h0 : P.nSsz = 0) : MeasurePair base e₁ e₂ m₁ m₂ a P (varN P) 0x1b76 := by
+    (hp : P.nScr ≤ P.scr) (h0 : P.nSsz = 0) : MeasurePair base e₁ e₂ m₁ m₂ a P (varN P) 0x1f36 := by
   have forms : ∀ e m, Good base e m a P →
       u64At (mcOf base e a P (varN P)) (slN P + 16) = (deSlot (descriptorAt m a.type) 0).form := by
     intro e m g
@@ -101,7 +101,7 @@ theorem measurePairVariable (g₁ : Good base e₁ m₁ a P) (g₂ : Good base e
     rw [nrZ g] at h
     exact absurd h (fun h => h h0)
   exact measurePrefixPair g₁ g₂ hp agree (varW_eq P) (xn_var P) forms next
-    (J := 0x1b76) (rel := 0xfffffffffffff60a) at_f6 (by have := Ssz.RISCV64.ssz_deserialize.span_ge; omega) (by decide) (by decide) (varRun base a P hp h0)
+    (J := 0x1f36) (rel := 0xfffffffffffff60a) at_f6 (by have := Ssz.RISCV64.ssz_deserialize.span_ge; omega) (by decide) (by decide) (varRun base a P hp h0)
 
 end
 

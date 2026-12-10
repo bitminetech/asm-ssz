@@ -63,10 +63,10 @@ theorem closeA (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (hlt
   have c40 := ctx_rd ent (o := 40) (by omega)
   have e40 : (ofN a.ctx + 0x28 : Addr) = ofN (a.ctx + 40) := by rw [BitVec.ofNat_add]; rfl
   obtain ⟨A1, R1⟩ := closeTest (b := b) (u := u) ent hj
-  have st0 : St Tr e.base u 0x510 [] (regsOf (cv e m a ++ [(24, ofN j)])) u := stOf h.pc (cvk_holds h.regs h.j24)
+  have st0 : St Tr e.base u 0x5c0 [] (regsOf (cv e m a ++ [(24, ofN j)])) u := stOf h.pc (cvk_holds h.regs h.j24)
   have rvz : (writes u.mem []).read64 (ofN a.ctx + 0x28) = ofN (ctxZero m a.ctx) := zero_rd ent adm h.mem.chg
-  have B : RQ Tr e.base u (Q b e m a) 0x51c [] (viewX e m a j) 0x520 [] (viewX e m a j)
-      [.fetch (e.base + ofN 0x51c) 4] 1 :=
+  have B : RQ Tr e.base u (Q b e m a) 0x5cc [] (viewX e m a j) 0x5d0 [] (viewX e m a j)
+      [.fetch (e.base + ofN 0x5cc) 4] 1 :=
     q1 hf (brF (c := .eq) (vx := Alu.eval .srl (ofN (mm m a)) (ofN j) &&& 0x1) (vy := 0) at_11c (by imgS) (by decide)
       rfl rfl (by rw [bitv hmm (by omega), tk_eq0 (bit_lt _ j)]; exact decide_eq_false (by omega)))
   have C := ((((B.trans (q1 hf (slliR at_120 (by imgS) (by decide) rfl (by decide) rfl))).trans
@@ -81,13 +81,13 @@ theorem closeA (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (hlt
     (q1 hf (liR at_132 (by imgS) (by decide) rfl (by decide)))).trans
     (q2 hf (store at_134 (by imgS) (by decide) rfl rfl (loc_al spA big 0x8 (by decide) (by decide))
       (loc_perm adm (by omega) h.mem.auth 0x8 (by decide)).2) (loc_q adm (by omega) 0x8 (by decide)).2)).trans
-    (q1 hf (jumpR at_136 (by imgS) (by decide) (T := 0x53a) (by decide)))).trans
+    (q1 hf (jumpR at_136 (by imgS) (by decide) (T := 0x5ea) (by decide)))).trans
     (q1 hf (mvR at_13a (by imgS) (by decide) rfl (by decide) rfl))).trans
     (q1 hf (mvR at_13c (by imgS) (by decide) rfl (by decide) rfl))
-  have R := R1.trans (RQ.weaken C2 (by unfold viewA cv; wkr) : RQ Tr e.base u (Q b e m a) 0x51c [] (viewX e m a j)
-    0x53e ([] ++ [(sp1 e + 0x8, 0x1)]) (viewA e m a j) _ _)
+  have R := R1.trans (RQ.weaken C2 (by unfold viewA cv; wkr) : RQ Tr e.base u (Q b e m a) 0x5cc [] (viewX e m a j)
+    0x5ee ([] ++ [(sp1 e + 0x8, 0x1)]) (viewA e m a j) _ _)
   obtain ⟨s, g1, st⟩ := R.1 (placed_of_chg adm h.mem.auth h.mem.chg) u st0
-  have st' : St Tr e.base u 0x53e [(sp1 e + 0x8, 0x1)] (regsOf (cv e m a ++ [(24, ofN j), (10, ofN a.ctx),
+  have st' : St Tr e.base u 0x5ee [(sp1 e + 0x8, 0x1)] (regsOf (cv e m a ++ [(24, ofN j), (10, ofN a.ctx),
       (11, ofN (a.work + 8) + ofN j <<< (5 : BitVec 6).toNat),
       (12, ofN (ctxZero m a.ctx) + ofN j <<< (5 : BitVec 6).toNat), (13, ofN (hN m a))])) s := st
   have hsm : s.mem = writes u.mem [(sp1 e + 0x8, 0x1)] := st'.mem
@@ -101,7 +101,7 @@ theorem closeA (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (hlt
     zero_root ent ⟨l0agree ent adm Ms.chg⟩ j (by omega)
   have hF : rootAt (fun q => s.mem.read8 q) (fr a j) = F1 j := by
     rw [← h.front, Fm_at hjd, hsm]; exact rootKeepS ent adm hW (fr_in ent hjd).1 (fr_in ent hjd).2
-  obtain ⟨out, A3, n3, cs3, g3, q3, hn3, hc3, P⟩ := closeCall ent adm hb hlt (F1 := F1) (c0 := c0) (N := 0x53e) (p := true) st'.pc at_13e
+  obtain ⟨out, A3, n3, cs3, g3, q3, hn3, hc3, P⟩ := closeCall ent adm hb hlt (F1 := F1) (c0 := c0) (N := 0x5ee) (p := true) st'.pc at_13e
     (by imgS) (by decide) (by decide) (Regs9.ofSt st' rfl rfl h.regs) Ms (st'.known 24 _ rfl) hj
     (by rw [hsm]; exact Ssz.RISCV64.Mem.writes_read64_at u.mem [] [] _ _ (fun w hw => absurd hw List.not_mem_nil))
     (by rw [hsm, Fm_keepS ent adm hW]; exact h.front) (left := fr a j) (right := ctxZero m a.ctx + 32 * j)
@@ -112,8 +112,8 @@ theorem closeA (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (hlt
       have hi := h.inv
       rw [closeRun_step hj, if_pos ((testBit_iff _ _).mpr hbit), if_neg (by decide)] at hi
       exact hi)
-  obtain ⟨w, A4, g4, q4, P4⟩ := closeJump adm P
-  obtain ⟨v, A5, g5, q5, P5⟩ := closeTail adm P4
+  obtain ⟨w, A4, g4, q4, P4, -⟩ := closeJump adm P
+  obtain ⟨v, A5, g5, q5, P5, -⟩ := closeTail adm P4
   refine ⟨v, _, _, _, ((Seg.lift h.mem.auth g1).trans g3).trans (g4.trans g5),
     ?_, ?_, ?_, P5⟩
   · intro x hx

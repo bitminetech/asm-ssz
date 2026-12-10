@@ -27,7 +27,7 @@ set_option maxHeartbeats 4000000
 /-- The head of label 41 after `k` fields, without the footprint. -/
 structure P1W (e : Env) (m : Bytes) (a : Args) (v k : Nat) (u : State) (evs : List Event) : Prop where
   at_ : AtW e m a u evs
-  pc : u.pc = e.base + BitVec.ofNat 64 4084
+  pc : u.pc = e.base + BitVec.ofNat 64 5332
   x22 : u.readReg64 (.gpr 22#5) = BitVec.ofNat 64 v
   x25 : u.readReg64 (.gpr 25#5) = F25 m a
   x26 : u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (fsl m a).length
@@ -39,7 +39,7 @@ structure P1W (e : Env) (m : Bytes) (a : Args) (v k : Nat) (u : State) (evs : Li
 /-- The head of label 46 at field `k`, without the footprint. -/
 structure P2W (e : Env) (m : Bytes) (a : Args) (v k : Nat) (u : State) (evs : List Event) : Prop where
   at_ : AtW e m a u evs
-  pc : u.pc = e.base + BitVec.ofNat 64 4196
+  pc : u.pc = e.base + BitVec.ofNat 64 5444
   x22 : u.readReg64 (.gpr 22#5) = BitVec.ofNat 64 v
   x25 : u.readReg64 (.gpr 25#5) = F25 m a
   x26 : u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (fsl m a).length
@@ -48,10 +48,10 @@ structure P2W (e : Env) (m : Bytes) (a : Args) (v k : Nat) (u : State) (evs : Li
   cur : HoldsU64 (fun p => u.mem.read8 p) a.cursor (out m a + (vB m a v k).size)
   hk : k ≤ (fsl m a).length
 
-/-- The events of label 40's head (4060 to 4080). -/
+/-- The events of label 40's head (5308 to 5328). -/
 def headTr (base S : BitVec 64) (a : Args) : List Event :=
-  [aev base 4060 S false (BitVec.ofNat 64 a.node + 16#64), aev base 4064 S false (Xc a + 8#64), pev base 4068 S,
-    aev base 4072 S false (BitVec.ofNat 64 a.node + 8#64), aev base 4076 S false (Kc a + 0#64), pev base 4080 S]
+  [aev base 5308 S false (BitVec.ofNat 64 a.node + 16#64), aev base 5312 S false (Xc a + 8#64), pev base 5316 S,
+    aev base 5320 S false (BitVec.ofNat 64 a.node + 8#64), aev base 5324 S false (Kc a + 0#64), pev base 5328 S]
 
 /-- The events of the flags test of a field at record `R` (from `o`). -/
 def flagTr (base S : BitVec 64) (o : Nat) (R : BitVec 64) : List Event :=
@@ -59,10 +59,10 @@ def flagTr (base S : BitVec 64) (o : Nat) (R : BitVec 64) : List Event :=
 
 /-- The events of a variable field of pass 1 (a hole of 4 bytes), from 4104. -/
 def holeTr (base S K : BitVec 64) : List Event :=
-  [aev base 4104 S false (K + 0#64), pev base 4108 S, aev base 4112 S true (K + 0#64), pev base 4116 S,
-    pev base 4184 S, pev base 4188 S]
+  [aev base 5352 S false (K + 0#64), pev base 5356 S, aev base 5360 S true (K + 0#64), pev base 5364 S,
+    pev base 5432 S, pev base 5436 S]
 
-/-- The events of a fixed field of pass 1 from 4120: the `NODE` and `SER_CHILD` words, the BL with
+/-- The events of a fixed field of pass 1 from 5368: the `NODE` and `SER_CHILD` words, the BL with
 its callee, the `cbnz`, and the step to the next field. -/
 def fixTr (base S sha R X : BitVec 64) (o : Nat) (blOff : BitVec 64) (u3 : State) (evs1 : List Event) : List Event :=
   nodeTr base o S R X ++ serTr base (o + 24) S ++ (mkEvent sha (.bl blOff) u3 :: evs1) ++ [pev base (o + 60) S]
@@ -80,7 +80,7 @@ section
 variable {e : Env} {m : Bytes} {a : Args}
 
 theorem cont_head_x (he : entry m a) (A : Adm e m a) {v : Nat} {u : State} {evs : List Event}
-    (h : AtW e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 4060)
+    (h : AtW e m a u evs) (pc : u.pc = e.base + BitVec.ofNat 64 5308)
     (x22 : u.readReg64 (.gpr 22#5) = BitVec.ofNat 64 v)
     (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v) (hm : u.mem = M1 e m a) :
     ∃ u1, P1W e m a v 0 u1 (evs ++ headTr e.base (T0 e).sp a) := by
@@ -112,8 +112,8 @@ theorem cont_head_x (he : entry m a) (A : Adm e m a) {v : Nat} {u : State} {evs 
 theorem p1_head_x (he : entry m a) (A : Adm e m a) {v k : Nat} {u : State} {evs : List Event}
     (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v)
     (inv : P1W e m a v k u evs) (hk : k < (fsl m a).length) {fk : TypeField} (hfk : (fsl m a)[k]'hk = fk) :
-    ∃ u2, P1H e m a 4092 4120 k fk u u2 (evs ++ ([pev e.base 4084 (T0 e).sp, pev e.base 4088 (T0 e).sp] ++
-      flagTr e.base (T0 e).sp 4092 (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k))))) := by
+    ∃ u2, P1H e m a 5340 5368 k fk u u2 (evs ++ ([pev e.base 5332 (T0 e).sp, pev e.base 5336 (T0 e).sp] ++
+      flagTr e.base (T0 e).sp 5340 (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k))))) := by
   obtain ⟨hfl, hcnt⟩ := fsl_len he hb
   have hn64 := (nd_lt he).2.2.1
   have hj : (nd m a).element + k < (D m a).fieldsCount := by omega
@@ -123,8 +123,8 @@ theorem p1_head_x (he : entry m a) (A : Adm e m a) {v k : Nat} {u : State} {evs 
   rw [inv.x26, inv.x28, toNat_ofNat_lt (by omega), toNat_ofNat_lt (by omega), if_neg (by omega)] at t1
   have hR1 : recAt u1 = BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)) :=
     recAt_eq (by rw [t1.regs]; exact inv.x25) (by rw [t1.regs]; exact inv.x28)
-  obtain ⟨u2, s2, c2, m2, pc2, x24, _, r2⟩ := flag_test (o := 4092) (d := 4120) (ret := ret e) c1 t1.pc (by decide)
-    (by decide) (by decide) i4092 i4096 i4100 (by decide) rfl rfl (by rw [hR1]; exact okG)
+  obtain ⟨u2, s2, c2, m2, pc2, x24, _, r2⟩ := flag_test (o := 5340) (d := 5368) (ret := ret e) c1 t1.pc (by decide)
+    (by decide) (by decide) i5340 i5344 i5348 (by decide) rfl rfl (by rw [hR1]; exact okG)
   rw [hR1, vG, fv24, fvar_lsb hk] at pc2
   simp only [hfk] at pc2
   rw [hR1] at s2 x24
@@ -137,7 +137,7 @@ theorem p1_head_x (he : entry m a) (A : Adm e m a) {v k : Nat} {u : State} {evs 
 /-- A variable field of pass 1: a hole of 4 bytes. -/
 theorem p1_hole_x (he : entry m a) (A : Adm e m a) {v k : Nat} {u u2 : State} {evs evs2 : List Event}
     (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v)
-    (inv : P1W e m a v k u evs) (hk : k < (fsl m a).length) {fk : TypeField} (hfk : (fsl m a)[k]'hk = fk) (H : P1H e m a 4092 4120 k fk u u2 evs2)
+    (inv : P1W e m a v k u evs) (hk : k < (fsl m a).length) {fk : TypeField} (hfk : (fsl m a)[k]'hk = fk) (H : P1H e m a 5340 5368 k fk u u2 evs2)
     (hv : fieldVariable fk = true) :
     ∃ u4, P1W e m a v (k + 1) u4 (evs2 ++ holeTr e.base (T0 e).sp (Kc a)) ∧
       (fP m a v (k + 1)).size = (fP m a v k).size + 4 := by
@@ -148,7 +148,7 @@ theorem p1_hole_x (he : entry m a) (A : Adm e m a) {v k : Nat} {u u2 : State} {e
   have hle1 := fP_le (m := m) (a := a) (v := v) (k := k + 1) (by omega)
   have cur2 : HoldsU64 (fun p => u2.mem.read8 p) a.cursor (out m a + (fP m a v k).size) := by
     rw [H.mem]; exact inv.cur
-  have pc2 : u2.pc = e.base + BitVec.ofNat 64 4104 := by rw [H.pc, if_pos hv]
+  have pc2 : u2.pc = e.base + BitVec.ofNat 64 5352 := by rw [H.pc, if_pos hv]
   obtain ⟨u3, s3, c3, pc3, m3, r3⟩ := p1_hole (ret := ret e) H.at_.ctx pc2 rfl
     (by rw [H.regs _ (by decide) (by decide), inv.at_.x21]) (curS he A) (rd_cur cur2)
   obtain ⟨u4, s4, c4, pc4, m4, x28, r4⟩ := next540 (ret := ret e) c3 pc3 rfl
@@ -174,12 +174,12 @@ theorem p1_hole_x (he : entry m a) (A : Adm e m a) {v k : Nat} {u u2 : State} {e
 /-- A fixed field of pass 1: the child call, with the callee exposed. -/
 theorem p1_fix_x (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u u2 : State} {evs evs2 : List Event}
     (hb : encBody (D m a) m (nodeIndex m a) (slotRef m a) = .fields v)
-    (inv : P1W e m a v k u evs) (hk : k < (fsl m a).length) {fk : TypeField} (hfk : (fsl m a)[k]'hk = fk) (H : P1H e m a 4092 4120 k fk u u2 evs2)
+    (inv : P1W e m a v k u evs) (hk : k < (fsl m a).length) {fk : TypeField} (hfk : (fsl m a)[k]'hk = fk) (H : P1H e m a 5340 5368 k fk u u2 evs2)
     (hv : fieldVariable fk = false) :
     ∃ u3 f evs1 u4, P1W e m a v (k + 1) u4
         (evs2 ++ (fixTr e.base (T0 e).sp e.sha (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k))) (Xc a)
-          4120 bl544 u3 evs1 ++ [pev e.base 4184 (T0 e).sp, pev e.base 4188 (T0 e).sp])) ∧
-      u3.pc = e.base + BitVec.ofNat 64 4176 ∧ u3.sp = (T0 e).sp ∧
+          5368 bl544 u3 evs1 ++ [pev e.base 5432 (T0 e).sp, pev e.base 5436 (T0 e).sp])) ∧
+      u3.pc = e.base + BitVec.ofNat 64 5424 ∧ u3.sp = (T0 e).sp ∧
       Ctx e.base e.sha (T0 e) F18 (WS e m a) u3 ∧
       slotAt (cm u3) (slA e).toNat = fieldSlot v fk ∧
       HoldsU64 (cm u3) a.cursor (out m a + (fP m a v k).size) ∧
@@ -198,7 +198,7 @@ theorem p1_fix_x (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u
   obtain ⟨fv0, fv8, fv16, fv24⟩ := fval hk
   have cur2 : HoldsU64 (fun p => u2.mem.read8 p) a.cursor (out m a + (fP m a v k).size) := by
     rw [H.mem]; exact inv.cur
-  have pc2 : u2.pc = e.base + BitVec.ofNat 64 4120 := by rw [H.pc, if_neg (by simp [hv])]
+  have pc2 : u2.pc = e.base + BitVec.ofNat 64 5368 := by rw [H.pc, if_neg (by simp [hv])]
   have hfe : fieldRecs (descriptorAt m a.desc) (nodeRec (descriptorAt m a.desc) (nodeIndex m a)) = fsl m a := rfl
   have hpre := Ssz.Proofs.Reference.CallSite.EncodeChild.EncCall.fieldFixed
     (child := cw m a) (out := ByteArray.empty) hb hk (by simp only [hfe, hfk]; exact hv)
@@ -241,15 +241,15 @@ theorem p1_fix_x (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u
       Adm (cE e bl544 u3 fk.node m a) (cm u3) (cA m a e fk.node) ∧
       encMeasure (cm u3) (cA m a e fk.node) < encMeasure m a)
     (fun u3 c3 at3 => by
-      have pc3 : u3.pc = e.base + BitVec.ofNat 64 4176 := at3.pc
+      have pc3 : u3.pc = e.base + BitVec.ofNat 64 5424 := at3.pc
       have hsl := slot_ser he A at3.mem
       rw [hfP] at hsl
       have hsl' : slotAt (fun p => u3.mem.read8 p) (slA e).toNat = fieldSlot v fk := by
         rw [hsl, toNat_ofNat_lt fits', toNat_ofNat_lt v64]; rfl
       have cu3 := cur_ser he A at3.mem cur2
       obtain ⟨f, evs1, cb, sg, cf, cr, _, _, hcb, hw, _, cur', _, _, walk, Cent, adm, hlt1⟩ :=
-        call_x (o := 4176) (j := fk.node) (t := fieldSlot v fk) (pre := fP m a v k)
-          he A ih c3 pc3 (by decide) i4176 (by rw [pc3]; exact tgt_bl _ 4176 _ (by decide))
+        call_x (o := 5424) (j := fk.node) (t := fieldSlot v fk) (pre := fP m a v k)
+          he A ih c3 pc3 (by decide) i5424 (by rw [pc3]; exact tgt_bl _ 5424 _ (by decide))
           (by rw [at3.x0, H.regs _ (by decide) (by decide), inv.at_.x19]) (by rw [at3.x1, hfN]) at3.x2
           (by rw [at3.x3, H.regs _ (by decide) (by decide), inv.at_.x21]) hsl' cu3 hpre accepts
       have hcs : cb.size = cn.sszSize := by
@@ -276,8 +276,8 @@ theorem p1_fix_x (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u
 /-- 444 and 448 at the end of pass 1, then 548. -/
 theorem p1_done_x (he : entry m a) (A : Adm e m a) {v : Nat} {u : State} {evs : List Event}
     (inv : P1W e m a v (fsl m a).length u evs) :
-    ∃ u2, P2W e m a v 0 u2 (evs ++ ([pev e.base 4084 (T0 e).sp, pev e.base 4088 (T0 e).sp] ++
-      [pev e.base 4192 (T0 e).sp])) := by
+    ∃ u2, P2W e m a v 0 u2 (evs ++ ([pev e.base 5332 (T0 e).sp, pev e.base 5336 (T0 e).sp] ++
+      [pev e.base 5440 (T0 e).sp])) := by
   obtain ⟨u1, s1, c1, t1⟩ := p1_test (ret := ret e) inv.at_.ctx inv.pc
   rw [inv.x26, inv.x28, if_pos (Nat.le_refl _)] at t1
   obtain ⟨u2, s2, c2, r2⟩ := p2_init (ret := ret e) c1 t1.pc rfl

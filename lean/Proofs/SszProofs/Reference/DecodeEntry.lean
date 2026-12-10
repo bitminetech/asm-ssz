@@ -224,7 +224,7 @@ theorem elem_wf (D : Descriptor) (i : Nat) (n : TypeNode) (hn : D.node? i = some
   · rw [if_neg (by rw [hk]; decide), if_pos hk] at hd2
     simp only [Option.map_eq_some_iff] at hd2
     obtain ⟨ed, hed, rfl⟩ := hd2
-    exact ⟨ed, descOf_of D _ _ ed (by unfold Descriptor.fuel; omega) hed, wf_list hw⟩
+    exact ⟨ed, descOf_of D _ _ ed (by unfold Descriptor.fuel; omega) hed, wf_list (wf_lIte_list hw)⟩
 
 /-- Each field of a container node of a well-formed type is well formed. -/
 theorem field_wf (D : Descriptor) (i : Nat) (n : TypeNode) (hn : D.node? i = some n) (hk : n.kind = kindContainer)
@@ -241,7 +241,7 @@ theorem field_wf (D : Descriptor) (i : Nat) (n : TypeNode) (hn : D.node? i = som
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hd2
   obtain ⟨fs', hfs', ds, hds, rfl⟩ := hd2
   rw [hfs] at hfs'; cases hfs'
-  have hdw := wf_container hw
+  have hdw := wf_container (wf_cIte_container hw)
   obtain ⟨hl, hget⟩ := option_mapM_spec _ _ ds hds
   intro f hf
   obtain ⟨k, hk', rfl⟩ := List.mem_iff_getElem.mp hf
@@ -279,7 +279,7 @@ theorem entry_field_fixed (D : Descriptor) (e i : Nat) (n : TypeNode) (hn : D.no
     (hfx : (nodeRec D f.node).sszSize ≠ 0) (v : Nat) (st : DState) (hpe : st.pos ≤ e) :
     WEntry D e f.node ⟨v + f.memOffset, v, formPlace⟩ st := by
   obtain ⟨dd, hdd, hw⟩ := hwf
-  obtain ⟨n', x, hn', _, _, _, _, _, _, _, _, hcont⟩ := hN i (MerkleReaders.node_lt hn)
+  obtain ⟨n', x, hn', _, _, _, _, _, _, _, _, hcont, _, _, _⟩ := hN i (MerkleReaders.node_lt hn)
   rw [hn] at hn'; cases hn'
   obtain ⟨_, fs', hfs', hfn, _⟩ := hcont hk
   rw [hfs] at hfs'; cases hfs'
@@ -294,7 +294,7 @@ theorem entry_field_var (D : Descriptor) (hN : MerkleSeq.AllValid D) (hE : D.NoE
     (v : Nat) (st : DState) (hpe : st.pos ≤ e) (hnx : v + n.valueFixed ≤ st.next) :
     WEntry D e f.node ⟨v + f.memOffset, v, formPlace⟩ st := by
   obtain ⟨dd, hdd, hw⟩ := hwf
-  obtain ⟨n', x, hn', _, _, _, _, _, _, _, _, hcont⟩ := hN i (MerkleReaders.node_lt hn)
+  obtain ⟨n', x, hn', _, _, _, _, _, _, _, _, hcont, _, _, _⟩ := hN i (MerkleReaders.node_lt hn)
   rw [hn] at hn'; cases hn'
   obtain ⟨_, fs', hfs', hfn, _⟩ := hcont hk
   rw [hfs] at hfs'; cases hfs'

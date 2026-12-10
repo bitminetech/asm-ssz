@@ -1,4 +1,5 @@
 import SszProofs.X86_64.MerkleRec
+import SszProofs.X86_64.ssz_level_root.Code
 import SszProofs.X86_64.ssz_child_level.Witness
 
 /-! Non-vacuity of the `ssz_level_root` contract on x86-64: one concrete entry meets the
@@ -8,7 +9,7 @@ contract's entry conditions and the admissible assumptions of the contract machi
 Placement as in `ssz_child_level.Witness` (descriptor of a container with one `Boolean`
 field at 0x200000, `Ctx` at 0x200200, `sha` header at 0x200300, the value at 0x200400,
 `level` at 0x200500, the 65 zero roots at 0x210000), the work area at 0x200800 with size
-word 512, `out` at 0x200a00, RSP = 0x7fff0008 with the 4224-byte stack region. -/
+word 512, `out` at 0x200a00, RSP = 0x7fff0008 with the 5760-byte stack region. -/
 namespace Ssz.X86_64.ssz_level_root
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.LevelRoot Ssz.Contract.L0 Ssz.Reference MerkleRec
 
@@ -49,7 +50,7 @@ def regs : Regs :=
 
 def cpu : Cpu := { regs := regs, rip := link.base + BitVec.ofNat 64 lr.offset, mem := mem }
 
-def env : Env := ⟨link, cpu, ⟨fun _ => True, fun _ => True, fun _ => True⟩, 4224⟩
+def env : Env := ⟨link, cpu, ⟨fun _ => True, fun _ => True, fun _ => True⟩, 5760⟩
 
 def args : Args := ⟨ctx, level, work, out, desc, 0, ⟨0x200400, 0x200400, 0⟩⟩
 
@@ -133,9 +134,11 @@ theorem dvalid : DescriptorValid m desc := by
     · exact ⟨n0, ⟨1, 1, 1, 1, 1, 248, 2, [(0, 0, 0)]⟩, node_zero, info_zero, rfl, rfl, rfl, rfl, rfl,
         rfl, fun h => by revert h; decide,
         fun _ => ⟨by rw [fields_one]; decide, [⟨1, 0, 0, 0⟩], field_zero,
-          fun f hf => by simp at hf; subst hf; rw [nodes_two]; decide, rfl⟩⟩
+          fun f hf => by simp at hf; subst hf; rw [nodes_two]; decide, rfl⟩,
+        fun h => by revert h; decide, fun _ => by decide, fun _ h => absurd h (by decide)⟩
     · exact ⟨n1, ⟨1, 1, 1, 1, 1, 72, 1, []⟩, node_one, info_one, rfl, rfl, rfl, rfl, rfl,
-        rfl, fun h => by revert h; decide, fun h => by revert h; decide⟩
+        rfl, fun h => by revert h; decide, fun h => by revert h; decide,
+        fun h => by revert h; decide, fun _ => by decide, fun h => absurd h (by decide)⟩
   · exact ⟨⟨1, 1, 1, 1, 1, 248, 2, [(0, 0, 0)]⟩, info_zero, by decide⟩
   · have hs : (descriptorAt m desc).rootDesc.isSome = true := by decide +kernel
     obtain ⟨d, hd⟩ := Option.isSome_iff_exists.mp hs
@@ -227,10 +230,10 @@ theorem entry : spec.entry m args := by
 
 theorem rsp_eq : env.cpu.regs.get .rsp = rsp := rfl
 
-theorem stack_nat (p : Address) : stack env p ↔ 0x7ffeef90 ≤ p.toNat ∧ p.toNat < 0x7fff0010 := by
+theorem stack_nat (p : Address) : stack env p ↔ 0x7ffee990 ≤ p.toNat ∧ p.toNat < 0x7fff0010 := by
   unfold stack
-  rw [show stackLow env = BitVec.ofNat 64 0x7ffeef90 from rfl, ssz_hash_pair.sub_lt_iff _ _ _ (by decide)]
-  rw [show (BitVec.ofNat 64 0x7ffeef90).toNat = 0x7ffeef90 from rfl, show env.bound = 4224 from rfl]
+  rw [show stackLow env = BitVec.ofNat 64 0x7ffee990 from rfl, ssz_hash_pair.sub_lt_iff _ _ _ (by decide)]
+  rw [show (BitVec.ofNat 64 0x7ffee990).toNat = 0x7ffee990 from rfl, show env.bound = 5760 from rfl]
 
 theorem code_nat (p : Address) (h : code link p) :
     (0x400000 ≤ p.toNat ∧ p.toNat < 0x400000 + textSize) ∨ (0x404000 ≤ p.toNat ∧ p.toNat < 0x404000 + 1200) := by
@@ -251,12 +254,12 @@ theorem return_zero : mem.readSize .q rsp = 0 := by
   · unfold mem linkedMem
     have v : (rsp + BitVec.ofNat 64 j).toNat = 0x7fff0008 + j := by
       rw [BitVec.toNat_add, toNat_ofNat_lt (by omega)]; show (0x7fff0008 + j) % 2 ^ 64 = _; omega
-    have ts : textSize = 0x2990 := rfl
+    have ts : textSize = 0x2e40 := rfl
     rw [writeSeg_outside _ _ _ _ _ (ssz_hash_pair.le_sub_of_outside _ _ _
         (by rw [ssz_hash_pair.Witness.image_size]; decide)
         (by rw [v, ssz_hash_pair.Witness.image_size]; right; show 0x404000 + 1200 ≤ _; omega)),
       writeSeg_outside _ _ _ _ _ (ssz_hash_pair.le_sub_of_outside _ _ _ (by rw [ts]; decide) (by
-        rw [v, ts]; right; show 0x400000 + 0x2990 ≤ _; omega))]
+        rw [v, ts]; right; show 0x400000 + 0x2e40 ≤ _; omega))]
 
 theorem data_range (p : Address) (hp : readable m args p ∨ writable m args p) :
     0x200000 ≤ p.toNat ∧ p.toNat < 0x210820 := by
@@ -305,13 +308,13 @@ theorem admissible : (Root.machineAt (spec.stackBound .x86_64)).admissible env m
     intro p hp
     rw [stack_nat] at hp
     refine ⟨fun c => ?_, fun r => ?_, fun w => ?_⟩
-    · have ts : textSize = 0x2990 := rfl
+    · have ts : textSize = 0x2e40 := rfl
       rcases code_nat p c with c | c <;> omega
     · have := data_range p (Or.inl r); omega
     · have := data_range p (Or.inr w); omega
   case dataApart =>
     intro p hp c
-    have ts : textSize = 0x2990 := rfl
+    have ts : textSize = 0x2e40 := rfl
     have c := code_nat p c
     have := data_range p (Or.inr hp)
     rcases c with c | c <;> omega

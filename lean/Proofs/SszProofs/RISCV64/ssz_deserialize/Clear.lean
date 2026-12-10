@@ -30,7 +30,7 @@ variable {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub}
 variable {xn : List (Addr × Addr)} {J : Nat} {ca : Env} {out : CPU} {tr : List Event}
 
 theorem valueView_known (O : Out base e m a P xn J out tr ca) {u : CPU} {size : Nat}
-    (st : St Tr2 base out 0x1ba2 [] (viewG a P (ofN size)) u)
+    (st : St Tr2 base out 0x1f62 [] (viewG a P (ofN size)) u)
     (h19 : u.reg 19 = ofN a.serialized) :
     ∀ x w, valueView (keepRegs e) a P size x = some w → u.reg x = w := by
   intro x w h
@@ -53,19 +53,19 @@ theorem valueView_known (O : Out base e m a P xn J out tr ca) {u : CPU} {size : 
   exact st.known _ _ h
 
 theorem clearFromGateExact (g : Good base e m a P) (O : Out base e m a P xn J out tr ca)
-    {s : CPU} {size : Nat} (hs : Ssz.RISCV64.ssz_encode_value.E.St base out.mem 0x1ba2
+    {s : CPU} {size : Nat} (hs : Ssz.RISCV64.ssz_encode_value.E.St base out.mem 0x1f62
       (valueView (keepRegs e) a P size) (GateMem out.mem) s)
     {st : DState} (hmeas : measureWalk m a = .ok (st, size))
     (room : (root m a).sszSize = 0 → size ≤ u64At m a.value)
     {A : List Access} {n : Nat} (qa : ∀ x ∈ A, Q e m a x)
-    (setup : Run base out.mem 0x1ba2 (valueView (keepRegs e) a P size) (GateMem out.mem)
-        0x1bbe (zeroView (valueView (keepRegs e) a P size) (zeroStart a P) (a.value + size)) (GateMem out.mem) A n []) :
+    (setup : Run base out.mem 0x1f62 (valueView (keepRegs e) a P size) (GateMem out.mem)
+        0x1f7e (zeroView (valueView (keepRegs e) a P size) (zeroStart a P) (a.value + size)) (GateMem out.mem) A n []) :
     let lo := zeroStart a P
     let gap := a.value + size - lo
     let k := 5 * (gap / 8) + 4 * (gap % 8) + 3
     ∃ t, (∀ x ∈ A ++ zeroWordTrace base lo gap, Q e m a x) ∧
       Seg base e.cpu.mem s 0 t 0 (A ++ zeroWordTrace base lo gap) (n + k) [] ∧
-      Ssz.RISCV64.ssz_encode_value.E.St base out.mem 0x1bda
+      Ssz.RISCV64.ssz_encode_value.E.St base out.mem 0x1f9a
         (zeroView (valueView (keepRegs e) a P size) (a.value + size) (a.value + size))
         (ZeroPrefix out.mem (zeroStart a P) (a.value + size)) t := by
   obtain ⟨hw, hhi⟩ := measuredIsWritable g hmeas room
@@ -96,7 +96,7 @@ theorem clearFromGateExact (g : Good base e m a P) (O : Out base e m a P xn J ou
     rw [show (0 : Addr) = 0#64 from rfl, BitVec.add_zero, ← BitVec.ofNat_add]
     exact hw _ (by rw [toNat_of hcur']; omega) (by rw [toNat_of hcur']; omega)
   obtain ⟨u, ps, us⟩ := setup O.placed s hs
-  have us' : Ssz.RISCV64.ssz_encode_value.E.St base out.mem 0x1bbe
+  have us' : Ssz.RISCV64.ssz_encode_value.E.St base out.mem 0x1f7e
       (zeroView (valueView (keepRegs e) a P size) (zeroStart a P) (a.value + size))
       (ZeroPrefix out.mem (zeroStart a P) (zeroStart a P)) u :=
     ⟨us.pc, us.auth, us.known, us.mem.symm ▸ zeroPrefix_begin out.mem _⟩
@@ -108,16 +108,16 @@ theorem clearFromGateExact (g : Good base e m a P) (O : Out base e m a P xn J ou
   exact ssz_deserialize.Seg.reauth c (ssz_deserialize.Auth.trans' O.auth ts.auth)
 
 theorem clearFromGate (g : Good base e m a P) (O : Out base e m a P xn J out tr ca)
-    {s : CPU} {size : Nat} (hs : Ssz.RISCV64.ssz_encode_value.E.St base out.mem 0x1ba2
+    {s : CPU} {size : Nat} (hs : Ssz.RISCV64.ssz_encode_value.E.St base out.mem 0x1f62
       (valueView (keepRegs e) a P size) (GateMem out.mem) s)
     {st : DState} (hmeas : measureWalk m a = .ok (st, size))
     (room : (root m a).sszSize = 0 → size ≤ u64At m a.value)
     (gate : ∃ A n, n ≤ 8 ∧ (∀ x ∈ A, Q e m a x) ∧
-      Run base out.mem 0x1ba2 (valueView (keepRegs e) a P size) (GateMem out.mem)
-        0x1bbe (zeroView (valueView (keepRegs e) a P size) (zeroStart a P) (a.value + size)) (GateMem out.mem) A n []) :
+      Run base out.mem 0x1f62 (valueView (keepRegs e) a P size) (GateMem out.mem)
+        0x1f7e (zeroView (valueView (keepRegs e) a P size) (zeroStart a P) (a.value + size)) (GateMem out.mem) A n []) :
     ∃ t A n, n ≤ 11 + 5 * size ∧ (∀ x ∈ A, Q e m a x) ∧
       Seg base e.cpu.mem s 0 t 0 A n [] ∧
-      Ssz.RISCV64.ssz_encode_value.E.St base out.mem 0x1bda
+      Ssz.RISCV64.ssz_encode_value.E.St base out.mem 0x1f9a
         (zeroView (valueView (keepRegs e) a P size) (a.value + size) (a.value + size))
         (ZeroPrefix out.mem (zeroStart a P) (a.value + size)) t := by
   obtain ⟨A, n, hn, qa, setup⟩ := gate

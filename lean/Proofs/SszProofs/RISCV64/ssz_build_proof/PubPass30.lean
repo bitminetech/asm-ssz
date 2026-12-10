@@ -36,10 +36,10 @@ variable {b : Nat} {e : Env} {m : Bytes} {a : Args}
 
 set_option maxHeartbeats 2000000 in
 /-- From label 30 to label 31, with the exact pieces: the three segments and the callee's trace. -/
-theorem pass30T (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hbig : ¬scr m a < nScr m a) {P : Nat} {u : CPU}
+theorem pass30T (ent : entry m a) (adm : Adm b e m a) (hb : 208 ≤ b) (hbig : ¬scr m a < nScr m a) {P : Nat} {u : CPU}
     (h : At30 b e m a P u) :
     ∃ (s out t : CPU) (ec : Env) (trace : List Event),
-      Seg e.base e.cpu.mem u 0 s 0 (slotRun_acc_A (e := e) (m := m) (a := a)) 11 [] ∧ s.pc = e.base + ofN 0x936 ∧
+      Seg e.base e.cpu.mem u 0 s 0 (slotRun_acc_A (e := e) (m := m) (a := a)) 11 [] ∧ s.pc = e.base + ofN 0xbd6 ∧
       ec.base = e.base ∧
       Admissible Image.ssz_value_level (ssz_value_level.args (vlArgs m a (sp1 e).toNat)) ssz_value_level.bound
         (Ssz.Contract.ValueLevel.spec.readable (fun p => s.mem.read8 p) (vlArgs m a (sp1 e).toNat))
@@ -52,7 +52,7 @@ theorem pass30T (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hbig : �
       Seg e.base e.cpu.mem out 0 t 0 (workRun_acc_A (e := e) (a := a)) 5 [] ∧
       Ssz.Contract.ValueLevel.entry (fun p => s.mem.read8 p) (vlArgs m a (sp1 e).toNat) ∧
       Inv b e m a s.mem ∧ slotAt (fun p => s.mem.read8 p) (sp1 e).toNat = topSlotRef m a.type a.value ∧
-      t.pc = e.base + ofN 0x94c ∧
+      t.pc = e.base + ofN 0xbec ∧
       HoldsLevel (fun p => t.mem.read8 p) (a.scratch + scrLevel)
         (valueLevel (descriptorAt m a.type) m (descriptorAt m a.type).root
           (Ssz.Proofs.Reference.MerkleLinks.topSlot m a.type a.value)) ∧

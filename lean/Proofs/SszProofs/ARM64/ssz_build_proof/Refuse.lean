@@ -64,7 +64,7 @@ theorem refuse_end (A : Adm e m a) {v : State} (cv : Ctx e.base e.sha (s0 e.stat
     (mv : v.mem = m0 e.state) {o : Nat} {imm : BitVec 16} {off : BitVec 64}
     (pc : v.pc = e.base + BitVec.ofNat 64 o) (ho : HPlain o) (hb : HPlain (o + 4))
     (i0 : instrAt o = some (.moveWide .W64 .MOVZ (.gpr 0#5) imm 0)) (i1 : instrAt (o + 4) = some (.b off))
-    (hd : BitVec.ofNat 64 (o + 4) + off = BitVec.ofNat 64 3232)
+    (hd : BitVec.ofNat 64 (o + 4) + off = BitVec.ofNat 64 4476)
     (hres : ∀ m', result m a (imm.zeroExtend 64).toNat m') :
     ∃ fn L, Rest e m a 9 v fn L := by
   obtain ⟨fn, w, out⟩ := tail_status cv pc ho hb i0 i1 hd (al0 A) (frame_out A (fun _ h => h.elim)) (frame_perm A)
@@ -80,24 +80,24 @@ theorem refuse_end (A : Adm e m a) {v : State} (cv : Ctx e.base e.sha (s0 e.stat
 /-- The refusals: the checks end at a status label. -/
 theorem refusals (he : entry m a) (A : Adm e m a) {v : State} (cv : Ctx e.base e.sha (s0 e.state) F18 (W0 e) v)
     (mv : v.mem = m0 e.state)
-    (hv : (gW e.state = 0#64 ∧ v.pc = e.base + BitVec.ofNat 64 3204) ∨
-      (gW e.state ≠ 0#64 ∧ gW e.state = 1#64 ∧ v.pc = e.base + BitVec.ofNat 64 3196) ∨
+    (hv : (gW e.state = 0#64 ∧ v.pc = e.base + BitVec.ofNat 64 4440) ∨
+      (gW e.state ≠ 0#64 ∧ gW e.state = 1#64 ∧ v.pc = e.base + BitVec.ofNat 64 4432) ∨
       (gW e.state ≠ 0#64 ∧ gW e.state ≠ 1#64 ∧
         ConditionHolds .CC (Ssz.ARM64.ssz_verify_merkle_proof.subFlags (szW e.state) (needW e.state)) = true ∧
-        v.pc = e.base + BitVec.ofNat 64 3188)) :
+        v.pc = e.base + BitVec.ofNat 64 4424)) :
     ∃ fn L, Rest e m a 9 v fn L := by
   rcases hv with ⟨h0, pc⟩ | ⟨_, h1, pc⟩ | ⟨h0, h1, hc, pc⟩
   · have hi := (gW_zero he A).mp h0
-    exact refuse_end A cv mv pc (by decide) (by decide) i3204 i3208 (by decide)
+    exact refuse_end A cv mv pc (by decide) (by decide) i4440 i4444 (by decide)
       (fun m' => res_error he (walk_zero hi) m')
   · have hi := (gW_one he A).mp h1
-    exact refuse_end A cv mv pc (by decide) (by decide) i3196 i3200 (by decide)
+    exact refuse_end A cv mv pc (by decide) (by decide) i4432 i4436 (by decide)
       (fun m' => res_error he (walk_one hi) m')
   · have i0 : index m a ≠ 0 := fun h => h0 ((gW_zero he A).mpr h)
     have i1 : index m a ≠ 1 := fun h => h1 ((gW_one he A).mpr h)
     rw [cc_iff he A] at hc
     have sm := of_decide_eq_true hc
-    exact refuse_end A cv mv pc (by decide) (by decide) i3188 i3192 (by decide)
+    exact refuse_end A cv mv pc (by decide) (by decide) i4424 i4428 (by decide)
       (fun m' => res_error he (walk_small i0 i1 sm) m')
 
 end
@@ -112,13 +112,13 @@ open Ssz.Contract Ssz.Contract.BuildProof Ssz.Layout Ssz.Contract.L2
 section
 variable {e : Env} {m : Bytes} {a : Args}
 
-/-- The state at SETUP_CTX (2592), after the checks passed. -/
+/-- The state at SETUP_CTX (3472), after the checks passed. -/
 structure AtSetup (e : Env) (m : Bytes) (a : Args) (u v : State) : Prop where
   ctx : Ctx e.base e.sha (s0 e.state) F18 (W0 e) v
   head : HeadOut e.base e.state u
   mem : v.mem = m0 e.state
   regs : ∀ j : BitVec 5, j ≠ 9#5 → j ≠ 10#5 → v.readReg64 (.gpr j) = u.readReg64 (.gpr j)
-  pc : v.pc = e.base + BitVec.ofNat 64 2592
+  pc : v.pc = e.base + BitVec.ofNat 64 3472
   two : 2 ≤ index m a
   big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch
 
@@ -128,9 +128,9 @@ theorem early (he : entry m a) (A : Adm e m a) :
     (∃ fn L, Rest e m a 34 e.state fn L) ∨
     ∃ u v L, Seg e.base e.sha (ret e) e.state v L ∧ GoodB e m a L ∧ L.length ≤ 25 ∧ AtSetup e m a u v := by
   obtain ⟨u, v, L, sv, cv, ho, mv, rv, lv, ev, ce⟩ := pre_all (ret := ret e) he A
-  have G0 : GoodB e m a ((enterTrace e.base 2496 e.state.sp 192 ++ headTr e.base e.state) ++ L) :=
+  have G0 : GoodB e m a ((enterTrace e.base 3376 e.state.sp 208 ++ headTr e.base e.state) ++ L) :=
     ((good_enter A).append (good_head he A)).append (good_chk he A ev)
-  have l0 : ((enterTrace e.base 2496 e.state.sp 192 ++ headTr e.base e.state) ++ L).length ≤ 25 := by
+  have l0 : ((enterTrace e.base 3376 e.state.sp 208 ++ headTr e.base e.state) ++ L).length ≤ 25 := by
     simp only [List.length_append, List.length_cons, List.length_nil, enterTrace, headTr]
     omega
   rcases ce with h | h | h | ⟨h0, h1, hc, pc⟩

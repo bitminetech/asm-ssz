@@ -22,8 +22,8 @@ theorem imm16 (n : Nat) (h : n < 65536) : (BitVec.ofNat 16 n).zeroExtend 64 = Bi
 /-- From the entry to the CBZ of the depth at 3312. -/
 theorem pre_depth (E : MEntry base sha s) (hg : gOf s ≠ 0#64) :
     ∃ t, Seg base sha (s.readReg64 (x 30)) s t
-        (preTrace base s.sp (argG s) ++ [plainEv base 3300 s.sp, plainEv base 3304 s.sp, plainEv base 3308 s.sp]) ∧
-      Ctx base sha s (fun _ => False) t ∧ t.pc = base + BitVec.ofNat 64 3312 ∧
+        (preTrace base s.sp (argG s) ++ [plainEv base 4548 s.sp, plainEv base 4552 s.sp, plainEv base 4556 s.sp]) ∧
+      Ctx base sha s (fun _ => False) t ∧ t.pc = base + BitVec.ofNat 64 4560 ∧
       t.readReg64 (x 10) = BitVec.ofNat 64 (depthOf s) ∧ t.readReg64 (x 21) = gOf s ∧
       ∀ j : BitVec 5, j ≠ 9#5 → j ≠ 10#5 → j ≠ 21#5 → j ≠ 29#5 → t.readReg64 (.gpr j) = s.readReg64 (.gpr j) := by
   obtain ⟨-, c1, c2, c3, c4, -⟩ := check_code
@@ -55,14 +55,14 @@ theorem ofNat_depth_zero (s : State) : BitVec.ofNat 64 (depthOf s) = 0#64 ↔ de
 
 theorem path_root (E : MEntry base sha s) (hg : gOf s ≠ 0#64) (hd : depthOf s = 0) :
     PathRun base sha s (preTrace base s.sp (argG s) ++ depthTrace base s.sp ++
-      [plainEv base 3588 s.sp, plainEv base 3592 s.sp] ++ leaveTrace base 3600 (frameOf s.sp) 224) 0
+      [plainEv base 4836 s.sp, plainEv base 4840 s.sp] ++ leaveTrace base 4848 (frameOf s.sp) 224) 0
       (fun f => Done s f 29#64 (fun _ => False)) := by
   obtain ⟨-, -, -, -, -, c5, -⟩ := check_code
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, f18, f19, -⟩ := final_code
   obtain ⟨t1, s1, k1, pc1, x10_1, -, -⟩ := pre_depth E hg
-  obtain ⟨t2, s2, k2, j2⟩ := step_cbz_taken (d := 3588) k1 pc1 (by decide) c5 (by decide)
+  obtain ⟨t2, s2, k2, j2⟩ := step_cbz_taken (d := 4836) k1 pc1 (by decide) c5 (by decide)
     (by rw [x10_1]; exact (ofNat_depth_zero s).mpr hd)
-  obtain ⟨f, walk, done⟩ := exit_b (o := 3588) E k2 j2.pc (by decide) (by decide) f18 f19 (by decide)
+  obtain ⟨f, walk, done⟩ := exit_b (o := 4836) E k2 j2.pc (by decide) (by decide) f18 f19 (by decide)
   refine ⟨f, _, (s1.trans s2).walk walk, ?_, ?_, done⟩
   · simp only [depthTrace, List.append_assoc, List.singleton_append, List.cons_append, List.nil_append]
   · simp only [depthTrace, List.append_assoc, List.singleton_append, List.cons_append, List.nil_append,
@@ -72,8 +72,8 @@ theorem path_root (E : MEntry base sha s) (hg : gOf s ≠ 0#64) (hd : depthOf s 
 theorem pre_count (E : MEntry base sha s) (hg : gOf s ≠ 0#64) (hd : depthOf s ≠ 0) :
     ∃ t, Seg base sha (s.readReg64 (x 30)) s t
         (preTrace base s.sp (argG s) ++ depthTrace base s.sp ++
-          [oneEv base 3316 s.sp false (argB s + 16#64), plainEv base 3320 s.sp]) ∧
-      Ctx base sha s (fun _ => False) t ∧ t.pc = base + BitVec.ofNat 64 3324 ∧
+          [oneEv base 4564 s.sp false (argB s + 16#64), plainEv base 4568 s.sp]) ∧
+      Ctx base sha s (fun _ => False) t ∧ t.pc = base + BitVec.ofNat 64 4572 ∧
       t.pstate.z = decide (cntOf s = BitVec.ofNat 64 (depthOf s)) ∧
       t.readReg64 (x 20) = cntOf s ∧ t.readReg64 (x 21) = gOf s ∧
       ∀ j : BitVec 5, j.toNat < 5 → t.readReg64 (.gpr j) = s.readReg64 (.gpr j) := by
@@ -107,12 +107,12 @@ theorem pre_count (E : MEntry base sha s) (hg : gOf s ≠ 0#64) (hd : depthOf s 
 theorem path_len (E : MEntry base sha s) (hg : gOf s ≠ 0#64) (hd : depthOf s ≠ 0)
     (hc : cntOf s ≠ BitVec.ofNat 64 (depthOf s)) :
     PathRun base sha s (preTrace base s.sp (argG s) ++ depthTrace base s.sp ++ countTrace base s.sp (argB s) ++
-      [plainEv base 3596 s.sp] ++ leaveTrace base 3600 (frameOf s.sp) 224) 0
+      [plainEv base 4844 s.sp] ++ leaveTrace base 4848 (frameOf s.sp) 224) 0
       (fun f => Done s f 30#64 (fun _ => False)) := by
   obtain ⟨-, -, -, -, -, -, -, -, c8⟩ := check_code
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, f20⟩ := final_code
   obtain ⟨t1, s1, k1, pc1, z1, -⟩ := pre_count E hg hd
-  obtain ⟨t2, s2, k2, j2⟩ := step_bcond_taken (d := 3596) k1 pc1 (by decide) c8 (by decide)
+  obtain ⟨t2, s2, k2, j2⟩ := step_bcond_taken (d := 4844) k1 pc1 (by decide) c8 (by decide)
     (by rw [ConditionHolds, z1, decide_eq_false hc]; rfl)
   obtain ⟨f, walk, done⟩ := exit_fall E k2 j2.pc f20
   refine ⟨f, _, (s1.trans s2).walk walk, ?_, ?_, done⟩

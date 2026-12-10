@@ -62,7 +62,12 @@ def layout (inline : List Bool) (parts : List ByteArray) : Except Nat ByteArray 
 
 mutual
 
-/-- `serialize` of v0.1.0 for a value read against its type. -/
+/-- `serialize` of v0.1.0 for a value read against its type.
+
+Local extension of ssz-specs v0.1.0 (it has no progressive types): `ProgressiveList` follows the
+`List` rule with no limit (the descriptor's limit is 2^64 - 1, never reached), `ProgressiveBitList`
+the `BitList` rule with no limit, and `ProgressiveContainer` the `Container` rule, as EIP-7916 and
+EIP-7495 serialize them and as the unchanged assembly encodes them. -/
 def serialize : Desc → Value → Except Nat ByteArray
   | .bool, .bool b => .ok ⟨#[if b then 1 else 0]⟩
   | .uint width, .uint n => if uintFits width n then .ok (uintBytes width n) else .error noCode
@@ -84,6 +89,15 @@ def serialize : Desc → Value → Except Nat ByteArray
       | .error c => .error c
     else .error noCode
   | .container _ fields, .seq values =>
+    match serializeFields fields values with
+    | .ok parts => layout (fields.map Desc.isFixed) parts
+    | .error c => .error c
+  | .progressiveBitList _, .bits data => .ok (packBitsDelimited data)
+  | .progressiveList element _, .seq elements =>
+    match serializeEach element elements with
+    | .ok parts => layout (parts.map fun _ => element.isFixed) parts
+    | .error c => .error c
+  | .progressiveContainer _ _ fields, .seq values =>
     match serializeFields fields values with
     | .ok parts => layout (fields.map Desc.isFixed) parts
     | .error c => .error c
@@ -200,7 +214,19 @@ theorem serialize_error : ∀ (v : Value) (d : Desc) (c : Nat),
           simp only [Except.error.injEq] at h; subst h
           exact serializeEach_error element _ elements (fun x hx c' hc' => ih x hx element c' hc') _ hc
       · simp only [Except.error.injEq] at h; exact Or.inr h.symm
+    case progressiveList element limit =>
+      split at h
+      · exact Or.inl (layout_error _ _ _ h)
+      · rename_i c' hc
+        simp only [Except.error.injEq] at h; subst h
+        exact serializeEach_error element _ elements (fun x hx c' hc' => ih x hx element c' hc') _ hc
     case container names fields =>
+      split at h
+      · exact Or.inl (layout_error _ _ _ h)
+      · rename_i c' hc
+        simp only [Except.error.injEq] at h; subst h
+        exact serializeFields_error _ (Or.inr rfl) fields elements ih _ hc
+    case progressiveContainer a names fields =>
       split at h
       · exact Or.inl (layout_error _ _ _ h)
       · rename_i c' hc
@@ -222,6 +248,7 @@ theorem serialize_error : ∀ (v : Value) (d : Desc) (c : Nat),
     cases d <;> simp only [serialize, Except.error.injEq] at h
     case bitVector l => split at h <;> simp only [Except.error.injEq, reduceCtorEq] at h; exact Or.inr h.symm
     case bitList l => split at h <;> simp only [Except.error.injEq, reduceCtorEq] at h; exact Or.inr h.symm
+    case progressiveBitList l => cases h
     all_goals exact Or.inr h.symm
   | .union selector data, d, c, h => by
     cases d <;> simp only [serialize, Except.error.injEq] at h <;> exact Or.inr h.symm

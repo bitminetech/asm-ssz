@@ -39,6 +39,7 @@ import SszProofs.X86_64.ssz_level_leaf.Pub
 import SszProofs.X86_64.MerkleRecPubMain
 import SszProofs.X86_64.ssz_hash_tree_root.Witness
 import SszProofs.X86_64.ssz_hash_tree_root.Pub
+import SszProofs.X86_64.ssz_hash_tree_root.PubFinal
 import SszProofs.X86_64.ssz_decode_value.Axioms
 import SszProofs.X86_64.ssz_decode_value.Public
 import SszProofs.X86_64.ssz_decode_value.Witness
@@ -55,6 +56,12 @@ import SszProofs.X86_64.ssz_serialize.PubMain
 import SszProofs.X86_64.ssz_encode_value.PubFinal
 import SszProofs.X86_64.ssz_serialize.Public
 import SszProofs.X86_64.ssz_serialize_size.Public
+import SszProofs.X86_64.MerkleRecMain
+import SszProofs.X86_64.MerkleRecPubMain
+import SszProofs.X86_64.ssz_progressive_root.Witness
+import SszProofs.X86_64.ssz_active_fields_word.Equal
+import SszProofs.X86_64.ssz_active_fields_word.Public
+import SszProofs.X86_64.ssz_active_fields_word.Witness
 
 #print axioms Ssz.X86_64.image_decodes_fully
 #print axioms Ssz.X86_64.routines_cert
@@ -141,8 +148,6 @@ import SszProofs.X86_64.ssz_serialize_size.Public
 #print axioms Ssz.X86_64.MerkleRec.call_same
 #print axioms Ssz.X86_64.ssz_hash_pair.publicTrace_ctx
 #print axioms Ssz.X86_64.ssz_level_root.head_same
-#print axioms Ssz.X86_64.ssz_level_root.Setup.mid_acc
-#print axioms Ssz.X86_64.ssz_level_root.Setup.mix_acc
 #print axioms Ssz.X86_64.ssz_level_root.Setup.post_acc
 -- RootPubStep (the two-run induction step of ssz_level_root) and the narrow trace of ssz_child_level.
 #print axioms Ssz.X86_64.MerkleRec.root_pub
@@ -198,12 +203,9 @@ import SszProofs.X86_64.ssz_serialize_size.Public
 #print axioms Ssz.X86_64.ssz_hash_tree_root.equal
 #print axioms Ssz.X86_64.ssz_hash_tree_root.Witness.nonvacuous
 #print axioms Ssz.X86_64.ssz_hash_tree_root.equal_of_edge
-#print axioms Ssz.X86_64.MerkleTight.joint
-#print axioms Ssz.X86_64.MerkleTight.root
 -- publicTrace: the level_root call uses the two-run induction at the tight bounds with the narrow agreement sets
 -- (pubSh: the Ctx fields read, not Ctx bytes 24..32 nor 48..64) `MerkleTight.jointT`, `MerkleTight.rootPubT`.
 #print axioms Ssz.X86_64.ssz_hash_tree_root.publicTrace
-#print axioms Ssz.X86_64.MerkleTight.rootPubT
 -- ssz_decode_value: exact baseline, public trace and witness, followed by decoder lemmas.
 #print axioms Ssz.X86_64.ssz_decode_value.equal
 #print axioms Ssz.X86_64.ssz_decode_value.publicTrace
@@ -257,7 +259,6 @@ import SszProofs.X86_64.ssz_serialize_size.Public
 #print axioms Ssz.X86_64.ssz_build_proof.Setup.seg_mix
 #print axioms Ssz.X86_64.ssz_build_proof.Setup.tree_turn
 #print axioms Ssz.X86_64.ssz_build_proof.Setup.tree_loop
-#print axioms Ssz.X86_64.ssz_build_proof.Setup.tree_run
 -- The native serialization callers compose the encoder equality and public trace.
 #print axioms Ssz.X86_64.ssz_serialize_size.equal
 #print axioms Ssz.X86_64.ssz_serialize_size.publicTrace
@@ -267,3 +268,11 @@ import SszProofs.X86_64.ssz_serialize_size.Public
 #print axioms Ssz.X86_64.ssz_serialize.publicTrace
 #print axioms Ssz.X86_64.ssz_serialize.Witness.nonvacuous
 #print axioms Ssz.X86_64.ssz_serialize.public_trace_of_callee
+
+-- ssz_progressive_root and ssz_active_fields_word
+#print axioms Ssz.X86_64.ssz_progressive_root.equal
+#print axioms Ssz.X86_64.ssz_progressive_root.publicTrace
+#print axioms Ssz.X86_64.ssz_progressive_root.Witness.nonvacuous
+#print axioms Ssz.X86_64.ssz_active_fields_word.equal
+#print axioms Ssz.X86_64.ssz_active_fields_word.publicTrace
+#print axioms Ssz.X86_64.ssz_active_fields_word.Witness.nonvacuous

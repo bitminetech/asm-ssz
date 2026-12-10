@@ -52,7 +52,7 @@ theorem writeCallee_regs (g : Good base e m a P) (C : CallFacts e m a P)
 /-- The second decoder call uses the same private stack slice as the measure call. Its
 read footprint additionally includes the cleared output, and its writes include that region. -/
 theorem writeCallee_admissible (g : Good base e m a P) (C : CallFacts e m a P)
-    {rel : Addr} (hJ : J + 4 ≤ imageSpan) (hJ2 : J % 2 = 0) (hrel : ofN J + rel = ofN 0x1180)
+    {rel : Addr} (hJ : J + 4 ≤ imageSpan) (hJ2 : J % 2 = 0) (hrel : ofN J + rel = ofN 0x1540)
     (hpc : s.pc = base + ofN J) (auth : Ssz.RISCV64.Bytes.Auth e.cpu.mem s.mem)
     (chg : Chg bound e (writable m a) m s.mem)
     (hsp : s.reg 2 = spc P) (h10 : s.reg 10 = ofN (a.scratch + 96)) (h11 : s.reg 11 = ofN (ndP a P))

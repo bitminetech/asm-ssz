@@ -58,7 +58,6 @@ must depend on at most `propext`, `Classical.choice` and `Quot.sound`.
 #print axioms Ssz.Proofs.Reference.BuildProofWalk.xor_even
 #print axioms Ssz.Proofs.Reference.BuildProofWalk.xor_odd
 #print axioms Ssz.Proofs.Reference.BuildProofWalk.tree_eq
-#print axioms Ssz.Proofs.Reference.BuildProofWalk.treePart_eq
 #print axioms Ssz.Proofs.Reference.BuildProofWalk.levels_eq
 #print axioms Ssz.Proofs.Reference.BuildProofWalk.buildProofWalk_eq
 #print axioms Ssz.Proofs.Reference.BuildProofWalk.walk_length

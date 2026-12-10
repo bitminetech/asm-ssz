@@ -89,7 +89,7 @@ theorem cread {x : List (Addr × Addr)} (hx : XN P x) {p : Crypto.Baseline.Addre
 /-- The callee's admissible entry, for every Sail state that agrees with the CPU after the `jal`. -/
 theorem callee_adm {x : List (Addr × Addr)} (hx : XN P x) (CF : CalleeFacts m a P (mcOf base e a P x))
     (hS : Ssz.Proofs.Reference.Frame.DescSame (descriptorAt m a.type) (descriptorAt (mcOf base e a P x) a.type))
-    {J : Nat} {rel : Addr} (hJ : J + 4 ≤ imageSpan) (hJ2 : J % 2 = 0) (hrel : ofN J + rel = ofN 0x1180) {s : CPU}
+    {J : Nat} {rel : Addr} (hJ : J + 4 ≤ imageSpan) (hJ2 : J % 2 = 0) (hrel : ofN J + rel = ofN 0x1540) {s : CPU}
     (hpc : s.pc = base + ofN J) (auth : Ssz.RISCV64.Bytes.Auth e.cpu.mem s.mem)
     (hmem : ∀ p, s.mem.read8 p = mcOf base e a P x p)
     (hsp : s.reg 2 = spc P) (h10 : s.reg 10 = ofN (a.scratch + 96)) (h11 : s.reg 11 = ofN (ndP a P))

@@ -1,5 +1,4 @@
 import SszProofs.ARM64.ssz_build_proof.PubAgreeV
-import SszProofs.ARM64.ssz_build_proof.PubSubLv2
 import SszProofs.ARM64.ssz_build_proof.CallS
 
 /-!
@@ -24,15 +23,15 @@ variable {e : Env} {m : Bytes} {a : Args}
 
 theorem call_sub_x (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
     (b8 : e.base.toNat % 8 = 0) {j : Nat} {off : BitVec 64} (hj : HPlain j) (code : instrAt j = some (.bl off))
-    (tgt : BitVec.ofNat 64 j + off = BitVec.ofNat 64 1216)
+    (tgt : BitVec.ofNat 64 j + off = BitVec.ofNat 64 1424)
     {lv w i : Nat} {s : SlotRef} {used : Nat} {acc : List ByteArray} {lo dp : Nat} {t0 u : State}
     (h : AtS e m a lv w i s used acc lo dp t0 u) (pc : u.pc = e.base + BitVec.ofNat 64 j) :
     ∃ Bc g evs, Seg e.base e.sha (ret e) u g (mkEvent e.sha (.bl off) u :: evs) ∧
       Cr e m a 1 lv w i s (used + 1) (acc ++ [sibRoot m a i s lo dp]) g ∧
       g.pc = e.base + BitVec.ofNat 64 (j + 4) ∧
-      (∀ k, k + 8 ≤ 192 → g.mem.read64 (S0 e.state + BitVec.ofNat 64 k) = u.mem.read64 (S0 e.state + BitVec.ofNat 64 k)) ∧
+      (∀ k, k + 8 ≤ 208 → g.mem.read64 (S0 e.state + BitVec.ofNat 64 k) = u.mem.read64 (S0 e.state + BitVec.ofNat 64 k)) ∧
       SubtreeRoot.entry (fun p => u.mem.read8 p) (stArgs a lv w (rgN e) (brNode m a used) i s) ∧
-      subMT.admissible (calleeEnv e.base e.sha (.bl off) u Bc) (fun p => u.mem.read8 p)
+      subM.admissible (calleeEnv e.base e.sha (.bl off) u Bc) (fun p => u.mem.read8 p)
         (stArgs a lv w (rgN e) (brNode m a used) i s) ∧
       DWalk e.base e.sha 0 (calleeEnv e.base e.sha (.bl off) u Bc).state g evs := by
   have r := room A
@@ -49,7 +48,7 @@ theorem call_sub_x (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scr
   have wg := work_ge he c0.st
   have ud := h.ult
   -- the call memory
-  have keepU : AgreeOn (SetKeep m a (e.base.toNat + 8400)) (mC e) (fun p => u.mem.read8 p) := fun p hp => by
+  have keepU : AgreeOn (SetKeep m a (e.base.toNat + 9648)) (mC e) (fun p => u.mem.read8 p) := fun p hp => by
     show u.mem.read8 p = mC e p
     rw [h.mem p (Or.inl (Or.inl hp))]; exact c0.keep p hp
   obtain ⟨hs, hz⟩ := setup_at he A big keepU
@@ -57,7 +56,7 @@ theorem call_sub_x (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scr
     (sameBytes_of_agree (fun p hp => h.mem p (Or.inr (Or.inl hp))) (by omega))
     (sameBytes_of_agree (fun p hp => h.mem p (Or.inr (Or.inr hp))) (by omega))
   have wf := Ssz.Proofs.Reference.SubtreeContract.walkOf_same _ _ _ stU.level.2
-  have rN : rgN e = e.state.sp.toNat - 192 + 128 := S0_add A (by omega)
+  have rN : rgN e = e.state.sp.toNat - 208 + 128 := S0_add A (by omega)
   have ofR : BitVec.ofNat 64 (rgN e) = S0 e.state + BitVec.ofNat 64 128 := by
     unfold rgN; rw [BitVec.ofNat_toNat, BitVec.setWidth_eq]
   have ofR8 : BitVec.ofNat 64 (rgN e + 8) = S0 e.state + BitVec.ofNat 64 136 := by
@@ -82,7 +81,7 @@ theorem call_sub_x (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scr
     loH := ⟨h.lof, by rw [u64At_read64 _ u.mem (fun _ => rfl), ofR, h.loW, toNat_ofNat_lt h.lof]⟩
     dpH := ⟨dpl, by rw [u64At_read64 _ u.mem (fun _ => rfl), ofR8, h.dpW, toNat_ofNat_lt dpl]⟩
     dpLe := by rw [wf.2.2.2.2.1]; exact h.dpLe
-    loAligned := h.loAl
+    rangeStart := by rw [wf.2.2.2.2.1]; exact h.rs
     o8 := by have := bf.2.2; omega
     oLo := by omega
     oHi := by omega }
@@ -90,15 +89,15 @@ theorem call_sub_x (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scr
   obtain ⟨entC, resC, rdC, wrC⟩ := BuildProofCall.subtreeRoot_call he hs big stU ro zal
   -- the callee's environment
   have usp : u.sp = S0 e.state := h.ctx.sp
-  have spu : u.sp = e.state.sp - BitVec.ofNat 64 192 := by rw [usp, S0_eq]
-  have pcT : u.pc + off = e.base + BitVec.ofNat 64 1216 := by rw [pc, BitVec.add_assoc, tgt]
+  have spu : u.sp = e.state.sp - BitVec.ofNat 64 208 := by rw [usp, S0_eq]
+  have pcT : u.pc + off = e.base + BitVec.ofNat 64 1424 := by rw [pc, BitVec.add_assoc, tgt]
   have keepT : Ssz.ARM64.ssz_verify_merkle_proof.Keep e.state.mem u.mem := (enter_keep _).trans h.ctx.keep
   have zeroW : ∀ p, Ssz.Layout.Within (ctxZero (fun p => u.mem.read8 p) (BuildProofCall.ctxOf a)) (65 * 32) p →
       Ssz.Layout.Within e.base.toNat textBytes p := by
     intro p hp
     rw [hz] at hp
     unfold Ssz.Layout.Within at hp ⊢
-    have tb : textBytes = 10480 := rfl
+    have tb : textBytes = 11728 := rfl
     omega
   have x0 : u.readReg64 (.gpr 0#5) = BitVec.ofNat 64 (stArgs a lv w (rgN e) (brNode m a used) i s).ctx := by
     rw [h.x0, cA, reg3 A, show ((0x060#12 : BitVec 12).zeroExtend 64) = BitVec.ofNat 64 96 from rfl, ofNat_add64]; rfl
@@ -108,28 +107,27 @@ theorem call_sub_x (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scr
       levelsOf (descriptorAt m a.type) i :=
     levelsOf_agree he.1.1 (hs.agree.mono fun p hp => Or.inl hp) _
   have hl12 : levelsOf (descriptorAt m a.type) i ≤ 12 := stU.lev
-  have hT := subT_12 hl12
-  generalize hBc' : subT (subLv (fun p => u.mem.read8 p) (stArgs a lv w (rgN e) (brNode m a used) i s)) = Bc
-  have hBc : 192 + Bc ≤ 4880 := by rw [← hBc', hlv]; omega
-  have admS : subMT.admissible (calleeEnv e.base e.sha (.bl off) u Bc)
+  generalize hBc' : tS (subLv (fun p => u.mem.read8 p) (stArgs a lv w (rgN e) (brNode m a used) i s)) = Bc
+  have hBc : 208 + Bc ≤ 6624 := by rw [← hBc', hlv]; unfold tS; omega
+  have admS : subM.admissible (calleeEnv e.base e.sha (.bl off) u Bc)
       (fun p => u.mem.read8 p) (stArgs a lv w (rgN e) (brNode m a used) i s) := by
-    refine callee_admI (k := 192) (L := fun p => Ssz.Layout.Within (rgN e) 16 p) A keepT h.ctx.linked h.ctx.running
-      (by omega) spu (by rw [subSpecT_stack]; exact hBc') hBc (by rw [usp]; exact S0_aligned al r.1) pcT
+    refine callee_admI (k := 208) (L := fun p => Ssz.Layout.Within (rgN e) 16 p) A keepT h.ctx.linked h.ctx.running
+      (by omega) spu (by rw [subSpec_stack]; exact hBc') hBc (by rw [usp]; exact S0_aligned al r.1) pcT
       (st_args x0 h.x1 x2 h.x3 h.x4) (by rw [subArgs_len]; omega)
       (st_fit5 (by show a.scratch + 96 < 2 ^ 64; omega) (by show lv < 2 ^ 64; omega)
         (by show rgN e < 2 ^ 64; omega) (by show w < 2 ^ 64; omega) (by show brNode m a used < 2 ^ 64; omega))
       (fun p hp => by unfold Ssz.Layout.Within at hp; omega) ?_ ?_
     · intro p hp
-      rw [subSpecT_readable] at hp
+      rw [subSpec_readable] at hp
       rcases rdC p hp with q | q | q | q
       · exact Or.inl q
       · exact Or.inr (Or.inl q)
       · exact Or.inr (Or.inr (Or.inl q))
       · exact Or.inr (Or.inr (Or.inr (zeroW p q)))
-    · intro p hp; rw [subSpecT_writable] at hp; exact wrC p hp
+    · intro p hp; rw [subSpec_writable] at hp; exact wrC p hp
   have callee := subTight _ _ _ entC admS
   have cstack : ∀ p, stack (calleeEnv e.base e.sha (.bl off) u Bc) p →
-      e.state.sp.toNat - 4880 ≤ p.toNat ∧ p.toNat < (S0 e.state).toNat := by
+      e.state.sp.toNat - 6624 ≤ p.toNat ∧ p.toNat < (S0 e.state).toNat := by
     intro p hp
     unfold stack at hp
     rw [callee_sp, usp] at hp
@@ -143,43 +141,65 @@ theorem call_sub_x (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scr
       exact Or.inl hj) admS callee
     (fun p hp => by
       rcases hp with q | q
-      · rw [subSpecT_writable] at q; exact Or.inl (wrC p q)
+      · rw [subSpec_writable] at q; exact Or.inl (wrC p q)
       · exact Or.inr (Or.inl (cstack p q)))
-  have AC : Admissible 1216 (subArgs (stArgs a lv w (rgN e) (brNode m a used) i s)) Bc
+  have AC : Admissible 1424 (subArgs (stArgs a lv w (rgN e) (brNode m a used) i s)) Bc
       (SubtreeRoot.readable (fun p => u.mem.read8 p) (stArgs a lv w (rgN e) (brNode m a used) i s))
       (SubtreeRoot.writable (fun p => u.mem.read8 p) (stArgs a lv w (rgN e) (brNode m a used) i s))
       (calleeEnv e.base e.sha (.bl off) u Bc) (fun p => u.mem.read8 p) := by
-    have q : Admissible 1216 (subArgs (stArgs a lv w (rgN e) (brNode m a used) i s))
-        (subSpecT.stackBound .arm64 (fun p => u.mem.read8 p) (stArgs a lv w (rgN e) (brNode m a used) i s))
-        (subSpecT.readable (fun p => u.mem.read8 p) (stArgs a lv w (rgN e) (brNode m a used) i s))
-        (subSpecT.writable (fun p => u.mem.read8 p) (stArgs a lv w (rgN e) (brNode m a used) i s))
+    have q : Admissible 1424 (subArgs (stArgs a lv w (rgN e) (brNode m a used) i s))
+        (subSpec.stackBound .arm64 (fun p => u.mem.read8 p) (stArgs a lv w (rgN e) (brNode m a used) i s))
+        (subSpec.readable (fun p => u.mem.read8 p) (stArgs a lv w (rgN e) (brNode m a used) i s))
+        (subSpec.writable (fun p => u.mem.read8 p) (stArgs a lv w (rgN e) (brNode m a used) i s))
         (calleeEnv e.base e.sha (.bl off) u Bc) (fun p => u.mem.read8 p) := admS
-    rw [subSpecT_stack, subSpecT_readable, subSpecT_writable, hBc'] at q
+    rw [subSpec_stack, subSpec_readable, subSpec_writable, hBc'] at q
     exact q
   have hroom := AC.stackRoom
   rw [callee_sp] at hroom
   have gS : stackUse (calleeEnv e.base e.sha (.bl off) u Bc) evs ≤ Bc := by
-    have q := G.stack; rw [subSpecT_stack, hBc'] at q; exact q
+    have q := G.stack; rw [subSpec_stack, hBc'] at q; exact q
   have gC : ∀ c ∈ calls (calleeEnv e.base e.sha (.bl off) u Bc) evs, c ∈ names := by
-    have q := G.calls; rw [subSpecT_callees] at q; exact q
+    have q := G.calls; rw [subSpec_callees] at q; exact q
   have gR : ∀ p ∈ dataBytes (calleeEnv e.base e.sha (.bl off) u Bc) false evs,
       SubtreeRoot.readable (fun p => u.mem.read8 p) (stArgs a lv w (rgN e) (brNode m a used) i s) p ∨
         SubtreeRoot.writable (fun p => u.mem.read8 p) (stArgs a lv w (rgN e) (brNode m a used) i s) p := by
-    have q := G.reads; rw [subSpecT_readable, subSpecT_writable] at q; exact q
+    have q := G.reads; rw [subSpec_readable, subSpec_writable] at q; exact q
   have gW : ∀ p ∈ dataBytes (calleeEnv e.base e.sha (.bl off) u Bc) true evs,
       SubtreeRoot.writable (fun p => u.mem.read8 p) (stArgs a lv w (rgN e) (brNode m a used) i s) p := by
-    have q := G.writes; rw [subSpecT_writable] at q; exact q
+    have q := G.writes; rw [subSpec_writable] at q; exact q
   have gRes : SubtreeRoot.result (fun p => u.mem.read8 p) (stArgs a lv w (rgN e) (brNode m a used) i s)
       (project (calleeEnv e.base e.sha (.bl off) u Bc) g evs).status (fun p => g.mem.read8 p) := by
-    have q := G.result; rw [subSpecT_result] at q; exact q
+    have q := G.result; rw [subSpec_result] at q; exact q
   have gT : evs.length ≤ subB := by
     have q := G.steps; unfold stSub at q; rw [hlv] at q
     exact Nat.le_trans q (subSteps_le hl12)
   have gU : ∀ p, ¬SubtreeRoot.writable (fun p => u.mem.read8 p) (stArgs a lv w (rgN e) (brNode m a used) i s) p →
       ¬stack (calleeEnv e.base e.sha (.bl off) u Bc) p → g.mem.read8 p = u.mem.read8 p := by
-    have q := unch; rw [subSpecT_writable] at q; exact q
+    have q := unch; rw [subSpec_writable] at q; exact q
   clear G unch
   obtain ⟨_, hroot, hwalk, hws⟩ := resC _ _ gRes
+  -- the good events
+  have good : GoodB e m a (mkEvent e.sha (.bl off) u :: evs) := by
+    have gb : GoodB e m a [mkEvent e.sha (.bl off) u] := by
+      apply good_bl (by rw [pcT]; exact local_ne_sha (by decide) A.placed) rfl
+      · rw [spu]
+        have h208 : (e.state.sp - (e.state.sp - BitVec.ofNat 64 208)).toNat = 208 := by bv_omega
+        rw [h208]; omega
+      · rw [pcT, name_at 1424 _ name1424 (local_ne_sha (by decide) A.placed)]; simp [spec]
+    have gc : GoodB e m a evs := by
+      refine Good.of_calleeI (k := 208) (Bc := Bc) inner gR gW gC gS ?_ ?_ names_bp r.1 (by rw [callee_sp, spu])
+        hroom hBc
+      · intro p hp hns hni
+        rcases hp with q | q
+        · rcases rdC p q with q' | q' | q' | q'
+          · exact Or.inl q'
+          · exact Or.inr q'
+          · exfalso; apply hns; rw [stack_iff A]; unfold Ssz.Layout.Within at q'; omega
+          · exact absurd (Or.inl (zeroW p q')) hni
+        · exact Or.inr (wrC p q)
+      · intro p hp _; exact wrC p hp
+    have := gb.append gc
+    simpa only [List.singleton_append] using this
   -- the new in-level state
   have kp : ∀ j : BitVec 5, 19 ≤ j.toNat → j.toNat ≤ 29 → MerkleRec.Kept j := fun j h1 h2 => Or.inr ⟨h1, h2⟩
   have hsP : ∀ p, Prot0 e m a 1 used p → g.mem.read8 p = t0.mem.read8 p := by
@@ -208,7 +228,7 @@ theorem call_sub_x (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scr
       stU.sub, stU.lev⟩
   have rgG : ∀ j : BitVec 5, 19 ≤ j.toNat → j.toNat ≤ 28 → j ≠ 27#5 → g.readReg64 (.gpr j) = t0.readReg64 (.gpr j) :=
     fun j h1 h2 h3 => by rw [gregs j (kp j h1 (by omega)), h.rg j h1 h2 h3]
-  have frameK : ∀ k, k + 8 ≤ 192 →
+  have frameK : ∀ k, k + 8 ≤ 208 →
       g.mem.read64 (S0 e.state + BitVec.ofNat 64 k) = u.mem.read64 (S0 e.state + BitVec.ofNat 64 k) := by
     intro k hk
     refine read64_congr fun j hj => gU _ (fun hw => ?_) (fun hst => ?_)

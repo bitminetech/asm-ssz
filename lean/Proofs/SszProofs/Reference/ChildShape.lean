@@ -319,4 +319,31 @@ theorem child_work_any (m : Memory) (d i : Nat) (s : SlotRef) (L : Level) (k : N
     exact record_work _ hN i n hn hco fs hfs r hr
   · exact child_work m d i s L k hv hL hmode hp hk
 
+/-- The leaf's work area of node `i` holds a size header and a child `Level` for every leaf of a level
+that is not packed, a gap included (a container has at least one field, whose work is counted). -/
+theorem leaf_room (m : Memory) (d i : Nat) (s : SlotRef) (L : Level) (k : Nat) (hv : DescriptorValid m d)
+    (hL : LevelOf (descriptorAt m d) m i s L) (hmode : L.mode ≠ modePacked) (hk : k < L.count) :
+    8 + levelSize ≤ leafWorkNeed (descriptorAt m d) i := by
+  by_cases hp : L.mode = modePositions
+  · obtain ⟨hs, hw⟩ := hL
+    have hLw : L = valueLevel (descriptorAt m d) m i s := by
+      rcases hw with h | ⟨h1, _, _, h⟩
+      · exact h
+      · exfalso
+        subst h
+        exact absurd (h1.symm.trans hp) (by decide)
+    have hmv : (valueLevel (descriptorAt m d) m i s).mode = modePositions := by rw [← hLw]; exact hp
+    obtain ⟨n, hn, hco, _⟩ := level_posShape (descriptorAt m d) m i s hmv
+    obtain ⟨_, _, _, _, _, _, _, _, hN, _⟩ := hv
+    obtain ⟨n', x, hn', _, _, _, _, _, _, _, _, hcont, _⟩ := hN i (node_lt hn)
+    rw [hn] at hn'; cases hn'
+    obtain ⟨hle, fs, hfs, _⟩ := hcont hco
+    have hl0 := (Descriptor.NodeValid.container_fields (hN i (node_lt hn)) hn hco).1
+    have hfl := fieldsOf_length (descriptorAt m d) n fs hfs
+    have := record_work (descriptorAt m d) hN i n hn hco fs hfs 0 (by omega)
+    omega
+  · have hgap := childGap_of_ne (descriptorAt m d) L k hp
+    have := child_work_any m d i s L k hv hL hmode hk hgap
+    omega
+
 end Ssz.Proofs.Reference.ChildShape

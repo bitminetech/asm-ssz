@@ -23,7 +23,6 @@ open Ssz.RISCV64.FrameMacros (slot savedReg enterWrites)
 open Ssz.Proofs.Reference.Frame (AgreeOn sameBytes_of_agree within_addr)
 open Ssz.Proofs.Reference.CallSite (L0Agree)
 open Ssz.Proofs.Reference.CallSite.SubtreeCall (LeafSetup leafArgs levelLeaf_call Node HashSetup hashArgs hashPair_call)
-open Ssz.Proofs.Reference.CallSite.Bounds (leafSteps)
 open Ssz.Reference (Frontier leafLoop leafTurn mergeRun setSlot hashPair)
 open Ssz.RISCV64.Mem (writes)
 open Ssz.RISCV64.VL
@@ -79,7 +78,7 @@ theorem lvl0 (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hlt : lo m 
     omega), writes_keep_stack (w1_stack adm hb) ns, adm.memory]
 
 theorem pathSetupT (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hlt : lo m a < cnt m a) {s : CPU}
-    (st : St Tr e.base e.cpu 0x42c (enterWrites e.cpu) (viewB e m a) s) :
+    (st : St Tr e.base e.cpu 0x4dc (enterWrites e.cpu) (viewB e m a) s) :
     ∃ u A n, Seg e.base e.cpu.mem s 0 u 0 A n [] ∧ (∀ x ∈ A, Q b e m a x) ∧ n ≤ 21 ∧
       AtL b e m a (leafLoop (leafF m a) (lo m a) (mm m a) 0 (Fm m a u.mem) (Hm m a u.mem)) 0 u ∧
       (∀ i < 80, u.mem.read8 (addr (a.level + i)) = m (addr (a.level + i))) := by
@@ -100,10 +99,10 @@ theorem pathSetupT (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hlt :
 
 
 theorem turnLeafT (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (hlt : lo m a < cnt m a)
-    (eqL : LeafEq b m a) {r0 : Frontier × ByteArray} {k : Nat} {u : CPU} (h : AtL b e m a r0 k u)
+    {sbL : Bytes → Ssz.Contract.LevelLeaf.Args → Nat} {KL : Nat} (eqL : LeafEq sbL KL b m a) {r0 : Frontier × ByteArray} {k : Nat} {u : CPU} (h : AtL b e m a r0 k u)
     (hkm : k < mm m a) :
     ∃ (s out v : CPU) (ec : Env) (trace : List Event) (A1 : List Access) (n1 : Nat) (A3 : List Access) (n3 : Nat),
-      s.pc = e.base + ofN 0x4b4 ∧ MemOk b e m a s.mem ∧ s.mem = writes u.mem [(sp1 e + 0x0, ofN (lo m a) + ofN k)] ∧
+      s.pc = e.base + ofN 0x564 ∧ MemOk b e m a s.mem ∧ s.mem = writes u.mem [(sp1 e + 0x0, ofN (lo m a) + ofN k)] ∧
       (∀ i < 80, s.mem.read8 (addr (a.level + i)) = u.mem.read8 (addr (a.level + i))) ∧ ec.base = e.base ∧ ec.cpu.reg 2 = sp1 e ∧
       Admissible Image.ssz_level_leaf (Leaf.args (leafArgs m a (sp1 e).toNat)) (b - 128)
         (Ssz.Contract.LevelLeaf.spec.readable (fun p => s.mem.read8 p) (leafArgs m a (sp1 e).toNat))
@@ -122,13 +121,13 @@ theorem turnLeafT (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (
   have spA := adm.spAligned
   have hf : ∀ ad k, Q b e m a (.fetch ad k) := fun ad k => Footprint.ok_fetch ad k
   obtain ⟨A1, R1⟩ := toLeafCall adm (by omega) hkm h.mem (mm_lt ent)
-  have st0 : St Tr e.base u 0x4a0 [] (regsOf (cv e m a ++ [(24, ofN k)])) u := stOf h.pc (cvk_holds h.regs h.k24)
+  have st0 : St Tr e.base u 0x550 [] (regsOf (cv e m a ++ [(24, ofN k)])) u := stOf h.pc (cvk_holds h.regs h.k24)
   obtain ⟨s, g1, st⟩ := R1.1 (placed_of_chg adm h.mem.auth h.mem.chg) u st0
   have Ms : MemOk b e m a s.mem := by
     have au := LocalCallL.Auth.trans h.mem.auth st.auth
     rw [st.mem] at au ⊢
     exact memOk_loc ent hlt adm (by omega) h.mem 0x0 (by decide) (by decide) (by decide) _ au
-  have st' : St Tr e.base u 0x4b4 [(sp1 e + 0x0, ofN (lo m a) + ofN k)]
+  have st' : St Tr e.base u 0x564 [(sp1 e + 0x0, ofN (lo m a) + ofN k)]
       (regsOf (cv e m a ++ [(24, ofN k), (10, ofN a.ctx), (11, ofN a.level), (12, sp1 e), (13, ofN (lw m a)),
         (14, ofN (hN m a))])) s := st
   have R9s := Regs9.ofSt st' rfl rfl h.regs
@@ -138,9 +137,9 @@ theorem turnLeafT (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) (
   obtain ⟨out, ec, trace, heb, hsp, admc, hE, hrun, g2, lv64, hres, P, hroot⟩ := leafCallT ent adm (by omega) eqL st.pc R9s Ms hkm
     (st'.known 10 _ rfl) (st'.known 11 _ rfl) (st'.known 12 _ rfl) (st'.known 13 _ rfl) (st'.known 14 _ rfl) idx
   have k24 : out.reg 24 = ofN k := (P.saved 24 (by decide)).trans (st'.known 24 _ rfl)
-  have st1 : St Tr e.base out 0x4b8 [] (regsOf (cv e m a ++ [(24, ofN k)])) out :=
+  have st1 : St Tr e.base out 0x568 [] (regsOf (cv e m a ++ [(24, ofN k)])) out :=
     stOf (pc4 P.pc st.pc) (cvk_holds P.regs k24)
-  have B2 : RQ Tr e.base out (Q b e m a) 0x4b8 [] (regsOf (cv e m a ++ [(24, ofN k)])) 0x4ba
+  have B2 : RQ Tr e.base out (Q b e m a) 0x568 [] (regsOf (cv e m a ++ [(24, ofN k)])) 0x56a
       [(sp1 e + 0x18, 0)] (regsOf (cv e m a ++ [(24, ofN k)])) _ 1 :=
     q2 hf (storeZ at_b8 (by imgS) (by decide) rfl (loc_al spA big 0x18 (by decide) (by decide))
       (loc_perm adm (by omega) P.mem.auth 0x18 (by decide)).2) (loc_q adm (by omega) 0x18 (by decide)).2
@@ -171,7 +170,7 @@ theorem mergeHashT (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) 
     {r0 : Frontier × ByteArray} {k j : Nat} {Fk : Frontier} {u : CPU} (h : AtM b e m a r0 k j Fk u)
     (hbit : k / 2 ^ j % 2 = 1) :
     ∃ (s out v : CPU) (ec : Env) (trace : List Event) (A1 : List Access) (n1 : Nat) (A3 : List Access) (n3 : Nat),
-      s.pc = e.base + ofN 0x4d6 ∧ ec.base = e.base ∧ ec.cpu.reg 2 = sp1 e ∧
+      s.pc = e.base + ofN 0x586 ∧ ec.base = e.base ∧ ec.cpu.reg 2 = sp1 e ∧
       ssz_hash_pair.Adm ec (fun p => s.mem.read8 p) (hashArgs m a (fr a j) (hN m a)) ∧
       Ssz.Contract.HashPair.entry (fun p => s.mem.read8 p) (hashArgs m a (fr a j) (hN m a)) ∧
       Ssz.Contract.HashPair.sha (fun p => s.mem.read8 p) (hashArgs m a (fr a j) (hN m a)) = ctxSha m a.ctx ∧
@@ -189,9 +188,9 @@ theorem mergeHashT (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) 
   obtain ⟨A1, R1⟩ := mergeTest (k := k) adm (by omega) h.mem h.jslot
   obtain ⟨A2, R2⟩ := toMergeCall (e := e) (m := m) (a := a) (u := u) (b := b) (by omega) hk hj64 hbit
   have R := R1.trans R2
-  have st0 : St Tr e.base u 0x4ba [] (regsOf (cv e m a ++ [(24, ofN k)])) u := stOf h.pc (cvk_holds h.regs h.k24)
+  have st0 : St Tr e.base u 0x56a [] (regsOf (cv e m a ++ [(24, ofN k)])) u := stOf h.pc (cvk_holds h.regs h.k24)
   obtain ⟨s, g1, st⟩ := R.1 (placed_of_chg adm h.mem.auth h.mem.chg) u st0
-  have st' : St Tr e.base u 0x4d6 [] (regsOf (cv e m a ++ [(24, ofN k), (10, ofN a.ctx),
+  have st' : St Tr e.base u 0x586 [] (regsOf (cv e m a ++ [(24, ofN k), (10, ofN a.ctx),
       (11, ofN (a.work + 8) + ofN j <<< (5 : BitVec 6).toNat), (12, ofN (hN m a)), (13, ofN (hN m a))])) s := st
   have hsm : s.mem = u.mem := st.mem
   have Ms : MemOk b e m a s.mem := by rw [hsm]; exact h.mem
@@ -204,22 +203,22 @@ theorem mergeHashT (ent : entry m a) (adm : Adm b e m a) (hb : 128 + 576 ≤ b) 
     (by decide) R9s Ms (left := fr a j) (right := hN m a) (Or.inl ⟨j, hjd, rfl⟩) (Or.inr (Or.inl rfl))
     (st'.known 10 _ rfl) r11 (st'.known 12 _ rfl) (st'.known 13 _ rfl)
   have k24 : out.reg 24 = ofN k := (P.saved 24 (by decide)).trans (st'.known 24 _ rfl)
-  have st1 : St Tr e.base out 0x4da [] (regsOf (cv e m a ++ [(24, ofN k)])) out :=
+  have st1 : St Tr e.base out 0x58a [] (regsOf (cv e m a ++ [(24, ofN k)])) out :=
     stOf (pc4 P.pc st.pc) (cvk_holds P.regs k24)
   have jo : out.mem.read64 (sp1 e + 0x18) = ofN j := by
     rw [← h.jslot, ← hsm]
     exact Ssz.RISCV64.Bytes.read64_eq _ _ _ (fun i hi => P.frame _ (loc_frame big 0x18 (by decide) hi))
-  have B : RQ Tr e.base out (Q b e m a) 0x4da [] (regsOf (cv e m a ++ [(24, ofN k)])) 0x4dc []
+  have B : RQ Tr e.base out (Q b e m a) 0x58a [] (regsOf (cv e m a ++ [(24, ofN k)])) 0x58c []
       (Function.update (regsOf (cv e m a ++ [(24, ofN k)])) 6 (some (ofN j)))
-      [.fetch (e.base + ofN 0x4da) 2, .read (sp1 e + 0x18) .double] 1 :=
+      [.fetch (e.base + ofN 0x58a) 2, .read (sp1 e + 0x18) .double] 1 :=
     q2 hf (load at_da (by imgS) (by decide) rfl (by decide) rfl (loc_al spA big 0x18 (by decide) (by decide))
       (loc_perm adm (by omega) P.mem.auth 0x18 (by decide)).1 jo) (loc_q adm (by omega) 0x18 (by decide)).1
   have C := ((B.trans (q1 hf (addiR at_dc (by imgS) (by decide) rfl (by decide) rfl))).trans
     (q2 hf (store at_de (by imgS) (by decide) rfl rfl (loc_al spA big 0x18 (by decide) (by decide))
       (loc_perm adm (by omega) P.mem.auth 0x18 (by decide)).2) (loc_q adm (by omega) 0x18 (by decide)).2)).trans
-    (q1 hf (jumpR at_e0 (by imgS) (by decide) (T := 0x4ba) (by decide)))
+    (q1 hf (jumpR at_e0 (by imgS) (by decide) (T := 0x56a) (by decide)))
   obtain ⟨v, g4, stv⟩ := C.1 (placed_of_chg adm P.mem.auth P.mem.chg) out st1
-  have stv' : St Tr e.base out 0x4ba [(sp1 e + 0x18, ofN j + 0x1)] _ v := stv
+  have stv' : St Tr e.base out 0x56a [(sp1 e + 0x18, ofN j + 0x1)] _ v := stv
   have Mv : MemOk b e m a v.mem := by
     have au := LocalCallL.Auth.trans P.mem.auth stv'.auth
     rw [stv'.mem] at au ⊢
@@ -265,7 +264,7 @@ theorem mergeEndT (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hlt : 
   obtain ⟨A1, R1⟩ := mergeTest (k := k) adm hb h.mem h.jslot
   obtain ⟨A2, R2⟩ := toStore ent adm hb h.mem h.jslot hk hj64 hjd hbit
   have R := R1.trans R2
-  have st0 : St Tr e.base u 0x4ba [] (regsOf (cv e m a ++ [(24, ofN k)])) u := stOf h.pc (cvk_holds h.regs h.k24)
+  have st0 : St Tr e.base u 0x56a [] (regsOf (cv e m a ++ [(24, ofN k)])) u := stOf h.pc (cvk_holds h.regs h.k24)
   obtain ⟨s, g1, st⟩ := R.1 (placed_of_chg adm h.mem.auth h.mem.chg) u st0
   have hsm : s.mem = u.mem := st.mem
   have R9s : Regs9 e m a s := Regs9.ofSt' st (by unfold viewS cv; wkr) rfl rfl h.regs
@@ -279,13 +278,13 @@ theorem mergeEndT (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) (hlt : 
     (LocalCallL.Auth.trans h.mem.auth st.auth) (by rw [hsm]; exact h.mem.chg)
   have R9t := Regs9.copy R9s treg
   have k24t : t.reg 24 = ofN k := (treg 24 (by decide) (by decide)).trans (st.known 24 _ rfl)
-  have st1 : St Tr e.base t (0x4e8 + 32) [] (regsOf (cv e m a ++ [(24, ofN k)])) t := stOf tpc (cvk_holds R9t k24t)
-  have B : RQ Tr e.base t (Q b e m a) (0x4e8 + 32) [] (regsOf (cv e m a ++ [(24, ofN k)])) (0x4e8 + 32 + 2) []
+  have st1 : St Tr e.base t (0x598 + 32) [] (regsOf (cv e m a ++ [(24, ofN k)])) t := stOf tpc (cvk_holds R9t k24t)
+  have B : RQ Tr e.base t (Q b e m a) (0x598 + 32) [] (regsOf (cv e m a ++ [(24, ofN k)])) (0x598 + 32 + 2) []
       (Function.update (regsOf (cv e m a ++ [(24, ofN k)])) 24 (some (ofN k + 0x1)))
-      [.fetch (e.base + ofN (0x4e8 + 32)) 2] 1 :=
+      [.fetch (e.base + ofN (0x598 + 32)) 2] 1 :=
     q1 hf (addiR at_108 (by imgS) (by decide) rfl (by decide) rfl)
   have C := B.trans
-    (q1 hf (jumpR at_10a (by imgS) (by decide) (T := 0x4a0) (by decide)))
+    (q1 hf (jumpR at_10a (by imgS) (by decide) (T := 0x550) (by decide)))
   have hpl := placed_of_chg adm tau tchg
   obtain ⟨v, g4, stv⟩ := C.1 hpl t st1
   have hvm : v.mem = t.mem := stv.mem

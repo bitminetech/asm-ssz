@@ -1,11 +1,11 @@
 import SszProofs.X86_64.ssz_build_proof.SubMod
 import SszProofs.X86_64.ssz_level_root.CallSRun
-import SszProofs.X86_64.ssz_hash_tree_root.Tight
+import SszProofs.X86_64.ssz_build_proof.SubSteps
 
-/-! A `call` of `ssz_subtree_root` in pass 1 (offsets 433 and 611;
+/-! A `call` of `ssz_subtree_root` in pass 1 (offsets 468 and 703;
 `BuildProofCall.subtreeRoot_call`, the range at `SP + 32`, the node `k` of the branch as
-`out`): the callee environment (return slot `[R − 192, R − 184)`, bound
-`MerkleTight.bS ≤ 4048`), the call as a piece, and the in-level state after it with the node
+`out`): the callee environment (return slot `[R − 208, R − 200)`, bound
+`bSub ≤ 5584`), the call as a piece, and the in-level state after it with the node
 written (`call_sub`). -/
 namespace Ssz.X86_64.ssz_build_proof
 open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.BuildProof Ssz.Contract.L2 MerkleRec Ssz.Reference
@@ -13,8 +13,8 @@ open X86 Ssz.X86_64 Machine Ssz.Layout Ssz.Contract.BuildProof Ssz.Contract.L2 M
 open Ssz.X86_64.ssz_level_root (nv nv_add M1 Keep0 Saved)
 open Ssz.Proofs.Reference.CallSite.BuildProofCall (ctxOf stArgs RangeOut LevelState)
 
-/-- The range address `R − 184 + 32` (`SP + 32`). -/
-abbrev rgN (e : Env) : Nat := (e.cpu.regs.get .rsp).toNat - 184 + 32
+/-- The range address `R − 200 + 32` (`SP + 32`). -/
+abbrev rgN (e : Env) : Nat := (e.cpu.regs.get .rsp).toNat - 200 + 32
 
 /-- The callee environment of a subtree call `ci` from `w` with bound `b`. -/
 def cenvS (e : Env) (ci : Instr) (w : Cpu) (b : Nat) : Env := ⟨e.link, X86.step ci w, e.authority, b⟩
@@ -56,7 +56,7 @@ structure AtS (e : Env) (m : Bytes) (a : Args) (lv w i : Nat) (s : SlotRef) (k :
   dpW : u.mem.readSize .q (nv (rgN e + 8)) = nv dp
   lof : lo < 2 ^ 64
   dpLe : dp ≤ (refL m a i s).depth
-  loAl : lo % 2 ^ dp = 0
+  loAl : Ssz.Contract.L0.RangeStart (refL m a i s).depth lo dp
 
 namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
@@ -67,26 +67,26 @@ variable {lv w i : Nat} {s : SlotRef} {k : Nat} {acc : List ByteArray} {lo dp j 
 
 theorem callS_step_eq (u : Cpu) (c : AtS e m a lv w i s k acc lo dp j u)
     (tgt : pcAt e.link j + BitVec.ofNat 64 5 + d = e.link.base + BitVec.ofNat 64 subtree_root.offset) :
-    X86.step ⟨.call (.rel d), 5⟩ u = {u with regs := u.regs.set .rsp (nv ((e.cpu.regs.get .rsp).toNat - 192)), mem := u.mem.writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 192)) (pcAt e.link (j + 5)), rip := e.link.base + BitVec.ofNat 64 subtree_root.offset} := by
+    X86.step ⟨.call (.rel d), 5⟩ u = {u with regs := u.regs.set .rsp (nv ((e.cpu.regs.get .rsp).toNat - 208)), mem := u.mem.writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 208)) (pcAt e.link (j + 5)), rip := e.link.base + BitVec.ofNat 64 subtree_root.offset} := by
   have r := h.room
   have st := call_step u c.live d 5 (by rw [c.rip, tgt]; exact h.adm.valid.canonicalText _ (by decide +kernel))
-  have r8 : u.regs.get .rsp - 8 = nv ((e.cpu.regs.get .rsp).toNat - 192) := by
-    rw [c.rsp]; unfold SP; rw [← h.rsp_sub 184 (by omega), ← h.rsp_sub 192 (by omega)]; bv_omega
+  have r8 : u.regs.get .rsp - 8 = nv ((e.cpu.regs.get .rsp).toNat - 208) := by
+    rw [c.rsp]; unfold SP; rw [← h.rsp_sub 200 (by omega), ← h.rsp_sub 208 (by omega)]; bv_omega
   rw [st, r8, c.rip, tgt, pcOf_next]
 
 theorem cenvS_rsp (u : Cpu) (c : AtS e m a lv w i s k acc lo dp j u)
     (tgt : pcAt e.link j + BitVec.ofNat 64 5 + d = e.link.base + BitVec.ofNat 64 subtree_root.offset) (b : Nat) :
-    (cenvS e ⟨.call (.rel d), 5⟩ u b).cpu.regs.get .rsp = nv ((e.cpu.regs.get .rsp).toNat - 192) := by
+    (cenvS e ⟨.call (.rel d), 5⟩ u b).cpu.regs.get .rsp = nv ((e.cpu.regs.get .rsp).toNat - 208) := by
   show (X86.step _ u).regs.get .rsp = _
   rw [h.callS_step_eq u c tgt]; simp
 
 theorem cstackS_iff (u : Cpu) (c : AtS e m a lv w i s k acc lo dp j u)
     (tgt : pcAt e.link j + BitVec.ofNat 64 5 + d = e.link.base + BitVec.ofNat 64 subtree_root.offset)
-    (b : Nat) (hb : b ≤ 4048) (p : Address) :
+    (b : Nat) (hb : b ≤ 5584) (p : Address) :
     stack (cenvS e ⟨.call (.rel d), 5⟩ u b) p ↔
-      (e.cpu.regs.get .rsp).toNat - 184 - b ≤ p.toNat ∧ p.toNat < (e.cpu.regs.get .rsp).toNat - 184 := by
+      (e.cpu.regs.get .rsp).toNat - 200 - b ≤ p.toNat ∧ p.toNat < (e.cpu.regs.get .rsp).toNat - 200 := by
   have r := h.room
-  have hr : ((cenvS e ⟨.call (.rel d), 5⟩ u b).cpu.regs.get .rsp).toNat = (e.cpu.regs.get .rsp).toNat - 192 := by
+  have hr : ((cenvS e ⟨.call (.rel d), 5⟩ u b).cpu.regs.get .rsp).toNat = (e.cpu.regs.get .rsp).toNat - 208 := by
     rw [h.cenvS_rsp u c tgt, toNat_ofNat_lt (by omega)]
   rw [stack_iff_gen (cenvS e ⟨.call (.rel d), 5⟩ u b) (by rw [hr]; show b ≤ _; omega) (by rw [hr]; omega), hr,
     show (cenvS e ⟨.call (.rel d), 5⟩ u b).bound = b from rfl]
@@ -94,13 +94,13 @@ theorem cstackS_iff (u : Cpu) (c : AtS e m a lv w i s k acc lo dp j u)
 
 theorem cstackS_sub (u : Cpu) (c : AtS e m a lv w i s k acc lo dp j u)
     (tgt : pcAt e.link j + BitVec.ofNat 64 5 + d = e.link.base + BitVec.ofNat 64 subtree_root.offset)
-    (b : Nat) (hb : b ≤ 4048) (p : Address) (hp : stack (cenvS e ⟨.call (.rel d), 5⟩ u b) p) : stack e p := by
+    (b : Nat) (hb : b ≤ 5584) (p : Address) (hp : stack (cenvS e ⟨.call (.rel d), 5⟩ u b) p) : stack e p := by
   have := h.room
   rw [h.cstackS_iff u c tgt b hb] at hp; exact h.stack_frame p (by omega) (by omega)
 
 theorem mcS_eq (u : Cpu) (c : AtS e m a lv w i s k acc lo dp j u)
     (tgt : pcAt e.link j + BitVec.ofNat 64 5 + d = e.link.base + BitVec.ofNat 64 subtree_root.offset) (p : Val)
-    (hp : p.toNat < (e.cpu.regs.get .rsp).toNat - 192 ∨ (e.cpu.regs.get .rsp).toNat - 184 ≤ p.toNat) :
+    (hp : p.toNat < (e.cpu.regs.get .rsp).toNat - 208 ∨ (e.cpu.regs.get .rsp).toNat - 200 ≤ p.toNat) :
     mcS ⟨.call (.rel d), 5⟩ u p = u.mem.read p := by
   have r := h.room
   show (X86.step _ u).mem.read p = _

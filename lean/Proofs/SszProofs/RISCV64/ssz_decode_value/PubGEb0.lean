@@ -23,29 +23,29 @@ open Ssz.Proofs.Reference.CallSite.DecodeRel (varTable)
 
 local notation "ofN" => BitVec.ofNat 64
 
-/-- Loop 52 (0x169a), two calls (pair form of `E52`). -/
+/-- Loop 52 (0x1a5a), two calls (pair form of `E52`). -/
 def E52Pair (C₁ C₂ : Call) : Prop :=
   (en C₁).sszSize ≠ 0 → scope C₁.m C₁.a ≠ 0 → scope C₁.m C₁.a % (en C₁).sszSize = 0 → cnt C₁ ≤ (nd C₁).length →
-    OutcomePair C₁ C₂ 0x169a (V52 C₁) (V52 C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ (st52 C₁) mem)
+    OutcomePair C₁ C₂ 0x1a5a (V52 C₁) (V52 C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ (st52 C₁) mem)
       (fun mem => Frm C₂ mem ∧ Cur C₂ (st52 C₂) mem) (fixV C₁) (fixV C₂)
 
-/-- Label 67 and loop 68 (0x17fe), two calls (pair form of `E67`). -/
+/-- Label 67 and loop 68 (0x1bbe), two calls (pair form of `E67`). -/
 def E67Pair (C₁ C₂ : Call) : Prop :=
   ∀ count, (en C₁).sszSize = 0 →
     varTable C₁.m (nd C₁) (scope C₁.m C₁.a) (endAddr C₁.m C₁.a) (pos C₁.m C₁.a) = .ok count → count < 2 ^ 62 →
     checkOffsets C₁.m (pos C₁.m C₁.a) (scope C₁.m C₁.a) count = .ok () →
-    OutcomePair C₁ C₂ 0x17fe (VT C₁ count) (VT C₂ count) (ME C₁) (ME C₂) (tabV C₁ count) (tabV C₂ count)
+    OutcomePair C₁ C₂ 0x1bbe (VT C₁ count) (VT C₂ count) (ME C₁) (ME C₂) (tabV C₁ count) (tabV C₂ count)
 
-/-- Fixed-size elements after the checks (0x166e), two calls (pair form of `EFix`). -/
+/-- Fixed-size elements after the checks (0x1a2e), two calls (pair form of `EFix`). -/
 def EFixPair (C₁ C₂ : Call) : Prop :=
   (en C₁).sszSize ≠ 0 → scope C₁.m C₁.a ≠ 0 → scope C₁.m C₁.a % (en C₁).sszSize = 0 → cnt C₁ ≤ (nd C₁).length →
-    OutcomePair C₁ C₂ 0x166e (VF C₁) (VF C₂) (ME C₁) (ME C₂) (fixV C₁) (fixV C₂)
+    OutcomePair C₁ C₂ 0x1a2e (VF C₁) (VF C₂) (ME C₁) (ME C₂) (fixV C₁) (fixV C₂)
 
-/-- Label 64 (0x1790), two calls (pair form of `ETab`). -/
+/-- Label 64 (0x1b50), two calls (pair form of `ETab`). -/
 def ETabPair (C₁ C₂ : Call) : Prop :=
   ∀ count, (en C₁).sszSize = 0 → ¬((nd C₁).kind ≠ kindVector ∧ scope C₁.m C₁.a = 0) →
     varTable C₁.m (nd C₁) (scope C₁.m C₁.a) (endAddr C₁.m C₁.a) (pos C₁.m C₁.a) = .ok count → count < 2 ^ 62 →
-    OutcomePair C₁ C₂ 0x1790 (VT C₁ count) (VT C₂ count) (ME C₁) (ME C₂) (tabV C₁ count) (tabV C₂ count)
+    OutcomePair C₁ C₂ 0x1b50 (VT C₁ count) (VT C₂ count) (ME C₁) (ME C₂) (tabV C₁ count) (tabV C₂ count)
 
 /-! ## Outcomes of two calls -/
 
@@ -72,7 +72,7 @@ theorem OutcomePair.weakB {N : Nat} {R₁ R₂ R₁1 R₂1 : Regs} {M₁ M₂ M�
 /-- Both verdicts accept with the same walk state, and both reach label 288. -/
 theorem OutcomePair.ofOkB {N : Nat} {R₁ R₂ : Regs} {M₁ M₂ : Memory → Prop} {v₁ v₂ : Except Nat DState}
     {st : DState} (hv₁ : v₁ = .ok st) (hv₂ : v₂ = .ok st)
-    (h : RunPair C₁ C₂ N R₁ R₂ M₁ M₂ 0x18a2 (viewOk C₁) (viewOk C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ st mem)
+    (h : RunPair C₁ C₂ N R₁ R₂ M₁ M₂ 0x1c62 (viewOk C₁) (viewOk C₂) (fun mem => Frm C₁ mem ∧ Cur C₁ st mem)
       (fun mem => Frm C₂ mem ∧ Cur C₂ st mem)) :
     OutcomePair C₁ C₂ N R₁ R₂ M₁ M₂ v₁ v₂ := by
   subst hv₁; subst hv₂
@@ -82,7 +82,7 @@ theorem OutcomePair.ofOkB {N : Nat} {R₁ R₂ : Regs} {M₁ M₂ : Memory → P
 /-- Both verdicts refuse with the same code, and both reach label 280. -/
 theorem OutcomePair.ofErrB {N : Nat} {R₁ R₂ : Regs} {M₁ M₂ : Memory → Prop} {v₁ v₂ : Except Nat DState}
     {c : Nat} (hv₁ : v₁ = .error c) (hv₂ : v₂ = .error c)
-    (h : RunPair C₁ C₂ N R₁ R₂ M₁ M₂ 0x18fe (viewErr C₁ c) (viewErr C₂ c) (Frm C₁) (Frm C₂)) :
+    (h : RunPair C₁ C₂ N R₁ R₂ M₁ M₂ 0x1cbe (viewErr C₁ c) (viewErr C₂ c) (Frm C₁) (Frm C₂)) :
     OutcomePair C₁ C₂ N R₁ R₂ M₁ M₂ v₁ v₂ := by
   subst hv₁; subst hv₂
   refine ⟨rfl, fun st hst => (by cases hst), fun c' hc' => ?_⟩

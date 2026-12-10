@@ -10,7 +10,7 @@ Placement of `MerkleWitness` and `ssz_hash_tree_root.Witness`: the text at 0x100
 multiple of 8), the descriptor of a container with one `Boolean` field at 0x200000
 (224 bytes), the value at 0x200400 (1 byte), the scratch at 0x200800 with size word 512.
 Here the `GeneralizedIndex` is the word 3 at 0x200500 (index 3, one node), the branch the
-buffer at 0x200300 with size word 88, SP = 0x300000 with the 4880-byte stack region.
+buffer at 0x200300 with size word 88, SP = 0x300000 with the 6624-byte stack region.
 -/
 
 namespace Ssz.ARM64.ssz_build_proof.Witness
@@ -28,7 +28,7 @@ def branch : Nat := 0x200300
 
 def a0 : Args := ⟨desc, value, gindex, work, branch⟩
 
-def e0 : Env := envOf 2496 desc value gindex work branch 4880
+def e0 : Env := envOf 3376 desc value gindex work branch 6624
 
 theorem bs_eq : branchSize m branch = 88 := by decide +kernel
 
@@ -92,8 +92,8 @@ theorem data_range (p : Address) (hp : readable m a0 p ∨ writable m a0 p) :
 
 theorem admW : machineA.admissible e0 m a0 := by
   refine ⟨?_, by decide⟩
-  show Admissible 2496 (argList a0) 4880 (readable m a0) (writable m a0) e0 m
-  refine adm_gen 2496 desc value gindex work branch 4880 _ _ _ (by decide) rfl ?_ ?_ (fun p hp => data_range p hp)
+  show Admissible 3376 (argList a0) 6624 (readable m a0) (writable m a0) e0 m
+  refine adm_gen 3376 desc value gindex work branch 6624 _ _ _ (by decide) rfl ?_ ?_ (fun p hp => data_range p hp)
   · intro i hi
     simp only [argList, a0, List.length_cons, List.length_nil] at hi
     interval_cases i <;> rfl

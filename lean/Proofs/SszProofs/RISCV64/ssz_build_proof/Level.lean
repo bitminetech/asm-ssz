@@ -17,18 +17,17 @@ open Ssz.RISCV64.Mem (writes)
 open Ssz.Proofs.Reference.CallSite.BuildProofCall (LevelState)
 open Ssz.Proofs.Reference.CallSite.Measure (levelsOf)
 open Ssz.Proofs.Reference.ChildSlot (childSlot)
-open Ssz.Proofs.Reference.BuildProofWalk (treePart proofLevels_unfold)
-open Ssz.Reference (valueLevel childLevel childLevelWalk treeLoop proofLevels idxBit)
+open Ssz.Reference (valueLevel childLevel childLevelWalk treeLoop proofLevels proofData proofSpine proofTree idxBit)
 open EthLib.Serialization.Ssz (lengthWord)
 
 local notation "ofN" => BitVec.ofNat 64
 
 /-- The steps of one level outside its child levels. -/
-def LC : Nat := 65 * (40 + sub12) + 100 + consts.cl
+def LC : Nat := 130 * (60 + sub12) + 300 + cst.cl + (13 * 2 ^ 64 + 20)
 
 /-- The induction hypothesis: a level of fuel `f`. -/
 def LevelIH (b : Nat) (e : Env) (m : Bytes) (a : Args) (P f : Nat) : Prop :=
-  ∀ lv w i s used acc u, Cr b e m a P lv w i s used acc u → u.pc = e.base + ofN 0x94c →
+  ∀ lv w i s used acc u, Cr b e m a P lv w i s used acc u → u.pc = e.base + ofN 0xbec →
     (P = 1 → acc.length = used) → levelsOf (descriptorAt m a.type) i ≤ f → 1 ≤ levelsOf (descriptorAt m a.type) i →
     Reach b e m a P acc (proofLevels (descriptorAt m a.type) m f (refL m a i s) (index m a) (dD m a - used))
       ((f + 1) * LC) u
@@ -38,11 +37,11 @@ variable {b : Nat} {e : Env} {m : Bytes} {a : Args} {P lv w i : Nat} {s : SlotRe
   {acc : List ByteArray} {u : CPU}
 
 /-- A run of straight code from a `Cr` state to label 70 gives the `.ok` outcome. -/
-theorem reach_ok (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 144 ≤ scr m a)
+theorem reach_ok (ent : entry m a) (adm : Adm b e m a) (hb : 208 ≤ b) (hs : 144 ≤ scr m a)
     (h : Cr b e m a P lv w i s used acc u) {N : Nat} (pc : u.pc = e.base + ofN N) {W : List (Addr × Addr)} {R : Regs}
-    {A : List Access} {n : Nat} (R0 : RQ Tr e.base u (Q b e m a) N [] (viewK m a e lv w used) 0xa5e W R A n)
+    {A : List Access} {n : Nat} (R0 : RQ Tr e.base u (Q b e m a) N [] (viewK m a e lv w used) 0xe1c W R A n)
     (hR : ∀ x v, viewK m a e lv w used x = some v → R x = some v)
-    (hW : ∀ w ∈ W, ∃ k, k + 8 ≤ 96 ∧ k % 8 = 0 ∧ k ≠ 56 ∧ w.1 = sp1 e + ofN k)
+    (hW : ∀ w ∈ W, ∃ k, k + 8 ≤ 112 ∧ k % 8 = 0 ∧ k ≠ 56 ∧ w.1 = sp1 e + ofN k)
     (hu : used = dD m a) {nodes : List ByteArray} (hc : Cr b e m a P lv w i s used acc u → Cr b e m a P lv w i s used (acc ++ nodes) u)
     (hl : P = 1 → (acc ++ nodes).length = dD m a) {B : Nat} (hB : n ≤ B) :
     Reach b e m a P acc (.ok nodes) B u := by
@@ -51,7 +50,7 @@ theorem reach_ok (ent : entry m a) (adm : Adm b e m a) (hb : 192 ≤ b) (hs : 14
 
 /-- A run of straight code from a `Cr` state to LEAVE with no store gives the `.error` outcome. -/
 theorem reach_err (h : Cr b e m a P lv w i s used acc u) {N : Nat} (pc : u.pc = e.base + ofN N) {R : Regs}
-    {A : List Access} {n : Nat} {c : Nat} (R0 : RQ Tr e.base u (Q b e m a) N [] (viewK m a e lv w used) 0xa9c [] R A n)
+    {A : List Access} {n : Nat} {c : Nat} (R0 : RQ Tr e.base u (Q b e m a) N [] (viewK m a e lv w used) 0xe60 [] R A n)
     (h2 : R 2 = some (sp1 e)) (h10 : R 10 = some (ofN c)) (hc : c < 2 ^ 64) {B : Nat} (hB : n ≤ B) :
     Reach b e m a P acc (.error c) B u := by
   obtain ⟨t, g, st⟩ := R0.1 h.placed u (h.start pc)

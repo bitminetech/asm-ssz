@@ -1,4 +1,5 @@
 import SszProofs.X86_64.MerkleRecPub
+import SszProofs.X86_64.MerkleRecDefs
 
 /-! The statement of the two-run joint induction (`QP`) of the three recursive Merkle helpers,
 and its lift to the contracts' `Spec.PublicTrace`.
@@ -20,8 +21,10 @@ namespace Ssz.X86_64.MerkleRec
 open X86 Ssz.X86_64 Machine Ssz.Contract Ssz.Contract.L0 Ssz.Layout Ssz.Reference
 
 /-- The bytes besides the function's own buffers that the trace may depend on. -/
+def ctxRd (c : Nat) (p : Address) : Prop := Within c 48 p ∧ ¬Within (c + 24) 8 p
+
 def pubShared (m : Bytes) (ctx d : Nat) (p : Address) : Prop :=
-  descriptorBytes m d p ∨ Within ctx 64 p ∨ Within (ctxZero m ctx) (65 * 32) p
+  descriptorBytes m d p ∨ ctxRd ctx p ∨ Within (ctxZero m ctx) (65 * 32) p
 
 def RdL (m : Bytes) (a : LevelLeaf.Args) (p : Address) : Prop :=
   pubShared m a.ctx a.desc p ∨ Within a.level 80 p ∨ Within a.index 8 p ∨
@@ -31,13 +34,18 @@ def RdS (m : Bytes) (a : SubtreeRoot.Args) (p : Address) : Prop :=
   pubShared m a.ctx a.desc p ∨ Within a.level 80 p ∨ Within a.range 16 p ∨
     slotSpan (SubtreeRoot.D m a) m a.node a.slot p
 
+def RdP (m : Bytes) (a : ProgressiveRoot.Args) (p : Address) : Prop :=
+  pubShared m a.ctx a.desc p ∨ Within a.level 80 p ∨ Within a.range 16 p ∨
+    slotSpan (ProgressiveRoot.D m a) m a.node a.slot p
+
 def RdR (m : Bytes) (a : LevelRoot.Args) (p : Address) : Prop :=
   pubShared m a.ctx a.desc p ∨ Within a.level 80 p ∨ slotSpan (LevelRoot.D m a) m a.node a.slot p
 
 theorem pubShared_shared {m : Bytes} {ctx d : Nat} {p : Address} (h : pubShared m ctx d p) : sharedReads m ctx d p := by
   rcases h with h | h | h
   · exact Or.inl h
-  · exact Or.inr (Or.inl h)
+  · obtain ⟨h1, _⟩ := h
+    exact Or.inr (Or.inl ⟨by unfold Within at *; omega, by unfold Within at *; omega⟩)
   · exact Or.inr (Or.inr (Or.inr h))
 
 theorem within_80 {l : Nat} {p : Address} (h : Within l 80 p) : Within l levelSize p := by
@@ -51,6 +59,13 @@ theorem rdL_readable {m : Bytes} {a : LevelLeaf.Args} {p : Address} (h : RdL m a
   · exact Or.inr (Or.inr (Or.inr h))
 
 theorem rdS_readable {m : Bytes} {a : SubtreeRoot.Args} {p : Address} (h : RdS m a p) : SubtreeRoot.readable m a p := by
+  rcases h with h | h | h | h
+  · exact Or.inl (pubShared_shared h)
+  · exact Or.inr (Or.inl (within_80 h))
+  · exact Or.inr (Or.inr (Or.inl h))
+  · exact Or.inr (Or.inr (Or.inr h))
+
+theorem rdP_readable {m : Bytes} {a : ProgressiveRoot.Args} {p : Address} (h : RdP m a p) : ProgressiveRoot.readable m a p := by
   rcases h with h | h | h | h
   · exact Or.inl (pubShared_shared h)
   · exact Or.inr (Or.inl (within_80 h))
@@ -75,6 +90,22 @@ def PubAt (r : Routine) (argsOf : Args → List Nat) (b : Bytes → Args → Nat
   ∀ (e₁ e₂ : Env) (m₂ : Bytes) (f₁ f₂ : Cpu) (r₁ r₂ : Ssz.Contract.Run), entry m₂ a →
     (Machine.machine r argsOf b R W).admissible e₁ m₁ a → (Machine.machine r argsOf b R W).admissible e₂ m₂ a →
     SameEnv e₁ e₂ → (∀ p, Rd m₁ a p → m₁ p = m₂ p) → Exec e₁ f₁ r₁ → Exec e₂ f₂ r₂ → SameRun r₁ r₂
+
+/-- `PubAt`, and in addition the 80 bytes of `lv a` (the `Level` fields) agree in the two final states:
+the next turn of the caller reads the walk fields the callee updated. -/
+def PubAtLv (r : Routine) (argsOf : Args → List Nat) (b : Bytes → Args → Nat) (R W : Bytes → Args → Address → Prop)
+    (entry : Bytes → Args → Prop) (Rd : Bytes → Args → Address → Prop) (lv : Args → Nat) (m₁ : Bytes) (a : Args) :
+    Prop :=
+  ∀ (e₁ e₂ : Env) (m₂ : Bytes) (f₁ f₂ : Cpu) (r₁ r₂ : Ssz.Contract.Run), entry m₂ a →
+    (Machine.machine r argsOf b R W).admissible e₁ m₁ a → (Machine.machine r argsOf b R W).admissible e₂ m₂ a →
+    SameEnv e₁ e₂ → (∀ p, Rd m₁ a p → m₁ p = m₂ p) → Exec e₁ f₁ r₁ → Exec e₂ f₂ r₂ →
+    SameRun r₁ r₂ ∧ ∀ p, Within (lv a) 80 p → f₁.mem.read p = f₂.mem.read p
+
+theorem PubAtLv.toPubAt {r : Routine} {argsOf : Args → List Nat} {b : Bytes → Args → Nat}
+    {R W : Bytes → Args → Address → Prop} {entry : Bytes → Args → Prop} {Rd : Bytes → Args → Address → Prop}
+    {lv : Args → Nat} {m₁ : Bytes} {a : Args} (h : PubAtLv r argsOf b R W entry Rd lv m₁ a) :
+    PubAt r argsOf b R W entry Rd m₁ a :=
+  fun e₁ e₂ m₂ f₁ f₂ r₁ r₂ ent adm₁ adm₂ same ag x₁ x₂ => (h e₁ e₂ m₂ f₁ f₂ r₁ r₂ ent adm₁ adm₂ same ag x₁ x₂).1
 
 /-- A finished run from a shrunk entry: the same trace. -/
 theorem exec_shrink {e : Env} {f : Cpu} {run : Ssz.Contract.Run} (n : Nat) (ex : Exec e f run) :
@@ -129,14 +160,26 @@ theorem pub_lift {spec : Ssz.Contract.Spec Args} {r : Routine} {argsOf : Args �
 
 end
 
-/-- The two-run joint statement below measure `n`, at the cumulative machines of `Q n`. -/
+/-- The public step of `ssz_subtree_root`: `PubAt`, and the 80 `level` bytes agree in the two final states. -/
+def PubS (m : Bytes) (a : SubtreeRoot.Args) : Prop :=
+  PubAtLv subtree_root Sub.args bSub SubtreeRoot.readable SubtreeRoot.writable SubtreeRoot.entry RdS (fun a => a.level) m a
+
+/-- The public step of `ssz_progressive_root`: `PubAt`, and the 80 `level` bytes agree in the two final
+states (the caller calls `ssz_subtree_root` or `ssz_child_level` on the same level afterwards). -/
+def PubP (m : Bytes) (a : ProgressiveRoot.Args) : Prop :=
+  PubAtLv progressive_root Prog.args bProg ProgressiveRoot.readable ProgressiveRoot.writable ProgressiveRoot.entry RdP
+    (fun a => a.level) m a
+
+/-- The two-run joint statement below measure `n`, at the tight bounds of `MerkleRecDefs`. -/
 def QP (n : Nat) : Prop :=
-  (∀ m a, LevelLeaf.entry m a → Ssz.Proofs.Reference.CallSite.Measure.measure (LevelLeaf.D m a) a.node .leaf < n →
-    PubAt level_leaf Leaf.args bL LevelLeaf.readable LevelLeaf.writable LevelLeaf.entry RdL m a) ∧
-  (∀ m a, SubtreeRoot.entry m a → Ssz.Proofs.Reference.CallSite.Measure.measure (SubtreeRoot.D m a) a.node .subtree < n →
-    PubAt subtree_root Sub.args bS SubtreeRoot.readable SubtreeRoot.writable SubtreeRoot.entry RdS m a) ∧
-  (∀ m a, LevelRoot.entry m a → Ssz.Proofs.Reference.CallSite.Measure.measure (LevelRoot.D m a) a.node .root < n →
-    PubAt level_root Root.args bR LevelRoot.readable LevelRoot.writable LevelRoot.entry RdR m a)
+  (∀ m a, LevelLeaf.entry m a → Ssz.Proofs.Reference.CallSite.MeasureP.measure4 (LevelLeaf.D m a) a.node .leaf < n →
+    PubAt level_leaf Leaf.args bLeaf LevelLeaf.readable LevelLeaf.writable LevelLeaf.entry RdL m a) ∧
+  (∀ m a, SubtreeRoot.entry m a → Ssz.Proofs.Reference.CallSite.MeasureP.measure4 (SubtreeRoot.D m a) a.node .subtree < n →
+    PubS m a) ∧
+  (∀ m a, ProgressiveRoot.entry m a → Ssz.Proofs.Reference.CallSite.MeasureP.measure4 (ProgressiveRoot.D m a) a.node .progressive < n →
+    PubP m a) ∧
+  (∀ m a, LevelRoot.entry m a → Ssz.Proofs.Reference.CallSite.MeasureP.measure4 (LevelRoot.D m a) a.node .root < n →
+    PubAt level_root Root.args bRoot LevelRoot.readable LevelRoot.writable LevelRoot.entry RdR m a)
 
 /-- The descriptor of two memories that agree on its bytes. -/
 theorem desc_agree {m₁ m₂ : Bytes} {d : Nat} (hv : DescriptorValid m₁ d)
@@ -152,9 +195,9 @@ open Ssz.Contract MerkleRec
 /-- `publicTrace` of `ssz_level_leaf` from the two-run joint induction. -/
 theorem publicTrace_of (J : ∀ n, QP n) :
     LevelLeaf.spec.PublicTrace (Leaf.machineAt (LevelLeaf.spec.stackBound .x86_64)) :=
-  pub_lift (b := bL) (Rd := RdL) (fun m a ent => (Ssz.Proofs.Reference.CallSite.Bounds.leaf_stack .x86_64 ent).2)
+  pub_lift (b := bLeaf) (Rd := RdL) (fun m a ent => (leaf_stackT ent).2)
     (fun m₁ m₂ a ent ag => by
-      unfold bL lvL LevelLeaf.D
+      unfold bLeaf leafLv LevelLeaf.D
       rw [levelsOf_same (desc_agree ent.1.1 (fun p hp => ag p (Or.inl (Or.inl hp))))])
     (fun _ _ _ _ _ => rfl) (fun _ _ _ h => rdL_readable h) (fun _ _ _ h => h)
     (fun m a ent => (J _).1 m a ent (Nat.lt_succ_self _))
@@ -167,14 +210,29 @@ open Ssz.Contract MerkleRec
 /-- `publicTrace` of `ssz_subtree_root` from the two-run joint induction. -/
 theorem publicTrace_of (J : ∀ n, QP n) :
     SubtreeRoot.spec.PublicTrace (Sub.machineAt (SubtreeRoot.spec.stackBound .x86_64)) :=
-  pub_lift (b := bS) (Rd := RdS) (fun m a ent => (Ssz.Proofs.Reference.CallSite.Bounds.sub_stack .x86_64 ent).2)
+  pub_lift (b := bSub) (Rd := RdS) (fun m a ent => (sub_stackT ent).2)
     (fun m₁ m₂ a ent ag => by
-      unfold bS lvS SubtreeRoot.D
+      unfold bSub subLv SubtreeRoot.D
       rw [levelsOf_same (desc_agree ent.1.1 (fun p hp => ag p (Or.inl (Or.inl hp))))])
     (fun _ _ _ _ _ => rfl) (fun _ _ _ h => rdS_readable h) (fun _ _ _ h => h)
-    (fun m a ent => (J _).2.1 m a ent (Nat.lt_succ_self _))
+    (fun m a ent => ((J _).2.1 m a ent (Nat.lt_succ_self _)).toPubAt)
 
 end Ssz.X86_64.ssz_subtree_root
+
+namespace Ssz.X86_64.ssz_progressive_root
+open Ssz.Contract MerkleRec
+
+/-- `publicTrace` of `ssz_progressive_root` from the two-run joint induction. -/
+theorem publicTrace_of (J : ∀ n, QP n) :
+    ProgressiveRoot.spec.PublicTrace (Prog.machineAt (ProgressiveRoot.spec.stackBound .x86_64)) :=
+  pub_lift (b := bProg) (Rd := RdP) (fun m a ent => (prog_stackT ent).2)
+    (fun m₁ m₂ a ent ag => by
+      unfold bProg progLv ProgressiveRoot.D
+      rw [levelsOf_same (desc_agree ent.1.1 (fun p hp => ag p (Or.inl (Or.inl hp))))])
+    (fun _ _ _ _ _ => rfl) (fun _ _ _ h => rdP_readable h) (fun _ _ _ h => h)
+    (fun m a ent => ((J _).2.2.1 m a ent (Nat.lt_succ_self _)).toPubAt)
+
+end Ssz.X86_64.ssz_progressive_root
 
 namespace Ssz.X86_64.ssz_level_root
 open Ssz.Contract MerkleRec
@@ -182,36 +240,39 @@ open Ssz.Contract MerkleRec
 /-- `publicTrace` of `ssz_level_root` from the two-run joint induction. -/
 theorem publicTrace_of (J : ∀ n, QP n) :
     LevelRoot.spec.PublicTrace (Root.machineAt (LevelRoot.spec.stackBound .x86_64)) :=
-  pub_lift (b := bR) (Rd := RdR) (fun m a ent => (Ssz.Proofs.Reference.CallSite.Bounds.root_stack .x86_64 ent).2)
+  pub_lift (b := bRoot) (Rd := RdR) (fun m a ent => (root_stackT ent).2)
     (fun m₁ m₂ a ent ag => by
-      unfold bR lvR LevelRoot.D
+      unfold bRoot rootLv LevelRoot.D
       rw [levelsOf_same (desc_agree ent.1.1 (fun p hp => ag p (Or.inl (Or.inl hp))))])
     (fun _ _ _ _ _ => rfl) (fun _ _ _ h => rdR_readable h) (fun _ _ _ h => h)
-    (fun m a ent => (J _).2.2 m a ent (Nat.lt_succ_self _))
+    (fun m a ent => (J _).2.2.2 m a ent (Nat.lt_succ_self _))
 
 end Ssz.X86_64.ssz_level_root
 
 namespace Ssz.X86_64.MerkleRec
-open Ssz.Contract
+open Ssz.Contract Ssz.Proofs.Reference.CallSite.MeasureP
 
-/-- The three induction steps of the two-run joint induction: each function's `PubAt` at
-measure `≤ n` from `QP n` (its local callee is below it in the measure). -/
+/-- The four induction steps of the two-run joint induction: each function's `PubAt` at
+measure `< n + 1` from `QP n` (its local callees are below it in the measure). -/
 def LeafPubStep : Prop := ∀ n, QP n → ∀ m a, LevelLeaf.entry m a →
-  Ssz.Proofs.Reference.CallSite.Measure.measure (LevelLeaf.D m a) a.node .leaf < n + 1 →
-  PubAt level_leaf Leaf.args bL LevelLeaf.readable LevelLeaf.writable LevelLeaf.entry RdL m a
+  measure4 (LevelLeaf.D m a) a.node .leaf < n + 1 →
+  PubAt level_leaf Leaf.args bLeaf LevelLeaf.readable LevelLeaf.writable LevelLeaf.entry RdL m a
 
 def SubPubStep : Prop := ∀ n, QP n → ∀ m a, SubtreeRoot.entry m a →
-  Ssz.Proofs.Reference.CallSite.Measure.measure (SubtreeRoot.D m a) a.node .subtree < n + 1 →
-  PubAt subtree_root Sub.args bS SubtreeRoot.readable SubtreeRoot.writable SubtreeRoot.entry RdS m a
+  measure4 (SubtreeRoot.D m a) a.node .subtree < n + 1 → PubS m a
+
+def ProgPubStep : Prop := ∀ n, QP n → ∀ m a, ProgressiveRoot.entry m a →
+  measure4 (ProgressiveRoot.D m a) a.node .progressive < n + 1 → PubP m a
 
 def RootPubStep : Prop := ∀ n, QP n → ∀ m a, LevelRoot.entry m a →
-  Ssz.Proofs.Reference.CallSite.Measure.measure (LevelRoot.D m a) a.node .root < n + 1 →
-  PubAt level_root Root.args bR LevelRoot.readable LevelRoot.writable LevelRoot.entry RdR m a
+  measure4 (LevelRoot.D m a) a.node .root < n + 1 →
+  PubAt level_root Root.args bRoot LevelRoot.readable LevelRoot.writable LevelRoot.entry RdR m a
 
-/-- **The two-run joint induction**, from the three steps. -/
-theorem jointPub (hl : LeafPubStep) (hs : SubPubStep) (hr : RootPubStep) : ∀ n, QP n
+/-- **The two-run joint induction**, from the four steps. -/
+theorem jointPub (hl : LeafPubStep) (hs : SubPubStep) (hp : ProgPubStep) (hr : RootPubStep) : ∀ n, QP n
   | 0 => ⟨fun _ _ _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ h => absurd h (Nat.not_lt_zero _),
-      fun _ _ _ h => absurd h (Nat.not_lt_zero _)⟩
-  | n + 1 => ⟨hl n (jointPub hl hs hr n), hs n (jointPub hl hs hr n), hr n (jointPub hl hs hr n)⟩
+      fun _ _ _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ h => absurd h (Nat.not_lt_zero _)⟩
+  | n + 1 => ⟨hl n (jointPub hl hs hp hr n), hs n (jointPub hl hs hp hr n), hp n (jointPub hl hs hp hr n),
+      hr n (jointPub hl hs hp hr n)⟩
 
 end Ssz.X86_64.MerkleRec

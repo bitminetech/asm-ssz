@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_decode_value.PathJ1
 
 /-!
-Group (b), label 35 (5860 to 6024), the walk side: the state `bitSt` of an accepted `BitList`
+Group (b), label 35 (7108 to 7272), the walk side: the state `bitSt` of an accepted `BitList`
 part, its stores, and the walk of the part after the delimiter byte (`LIMIT` or accepted).
 -/
 

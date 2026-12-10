@@ -69,7 +69,7 @@ theorem Good.step47N (h40 : Is40 C) {st1 : DState}
     {k i b : Nat} (hP : PosF C i k)
     (hf : ∀ (m : Nat) (hm : m < (fRecs C).length), i < m → fieldVariable (fRecs C)[m] = false)
     (h49 : checkSpans (spF C) = .ok () →
-      OutcomeP C 0x1584 (V49 C) (M41 C (nd C).length st1) (decBodies (childOf C) (sl C).p (spF C) st1) b) :
+      OutcomeP C 0x1944 (V49 C) (M41 C (nd C).length st1) (decBodies (childOf C) (sl C).p (spF C) st1) b) :
     J47 C st1 k i (U47 C + b) := by
   intro hck
   have hs := span_ge
@@ -88,9 +88,9 @@ theorem Good.step47N (h40 : Is40 C) {st1 : DState}
   · have hck2 : checkSpans (spF C) = .ok () := by
       rw [hck, chk_ok (spF C) hkS (by rw [hstop]; simp only; omega), List.drop_eq_nil_of_le (by omega)]
       try rfl
-    have B1 := RunC.snoc R0 (RunC.f1 (ssz_encode_value.E.brT (T := 0x157c) at_3f2 (by omega) (by decide) rfl rfl
+    have B1 := RunC.snoc R0 (RunC.f1 (ssz_encode_value.E.brT (T := 0x193c) at_3f2 (by omega) (by decide) rfl rfl
       (by rw [tkF_geu hsc64 hstart64]; simp; omega) (by decide)))
-    have B2 := RunC.snoc B1 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x1584) at_3fc (by omega)
+    have B2 := RunC.snoc B1 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x1944) at_3fc (by omega)
       (by decide) rfl rfl (by decide) (by decide))))
     have hv : rest47 C st1 = decBodies (childOf C) (sl C).p (spF C) st1 := by
       unfold rest47; rw [hck2]
@@ -103,7 +103,7 @@ theorem Good.step47N (h40 : Is40 C) {st1 : DState}
       rw [hck, chk_bad (spF C) hkS (by rw [hstop]; simp only; omega), if_pos (by omega)]
     have B1 := RunC.snoc R0 (RunC.f1 (ssz_encode_value.E.brF at_3f2 (by omega) (by decide) rfl rfl
       (by rw [tkF_geu hsc64 hstart64]; simp; omega)))
-    have B2 := RunC.snoc B1 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x18f8) at_3f6 (by omega)
+    have B2 := RunC.snoc B1 (RunC.zero (RunC.f1 (ssz_encode_value.E.brT (T := 0x1cb8) at_3f6 (by omega)
       (by decide) rfl rfl (by decide) (by decide))))
     have B3 := B2.trans (refuseC (C := C) at_778 at_77a (by omega) (by decide) (by decide)
       (by unfold keep; wkrF) (fun mem H => H.1))
@@ -143,12 +143,12 @@ theorem Good.step47J (h40 : Is40 C) {st1 : DState}
   by_cases hok : u32At C.m (pos C.m C.a + (fR C i hi).sszOffset) ≤ u32At C.m (pos C.m C.a + (fR C j hj).sszOffset)
   · have hck' : checkSpans (spF C) = checkSpans ((spF C).drop (k + 1)) := by
       rw [hck, chk_ok (spF C) hkS (by rw [hstop]; simp only; omega)]
-    have B1 := RunC.snoc R0 (RunC.f1 (ssz_encode_value.E.brT (T := 0x157c) at_3f2 (by omega) (by decide) rfl rfl
+    have B1 := RunC.snoc R0 (RunC.f1 (ssz_encode_value.E.brT (T := 0x193c) at_3f2 (by omega) (by decide) rfl rfl
       (by rw [tkF_geu hstop64 hstart64]; simp; omega) (by decide)))
     have B2 := RunC.snoc B1 (RunC.zero (RunC.f1 (ssz_encode_value.E.brF at_3fc (by omega) (by decide) rfl rfl
       (by rw [show (0 : Addr) = ofN 0 from rfl, tkF_eq hfa64 (by decide)]; simp; omega))))
     have B3 := RunC.snoc B2 (RunC.f1 (ssz_encode_value.E.mv at_400 (by omega) (by decide) (by decide) rfl))
-    have B4 := RunC.snoc B3 (RunC.f1 (ssz_encode_value.E.jump (T := 0x14fc) at_402 (by omega) (by decide)
+    have B4 := RunC.snoc B3 (RunC.f1 (ssz_encode_value.E.jump (T := 0x18bc) at_402 (by omega) (by decide)
       (by decide)))
     refine (OutcomeP.pre (RunP.ofC B4) ((hnext hck').weak ?_ (fun _ h => h))).le (by unfold U47; omega)
     unfold V41 keep
@@ -160,7 +160,7 @@ theorem Good.step47J (h40 : Is40 C) {st1 : DState}
       (by rw [tkF_geu hstop64 hstart64]; simp; omega)))
     have B2 := RunC.snoc B1 (RunC.zero (RunC.f1 (ssz_encode_value.E.brF at_3f6 (by omega) (by decide) rfl rfl
       (by rw [show (0 : Addr) = ofN 0 from rfl, tkF_eq hfa64 (by decide)]; simp; omega))))
-    have B3 := RunC.snoc B2 (RunC.f1 (ssz_encode_value.E.jump (T := 0x18fc) at_3fa (by omega) (by decide)
+    have B3 := RunC.snoc B2 (RunC.f1 (ssz_encode_value.E.jump (T := 0x1cbc) at_3fa (by omega) (by decide)
       (by decide)))
     have B4 := RunC.snoc B3 (RunC.f1 (ssz_encode_value.E.li at_77c (by omega) (by decide) (by decide)))
     refine OutcomeP.ofErr hv (by decide) (((RunP.ofC B4).mono (fun _ _ h => h) (fun _ h => h) ?_
@@ -172,7 +172,7 @@ theorem Good.step47J (h40 : Is40 C) {st1 : DState}
 theorem loop47 (h40 : Is40 C) {st1 : DState}
     (hpass : decFixedPass (D C.m C.a) (childOf C) (sl C).p (endAddr C.m C.a) (fRecs C) (stA C) = .ok st1)
     {b : Nat} (h49 : checkSpans (spF C) = .ok () →
-      OutcomeP C 0x1584 (V49 C) (M41 C (nd C).length st1) (decBodies (childOf C) (sl C).p (spF C) st1) b) :
+      OutcomeP C 0x1944 (V49 C) (M41 C (nd C).length st1) (decBodies (childOf C) (sl C).p (spF C) st1) b) :
     ∀ d k i, k + d = (VL C).length → PosF C i k → J47 C st1 k i (d * U47 C + b) := by
   intro d
   induction d with
@@ -195,7 +195,7 @@ theorem rest47_of (h40 : Is40 C) {b : Nat}
       WalkStoresIn C.m C.a st1 → ∀ (i0 : Nat) (hi : i0 < (fRecs C).length), fieldVariable (fR C i0 hi) = true →
       (∀ (i : Nat) (h : i < (fRecs C).length), i < i0 → fieldVariable (fRecs C)[i] = false) →
       u32At C.m (pos C.m C.a + (fR C i0 hi).sszOffset) = st1.pos - pos C.m C.a → checkSpans (spF C) = .ok () →
-      OutcomeP C 0x1584 (V49 C) (M41 C (nd C).length st1) (decBodies (childOf C) (sl C).p (spF C) st1) b) :
+      OutcomeP C 0x1944 (V49 C) (M41 C (nd C).length st1) (decBodies (childOf C) (sl C).p (spF C) st1) b) :
     Rest47 C ((nd C).length * U47 C + b) := by
   intro st1 i0 hpass hSI hi hv hb hfo
   have hP := posF_first hi hv hb

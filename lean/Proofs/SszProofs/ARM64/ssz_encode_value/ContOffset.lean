@@ -32,9 +32,9 @@ theorem offset_events_good {e : Env} {m : Bytes} {a : Args} (A : Adm e m a) (he 
   exact ⟨ok_rd low (fun p hp => Or.inr (cur_w he p hp)), ok_pev low, ok_pev low, ok_pev low, ok_pev low⟩
 
 def fieldOffsetTrace (e : Env) (m : Bytes) (a : Args) (k : Nat) : List Event :=
-  [pev e.base 4196 (T0 e).sp, pev e.base 4200 (T0 e).sp] ++
-    [pev e.base 4204 (T0 e).sp, aev e.base 4208 (T0 e).sp false
-      (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)) + 0x18#64), pev e.base 4212 (T0 e).sp]
+  [pev e.base 5444 (T0 e).sp, pev e.base 5448 (T0 e).sp] ++
+    [pev e.base 5452 (T0 e).sp, aev e.base 5456 (T0 e).sp false
+      (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)) + 0x18#64), pev e.base 5460 (T0 e).sp]
 
 theorem p2_variable_start {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A : Adm e m a)
     {v k : Nat} {u : State} {evs : List Event}
@@ -42,7 +42,7 @@ theorem p2_variable_start {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A :
     (inv : P2 e m a v k u evs) (hk : k < (fsl m a).length)
     (variableField : fieldVariable ((fsl m a)[k]'hk) = true) :
     ∃ t, At e m a t (evs ++ fieldOffsetTrace e m a k) ∧
-      t.pc = e.base + BitVec.ofNat 64 4216 ∧ t.mem = u.mem ∧
+      t.pc = e.base + BitVec.ofNat 64 5464 ∧ t.mem = u.mem ∧
       t.readReg64 (.gpr 24#5) = BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)) ∧
       (∀ j : BitVec 5, j ≠ 10#5 → j ≠ 24#5 → t.readReg64 (.gpr j) = u.readReg64 (.gpr j)) := by
   have low := low0' he A
@@ -55,16 +55,16 @@ theorem p2_variable_start {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A :
   rw [inv.x26, inv.x28, toNat_ofNat_lt (by omega), toNat_ofNat_lt (by omega), if_neg (by omega)] at t1
   have hR1 : recAt u1 = BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)) :=
     recAt_eq (by rw [t1.regs]; exact inv.x25) (by rw [t1.regs]; exact inv.x28)
-  obtain ⟨u2, s2, c2, m2, pc2, x24, _, r2⟩ := flag_test (o := 4204) (d := 4312) (ret := ret e) c1 t1.pc (by decide)
-    (by decide) (by decide) i4204 i4208 i4212 (by decide) rfl rfl (by rw [hR1]; exact okG)
+  obtain ⟨u2, s2, c2, m2, pc2, x24, _, r2⟩ := flag_test (o := 5452) (d := 5560) (ret := ret e) c1 t1.pc (by decide)
+    (by decide) (by decide) i5452 i5456 i5460 (by decide) rfl rfl (by rw [hR1]; exact okG)
   rw [hR1, vG, flags, fvar_lsb hk, variableField, if_pos rfl] at pc2
   rw [hR1] at s2 x24
   have mu2 : u2.mem = u.mem := m2.trans t1.mem
   have ru2 : ∀ j : BitVec 5, j ≠ 10#5 → j ≠ 24#5 → u2.readReg64 (.gpr j) = u.readReg64 (.gpr j) :=
     fun j a b => by rw [r2 j a b, t1.regs]
-  have g12 : GoodE e m a ([pev e.base 4196 (T0 e).sp, pev e.base 4200 (T0 e).sp] ++
-      [pev e.base 4204 (T0 e).sp, aev e.base (4204 + 4) (T0 e).sp false
-        (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)) + 0x18#64), pev e.base (4204 + 8) (T0 e).sp]) := by
+  have g12 : GoodE e m a ([pev e.base 5444 (T0 e).sp, pev e.base 5448 (T0 e).sp] ++
+      [pev e.base 5452 (T0 e).sp, aev e.base (5452 + 4) (T0 e).sp false
+        (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)) + 0x18#64), pev e.base (5452 + 8) (T0 e).sp]) := by
     apply good_of_own
     simp only [List.cons_append, List.nil_append, List.forall_mem_cons, List.not_mem_nil,
       IsEmpty.forall_iff, implies_true, and_true]

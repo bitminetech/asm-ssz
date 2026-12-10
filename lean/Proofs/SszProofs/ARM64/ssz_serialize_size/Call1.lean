@@ -66,7 +66,7 @@ theorem len_top {m m' : Bytes} {type value scratch sl c : Nat}
   unfold EncodeValue.encodedLength
   rw [hni, hsr, hD, Ssz.Proofs.Reference.Frame.encodeWalk_frame hA, hwalk]
 
-theorem bl_tgt {o0 : Nat} (h : Off o0) : BitVec.ofNat 64 (o0 + 200) + blO o0 = BitVec.ofNat 64 3632 := by
+theorem bl_tgt {o0 : Nat} (h : Off o0) : BitVec.ofNat 64 (o0 + 200) + blO o0 = BitVec.ofNat 64 4880 := by
   rcases h with rfl | rfl <;> rfl
 
 section
@@ -105,9 +105,9 @@ theorem call1 (hEnc : EncEqual) (h : Off o0) (L : L2In m t v sc R W) (A : Adm o0
     (fun h' => by rw [show sc + scrCtx = sc + 96 from rfl, hw0] at h'; cases h')
   have hl0 := len_top T hwalk
   rw [← hmc] at e1 e2 e3 e4 hl0
-  have hz : ctxZero (fun p => u.mem.read8 p) (sc + scrCtx) = e.base.toNat + 8400 := by
+  have hz : ctxZero (fun p => u.mem.read8 p) (sc + scrCtx) = e.base.toNat + 9648 := by
     rw [hmc]; exact ctxZero_b L A big
-  have tgt : u.pc + blO o0 = e.base + BitVec.ofNat 64 3632 := by
+  have tgt : u.pc + blO o0 = e.base + BitVec.ofNat 64 4880 := by
     rw [so.pc, BitVec.add_assoc, bl_tgt h]
   obtain ⟨f, evs, sg, co⟩ := call_enc hEnc L A big c so.pc (by zp) (c200 h) tgt so.sp so.x0 so.x1 so.x2 so.x3 e1 hz
     e3 (fun p hp => by

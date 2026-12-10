@@ -10,7 +10,7 @@ and reach the same labels.
 - `LF`, `LS`: the decisions of a leaf (place slot, `ssz_size`, kind; scope and fit).
 - `AtPart.cast`, `At40.cast`, `At288.cast`, `partAt_*`, `fieldsAt_*`: the label facts of the second run
   for the `r`, `b`, `v` and state of the first.
-- `pair5424`: from both runs at 5424, the rest of both.
+- `pair5424`: from both runs at 6672, the rest of both.
 -/
 
 namespace Ssz.ARM64.ssz_decode_value.Pub
@@ -125,9 +125,9 @@ theorem fieldsAt_n40 {m : Bytes} {v : Nat} {stf : DState} (hpl : (slotRef m a).f
     FieldsAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) v stf := by
   subst hv hs; exact ⟨hk9, rfl, Or.inl ⟨hpl, rfl⟩⟩
 
-/-- From both runs at 5424 (every check passed), the rest of both. -/
+/-- From both runs at 6672 (every check passed), the rest of both. -/
 theorem pair5424 (j288 : J288P e₁ e₂ m₁ m₂ a) (pr : Pr e₁ e₂ m₁ m₂ a) (ra : RefAgree m₁ m₂ a)
-    {u₁ u₂ : State} {evs₁ evs₂ : List Event} (d₁ : AtLf e₁ m₁ a u₁ evs₁ 5424) (d₂ : AtLf e₂ m₂ a u₂ evs₂ 5424)
+    {u₁ u₂ : State} {evs₁ evs₂ : List Event} (d₁ : AtLf e₁ m₁ a u₁ evs₁ 6672) (d₂ : AtLf e₂ m₂ a u₂ evs₂ 6672)
     (lf : LF m₁ a) (ls : LS m₁ a)
     (nb1 : ¬((nd m₁ a).kind = Ssz.Layout.kindBoolean ∧ 1 < (Ssz.Layout.byteAt m₁ (pos m₁ a)).toNat))
     (nb2 : ¬((nd m₁ a).kind = Ssz.Layout.kindBitVector ∧ (nd m₁ a).length % 8 ≠ 0 ∧

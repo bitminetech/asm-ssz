@@ -9,7 +9,7 @@ Public trace, group B, one run: the tools.
 - `Acc e m a u₀ evs₀ u L`: `Core` at `u` with the events `evs₀ ++ L` and the segment `u₀ → u` with the
   events `L`. `Acc.ext` is `Core.ext` that also keeps the segment, so the lemmas of group B can be
   stated with their events written out.
-- `ErrOut`, `AtOut`: the ends of a stretch: a refusal at 7212 (`DoneErrN`), or the state at 7052.
+- `ErrOut`, `AtOut`: the ends of a stretch: a refusal at 8460 (`DoneErrN`), or the state at 7052.
 - `done_err_ev`: a refusal exit of the table, with its two events.
 - `prEv`, `partref_dec_ev`: `WRITE_PARTREF` with its events.
 - `copy_dec_ev`: `COPY_IN` with its events (`cinTr`).
@@ -65,11 +65,11 @@ theorem Acc.x20 {u₀ u : State} {evs₀ L : List Event} (h : Acc e m a u₀ evs
 theorem Acc.x21 {u₀ u : State} {evs₀ L : List Event} (h : Acc e m a u₀ evs₀ u L) :
     u.readReg64 (.gpr 21#5) = BitVec.ofNat 64 a.cursor := h.core.x21
 
-/-- A refusal at 7212 reached by a segment with the events `L` from `u₀`. -/
+/-- A refusal at 8460 reached by a segment with the events `L` from `u₀`. -/
 def ErrOut (e : Env) (m : Bytes) (a : Args) (u₀ : State) (evs₀ L : List Event) (c : Nat) : Prop :=
   ∃ v, Seg e.base e.sha (ret e) u₀ v L ∧ DoneErrN e m a v (evs₀ ++ L) c
 
-/-- The state at 7052 with the walk state `st`, reached by a segment with the events `L` from `u₀`. -/
+/-- The state at 8300 with the walk state `st`, reached by a segment with the events `L` from `u₀`. -/
 def AtOut (e : Env) (m : Bytes) (a : Args) (u₀ : State) (evs₀ L : List Event) (st : DState) : Prop :=
   ∃ v, Seg e.base e.sha (ret e) u₀ v L ∧ At288 e m a v (evs₀ ++ L) st
 
@@ -88,13 +88,13 @@ theorem done_err_ev {u₀ u : State} {evs₀ L : List Event} {o c : Nat} (A : Ad
   rw [← List.append_assoc]
   exact ⟨core'.seg, core'.ctx, pv, core'.good, hw, x0v, core'.x21, core'.saved⟩
 
-/-- From 7208 (`OFFSET_UNORDERED`). -/
+/-- From 8456 (`OFFSET_UNORDERED`). -/
 theorem done_unordered_ev {u₀ u : State} {evs₀ L : List Event} (A : Adm e m a)
-    (core : Acc e m a u₀ evs₀ u L) (pc : u.pc = e.base + BitVec.ofNat 64 7208) (hw : wv m a = .error 8) :
-    ErrOut e m a u₀ evs₀ (L ++ [pev e.base 7208 (T0 e).sp]) 8 := by
+    (core : Acc e m a u₀ evs₀ u L) (pc : u.pc = e.base + BitVec.ofNat 64 8456) (hw : wv m a = .error 8) :
+    ErrOut e m a u₀ evs₀ (L ++ [pev e.base 8456 (T0 e).sp]) 8 := by
   obtain ⟨v, sg, cv, pv, mv, x0v, rv⟩ := refuse_unordered (ret := ret e) core.ctx pc rfl
-  have core' : Core e m a v ((evs₀ ++ L) ++ [pev e.base 7208 (T0 e).sp]) :=
-    { seg := core.core.seg.trans sg, ctx := cv, good := core.core.good.append (good_pev1 A 7208),
+  have core' : Core e m a v ((evs₀ ++ L) ++ [pev e.base 8456 (T0 e).sp]) :=
+    { seg := core.core.seg.trans sg, ctx := cv, good := core.core.good.append (good_pev1 A 8456),
       x19 := by rw [rv _ (by decide)]; exact core.x19, x20 := by rw [rv _ (by decide)]; exact core.x20,
       x21 := by rw [rv _ (by decide)]; exact core.x21, saved := fun k hk => by rw [mv]; exact core.core.saved k hk,
       slotP := by rw [mv]; exact core.core.slotP, slotForm := by rw [mv]; exact core.core.slotForm }

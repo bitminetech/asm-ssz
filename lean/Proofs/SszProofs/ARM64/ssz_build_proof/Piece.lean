@@ -78,7 +78,7 @@ theorem refuse_wall (A : Adm e m a) {v : State} (cv : Ctx e.base e.sha (s0 e.sta
     {o : Nat} {imm : BitVec 16} {off : BitVec 64}
     (pc : v.pc = e.base + BitVec.ofNat 64 o) (ho : HPlain o) (hb : HPlain (o + 4))
     (i0 : instrAt o = some (.moveWide .W64 .MOVZ (.gpr 0#5) imm 0)) (i1 : instrAt (o + 4) = some (.b off))
-    (hd : BitVec.ofNat 64 (o + 4) + off = BitVec.ofNat 64 3232)
+    (hd : BitVec.ofNat 64 (o + 4) + off = BitVec.ofNat 64 4476)
     (hres : result m a (imm.zeroExtend 64).toNat (fun p => v.mem.read8 p)) :
     ∃ fn L, Rest e m a 9 v fn L := by
   obtain ⟨fn, w, out⟩ := tail_status cv pc ho hb i0 i1 hd (al0 A)

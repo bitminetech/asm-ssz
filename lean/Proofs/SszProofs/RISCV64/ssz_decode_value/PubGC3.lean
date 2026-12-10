@@ -25,7 +25,7 @@ variable {C₁ C₂ : Call}
 def LoopCPair (C₁ C₂ : Call) (k : Nat) : Prop :=
   ∀ st, preC C₁ k = .ok st → preC C₂ k = .ok st →
     WalkStoresIn C₁.m C₁.a st → WalkStoresIn C₂.m C₂.a st →
-    OutcomePair C₁ C₂ 0x127c (VLc C₁ k) (VLc C₂ k) (MLc C₁ st) (MLc C₂ st)
+    OutcomePair C₁ C₂ 0x163c (VLc C₁ k) (VLc C₂ k) (MLc C₁ st) (MLc C₂ st)
       (restC C₁ k st) (restC C₂ k st)
 
 theorem mCall_to_CallM {C : Call} {st : DState} {k : Nat} {mem : Memory} (h : mCall C st k mem) :
@@ -43,8 +43,8 @@ theorem c20CallPair (gp : GoodPair C₁ C₂)
     {k : Nat} (hk₁ : k < (nd C₁).length) (hk₂ : k < (nd C₂).length)
     {st : DState} (hp₁ : preC C₁ k = .ok st) (hp₂ : preC C₂ k = .ok st)
     (ws₁ : WalkStoresIn C₁.m C₁.a st) (ws₂ : WalkStoresIn C₂.m C₂.a st) :
-    RunPair C₁ C₂ 0x127c (VLc C₁ k) (VLc C₂ k) (MLc C₁ st) (MLc C₂ st)
-      0x129a (callView (vCall C₁ k) (codeOf (fC C₁ st k)))
+    RunPair C₁ C₂ 0x163c (VLc C₁ k) (VLc C₂ k) (MLc C₁ st) (MLc C₂ st)
+      0x165a (callView (vCall C₁ k) (codeOf (fC C₁ st k)))
       (callView (vCall C₂ k) (codeOf (fC C₁ st k)))
       (AfterM C₁ (fC C₁ st k) (fun _ => True)) (AfterM C₂ (fC C₁ st k) (fun _ => True)) := by
   have g₁ := gp.g₁
@@ -61,8 +61,8 @@ theorem c20CallPair (gp : GoodPair C₁ C₂)
       (Ssz.Proofs.Reference.CallSite.DecodeChild.top_callOk g₁.ent hcall₁).1
     omega
   have hpre := pair_c20Pre1 g₁ g₂ ag cf₁ cf₂ hk₁ hk₂ st
-  have preCall : RunPair C₁ C₂ 0x127c (VLc C₁ k) (VLc C₂ k) (MLc C₁ st) (MLc C₂ st)
-      0x1296 (vCall C₁ k) (vCall C₂ k)
+  have preCall : RunPair C₁ C₂ 0x163c (VLc C₁ k) (VLc C₂ k) (MLc C₁ st) (MLc C₂ st)
+      0x1656 (vCall C₁ k) (vCall C₂ k)
       (CallM C₁ (tC C₁ k) (en C₁).sszSize st (fun _ => True))
       (CallM C₂ (tC C₁ k) (en C₁).sszSize st (fun _ => True)) :=
     hpre.mono (fun _ _ h => h) (fun _ _ h => h)
@@ -74,7 +74,7 @@ theorem c20CallPair (gp : GoodPair C₁ C₂)
     unfold vCall PathE.eAddr
     rw [Agree2.nd g₁ ag]
     rfl
-  have cl := selfCallAnyPair PathE.holdsOfResult gp (N := 0x1296) at_116 (by have := span_ge; omega)
+  have cl := selfCallAnyPair PathE.holdsOfResult gp (N := 0x1656) at_116 (by have := span_ge; omega)
     (by decide) (by decide) hcall₁ hcall₂ (fun hw => kidWriteC C₁ g₁ hw _ _ _ _ hcall₁ ws₁)
     (fun hw => kidWriteC C₂ g₂ hw _ _ _ _ hcall₂ ws₂)
     ⟨cf₁.b64, show formPlace < 2 ^ 64 by unfold formPlace; omega, cf₁.esz64⟩ hps

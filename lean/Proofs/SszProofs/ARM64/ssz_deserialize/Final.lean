@@ -30,11 +30,11 @@ theorem small_path (he : entry m a) (A : Adm e m a)
     (sm : scratchSize m a.scratch < (rootNode m a.type).scratch)
     {u : State} (c0 : Ctx e.base e.sha (s0 e.state) F18 (W0 e) u) (ho : HeadOut e.base e.state u) :
     ∃ fn L, Rest e m a 40 u fn L := by
-  obtain ⟨u1, s1, c1, j1⟩ := qstep_bcond_taken (ret := ret e) (d := 8364) c0 ho.pc (by decide) i7752 (by decide)
+  obtain ⟨u1, s1, c1, j1⟩ := qstep_bcond_taken (ret := ret e) (d := 9612) c0 ho.pc (by decide) i9000 (by decide)
     (by rw [ho.flags, cc_iff he A]; exact decide_eq_true sm)
   obtain ⟨fn, w, out⟩ := tail_small c1 j1.pc (leave_ok A (Wc := fun _ => False) (B := 0) (fun _ h => h.elim))
   refine ⟨fn, _, ⟨s1.walk w, ?_, ?_, ⟨out.pc, out.sp, fun k h1 h2 => out.regs k h1 (by omega), out.x18⟩, ?_, ?_⟩⟩
-  · exact (good_pev A 7752).append ((good_pev A 8364).append (good_leave A))
+  · exact (good_pev A 9000).append ((good_pev A 9612).append (good_leave A))
   · simp only [List.length_append, List.length_cons, List.length_nil, leaveTrace]
     omega
   · rw [out.x0]; exact res_small he sm _
@@ -52,7 +52,7 @@ theorem finish_err (he : entry m a) (A : Adm e m a)
   have hv := h.verdict
   obtain ⟨fn, w, out⟩ := tail_err h.ctx h.pc lo z
   refine ⟨fn, _, ⟨w, ?_, ?_, ⟨out.pc, out.sp, fun k h1 h2 => out.regs k h1 (by omega), out.x18⟩, ?_, ?_⟩⟩
-  · exact (good_pev A 8056).append (good_leave A)
+  · exact (good_pev A 9304).append (good_leave A)
   · simp only [List.length_append, List.length_cons, List.length_nil, leaveTrace]
     omega
   · cases hd : deTopWalk (DD m a) m 0 (startN m a) (byteListCount m a.serialized) with

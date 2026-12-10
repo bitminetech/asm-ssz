@@ -1,6 +1,6 @@
 import SszProofs.ARM64.ssz_value_level.Exec
 import SszProofs.ARM64.ssz_value_level.Code
-import SszProofs.ARM64.ssz_value_level.VfyStep
+import SszProofs.ARM64.ssz_verify_merkle_proof.Step
 
 /-!
 One traced step at a word of `ssz_value_level` or `ssz_child_level`, for each
@@ -62,7 +62,7 @@ theorem Ctx.regsOnly {t u : State} (c : Ctx base sha s F W t) (mem : u.mem = t.m
 theorem plain_facts {o : Nat} (ho : Plain o) :
     o % 4 = 0 ∧ o < textBytes ∧ relocations.any (·.offset == o) = false := by
   obtain ⟨h12, h3⟩ := ho
-  have : textBytes = 11664 := rfl
+  have : textBytes = 11728 := rfl
   rcases h12 with ⟨h1, h2⟩ | ⟨h1, h2⟩
   · exact ⟨h3, by omega, plain_at o h1 (by omega) h3⟩
   · exact ⟨h3, by omega, plain_at2 o h1 (by omega) h3⟩

@@ -26,7 +26,7 @@ abbrev ePre (m : Bytes) (a : Args) (E v k : Nat) : ByteArray :=
 /-- The head of label 65 after `k` elements. -/
 structure CInv (e : Env) (m : Bytes) (a : Args) (E c v k : Nat) (u : State) (evs : List Event) : Prop where
   at_ : At e m a u evs
-  pc : u.pc = e.base + BitVec.ofNat 64 4392
+  pc : u.pc = e.base + BitVec.ofNat 64 5640
   x25 : u.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr E)
   x26 : u.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (c - k)
   x27 : u.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (v + k * (nodeRec (D m a) E).memSize)

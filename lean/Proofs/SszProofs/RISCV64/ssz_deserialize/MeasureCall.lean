@@ -29,7 +29,7 @@ section
 variable {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub}
 
 theorem measureCall_fixed (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (h0 : P.nSsz ≠ 0) (hg : FixGo P) :
-    MeasureCall base e m a P (fixN P) 0x1b5e := by
+    MeasureCall base e m a P (fixN P) 0x1f1e := by
   have C := callFacts g hp
   have sl := slN_eq g C
   have big := spBig C
@@ -46,7 +46,7 @@ theorem measureCall_fixed (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (h0 : 
     rw [show slN P + 40 = (P.sp - ofN 120).toNat by rw [sl]; bv_omega, w_nextF C, nrM g,
       Nat.mod_eq_of_lt (pub_lt g).2.2.2]
   obtain ⟨ca, out, tr, A, n, hN, QA, QT, S, O⟩ := callTo ssz_deserialize_size.decAll g hp (fixW_eq P) hx hf hn
-    (J := 0x1b5e) (rel := 0xfffffffffffff622) at_de (by imgS) (by decide) (by decide) (fixRun base a P hp h0 hg)
+    (J := 0x1f1e) (rel := 0xfffffffffffff622) at_de (by imgS) (by decide) (by decide) (fixRun base a P hp h0 hg)
   refine ⟨ca, out, tr, _, _, _, by have := O.steps; omega, ?_, ?_, S, O⟩
   · intro x hx
     simp only [List.mem_append, List.mem_singleton] at hx
@@ -60,7 +60,7 @@ theorem measureCall_fixed (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (h0 : 
     · exact O.calls _ hc
 
 theorem measureCall_variable (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (h0 : P.nSsz = 0) :
-    MeasureCall base e m a P (varN P) 0x1b76 := by
+    MeasureCall base e m a P (varN P) 0x1f36 := by
   have C := callFacts g hp
   have sl := slN_eq g C
   have big := spBig C
@@ -75,7 +75,7 @@ theorem measureCall_variable (g : Good base e m a P) (hp : P.nScr ≤ P.scr) (h0
       u64At (mcOf base e a P (varN P)) (slN P + 40) =
       (nodeRec (descriptorAt m a.type) (descriptorAt m a.type).root).memSize := fun h => absurd hs0 h
   obtain ⟨ca, out, tr, A, n, hN, QA, QT, S, O⟩ := callTo ssz_deserialize_size.decAll g hp (varW_eq P) hx hf hn
-    (J := 0x1b76) (rel := 0xfffffffffffff60a) at_f6 (by imgS) (by decide) (by decide) (varRun base a P hp h0)
+    (J := 0x1f36) (rel := 0xfffffffffffff60a) at_f6 (by imgS) (by decide) (by decide) (varRun base a P hp h0)
   refine ⟨ca, out, tr, _, _, _, by have := O.steps; omega, ?_, ?_, S, O⟩
   · intro x hx
     simp only [List.mem_append, List.mem_singleton] at hx

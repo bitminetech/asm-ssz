@@ -6,7 +6,7 @@ import SszProofs.X86_64.ssz_hash_tree_root.Aligned
 /-! `ssz_hash_tree_root` on x86-64: the whole run, its guarantees, and `equal_of_edge`.
 
 Two facts the run needs are not in the contract entry nor in `Admissible` (`Edge`):
-- `link.base % 8 = 0`: SETUP_CTX points `ctx.zero` at `link.base + 0x2170`, and the
+- `link.base % 8 = 0`: SETUP_CTX points `ctx.zero` at `link.base + 0x2620`, and the
   `ssz_level_root` entry asks `ctxZero % 8 = 0`;
 - `type + fieldsOffset < 2^64`: SETUP_CTX stores `type + fieldsOffset` as a 64-bit word,
   and `CtxFor` asks it to equal the natural sum; `DescriptorValid` allows a descriptor with
@@ -25,7 +25,7 @@ def Edge (e : Env) (m : Bytes) (a : Args) : Prop :=
 
 /-- The step bound: 128 instructions of its own and `ssz_value_level`, and the bound
 `rootS` of `ssz_level_root` at the nesting of the root type. -/
-def stepBound (m : Bytes) (a : Args) : Nat := 128 + MerkleRec.rootS (lvTop m a)
+def stepBound (m : Bytes) (a : Args) : Nat := 128 + topSteps m a
 
 namespace Setup
 variable {e : Env} {m : Bytes} {a : Args} (h : Setup e m a)
@@ -35,8 +35,8 @@ include h
 theorem ok_tail {f : Cpu} (hf : AfterR e m a f) :
     ∃ tr g, HPiece e m a f g tr 2 ∧ Exit e g ∧ g.regs.get .rax = 0 ∧ g.mem = f.mem := by
   have r := h.room
-  have dsp : (e.cpu.regs.get .rsp + 8 - SP e).toNat ≤ 4256 := by rw [h.depth_sp]; omega
-  have p1 := one_piece (N := 4256) (Al := Allowed e m a) (C := CallOk) htr member 0xdd zeroD l_zero f hf.rip hf.live
+  have dsp : (e.cpu.regs.get .rsp + 8 - SP e).toNat ≤ 5792 := by rw [h.depth_sp]; omega
+  have p1 := one_piece (N := 5792) (Al := Allowed e m a) (C := CallOk) htr member 0xdd zeroD l_zero f hf.rip hf.live
     hf.text rfl rfl (by simp [zeroD, accessOf_binRegReg, safeAcc_nil]) (by rw [hf.rsp]; exact dsp)
   have st := zeroEax_step f hf.live 2
   rw [show X86.step zeroD f = _ from st] at p1
@@ -49,7 +49,7 @@ theorem ok_tail {f : Cpu} (hf : AfterR e m a f) :
   have za : z.regs.get .rax = 0 := by rw [← hz]; show (f.regs.set .rax 0).get .rax = _; rw [Regs.get_set_same]
   have zd : z.flags.df = false := by
     rw [← hz]; show (Flags.logic .d 0 _ f.flags).df = false; rw [df_logic]; exact hf.df
-  have p2 := one_piece (N := 4256) (Al := Allowed e m a) (C := CallOk) htr member 0xdf jmpI l_jmp z zp zl
+  have p2 := one_piece (N := 5792) (Al := Allowed e m a) (C := CallOk) htr member 0xdf jmpI l_jmp z zp zl
     (by rw [zm]; exact hf.text) rfl rfl (by simp [jmpI, accessOf_jmp, safeAcc_nil]) (by rw [zs]; exact dsp)
   have cn : canonical (z.rip + BitVec.ofNat 64 2 + 5) = true := by
     rw [zp, jmp_target]; exact pcOf_canonical htr member e.link h.adm.valid 0xe6 (by rw [size_eq]; decide)
@@ -162,7 +162,7 @@ theorem core (e : Env) (m : Bytes) (a : Args) (ent : spec.entry m a) (adm : mach
     rcases List.mem_append.mp hc with hc | hc
     · exact P.calls c hc
     · simp [Machine.calls, callName, retI] at hc
-  · show stackUse e (observe e.cpu (T'.map Prod.snd)) ≤ 4256
+  · show stackUse e (observe e.cpu (T'.map Prod.snd)) ≤ 5792
     apply stackUse_le
     intro x hx
     rw [obs] at hx
@@ -172,7 +172,7 @@ theorem core (e : Env) (m : Bytes) (a : Args) (ent : spec.entry m a) (adm : mach
       subst hx
       simp only
       rw [rW, show e.cpu.regs.get .rsp + 8 - e.cpu.regs.get .rsp = 8 by bv_omega]
-      show (8 : Val).toNat ≤ 4256; decide
+      show (8 : Val).toNat ≤ 5792; decide
   · show T'.length ≤ stepBound m a
     rw [← hT', List.length_append, P.len]; simp only [List.length_singleton]; exact hn
 /-- `ssz_hash_tree_root` meets its contract on the shared x86-64 machine from every

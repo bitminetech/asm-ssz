@@ -30,29 +30,19 @@ def IHyp (C : Call) : Prop :=
   ∀ B' mc ca, entry mc ca → levels mc ca < levels C.m C.a → frameBytes * levels mc ca ≤ B' → B' ≤ bound →
     EncAt B' mc ca
 
-theorem off_ne (base : Addr) {o : Nat} (ho : o < 2 ^ 64) (hne : o ≠ 0xc50) :
-    (base + ofN o = base + ofN 0xc50) = False := by
+theorem off_ne (base : Addr) {o : Nat} (ho : o < 2 ^ 64) (hne : o ≠ 0x1010) :
+    (base + ofN o = base + ofN 0x1010) = False := by
   rw [Ssz.RISCV64.Bytes.addr_eq_iff base ho (by decide)]; simp [hne]
 
-theorem callee_name (base : Addr) : Machine.calleeName base (base + ofN 0xc50) = "ssz_encode_value" := by
+theorem callee_name (base : Addr) : Machine.calleeName base (base + ofN 0x1010) = "ssz_encode_value" := by
   unfold Machine.calleeName
   rw [if_neg (by
     unfold Ssz.RISCV64.shaBase Image.shaOffset
     rw [Ssz.RISCV64.Bytes.addr_eq_iff base (by decide) (by decide)]; decide)]
   have nv : Image.ssz_encode_value.name = "ssz_encode_value" := rfl
-  simp only [Image.functions, List.find?_cons, routineBase, show Image.ssz_hash_pair.offset = 0x0 from rfl,
-    show Image.ssz_value_level.offset = 0x90 from rfl, show Image.ssz_child_level.offset = 0x1e0 from rfl,
-    show Image.ssz_level_leaf.offset = 0x2c0 from rfl, show Image.ssz_level_root.offset = 0x380 from rfl,
-    show Image.ssz_subtree_root.offset = 0x400 from rfl, show Image.ssz_hash_tree_root.offset = 0x5d0 from rfl,
-    show Image.ssz_get_generalized_index.offset = 0x6c0 from rfl, show Image.ssz_build_proof.offset = 0x870 from rfl,
-    show Image.ssz_verify_merkle_proof.offset = 0xac0 from rfl, show Image.ssz_encode_value.offset = 0xc50 from rfl,
-    off_ne base (o := 0x0) (by decide) (by decide), off_ne base (o := 0x90) (by decide) (by decide),
-    off_ne base (o := 0x1e0) (by decide) (by decide), off_ne base (o := 0x2c0) (by decide) (by decide),
-    off_ne base (o := 0x380) (by decide) (by decide), off_ne base (o := 0x400) (by decide) (by decide),
-    off_ne base (o := 0x5d0) (by decide) (by decide), off_ne base (o := 0x6c0) (by decide) (by decide),
-    off_ne base (o := 0x870) (by decide) (by decide), off_ne base (o := 0xac0) (by decide) (by decide),
-    decide_false, decide_true, Option.map_some, nv,
-    Option.getD_some]
+  simp only [Image.functions, List.find?_cons, routineBase, show Image.ssz_hash_pair.offset = 0x0 from rfl, show Image.ssz_value_level.offset = 0x90 from rfl, show Image.ssz_child_level.offset = 0x220 from rfl, show Image.ssz_level_leaf.offset = 0x340 from rfl, show Image.ssz_level_root.offset = 0x410 from rfl, show Image.ssz_subtree_root.offset = 0x4b0 from rfl, show Image.ssz_progressive_root.offset = 0x680 from rfl, show Image.ssz_active_fields_word.offset = 0x740 from rfl, show Image.ssz_hash_tree_root.offset = 0x7a0 from rfl, show Image.ssz_get_generalized_index.offset = 0x890 from rfl, show Image.ssz_build_proof.offset = 0xb10 from rfl, show Image.ssz_verify_merkle_proof.offset = 0xe80 from rfl, show Image.ssz_encode_value.offset = 0x1010 from rfl,
+    off_ne base (o := 0x0) (by decide) (by decide), off_ne base (o := 0x90) (by decide) (by decide), off_ne base (o := 0x220) (by decide) (by decide), off_ne base (o := 0x340) (by decide) (by decide), off_ne base (o := 0x410) (by decide) (by decide), off_ne base (o := 0x4b0) (by decide) (by decide), off_ne base (o := 0x680) (by decide) (by decide), off_ne base (o := 0x740) (by decide) (by decide), off_ne base (o := 0x7a0) (by decide) (by decide), off_ne base (o := 0x890) (by decide) (by decide), off_ne base (o := 0xb10) (by decide) (by decide), off_ne base (o := 0xe80) (by decide) (by decide),
+    decide_false, decide_true, Option.map_some, nv, Option.getD_some]
 
 /-- The registers a call keeps. -/
 def KeepReg (x : Reg) : Prop := x = 0 ∨ x = 2 ∨ x ∈ Machine.calleeSaved
@@ -111,7 +101,7 @@ theorem Good.nodeLt {j : Nat} (hj : j < (D C.m C.a).nodesCount) : (D C.m C.a).no
 
 /-- One recursive call. -/
 theorem Good.oneCall (IH : IHyp C) (hBl : frameBytes * levels C.m C.a ≤ C.B) (hBb : C.B ≤ bound)
-    {N : Nat} {rel : Addr} (l8 : localAt N = some (.base (.jal 1 rel))) (htg : ofN N + rel = ofN 0xc50)
+    {N : Nat} {rel : Addr} (l8 : localAt N = some (.base (.jal 1 rel))) (htg : ofN N + rel = ofN 0x1010)
     (hev : N % 2 = 0) (hNs : N + 4 ≤ imageSpan)
     {R R' : V} {W : ByteArray} {H : Nat → Prop} {t : SlotRef} {j : Nat}
     (hc : ParentCall C.m C.a j t W) (ht : t.p < 2 ^ 64 ∧ t.b < 2 ^ 64 ∧ t.form < 2 ^ 64)

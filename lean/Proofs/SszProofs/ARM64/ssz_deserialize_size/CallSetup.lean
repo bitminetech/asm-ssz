@@ -3,7 +3,7 @@ import SszProofs.Reference.HashTreeRootWalk
 import SszProofs.Reference.FrameDescriptor
 
 /-!
-`ssz_deserialize_size`: the memory at the CBZ (7448) as contract bytes (`mF`): its
+`ssz_deserialize_size`: the memory at the CBZ (8696) as contract bytes (`mF`): its
 scratch words, its unchanged bytes, the `Ctx` it holds (`ctx_F`), and the frame words.
 -/
 

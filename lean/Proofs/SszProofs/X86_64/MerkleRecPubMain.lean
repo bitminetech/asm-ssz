@@ -1,34 +1,40 @@
-import SszProofs.X86_64.ssz_level_leaf.Pub
-import SszProofs.X86_64.ssz_subtree_root.PubMain
+import SszProofs.X86_64.MerkleRecMain
 import SszProofs.X86_64.ssz_level_root.Pub
+import SszProofs.X86_64.ssz_subtree_root.PubMain
+import SszProofs.X86_64.ssz_level_leaf.Pub
+import SszProofs.X86_64.ssz_progressive_root.Pub
 
-/-! `publicTrace` of the three recursive Merkle helpers on x86-64.
+/-!
+The contracts' `PublicTrace` of the four mutually recursive Merkle functions: the two-run induction
+`MerkleRec.jointPub` from the four proved public steps, each taking the equality joint `jointG`.
+-/
 
-The two-run joint induction `jointPub` takes the three two-run steps `leaf_pub`
-(ssz_level_leaf/Pub.lean), `sub_pub` (ssz_subtree_root/PubMain.lean) and `root_pub`
-(ssz_level_root/Pub.lean); `publicTrace_of` (MerkleRecPub2.lean) lifts it to each contract's
-`PublicTrace` at the contract stack bound. -/
+namespace Ssz.X86_64.MerkleRec
 
-namespace Ssz.X86_64.ssz_level_leaf
-open Ssz.Contract MerkleRec
+theorem qp_all : ∀ n, QP n := jointPub (leaf_pub jointG) (sub_pub jointG) (prog_pub jointG) (root_pub jointG)
 
-theorem publicTrace : LevelLeaf.spec.PublicTrace (Leaf.machineAt (LevelLeaf.spec.stackBound .x86_64)) :=
-  publicTrace_of (jointPub leaf_pub sub_pub root_pub)
-
-end Ssz.X86_64.ssz_level_leaf
-
-namespace Ssz.X86_64.ssz_subtree_root
-open Ssz.Contract MerkleRec
-
-theorem publicTrace : SubtreeRoot.spec.PublicTrace (Sub.machineAt (SubtreeRoot.spec.stackBound .x86_64)) :=
-  publicTrace_of (jointPub leaf_pub sub_pub root_pub)
-
-end Ssz.X86_64.ssz_subtree_root
+end Ssz.X86_64.MerkleRec
 
 namespace Ssz.X86_64.ssz_level_root
-open Ssz.Contract MerkleRec
-
-theorem publicTrace : LevelRoot.spec.PublicTrace (Root.machineAt (LevelRoot.spec.stackBound .x86_64)) :=
-  publicTrace_of (jointPub leaf_pub sub_pub root_pub)
-
+theorem publicTrace : Ssz.Contract.LevelRoot.spec.PublicTrace
+    (MerkleRec.Root.machineAt (Ssz.Contract.LevelRoot.spec.stackBound .x86_64)) :=
+  publicTrace_of MerkleRec.qp_all
 end Ssz.X86_64.ssz_level_root
+
+namespace Ssz.X86_64.ssz_subtree_root
+theorem publicTrace : Ssz.Contract.SubtreeRoot.spec.PublicTrace
+    (MerkleRec.Sub.machineAt (Ssz.Contract.SubtreeRoot.spec.stackBound .x86_64)) :=
+  publicTrace_of MerkleRec.qp_all
+end Ssz.X86_64.ssz_subtree_root
+
+namespace Ssz.X86_64.ssz_level_leaf
+theorem publicTrace : Ssz.Contract.LevelLeaf.spec.PublicTrace
+    (MerkleRec.Leaf.machineAt (Ssz.Contract.LevelLeaf.spec.stackBound .x86_64)) :=
+  publicTrace_of MerkleRec.qp_all
+end Ssz.X86_64.ssz_level_leaf
+
+namespace Ssz.X86_64.ssz_progressive_root
+theorem publicTrace : Ssz.Contract.ProgressiveRoot.spec.PublicTrace
+    (MerkleRec.Prog.machineAt (Ssz.Contract.ProgressiveRoot.spec.stackBound .x86_64)) :=
+  publicTrace_of MerkleRec.qp_all
+end Ssz.X86_64.ssz_progressive_root

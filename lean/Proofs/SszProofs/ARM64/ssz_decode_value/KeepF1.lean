@@ -24,22 +24,22 @@ theorem head40_keeping (he : entry m a) (A : Adm e m a) (j41 : J41K stB e m a) :
     rcases h with ⟨_, rfl⟩ | ⟨_, _, rfl⟩ <;> rfl
   have so : StoresIn m a stf := nil_in stf nst
   have al : (T0 e).sp.toNat % 16 = 0 := al_T0 A
-  obtain ⟨okE, vE, gE⟩ := node_word he A (c := 16) (by omega) 6028
-  obtain ⟨u1, s1, c1, r1⟩ := step_ld (ret := ret e) core.ctx pc (by decide) i6028 rfl (by decide) core.x20 okE
-  obtain ⟨okF, vF, gF⟩ := fields_T0 he A 6032
-  obtain ⟨u2, s2, c2, r2⟩ := step_ld (ret := ret e) c1 r1.pc (by decide) i6032 rfl (by decide)
+  obtain ⟨okE, vE, gE⟩ := node_word he A (c := 16) (by omega) 7276
+  obtain ⟨u1, s1, c1, r1⟩ := step_ld (ret := ret e) core.ctx pc (by decide) i7276 rfl (by decide) core.x20 okE
+  obtain ⟨okF, vF, gF⟩ := fields_T0 he A 7280
+  obtain ⟨u2, s2, c2, r2⟩ := step_ld (ret := ret e) c1 r1.pc (by decide) i7280 rfl (by decide)
     (by rw [r1.other _ (by decide)]; exact core.x19) okF
-  obtain ⟨u3, s3, c3, r3⟩ := step_addl (ret := ret e) c2 r2.pc (by decide) i6036 (by decide) rfl (by decide)
+  obtain ⟨u3, s3, c3, r3⟩ := step_addl (ret := ret e) c2 r2.pc (by decide) i7284 (by decide) rfl (by decide)
   have v26 : u3.readReg64 (.gpr 26#5) = BitVec.ofNat 64 (fa m a 0) := by
     rw [r3.val, r2.val, vF, r2.other _ (by decide), r1.val, vE, ← fa_base, nd_eq he]; rfl
-  obtain ⟨okL, vL, gL⟩ := node_word he A (c := 8) (by omega) 6040
-  obtain ⟨u4, s4, c4, r4⟩ := step_ld (ret := ret e) c3 r3.pc (by decide) i6040 rfl (by decide)
+  obtain ⟨okL, vL, gL⟩ := node_word he A (c := 8) (by omega) 7288
+  obtain ⟨u4, s4, c4, r4⟩ := step_ld (ret := ret e) c3 r3.pc (by decide) i7288 rfl (by decide)
     (by rw [r3.other _ (by decide), r2.other _ (by decide), r1.other _ (by decide)]; exact core.x20) okL
-  obtain ⟨u5, s5, c5, r5⟩ := step_addl (ret := ret e) c4 r4.pc (by decide) i6044 (by decide) rfl (by decide)
+  obtain ⟨u5, s5, c5, r5⟩ := step_addl (ret := ret e) c4 r4.pc (by decide) i7292 (by decide) rfl (by decide)
   have v10 : u5.readReg64 (.gpr 10#5) = BitVec.ofNat 64 (fa m a (nd m a).length) := by
     rw [r5.val, r4.other _ (by decide), v26, r4.val, vL, nd_eq he, fa_shift, Nat.zero_add]; rfl
   have sp5 : u5.sp = S0 e.state := by rw [c5.sp, sp_T0]
-  obtain ⟨u6, s6, c6, pc6, m6, g6, sp6⟩ := step_str_sp (ret := ret e) c5 r5.pc (by decide) i6048
+  obtain ⟨u6, s6, c6, pc6, m6, g6, sp6⟩ := step_str_sp (ret := ret e) c5 r5.pc (by decide) i7296
     (by rw [c5.sp]; exact al) (by rw [sp5]; exact loc_wr A c5 (c := 184) (by omega))
     (by rw [sp5]; exact loc_ws A (by omega) (by omega))
   rw [sp5, v10] at m6
@@ -50,22 +50,22 @@ theorem head40_keeping (he : entry m a) (A : Adm e m a) (j41 : J41K stB e m a) :
   have ho6 : ∀ p, ¬Contract.stack e p → u6.mem.read8 p = u.mem.read8 p := fun p hp => by
     rw [frame_out A (c := 184) (by omega) m6 p hp, r5.mem, r4.mem, r3.mem, r2.mem, r1.mem]
   have cur6 := cur_frame he A ho6 so cur
-  obtain ⟨u7, s7, c7, r7⟩ := step_ldr (ret := ret e) c6 pc6 (by decide) i6052 rfl (by decide)
+  obtain ⟨u7, s7, c7, r7⟩ := step_ldr (ret := ret e) c6 pc6 (by decide) i7300 rfl (by decide)
     (by rw [x21]; exact cur_rd he A c6)
   rw [x21] at s7 r7
   have v12 : u7.readReg64 (.gpr 12#5) = BitVec.ofNat 64 stf.pos := by rw [r7.val]; exact cur_pos_val cur6
   have sp7 : u7.sp = S0 e.state := by rw [c7.sp, sp_T0]
-  obtain ⟨u8, s8, c8, pc8, m8, g8, sp8⟩ := step_str_sp (ret := ret e) c7 r7.pc (by decide) i6056
+  obtain ⟨u8, s8, c8, pc8, m8, g8, sp8⟩ := step_str_sp (ret := ret e) c7 r7.pc (by decide) i7304
     (by rw [c7.sp]; exact al) (by rw [sp7]; exact loc_wr A c7 (c := 168) (by omega))
     (by rw [sp7]; exact loc_ws A (by omega) (by omega))
   rw [sp7, v12] at m8
   rw [sp7] at s8
   have sp8' : u8.sp = S0 e.state := by rw [c8.sp, sp_T0]
-  obtain ⟨u9, s9, c9, pc9, m9, g9, sp9⟩ := step_str_sp (ret := ret e) c8 pc8 (by decide) i6060
+  obtain ⟨u9, s9, c9, pc9, m9, g9, sp9⟩ := step_str_sp (ret := ret e) c8 pc8 (by decide) i7308
     (by rw [c8.sp]; exact al) (by rw [sp8']; exact loc_wr A c8 (c := 176) (by omega))
     (by rw [sp8']; exact loc_ws A (by omega) (by omega))
   rw [sp8'] at m9 s9
-  obtain ⟨u10, s10, c10, r10⟩ := step_mov (ret := ret e) c9 pc9 (by decide) i6064 rfl (by decide)
+  obtain ⟨u10, s10, c10, r10⟩ := step_mov (ret := ret e) c9 pc9 (by decide) i7312 rfl (by decide)
   have k10 : ∀ j, j ≠ 10#5 → j ≠ 11#5 → j ≠ 12#5 → j ≠ 26#5 → j ≠ 27#5 → j ≠ 28#5 →
       u10.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j h10 h11 h12 h26 h27 h28 => by
     rw [r10.other _ h28, g9, g8, r7.other _ h12, g6, r5.other _ h10, r4.other _ h27, r3.other _ h26,
@@ -83,17 +83,17 @@ theorem head40_keeping (he : entry m a) (A : Adm e m a) (j41 : J41K stB e m a) :
     rw [m10, read8_write64_out _ _ _ _ (n 176 (by omega) (by omega)), read8_write64_out _ _ _ _ (n 168 (by omega) (by omega)),
       read8_write64_out _ _ _ _ (n 184 (by omega) (by omega)), r5.mem, r4.mem, r3.mem, r2.mem, r1.mem]
   have g : Good e (readable m a) (writable m a) ["ssz_decode_value"] (levelStack m a)
-      ([aev e.base 6028 (T0 e).sp false (BitVec.ofNat 64 a.node + BitVec.ofNat 64 16)] ++
-       ([aev e.base 6032 (T0 e).sp false (BitVec.ofNat 64 a.ctx + 8#64)] ++ ([pev e.base 6036 (T0 e).sp] ++
-       ([aev e.base 6040 (T0 e).sp false (BitVec.ofNat 64 a.node + BitVec.ofNat 64 8)] ++ ([pev e.base 6044 (T0 e).sp] ++
-       ([aev e.base 6048 (T0 e).sp true (S0 e.state + 184#64)] ++
-       ([aev e.base 6052 (T0 e).sp false (BitVec.ofNat 64 a.cursor + 0#64)] ++
-       ([aev e.base 6056 (T0 e).sp true (S0 e.state + 168#64)] ++
-       ([aev e.base 6060 (T0 e).sp true (S0 e.state + 176#64)] ++ [pev e.base 6064 (T0 e).sp]))))))))) :=
-    gE.append (gF.append ((good_pev1 A 6036).append (gL.append ((good_pev1 A 6044).append
-      ((good_loc A (c := 184) (by omega) 6048 true).append ((good_cur he A (c := 0) (by omega) 6052 false).append
-      ((good_loc A (c := 168) (by omega) 6056 true).append ((good_loc A (c := 176) (by omega) 6060 true).append
-      (good_pev1 A 6064)))))))))
+      ([aev e.base 7276 (T0 e).sp false (BitVec.ofNat 64 a.node + BitVec.ofNat 64 16)] ++
+       ([aev e.base 7280 (T0 e).sp false (BitVec.ofNat 64 a.ctx + 8#64)] ++ ([pev e.base 7284 (T0 e).sp] ++
+       ([aev e.base 7288 (T0 e).sp false (BitVec.ofNat 64 a.node + BitVec.ofNat 64 8)] ++ ([pev e.base 7292 (T0 e).sp] ++
+       ([aev e.base 7296 (T0 e).sp true (S0 e.state + 184#64)] ++
+       ([aev e.base 7300 (T0 e).sp false (BitVec.ofNat 64 a.cursor + 0#64)] ++
+       ([aev e.base 7304 (T0 e).sp true (S0 e.state + 168#64)] ++
+       ([aev e.base 7308 (T0 e).sp true (S0 e.state + 176#64)] ++ [pev e.base 7312 (T0 e).sp]))))))))) :=
+    gE.append (gF.append ((good_pev1 A 7284).append (gL.append ((good_pev1 A 7292).append
+      ((good_loc A (c := 184) (by omega) 7296 true).append ((good_cur he A (c := 0) (by omega) 7300 false).append
+      ((good_loc A (c := 168) (by omega) 7304 true).append ((good_loc A (c := 176) (by omega) 7308 true).append
+      (good_pev1 A 7312)))))))))
   have core10 := core.ext (s1.trans (s2.trans (s3.trans (s4.trans (s5.trans (s6.trans (s7.trans (s8.trans
     (s9.trans s10))))))))) c10 g
     (fun j hj => k10 j (by rcases hj with rfl | rfl | rfl <;> decide) (by rcases hj with rfl | rfl | rfl <;> decide)

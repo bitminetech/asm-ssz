@@ -50,8 +50,8 @@ theorem measureErrorTrace_same (he : entry m₁ a) (A₁ : Adm e₁ m₁ a) (A�
   obtain ⟨f₁, w₁, _⟩ := tail_err g₁.ctx g₁.pc ok₁ h₁.2
   obtain ⟨f₂, w₂, _⟩ := tail_err g₂.ctx g₂.pc ok₂ h₂.2
   have stackEq : S0 e₁.state = S0 e₂.state := by rw [S0_eq, S0_eq, pub.2.2.2.2.1]
-  have events : pev e₁.base 8056 (S0 e₁.state) :: leaveTrace e₁.base 8368 (S0 e₁.state) 160 =
-      pev e₂.base 8056 (S0 e₂.state) :: leaveTrace e₂.base 8368 (S0 e₂.state) 160 := by
+  have events : pev e₁.base 9304 (S0 e₁.state) :: leaveTrace e₁.base 9616 (S0 e₁.state) 160 =
+      pev e₂.base 9304 (S0 e₂.state) :: leaveTrace e₂.base 9616 (S0 e₂.state) 160 := by
     rw [pub.1, stackEq]
   exact ⟨f₁, f₂, _, w₁, events.symm ▸ w₂⟩
 

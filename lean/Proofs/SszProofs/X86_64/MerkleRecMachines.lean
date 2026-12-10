@@ -2,6 +2,7 @@ import SszProofs.X86_64.MerkleRecBound
 import SszReference.Contract.ssz_level_leaf
 import SszReference.Contract.ssz_level_root
 import SszReference.Contract.ssz_subtree_root
+import SszReference.Contract.ssz_progressive_root
 
 /-! The x86-64 machines of the three recursive Merkle helpers, at any stack bound.
 
@@ -32,5 +33,12 @@ def args (a : Args) : List Nat := [a.ctx, a.level, a.range, a.work, a.out]
 def machineAt (b : Bytes → Args → Nat) : Ssz.Contract.Machine Args :=
   Machine.machine subtree_root args b readable writable
 end Sub
+
+namespace Prog
+open Ssz.Contract.ProgressiveRoot
+def args (a : Args) : List Nat := [a.ctx, a.level, a.range, a.work, a.out]
+def machineAt (b : Bytes → Args → Nat) : Ssz.Contract.Machine Args :=
+  Machine.machine progressive_root args b readable writable
+end Prog
 
 end Ssz.X86_64.MerkleRec

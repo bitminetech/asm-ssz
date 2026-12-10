@@ -56,16 +56,16 @@ theorem p1_step (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u 
   rw [inv.x26, inv.x28, toNat_ofNat_lt (by omega), toNat_ofNat_lt (by omega), if_neg (by omega)] at t1
   have hR1 : recAt u1 = BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)) :=
     recAt_eq (by rw [t1.regs]; exact inv.x25) (by rw [t1.regs]; exact inv.x28)
-  obtain ⟨u2, s2, c2, m2, pc2, x24, _, r2⟩ := flag_test (o := 4092) (d := 4120) (ret := ret e) c1 t1.pc (by decide)
-    (by decide) (by decide) i4092 i4096 i4100 (by decide) rfl rfl (by rw [hR1]; exact okG)
+  obtain ⟨u2, s2, c2, m2, pc2, x24, _, r2⟩ := flag_test (o := 5340) (d := 5368) (ret := ret e) c1 t1.pc (by decide)
+    (by decide) (by decide) i5340 i5344 i5348 (by decide) rfl rfl (by rw [hR1]; exact okG)
   rw [hR1, vG, fv24, fvar_lsb hk] at pc2
   rw [hR1] at s2 x24
   have mu2 : u2.mem = u.mem := by rw [m2, t1.mem]
   have ru2 : ∀ j : BitVec 5, j ≠ 10#5 → j ≠ 24#5 → u2.readReg64 (.gpr j) = u.readReg64 (.gpr j) := fun j a b => by
     rw [r2 j a b, t1.regs]
-  have g12 : GoodE e m a ([pev e.base 4084 (T0 e).sp, pev e.base 4088 (T0 e).sp] ++
-      [pev e.base 4092 (T0 e).sp, aev e.base (4092 + 4) (T0 e).sp false
-        (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)) + 0x18#64), pev e.base (4092 + 8) (T0 e).sp]) := by
+  have g12 : GoodE e m a ([pev e.base 5332 (T0 e).sp, pev e.base 5336 (T0 e).sp] ++
+      [pev e.base 5340 (T0 e).sp, aev e.base (5340 + 4) (T0 e).sp false
+        (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)) + 0x18#64), pev e.base (5340 + 8) (T0 e).sp]) := by
     apply good_of_own
     intro ev hev
     simp only [List.mem_append, List.mem_cons, List.mem_nil_iff, or_false, or_assoc] at hev
@@ -93,9 +93,9 @@ theorem p1_step (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u 
       rw [fP_succ hk]; simp only [hfk]; unfold fixedStep; rw [if_pos hv]
     have hsz : (fP m a v (k + 1)).size = (fP m a v k).size + 4 := by
       rw [hstep, ByteArray.size_append, Ssz.Proofs.Reference.EncodeComposes.holeBytes_size]
-    have g34 : GoodE e m a ([aev e.base 4104 (T0 e).sp false (Kc a + 0#64), pev e.base 4108 (T0 e).sp,
-        aev e.base 4112 (T0 e).sp true (Kc a + 0#64), pev e.base 4116 (T0 e).sp] ++
-        [pev e.base 4184 (T0 e).sp, pev e.base 4188 (T0 e).sp]) := by
+    have g34 : GoodE e m a ([aev e.base 5352 (T0 e).sp false (Kc a + 0#64), pev e.base 5356 (T0 e).sp,
+        aev e.base 5360 (T0 e).sp true (Kc a + 0#64), pev e.base 5364 (T0 e).sp] ++
+        [pev e.base 5432 (T0 e).sp, pev e.base 5436 (T0 e).sp]) := by
       apply good_of_own
       intro ev hev
       simp only [List.mem_append, List.mem_cons, List.mem_nil_iff, or_false, or_assoc] at hev
@@ -179,12 +179,12 @@ theorem p1_step (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u 
         SavedOut e m a f.mem ∧
         (writes m a = true → OutH (fun p => f.mem.read8 p) (out m a) (fP m a v k ++ cb) (H1 (fsl m a) (k + 1))))
       (fun u3 c3 at3 => by
-        have pc3 : u3.pc = e.base + BitVec.ofNat 64 4176 := at3.pc
+        have pc3 : u3.pc = e.base + BitVec.ofNat 64 5424 := at3.pc
         have hsl := slot_ser he A at3.mem
         rw [hfP] at hsl
         obtain ⟨f, evs1, cb, sg, cf, cr, g, st, hcb, hw, hroom, cur', bytes', unch⟩ :=
-          call_at (o := 4176) (j := fk.node) (t := fieldSlot v fk) (pre := fP m a v k)
-            he A ih c3 pc3 (by decide) i4176 (by rw [pc3]; exact tgt_bl _ 4176 _ (by decide))
+          call_at (o := 5424) (j := fk.node) (t := fieldSlot v fk) (pre := fP m a v k)
+            he A ih c3 pc3 (by decide) i5424 (by rw [pc3]; exact tgt_bl _ 5424 _ (by decide))
             (by rw [at3.x0, ru2 _ (by decide) (by decide), inv.at_.x19]) (by rw [at3.x1, hfN]) at3.x2
             (by rw [at3.x3, ru2 _ (by decide) (by decide), inv.at_.x21])
             (by rw [hsl, toNat_ofNat_lt fits', toNat_ofNat_lt v64]; rfl) (cur_ser he A at3.mem cur2) hpre
@@ -208,9 +208,9 @@ theorem p1_step (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {v k : Nat} {u 
         exact ser_same he A at3.mem (out_i he A hwr (i := i) (by omega)).2.2.2.1)
     obtain ⟨cb, gQ, stQ, cb1, hst, hroomQ, curQ, savedQ, outQ⟩ := Q
     obtain ⟨u4, s4, c4, pc4, m4, x28, r4⟩ := next540 (ret := ret e) cf fpc rfl
-    have gF : GoodE e m a (nodeTr e.base 4120 (T0 e).sp (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)))
-        (Xc a) ++ serTr e.base (4120 + 24) (T0 e).sp ++ (mkEvent e.sha (.bl bl544) u3 :: evs1) ++
-        [pev e.base (4120 + 60) (T0 e).sp] ++ [pev e.base 4184 (T0 e).sp, pev e.base 4188 (T0 e).sp]) := by
+    have gF : GoodE e m a (nodeTr e.base 5368 (T0 e).sp (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k)))
+        (Xc a) ++ serTr e.base (5368 + 24) (T0 e).sp ++ (mkEvent e.sha (.bl bl544) u3 :: evs1) ++
+        [pev e.base (5368 + 60) (T0 e).sp] ++ [pev e.base 5432 (T0 e).sp, pev e.base 5436 (T0 e).sp]) := by
       refine (((Good.append ?_ (good_of_own (serTr_ok he A _))).append gQ).append ?_).append ?_
       · apply good_of_own
         intro ev hev

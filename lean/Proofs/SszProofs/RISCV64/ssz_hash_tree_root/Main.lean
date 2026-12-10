@@ -1,7 +1,7 @@
 import SszProofs.RISCV64.ssz_hash_tree_root.Paths
 
 /-! `ssz_hash_tree_root` on RISC-V: the general contract machine (`MachineL`) at the contract's
-stack bound (5024 bytes) and `equal`. -/
+stack bound (6752 bytes) and `equal`. -/
 
 namespace Ssz.RISCV64.ssz_hash_tree_root
 
@@ -73,7 +73,7 @@ theorem equalAt_of_done' {spec' : Ssz.Contract.Spec Args'} {sb : Bytes → Args'
 end
 
 /-- The run when the check passes, to LEAVE. -/
-theorem runOk {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm bound e m a) (hbig : ¬scr m a < nScr m a) :
+theorem runOk (rootS : RootStep) (progS : ProgStep) (subS : SubStep) (leafS : LeafStep) {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm bound e m a) (hbig : ¬scr m a < nScr m a) :
     ∃ u A n cs, Seg e.base e.cpu.mem e.cpu 0 u 0 A n cs ∧ (∀ x ∈ A, Q bound e m a x) ∧ n ≤ 387 + lrSteps ∧
       (∀ c ∈ cs, c ∈ spec.callees) ∧ AtL bound e m a 0 u := by
   have hb : 128 ≤ bound := by unfold bound; omega
@@ -83,7 +83,7 @@ theorem runOk {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm boun
   obtain ⟨A2, R2⟩ := mid ent adm hb hbig h
   obtain ⟨t, g2, st2⟩ := R2.1 P.placed out (st1 h)
   obtain ⟨out2, A3, n3, cs3, g3, q3', hn3, hc3, P2, -, hres⟩ :=
-    call2 ent adm (by unfold bound; omega) (by unfold bound; omega) hbig h st2
+    call2 rootS progS subS leafS ent adm (by unfold bound; omega) (by unfold bound; omega) hbig h st2
   obtain ⟨u, A4, g4, q4', hu⟩ := pathOk ent adm hb hbig h st2 P2 hres
   refine ⟨u, A0 ++ A1 ++ A2 ++ A3 ++ A4, 55 + n1 + 8 + n3 + 2, [] ++ cs1 ++ [] ++ cs3 ++ [],
     (((g0.trans g1).trans (Seg.lift P.auth g2)).trans g3).trans g4, ?_, ?_, ?_, hu⟩
@@ -107,9 +107,10 @@ conditions, the modeled call terminates, and every run returns `BUFFER_TOO_SMALL
 scratch is below the root node's `scratch`, else `SSZ_OK` with `root` holding the hash tree
 root (`HashTreeRoot.result`); writes only `root` and the scratch, reads only readable or
 writable bytes (and image bytes, which the trace drops), changes nothing else outside its stack
-region, calls only the declared callees, stays in 5024 stack bytes and `stepBound`
+region, calls only the declared callees, stays in 6752 stack bytes and `stepBound`
 instructions, and returns under the LP64D ABI. -/
-theorem equal : spec.Equal .riscv64 stepBound machine := by
+theorem equalWith (rootS : RootStep) (progS : ProgStep) (subS : SubStep) (leafS : LeafStep) :
+    spec.Equal .riscv64 stepBound machine := by
   intro e m a ent adm
   have adm' : Adm bound e m a := adm
   have hb : 128 ≤ bound := by unfold bound; omega
@@ -126,7 +127,7 @@ theorem equal : spec.Equal .riscv64 stepBound machine := by
       · exact qf x hx
     · show 25 + 13 ≤ 400 + lrSteps; omega
     · intro c hc; exact absurd hc List.not_mem_nil
-  · obtain ⟨u, A, n, cs, g, q, hn, hc, hu⟩ := runOk ent adm' hsm
+  · obtain ⟨u, A, n, cs, g, q, hn, hc, hu⟩ := runOk rootS progS subS leafS ent adm' hsm
     obtain ⟨t, d, qf, E, chg⟩ := finish adm' hb (by decide) hu
     have D := g.done d
     refine equalAt_of_done' adm' D ?_ ?_ ?_ E.res hroll chg hst ⟨E.pc, E.sp, E.saved⟩

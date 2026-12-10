@@ -39,7 +39,7 @@ theorem EncEq.at (h : EncEq) {m : Bytes} {a : Ssz.Contract.EncodeValue.Args}
       (ssz_encode_value.machineB ssz_encode_value.bound) m a :=
   (MachineL.equal_iff _ _ _ _).mp h m a ent
 
-theorem callee_name (base : Addr) : Machine.calleeName base (base + ofN 0xc50) = "ssz_encode_value" :=
+theorem callee_name (base : Addr) : Machine.calleeName base (base + ofN 0x1010) = "ssz_encode_value" :=
   ssz_encode_value.callee_name base
 
 section
@@ -48,7 +48,7 @@ include g W
 
 /-- One call: the callee's run and what the caller needs of it. -/
 theorem callStep (hEq : EncEq) {mc : Bytes} {N : Nat} {rel : Addr} {s : CPU}
-    (hN : N + 4 ≤ 0x1200) (even : N % 2 = 0) (hrel : ofN N + rel = ofN 0xc50) (listed : localAt N = some (jalR rel))
+    (hN : N + 4 ≤ 0x15c0) (even : N % 2 = 0) (hrel : ofN N + rel = ofN 0x1010) (listed : localAt N = some (jalR rel))
     (F : CalleeFoot base m a P mc) (J : AtJal base e m a P mc N s)
     (hlv : ssz_encode_value.levels mc (calleeA m a P) ≤ 12) :
     ∃ (e' : Env) (out : CPU) (trace : List Event),
@@ -96,7 +96,7 @@ theorem callStep (hEq : EncEq) {mc : Bytes} {N : Nat} {rel : Addr} {s : CPU}
   have cimg : ∀ q, Machine.image e' q ↔ Machine.image e q := by
     intro q; unfold Machine.image; rw [he'b, g.base]
   have curStk : ∀ q, Within (slN P) 48 q → Machine.stack bound e q := fun q h => loc_stack g W h
-  have hjpc : ((jalR rel).step s).pc = base + ofN 0xc50 := by rw [jalR_pc, J.pc, BitVec.add_assoc, hrel]
+  have hjpc : ((jalR rel).step s).pc = base + ofN 0x1010 := by rw [jalR_pc, J.pc, BitVec.add_assoc, hrel]
   refine ⟨e', out, trace, he'c, he'b, adm', hrun, ?_, ?_, ?_, ?_, G.result, ?_, ?_, ?_, opl, ?_⟩
   · have hc : Machine.calleeName base ((jalR rel).step s).pc = "ssz_encode_value" := by
       rw [hjpc]; exact callee_name base

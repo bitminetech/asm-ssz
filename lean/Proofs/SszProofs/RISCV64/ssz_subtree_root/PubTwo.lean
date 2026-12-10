@@ -85,15 +85,15 @@ theorem sp1_eq : sp1 e₂ = sp1 e₁ := by unfold sp1; rw [P.hSP]
 
 theorem L_eq : L m₂ a = L m₁ a := by
   have lF := (facts P.ent₁ P.adm₁).lF
-  exact levelAt_same (sameBytes_of_agree (fun p hp => (P.ag p (Or.inr (Or.inr (Or.inr (Or.inl hp))))).symm)
+  exact levelAt_same (sameBytes_of_agree (fun p hp => (P.ag p (Or.inr (Or.inl hp))).symm)
     (by omega))
 
 theorem range_eq (o : Nat) (ho : o + 8 ≤ 16) : u64At m₂ (a.range + o) = u64At m₁ (a.range + o) := by
   have rF := (facts P.ent₁ P.adm₁).rF
   apply u64At_same
   intro i hi
-  exact (P.ag _ (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨by simp [addr]; rw [Nat.mod_eq_of_lt (by omega)]; omega,
-    by simp [addr]; rw [Nat.mod_eq_of_lt (by omega)]; omega⟩)))))).symm
+  exact (P.ag _ (Or.inr (Or.inr (Or.inl ⟨by simp [addr]; rw [Nat.mod_eq_of_lt (by omega)]; omega,
+    by simp [addr]; rw [Nat.mod_eq_of_lt (by omega)]; omega⟩)))).symm
 
 theorem lo_eq : lo m₂ a = lo m₁ a := by
   have := P.range_eq 0 (by omega)
@@ -113,13 +113,6 @@ theorem hN_eq : hN m₂ a = hN m₁ a := by unfold hN; rw [P.dp_eq]
 
 theorem lw_eq : lw m₂ a = lw m₁ a := by unfold lw; rw [P.dp_eq]
 
-theorem ctx_same : SameBytes m₂ m₁ a.ctx 64 :=
-  sameBytes_of_agree (fun p hp => P.ag p (Or.inr (Or.inl hp))) (facts P.ent₁ P.adm₁).cF
-
-theorem zero_eq : ctxZero m₂ a.ctx = ctxZero m₁ a.ctx := (ctx_fields_frame P.ctx_same).2.2.2.2.2.symm
-
-theorem sha_eq : ctxSha m₂ a.ctx = ctxSha m₁ a.ctx := (ctx_fields_frame P.ctx_same).2.2.2.2.1.symm
-
 theorem args_eq (x : Nat) : leafArgs m₂ a x = leafArgs m₁ a x := by
   unfold leafArgs; rw [P.depth_eq]
 
@@ -130,8 +123,21 @@ theorem hargs_eq (l r : Nat) : hashArgs m₂ a l r = hashArgs m₁ a l r := by
 theorem shared :
     descriptorBytes m₂ a.desc = descriptorBytes m₁ a.desc ∧ ctxZero m₂ a.ctx = ctxZero m₁ a.ctx ∧
       slotSpan (descriptorAt m₂ a.desc) m₂ a.node a.slot = slotSpan (descriptorAt m₁ a.desc) m₁ a.node a.slot :=
-  shared_same (ctx := a.ctx) P.ent₁.1.1 P.ent₁.2.1.1 (facts P.ent₁ P.adm₁).cF (fun p hp => P.ag p (Or.inl hp))
-    (fun p hp => P.ag p (Or.inr (Or.inl hp))) (fun p hp => P.ag p (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hp))))))
+  shared_same (ctx := a.ctx) P.ent₁.1.1 P.ent₁.2.1.1 (facts P.ent₁ P.adm₁).cF (fun p hp => P.ag p (Or.inl (Or.inl hp)))
+    (fun p hp => P.ag p (Or.inl (Or.inr (Or.inl hp)))) (fun p hp => P.ag p (Or.inr (Or.inr (Or.inr hp))))
+
+theorem zero_eq : ctxZero m₂ a.ctx = ctxZero m₁ a.ctx := P.shared.2.1
+
+theorem sha_eq : ctxSha m₂ a.ctx = ctxSha m₁ a.ctx := by
+  have cF := (facts P.ent₁ P.adm₁).cF
+  unfold ctxSha
+  apply u64At_same
+  exact sameBytes_of_agree (fun p hp => (P.ag p (Or.inl (Or.inr (Or.inl (by
+    have hp' : Within (a.ctx + 32) 8 p := hp
+    unfold Within at hp'
+    refine ⟨⟨by omega, by omega⟩, fun hh => ?_⟩
+    unfold Within at hh
+    omega))))).symm) (by omega)
 
 end PC
 
@@ -140,11 +146,12 @@ variable {b : Nat} {e : Env} {m : Bytes} {a : Args}
 
 /-- A descriptor, `Ctx`, zero-root or value byte keeps its entry value. -/
 theorem keptS (ent : entry m a) (adm : Adm b e m a) {M : Memory} (chg : Chg b e (writable m a) m M) {p : Address}
-    (hp : descriptorBytes m a.desc p ∨ Within a.ctx 64 p ∨ Within (ctxZero m a.ctx) (65 * 32) p ∨
+    (hp : descriptorBytes m a.desc p ∨ ctxRd a.ctx p ∨ Within (ctxZero m a.ctx) (65 * 32) p ∨
       slotSpan (D m a) m a.node a.slot p) : M.read8 p = m p := by
   rcases hp with hp | hp | hp | hp
   · exact keepR adm chg (Or.inl (Or.inl hp)) (notW ent (Or.inl hp))
-  · exact keepR adm chg (Or.inl (Or.inr (Or.inl hp))) (notW ent (Or.inr (Or.inl hp)))
+  · have h64 : Within a.ctx 64 p := by have := hp.1; unfold Within at this ⊢; omega
+    exact keepR adm chg (Or.inl (Or.inr (Or.inl h64))) (notW ent (Or.inr (Or.inl h64)))
   · exact keepR adm chg (Or.inl (Or.inr (Or.inr (Or.inr hp)))) (notW ent (Or.inr (Or.inr (Or.inr (Or.inl hp)))))
   · exact keepR adm chg (Or.inr (Or.inr (Or.inr hp))) (notW_span ent hp)
 

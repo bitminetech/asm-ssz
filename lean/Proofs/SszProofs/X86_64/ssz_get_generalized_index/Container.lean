@@ -156,7 +156,7 @@ theorem seg_contB {k : Nat} {u : Cpu} (c : Com e m a k u) (pc : u.rip = pcAt e.l
   rw [cmpCh, acc_cmpMI, r14_8, ofNat_add_lit] at p9
   rw [ne_sub, rdc, nv_eq_spine ch hcl] at r9
   have c9 := c8.frame (t := t9) l9 (fun g _ => by rw [g9]) m9
-  have rdi9 : t9.regs.get .rdi = nv ((dOf m a).nodeAddr (fieldRec (dOf m a) (el + stp)).node) := by
+  have rdi9 : t9.regs.get .rdi = nv ((dOf m a).nodeAddr fn) := by
     rw [g9, g8, Regs.get_set_ne _ _ _ _ (by decide), g7, Regs.get_set_same]
   have oth9 : ∀ g, g ≠ .rax → g ≠ .rdi → g ≠ .rsi → t9.regs.get g = u.regs.get g := by
     intro g ha hd hs
@@ -203,7 +203,7 @@ theorem seg_contB {k : Nat} {u : Cpu} (c : Com e m a k u) (pc : u.rip = pcAt e.l
     u11 rp11 l11 (c11.text h) c11.rsp
   refine ⟨tr1 ++ tr2 ++ tr3 ++ tr4 ++ tr5 ++ tr6 ++ tr7 ++ tr8 ++ tr9 ++ tr10 ++ tr11 ++ tr12, t12, ?_,
     c11.frame l12 (fun g _ => by rw [g12]) m12, ?_, ?_, ?_, ?_, r12⟩
-  · have := (((((((((((p1.append p2).append p3).append p4).append p5).append p6).append p7).append p8).append p9).append
+  · have := ((((((((((p1.append p2).append p3).append p4).append p5).append p6).append p7).append p8).append p9).append
       p10).append p11).append p12
     simpa [rd, fieldAddr_eq, hsp] using this
   · rw [g12, g11, Regs.get_set_ne _ _ _ _ (by decide), g10, Regs.get_set_ne _ _ _ _ (by decide), rdi9]

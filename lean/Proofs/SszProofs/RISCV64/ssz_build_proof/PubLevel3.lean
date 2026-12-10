@@ -25,10 +25,10 @@ include pr
 /-- A level with no mixin: label 31 to label 35 in both runs. -/
 theorem Pr.preTree0 {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc₁ acc₂ : List ByteArray} {u₁ u₂ : CPU}
     (hs₁ : 144 ≤ scr m₁ a) (hag : Ssz.Proofs.Reference.Frame.SlotAgree m₁ m₂ a.type i s)
-    (h₁ : Cr bound e₁ m₁ a P lv w i s used acc₁ u₁) (pc₁ : u₁.pc = e₁.base + ofN 0x94c)
-    (h₂ : Cr bound e₂ m₂ a P lv w i s used acc₂ u₂) (pc₂ : u₂.pc = e₂.base + ofN 0x94c)
+    (h₁ : Cr bound e₁ m₁ a P lv w i s used acc₁ u₁) (pc₁ : u₁.pc = e₁.base + ofN 0xbec)
+    (h₂ : Cr bound e₂ m₂ a P lv w i s used acc₂ u₂) (pc₂ : u₂.pc = e₂.base + ofN 0xbec)
     (ht : dD m₁ a - used ≠ 0) (hmx : (refL m₁ a i s).mixin = 0) :
-    ∃ t₁ t₂ A n, SegP e₁ e₂ u₁ t₁ u₂ t₂ A n [] ∧ t₁.pc = e₁.base + ofN 0x9b4 ∧ t₂.pc = e₂.base + ofN 0x9b4 ∧
+    ∃ t₁ t₂ A n, SegP e₁ e₂ u₁ t₁ u₂ t₂ A n [] ∧ t₁.pc = e₁.base + ofN 0xc78 ∧ t₂.pc = e₂.base + ofN 0xc78 ∧
       Cr bound e₁ m₁ a P lv w i s used acc₁ t₁ ∧ Cr bound e₂ m₂ a P lv w i s used acc₂ t₂ := by
   have ht₂ : dD m₂ a - used ≠ 0 := by rw [pr.dD_same]; exact ht
   have hL : refL m₂ a i s = refL m₁ a i s := Ssz.Proofs.Reference.Frame.valueLevel_frame hag
@@ -42,12 +42,12 @@ theorem Pr.preTree0 {P lv w i : Nat} {s : SlotRef} {used : Nat} {acc₁ acc₂ :
 /-- A mixin level, index bit 0, pass 0: label 31 to label 35 in both runs, one more bit used. -/
 theorem Pr.preTreeL0 {lv w i : Nat} {s : SlotRef} {used : Nat} {acc₁ acc₂ : List ByteArray} {u₁ u₂ : CPU}
     (hs₁ : 144 ≤ scr m₁ a) (hag : Ssz.Proofs.Reference.Frame.SlotAgree m₁ m₂ a.type i s)
-    (h₁ : Cr bound e₁ m₁ a 0 lv w i s used acc₁ u₁) (pc₁ : u₁.pc = e₁.base + ofN 0x94c)
-    (h₂ : Cr bound e₂ m₂ a 0 lv w i s used acc₂ u₂) (pc₂ : u₂.pc = e₂.base + ofN 0x94c)
+    (h₁ : Cr bound e₁ m₁ a 0 lv w i s used acc₁ u₁) (pc₁ : u₁.pc = e₁.base + ofN 0xbec)
+    (h₂ : Cr bound e₂ m₂ a 0 lv w i s used acc₂ u₂) (pc₂ : u₂.pc = e₂.base + ofN 0xbec)
     (hu : used < dD m₁ a) (hmx : (refL m₁ a i s).mixin ≠ 0) (hbit : bitM m₁ a used = 0) :
-    ∃ t₁ t₂ A n, SegP e₁ e₂ u₁ t₁ u₂ t₂ A n [] ∧ t₁.pc = e₁.base + ofN 0x9b4 ∧ t₂.pc = e₂.base + ofN 0x9b4 ∧
+    ∃ t₁ t₂ A n, SegP e₁ e₂ u₁ t₁ u₂ t₂ A n [] ∧ t₁.pc = e₁.base + ofN 0xc78 ∧ t₂.pc = e₂.base + ofN 0xc78 ∧
       Cr bound e₁ m₁ a 0 lv w i s (used + 1) acc₁ t₁ ∧ Cr bound e₂ m₂ a 0 lv w i s (used + 1) acc₂ t₂ := by
-  have hb : 192 ≤ bound := by unfold bound; omega
+  have hb : 208 ≤ bound := by unfold bound; omega
   have hs₂ : 144 ≤ scr m₂ a := by rw [pr.scr_same]; exact hs₁
   have hu₂ : used < dD m₂ a := by rw [pr.dD_same]; exact hu
   have hL : refL m₂ a i s = refL m₁ a i s := Ssz.Proofs.Reference.Frame.valueLevel_frame hag
@@ -67,21 +67,22 @@ theorem Pr.preTreeL0 {lv w i : Nat} {s : SlotRef} {used : Nat} {acc₁ acc₂ : 
 /-- A mixin level, index bit 0, pass 1: label 31 to label 35 in both runs, the length word written. -/
 theorem Pr.preTreeL1 {lv w i : Nat} {s : SlotRef} {used : Nat} {acc₁ acc₂ : List ByteArray} {u₁ u₂ : CPU}
     (hs₁ : 144 ≤ scr m₁ a) (hag : Ssz.Proofs.Reference.Frame.SlotAgree m₁ m₂ a.type i s)
-    (h₁ : Cr bound e₁ m₁ a 1 lv w i s used acc₁ u₁) (pc₁ : u₁.pc = e₁.base + ofN 0x94c)
-    (h₂ : Cr bound e₂ m₂ a 1 lv w i s used acc₂ u₂) (pc₂ : u₂.pc = e₂.base + ofN 0x94c)
+    (h₁ : Cr bound e₁ m₁ a 1 lv w i s used acc₁ u₁) (pc₁ : u₁.pc = e₁.base + ofN 0xbec)
+    (h₂ : Cr bound e₂ m₂ a 1 lv w i s used acc₂ u₂) (pc₂ : u₂.pc = e₂.base + ofN 0xbec)
     (hl₁ : acc₁.length = used) (hl₂ : acc₂.length = used)
-    (hu : used < dD m₁ a) (hmx : (refL m₁ a i s).mixin ≠ 0) (hbit : bitM m₁ a used = 0) :
-    ∃ t₁ t₂ A n, SegP e₁ e₂ u₁ t₁ u₂ t₂ A n [] ∧ t₁.pc = e₁.base + ofN 0x9b4 ∧ t₂.pc = e₂.base + ofN 0x9b4 ∧
+    (hu : used < dD m₁ a) (hmx : (refL m₁ a i s).mixin ≠ 0) (hml : (refL m₁ a i s).mixin = mixinLength)
+    (hbit : bitM m₁ a used = 0) :
+    ∃ t₁ t₂ A n, SegP e₁ e₂ u₁ t₁ u₂ t₂ A n [] ∧ t₁.pc = e₁.base + ofN 0xc78 ∧ t₂.pc = e₂.base + ofN 0xc78 ∧
       Cr bound e₁ m₁ a 1 lv w i s (used + 1) (acc₁ ++ [lengthWord (refL m₁ a i s).length]) t₁ ∧
       Cr bound e₂ m₂ a 1 lv w i s (used + 1) (acc₂ ++ [lengthWord (refL m₁ a i s).length]) t₂ := by
-  have hb : 192 ≤ bound := by unfold bound; omega
+  have hb : 208 ≤ bound := by unfold bound; omega
   have hs₂ : 144 ≤ scr m₂ a := by rw [pr.scr_same]; exact hs₁
   have hu₂ : used < dD m₂ a := by rw [pr.dD_same]; exact hu
   have hL : refL m₂ a i s = refL m₁ a i s := Ssz.Proofs.Reference.Frame.valueLevel_frame hag
   have hmx₂ : (refL m₂ a i s).mixin ≠ 0 := by rw [hL]; exact hmx
   have hbit₂ : bitM m₂ a used = 0 := by unfold bitM at hbit ⊢; rw [pr.index_same, pr.dD_same]; exact hbit
-  obtain ⟨B₁, hR₁⟩ := mixL1_acc pr.ent₁ pr.adm₁ hb hs₁ h₁ hl₁ hu hmx hbit
-  obtain ⟨B₂, hR₂⟩ := mixL1_acc pr.ent₂ pr.adm₂ hb hs₂ h₂ hl₂ hu₂ hmx₂ hbit₂
+  obtain ⟨B₁, hR₁⟩ := mixL1_acc pr.ent₁ pr.adm₁ hb hs₁ h₁ hl₁ hu hmx hml hbit
+  obtain ⟨B₂, hR₂⟩ := mixL1_acc pr.ent₂ pr.adm₂ hb hs₂ h₂ hl₂ hu₂ hmx₂ (by rw [hL]; exact hml) hbit₂
   obtain ⟨t₁, g₁, st₁⟩ := B₁.1 h₁.placed u₁ (h₁.start pc₁)
   obtain ⟨t₂, g₂, st₂⟩ := B₂.1 h₂.placed u₂ (h₂.start pc₂)
   have cr₁ := h₁.node pr.ent₁ pr.adm₁ hb hs₁ hl₁ hu st₁ hR₁
@@ -93,13 +94,13 @@ theorem Pr.preTreeL1 {lv w i : Nat} {s : SlotRef} {used : Nat} {acc₁ acc₂ : 
 /-- **A mixin level, last index bit 1, pass 0**: the level is done (the nodes are free in pass 0). -/
 theorem Pr.caseMixR0 {lv w i : Nat} {s : SlotRef} {used : Nat} {acc₁ acc₂ : List ByteArray} {u₁ u₂ : CPU}
     (hs₁ : 144 ≤ scr m₁ a) (hag : Ssz.Proofs.Reference.Frame.SlotAgree m₁ m₂ a.type i s)
-    (h₁ : Cr bound e₁ m₁ a 0 lv w i s used acc₁ u₁) (pc₁ : u₁.pc = e₁.base + ofN 0x94c)
-    (h₂ : Cr bound e₂ m₂ a 0 lv w i s used acc₂ u₂) (pc₂ : u₂.pc = e₂.base + ofN 0x94c)
+    (h₁ : Cr bound e₁ m₁ a 0 lv w i s used acc₁ u₁) (pc₁ : u₁.pc = e₁.base + ofN 0xbec)
+    (h₂ : Cr bound e₂ m₂ a 0 lv w i s used acc₂ u₂) (pc₂ : u₂.pc = e₂.base + ofN 0xbec)
     (hu : used < dD m₁ a) (hmx : (refL m₁ a i s).mixin ≠ 0) (hbit : bitM m₁ a used = 1)
     (hl1 : dD m₁ a - used - 1 = 0) (X : List ByteArray) :
     ∃ t₁ t₂ A n cs, SegP e₁ e₂ u₁ t₁ u₂ t₂ A n cs ∧ OutP e₁ m₁ a 0 acc₁ (.ok X) t₁ ∧
       OutP e₂ m₂ a 0 acc₂ (.ok X) t₂ := by
-  have hb : 192 ≤ bound := by unfold bound; omega
+  have hb : 208 ≤ bound := by unfold bound; omega
   have hs₂ : 144 ≤ scr m₂ a := by rw [pr.scr_same]; exact hs₁
   have hu₂ : used < dD m₂ a := by rw [pr.dD_same]; exact hu
   have hL : refL m₂ a i s = refL m₁ a i s := Ssz.Proofs.Reference.Frame.valueLevel_frame hag

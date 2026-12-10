@@ -8,7 +8,7 @@ Both runs take the same branch at the size check (the size word and the root nod
 `scratch` word are readable). The local parts have equal access lists (the block lemmas over
 registers that hold public values); the `ssz_value_level` call parts by
 `ssz_value_level.sameRunD` (agreement `callV_agree`); the `ssz_level_root` call parts by the
-two-run induction at the tight bound with the narrow sets (`MerkleTight.rootPubT`, agreement
+two-run induction at the tight bound with the narrow sets (`MerkleRec.QP`, agreement
 `callR_agree`). -/
 set_option linter.constructorNameAsVariable false
 
@@ -43,7 +43,7 @@ theorem tail_same {e₁ e₂ : Env} {m₁ m₂ : Bytes} (h₁ : Setup e₁ m₁ 
   · simp [Machine.calls, observe, callName, retI]
 
 /-- The two whole runs of `ssz_hash_tree_root` up to and with `ret`. -/
-theorem pair {e₁ e₂ : Env} {m₁ m₂ : Bytes} (h₁ : Setup e₁ m₁ a) (h₂ : Setup e₂ m₂ a) (E : SameEnv e₁ e₂)
+theorem pair (q : ∀ n, QP n) {e₁ e₂ : Env} {m₁ m₂ : Bytes} (h₁ : Setup e₁ m₁ a) (h₂ : Setup e₂ m₂ a) (E : SameEnv e₁ e₂)
     (ag : ∀ p, readable m₁ a p → m₁ p = m₂ p)
     (ba₁ : e₁.link.base.toNat % 8 = 0) (ba₂ : e₂.link.base.toNat % 8 = 0)
     (fl₁ : a.type + (descriptorAt m₁ a.type).fieldsOffset < 2 ^ 64)
@@ -120,15 +120,15 @@ theorem pair {e₁ e₂ : Env} {m₁ m₂ : Bytes} (h₁ : Setup e₁ m₁ a) (h
     obtain ⟨t5₁, g₁, -, P5₁, AR₁, X5₁, Ad5₁, en5₁, F₁, z₁⟩ := h₁.call_root_x hb₁ fl₁ ba₁ x₁ R₁
     obtain ⟨t5₂, g₂, -, P5₂, AR₂, X5₂, Ad5₂, en5₂, F₂, z₂⟩ := h₂.call_root_x hb₂ fl₂ ba₂ x₂ R₂
     have lv : ∀ {m : Bytes} {x : Cpu}, CallSite.HashTreeRootCall.Facts m (mcR x) a →
-        lvR (mcR x) (la m a) = CallSite.Measure.levelsOf (descriptorAt m a.type) (descriptorAt m a.type).root :=
+        rootLv (mcR x) (la m a) = CallSite.Measure.levelsOf (descriptorAt m a.type) (descriptorAt m a.type).root :=
       fun F => levelsOf_same F.same _
-    have hbR : MerkleTight.bR (mcR x₂) (la m₂ a) = MerkleTight.bR (mcR x₁) (la m₁ a) := by
-      unfold MerkleTight.bR; rw [lv F₁, lv F₂, levelsOf_same hD, hD.root]
-    have b1 := MerkleTight.bR_le _ _ en5₁
-    have cs₂ := h₂.cstackR_sub x₂ R₂ _ (MerkleTight.bR_le _ _ en5₂)
+    have hbR : bRoot (mcR x₂) (la m₂ a) = bRoot (mcR x₁) (la m₁ a) := by
+      unfold bRoot; rw [lv F₁, lv F₂, levelsOf_same hD, hD.root]
+    have b1 := bRoot_le _ _ en5₁
+    have cs₂ := h₂.cstackR_sub x₂ R₂ _ (bRoot_le _ _ en5₂)
     rw [hbR] at X5₂ Ad5₂ cs₂
     rw [la_same h₁ ag] at Ad5₂ en5₂
-    have S5 := call_same (s₁ := x₁) (s₂ := x₂) (i₁ := callR) (i₂ := callR) (MerkleTight.rootPubT _ _ en5₁) en5₂
+    have S5 := call_same (s₁ := x₁) (s₂ := x₂) (i₁ := callR) (i₂ := callR) ((q _).2.2.2 _ _ en5₁ (Nat.lt_succ_self _)) en5₂
       Ad5₁ Ad5₂ ⟨hl, by rw [h₁.cenvR_rsp x₁ R₁, h₂.cenvR_rsp x₂ R₂, E.rsp], rfl⟩
       (callR_agree h₁ h₂ E ag hb₁ hb₂ R₁ R₂ F₁ z₁) X5₁ X5₂ E rfl rfl (h₁.cstackR_sub x₁ R₁ _ b1) cs₂
       (by simp only [callR, accessOf_call]; rw [R₁.rsp, R₂.rsp, sp])
@@ -161,13 +161,13 @@ theorem pair {e₁ e₂ : Env} {m₁ m₂ : Bytes} (h₁ : Setup e₁ m₁ a) (h
 /-- **`ssz_hash_tree_root` on x86-64: public trace.** Two runs on `alignedMachine` from
 entries with the same public state and memories that agree on the readable bytes have the same
 reads, writes, calls and step count. -/
-theorem publicTrace : spec.PublicTrace alignedMachine := by
+theorem publicTrace_of (q : ∀ n, QP n) : spec.PublicTrace alignedMachine := by
   intro e₁ e₂ m₁ m₂ a f₁ f₂ r₁ r₂ ent₁ ent₂ adm₁ adm₂ same agree ex₁ ex₂
   obtain ⟨⟨A₁, hb₁⟩, al₁⟩ := adm₁
   obtain ⟨⟨A₂, hb₂⟩, al₂⟩ := adm₂
   have h₁ : Setup e₁ m₁ a := ⟨ent₁, A₁, hb₁⟩
   have h₂ : Setup e₂ m₂ a := ⟨ent₂, A₂, hb₂⟩
-  obtain ⟨T₁, F₁, T₂, F₂, R₁, C₁, R₂, C₂, S, L⟩ := pair h₁ h₂ (SameEnv.of_public same) (fun p hp => agree p hp id)
+  obtain ⟨T₁, F₁, T₂, F₂, R₁, C₁, R₂, C₂, S, L⟩ := pair q h₁ h₂ (SameEnv.of_public same) (fun p hp => agree p hp id)
     al₁ al₂ (Ssz.Proofs.Reference.DescriptorEnd.HashTreeRoot.fields_nowrap ent₁)
     (Ssz.Proofs.Reference.DescriptorEnd.HashTreeRoot.fields_nowrap ent₂)
   obtain ⟨t₁, run₁, cl₁, rfl⟩ := ex₁

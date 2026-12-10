@@ -1,6 +1,6 @@
 import SszProofs.X86_64.ssz_level_leaf.CallR
 
-/-! The `call` of `ssz_level_root` at 0x9a: the state after the `call`, the callee's
+/-! The `call` of `ssz_level_root` at 0xc0: the state after the `call`, the callee's
 contract memory `mcR`, `RootSetup` for it (so `LeafCall.levelRoot_call` gives the callee's
 entry), and the callee's admissible entry at a callee stack bound `b` with `b + 64 ≤ N`. -/
 namespace Ssz.X86_64.ssz_level_leaf
@@ -34,10 +34,10 @@ variable {e : Env} {m : Bytes} {a : Args} {N : Nat} (h : Setup e m a N)
 include h
 
 theorem callR_step_eq (u : Cpu) (c : AtR e m a u) :
-    X86.step callR u = {u with regs := u.regs.set .rsp (nv ((e.cpu.regs.get .rsp).toNat - 64)), mem := u.mem.writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 64)) (pcAt e.link 0x9f), rip := e.link.base + BitVec.ofNat 64 level_root.offset} := by
+    X86.step callR u = {u with regs := u.regs.set .rsp (nv ((e.cpu.regs.get .rsp).toNat - 64)), mem := u.mem.writeSize .q (nv ((e.cpu.regs.get .rsp).toNat - 64)) (pcAt e.link 0xc5), rip := e.link.base + BitVec.ofNat 64 level_root.offset} := by
   have r := h.room; have := h.big
   have tgt := callR_target e.link
-  have st := call_step u c.live 0x11 5 (by
+  have st := call_step u c.live 0x1b 5 (by
     rw [c.rip, tgt]; exact h.adm.valid.canonicalText _ (by decide +kernel))
   have r8 : u.regs.get .rsp - 8 = nv ((e.cpu.regs.get .rsp).toNat - 64) := by
     rw [c.rsp]; unfold SP; rw [← h.rsp_sub 56 (by omega), ← h.rsp_sub 64 (by omega)]; bv_omega
@@ -77,12 +77,14 @@ theorem mcR_ns (u : Cpu) (c : AtR e m a u) (p : Val) (ns : ¬stack e p) : mcR u 
 theorem mcR_m (u : Cpu) (c : AtR e m a u) (hm : (L m a).mode ≠ modePacked) (p : Val) (ns : ¬stack e p)
     (nw : ¬Within a.work (workSize m a.work) p) (nl : ¬Within a.level 96 p) : mcR u p = m p := by
   obtain ⟨wr1, wr2⟩ := h.work_room hm
+  have wr176 := work_big h.entry hm c.ng
   rw [h.mcR_ns u c p ns]
   exact c.keepW p ns (fun w => nw ⟨by unfold Within at w; omega, by unfold Within at w; omega⟩)
     (fun w => nl ⟨by unfold walkBytes Within at w; omega, by unfold walkBytes Within at w; omega⟩)
 
 theorem root_setup (u : Cpu) (c : AtR e m a u) (hm : (L m a).mode ≠ modePacked) : RootSetup m (mcR u) a := by
   obtain ⟨wr1, wr2⟩ := h.work_room hm
+  have wr176 := work_big h.entry hm c.ng
   obtain ⟨_, _, _, _, wS, wV⟩ := h.work_imp hm
   have lS : ApartFromShared m a.ctx a.desc a.level levelSize := h.entry.2.2.2.2.2.2.2.2.2.2.2.2.1
   have lV : ApartFromValue (D m a) m a.node a.slot a.level levelSize := h.entry.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
@@ -108,6 +110,7 @@ theorem adm_root (u : Cpu) (c : AtR e m a u) (hm : (L m a).mode ≠ modePacked) 
   have := h.big
   have st := h.callR_step_eq u c
   obtain ⟨wr1, wr2⟩ := h.work_room hm
+  have wr176 := work_big h.entry hm c.ng
   have code_same : ∀ p, code e.link p → (X86.step callR u).mem.read p = e.cpu.mem.read p := by
     intro p hc
     have ns : ¬stack e p := fun st' => (h.adm.stackApart p st').1 hc

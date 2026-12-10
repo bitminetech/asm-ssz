@@ -28,7 +28,7 @@ local notation "ofN" => BitVec.ofNat 64
 def args (a : Args) : List Nat := [a.type, a.value, a.gindex, a.scratch, a.branch]
 
 /-- The RISC-V stack bound of the contract. -/
-def bound : Nat := 4944
+def bound : Nat := 6688
 
 theorem bound_eq : bound = buildProofStack .riscv64 := rfl
 
@@ -253,9 +253,9 @@ theorem ldOk {b : Nat} {e : Env} {m : Bytes} {a : Args} (adm : Adm b e m a) {x :
 /-! ## The frame -/
 
 /-- The frame's new `sp`. -/
-abbrev sp1 (e : Env) : Addr := e.cpu.reg 2 + -(ofN 192)
+abbrev sp1 (e : Env) : Addr := e.cpu.reg 2 + -(ofN 208)
 
-theorem sp1_toNat {e : Env} (big : 192 ≤ (e.cpu.reg 2).toNat) : (sp1 e).toNat = (e.cpu.reg 2).toNat - 192 := by
+theorem sp1_toNat {e : Env} (big : 208 ≤ (e.cpu.reg 2).toNat) : (sp1 e).toNat = (e.cpu.reg 2).toNat - 208 := by
   unfold sp1; generalize e.cpu.reg 2 = S at big; bv_omega
 
 /-! ## The contract result through the walk -/

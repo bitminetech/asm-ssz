@@ -12,7 +12,7 @@ variable (stB : Bytes → Args → Nat) (e : Env) (m : Bytes) (a : Args)
 
 def J41K : Prop :=
   ∀ u evs v stf k st, Core e m a u evs → evs.length ≤ 128 + k * (Cb m a + 64) →
-    u.pc = e.base + BitVec.ofNat 64 6068 →
+    u.pc = e.base + BitVec.ofNat 64 7316 →
     FieldsAt (D m a) (nodeIndex m a) (slotRef m a) (st0 m a) v stf → k ≤ (nd m a).length →
     decFixedPass (D m a) (kid m a) v (endAddr m a) ((fsl m a).take k) stf = .ok st →
     st.pos = stf.pos + (((fsl m a).take k).map (Ssz.Proofs.Reference.EncodeComposes.fw (D m a))).sum →
@@ -27,11 +27,11 @@ def J41K : Prop :=
 
 def J44K : Prop :=
   ∀ u evs v stf st, Core e m a u evs → evs.length ≤ 136 + (nd m a).length * (Cb m a + 64) →
-    u.pc = e.base + BitVec.ofNat 64 6208 → PS e m a v stf (nd m a).length st u → KeepsUnstored m a u st → DoneKeeping e m a stB
+    u.pc = e.base + BitVec.ofNat 64 7456 → PS e m a v stf (nd m a).length st u → KeepsUnstored m a u st → DoneKeeping e m a stB
 
 def J46K : Prop :=
   ∀ u evs v stf st, Core e m a u evs → evs.length ≤ 144 + (nd m a).length * (Cb m a + 64) →
-    u.pc = e.base + BitVec.ofNat 64 6240 → PS e m a v stf (nd m a).length st u → fv m a (nd m a).length ≠ 0 →
+    u.pc = e.base + BitVec.ofNat 64 7488 → PS e m a v stf (nd m a).length st u → fv m a (nd m a).length ≠ 0 →
     u.readReg64 (.gpr 11#5) = BitVec.ofNat 64 stf.pos →
     u.readReg64 (.gpr 12#5) = BitVec.ofNat 64 (st.pos - stf.pos) →
     u.readReg64 (.gpr 13#5) = BitVec.ofNat 64 (fv m a (nd m a).length) → KeepsUnstored m a u st → DoneKeeping e m a stB
@@ -39,7 +39,7 @@ def J46K : Prop :=
 def J47K : Prop :=
   ∀ u evs v stf st (i : Nat) (hi : i < (fsl m a).length), Core e m a u evs →
     evs.length ≤ 160 + (nd m a).length * (Cb m a + 64) →
-    u.pc = e.base + BitVec.ofNat 64 6256 → PS e m a v stf (nd m a).length st u →
+    u.pc = e.base + BitVec.ofNat 64 7504 → PS e m a v stf (nd m a).length st u →
     (fsl m a).filter fieldVariable = (fsl m a)[i] :: ((fsl m a).drop (i + 1)).filter fieldVariable →
     fv m a (nd m a).length = fa m a i →
     u32At m (stf.pos + (fsl m a)[i].sszOffset) = st.pos - stf.pos →

@@ -26,7 +26,7 @@ theorem capacityRun {base : Addr} {e : Env} {m : Bytes} {a : Args} {P : Pub}
     (qa : ∀ x ∈ A, Q e m a x) (qc : ∀ c ∈ cs, c = "ssz_decode_value")
     {st : Ssz.Reference.DState} {size : Nat}
     (meas : measureWalk m a = .ok (st, size)) (small : u64At m a.value < size) (h64 : size < 2 ^ 64)
-    (start : St base out.mem 0x1ba2 (valueView (keepRegs e) a P size) (GateMem out.mem) s)
+    (start : St base out.mem 0x1f62 (valueView (keepRegs e) a P size) (GateMem out.mem) s)
     (al : (ofN (ndP a P) + 0x18).toNat % 8 = 0) (can : out.mem.canRead (ofN (ndP a P) + 0x18) 8 = true)
     (nodes : out.mem.read64 (ofN (ndP a P) + 0x18) = ofN P.nSsz)
     (qnode : Q e m a (.read (ofN (ndP a P) + 0x18) .double)) :

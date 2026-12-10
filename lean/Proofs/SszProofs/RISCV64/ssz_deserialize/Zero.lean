@@ -109,21 +109,21 @@ private theorem view_advance_drop (R : Regs) (hR : R 29 = none) (cur hi next : N
 
 /-- The byte loop's exact accesses, indexed by its current address and remaining length. -/
 def zeroByteTrace (base : Addr) (cur : Nat) : Nat → List Access
-  | 0 => [.fetch (base + ofN 0x1bce) 4]
+  | 0 => [.fetch (base + ofN 0x1f8e) 4]
   | gap + 1 =>
-    ((([.fetch (base + ofN 0x1bce) 4] ++
-      [.fetch (base + ofN 0x1bd2) 4, .write (ofN cur + 0) .byte]) ++
-      [.fetch (base + ofN 0x1bd6) 2]) ++ [.fetch (base + ofN 0x1bd8) 2]) ++
+    ((([.fetch (base + ofN 0x1f8e) 4] ++
+      [.fetch (base + ofN 0x1f92) 4, .write (ofN cur + 0) .byte]) ++
+      [.fetch (base + ofN 0x1f96) 2]) ++ [.fetch (base + ofN 0x1f98) 2]) ++
       zeroByteTrace base (cur + 1) gap
 
 /-- The complete zero fill's accesses, including the final branch to the byte loop. -/
 def zeroWordTrace (base : Addr) (cur gap : Nat) : List Access :=
   if gap < 8 then
-    [.fetch (base + ofN 0x1bbe) 4, .fetch (base + ofN 0x1bc2) 4] ++ zeroByteTrace base cur gap
+    [.fetch (base + ofN 0x1f7e) 4, .fetch (base + ofN 0x1f82) 4] ++ zeroByteTrace base cur gap
   else
-    (((([.fetch (base + ofN 0x1bbe) 4] ++ [.fetch (base + ofN 0x1bc2) 4]) ++
-      [.fetch (base + ofN 0x1bc6) 4, .write (ofN cur + 0) .double]) ++
-      [.fetch (base + ofN 0x1bca) 2]) ++ [.fetch (base + ofN 0x1bcc) 2]) ++
+    (((([.fetch (base + ofN 0x1f7e) 4] ++ [.fetch (base + ofN 0x1f82) 4]) ++
+      [.fetch (base + ofN 0x1f86) 4, .write (ofN cur + 0) .double]) ++
+      [.fetch (base + ofN 0x1f8a) 2]) ++ [.fetch (base + ofN 0x1f8c) 2]) ++
       zeroWordTrace base (cur + 8) (gap - 8)
 termination_by gap
 decreasing_by omega
@@ -140,22 +140,22 @@ include hhi hf canW allowed
 /-- The byte loop starts with fewer than eight bytes left. -/
 theorem zeroBytesExact (cur : Nat) (hle : lo ≤ cur) (hc : cur ≤ hi) :
     (∀ x ∈ zeroByteTrace base cur (hi - cur), Qf x) ∧
-      Run base anchor 0x1bce (zeroView R cur hi) (ZeroPrefix initial lo cur)
-        0x1bda (zeroView R hi hi) (ZeroPrefix initial lo hi)
+      Run base anchor 0x1f8e (zeroView R cur hi) (ZeroPrefix initial lo cur)
+        0x1f9a (zeroView R hi hi) (ZeroPrefix initial lo hi)
         (zeroByteTrace base cur (hi - cur)) (4 * (hi - cur) + 1) [] := by
   induction hd : hi - cur using Nat.strong_induction_on generalizing cur with
   | _ d ih =>
     by_cases he : cur = hi
     · subst cur
       rw [← hd, Nat.sub_self]
-      change (∀ x ∈ [.fetch (base + ofN 0x1bce) 4], Qf x) ∧ _
+      change (∀ x ∈ [.fetch (base + ofN 0x1f8e) 4], Qf x) ∧ _
       refine ⟨?_, ?_⟩
       · intro x hx
         simp only [List.mem_singleton] at hx
         rw [hx]
         exact hf _ _
       · exact brT at_14e (by imgS) (by decide) rfl rfl
-          (by simp [Branch.taken, BitVec.ult]) (T := 0x1bda) (by decide)
+          (by simp [Branch.taken, BitVec.ult]) (T := 0x1f9a) (by decide)
     · have hlt : cur < hi := by omega
       have hcur : cur < 2 ^ 64 := by omega
       have b := brF (base := base) (m0 := anchor) (R := zeroView R cur hi) (M := ZeroPrefix initial lo cur)
@@ -168,7 +168,7 @@ theorem zeroBytesExact (cur : Nat) (hle : lo ≤ cur) (hc : cur ≤ hi) :
       have plus := addi (base := base) (m0 := anchor) (R := zeroView R cur hi) (M := ZeroPrefix initial lo (cur + 1))
         at_156 (by imgS) (by decide) (by decide) (v := ofN cur) rfl (val := ofN (cur + 1)) (by rw [BitVec.ofNat_add]; rfl)
       have j := jump (base := base) (m0 := anchor) (M := ZeroPrefix initial lo (cur + 1))
-        (R := zeroView R (cur + 1) hi) at_158 (by imgS) (by decide) (T := 0x1bce) (by decide)
+        (R := zeroView R (cur + 1) hi) at_158 (by imgS) (by decide) (T := 0x1f8e) (by decide)
       have plus' := plus.mono (fun _ _ h => h) (fun _ h => h)
         (R0 := zeroView R (cur + 1) hi) (fun r v h => by rw [view_advance]; exact h) (fun _ h => h)
       obtain ⟨hA, run⟩ := ih (hi - (cur + 1)) (by omega) (cur + 1) (by omega) (by omega) rfl
@@ -191,8 +191,8 @@ include hR
 theorem zeroWordsExact (cur : Nat) (hle : lo ≤ cur) (hc : cur ≤ hi) (hal : cur % 8 = 0) :
     let n := 5 * ((hi - cur) / 8) + 4 * ((hi - cur) % 8) + 3
     (∀ x ∈ zeroWordTrace base cur (hi - cur), Qf x) ∧
-      Run base anchor 0x1bbe (zeroView R cur hi) (ZeroPrefix initial lo cur)
-        0x1bda (zeroView R hi hi) (ZeroPrefix initial lo hi) (zeroWordTrace base cur (hi - cur)) n [] := by
+      Run base anchor 0x1f7e (zeroView R cur hi) (ZeroPrefix initial lo cur)
+        0x1f9a (zeroView R hi hi) (ZeroPrefix initial lo hi) (zeroWordTrace base cur (hi - cur)) n [] := by
   dsimp only
   induction hd : hi - cur using Nat.strong_induction_on generalizing cur with
   | _ d ih =>
@@ -203,7 +203,7 @@ theorem zeroWordsExact (cur : Nat) (hle : lo ≤ cur) (hc : cur ≤ hi) (hal : c
     by_cases hshort : hi - cur < 8
     · have br := brT (base := base) (m0 := anchor) (R := RΔ) (M := ZeroPrefix initial lo cur)
         at_142 (by imgS) (by decide) (vx := ofN (hi - cur)) (vy := ofN 8) rfl rfl
-        (by simp [Branch.taken, BitVec.ult, toNat_of hgap, hshort]) (T := 0x1bce) (by decide)
+        (by simp [Branch.taken, BitVec.ult, toNat_of hgap, hshort]) (T := 0x1f8e) (by decide)
       have jumpToTail := (lead.trans br).mono (fun _ _ h => h) (fun _ h => h)
         (R0 := zeroView R cur hi) (view_drop R hR cur hi _) (fun _ h => h)
       obtain ⟨hA, run⟩ := zeroBytesExact (base := base) (anchor := anchor) (initial := initial)
@@ -237,7 +237,7 @@ theorem zeroWordsExact (cur : Nat) (hle : lo ≤ cur) (hc : cur ≤ hi) (hal : c
       have plus' := plus.mono (fun _ _ h => h) (fun _ h => h)
         (R0 := zeroView R (cur + 8) hi) (view_advance_drop R hR cur hi (cur + 8) _) (fun _ h => h)
       have j := jump (base := base) (m0 := anchor) (R := zeroView R (cur + 8) hi) (M := ZeroPrefix initial lo (cur + 8))
-        at_14c (by imgS) (by decide) (T := 0x1bbe) (by decide)
+        at_14c (by imgS) (by decide) (T := 0x1f7e) (by decide)
       obtain ⟨hA, run⟩ := ih (hi - (cur + 8)) (by omega) (cur + 8) (by omega) h8 (by omega) rfl
       rw [← hd, zeroWordTrace, ite_eq_right hshort, show hi - cur - 8 = hi - (cur + 8) by omega]
       refine ⟨?_, (((((lead.trans br).trans wr).trans plus').trans j).trans run).cast rfl (by omega) rfl⟩
@@ -255,15 +255,15 @@ theorem zeroWordsExact (cur : Nat) (hle : lo ≤ cur) (hc : cur ≤ hi) (hal : c
 omit hR in
 theorem zeroBytes (cur : Nat) (hle : lo ≤ cur) (hc : cur ≤ hi) :
     ∃ A n, n = 4 * (hi - cur) + 1 ∧ (∀ x ∈ A, Qf x) ∧
-      Run base anchor 0x1bce (zeroView R cur hi) (ZeroPrefix initial lo cur)
-        0x1bda (zeroView R hi hi) (ZeroPrefix initial lo hi) A n [] := by
+      Run base anchor 0x1f8e (zeroView R cur hi) (ZeroPrefix initial lo cur)
+        0x1f9a (zeroView R hi hi) (ZeroPrefix initial lo hi) A n [] := by
   obtain ⟨ok, run⟩ := zeroBytesExact R hhi hf canW allowed cur hle hc
   exact ⟨_, _, rfl, ok, run⟩
 
 theorem zeroWords (cur : Nat) (hle : lo ≤ cur) (hc : cur ≤ hi) (hal : cur % 8 = 0) :
     ∃ A n, n ≤ 5 * (hi - cur) + 3 ∧ (∀ x ∈ A, Qf x) ∧
-      Run base anchor 0x1bbe (zeroView R cur hi) (ZeroPrefix initial lo cur)
-        0x1bda (zeroView R hi hi) (ZeroPrefix initial lo hi) A n [] := by
+      Run base anchor 0x1f7e (zeroView R cur hi) (ZeroPrefix initial lo cur)
+        0x1f9a (zeroView R hi hi) (ZeroPrefix initial lo hi) A n [] := by
   obtain ⟨ok, run⟩ := zeroWordsExact R hR hhi hf canW allowed cur hle hc hal
   exact ⟨_, _, by omega, ok, run⟩
 

@@ -18,10 +18,10 @@ def LeafPost (e : Env) (m : Bytes) (a : Args) (kk : Nat) (u f : Cpu) : Prop :=
 
 /-- One leaf call in the two runs: the same observations, and the first 80 bytes of `level`
 stay equal in the two runs. -/
-theorem leaf_two (n : Nat) (ih : QP n) {e₁ e₂ : Env} {m₁ m₂ : Bytes}
-    (h₁ : Setup e₁ m₁ a (bS m₁ a)) (h₂ : Setup e₂ m₂ a (bS m₂ a))
-    (hμ₁ : CallSite.Measure.measure (D m₁ a) a.node .subtree < n + 1)
-    (hμ₂ : CallSite.Measure.measure (D m₂ a) a.node .subtree < n + 1)
+theorem leaf_two (J : ∀ n, Joint n) (n : Nat) (ih : QP n) {e₁ e₂ : Env} {m₁ m₂ : Bytes}
+    (h₁ : Setup e₁ m₁ a (bSub m₁ a)) (h₂ : Setup e₂ m₂ a (bSub m₂ a))
+    (hμ₁ : CallSite.MeasureP.measure4 (D m₁ a) a.node .subtree < n + 1)
+    (hμ₂ : CallSite.MeasureP.measure4 (D m₂ a) a.node .subtree < n + 1)
     (E : SameEnv e₁ e₂) (ag : ∀ p, RdS m₁ a p → m₁ p = m₂ p)
     {u₁ u₂ : Cpu} (c₁ : Core e₁ m₁ a u₁) (c₂ : Core e₂ m₂ a u₂)
     (pc₁ : u₁.rip = pcAt e₁.link 0xf1) (pc₂ : u₂.rip = pcAt e₂.link 0xf1) (kk : Nat)
@@ -35,17 +35,17 @@ theorem leaf_two (n : Nat) (ih : QP n) {e₁ e₂ : Env} {m₁ m₂ : Bytes}
     (sx₁ : u₁.mem.readSize .q (fs e₁ 0x20) = nv (lo0 m₁ a + kk))
     (sx₂ : u₂.mem.readSize .q (fs e₂ 0x20) = nv (lo0 m₂ a + kk))
     (lv : ∀ i < 80, u₁.mem.read (addr (a.level + i)) = u₂.mem.read (addr (a.level + i))) :
-    ∃ f₁ f₂, Two e₁ e₂ m₁ m₂ a (bS m₁ a) (bS m₂ a) u₁ f₁ u₂ f₂ ∧ LeafPost e₁ m₁ a kk u₁ f₁ ∧
+    ∃ f₁ f₂, Two e₁ e₂ m₁ m₂ a (bSub m₁ a) (bSub m₂ a) u₁ f₁ u₂ f₂ ∧ LeafPost e₁ m₁ a kk u₁ f₁ ∧
       LeafPost e₂ m₂ a kk u₂ f₂ ∧
       (∀ i < 80, f₁.mem.read (addr (a.level + i)) = f₂.mem.read (addr (a.level + i))) := by
   have PN := pubNums h₁.entry ag
   have lf := h₁.levelFits
-  obtain ⟨K₁, M₁⟩ := leafOk_of n m₁ a h₁.entry hμ₁
-  obtain ⟨K₂, M₂⟩ := leafOk_of n m₂ a h₂.entry hμ₂
+  obtain ⟨K₁, M₁⟩ := leafOk_of J n m₁ a h₁.entry hμ₁
+  obtain ⟨K₂, M₂⟩ := leafOk_of J n m₂ a h₂.entry hμ₂
   obtain ⟨t₁, f₁, b₁, -, P₁, hb₁, X₁, Ad₁, en₁, hs₁, hst₁, fr₁, af₁, res₁, c1, r1, g1, o1, k1, s1, w1⟩ :=
-    h₁.leaf_call_x _ bL sbL K₁ u₁ c₁ pc₁ kk hk₁ rdi₁ rsi₁ rdx₁ rcx₁ r8₁ sx₁
+    h₁.leaf_call_x _ bLeaf stLeaf K₁ u₁ c₁ pc₁ kk hk₁ rdi₁ rsi₁ rdx₁ rcx₁ r8₁ sx₁
   obtain ⟨t₂, f₂, b₂, -, P₂, hb₂, X₂, Ad₂, en₂, hs₂, hst₂, fr₂, af₂, res₂, c2, r2, g2, o2, k2, s2, w2⟩ :=
-    h₂.leaf_call_x _ bL sbL K₂ u₂ c₂ pc₂ kk hk₂ rdi₂ rsi₂ rdx₂ rcx₂ r8₂ sx₂
+    h₂.leaf_call_x _ bLeaf stLeaf K₂ u₂ c₂ pc₂ kk hk₂ rdi₂ rsi₂ rdx₂ rcx₂ r8₂ sx₂
   have xw : xW e₂ = xW e₁ := by
     show (e₂.cpu.regs.get .rsp).toNat - 120 + 0x20 = (e₁.cpu.regs.get .rsp).toNat - 120 + 0x20; rw [E.rsp]
   have hA : leafArgs m₂ a (xW e₂) = leafArgs m₁ a (xW e₁) := by
@@ -55,23 +55,23 @@ theorem leaf_two (n : Nat) (ih : QP n) {e₁ e₂ : Env} {m₁ m₂ : Bytes}
   have μ := (M₁ _ _ _ hs₁).1
   -- the callee stack bounds
   have hD := desc_agree h₁.entry.1.1 (fun p hp => ag p (Or.inl (Or.inl hp)))
-  have hlv : lvS m₂ a = lvS m₁ a := by unfold lvS D; exact levelsOf_same hD _
-  have eb₁ : b₁ = Ssz.Proofs.Reference.CallSite.Bounds.leafStack .x86_64 (lvS m₁ a) := hb₁.symm.trans (M₁ _ _ _ hs₁).2
-  have eb₂ : b₂ = Ssz.Proofs.Reference.CallSite.Bounds.leafStack .x86_64 (lvS m₂ a) := hb₂.symm.trans (M₂ _ _ _ hs₂).2
-  have bb₁ : b₁ + 128 ≤ bS m₁ a := by rw [← hb₁]; exact (K₁ _ _ _ hs₁).2.1
-  have bb₂ : b₂ + 128 ≤ bS m₂ a := by rw [← hb₂]; exact (K₂ _ _ _ hs₂).2.1
-  have spC : SameEnv (cenvC e₁ (call 0xfffffffffffffdba) u₁ b₁) (cenvC e₂ (call 0xfffffffffffffdba) u₂ b₂) :=
+  have hlv : subLv m₂ a = subLv m₁ a := by unfold subLv D; exact levelsOf_same hD _
+  have eb₁ : b₁ = tL (subLv m₁ a) := hb₁.symm.trans (M₁ _ _ _ hs₁).2
+  have eb₂ : b₂ = tL (subLv m₂ a) := hb₂.symm.trans (M₂ _ _ _ hs₂).2
+  have bb₁ : b₁ + 128 ≤ bSub m₁ a := by rw [← hb₁]; exact (K₁ _ _ _ hs₁).2.1
+  have bb₂ : b₂ + 128 ≤ bSub m₂ a := by rw [← hb₂]; exact (K₂ _ _ _ hs₂).2.1
+  have spC : SameEnv (cenvC e₁ (call 0xfffffffffffffd5a) u₁ b₁) (cenvC e₂ (call 0xfffffffffffffd5a) u₂ b₂) :=
     ⟨E.link, by
-      show (X86.step (call 0xfffffffffffffdba) u₁).regs.get .rsp = (X86.step (call 0xfffffffffffffdba) u₂).regs.get .rsp
+      show (X86.step (call 0xfffffffffffffd5a) u₁).regs.get .rsp = (X86.step (call 0xfffffffffffffd5a) u₂).regs.get .rsp
       rw [hst₁, hst₂, E.rsp], by show b₁ = b₂; rw [eb₁, eb₂, hlv]⟩
   rw [hA] at en₂ Ad₂ res₂
   have sp : SP e₂ = SP e₁ := by unfold SP; rw [E.rsp]
-  have S := call_same (s₁ := u₁) (s₂ := u₂) (i₁ := call 0xfffffffffffffdba) (i₂ := call 0xfffffffffffffdba)
+  have S := call_same (s₁ := u₁) (s₂ := u₂) (i₁ := call 0xfffffffffffffd5a) (i₂ := call 0xfffffffffffffd5a)
     (ih.1 _ _ en₁ μ) en₂ Ad₁ Ad₂ spC ag' X₁ X₂ E rfl rfl (h₁.cstackC_sub _ u₁ b₁ bb₁ hst₁)
     (h₂.cstackC_sub _ u₂ b₂ bb₂ hst₂)
     (by simp only [call, accessOf_call]; rw [c₁.rsp, c₂.rsp, sp])
     (by simp only [callName, call]; rw [pc₁, pc₂, E.link])
-  have P₂' : SPiece e₂ m₂ a (bS m₂ a) u₂ f₂ ((u₂.rip, call 0xfffffffffffffdba) :: t₂) (1 + t₁.length) := by
+  have P₂' : SPiece e₂ m₂ a (bSub m₂ a) u₂ f₂ ((u₂.rip, call 0xfffffffffffffd5a) :: t₂) (1 + t₁.length) := by
     rw [S.2]; exact P₂
   refine ⟨f₁, f₂, ⟨_, _, _, P₁, P₂', S.1⟩, ⟨c1, r1, g1, o1, k1, s1, w1⟩, ⟨c2, r2, g2, o2, k2, s2, w2⟩, ?_⟩
   -- the level after the call

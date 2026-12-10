@@ -67,7 +67,7 @@ theorem ts_gen {mc : Bytes} {nx : Nat} (hag : ∀ p, ¬stack e p → mc p = mF e
   have hs : startN m a = a.serialized + byteListOffset m a.serialized := rfl
   have df := dfacts he
   have dE := desc_end he
-  have tb : textBytes = 10480 := rfl
+  have tb : textBytes = 11728 := rfl
   have pl := A.placed.1
   have hagm : ∀ p, readable m a p → mc p = m p := fun p hp => by
     rw [hag p (notStack A (Or.inl hp)), mF_readable he A big hp]

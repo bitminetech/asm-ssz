@@ -5,7 +5,7 @@ import SszProofs.ARM64.ssz_hash_tree_root.PubVal
 import SszProofs.ARM64.ssz_value_level.Public
 
 /-!
-`ssz_build_proof` public trace: the BL to `ssz_value_level` (2732) of both runs. `call_v_x`
+`ssz_build_proof` public trace: the BL to `ssz_value_level` (3612) of both runs. `call_v_x`
 is `call_v` that also gives the callee's entry, admissibility and walk; `callV_agree`: the
 two call memories agree on the bytes `ssz_value_level` reads (`PN`); `Pr.callV` pairs the
 two segments by the callee's narrow public trace (`trOf_sameN`).
@@ -27,12 +27,12 @@ variable {e : Env} {m : Bytes} {a : Args} {ret : BitVec 64}
 theorem call_v_x (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scratch < (rootNode m a.type).scratch)
     {P : Nat} {t u : State} (h : At30 e m a P t) (c : Ctx e.base e.sha (s0 e.state) F18 (Wall e m a) u)
     (vi : VIn e.base e.state t u) :
-    ∃ f evs, Seg e.base e.sha ret u f (mkEvent e.sha (.bl 0xfffffffffffff5d4#64) u :: evs) ∧
+    ∃ f evs, Seg e.base e.sha ret u f (mkEvent e.sha (.bl 0xfffffffffffff264#64) u :: evs) ∧
       VOut e m a u f evs ∧
       Ssz.Contract.ValueLevel.entry (fun p => u.mem.read8 p) (BuildProofCall.vlArgs m a (slotN e.state)) ∧
-      ssz_value_level.machine.admissible (calleeEnv e.base e.sha (.bl 0xfffffffffffff5d4#64) u 0)
+      ssz_value_level.machine.admissible (calleeEnv e.base e.sha (.bl 0xfffffffffffff264#64) u 0)
         (fun p => u.mem.read8 p) (BuildProofCall.vlArgs m a (slotN e.state)) ∧
-      DWalk e.base e.sha 0 (calleeEnv e.base e.sha (.bl 0xfffffffffffff5d4#64) u 0).state f evs := by
+      DWalk e.base e.sha 0 (calleeEnv e.base e.sha (.bl 0xfffffffffffff264#64) u 0).state f evs := by
   have r := room A
   have al := A.spAligned
   have hf := (scr_fit he).1
@@ -49,8 +49,8 @@ theorem call_v_x (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scrat
     (by rw [hmc]; exact slot_v he A t.mem)
   have nd := node_in he
   have dfit := (dfacts he).2.1
-  have spu : u.sp = e.state.sp - BitVec.ofNat 64 192 := by rw [vi.sp, S0_eq]
-  have pcT : u.pc + 0xfffffffffffff5d4#64 = e.base + BitVec.ofNat 64 128 := by rw [vi.pc]; bv_omega
+  have spu : u.sp = e.state.sp - BitVec.ofNat 64 208 := by rw [vi.sp, S0_eq]
+  have pcT : u.pc + 0xfffffffffffff264#64 = e.base + BitVec.ofNat 64 128 := by rw [vi.pc]; bv_omega
   have keepT : Ssz.ARM64.ssz_verify_merkle_proof.Keep e.state.mem u.mem := (enter_keep _).trans c.keep
   have x0 : u.readReg64 (.gpr 0#5) = BitVec.ofNat 64 (BuildProofCall.vlArgs m a (slotN e.state)).ctx := by
     rw [vi.x0, cA, reg3 A, show ((0x060#12 : BitVec 12).zeroExtend 64) = BitVec.ofNat 64 96 from rfl, ofNat_add64]; rfl
@@ -66,12 +66,12 @@ theorem call_v_x (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scrat
     intro p hp
     rw [hz] at hp
     unfold Ssz.Layout.Within at hp ⊢
-    have tb : textBytes = 10480 := rfl
+    have tb : textBytes = 11728 := rfl
     have := A.placed.1
     omega
-  have admC : ssz_value_level.machine.admissible (calleeEnv e.base e.sha (.bl 0xfffffffffffff5d4#64) u 0)
+  have admC : ssz_value_level.machine.admissible (calleeEnv e.base e.sha (.bl 0xfffffffffffff264#64) u 0)
       (fun p => u.mem.read8 p) (BuildProofCall.vlArgs m a (slotN e.state)) := by
-    refine callee_admI (k := 192) (L := fun p => Ssz.Layout.Within (slotN e.state) 32 p) A keepT c.linked c.running
+    refine callee_admI (k := 208) (L := fun p => Ssz.Layout.Within (slotN e.state) 32 p) A keepT c.linked c.running
       (by omega) spu rfl (by omega) (by rw [vi.sp]; exact S0_aligned al r.1) pcT (vl_args x0 x1 x2 x3) (vl_len _)
       (vl_fit (by show a.scratch + 96 < 2 ^ 64; omega) (by show nodeN m a < 2 ^ 64; omega)
         (by show slotN e.state < 2 ^ 64; omega) (by show a.scratch + 160 < 2 ^ 64; omega)) ?_ ?_ ?_
@@ -85,14 +85,14 @@ theorem call_v_x (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scrat
     · intro p hp; exact wrC p hp
   have callee := Ssz.ARM64.Contract.equal_at ssz_value_level.equal entC admC
   have S0N := S0_toNat r.1
-  have cstack : ∀ p, stack (calleeEnv e.base e.sha (.bl 0xfffffffffffff5d4#64) u 0) p → False := by
+  have cstack : ∀ p, stack (calleeEnv e.base e.sha (.bl 0xfffffffffffff264#64) u 0) p → False := by
     intro p hp
     unfold stack at hp
     simp only [calleeEnv] at hp
     omega
-  have inner : Inner (calleeEnv e.base e.sha (.bl 0xfffffffffffff5d4#64) u 0) e :=
+  have inner : Inner (calleeEnv e.base e.sha (.bl 0xfffffffffffff264#64) u 0) e :=
     ⟨rfl, rfl, fun p hp => (cstack p hp).elim⟩
-  obtain ⟨f, evs, sg, cf, fpc, fsp, fregs, G, unch, cwalk⟩ := hstep_lcall_x (ret := ret) c vi.pc (by decide) i2732
+  obtain ⟨f, evs, sg, cf, fpc, fsp, fregs, G, unch, cwalk⟩ := hstep_lcall_x (ret := ret) c vi.pc (by decide) i3612
     (fun j hj => by
       simp only [F18, beq_iff_eq] at hj
       exact Or.inl hj) admC callee
@@ -100,23 +100,23 @@ theorem call_v_x (he : entry m a) (A : Adm e m a) (big : ¬scratchSize m a.scrat
       rcases hp with h | h
       · exact Or.inl (wrC p h)
       · exact (cstack p h).elim)
-  have hroom : 0 ≤ (calleeEnv e.base e.sha (.bl 0xfffffffffffff5d4#64) u 0).state.sp.toNat := Nat.zero_le _
-  have gS : stackUse (calleeEnv e.base e.sha (.bl 0xfffffffffffff5d4#64) u 0) evs ≤ 0 := G.stack
-  have gC : ∀ c ∈ calls (calleeEnv e.base e.sha (.bl 0xfffffffffffff5d4#64) u 0) evs, c ∈ spec.callees := by
+  have hroom : 0 ≤ (calleeEnv e.base e.sha (.bl 0xfffffffffffff264#64) u 0).state.sp.toNat := Nat.zero_le _
+  have gS : stackUse (calleeEnv e.base e.sha (.bl 0xfffffffffffff264#64) u 0) evs ≤ 0 := G.stack
+  have gC : ∀ c ∈ calls (calleeEnv e.base e.sha (.bl 0xfffffffffffff264#64) u 0) evs, c ∈ spec.callees := by
     intro c hc
     have h := G.calls c hc
     have hl : Ssz.Contract.ValueLevel.spec.callees = [] := rfl
     rw [hl] at h
     simp at h
   refine ⟨f, evs, sg, ⟨cf, by rw [fpc], by rw [fsp, vi.sp], fregs, ?_, G.steps, (resC _ _ G.result).2, ?_⟩, entC, admC, cwalk⟩
-  · have gb : GoodB e m a [mkEvent e.sha (.bl 0xfffffffffffff5d4#64) u] := by
+  · have gb : GoodB e m a [mkEvent e.sha (.bl 0xfffffffffffff264#64) u] := by
       apply good_bl (by rw [pcT]; exact local_ne_sha (by decide) A.placed) rfl
       · rw [spu]
-        have h192 : (e.state.sp - (e.state.sp - BitVec.ofNat 64 192)).toNat = 192 := by bv_omega
-        rw [h192]; omega
+        have h208 : (e.state.sp - (e.state.sp - BitVec.ofNat 64 208)).toNat = 208 := by bv_omega
+        rw [h208]; omega
       · rw [pcT, name_at 128 _ name128 (local_ne_sha (by decide) A.placed)]; simp [spec]
     have gc : GoodB e m a evs := by
-      refine Good.of_calleeI (k := 192) (Bc := 0) inner (fun p hp => G.reads p hp) (fun p hp => G.writes p hp)
+      refine Good.of_calleeI (k := 208) (Bc := 0) inner (fun p hp => G.reads p hp) (fun p hp => G.writes p hp)
         gC gS ?_ ?_ (fun c hc => hc) r.1 (by rw [callee_sp, spu]) hroom (by omega)
       · intro p hp hns hni
         rcases hp with h | h

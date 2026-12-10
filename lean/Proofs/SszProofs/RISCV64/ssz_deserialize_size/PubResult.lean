@@ -85,11 +85,11 @@ theorem rejectPublic (base : Addr) (a : Args) (P : Pub) (hp : P.nScr ≤ P.scr)
     (xn : List (Addr × Addr)) {J : Nat} {imm : Addr}
     (listed : Ssz.RISCV64.localAt (J + 4) = some (.base (.scalar ⟨.branch .ne 10 0 imm, 2⟩)))
     (hJ : J + 4 + 2 ≤ Ssz.RISCV64.SailRun.imageSpan) (hJ2 : (J + 4) % 2 = 0)
-    (ht : ofN (J + 4) + imm = ofN 0x1a50)
+    (ht : ofN (J + 4) + imm = ofN 0x1e10)
     {c : Nat} (hc : c ≠ 0) (hc64 : c < 2 ^ 64) :
     PostPublic base a P xn J (.error c) := by
   obtain ⟨A, H⟩ := postErrU base listed hJ hJ2 ht a P
-  refine ⟨A ++ leaveAcc base 0x1a5c P.sp, 2 + 13, fun e m out tr ca g O hw => ?_⟩
+  refine ⟨A ++ leaveAcc base 0x1e1c P.sp, 2 + 13, fun e m out tr ca g O hw => ?_⟩
   exact finishOutU g hp O (outReject O hw) (H out c hc hc64) rfl
 
 theorem joinPostPair {base : Addr} {e₁ e₂ : Env} {m₁ m₂ : Bytes} {a : Args} {P : Pub}

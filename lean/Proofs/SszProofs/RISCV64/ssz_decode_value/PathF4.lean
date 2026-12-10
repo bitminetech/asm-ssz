@@ -2,9 +2,9 @@ import SszProofs.RISCV64.ssz_decode_value.PathF3
 import SszProofs.Reference.DecodeRequests
 
 /-! Group F, pass 1 (label 41): the loop state, the branch tests, the refusal blocks, a
-variable field (0x144c → 0x144c or `TRUNCATED`) and the exit (0x144c → 0x14b8).
+variable field (0x180c → 0x180c or `TRUNCATED`) and the exit (0x180c → 0x1878).
 
-- `J41 C k b`: from 0x144c after `k` fields in any accepted state of the walk whose stores lie
+- `J41 C k b`: from 0x180c after `k` fields in any accepted state of the walk whose stores lie
   in the value region (`WalkStoresIn`), the verdict of label 40 within `b` instructions.
 - `tkF_eq`, `tkF_ne`, `tkF_ltu`, `tkF_geu`, `andi1F`: branch tests and `andi 1` on numbers.
 - `refuseC`: `li a0, c; j 280` from any view that holds the kept registers.
@@ -31,10 +31,10 @@ local notation "ofN" => BitVec.ofNat 64
 set_option maxRecDepth 100000
 set_option maxHeartbeats 4000000
 
-/-- The loop state of pass 1 at 0x144c after `k` fields, with budget `b`. -/
+/-- The loop state of pass 1 at 0x180c after `k` fields, with budget `b`. -/
 def J41 (C : Call) (k b : Nat) : Prop :=
   ∀ st, decFixedPass (D C.m C.a) (childOf C) (sl C).p (endAddr C.m C.a) ((fRecs C).take k) (stA C) = .ok st →
-    WalkStoresIn C.m C.a st → OutcomeP C 0x144c (V41 C k) (M41 C k st) (verdF C) b
+    WalkStoresIn C.m C.a st → OutcomeP C 0x180c (V41 C k) (M41 C k st) (verdF C) b
 
 /-- `WalkStoresIn` gives `SIn`. -/
 theorem sIn_of_walkF {C : Call} {st : DState} (h : WalkStoresIn C.m C.a st) : SIn C st :=
@@ -87,9 +87,9 @@ theorem keep10 (C : Call) : MerkleRec.regsOf (keep C) 10 = none := rfl
 theorem refuseC {N : Nat} {w imm : Addr} {R : Regs} {M : Memory → Prop}
     (l1 : localAt N = some (.base (.scalar ⟨.addi 10 0 w, 2⟩)))
     (l2 : localAt (N + 2) = some (.base (.scalar ⟨.jump imm, 2⟩))) (hN : N + 4 ≤ imageSpan) (ev : N % 2 = 0)
-    (ht : ofN (N + 2) + imm = ofN 0x18fe)
+    (ht : ofN (N + 2) + imm = ofN 0x1cbe)
     (hR : ∀ x v, MerkleRec.regsOf (keep C) x = some v → R x = some v) (hM : ∀ mem, M mem → Frm C mem) :
-    RunC C N R M 0x18fe (MerkleRec.regsOf (keep C ++ [(10, w)])) (Frm C) 2 := by
+    RunC C N R M 0x1cbe (MerkleRec.regsOf (keep C ++ [(10, w)])) (Frm C) 2 := by
   have R1 := RunC.f1 (C := C) (ssz_encode_value.E.li (R := R) (M := M) l1 (by omega) ev (by decide))
   have R2 := RunC.snoc R1 (RunC.f1 (ssz_encode_value.E.jump l2 (by omega) (by omega) ht))
   refine R2.mono (fun _ _ h => h) (fun _ h => h) ?_ hM

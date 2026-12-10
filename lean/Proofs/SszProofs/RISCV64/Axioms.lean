@@ -43,6 +43,10 @@ import SszProofs.RISCV64.ssz_level_leaf.Witness
 import SszProofs.RISCV64.ssz_level_root.Pub
 import SszProofs.RISCV64.ssz_level_leaf.Pub
 import SszProofs.RISCV64.MerkleRecPubMain
+import SszProofs.RISCV64.MerkleRecMain
+import SszProofs.RISCV64.MerkleRecPub2
+import SszProofs.RISCV64.ssz_hash_tree_root.Final
+import SszProofs.RISCV64.ssz_hash_tree_root.PubFinal
 import SszProofs.RISCV64.ssz_hash_tree_root.Main
 import SszProofs.RISCV64.ssz_hash_tree_root.Witness
 import SszProofs.RISCV64.ssz_encode_value.Main
@@ -175,7 +179,7 @@ import SszProofs.RISCV64.ssz_encode_value.Witness
 #print axioms Ssz.RISCV64.ssz_serialize_size.equal_of
 #print axioms Ssz.RISCV64.ssz_serialize_size.runOk
 #print axioms Ssz.RISCV64.ssz_serialize_size.callee_adm
-#print axioms Ssz.RISCV64.MerkleRec.subStep
+#print axioms Ssz.RISCV64.MerkleRecMain.sub_tight
 #print axioms Ssz.RISCV64.ssz_level_leaf.equal
 #print axioms Ssz.RISCV64.ssz_subtree_root.equal
 #print axioms Ssz.RISCV64.ssz_level_root.equal
@@ -184,7 +188,7 @@ import SszProofs.RISCV64.ssz_encode_value.Witness
 #print axioms Ssz.RISCV64.ssz_level_leaf.Witness.nonvacuous
 #print axioms Ssz.RISCV64.MerkleRec.callTrace
 #print axioms Ssz.RISCV64.ssz_hash_pair.hash_same
-#print axioms Ssz.RISCV64.MerkleRec.root_pub
+#print axioms Ssz.RISCV64.MerkleRec.qp_all
 #print axioms Ssz.RISCV64.ssz_child_level.pubN
 #print axioms Ssz.RISCV64.MerkleRec.leaf_pub
 #print axioms Ssz.RISCV64.MerkleRec.publicTrace_root_of
@@ -195,8 +199,10 @@ import SszProofs.RISCV64.ssz_encode_value.Witness
 #print axioms Ssz.RISCV64.ssz_subtree_root.publicTrace
 #print axioms Ssz.RISCV64.ssz_level_leaf.publicTrace
 #print axioms Ssz.RISCV64.ssz_hash_tree_root.equal
-#print axioms Ssz.RISCV64.ssz_hash_tree_root.Tight.subStepT
-#print axioms Ssz.RISCV64.ssz_hash_tree_root.Tight.rootT_equal
+#print axioms Ssz.RISCV64.ssz_hash_tree_root.publicTrace
+#print axioms Ssz.RISCV64.MerkleRecMain.leaf_tight
+#print axioms Ssz.RISCV64.MerkleRecMain.root_tight
+#print axioms Ssz.RISCV64.MerkleRecMain.prog_tight
 #print axioms Ssz.RISCV64.ssz_hash_tree_root.Witness.nonvacuous
 #print axioms Ssz.RISCV64.ssz_encode_value.equal
 #print axioms Ssz.RISCV64.ssz_encode_value.public_trace

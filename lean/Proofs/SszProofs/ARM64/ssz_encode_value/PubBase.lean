@@ -62,7 +62,7 @@ theorem qe_all (hs : PubStep) : ∀ n, QE n
 /-- An entry admissible for the contract is admissible for `bspec` with the level grant. -/
 theorem adm_of_contract {e : Env} {m : Bytes} {a : Args} (he : entry m a) (adm : machine.admissible e m a) :
     Adm { e with stackBytes := levelStack m a } m a := by
-  have A : Admissible 3632 (argList a) (Ssz.Layout.Builder.maxLevels * 144) (spec.readable m a) (spec.writable m a) e m :=
+  have A : Admissible 4880 (argList a) (Ssz.Layout.Builder.maxLevels * 144) (spec.readable m a) (spec.writable m a) e m :=
     adm
   have hB : levelStack m a ≤ Ssz.Layout.Builder.maxLevels * 144 := by
     have h1 := (Ssz.Proofs.Reference.CallSite.EncodeLevels.enc_stack .arm64 he).2
@@ -95,8 +95,8 @@ variable {e : Env} {m : Bytes} {a : Args}
 
 /-- The events of one whole call that reaches label 90 with `Done`. -/
 def callTr (base sp : BitVec 64) (evs : List Event) : List Event :=
-  enterTrace base 3632 sp 144 ++ (evs ++ pev base 4560 (sp + (0 - BitVec.ofNat 64 144)) :: pev base 4564 (sp + (0 - BitVec.ofNat 64 144)) ::
-    leaveTrace base 4580 (sp + (0 - BitVec.ofNat 64 144)) 144)
+  enterTrace base 4880 sp 144 ++ (evs ++ pev base 5808 (sp + (0 - BitVec.ofNat 64 144)) :: pev base 5812 (sp + (0 - BitVec.ofNat 64 144)) ::
+    leaveTrace base 5828 (sp + (0 - BitVec.ofNat 64 144)) 144)
 
 end
 

@@ -13,10 +13,10 @@ include h
 
 theorem call_root_x (hb : Big m a) (fl : a.type + (descriptorAt m a.type).fieldsOffset < 2 ^ 64)
     (ba : e.link.base.toNat % 8 = 0) (x : Cpu) (c : AtR e m a x) :
-    ∃ trace f, trace.length ≤ MerkleRec.rootS (lvTop m a) ∧
+    ∃ trace f, trace.length ≤ topSteps m a ∧
       HPiece e m a x f ((x.rip, callR) :: trace) (1 + trace.length) ∧ AfterR e m a f ∧
-      Exec (cenvR e x (MerkleTight.bR (mcR x) (la m a))) f (project (cenvR e x (MerkleTight.bR (mcR x) (la m a))) f trace) ∧
-      (Root.machineAt MerkleTight.bR).admissible (cenvR e x (MerkleTight.bR (mcR x) (la m a))) (mcR x) (la m a) ∧
+      Exec (cenvR e x (MerkleRec.bRoot (mcR x) (la m a))) f (project (cenvR e x (MerkleRec.bRoot (mcR x) (la m a))) f trace) ∧
+      MerkleRec.rootM.admissible (cenvR e x (MerkleRec.bRoot (mcR x) (la m a))) (mcR x) (la m a) ∧
       Ssz.Contract.LevelRoot.entry (mcR x) (la m a) ∧ CallSite.HashTreeRootCall.Facts m (mcR x) a ∧
       ctxZero (mcR x) (CallSite.HashTreeRootCall.ctxOf a) = e.link.base.toNat + zeroHashesOffset := by
   obtain ⟨s256, sfit, s8⟩ := h.scr_big hb
@@ -67,9 +67,9 @@ theorem call_root_x (hb : Big m a) (fl : a.type + (descriptorAt m a.type).fields
     omega
   obtain ⟨ent, res, incl, inclW⟩ := CallSite.HashTreeRootCall.levelRoot_call h.entry hs hb hlev hwork zal
   have F := CallSite.HashTreeRootCall.facts h.entry hs
-  generalize hB : MerkleTight.bR (mcR x) (la m a) = b
-  have bl : b ≤ 4160 := by rw [← hB]; exact MerkleTight.bR_le _ _ ent
-  have eq := MerkleTight.root _ _ ent
+  generalize hB : MerkleRec.bRoot (mcR x) (la m a) = b
+  have bl : b ≤ 5696 := by rw [← hB]; exact bRoot_le _ _ ent
+  have eq := MerkleRec.root_tight _ _ ent
   have zcode : ∀ p, Within (ctxZero (mcR x) (CallSite.HashTreeRootCall.ctxOf a)) (65 * 32) p → code e.link p := by
     intro p hp
     rw [hzero] at hp
@@ -145,16 +145,16 @@ theorem call_root_x (hb : Big m a) (fl : a.type + (descriptorAt m a.type).fields
   have hcn : callName e.link x callR = some "ssz_level_root" := by
     simp only [callName, callR]
     rw [c.rip, callR_target]; exact congrArg some (ssz_level_leaf.calleeName_lr e.link h.adm.valid)
-  obtain ⟨trace, f, run, P, hr, ex, G, R, fl', ft⟩ := call_piece (N := 4256) (Al := Allowed e m a) (C := CallOk)
-    (spec := withBound Ssz.Contract.LevelRoot.spec MerkleTight.bR) eq c.live fetched rfl (cenvR e x b) rfl rfl
+  obtain ⟨trace, f, run, P, hr, ex, G, R, fl', ft⟩ := call_piece (N := 5792) (Al := Allowed e m a) (C := CallOk)
+    (spec := MerkleRec.rootSpec) eq c.live fetched rfl (cenvR e x b) rfl rfl
     ⟨adm, hB.symm⟩ notRet
     (by rw [callR, accessOf_call])
     (fun j hj => by
       rw [c.rsp, sp96, nv_add, toNat_ofNat_lt (by omega)]
       exact h.stack_frame _ (by rw [toNat_ofNat_lt (by omega)]; omega) (by rw [toNat_ofNat_lt (by omega)]; omega))
     (by rw [c.rsp, h.depth_sp]; omega)
-    (h.cstackR_sub x c b bl) (by show MerkleTight.bR _ _ ≤ b; rw [hB])
-    (depC_of hR (by rw [h.cenvR_rsp x c, toNat_ofNat_lt (by omega)]; show b ≤ _; omega) (by show 96 + b ≤ 4256; omega) r.2)
+    (h.cstackR_sub x c b bl) (by show MerkleRec.bRoot _ _ ≤ b; rw [hB])
+    (depC_of hR (by rw [h.cenvR_rsp x c, toNat_ofNat_lt (by omega)]; show b ≤ _; omega) (by show 96 + b ≤ 5792; omega) r.2)
     (fun p hp ns => by
       show readable m a p ∨ writable m a p ∨ code e.link p
       rcases incl p hp with q | q | q
@@ -163,11 +163,11 @@ theorem call_root_x (hb : Big m a) (fl : a.type + (descriptorAt m a.type).fields
       · exact Or.inr (Or.inr (zcode p q)))
     (fun p hp _ => ⟨inclW p hp, Or.inr (Or.inl (inclW p hp))⟩)
     (fun c' hc => by rw [hcn] at hc; cases hc; show _ ∈ spec.callees; simp [spec])
-    (fun c' hc => (show (withBound Ssz.Contract.LevelRoot.spec MerkleTight.bR).callees ⊆ spec.callees by decide) hc)
-  have stepsle : trace.length ≤ MerkleRec.rootS (lvTop m a) := by
+    (fun c' hc => (show (MerkleRec.rootSpec).callees ⊆ spec.callees by decide) hc)
+  have stepsle : trace.length ≤ topSteps m a := by
     have := G.steps; rw [hr] at this
-    have e1 : MerkleRec.sbR (mcR x) (la m a) = MerkleRec.rootS (lvTop m a) := by
-      unfold MerkleRec.sbR MerkleRec.lvR
+    have e1 : MerkleRec.stRoot (mcR x) (la m a) = topSteps m a := by
+      unfold MerkleRec.stRoot topSteps lvTop MerkleRec.rootLv
       rw [show Ssz.Contract.LevelRoot.D (mcR x) (la m a) = descriptorAt (mcR x) a.type from rfl,
         show (la m a).node = (descriptorAt m a.type).root from rfl, MerkleRec.levelsOf_same F.same]
     rw [← e1]; exact this

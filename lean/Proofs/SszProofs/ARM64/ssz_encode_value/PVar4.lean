@@ -37,7 +37,7 @@ theorem var_step_accepted (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {E c 
   -- 808, 812
   obtain ⟨u1, s1, c1, t1⟩ := var_test (ret := ret e) inv.at_.ctx inv.pc
   rw [inv.x26, inv.x24, toNat_ofNat_lt hc64, toNat_ofNat_lt (by omega), if_neg (by omega)] at t1
-  have g1 : GoodE e m a [pev e.base 4468 (T0 e).sp, pev e.base 4472 (T0 e).sp] := by
+  have g1 : GoodE e m a [pev e.base 5716 (T0 e).sp, pev e.base 5720 (T0 e).sp] := by
     apply good_of_own
     simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
     exact ⟨ok_pev l, ok_pev l⟩
@@ -137,13 +137,13 @@ theorem var_step_accepted (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {E c 
       (writes m a = true → OutH (fun p => f.mem.read8 p) (out m a) (nP m a E c v k ++ cb)
         (fun i => 4 * (k + 1) ≤ i ∧ i < 4 * c)))
     (fun u3 c3 at3 => by
-      have pc3 : u3.pc = e.base + BitVec.ofNat 64 4536 := at3.pc
+      have pc3 : u3.pc = e.base + BitVec.ofNat 64 5784 := at3.pc
       have hsl := slot_ser he A at3.mem
       have hcur3 : HoldsU64 (fun p => u3.mem.read8 p) a.cursor (out m a + (nP m a E c v k).size) := by
         rw [nP_size hk]; exact cur_ser he A at3.mem cur2
       obtain ⟨f, evs1, cb, sg, cf, cr, g, st, _, hw, hroom, cur', bytes', unch⟩ :=
-        call_at (o := 4536) (j := E) (t := nestSlot m v k) (pre := nP m a E c v k)
-          he A ih c3 pc3 (by decide) i4536 (by rw [pc3]; exact tgt_bl _ 4536 _ (by decide))
+        call_at (o := 5784) (j := E) (t := nestSlot m v k) (pre := nP m a E c v k)
+          he A ih c3 pc3 (by decide) i5784 (by rw [pc3]; exact tgt_bl _ 5784 _ (by decide))
           (by rw [at3.x0, r2' _ (by decide) (by decide) (by decide), inv.at_.x19]) at3.x1 at3.x2
           (by rw [at3.x3, r2' _ (by decide) (by decide) (by decide), inv.at_.x21])
           (by rw [hsl, toNat_ofNat_lt hP64]; rfl) hcur3
@@ -179,10 +179,10 @@ theorem var_step_accepted (he : entry m a) (A : Adm e m a) (ih : IHyp m a) {E c 
       exact ser_same he A at3.mem (out_i he A hwr (i := i) (by omega)).2.2.2.1)
   obtain ⟨cb, gQ, stQ, hn1, hroomQ, curQ, savedQ, outQ⟩ := Q
   have hnp := nP_size (m := m) (a := a) (E := E) (v := v) hk
-  have gC : GoodE e m a (serTr e.base 4504 (T0 e).sp ++ (mkEvent e.sha (.bl bl904) u3 :: evs1) ++
-      [pev e.base 4540 (T0 e).sp, aev e.base 4544 (T0 e).sp false (BitVec.ofNat 64 (walkFrom m k v) + 0#64),
-        pev e.base 4548 (T0 e).sp, pev e.base 4552 (T0 e).sp, pev e.base 4556 (T0 e).sp]) := by
-    refine ((good_of_own (serTr_ok he A 4504)).append gQ).append ?_
+  have gC : GoodE e m a (serTr e.base 5752 (T0 e).sp ++ (mkEvent e.sha (.bl bl904) u3 :: evs1) ++
+      [pev e.base 5788 (T0 e).sp, aev e.base 5792 (T0 e).sp false (BitVec.ofNat 64 (walkFrom m k v) + 0#64),
+        pev e.base 5796 (T0 e).sp, pev e.base 5800 (T0 e).sp, pev e.base 5804 (T0 e).sp]) := by
+    refine ((good_of_own (serTr_ok he A 5752)).append gQ).append ?_
     apply good_of_own
     simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
     exact ⟨ok_pev l, ok_rd l fS, ok_pev l, ok_pev l, ok_pev l⟩

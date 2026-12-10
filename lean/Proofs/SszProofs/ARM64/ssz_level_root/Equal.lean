@@ -1,15 +1,16 @@
 import SszProofs.ARM64.ssz_level_root.Body2
+import SszProofs.ARM64.MerkleRecSteps
 
 /-!
-`ssz_level_root` under the induction: from the `EqualAt` of `ssz_subtree_root` at
-every smaller measure, `EqualAt` of `ssz_level_root` with the cumulative stack
-bound `rootStack` and the step bound `rootSteps`.
+`ssz_level_root` under the induction: from the `EqualAt` of `ssz_subtree_root` and
+`ssz_progressive_root` at every smaller measure, `EqualAt` of `ssz_level_root` with the tight
+stack bound `tR` and the step bound `stRoot` (`rootStep : RootStep`).
 -/
 
 namespace Ssz.ARM64.ssz_level_root
 
 open Arm64 Ssz.ARM64 Crypto.ARM64.Imported Ssz.ARM64.MerkleRec Ssz.ARM64.Contract Ssz.ARM64.Bridge
-open Ssz.Contract Ssz.Layout Ssz.Proofs.Reference.CallSite.Bounds
+open Ssz.Contract Ssz.Layout Ssz.Proofs.Reference.CallSite.Bounds Ssz.Proofs.Reference.CallSite.ProgressiveBounds
 
 set_option maxRecDepth 100000
 set_option maxHeartbeats 1000000
@@ -20,7 +21,7 @@ variable {e : Env} {m : Bytes} {a : LevelRoot.Args}
 /-- The ENTER events and the prologue, towards the guarantees. -/
 theorem good_head (he : LevelRoot.entry m a) (A : Adm e m a) :
     Good e (LevelRoot.readable m a) (LevelRoot.writable m a) names (Bnd m a)
-      (enterTrace e.base 1056 e.state.sp 144 ++ preTr e.base e.state) := by
+      (enterTrace e.base 1216 e.state.sp 144 ++ preTr e.base e.state) := by
   have d := S0_dist he A
   have r := room he A
   have fp : e.state.sp + (0 - BitVec.ofNat 64 144) = S0 e.state := (S0_eq' _).symm
@@ -57,7 +58,6 @@ theorem good_head (he : LevelRoot.entry m a) (A : Adm e m a) :
   · exact ownOk_pev' he A
   · exact ownOk_frame he A (c := 96) (by omega)
   · exact ownOk_level he A (k := 40) (by omega)
-  · exact ownOk_frame he A (c := 104) (by omega)
   all_goals exact ownOk_pev' he A
 
 /-- `EqualAt` from one known run with its guarantees. -/
@@ -84,22 +84,67 @@ theorem root_finish (he : LevelRoot.entry m a) {fn : State} {L : List Event}
       stack := by erw [rootSpec_stack, project_stack]; exact stackUse_le G.st
       steps := by erw [project_steps]; exact len }
 
-theorem root_step (he : LevelRoot.entry m a) (adm : rootM.admissible e m a) (ih : IHSub m a) :
-    EqualAt rootSpec stRoot rootM e m a := by
+/-- The two events at the branch on the depth: own and good. -/
+theorem good_branch (he : LevelRoot.entry m a) (A : Adm e m a) {o : Nat} :
+    Good e (LevelRoot.readable m a) (LevelRoot.writable m a) names (Bnd m a)
+      [pev e.base 1292 (S0 e.state), aev e.base o (S0 e.state) true (S0 e.state + 104#64)] := by
+  apply good_of_own
+  intro ev hev
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hev
+  rcases hev with rfl | rfl
+  · exact ownOk_pev' he A
+  · exact ownOk_frame he A (c := 104) (by omega)
+
+theorem dep_ne (he : LevelRoot.entry m a) (A : Adm e m a) (h : ¬(LevelRoot.L m a).depth = depthSpine) :
+    dep e.state ≠ 64#64 := by
+  rw [dep_eq he A]
+  intro hh
+  apply h
+  have := congrArg BitVec.toNat hh
+  have lt := Ssz.Proofs.Reference.MerkleWalkBounds.u64At_lt m (a.level + 40)
+  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt lt] at this
+  exact this
+
+theorem dep_eq64 (he : LevelRoot.entry m a) (A : Adm e m a) (h : (LevelRoot.L m a).depth = depthSpine) :
+    dep e.state = 64#64 := by
+  rw [dep_eq he A]
+  have : u64At m (a.level + 40) = 64 := h
+  rw [this]
+
+theorem rootStep : Ssz.ARM64.MerkleRec.RootStep := by
+  intro e m a he adm ihS ihP
   have A := adm_of adm
+  have r := room he A
+  have al := S0_aligned A.spAligned r.1
+  have w96 := w96_of he A
   obtain ⟨u, sgH, c0, po⟩ := head (ret := e.state.readReg64 (x 30)) he A
-  obtain ⟨f, evs1, sgS, so⟩ := call_sub (ret := e.state.readReg64 (x 30)) he A ih c0 po
-  obtain ⟨fn, evs2, hF⟩ := after_sub he A c0 po so
-  obtain ⟨w, rt, x0, g2, len2, res, kept⟩ := hF
-  have walk := sgH.walk (sgS.walk w)
-  have G := (good_head he A).append (so.good.append g2)
-  refine root_finish he walk G ?_ rt x0 res kept
-  have h1 := so.steps
-  have h2 := steps_root_sub cst K (rootLv m a)
-  simp only [List.length_append, List.length_cons, enterTrace, preTr, List.length_nil]
-  unfold stRoot
-  have : cst.root + cst.hp = 6357 := rfl
-  omega
+  have h1 := rootStepsP_eq cst K (rootLv m a)
+  have hroot : cst.root = 64 := rfl
+  by_cases hd : (LevelRoot.L m a).depth = depthSpine
+  · obtain ⟨t, sgB, ct, pt⟩ := pre_spine (ret := e.state.readReg64 (x 30)) c0 po (dep_eq64 he A hd) al w96
+    obtain ⟨f, evs1, sgS, so⟩ := call_prog (ret := e.state.readReg64 (x 30)) he A ihP hd ct pt
+    obtain ⟨g, evsM, sgM, mo, -⟩ := mid_of_prog he A ct pt sgS so
+    obtain ⟨fn, evs2, ⟨w, rt, x0, g2, len2, res, kept⟩, -⟩ := after_mid he A mo
+    have walk := sgH.walk (sgB.walk (sgM.walk w))
+    have G := (good_head he A).append ((good_branch he A (o := 1308)).append (mo.good.append g2))
+    refine root_finish he walk G ?_ rt x0 res kept
+    have h3 := mo.steps
+    simp only [List.length_append, List.length_cons, enterTrace, preTr, List.length_nil]
+    unfold stRoot
+    have : cst.hp = 6293 := rfl
+    omega
+  · obtain ⟨t, sgB, ct, pt⟩ := pre_bounded (ret := e.state.readReg64 (x 30)) c0 po (dep_ne he A hd) al w96
+    obtain ⟨f, evs1, sgS, so⟩ := call_sub (ret := e.state.readReg64 (x 30)) he A ihS hd ct pt
+    obtain ⟨g, evsM, sgM, mo, -⟩ := mid_of_sub he A ct pt sgS so
+    obtain ⟨fn, evs2, ⟨w, rt, x0, g2, len2, res, kept⟩, -⟩ := after_mid he A mo
+    have walk := sgH.walk (sgB.walk (sgM.walk w))
+    have G := (good_head he A).append ((good_branch he A (o := 1296)).append (mo.good.append g2))
+    refine root_finish he walk G ?_ rt x0 res kept
+    have h3 := mo.steps
+    simp only [List.length_append, List.length_cons, enterTrace, preTr, List.length_nil]
+    unfold stRoot
+    have : cst.hp = 6293 := rfl
+    omega
 
 end
 

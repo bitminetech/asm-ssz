@@ -24,9 +24,9 @@ open Ssz.ARM64.ssz_verify_merkle_proof (Keep keep_write64 RegOut regOut_write Fl
 
 set_option maxRecDepth 100000
 
-/-- A word of `ssz_level_leaf`, `ssz_level_root` or `ssz_subtree_root` (text 832 to
-1704): none is a relocation. -/
-def Plain (o : Nat) : Prop := 832 ≤ o ∧ o < 1704 ∧ o % 4 = 0
+/-- A word of `ssz_level_leaf`, `ssz_level_root`, `ssz_subtree_root` or `ssz_progressive_root` (text 976 to
+2160): none is a relocation. -/
+def Plain (o : Nat) : Prop := 976 ≤ o ∧ o < 2160 ∧ o % 4 = 0
 
 instance (o : Nat) : Decidable (Plain o) := by unfold Plain; infer_instance
 
@@ -62,7 +62,7 @@ theorem Ctx.regsOnly {t u : State} (c : Ctx base sha s F W t) (mem : u.mem = t.m
 theorem plain_facts {o : Nat} (ho : Plain o) :
     o % 4 = 0 ∧ o < textBytes ∧ relocations.any (·.offset == o) = false := by
   obtain ⟨h1, h2, h3⟩ := ho
-  refine ⟨h3, by have : textBytes = 11664 := rfl; omega, ?_⟩
+  refine ⟨h3, by have : textBytes = 11728 := rfl; omega, ?_⟩
   simp only [relocations, List.any_cons, List.any_nil, Bool.or_false, Bool.or_eq_false_iff, beq_eq_false_iff_ne]
   constructor <;> (intro h; omega)
 

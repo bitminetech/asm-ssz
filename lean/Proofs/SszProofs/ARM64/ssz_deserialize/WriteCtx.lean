@@ -27,12 +27,12 @@ theorem write_ctx (he : entry m a) (A : Adm e m a)
     ctxWrite (writeBytes e m a t) (a.scratch + 96) = 1 ∧
     ctxEnd (writeBytes e m a t) (a.scratch + 96) = startN m a + byteListCount m a.serialized ∧
     ctxSha (writeBytes e m a t) (a.scratch + 96) = a.scratch + 8 ∧
-    ctxZero (writeBytes e m a t) (a.scratch + 96) = e.base.toNat + 8400 := by
+    ctxZero (writeBytes e m a t) (a.scratch + 96) = e.base.toNat + 9648 := by
   let mc := writeBytes e m a t
   have need := big_size he big
   have hf := (scr_fit he).1
   have sp := A.placed.1
-  have tb : textBytes = 10480 := rfl
+  have tb : textBytes = 11728 := rfl
   have desc1 := (descSame_of_agree he.1 ((agree_F he A big).mono (fun _ hp => Or.inl hp)))
   have desc2 := (descSame_of_agree he.1 (write_inputs he A big g z extent (writeRoot m a)).1)
   have word (k : Nat) (h1 : k + 8 ≤ 16 ∨ 32 ≤ k) (h2 : k + 8 ≤ 48) :
@@ -46,7 +46,7 @@ theorem write_ctx (he : entry m a) (A : Adm e m a)
     unfold ctxSha
     rw [word 32 (by decide) (by decide)]
     exact ctxSha_F he A big
-  have zero : ctxZero mc (a.scratch + 96) = e.base.toNat + 8400 := by
+  have zero : ctxZero mc (a.scratch + 96) = e.base.toNat + 9648 := by
     unfold ctxZero
     rw [word 40 (by decide) (by decide)]
     exact ctxZero_F he A big
@@ -59,7 +59,7 @@ theorem write_ctx (he : entry m a) (A : Adm e m a)
       unfold Ssz.Layout.Within at hp
       exact write_scratch_context he A big g z extent (writeRoot m a) p
         (by unfold scratchBytes Ssz.Layout.Within; omega) (by unfold Ssz.Layout.Within; omega))
-  have zr' : ZeroTable mc (e.base.toNat + 8400) :=
+  have zr' : ZeroTable mc (e.base.toNat + 9648) :=
     zeroTable_frame zr (fun p hp => by
       unfold Ssz.Layout.Within at hp
       exact write_image_context he A big g z written (writeRoot m a) p (Or.inl (by

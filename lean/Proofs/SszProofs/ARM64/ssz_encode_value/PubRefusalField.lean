@@ -28,10 +28,10 @@ theorem p2_child_refusalW {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A :
         off2Tr e.base (T0 e).sp (Xc a) (Kc a) (Oc m a)
           (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k))) 0#64
           (BitVec.ofNat 64 ((fsl m a)[k]'hk).sszOffset)) ++
-        (nodeTr e.base 4248 (T0 e).sp
-          (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k))) (Xc a) ++ serTr e.base 4272 (T0 e).sp)) ++
-        (mkEvent e.sha (.bl bl672) u4 :: inner) ++ [pev e.base 4308 (T0 e).sp]) ∧
-      u4.pc = e.base + BitVec.ofNat 64 4304 ∧ u4.sp = (T0 e).sp ∧
+        (nodeTr e.base 5496 (T0 e).sp
+          (BitVec.ofNat 64 ((D m a).fieldAddr ((nd m a).element + k))) (Xc a) ++ serTr e.base 5520 (T0 e).sp)) ++
+        (mkEvent e.sha (.bl bl672) u4 :: inner) ++ [pev e.base 5556 (T0 e).sp]) ∧
+      u4.pc = e.base + BitVec.ofNat 64 5552 ∧ u4.sp = (T0 e).sp ∧
       Ctx e.base e.sha (T0 e) F18 (WS e m a) u4 ∧
       slotAt (cm u4) (slA e).toNat = fieldSlot v ((fsl m a)[k]'hk) ∧
       HoldsU64 (cm u4) a.cursor (out m a + (vB m a v k).size) ∧
@@ -40,7 +40,7 @@ theorem p2_child_refusalW {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A :
       Adm (cE e bl672 u4 ((fsl m a)[k]'hk).node m a) (cm u4) (cA m a e ((fsl m a)[k]'hk).node) ∧
       encMeasure (cm u4) (cA m a e ((fsl m a)[k]'hk).node) < encMeasure m a := by
   obtain ⟨u2, H⟩ := p2_head_x he A hb inv hk rfl
-  have pc2 : u2.pc = e.base + BitVec.ofNat 64 4216 := by rw [H.pc, if_pos hv]
+  have pc2 : u2.pc = e.base + BitVec.ofNat 64 5464 := by rw [H.pc, if_pos hv]
   let fk := (fsl m a)[k]'hk
   have hcall : ParentCall m a fk.node (fieldSlot v fk) (vP m a v k) :=
     EncCall.fieldVar (child := cw m a) (out := ByteArray.empty) hb hk hv
@@ -95,7 +95,7 @@ theorem p2_child_refusalW {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A :
   have keep3 (j : BitVec 5) (hj : j = 19#5 ∨ j = 20#5 ∨ j = 21#5) : KeptR j := by
     rcases hj with rfl | rfl | rfl <;> exact keptR_of (by decide)
   have at4 := at3.ext s4 c4 (fun j hj => args.kept j (keep3 j hj))
-  have pc4 : u4.pc = e.base + BitVec.ofNat 64 4304 := args.pc
+  have pc4 : u4.pc = e.base + BitVec.ofNat 64 5552 := args.pc
   have hsl := slot_ser he A args.mem
   rw [hfP] at hsl
   obtain ⟨fFits, _⟩ := (Ssz.Proofs.Reference.CallSite.EncodeChild.fields_in he.1.1 (slotValid he) hb hk).2 hv
@@ -124,8 +124,8 @@ theorem p2_child_refusalW {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A :
     rw [hsl, toNat_ofNat_lt fFits', toNat_ofNat_lt vFits]
     rfl
   obtain ⟨f, finish, inner, run, walk, en, adm, lt⟩ :=
-    one_child_refusedW he A ih at4 pc4 (by decide) i4304 (by rw [pc4]; exact tgt_bl _ 4304 _ (by decide))
-      (by decide) i4308 (by decide) (by rw [args.x0, at3.x19]) (by rw [args.x1, hfN])
+    one_child_refusedW he A ih at4 pc4 (by decide) i5552 (by rw [pc4]; exact tgt_bl _ 5552 _ (by decide))
+      (by decide) i5556 (by decide) (by rw [args.x0, at3.x19]) (by rw [args.x1, hfN])
       args.x2 (by rw [args.x3, at3.x21]) slot4 cur4 hcall badChild
   exact ⟨u4, f, finish, inner, run, pc4, c4.sp, c4, slot4,
     by rw [prefix_size] at cur4; exact cur4, walk, en, adm, lt⟩

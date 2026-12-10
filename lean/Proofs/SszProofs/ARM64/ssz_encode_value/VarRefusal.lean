@@ -34,13 +34,13 @@ theorem nB_le {m : Bytes} {a : Args} (he : entry m a) {E c v k : Nat}
   rwa [← List.foldl_append, List.take_append_drop, List.take_range, Nat.min_eq_left hk] at h
 
 def elementTestTrace (e : Env) : List Event :=
-  [pev e.base 4468 (T0 e).sp, pev e.base 4472 (T0 e).sp]
+  [pev e.base 5716 (T0 e).sp, pev e.base 5720 (T0 e).sp]
 
 theorem var_active {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A : Adm e m a)
     {E c v k : Nat} (hc64 : c < 2 ^ 64) {u : State} {evs : List Event}
     (inv : VInv e m a E c v k u evs) (hk : k < c) :
     ∃ t, At e m a t (evs ++ elementTestTrace e) ∧
-      t.pc = e.base + BitVec.ofNat 64 4476 ∧ t.mem = u.mem ∧
+      t.pc = e.base + BitVec.ofNat 64 5724 ∧ t.mem = u.mem ∧
       (∀ j, t.readReg64 (.gpr j) = u.readReg64 (.gpr j)) := by
   obtain ⟨u1, s1, c1, t1⟩ := var_test (ret := ret e) inv.at_.ctx inv.pc
   rw [inv.x26, inv.x24, toNat_ofNat_lt hc64, toNat_ofNat_lt (by omega), if_neg (by omega)] at t1
@@ -128,7 +128,7 @@ theorem var_child_refusal {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A :
     args.other j (by rcases hj with rfl | rfl | rfl <;> decide)
       (by rcases hj with rfl | rfl | rfl <;> decide) (by rcases hj with rfl | rfl | rfl <;> decide)
       (by rcases hj with rfl | rfl | rfl <;> decide) (by rcases hj with rfl | rfl | rfl <;> decide)
-  have at3 := at2.ext s3 c3 (good_of_own (serTr_ok he A 4504)) r3
+  have at3 := at2.ext s3 c3 (good_of_own (serTr_ok he A 5752)) r3
   have r27 : u2.readReg64 (.gpr 27#5) = BitVec.ofNat 64 (walkFrom m k v) := by
     rw [regs2 _ (by decide) (by decide) (by decide), regs1, inv.x27]
   have r25 : u2.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr E) := by
@@ -140,9 +140,9 @@ theorem var_child_refusal {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A :
   have cur3 : HoldsU64 (fun p => u3.mem.read8 p) a.cursor (out m a + (nP m a E c v k).size) := by
     rw [nP_size hk]
     exact cur_ser he A args.mem (by rw [m2]; exact cur1)
-  have pc3 : u3.pc = e.base + BitVec.ofNat 64 4536 := args.pc
+  have pc3 : u3.pc = e.base + BitVec.ofNat 64 5784 := args.pc
   obtain ⟨f, inner, cb, ok, call, cf, cr, gCall, callLen, refChild, _, room, status, _, unch, _⟩ :=
-    call_any_x he A ih c3 pc3 (by decide) i4536 (by rw [pc3]; exact tgt_bl _ 4536 _ (by decide))
+    call_any_x he A ih c3 pc3 (by decide) i5784 (by rw [pc3]; exact tgt_bl _ 5784 _ (by decide))
       (by rw [args.x0, at2.x19]) (by rw [args.x1, r25]) args.x2 (by rw [args.x3, at2.x21])
       (by rw [sl, toNat_ofNat_lt fit]; rfl) cur3 hcall
   cases ok with
@@ -154,7 +154,7 @@ theorem var_child_refusal {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A :
       refine saved_after A he (saved_after_child save2 args.mem) ?_
       intro p hn hs'
       exact unch p (fun hp => hn (Or.inl hp)) (fun hp => noWrite hp.1) hs'
-    apply child_refusal he A atf cr.pc (by decide) i4540 (by decide) status
+    apply child_refusal he A atf cr.pc (by decide) i5788 (by decide) status
     · rw [← sp_T0]; exact savef
     · have bound := inv.len
       have scale := Nat.mul_le_mul_left (256 * encMeasure m a) room
@@ -190,7 +190,7 @@ theorem var_prefix {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A : Adm e 
 
 theorem var_refused {e : Env} {m : Bytes} {a : Args} (he : entry m a) (A : Adm e m a)
     (ih : IHyp m a) (refuses : ¬Accepted m a) {E c v : Nat} {s : State} {tr : List Event} (at_ : At e m a s tr)
-    (pc : s.pc = e.base + BitVec.ofNat 64 4452)
+    (pc : s.pc = e.base + BitVec.ofNat 64 5700)
     (x25 : s.readReg64 (.gpr 25#5) = BitVec.ofNat 64 ((D m a).nodeAddr E))
     (x26 : s.readReg64 (.gpr 26#5) = BitVec.ofNat 64 c)
     (x27 : s.readReg64 (.gpr 27#5) = BitVec.ofNat 64 v)

@@ -1,6 +1,6 @@
 import SszProofs.RISCV64.ssz_hash_tree_root.Base
 
-/-! `ssz_hash_tree_root` from its entry to the scratch check (offsets 0x5d0 to 0x60a): ENTER 32
+/-! `ssz_hash_tree_root` from its entry to the scratch check (offsets 0x7a0 to 0x7da): ENTER 32
 (a 128-byte frame), the argument moves, ROOT_NODE, the loads of the scratch size and of the root
 node's `scratch`, and the branch `bltu` to either side. -/
 
@@ -26,7 +26,7 @@ def view0 (a : Args) (c : CPU) : Regs :=
   regsOf [(0, 0), (2, c.reg 2), (9, c.reg 9), (18, c.reg 18), (19, c.reg 19), (20, c.reg 20), (21, c.reg 21),
     (22, c.reg 22), (23, c.reg 23), (10, ofN a.type), (11, ofN a.value), (12, ofN a.scratch), (13, ofN a.root)]
 
-theorem listed_enter : ∀ k, k < 11 → localAt (0x5d0 + 2 + 2 * k) =
+theorem listed_enter : ∀ k, k < 11 → localAt (0x7a0 + 2 + 2 * k) =
     some (.base (.scalar ⟨.store .double (savedReg k) 2 (BitVec.ofNat 64 (128 - 96 + 8 * k)), 2⟩)) := by
   intro k hk
   match k, hk with
@@ -60,7 +60,7 @@ theorem hsv0 (a : Args) (c0 : CPU) : ∀ s : CPU, (∀ x, Tr x = false → s.reg
 
 /-- The entry state is the start of `pre`. -/
 theorem st0 {b : Nat} {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm b e m a) :
-    St Tr e.base e.cpu 0x5d0 [] (view0 a e.cpu) e.cpu := by
+    St Tr e.base e.cpu 0x7a0 [] (view0 a e.cpu) e.cpu := by
   have F := facts ent adm
   refine ⟨adm.pc, rfl, Ssz.RISCV64.Bytes.Auth.refl _, fun _ _ => rfl, ?_⟩
   intro x v hx
@@ -101,7 +101,7 @@ theorem away_scr0 {b : Nat} {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (
 set_option maxRecDepth 100000 in
 /-- ENTER to the scratch check. -/
 theorem pre {b : Nat} {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : Adm b e m a) (hb : 128 ≤ b) :
-    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x5d0 [] (view0 a e.cpu) 0x60a (enterWrites e.cpu) (viewC m a e) A 23 := by
+    ∃ A, RQ Tr e.base e.cpu (Q b e m a) 0x7a0 [] (view0 a e.cpu) 0x7da (enterWrites e.cpu) (viewC m a e) A 23 := by
   have F := facts ent adm
   have hv := ent.1.1
   have big : b ≤ (e.cpu.reg 2).toNat := by have := F.sp; omega
@@ -109,8 +109,8 @@ theorem pre {b : Nat} {e : Env} {m : Bytes} {a : Args} (ent : entry m a) (adm : 
   have canW : ∀ j, 0 < j → j ≤ 96 → e.cpu.mem.canWrite (e.cpu.reg 2 - BitVec.ofNat 64 j) 1 = true := by
     intro j h0 hj
     exact (adm.stackPerm _ (ssz_level_root.stack_below j h0 (by omega) big rfl)).2
-  have E : RQ Tr e.base e.cpu (Q b e m a) 0x5d0 [] (view0 a e.cpu) 0x5e8 (enterWrites e.cpu)
-      (Function.update (view0 a e.cpu) 2 (some (e.cpu.reg 2 + -(ofN 128)))) (enterAcc e.base 0x5d0 (e.cpu.reg 2)) 12 := by
+  have E : RQ Tr e.base e.cpu (Q b e m a) 0x7a0 [] (view0 a e.cpu) 0x7b8 (enterWrites e.cpu)
+      (Function.update (view0 a e.cpu) 2 (some (e.cpu.reg 2 + -(ofN 128)))) (enterAcc e.base 0x7a0 (e.cpu.reg 2)) 12 := by
     refine ⟨enterRun (F := 128) (hsv0 a e.cpu) rfl rfl (by imgH) (by decide) (by decide) (by decide) (by omega) F.spA
       at_0 listed_enter canW, ?_⟩
     intro x hx
@@ -163,17 +163,17 @@ theorem tk_ltu {x y : Nat} (hx : x < 2 ^ 64) (hy : y < 2 ^ 64) :
     Branch.taken .ltu (ofN x) (ofN y) = decide (x < y) := by
   simp only [Branch.taken, BitVec.ult, toNat_of hx, toNat_of hy]
 
-/-- The scratch check fails: to `li a0, BUFFER_TOO_SMALL` at 0x698. -/
+/-- The scratch check fails: to `li a0, BUFFER_TOO_SMALL` at 0x868. -/
 theorem brSmall {b : Nat} {e : Env} {m : Bytes} {a : Args} (h : scr m a < nScr m a) :
-    RQ Tr e.base e.cpu (Q b e m a) 0x60a (enterWrites e.cpu) (viewC m a e) 0x698 (enterWrites e.cpu) (viewC m a e)
-      [.fetch (e.base + ofN 0x60a) 4] 1 :=
+    RQ Tr e.base e.cpu (Q b e m a) 0x7da (enterWrites e.cpu) (viewC m a e) 0x868 (enterWrites e.cpu) (viewC m a e)
+      [.fetch (e.base + ofN 0x7da) 4] 1 :=
   q1 (fun _ _ => Footprint.ok_fetch _ _) (brT at_3a (by imgH) (by decide) rfl rfl
     (by rw [tk_ltu (x := scr m a) (y := nScr m a) (u64_lt m a.scratch) (u64_lt m (nd m a + 64))]; exact decide_eq_true h) (by decide))
 
-/-- The scratch check passes: on to SETUP_CTX at 0x60e. -/
+/-- The scratch check passes: on to SETUP_CTX at 0x7de. -/
 theorem brBig {b : Nat} {e : Env} {m : Bytes} {a : Args} (h : ¬scr m a < nScr m a) :
-    RQ Tr e.base e.cpu (Q b e m a) 0x60a (enterWrites e.cpu) (viewC m a e) 0x60e (enterWrites e.cpu) (viewC m a e)
-      [.fetch (e.base + ofN 0x60a) 4] 1 :=
+    RQ Tr e.base e.cpu (Q b e m a) 0x7da (enterWrites e.cpu) (viewC m a e) 0x7de (enterWrites e.cpu) (viewC m a e)
+      [.fetch (e.base + ofN 0x7da) 4] 1 :=
   q1 (fun _ _ => Footprint.ok_fetch _ _) (brF at_3a (by imgH) (by decide) rfl rfl
     (by rw [tk_ltu (x := scr m a) (y := nScr m a) (u64_lt m a.scratch) (u64_lt m (nd m a + 64))]; exact decide_eq_false h))
 

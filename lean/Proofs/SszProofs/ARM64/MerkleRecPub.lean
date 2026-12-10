@@ -1,4 +1,4 @@
-import SszProofs.ARM64.MerkleRecMain
+import SszProofs.ARM64.MerkleRec
 
 /-!
 The two-run frame of `publicTrace` for `ssz_level_root`, `ssz_subtree_root` and
@@ -16,15 +16,17 @@ The two-run frame of `publicTrace` for `ssz_level_root`, `ssz_subtree_root` and
   same placement and stack pointer, whose memories agree on `Rd`, have walks with
   `SameEv`. Only the placement and SP are asked equal: registers that are not
   arguments may differ between the two runs at a later call.
-- `QP n`: `PubAt` for the three at every measure below `n`. `jointPub` proves it from
-  the three step statements `RootPubStep`, `SubPubStep`, `LeafPubStep`.
+- `QP n`: `PubAt` for the four at every measure below `n` (`MeasureP.measure4`). `jointPub` proves it
+  from the four step statements `RootPubStep`, `ProgPubStep`, `SubPubStep`, `LeafPubStep`; `PubS` also concludes `LvEq`.
+- The Ctx agreement is narrow: `ctxRd c p` = the first 48 bytes of the `Ctx` except the 8 bytes at
+  `c + 24` (no code reads the others), so every caller that writes no more than those can use it.
 - `publicTrace_root_of` and its kin: the contracts' `PublicTrace` from `∀ n, QP n`.
 -/
 
 namespace Ssz.ARM64.MerkleRec
 
 open Arm64 Ssz.ARM64 Crypto.ARM64.Imported Ssz.ARM64.Contract
-open Ssz.Contract Ssz.Layout Ssz.Proofs.Reference.CallSite.Measure Ssz.Proofs.Reference.CallSite.Bounds
+open Ssz.Contract Ssz.Layout Ssz.Proofs.Reference.CallSite.MeasureP
 
 /-! ## Equal observations -/
 
@@ -92,13 +94,20 @@ theorem project_same {e₁ e₂ : Env} (pub : SamePublic e₁ e₂) {f₁ f₂ :
 
 /-! ## The narrow readable sets -/
 
-/-- The shared bytes every run of the three reads: the descriptor, the `Ctx`, the `sha`
+/-- The `Ctx` bytes the code reads: the first 48 bytes except the 8 bytes at `c + 24`. -/
+def ctxRd (c : Nat) (p : Address) : Prop := Ssz.Layout.Within c 48 p ∧ ¬Ssz.Layout.Within (c + 24) 8 p
+
+/-- The shared bytes every run of the four reads: the descriptor, the narrow `Ctx`, the `sha`
 ByteList header and the zero roots. -/
 def pubShared (m : Bytes) (ctx d : Nat) (p : Address) : Prop :=
-  descriptorBytes m d p ∨ Ssz.Layout.Within ctx 64 p ∨ Ssz.Layout.Within (ctxSha m ctx) 24 p ∨ Ssz.Layout.Within (ctxZero m ctx) (65 * 32) p
+  descriptorBytes m d p ∨ ctxRd ctx p ∨ Ssz.Layout.Within (ctxSha m ctx) 24 p ∨ Ssz.Layout.Within (ctxZero m ctx) (65 * 32) p
 
 def RdR (m : Bytes) (a : LevelRoot.Args) (p : Address) : Prop :=
   pubShared m a.ctx a.desc p ∨ Ssz.Layout.Within a.level 80 p ∨ Ssz.Contract.L0.slotSpan (LevelRoot.D m a) m a.node a.slot p
+
+def RdP (m : Bytes) (a : ProgressiveRoot.Args) (p : Address) : Prop :=
+  pubShared m a.ctx a.desc p ∨ Ssz.Layout.Within a.level 80 p ∨ Ssz.Layout.Within a.range 16 p ∨
+    Ssz.Contract.L0.slotSpan (ProgressiveRoot.D m a) m a.node a.slot p
 
 def RdS (m : Bytes) (a : SubtreeRoot.Args) (p : Address) : Prop :=
   pubShared m a.ctx a.desc p ∨ Ssz.Layout.Within a.level 80 p ∨ Ssz.Layout.Within a.range 16 p ∨
@@ -113,7 +122,7 @@ theorem pubShared_shared {m : Bytes} {ctx d : Nat} {p : Address} (h : pubShared 
   unfold Ssz.Contract.L0.sharedReads
   rcases h with h | h | h | h
   · exact Or.inl h
-  · exact Or.inr (Or.inl h)
+  · exact Or.inr (Or.inl (by have := h.1; unfold Ssz.Layout.Within at *; omega))
   · exact Or.inr (Or.inr (Or.inl ⟨h.1, by have := h.2; omega⟩))
   · exact Or.inr (Or.inr (Or.inr h))
 
@@ -126,6 +135,15 @@ theorem rdR_readable {m : Bytes} {a : LevelRoot.Args} {p : Address} (h : RdR m a
   · exact Or.inl (pubShared_shared h)
   · exact Or.inr (Or.inl (within80 h))
   · exact Or.inr (Or.inr h)
+
+theorem rdP_readable {m : Bytes} {a : ProgressiveRoot.Args} {p : Address} (h : RdP m a p) :
+    ProgressiveRoot.readable m a p := by
+  unfold ProgressiveRoot.readable
+  rcases h with h | h | h | h
+  · exact Or.inl (pubShared_shared h)
+  · exact Or.inr (Or.inl (within80 h))
+  · exact Or.inr (Or.inr (Or.inl h))
+  · exact Or.inr (Or.inr (Or.inr h))
 
 theorem rdS_readable {m : Bytes} {a : SubtreeRoot.Args} {p : Address} (h : RdS m a p) :
     SubtreeRoot.readable m a p := by
@@ -159,75 +177,121 @@ def PubAt {Args : Type} (adm : Env → Bytes → Args → Prop) (entry : Bytes �
     SameEv e₁.sha evs₁ evs₂
 
 abbrev PubR (m : Bytes) (a : LevelRoot.Args) : Prop := PubAt rootM.admissible LevelRoot.entry RdR m a
-abbrev PubS (m : Bytes) (a : SubtreeRoot.Args) : Prop := PubAt subM.admissible SubtreeRoot.entry RdS m a
+/-- The two final memories agree on the 80 bytes of the level (the walk fields included). -/
+def LvEq (level : Nat) (f₁ f₂ : Arm64.State) : Prop :=
+  ∀ p : Address, Ssz.Layout.Within level 80 p → f₁.mem.read8 p = f₂.mem.read8 p
+
+/-- `PubAt` for `ssz_subtree_root` with one more conclusion: the level's 80 bytes (walk fields
+included) are equal in the two final memories, which later spine turns of `ssz_progressive_root`
+read. -/
+def PubS (m₁ : Bytes) (a : SubtreeRoot.Args) : Prop :=
+  ∀ (e₁ e₂ : Env) (m₂ : Bytes) (f₁ f₂ : Arm64.State) (evs₁ evs₂ : List Event),
+    SubtreeRoot.entry m₂ a → subM.admissible e₁ m₁ a → subM.admissible e₂ m₂ a →
+    e₁.base = e₂.base → e₁.sha = e₂.sha → e₁.state.sp = e₂.state.sp →
+    (∀ p, RdS m₁ a p → m₁ p = m₂ p) →
+    DWalk e₁.base e₁.sha 0 e₁.state f₁ evs₁ → DWalk e₂.base e₂.sha 0 e₂.state f₂ evs₂ →
+    SameEv e₁.sha evs₁ evs₂ ∧ LvEq a.level f₁ f₂
 abbrev PubL (m : Bytes) (a : LevelLeaf.Args) : Prop := PubAt leafM.admissible LevelLeaf.entry RdL m a
 
+/-- `PubAt` for `ssz_progressive_root` with the level's 80 bytes equal in the two final memories (as
+`PubS`): `ssz_build_proof` calls `ssz_subtree_root` and `ssz_child_level` on the same level after it. -/
+def PubP (m₁ : Bytes) (a : ProgressiveRoot.Args) : Prop :=
+  ∀ (e₁ e₂ : Env) (m₂ : Bytes) (f₁ f₂ : Arm64.State) (evs₁ evs₂ : List Event),
+    ProgressiveRoot.entry m₂ a → progM.admissible e₁ m₁ a → progM.admissible e₂ m₂ a →
+    e₁.base = e₂.base → e₁.sha = e₂.sha → e₁.state.sp = e₂.state.sp →
+    (∀ p, RdP m₁ a p → m₁ p = m₂ p) →
+    DWalk e₁.base e₁.sha 0 e₁.state f₁ evs₁ → DWalk e₂.base e₂.sha 0 e₂.state f₂ evs₂ →
+    SameEv e₁.sha evs₁ evs₂ ∧ LvEq a.level f₁ f₂
 /-- The induction statement of the two-run proof. -/
 def QP (n : Nat) : Prop :=
-  (∀ m a, LevelRoot.entry m a → measure (LevelRoot.D m a) a.node .root < n → PubR m a) ∧
-  (∀ m a, SubtreeRoot.entry m a → measure (SubtreeRoot.D m a) a.node .subtree < n → PubS m a) ∧
-  (∀ m a, LevelLeaf.entry m a → measure (LevelLeaf.D m a) a.node .leaf < n → PubL m a)
+  (∀ m a, LevelRoot.entry m a → measure4 (LevelRoot.D m a) a.node .root < n → PubR m a) ∧
+  (∀ m a, ProgressiveRoot.entry m a → measure4 (ProgressiveRoot.D m a) a.node .progressive < n → PubP m a) ∧
+  (∀ m a, SubtreeRoot.entry m a → measure4 (SubtreeRoot.D m a) a.node .subtree < n → PubS m a) ∧
+  (∀ m a, LevelLeaf.entry m a → measure4 (LevelLeaf.D m a) a.node .leaf < n → PubL m a)
 
-/-- The step of `ssz_level_root`: from its subtree call at a smaller measure. -/
+/-- The step of `ssz_level_root`: from its subtree and progressive calls at a smaller measure. -/
 def RootPubStep : Prop :=
   ∀ m a, LevelRoot.entry m a →
     (∀ m' a', SubtreeRoot.entry m' a' →
-      measure (SubtreeRoot.D m' a') a'.node .subtree < measure (LevelRoot.D m a) a.node .root → PubS m' a') →
+      measure4 (SubtreeRoot.D m' a') a'.node .subtree < measure4 (LevelRoot.D m a) a.node .root → PubS m' a') →
+    (∀ m' a', ProgressiveRoot.entry m' a' →
+      measure4 (ProgressiveRoot.D m' a') a'.node .progressive < measure4 (LevelRoot.D m a) a.node .root →
+      PubP m' a') →
     PubR m a
+
+/-- The step of `ssz_progressive_root`: from its subtree calls at a smaller measure. -/
+def ProgPubStep : Prop :=
+  ∀ m a, ProgressiveRoot.entry m a →
+    (∀ m' a', SubtreeRoot.entry m' a' →
+      measure4 (SubtreeRoot.D m' a') a'.node .subtree <
+        measure4 (ProgressiveRoot.D m a) a.node .progressive → PubS m' a') →
+    PubP m a
 
 /-- The step of `ssz_subtree_root`: from its leaf calls at a smaller measure. -/
 def SubPubStep : Prop :=
   ∀ m a, SubtreeRoot.entry m a →
     (∀ m' a', LevelLeaf.entry m' a' →
-      measure (LevelLeaf.D m' a') a'.node .leaf < measure (SubtreeRoot.D m a) a.node .subtree → PubL m' a') →
+      measure4 (LevelLeaf.D m' a') a'.node .leaf < measure4 (SubtreeRoot.D m a) a.node .subtree → PubL m' a') →
     PubS m a
 
 /-- The step of `ssz_level_leaf`: from its child root call at a smaller measure. -/
 def LeafPubStep : Prop :=
   ∀ m a, LevelLeaf.entry m a →
     (∀ m' a', LevelRoot.entry m' a' →
-      measure (LevelRoot.D m' a') a'.node .root < measure (LevelLeaf.D m a) a.node .leaf → PubR m' a') →
+      measure4 (LevelRoot.D m' a') a'.node .root < measure4 (LevelLeaf.D m a) a.node .leaf → PubR m' a') →
     PubL m a
 
-theorem jointPub (hr : RootPubStep) (hs : SubPubStep) (hl : LeafPubStep) : ∀ n, QP n
+theorem jointPub (hr : RootPubStep) (hp : ProgPubStep) (hs : SubPubStep) (hl : LeafPubStep) : ∀ n, QP n
   | 0 => ⟨fun _ _ _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ h => absurd h (Nat.not_lt_zero _),
-      fun _ _ _ h => absurd h (Nat.not_lt_zero _)⟩
+      fun _ _ _ h => absurd h (Nat.not_lt_zero _), fun _ _ _ h => absurd h (Nat.not_lt_zero _)⟩
   | n + 1 => by
-    obtain ⟨ihR, ihS, ihL⟩ := jointPub hr hs hl n
-    refine ⟨fun m a he hn => ?_, fun m a he hn => ?_, fun m a he hn => ?_⟩
-    · exact hr m a he fun m' a' he' lt => ihS m' a' he' (by omega)
+    obtain ⟨ihR, ihP, ihS, ihL⟩ := jointPub hr hp hs hl n
+    refine ⟨fun m a he hn => ?_, fun m a he hn => ?_, fun m a he hn => ?_, fun m a he hn => ?_⟩
+    · exact hr m a he (fun m' a' he' lt => ihS m' a' he' (by omega))
+        (fun m' a' he' lt => ihP m' a' he' (by omega))
+    · exact hp m a he fun m' a' he' lt => ihS m' a' he' (by omega)
     · exact hs m a he fun m' a' he' lt => ihL m' a' he' (by omega)
     · exact hl m a he fun m' a' he' lt => ihR m' a' he' (by omega)
 
 /-! ## The contracts' `PublicTrace` -/
 
 theorem publicTrace_root_of (q : ∀ n, QP n) :
-    LevelRoot.spec.PublicTrace (machine LevelRoot.spec 1056 rootArgs) := by
+    LevelRoot.spec.PublicTrace (machine LevelRoot.spec 1216 rootArgs) := by
   intro e₁ e₂ m₁ m₂ a f₁ f₂ r₁ r₂ he₁ he₂ adm₁ adm₂ pub agree x₁ x₂
   obtain ⟨evs₁, w₁, rfl⟩ := x₁
   obtain ⟨evs₂, w₂, rfl⟩ := x₂
   have h := (q _).1 m₁ a he₁ (Nat.lt_succ_self _) _ _ m₂ f₁ f₂ evs₁ evs₂ he₂
-    (adm_lift adm₁ (root_stack .arm64 he₁).2) (adm_lift adm₂ (root_stack .arm64 he₂).2)
+    (adm_lift adm₁ (root_stackT he₁).2) (adm_lift adm₂ (root_stackT he₂).2)
     pub.1 pub.2.1 pub.2.2.2.2.1 (fun p hp => agree p (rdR_readable hp) (fun h => h)) w₁ w₂
   exact project_same pub h
 
-theorem publicTrace_sub_of (q : ∀ n, QP n) :
-    SubtreeRoot.spec.PublicTrace (machine SubtreeRoot.spec 1216 subArgs) := by
+theorem publicTrace_prog_of (q : ∀ n, QP n) :
+    ProgressiveRoot.spec.PublicTrace (machine ProgressiveRoot.spec 1920 progArgs) := by
   intro e₁ e₂ m₁ m₂ a f₁ f₂ r₁ r₂ he₁ he₂ adm₁ adm₂ pub agree x₁ x₂
   obtain ⟨evs₁, w₁, rfl⟩ := x₁
   obtain ⟨evs₂, w₂, rfl⟩ := x₂
-  have h := (q _).2.1 m₁ a he₁ (Nat.lt_succ_self _) _ _ m₂ f₁ f₂ evs₁ evs₂ he₂
-    (adm_lift adm₁ (sub_stack .arm64 he₁).2) (adm_lift adm₂ (sub_stack .arm64 he₂).2)
-    pub.1 pub.2.1 pub.2.2.2.2.1 (fun p hp => agree p (rdS_readable hp) (fun h => h)) w₁ w₂
+  have h := ((q _).2.1 m₁ a he₁ (Nat.lt_succ_self _) _ _ m₂ f₁ f₂ evs₁ evs₂ he₂
+    (adm_lift adm₁ (prog_stackT he₁).2) (adm_lift adm₂ (prog_stackT he₂).2)
+    pub.1 pub.2.1 pub.2.2.2.2.1 (fun p hp => agree p (rdP_readable hp) (fun h => h)) w₁ w₂).1
+  exact project_same pub h
+
+theorem publicTrace_sub_of (q : ∀ n, QP n) :
+    SubtreeRoot.spec.PublicTrace (machine SubtreeRoot.spec 1424 subArgs) := by
+  intro e₁ e₂ m₁ m₂ a f₁ f₂ r₁ r₂ he₁ he₂ adm₁ adm₂ pub agree x₁ x₂
+  obtain ⟨evs₁, w₁, rfl⟩ := x₁
+  obtain ⟨evs₂, w₂, rfl⟩ := x₂
+  have h := ((q _).2.2.1 m₁ a he₁ (Nat.lt_succ_self _) _ _ m₂ f₁ f₂ evs₁ evs₂ he₂
+    (adm_lift adm₁ (sub_stackT he₁).2) (adm_lift adm₂ (sub_stackT he₂).2)
+    pub.1 pub.2.1 pub.2.2.2.2.1 (fun p hp => agree p (rdS_readable hp) (fun h => h)) w₁ w₂).1
   exact project_same pub h
 
 theorem publicTrace_leaf_of (q : ∀ n, QP n) :
-    LevelLeaf.spec.PublicTrace (machine LevelLeaf.spec 832 leafArgs) := by
+    LevelLeaf.spec.PublicTrace (machine LevelLeaf.spec 976 leafArgs) := by
   intro e₁ e₂ m₁ m₂ a f₁ f₂ r₁ r₂ he₁ he₂ adm₁ adm₂ pub agree x₁ x₂
   obtain ⟨evs₁, w₁, rfl⟩ := x₁
   obtain ⟨evs₂, w₂, rfl⟩ := x₂
-  have h := (q _).2.2 m₁ a he₁ (Nat.lt_succ_self _) _ _ m₂ f₁ f₂ evs₁ evs₂ he₂
-    (adm_lift adm₁ (leaf_stack .arm64 he₁).2) (adm_lift adm₂ (leaf_stack .arm64 he₂).2)
+  have h := (q _).2.2.2 m₁ a he₁ (Nat.lt_succ_self _) _ _ m₂ f₁ f₂ evs₁ evs₂ he₂
+    (adm_lift adm₁ (leaf_stackT he₁).2) (adm_lift adm₂ (leaf_stackT he₂).2)
     pub.1 pub.2.1 pub.2.2.2.2.1 (fun p hp => agree p (rdL_readable hp) (fun h => h)) w₁ w₂
   exact project_same pub h
 

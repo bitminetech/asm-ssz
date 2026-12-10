@@ -1,7 +1,7 @@
 import SszProofs.ARM64.ssz_level_leaf.Base
 
 /-!
-The byte copy loop of a packed leaf (936 to 952): while X13 ≠ 0, a byte from
+The byte copy loop of a packed leaf (1080 to 1096): while X13 ≠ 0, a byte from
 [X10] to [X15], both post-incremented, X13 − 1. `copyB M S O k` is the memory after
 `k` turns from `M`; `copyB_read` gives its bytes when the two ranges do not overlap.
 -/
@@ -39,17 +39,17 @@ theorem copy_loop (M : Arm64.Memory) (S O : BitVec 64) (N : Nat) (hN : N < 2 ^ 6
     (rd : ∀ i, i < N → s.mem.canRead (S + BitVec.ofNat 64 i) 1 = true)
     (wr : ∀ i, i < N → s.mem.canWrite (O + BitVec.ofNat 64 i) 1 = true)
     (inW : ∀ i, i < N → W (O + BitVec.ofNat 64 i)) :
-    ∀ r k (t : State), k + r = N → Ctx base sha s F18 W t → t.pc = base + BitVec.ofNat 64 936 →
+    ∀ r k (t : State), k + r = N → Ctx base sha s F18 W t → t.pc = base + BitVec.ofNat 64 1080 →
       t.readReg64 (.gpr 10#5) = S + BitVec.ofNat 64 k → t.readReg64 (.gpr 15#5) = O + BitVec.ofNat 64 k →
       t.readReg64 (.gpr 13#5) = BitVec.ofNat 64 r → t.mem = copyB M S O k →
       ∃ fin evs, Seg base sha ret t fin evs ∧ Ctx base sha s F18 W fin ∧
-        fin.pc = base + BitVec.ofNat 64 1016 ∧ fin.mem = copyB M S O N ∧ evs.length = 5 * r + 1 ∧
+        fin.pc = base + BitVec.ofNat 64 1176 ∧ fin.mem = copyB M S O N ∧ evs.length = 5 * r + 1 ∧
         ∀ ev ∈ evs, LoopEv base s.sp S O N ev := by
   intro r
   induction r with
   | zero =>
     intro k t hk c pc _ _ x13 mem
-    obtain ⟨u, sg, cu, j⟩ := step_cbz_taken (ret := ret) (d := 1016) c pc (by decide) i936 (by decide)
+    obtain ⟨u, sg, cu, j⟩ := step_cbz_taken (ret := ret) (d := 1176) c pc (by decide) i1080 (by decide)
       (by rw [x13])
     refine ⟨u, _, sg, cu, j.pc, by rw [j.mem, mem, show k = N by omega], rfl, ?_⟩
     intro ev hev
@@ -63,22 +63,22 @@ theorem copy_loop (M : Arm64.Memory) (S O : BitVec 64) (N : Nat) (hN : N < 2 ^ 6
       have := congrArg BitVec.toNat h
       simp only [BitVec.toNat_ofNat] at this
       rw [Nat.mod_eq_of_lt (by omega)] at this; omega
-    obtain ⟨u1, s1, c1, j1⟩ := step_cbz_next (ret := ret) c pc (by decide) i936 nz
+    obtain ⟨u1, s1, c1, j1⟩ := step_cbz_next (ret := ret) c pc (by decide) i1080 nz
     have r1 : u1.readReg64 (.gpr 10#5) = S + BitVec.ofNat 64 k := by rw [j1.regs, x10]
     have rk : u1.mem.canRead (u1.readReg64 (.gpr 10#5)) 1 = true := by
       rw [r1]; exact (c1.keep _).1 (rd k (by omega))
-    obtain ⟨u2, s2, c2, m2, o2⟩ := step_ldrb_post (ret := ret) c1 j1.pc (by decide) i940 (by decide) (by decide)
+    obtain ⟨u2, s2, c2, m2, o2⟩ := step_ldrb_post (ret := ret) c1 j1.pc (by decide) i1084 (by decide) (by decide)
       (by decide) (by decide) (by decide) rk
     have r15 : u2.readReg64 (.gpr 15#5) = O + BitVec.ofNat 64 k := by
       rw [o2.other _ (by decide) (by decide), j1.regs, x15]
     have wk : u2.mem.canWrite (u2.readReg64 (.gpr 15#5)) 1 = true := by
       rw [r15, (c2.keep _).2]; exact wr k (by omega)
-    obtain ⟨u3, s3, c3, m3, pc3, v3, o3, _⟩ := step_strb_post (ret := ret) c2 o2.pc (by decide) i944 (by decide)
+    obtain ⟨u3, s3, c3, m3, pc3, v3, o3, _⟩ := step_strb_post (ret := ret) c2 o2.pc (by decide) i1088 (by decide)
       (by decide) wk (by rw [r15]; exact inW k (by omega))
     have x13' : u3.readReg64 (.gpr 13#5) = BitVec.ofNat 64 (r + 1) := by
       rw [o3 _ (by decide), o2.other _ (by decide) (by decide), j1.regs, x13]
-    obtain ⟨u4, s4, c4, r4⟩ := step_subi (ret := ret) c3 pc3 (by decide) i948 (by decide) (by decide)
-    obtain ⟨u5, s5, c5, j5⟩ := step_b (ret := ret) (d := 936) c4 r4.pc (by decide) i952 (by decide)
+    obtain ⟨u4, s4, c4, r4⟩ := step_subi (ret := ret) c3 pc3 (by decide) i1092 (by decide) (by decide)
+    obtain ⟨u5, s5, c5, j5⟩ := step_b (ret := ret) (d := 1080) c4 r4.pc (by decide) i1096 (by decide)
     have e1 : S + BitVec.ofNat 64 k + 1#64 = S + BitVec.ofNat 64 (k + 1) := by
       rw [BitVec.add_assoc, BitVec.ofNat_add]
     have e2 : O + BitVec.ofNat 64 k + 1#64 = O + BitVec.ofNat 64 (k + 1) := by
