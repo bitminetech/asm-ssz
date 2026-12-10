@@ -1121,6 +1121,7 @@ FUNCTION ssz_build_proof
     sub     72(%rsp), %rcx
     shl     %cl, %rax
     add     128(%rsp), %rax
+    jc      67f                            /* the first leaf is past 2^64 - 1: no data, no call */
     mov     %rax, (32 + SSZ_RANGE_LO)(%rsp)
     mov     %rcx, (32 + SSZ_RANGE_DEPTH)(%rsp)
     mov     %rbp, %r8
@@ -1134,6 +1135,17 @@ FUNCTION ssz_build_proof
     mov     %r13, %rcx
     call    ssz_subtree_root
     jmp     36b
+67: /* the sibling is a zero tree of depth rcx */
+    mov     %rbp, %rsi
+    sub     %r14, %rsi
+    shl     $5, %rsi
+    add     104(%rsp), %rsi
+    add     $SSZ_BYTES_FIXED, %rsi
+    shl     $5, %rcx
+    mov     SSZ_CTX_ZERO(%rbx), %rdx
+    add     %rcx, %rdx
+    COPY32  %rsi, %rdx
+    jmp     36b
 38: mov     80(%rsp), %rax
     cmp     88(%rsp), %rax
     jbe     70f
@@ -1142,6 +1154,8 @@ FUNCTION ssz_build_proof
     je      84f
     mov     64(%rsp), %rax
     add     128(%rsp), %rax
+    sbb     %rdx, %rdx                     /* saturates: the count is below 2^64 */
+    or      %rdx, %rax
     cmp     SSZ_LEVEL_COUNT(%r12), %rax
     jae     85f
     mov     %rax, 48(%rsp)
@@ -1197,7 +1211,15 @@ FUNCTION ssz_build_proof
     /* left: this level's subtree; its sibling is the spine after it */
     cmpq    $0, 56(%rsp)
     je      37b
-    add     128(%rsp), %rdx
+    cmp     $64, %rcx
+    jb      64f
+    /* depth 64: the rest of the spine starts at lo + 2^64, past every leaf: 32 zero bytes */
+    movq    $0, (%r8)
+    movq    $0, 8(%r8)
+    movq    $0, 16(%r8)
+    movq    $0, 24(%r8)
+    jmp     37b
+64: add     128(%rsp), %rdx
     mov     %rdx, (32 + SSZ_RANGE_LO)(%rsp)
     add     $2, %rcx
     mov     %rcx, (32 + SSZ_RANGE_DEPTH)(%rsp)
@@ -1222,7 +1244,10 @@ FUNCTION ssz_build_proof
     mov     $1, %edx
     shl     %cl, %rdx
 63: add     %rdx, 128(%rsp)
-    add     $2, %rcx
+    cmp     $64, %rcx
+    jb      65f
+    movq    $-1, 128(%rsp)                 /* depth 64: the next level starts at 2^64 - 1 */
+65: add     $2, %rcx
     mov     %rcx, 88(%rsp)
     jmp     60b
 79: xor     %eax, %eax
