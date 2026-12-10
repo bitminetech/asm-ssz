@@ -56,10 +56,11 @@ theorem seq_facts (D : Descriptor) (m : Memory) : ∀ (cnt r e a cap : Nat) (vs 
     cases r with
     | zero => simp [readNestedSeq] at h
     | succ r =>
-    simp only [readNestedSeq, bind, Option.bind_eq_some_iff] at h
+    rw [readNestedSeq_succ] at h
+    simp only [bind, Option.bind_eq_some_iff] at h
     obtain ⟨⟨x, s⟩, hx, rest, hrest, _⟩ := h
     obtain ⟨r', n, hr', hn, hs, hs8, hvf, hcap, hvar⟩ := nested_facts D m r e a cap x s hx
-    obtain ⟨i1, i2, i3, i4⟩ := ih r e (a + s) (cap - s) rest hrest
+    obtain ⟨i1, i2, i3, i4⟩ := ih (r + 1) e (a + s) (cap - s) rest hrest
     have hw : walkFrom m (cnt + 1) a = walkFrom m cnt (a + s) := by rw [hs]; rfl
     refine ⟨by omega, by omega, fun h8 => by rw [hw]; exact i3 (by omega), ?_⟩
     intro k hk

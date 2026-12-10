@@ -17,8 +17,9 @@ The forms of serialization.md, Type `Slot`:
   a variable-size type);
 - the caller's fixed-size value: its in-place storage (`SSZ_FORM_TOP`).
 
-Each reader takes `fuel`; every call inside a reader spends one unit. A
-valid descriptor has at most 12 levels of nested types, so `valueFuel` is ample.
+Each reader takes `fuel`; every call to a reader of a deeper level spends one unit,
+and the number of elements never does. A valid descriptor has at most 12 levels of
+nested types, so `valueFuel` is ample.
 -/
 namespace Ssz.Layout
 
@@ -44,6 +45,16 @@ def partCapacities (fixedEnd size : Nat) (parts : PartList) : Option (List (Nat 
       (List.zipWith (fun o e => decide (o ≤ e)) offsets ends).all id then
     some (List.zipWith (fun (k, off, cnt) e => (k, off, cnt, e - off)) parts ends)
   else none
+
+/-- `cnt` consecutive values from `a`, within `cap` bytes, each read by `rd` at its
+start and remaining capacity; `rd` returns the value and its size. The count spends
+no fuel. -/
+def seqLoop (rd : Nat → Nat → Option (Value × Nat)) : Nat → Nat → Nat → Option (List Value)
+  | _, _, 0 => some []
+  | a, cap, cnt + 1 => do
+    let (v, s) ← rd a cap
+    let rest ← seqLoop rd (a + s) (cap - s) cnt
+    pure (v :: rest)
 
 mutual
 
@@ -107,11 +118,8 @@ def readPart (D : Descriptor) (m : Memory) : Nat → Nat → Nat → Nat → Nat
 /-- `cnt` consecutive nested values of node `e` from `a`, within `cap` bytes. -/
 def readNestedSeq (D : Descriptor) (m : Memory) : Nat → Nat → Nat → Nat → Nat → Option (List Value)
   | 0, _, _, _, _ => none
-  | _ + 1, _, _, _, 0 => some []
-  | fuel + 1, e, a, cap, cnt + 1 => do
-    let (v, s) ← readNested D m fuel e a cap
-    let rest ← readNestedSeq D m fuel e (a + s) (cap - s) cnt
-    pure (v :: rest)
+  | fuel + 1, e, a, cap, cnt =>
+    seqLoop (fun a cap => readNested D m fuel e a cap) a cap cnt
 
 /-- A nested value of variable-size node `i` at `v`, within `cap` bytes: its size
 header is a multiple of 8, at least `value_fixed` and at most `cap`. Returns the
@@ -155,6 +163,17 @@ def readVar (D : Descriptor) (m : Memory) : Nat → Nat → Nat → Nat → Opti
       else none
 
 end
+
+theorem readNestedSeq_zero (D : Descriptor) (m : Memory) (f e a cap : Nat) :
+    readNestedSeq D m (f + 1) e a cap 0 = some [] := by
+  rw [readNestedSeq]; rfl
+
+theorem readNestedSeq_succ (D : Descriptor) (m : Memory) (f e a cap cnt : Nat) :
+    readNestedSeq D m (f + 1) e a cap (cnt + 1) = (do
+      let (v, s) ← readNested D m f e a cap
+      let rest ← readNestedSeq D m (f + 1) e (a + s) (cap - s) cnt
+      pure (v :: rest)) := by
+  simp only [readNestedSeq, seqLoop]
 
 /-- Fuel for every reader of a valid descriptor's values. -/
 def valueFuel (D : Descriptor) : Nat := 4 * D.nodesCount + 8

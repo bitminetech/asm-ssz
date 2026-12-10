@@ -223,12 +223,12 @@ theorem nested_step (r : Nat) (ih : ReadFrame D D' m m' r) :
 theorem seq_step (r : Nat) (ih : ReadFrame D D' m m' r) :
     ∀ e a cap cnt vs, readNestedSeq D m (r + 1) e a cap cnt = some vs → SameBytes m m' a (walkFrom m cnt a - a) →
       readNestedSeq D' m' (r + 1) e a cap cnt = some vs ∧ walkFrom m' cnt a = walkFrom m cnt a := by
-  obtain ⟨_, _, hNe, hS, _⟩ := ih
+  obtain ⟨_, _, hNe, _, _⟩ := ih
   intro e a cap cnt vs h hs
-  cases cnt with
-  | zero => rw [readNestedSeq] at h ⊢; exact ⟨h, rfl⟩
-  | succ cnt =>
-  rw [readNestedSeq] at h ⊢
+  induction cnt generalizing a cap vs with
+  | zero => rw [readNestedSeq_zero] at h ⊢; exact ⟨h, rfl⟩
+  | succ cnt ihC =>
+  rw [readNestedSeq_succ] at h ⊢
   simp only [bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at h ⊢
   obtain ⟨⟨x, s⟩, hx, rest, hrest, rfl⟩ := h
   obtain ⟨r', n0, _, hn0, hsv, _, _, _, hvar⟩ := ChildRead.nested_facts D m r e a cap x s hx
@@ -238,7 +238,7 @@ theorem seq_step (r : Nat) (ih : ReadFrame D D' m m' r) :
   rw [hw] at hs
   have hs1 : SameBytes m m' a s := sb_sub hs (Nat.le_refl a) (by omega)
   have hs2 : SameBytes m m' (a + s) (walkFrom m cnt (a + s) - (a + s)) := sb_sub hs (by omega) (by omega)
-  obtain ⟨h1, h2⟩ := hS _ _ _ _ _ hrest hs2
+  obtain ⟨h1, h2⟩ := ihC (a + s) (cap - s) rest hrest hs2
   have hhead : u64At m' a = s := by rw [hsv]; exact u64At_same (sb_sub hs1 (Nat.le_refl a) (by omega))
   refine ⟨⟨(x, s), hNe _ _ _ _ _ hx hs1, rest, h1, rfl⟩, ?_⟩
   show walkFrom m' cnt (a + u64At m' a) = walkFrom m (cnt + 1) a

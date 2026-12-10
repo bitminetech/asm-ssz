@@ -179,17 +179,18 @@ theorem nested_step (D : Descriptor) (m : Memory) (r : Nat) (ihV : VarOk D m r) 
 theorem seq_step (D : Descriptor) (m : Memory) (r : Nat) (ihN : NestedOk D m r) (ihS : SeqOk D m r) :
     SeqOk D m (r + 1) := by
   intro e a cap cnt vs hr
-  cases cnt with
+  induction cnt generalizing a cap vs with
   | zero =>
-    simp only [readNestedSeq, Option.some.injEq] at hr
+    rw [readNestedSeq_zero] at hr
+    simp only [Option.some.injEq] at hr
     subst hr
     exact ⟨rfl, fun _ _ _ k hk => absurd hk (by simp)⟩
-  | succ cnt =>
-    rw [readNestedSeq] at hr
+  | succ cnt ihC =>
+    rw [readNestedSeq_succ] at hr
     simp only [bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at hr
     obtain ⟨⟨v, s⟩, hv, rest, hrest, rfl⟩ := hr
     obtain ⟨hs, hroot⟩ := ihN e a cap v s hv
-    obtain ⟨hlen, hroots⟩ := ihS e (a + s) (cap - s) cnt rest hrest
+    obtain ⟨hlen, hroots⟩ := ihC (a + s) (cap - s) rest hrest
     refine ⟨by simp [hlen], ?_⟩
     intro g d hd k hk
     cases k with

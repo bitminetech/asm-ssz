@@ -207,7 +207,8 @@ theorem seq_get (D : Descriptor) (m : Memory) : ∀ (cnt r e a cap : Nat) (vs : 
     cases r with
     | zero => simp [readNestedSeq] at h
     | succ r =>
-      simp only [readNestedSeq, Option.some.injEq] at h
+      rw [readNestedSeq_zero] at h
+      simp only [Option.some.injEq] at h
       subst h
       exact ⟨rfl, fun k hk => absurd hk (by simp)⟩
   | succ cnt ih =>
@@ -215,10 +216,11 @@ theorem seq_get (D : Descriptor) (m : Memory) : ∀ (cnt r e a cap : Nat) (vs : 
     cases r with
     | zero => simp [readNestedSeq] at h
     | succ r =>
-    simp only [readNestedSeq, bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at h
+    rw [readNestedSeq_succ] at h
+    simp only [bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at h
     obtain ⟨⟨x, s⟩, hx, rest, hrest, rfl⟩ := h
     obtain ⟨_, _, _, _, hs, _⟩ := ChildRead.nested_facts D m r e a cap x s hx
-    obtain ⟨hl, hk⟩ := ih r e (a + s) (cap - s) rest hrest
+    obtain ⟨hl, hk⟩ := ih (r + 1) e (a + s) (cap - s) rest hrest
     refine ⟨by simp [hl], ?_⟩
     intro k hk1
     cases k with

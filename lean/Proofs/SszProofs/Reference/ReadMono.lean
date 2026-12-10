@@ -135,13 +135,15 @@ theorem mono_all (D : Descriptor) (m : Memory) : ∀ r, Mono D m r := by
         exact ⟨y, hV _ _ _ _ hy, h⟩
       · cases h
     · intro e a cap cap' cnt vs hc h
-      cases cnt with
-      | zero => simpa [readNestedSeq] using h
-      | succ cnt =>
-        rw [readNestedSeq] at h ⊢
+      induction cnt generalizing a cap cap' vs with
+      | zero =>
+        rw [readNestedSeq_zero] at h ⊢
+        exact h
+      | succ cnt ihC =>
+        rw [readNestedSeq_succ] at h ⊢
         simp only [bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at h ⊢
         obtain ⟨⟨v, s⟩, hv, rest, hrest, rfl⟩ := h
-        exact ⟨(v, s), hN _ _ _ _ _ hc hv, rest, hS _ _ _ _ _ _ (by omega) hrest, rfl⟩
+        exact ⟨(v, s), hN _ _ _ _ _ hc hv, rest, ihC (a + s) (cap - s) (cap' - s) rest (by omega) hrest, rfl⟩
     · intro i v s x h
       cases hn : D.node? i with
       | none => rw [readVar, hn] at h; cases h
