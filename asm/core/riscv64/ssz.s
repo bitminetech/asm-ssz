@@ -1217,20 +1217,24 @@ FUNCTION ssz_build_proof
     sll     t5, t5, t6
     ld      t3, 96(sp)
     add     t5, t5, t3                     # from the first leaf of this tree
-    sltu    t0, t5, t3                     # a first leaf past 2^64 - 1 is past the count
-    neg     t0, t0
-    or      t5, t5, t0
-    sd      t5, (32 + SSZ_RANGE_LO)(sp)
-    sd      t6, (32 + SSZ_RANGE_DEPTH)(sp)
     sub     a4, s8, s9
     slli    a4, a4, 5
     add     a4, s4, a4
     addi    a4, a4, SSZ_BYTES_FIXED
+    bltu    t5, t3, 46f                    # the first leaf is past 2^64 - 1: no data, no call
+    sd      t5, (32 + SSZ_RANGE_LO)(sp)
+    sd      t6, (32 + SSZ_RANGE_DEPTH)(sp)
     mv      a0, s1
     mv      a1, s2
     addi    a2, sp, 32
     mv      a3, s10
     call    ssz_subtree_root
+    j       36b
+46: # the sibling is a zero tree of depth t6
+    ld      t1, SSZ_CTX_ZERO(s1)
+    slli    t6, t6, 5
+    add     t1, t1, t6
+    COPY32  a4, t1
     j       36b
 38: ld      t0, 80(sp)
     ld      t1, 88(sp)

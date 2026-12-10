@@ -1125,18 +1125,23 @@ FUNCTION ssz_build_proof
     sub     x16, x10, x11
     lsl     x15, x15, x16
     ldr     x17, [sp, #192]
-    adds    x15, x15, x17                  /* a first leaf past 2^64 - 1 is past the count */
-    csinv   x15, x15, xzr, lo
-    str     x15, [sp, #(128 + SSZ_RANGE_LO)]
-    str     x16, [sp, #(128 + SSZ_RANGE_DEPTH)]
     sub     x12, x26, x27
     add     x12, x22, x12, lsl #5
     add     x4, x12, #SSZ_BYTES_FIXED
+    adds    x15, x15, x17
+    b.hs    48f                            /* the first leaf is past 2^64 - 1: no data, no call */
+    str     x15, [sp, #(128 + SSZ_RANGE_LO)]
+    str     x16, [sp, #(128 + SSZ_RANGE_DEPTH)]
     mov     x0, x19
     mov     x1, x20
     add     x2, sp, #128
     mov     x3, x28
     bl      ssz_subtree_root
+    b       36b
+48: /* the sibling is a zero tree of depth x16 */
+    ldr     x10, [x19, #SSZ_CTX_ZERO]
+    add     x10, x10, x16, lsl #5
+    COPY32  x4, x10
     b       36b
 38: ldr     x9, [sp, #176]
     ldr     x10, [sp, #184]

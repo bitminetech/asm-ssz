@@ -1121,8 +1121,7 @@ FUNCTION ssz_build_proof
     sub     72(%rsp), %rcx
     shl     %cl, %rax
     add     128(%rsp), %rax
-    sbb     %rdx, %rdx                     /* a first leaf past 2^64 - 1 is past the count */
-    or      %rdx, %rax
+    jc      67f                            /* the first leaf is past 2^64 - 1: no data, no call */
     mov     %rax, (32 + SSZ_RANGE_LO)(%rsp)
     mov     %rcx, (32 + SSZ_RANGE_DEPTH)(%rsp)
     mov     %rbp, %r8
@@ -1135,6 +1134,17 @@ FUNCTION ssz_build_proof
     lea     32(%rsp), %rdx
     mov     %r13, %rcx
     call    ssz_subtree_root
+    jmp     36b
+67: /* the sibling is a zero tree of depth rcx */
+    mov     %rbp, %rsi
+    sub     %r14, %rsi
+    shl     $5, %rsi
+    add     104(%rsp), %rsi
+    add     $SSZ_BYTES_FIXED, %rsi
+    shl     $5, %rcx
+    mov     SSZ_CTX_ZERO(%rbx), %rdx
+    add     %rcx, %rdx
+    COPY32  %rsi, %rdx
     jmp     36b
 38: mov     80(%rsp), %rax
     cmp     88(%rsp), %rax
