@@ -123,19 +123,93 @@ def addressOk : Flow → Bool
 def offsetsOf (f : FunctionEntry) : List Nat :=
   (List.range (f.bytes / 4)).map fun i => f.offset + 4 * i
 
+/-- The layout check of one instruction of function `f`. -/
+def checkOffset (f : FunctionEntry) (offset : Nat) : Bool :=
+  match flowAt offset with
+  | none => false
+  | some flow => flowOk f offset flow && addressOk flow
+
+/-- The callee of one instruction, if it is a call. -/
+def calleeAt (offset : Nat) : Option String :=
+  match flowAt offset with
+  | some (.call callee) => some callee
+  | _ => none
+
+/-- The alignment and size conditions of a function. -/
+def headerOk (f : FunctionEntry) : Bool :=
+  f.offset % 16 == 0 && f.bytes % 4 == 0 && 0 < f.bytes
+
 def checkFunction (f : FunctionEntry) : Bool :=
-  f.offset % 16 == 0 && f.bytes % 4 == 0 && 0 < f.bytes &&
-  (offsetsOf f).all fun offset =>
-    match flowAt offset with
-    | none => false
-    | some flow => flowOk f offset flow && addressOk flow
+  headerOk f && (offsetsOf f).all (checkOffset f)
 
 /-- The callees of a function, in instruction order. -/
 def calleesOf (f : FunctionEntry) : List String :=
-  (offsetsOf f).filterMap fun offset =>
-    match flowAt offset with
-    | some (.call callee) => some callee
-    | _ => none
+  (offsetsOf f).filterMap calleeAt
+
+/-- The byte offsets of `n` instructions of `f` from instruction index `lo`. -/
+def offsetsRange (f : FunctionEntry) (lo n : Nat) : List Nat :=
+  (List.range' lo n).map fun i => f.offset + 4 * i
+
+/-- The layout check of `n` instructions of `f` from instruction index `lo`. -/
+def checkRange (f : FunctionEntry) (lo n : Nat) : Bool :=
+  (offsetsRange f lo n).all (checkOffset f)
+
+/-- The callees of `n` instructions of `f` from instruction index `lo`. -/
+def calleesRange (f : FunctionEntry) (lo n : Nat) : List String :=
+  (offsetsRange f lo n).filterMap calleeAt
+
+/-- Consecutive ranges of the given sizes from instruction index `lo`. -/
+def checkBlocks (f : FunctionEntry) (lo : Nat) : List Nat → Bool
+  | [] => true
+  | c :: cs => checkRange f lo c && checkBlocks f (lo + c) cs
+
+def calleesBlocks (f : FunctionEntry) (lo : Nat) : List Nat → List String
+  | [] => []
+  | c :: cs => calleesRange f lo c ++ calleesBlocks f (lo + c) cs
+
+theorem offsetsOf_eq (f : FunctionEntry) : offsetsOf f = offsetsRange f 0 (f.bytes / 4) := by
+  simp only [offsetsOf, offsetsRange, List.range_eq_range']
+
+theorem offsetsRange_add (f : FunctionEntry) (lo m n : Nat) :
+    offsetsRange f lo (m + n) = offsetsRange f lo m ++ offsetsRange f (lo + m) n := by
+  simp only [offsetsRange, ← List.map_append, List.range'_append_1]
+
+theorem checkRange_add (f : FunctionEntry) (lo m n : Nat) :
+    checkRange f lo (m + n) = (checkRange f lo m && checkRange f (lo + m) n) := by
+  simp only [checkRange, offsetsRange_add, List.all_append]
+
+theorem calleesRange_add (f : FunctionEntry) (lo m n : Nat) :
+    calleesRange f lo (m + n) = calleesRange f lo m ++ calleesRange f (lo + m) n := by
+  simp only [calleesRange, offsetsRange_add, List.filterMap_append]
+
+theorem checkBlocks_eq (f : FunctionEntry) (cs : List Nat) :
+    ∀ lo, checkBlocks f lo cs = checkRange f lo cs.sum := by
+  induction cs with
+  | nil => intro lo; simp [checkBlocks, checkRange, offsetsRange]
+  | cons c cs ih =>
+    intro lo
+    rw [checkBlocks, ih, List.sum_cons, checkRange_add]
+
+theorem calleesBlocks_eq (f : FunctionEntry) (cs : List Nat) :
+    ∀ lo, calleesBlocks f lo cs = calleesRange f lo cs.sum := by
+  induction cs with
+  | nil => intro lo; simp [calleesBlocks, calleesRange, offsetsRange]
+  | cons c cs ih =>
+    intro lo
+    rw [calleesBlocks, ih, List.sum_cons, calleesRange_add]
+
+/-- A function whose instruction count is the sum of the sizes passes the layout check
+when its header and each range does. Each range can be its own kernel check. -/
+theorem checkFunction_blocks (f : FunctionEntry) (cs : List Nat) (hb : f.bytes / 4 = cs.sum)
+    (hh : headerOk f = true) (h : checkBlocks f 0 cs = true) : checkFunction f = true := by
+  rw [checkBlocks_eq] at h
+  simp only [checkFunction, hh, Bool.true_and, offsetsOf_eq, hb, checkRange] at h ⊢
+  exact h
+
+theorem calleesOf_blocks (f : FunctionEntry) (cs : List Nat) (hb : f.bytes / 4 = cs.sum) :
+    calleesOf f = calleesBlocks f 0 cs := by
+  rw [calleesBlocks_eq]
+  simp only [calleesOf, offsetsOf_eq, hb, calleesRange]
 
 /-- The allowed calls of include/ssz.inc, as (caller, callee). -/
 def allowedCalls : List (String × String) := [

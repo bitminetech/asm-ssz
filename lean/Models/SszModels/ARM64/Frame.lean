@@ -91,10 +91,12 @@ def isRet (offset : Nat) : Bool :=
 
 def retOffsets (f : FunctionEntry) : List Nat := (offsetsOf f).filter isRet
 
-/-- Offsets of the prologue and of every epilogue, RET included. -/
-def frameOffsets (f : FunctionEntry) : List Nat :=
+/-- Offsets of the prologue and of every epilogue, RET included, given the RET offsets. -/
+def frameOffsetsOf (f : FunctionEntry) (rets : List Nat) : List Nat :=
   (List.range 7).map (fun i => f.offset + 4 * i) ++
-    (retOffsets f).flatMap fun r => (List.range 7).map fun i => r - 24 + 4 * i
+    rets.flatMap fun r => (List.range 7).map fun i => r - 24 + 4 * i
+
+def frameOffsets (f : FunctionEntry) : List Nat := frameOffsetsOf f (retOffsets f)
 
 def isCallee (r : Reg) : Bool :=
   match r with
@@ -102,14 +104,17 @@ def isCallee (r : Reg) : Bool :=
   | .sp => true
   | .xzr => false
 
-/-- Static frame discipline of a frame function. -/
-def frameChecked (f : FunctionEntry) : Bool :=
-  let size := frameSizeOf f
+/-- The conditions of a frame function on its prologue and on its RETs. -/
+def frameHead (f : FunctionEntry) (size : Nat) (rets : List Nat) : Bool :=
   96 ≤ size && size % 16 == 0 &&
   decodedAt ((List.range 7).map fun i => f.offset + 4 * i) == some (enterSeq size) &&
-  (retOffsets f).all (fun r =>
-    decide (f.offset + 28 ≤ r - 24) && decodedAt ((List.range 6).map fun i => r - 24 + 4 * i) == some (leaveSeq size)) &&
-  ((offsetsOf f).filter (fun o => !(frameOffsets f).contains o)).all fun o =>
+  rets.all fun r =>
+    decide (f.offset + 28 ≤ r - 24) && decodedAt ((List.range 6).map fun i => r - 24 + 4 * i) == some (leaveSeq size)
+
+/-- The condition on one instruction of a frame function that is not in the prologue
+or an epilogue (`frame` lists the offsets of those). -/
+def frameBody (size : Nat) (frame : List Nat) (o : Nat) : Bool :=
+  frame.contains o ||
     match instrAt o with
     | none => false
     | some i =>
@@ -121,17 +126,121 @@ def frameChecked (f : FunctionEntry) : Bool :=
       | some (false, lo, hi) => decide (0 ≤ lo) && decide (hi ≤ size)
       | none => true
 
+/-- Static frame discipline of a frame function. -/
+def frameChecked (f : FunctionEntry) : Bool :=
+  let size := frameSizeOf f
+  frameHead f size (retOffsets f) && (offsetsOf f).all (frameBody size (frameOffsets f))
+
+/-- The frame check as first written: the body condition is applied to the
+instructions outside the prologue and the epilogues. -/
+def frameCheckedFiltered (f : FunctionEntry) : Bool :=
+  let size := frameSizeOf f
+  frameHead f size (retOffsets f) &&
+  ((offsetsOf f).filter (fun o => !(frameOffsets f).contains o)).all fun o =>
+    frameBody size [] o
+
+theorem all_or_filter (l : List Nat) (c g : Nat → Bool) :
+    (l.all fun o => c o || g o) = (l.filter fun o => !c o).all g := by
+  induction l with
+  | nil => rfl
+  | cons a t ih =>
+    cases h : c a <;>
+      simp only [List.all_cons, List.filter_cons, h, Bool.true_or, Bool.not_true, Bool.false_eq_true,
+        ↓reduceIte, Bool.true_and, Bool.false_or, Bool.not_false, ih]
+
+theorem frameBody_split (size : Nat) (fo : List Nat) (o : Nat) :
+    frameBody size fo o = (fo.contains o || frameBody size [] o) := by
+  cases h : fo.contains o
+  · simp only [frameBody, h, Bool.false_or, List.contains_nil]
+  · simp only [Bool.true_or, frameBody, h]
+
+theorem frameChecked_eq_filtered (f : FunctionEntry) : frameChecked f = frameCheckedFiltered f := by
+  have e : (offsetsOf f).all (frameBody (frameSizeOf f) (frameOffsets f)) =
+      (offsetsOf f).all (fun o => (frameOffsets f).contains o || frameBody (frameSizeOf f) [] o) := by
+    rw [show frameBody (frameSizeOf f) (frameOffsets f) =
+      (fun o => (frameOffsets f).contains o || frameBody (frameSizeOf f) [] o) from
+      funext (frameBody_split _ _)]
+  simp only [frameChecked, frameCheckedFiltered, e, all_or_filter]
+
+/-- Static discipline of one instruction of a leaf. -/
+def leafBody (o : Nat) : Bool :=
+  match instrAt o with
+  | none => false
+  | some i => !(writesOf i).any isCallee && (spRange i).isNone && !otherSpUse i
+
 /-- Static discipline of a leaf: no write of SP or X19 to X30, no SP access. -/
-def leafChecked (f : FunctionEntry) : Bool :=
-  (offsetsOf f).all fun o =>
-    match instrAt o with
-    | none => false
-    | some i => !(writesOf i).any isCallee && (spRange i).isNone && !otherSpUse i
+def leafChecked (f : FunctionEntry) : Bool := (offsetsOf f).all leafBody
 
 def disciplineChecked (f : FunctionEntry) : Bool :=
   if (calleesOf f).isEmpty then leafChecked f else frameChecked f
 
 /-- Bytes of stack a function uses itself: its frame, or nothing for a leaf. -/
 def ownStack (f : FunctionEntry) : Nat := if (calleesOf f).isEmpty then 0 else frameSizeOf f
+
+/-! Checks in ranges of instructions, so that each range is its own kernel check. -/
+
+def retRange (f : FunctionEntry) (lo n : Nat) : List Nat := (offsetsRange f lo n).filter isRet
+
+def retBlocks (f : FunctionEntry) (lo : Nat) : List Nat → List Nat
+  | [] => []
+  | c :: cs => retRange f lo c ++ retBlocks f (lo + c) cs
+
+def frameRange (f : FunctionEntry) (size : Nat) (frame : List Nat) (lo n : Nat) : Bool :=
+  (offsetsRange f lo n).all (frameBody size frame)
+
+def frameBlocks (f : FunctionEntry) (size : Nat) (frame : List Nat) (lo : Nat) : List Nat → Bool
+  | [] => true
+  | c :: cs => frameRange f size frame lo c && frameBlocks f size frame (lo + c) cs
+
+def leafRange (f : FunctionEntry) (lo n : Nat) : Bool := (offsetsRange f lo n).all leafBody
+
+def leafBlocks (f : FunctionEntry) (lo : Nat) : List Nat → Bool
+  | [] => true
+  | c :: cs => leafRange f lo c && leafBlocks f (lo + c) cs
+
+theorem retBlocks_eq (f : FunctionEntry) (cs : List Nat) :
+    ∀ lo, retBlocks f lo cs = retRange f lo cs.sum := by
+  induction cs with
+  | nil => intro lo; simp [retBlocks, retRange, offsetsRange]
+  | cons c cs ih =>
+    intro lo
+    rw [retBlocks, ih, List.sum_cons, retRange, retRange, retRange, offsetsRange_add, List.filter_append]
+
+theorem frameBlocks_eq (f : FunctionEntry) (size : Nat) (frame : List Nat) (cs : List Nat) :
+    ∀ lo, frameBlocks f size frame lo cs = frameRange f size frame lo cs.sum := by
+  induction cs with
+  | nil => intro lo; simp [frameBlocks, frameRange, offsetsRange]
+  | cons c cs ih =>
+    intro lo
+    rw [frameBlocks, ih, List.sum_cons, frameRange, frameRange, frameRange, offsetsRange_add, List.all_append]
+
+theorem leafBlocks_eq (f : FunctionEntry) (cs : List Nat) :
+    ∀ lo, leafBlocks f lo cs = leafRange f lo cs.sum := by
+  induction cs with
+  | nil => intro lo; simp [leafBlocks, leafRange, offsetsRange]
+  | cons c cs ih =>
+    intro lo
+    rw [leafBlocks, ih, List.sum_cons, leafRange, leafRange, leafRange, offsetsRange_add, List.all_append]
+
+theorem retOffsets_blocks (f : FunctionEntry) (cs : List Nat) (hb : f.bytes / 4 = cs.sum) :
+    retOffsets f = retBlocks f 0 cs := by
+  rw [retBlocks_eq]
+  simp only [retOffsets, offsetsOf_eq, hb, retRange]
+
+/-- A frame function passes when its size, its RETs, its head and each range of
+instructions are checked on their own. -/
+theorem frameChecked_blocks (f : FunctionEntry) (size : Nat) (rets cs : List Nat)
+    (hs : frameSizeOf f = size) (hr : retOffsets f = rets) (hb : f.bytes / 4 = cs.sum)
+    (hh : frameHead f size rets = true)
+    (h : frameBlocks f size (frameOffsetsOf f rets) 0 cs = true) : frameChecked f = true := by
+  rw [frameBlocks_eq] at h
+  simp only [frameChecked, frameOffsets, hs, hr, hh, Bool.true_and, offsetsOf_eq, hb, frameRange] at h ⊢
+  exact h
+
+theorem leafChecked_blocks (f : FunctionEntry) (cs : List Nat) (hb : f.bytes / 4 = cs.sum)
+    (h : leafBlocks f 0 cs = true) : leafChecked f = true := by
+  rw [leafBlocks_eq] at h
+  simp only [leafChecked, offsetsOf_eq, hb, leafRange] at h ⊢
+  exact h
 
 end Ssz.ARM64
