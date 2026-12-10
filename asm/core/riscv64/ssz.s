@@ -1217,6 +1217,9 @@ FUNCTION ssz_build_proof
     sll     t5, t5, t6
     ld      t3, 96(sp)
     add     t5, t5, t3                     # from the first leaf of this tree
+    sltu    t0, t5, t3                     # a first leaf past 2^64 - 1 is past the count
+    neg     t0, t0
+    or      t5, t5, t0
     sd      t5, (32 + SSZ_RANGE_LO)(sp)
     sd      t6, (32 + SSZ_RANGE_DEPTH)(sp)
     sub     a4, s8, s9
@@ -1238,6 +1241,9 @@ FUNCTION ssz_build_proof
     ld      t3, 64(sp)
     ld      t6, 96(sp)
     add     t3, t3, t6
+    sltu    t0, t3, t6                     # saturates: the count is below 2^64
+    neg     t0, t0
+    or      t3, t3, t0
     ld      t4, SSZ_LEVEL_COUNT(s2)
     bgeu    t3, t4, 85f
     sd      t3, 48(sp)
@@ -1269,16 +1275,24 @@ FUNCTION ssz_build_proof
     bnez    t3, 42f
     /* left: the sibling is the spine after this level; then this level's tree */
     beqz    t5, 37b
-    li      t6, 1
+    sub     a4, s8, s9
+    slli    a4, a4, 5
+    add     a4, s4, a4
+    addi    a4, a4, SSZ_BYTES_FIXED
+    li      t6, 64
+    bltu    t4, t6, 44f
+    /* depth 64: the rest of the spine starts at lo + 2^64, past every leaf: 32 zero bytes */
+    sd      zero, 0(a4)
+    sd      zero, 8(a4)
+    sd      zero, 16(a4)
+    sd      zero, 24(a4)
+    j       37b
+44: li      t6, 1
     sll     t6, t6, t4
     add     t6, t1, t6
     sd      t6, (32 + SSZ_RANGE_LO)(sp)
     addi    t6, t4, 2
     sd      t6, (32 + SSZ_RANGE_DEPTH)(sp)
-    sub     a4, s8, s9
-    slli    a4, a4, 5
-    add     a4, s4, a4
-    addi    a4, a4, SSZ_BYTES_FIXED
     mv      a0, s1
     mv      a1, s2
     addi    a2, sp, 32
@@ -1303,7 +1317,10 @@ FUNCTION ssz_build_proof
 43: li      t5, 1
     sll     t5, t5, t4
     add     t1, t1, t5
-    addi    t4, t4, 2
+    li      t6, 64
+    bltu    t4, t6, 45f
+    li      t1, -1                         # depth 64: the next level starts at 2^64 - 1
+45: addi    t4, t4, 2
     sd      t1, 96(sp)
     sd      t4, 88(sp)
     j       40b

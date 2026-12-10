@@ -1125,7 +1125,8 @@ FUNCTION ssz_build_proof
     sub     x16, x10, x11
     lsl     x15, x15, x16
     ldr     x17, [sp, #192]
-    add     x15, x15, x17
+    adds    x15, x15, x17                  /* a first leaf past 2^64 - 1 is past the count */
+    csinv   x15, x15, xzr, lo
     str     x15, [sp, #(128 + SSZ_RANGE_LO)]
     str     x16, [sp, #(128 + SSZ_RANGE_DEPTH)]
     sub     x12, x26, x27
@@ -1146,7 +1147,8 @@ FUNCTION ssz_build_proof
     cbz     x11, 84f
     ldr     x13, [sp, #160]
     ldr     x16, [sp, #192]
-    add     x13, x13, x16
+    adds    x13, x13, x16                  /* saturates: the count is below 2^64 */
+    csinv   x13, x13, xzr, lo
     ldr     x12, [x20, #SSZ_LEVEL_COUNT]
     cmp     x13, x12
     b.hs    85f
@@ -1182,15 +1184,21 @@ FUNCTION ssz_build_proof
     /* left: the sibling is the spine after this level; go into this level's tree */
     ldr     x14, [sp, #152]
     cbz     x14, 44f
-    mov     x15, #1
+    sub     x12, x26, x27
+    add     x12, x22, x12, lsl #5
+    add     x4, x12, #SSZ_BYTES_FIXED
+    cmp     x13, #64
+    b.lo    47f
+    /* depth 64: the rest of the spine starts at lo + 2^64, past every leaf: 32 zero bytes */
+    stp     xzr, xzr, [x4]
+    stp     xzr, xzr, [x4, #16]
+    b       44f
+47: mov     x15, #1
     lsl     x15, x15, x13
     add     x15, x15, x10
     str     x15, [sp, #(128 + SSZ_RANGE_LO)]
     add     x15, x13, #2
     str     x15, [sp, #(128 + SSZ_RANGE_DEPTH)]
-    sub     x12, x26, x27
-    add     x12, x22, x12, lsl #5
-    add     x4, x12, #SSZ_BYTES_FIXED
     mov     x0, x19
     mov     x1, x20
     add     x2, sp, #128
@@ -1217,6 +1225,8 @@ FUNCTION ssz_build_proof
     mov     x11, #1
     lsl     x11, x11, x13
     add     x10, x10, x11
+    cmp     x13, #64
+    csinv   x10, x10, xzr, lo              /* depth 64: the next level starts at 2^64 - 1 */
     str     x10, [sp, #192]
     add     x13, x13, #2
     str     x13, [sp, #200]
