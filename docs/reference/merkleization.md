@@ -778,3 +778,19 @@ Work area for one level.
 | x86-64 | ✅ | ✅ | ✅ | ✅ |
 | ARM64 | ✅ | ✅ | ✅ | ✅ |
 | RISC-V | ✅ |  |  | ✅ |
+
+### `ssz_progressive_root`
+
+| ISA | Linux | Windows | macOS | `equal` |
+|---|---|---|---|---|
+| x86-64 | ✅ | ✅ | ✅ | ✅ |
+| ARM64 | ✅ | ✅ | ✅ | ✅ |
+| RISC-V | ✅ |  |  | ✅ |
+
+### `ssz_active_fields_word`
+
+| ISA | Linux | Windows | macOS | `equal` |
+|---|---|---|---|---|
+| x86-64 | ✅ | ✅ | ✅ | ✅ |
+| ARM64 | ✅ | ✅ | ✅ | ✅ |
+| RISC-V | ✅ |  |  | ✅ |
